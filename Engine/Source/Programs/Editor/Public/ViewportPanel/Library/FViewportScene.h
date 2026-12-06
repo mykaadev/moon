@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Images/Data/FImage.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
@@ -9,8 +10,8 @@
 
 // The 3D side of the editor's view: how the view sees and lights a world's meshes, which mesh a
 // line of sight meets (against each mesh's box, then its triangles), the box around the
-// selection, and the badges of lights and cameras with the selected camera's frustum. Positions on
-// the picture are in its pixels unless they say UI pixels
+// selection, and the badges of lights and cameras with the selected camera's frustum, as lines and
+// markers in the world. Positions on the picture are in its pixels unless they say UI pixels
 //
 //     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
@@ -38,8 +39,14 @@ public: // Functions
     /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
-    /** The picture of the badge that marks Entity's light, the first it has of sun, sky, point and spot; unset without a light */
-    [[nodiscard]] static TOptional<EBadgePicture> GetLightBadge(MEntity Entity);
+    /** The picture of the badge that marks Entity: its light's, the first it has of sun, sky, point and spot, else its camera's; unset for neither */
+    [[nodiscard]] static TOptional<EBadgePicture> GetBadge(MEntity Entity);
+
+    /** True when Entity shows nothing of its own in the scene, no mesh, sprite or badge, so a dot marks it */
+    [[nodiscard]] static bool NeedsDot(MEntity Entity);
+
+    /** The badge of Picture as an image Size pixels square: a dark disc in a light ring with the picture inside, its corners clear */
+    [[nodiscard]] static FImage MakeBadgeImage(EBadgePicture Picture, int32 Size);
 
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
@@ -53,8 +60,11 @@ public: // Functions
     /** The box around World's entities with meshes; a mesh not loaded yet counts as a meter around its place. False when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
 
-    /** Adds to Lines what the selection shows in the current pane: a camera's frustum, a sun's direction and a mesh's box, in UI pixels */
+    /** Adds to Lines what the shown selection draws in the current pane: a camera's frustum, a sun's direction and a mesh's box */
     static void AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
+
+    /** Adds to Lines what Entities draw when selected, in Accent; FindMeshBounds gives an entity's mesh box in its own space, false for none. In perspective the scene hides them and Primary's lines are drawn again faintly on top; in the flat views they are on top. Past 256 entities, one box around them all is drawn instead */
+    static void AddEntityLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
 
     /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
     [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles);
@@ -62,16 +72,13 @@ public: // Functions
     /** The box in the world around the box from Min to Max placed at Transform */
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
 
-    /** The line from From to To on the picture, the part behind the eye cut off; false when all of it is behind */
-    [[nodiscard]] static bool ProjectLine(const FCameraView& Camera, FVector2 PictureSize, const FVector& From, const FVector& To, FVector2& OutFrom, FVector2& OutTo);
-
 private:
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
-    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, in UI pixels */
-    static void AddBox(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color);
+    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines */
+    static void AddBox(TArray<FOverlayLine>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, EDepthTest Depth);
 
-    /** Adds the line from From to To to Lines, in UI pixels, the part behind the eye cut off */
-    static void AddLine(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FVector& From, const FVector& To, FColor Color, float Width);
+    /** Paints Color over Image where Distance, from a point in the badge's units to the edge of a shape, is below zero, blending the edge */
+    static void PaintBadge(FImage& Image, FColor Color, const TFunction<float(FVector2)>& Distance);
 };

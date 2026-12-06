@@ -51,7 +51,6 @@
 | Writing back after a step, each moved body works out its parent chain's new place on its own, so a vehicle's chassis is worked out once per wheel | `MPhysics3D::ComputeNewWorld` | the new places kept for the step, once bodies nest deeper than a parent and its children |
 | A kinematic body under a moving parent sweeps to where its parent was as the step began, so it trails it by one step | `MPhysics3D::TakeEntity` | colliders joining their parent's body (R.41) |
 | 3D debug shapes need a 3D scene; a frame without meshes starts one for them | `FRenderFrames::Build`, `MWorldRenderer::DrawMeshes` | debug shapes as a pass of their own |
-| The editor's overlay draws 3D debug lines and points with its 2D lines, without depth, beside the renderer's depth-tested ones that games use | `FViewport::AddShape` | the editor's debug shapes drawn by the renderer (R.26) |
 | 3D collider layers are free names: a typo makes a new layer, the 65th name shares Default with an error in the log, and Details has no list to pick from | `FCollider3DComponent::Layer`, `MPhysics3D::AddLayer` | layers named in the project settings and picked from a list (R.42) |
 | Every 3D layer collides with every other; layers only filter casts and overlaps | `MPhysics3D::MakeShape` | layers that ignore each other (R.42) |
 | A 3D joint is made again on any change but its motor's speed and torque, has no break force and no mass override | `MPhysics3D::TakeJoint` | settings changed in place, joint events and breaking (R.43) |
@@ -160,7 +159,9 @@
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
-| The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |
+| The badges are painted in code from circles, boxes and lines; the icon font has no sun, cloud or camera | `FViewportScene::MakeBadgeImage` | the glyphs added to the icon font, or badge images among the editor's assets |
+| A badge inside its own lamp's mesh is hidden in perspective, unless its entity is the main selection | `SViewportPanel::DrawSceneOverlay` | a depth slack per mark, in the spare field of the mark the renderer uploads |
+| In the editor's view, sprites are 2D drawing over the scene, so they always cover meshes and the marks that test depth | `SViewportPanel::RenderPane` | sprites drawn in the scene with depth |
 | Snap to Floor sends five lines straight down from the top of the selection's box, rather than sweeping its shape | `FViewportEdits::FindFloor` | a sweep of the selection's shape against the meshes under it |
 | Snap to Floor starts its lines a centimeter above the selection's box, so a surface beside the box that reaches above its bottom (a table it sits half inside) wins over the floor below; a box more than a centimeter under the ground finds no ground | `FViewportEdits::FindFloor` | a sweep of the selection's shape, starting from where it stands |
 | The editor's mesh traces are timed in Insights but have no count and no view of their own | `FViewportScene::TraceMeshes` | a "mesh traces per frame" counter and view in the engine-wide view registry |

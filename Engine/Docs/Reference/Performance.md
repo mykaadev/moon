@@ -25,6 +25,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | **Two frames in flight.** The CPU records a frame while the GPU draws the one before | CPU and GPU work side by side | anything the GPU still uses is freed two frames later, not at once |
 | **Dynamic rendering.** Passes start and end without render pass objects | less setup code, any target at any time | none |
 | **Tool marks tested in a shader.** Debug lines, points and billboards draw after tonemapping and compare with the scene's depth in their shader | exact display colors and no second depth buffer | a mark hidden by the scene still costs its draw |
+| **Editor overlays as marks in the scene.** The viewport's grid, badges, dots and selection lines are lines and points the renderer draws with depth, made once per pane per frame (`Editor.Overlay` in Insights, counted in `Render.Shapes`) | walls hide them; no projection on the CPU and no UI vertices for them; one walk over the world per pane per frame. 3,000 frames of the Sandbox editor, camera selected, took 2.25–2.29 s against 2.22–2.23 s before (two runs each, startup included): within noise | 48 bytes uploaded per mark per frame (about 310 for the perspective grid); the main selection draws twice in perspective, once faintly on top |
 
 ## Light and shadows
 

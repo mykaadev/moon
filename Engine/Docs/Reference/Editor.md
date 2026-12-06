@@ -52,6 +52,16 @@ The flat views keep the 2D controls: right or middle drag pans, the wheel zooms.
 
 Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the triangles' edges, **Lighting** the light alone on gray, **Complexity** how many layers each pixel drew. The bar holds the common view modes and the **Show** menu's **View Mode** section holds them all; one mode is on for every view, game and editor alike, as the console's `show unlit` or the command `view.mode --mode=unlit` choose it, and a mode with a ramp of colors shows its legend. A mode is never saved, so the editor always opens in **Lit**. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
 
+The grid, badges, dots and selection lines are drawn in the scene, so walls hide them:
+
+| Drawn | In perspective | In the flat views |
+| --- | --- | --- |
+| grid | on the scene's plane around the eye's foot, a line every tenth of the power of ten below the eye's height (1 m from 10 m up), with the ten-times lines over it; the finer lines fade out as you rise | on the view's plane, behind everything, stepped by how much of the world the view shows |
+| badges (lights, cameras), dots (entities that show nothing else), selection lines | hidden behind meshes; the main selection shows through faintly | always on top |
+| debug drawing, colliders | as the game draws them | as the game draws them |
+
+Past 256 selected entities, one box around all of them stands for their lines. Badges are pictures made in code when the editor starts, the same size on screen at any distance; a selected badge takes the accent color. The gizmo and the debug drawing's words stay on top of the picture.
+
 The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 
 Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).

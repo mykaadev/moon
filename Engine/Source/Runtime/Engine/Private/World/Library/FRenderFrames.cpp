@@ -91,12 +91,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     if (Debug != nullptr)
     {
-        FPhysics2DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
-        FPhysics3DDebug::AddColliderShapes(*Debug, World, Alpha, Frame.DebugShapes);
-        for (const FDebugShape& Shape : Debug->GetShapes())
-        {
-            Frame.DebugShapes.Add(Shape);
-        }
+        AddDebugShapes(*Debug, World, Alpha, Frame.DebugShapes);
     }
 
     // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
@@ -106,6 +101,16 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     });
     Frame.bScene = !Frame.Meshes.IsEmpty() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
+}
+
+void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& OutShapes)
+{
+    FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
+    FPhysics3DDebug::AddColliderShapes(Debug, World, Alpha, OutShapes);
+    for (const FDebugShape& Shape : Debug.GetShapes())
+    {
+        OutShapes.Add(Shape);
+    }
 }
 
 void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)

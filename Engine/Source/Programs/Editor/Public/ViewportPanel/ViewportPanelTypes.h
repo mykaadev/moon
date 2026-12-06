@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/RenderingTypes.h"
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 
@@ -196,22 +197,18 @@ struct FSpriteQuad final
     bool bBehind = false;
 };
 
-// A line of the grid on the picture, in its pixels
-struct FGridLine final
-{
-    FVector2 From{};
-    FVector2 To{};
-    FColor Color{};
-};
-
-// A line over the picture, in UI pixels
+// A line drawn in the scene, between two points of the world
 struct FOverlayLine final
 {
-    FVector2 From{};
-    FVector2 To{};
+    FVector From{};
+    FVector To{};
     FColor Color{};
+
+    /** Its width in UI pixels */
     float Width = 1.0f;
-    bool bDashed = false;
+
+    /** Whether the scene's surfaces hide it */
+    EDepthTest DepthTest = EDepthTest::Tested;
 };
 
 // A text over the picture
@@ -225,9 +222,8 @@ struct FOverlayText final
 // How an entity's marker looks
 enum class EMarkerIcon : uint8
 {
-    Dot,    // a circle
-    Camera, // a camera's outline, in the orthographic views
-    Badge,  // a round badge with a picture inside, for cameras in perspective and for lights
+    Dot,   // a small square, for an entity that shows nothing else
+    Badge, // a round badge with a picture inside, for cameras and lights
 };
 
 // What a badge shows
@@ -240,14 +236,24 @@ enum class EBadgePicture : uint8
     Spot,   // a spot light
 };
 
-// An entity's marker, larger when selected
+// An entity's marker in the scene, a fixed size in pixels at any distance
 struct FOverlayMarker final
 {
-    FVector2 Position{};
+    /** Where it is in the world */
+    FVector Location{};
+
+    /** Its look, and a badge's picture */
     EMarkerIcon Icon = EMarkerIcon::Dot;
     EBadgePicture Picture = EBadgePicture::Camera;
+
+    /** True when its entity is selected, which draws it larger */
     bool bSelected = false;
+
+    /** A dot's color, or what a badge's picture is multiplied by */
     FColor Color{};
+
+    /** Whether the scene's surfaces hide it */
+    EDepthTest DepthTest = EDepthTest::Tested;
 };
 
 // A shape of the gizmo on the picture, in UI pixels
@@ -282,7 +288,7 @@ struct FGizmoView final
     TArray<FGizmoShape> Shapes{};
 };
 
-// Everything drawn over the picture while editing
+// Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
 struct FViewportOverlayView final
 {
     TArray<FOverlayLine> Lines{};

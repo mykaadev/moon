@@ -14,6 +14,9 @@ public: // Functions
     /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes and view mode when Debug is not null */
     [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug);
 
+    /** Adds to OutShapes the colliders whose debug drawing Debug shows, as World places them blended by Alpha, then Debug's own shapes */
+    static void AddDebugShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<struct FDebugShape>& OutShapes);
+
     /** Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. OutSunCount counts the suns that shine, OutSkyCount the active sky lights. False when World has no active light, and View is left as it was */
     static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount);
 

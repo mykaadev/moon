@@ -135,8 +135,8 @@ public: // Functions
     /** The drop preview's sprites on the current pane, faded, sorted for drawing; empty when there is none */
     [[nodiscard]] static TArray<FSpriteQuad> GatherDropPreview(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The grid's lines on the picture, in its pixels: a line every meter (or ten), and the axes */
-    [[nodiscard]] static TArray<FGridLine> GetGridLines(const FViewportData& Data, FColor LineColor);
+    /** The grid's lines in the world, in LineColor and the axes in theirs, tested against the scene: in perspective on Plane around the eye's foot, a step of a tenth of the power of ten at or below the eye's height with the ten-times step over it, the finer one fading out as the eye rises toward the next power; in the flat views on the view's own plane behind everything, stepped the same by the half height it shows */
+    [[nodiscard]] static TArray<FOverlayLine> GetGridLines(const FViewportData& Data, const struct FScenePlane& Plane, FColor LineColor);
 
     /** The picture's background: the scene's color, or Base */
     [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
@@ -144,8 +144,8 @@ public: // Functions
     /** The marker of the selection while the game plays through a flat camera: its place, and its radius in the world */
     [[nodiscard]] static bool GetPlaySelection(const FViewportData& Data, class MEditor& Editor, FVector2& OutPlace, float& OutRadius);
 
-    /** Everything drawn over the picture while editing */
-    [[nodiscard]] static FViewportOverlayView GetOverlay(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
+    /** Everything drawn over the picture while editing: the grid in GridColor, badges, dots, camera frames and the selection's lines in the scene, the texts and the gizmo on the canvas */
+    [[nodiscard]] static FViewportOverlayView GetOverlay(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor);
 
     /** What the picture says while the game plays */
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
@@ -176,8 +176,14 @@ private:
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, class MEditor& Editor, FVector2 Mouse);
 
-    /** A debug shape on Plane, as lines on the canvas */
-    static void AddShape(TArray<FOverlayLine>& Lines, const FViewportData& Data, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
+    /** The finer grid's step for a view Height centimeters above its plane, and in OutFade how strongly it shows, from 1 at a power of ten to 0 at the next */
+    [[nodiscard]] static float GetGridSpacing(float Height, float& OutFade);
+
+    /** Adds the grid lines a step of Spacing apart within Reach of Center, in the coordinates along AxisX and AxisY from Origin; bSkipTenths leaves out every tenth line, which the next level draws */
+    static void AddGridLevel(TArray<FOverlayLine>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color);
+
+    /** The color of the world axis nearest Direction, for the grid's lines through the origin */
+    [[nodiscard]] static FColor GetAxisLineColor(const FVector& Direction);
 
     /** True while Debug shows the still colliders or the moving bodies */
     [[nodiscard]] static bool IsCollisionShown(const class MDebugDraw& Debug);

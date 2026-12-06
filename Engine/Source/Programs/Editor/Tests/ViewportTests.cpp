@@ -7,10 +7,12 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
+#include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
+#include <cfloat>
 #include <cmath>
 
 // A picture 1600 by 900 pixels large, as the tests see the view
@@ -231,15 +233,144 @@ TEST_CASE("A box placed in the world is wrapped by the box of its turned corners
     CHECK(FViewportTestMath::IsNear(Max, {120.0f, 10.0f, 5.0f}));
 }
 
-TEST_CASE("A line that runs behind the eye is cut where it crosses in front")
+TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's height, and fades the finer step out as the eye rises")
 {
-    const FCameraView Camera = FCameraView::Perspective({0.0f, 0.0f, 0.0f}, FVector::Forward(), FVector::Right(), FVector::Up(), 0.9f);
-    FVector2 From;
-    FVector2 To;
-    REQUIRE(FViewportScene::ProjectLine(Camera, TestPicture, {-100.0f, 0.0f, 0.0f}, {100.0f, 0.0f, 0.0f}, From, To));
-    CHECK(From.X == doctest::Approx(TestPicture.X * 0.5f));
-    CHECK(To.X == doctest::Approx(TestPicture.X * 0.5f));
-    CHECK_FALSE(FViewportScene::ProjectLine(Camera, TestPicture, {-100.0f, 0.0f, 0.0f}, {-50.0f, 10.0f, 0.0f}, From, To));
+    FViewportData Data;
+    Data.PictureSize = TestPicture;
+    const FColor LineColor{100, 100, 100, 200};
+
+    // The alpha of the line where X is Value, running along Y; -1 when there is none
+    const auto Grid = [&Data, LineColor](float Height)
+    {
+        Data.View.MoveTo({.View = EEditorView::Perspective, .Pitch = 60.0f, .Distance = Height / std::sin(FMath::DegreesToRadians(60.0f))});
+        return FViewport::GetGridLines(Data, FScenePlane{}, LineColor);
+    };
+    const auto AlphaAt = [](const TArray<FOverlayLine>& Lines, float Value)
+    {
+        for (const FOverlayLine& Line : Lines)
+        {
+            if (std::fabs(Line.From.X - Value) < 0.01f && std::fabs(Line.To.X - Value) < 0.01f)
+            {
+                return static_cast<int32>(Line.Color.A);
+            }
+        }
+        return -1;
+    };
+
+    // A little over 10 m up: a line every meter, nearly at full strength, every tenth at full; all on the ground, tested against the scene
+    const TArray<FOverlayLine> Low = Grid(1100.0f);
+    for (const FOverlayLine& Line : Low)
+    {
+        CHECK(Line.From.Z == 0.0f);
+        CHECK(Line.To.Z == 0.0f);
+        CHECK(Line.DepthTest == EDepthTest::Tested);
+    }
+    CHECK(AlphaAt(Low, 100.0f) == doctest::Approx(200.0f * (1.0f - std::log10(1.1f))).epsilon(0.02));
+    CHECK(AlphaAt(Low, 1000.0f) == 200);
+    CHECK(AlphaAt(Low, 50.0f) == -1);
+
+    // Near 100 m up the meters have faded nearly away; past it they are gone and the ten meters take their place
+    CHECK(AlphaAt(Grid(9000.0f), 100.0f) < 20);
+    const TArray<FOverlayLine> High = Grid(11000.0f);
+    CHECK(AlphaAt(High, 100.0f) == -1);
+    CHECK(AlphaAt(High, 1000.0f) > 180);
+}
+
+TEST_CASE("A viewport badge's picture is clear in its corners and opaque on its ring")
+{
+    for (int32 Picture = 0; Picture < 5; ++Picture)
+    {
+        const FImage Image = FViewportScene::MakeBadgeImage(static_cast<EBadgePicture>(Picture), 56);
+        REQUIRE(Image.Width == 56);
+        REQUIRE(Image.Height == 56);
+        REQUIRE(Image.Pixels.Num() == 56 * 56 * 4);
+        CHECK(Image.Pixels[3] == 0);
+        CHECK(Image.Pixels[(56 * 56 - 1) * 4 + 3] == 0);
+
+        // The ring, 12 of the badge's 28 units right of its middle
+        const int32 Ring = (28 * 56 + 52) * 4;
+        CHECK(Image.Pixels[Ring + 3] == 255);
+        CHECK(FColor{Image.Pixels[Ring], Image.Pixels[Ring + 1], Image.Pixels[Ring + 2], 255} == FColor::FromHex(0xC5CAD3));
+    }
+}
+
+TEST_CASE("In the viewport a dot marks only an entity with no mesh, sprite, light or camera, which carry badges or show themselves")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Empty = World->CreateEntity("Empty");
+    const MEntity Mesh = World->CreateEntity("Mesh");
+    Mesh.Add<FStaticMeshComponent>();
+    const MEntity Sprite = World->CreateEntity("Sprite");
+    Sprite.Add<FSpriteComponent>();
+    const MEntity Lamp = World->CreateEntity("Lamp");
+    Lamp.Add<FPointLightComponent>();
+    const MEntity Camera = World->CreateEntity("Camera");
+    Camera.Add<FCameraComponent>();
+    CHECK(FViewportScene::NeedsDot(Empty));
+    CHECK_FALSE(FViewportScene::NeedsDot(Mesh));
+    CHECK_FALSE(FViewportScene::NeedsDot(Sprite));
+    CHECK_FALSE(FViewportScene::NeedsDot(Lamp));
+    CHECK_FALSE(FViewportScene::NeedsDot(Camera));
+    CHECK(FViewportScene::GetBadge(Lamp) == EBadgePicture::Point);
+    CHECK(FViewportScene::GetBadge(Camera) == EBadgePicture::Camera);
+    CHECK_FALSE(FViewportScene::GetBadge(Empty).IsSet());
+}
+
+TEST_CASE("A viewport selection past 256 entities is one box around them all; a few draw their own boxes, the main one again on top in perspective")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    TArray<MEntity> Entities;
+    for (int32 Index = 0; Index < 300; ++Index)
+    {
+        const MEntity Entity = World->CreateEntity("Crate");
+        Entity.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index) * 100.0f, 0.0f, 0.0f};
+        Entities.Add(Entity);
+    }
+    World->RefreshTransforms();
+    FViewportData Data;
+    Data.PictureSize = TestPicture;
+    Data.View.MoveTo({.View = EEditorView::Perspective});
+    const auto FindBounds = [](MEntity, FVector& OutMin, FVector& OutMax)
+    {
+        OutMin = FVector::One() * -10.0f;
+        OutMax = FVector::One() * 10.0f;
+        return true;
+    };
+    const FColor Accent{255, 160, 60, 255};
+
+    TArray<FOverlayLine> Lines;
+    FViewportScene::AddEntityLines(Lines, Data, Entities, Entities[0], Accent, FindBounds);
+    REQUIRE(Lines.Num() == 12);
+    float MinX = FLT_MAX;
+    float MaxX = -FLT_MAX;
+    for (const FOverlayLine& Line : Lines)
+    {
+        MinX = FMath::Min(MinX, FMath::Min(Line.From.X, Line.To.X));
+        MaxX = FMath::Max(MaxX, FMath::Max(Line.From.X, Line.To.X));
+    }
+    CHECK(MinX == doctest::Approx(-10.0f));
+    CHECK(MaxX == doctest::Approx(29910.0f));
+
+    // Three selected in perspective: their boxes hidden by the scene, and the main one's again on top
+    Lines.Clear();
+    FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
+    REQUIRE(Lines.Num() == 48);
+    int32 OnTop = 0;
+    for (const FOverlayLine& Line : Lines)
+    {
+        OnTop += Line.DepthTest == EDepthTest::OnTop ? 1 : 0;
+    }
+    CHECK(OnTop == 12);
+
+    // From above, all of them on top, once
+    Lines.Clear();
+    Data.View.MoveTo({.View = EEditorView::Top});
+    FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
+    REQUIRE(Lines.Num() == 36);
+    for (const FOverlayLine& Line : Lines)
+    {
+        CHECK(Line.DepthTest == EDepthTest::OnTop);
+    }
 }
 
 TEST_CASE("Dragging along a gizmo axis measures the distance along that axis under the mouse")

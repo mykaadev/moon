@@ -20,12 +20,18 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/Data/FRenderFrame.h"
+#include "World/FScenePlane.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorldRenderer.h"
 
 // The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
 static constexpr float NavigationRadius = 45.0f;
 static constexpr float NavigationMargin = 6.0f;
+
+// A badge's width, and a dot's side unselected and selected, in unscaled pixels
+static constexpr float BadgePixels = 28.0f;
+static constexpr float DotPixels = 5.0f;
+static constexpr float SelectedDotPixels = 8.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -164,6 +170,8 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     }
     else
     {
+        // The game's own picture has no overlay
+        Data.Panes[Data.CurrentPane].Overlay = {};
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
         const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
         const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
@@ -551,49 +559,15 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
 
 void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
 {
+    // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FViewportOverlayView Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint);
-
-    // Lines: colliders, camera frames (dashed) and the selection's bounds; then the frames' names
-    for (const FOverlayLine& Line : Overlay.Lines)
-    {
-        if (Line.bDashed)
-        {
-            Canvas.DashedLine(Line.From, Line.To, Line.Color, SUI::Scaled(6.0f), SUI::Scaled(4.0f));
-        }
-        else
-        {
-            Canvas.Line(Line.From, Line.To, Line.Color, Line.Width);
-        }
-    }
+    FViewportOverlayView& Overlay = Data.Panes[Data.CurrentPane].Overlay;
+    Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)
         {
             Canvas.Text(Text.Position + FVector2{SUI::Scaled(4.0f), SUI::Scaled(3.0f)}, Text.Text, Text.Color);
-        }
-    }
-
-    // A marker on every entity, the selected ones larger: a light, or a camera in perspective, shows as a badge, and a camera in the orthographic views as a camera
-    for (const FOverlayMarker& Marker : Overlay.Markers)
-    {
-        if (Marker.Icon == EMarkerIcon::Badge)
-        {
-            DrawBadge(Canvas, Marker);
-        }
-        else if (Marker.Icon == EMarkerIcon::Camera)
-        {
-            const FVector2 Half{SUI::Scaled(8.0f), SUI::Scaled(5.5f)};
-            const FVector2 Offset{SUI::Scaled(2.0f), 0.0f};
-            const FVector2 Back{SUI::Scaled(5.0f), 0.0f};
-            Canvas.FillRect(Marker.Position - Half - Offset, Marker.Position + Half - Back, FColor{17, 19, 23, 220}, SUI::Scaled(2.0f));
-            Canvas.StrokeRect(Marker.Position - Half - Offset, Marker.Position + Half - Back, Marker.Color, 1.5f, SUI::Scaled(2.0f));
-            Canvas.Line(Marker.Position + FVector2{SUI::Scaled(4.0f), 0.0f}, Marker.Position + FVector2{SUI::Scaled(9.0f), -SUI::Scaled(4.0f)}, Marker.Color, 1.5f);
-            Canvas.Line(Marker.Position + FVector2{SUI::Scaled(4.0f), 0.0f}, Marker.Position + FVector2{SUI::Scaled(9.0f), SUI::Scaled(4.0f)}, Marker.Color, 1.5f);
-        }
-        else
-        {
-            Canvas.StrokeCircle(Marker.Position, SUI::Scaled(Marker.bSelected ? 7.0f : 4.0f), Marker.Color, Marker.bSelected ? 2.0f : 1.0f);
         }
     }
 
@@ -614,65 +588,52 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
     }
 }
 
-void SViewportPanel::DrawBadge(const SUICanvas& Canvas, const FOverlayMarker& Marker)
+void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
 {
-    // A dark disc in a ring, the accent when selected
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FVector2 Center = Marker.Position;
-    const float Radius = SUI::Scaled(12.0f);
-    const FColor Picture = FColor::FromHex(0xC5CAD3);
-    Canvas.FillCircle(Center, Radius, Colors.Chrome.WithAlpha(191));
-    Canvas.StrokeCircle(Center, Radius, Marker.bSelected ? Colors.Accent : FColor::FromHex(0x3A404C), Marker.bSelected ? 2.0f : 1.0f);
-    switch (Marker.Picture)
+    // While the game shows through its camera: a ring around the selection on the 2D plane
+    if (MGame* const Game = Editor.GetGame(); Game != nullptr && !Editor.IsEjected())
     {
-    case EBadgePicture::Sun:
-    {
-        // A disc with eight rays
-        const FColor Sun = FColor::FromHex(0xF2CC8F);
-        Canvas.FillCircle(Center, SUI::Scaled(3.5f), Sun);
-        for (int32 Ray = 0; Ray < 8; ++Ray)
+        FVector2 Place;
+        float Radius = 0.0f;
+        if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))
         {
-            const FVector2 Direction = FVector2::FromAngle(FMath::Pi * 0.25f * static_cast<float>(Ray));
-            Canvas.Line(Center + Direction * SUI::Scaled(5.5f), Center + Direction * SUI::Scaled(7.5f), Sun, 1.5f);
+            const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
+            MWorldRenderer::DrawShape(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Plane.FromPlane(Place, 0.0f), .Radius = Radius, .Color = SUI::GetStyle().Colors.Accent});
         }
-        break;
+        return;
     }
-    case EBadgePicture::Sky:
+    if (!Renderer.HasScene() || !Data.Panes.IsValidIndex(Data.CurrentPane))
     {
-        // A cloud: three round tops on a flat base
-        Canvas.FillCircle(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, SUI::Scaled(3.0f), Picture);
-        Canvas.FillCircle(Center + FVector2{SUI::Scaled(0.5f), -SUI::Scaled(1.0f)}, SUI::Scaled(4.0f), Picture);
-        Canvas.FillCircle(Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(1.5f)}, SUI::Scaled(2.5f), Picture);
-        Canvas.FillRect(Center + FVector2{-SUI::Scaled(3.5f), SUI::Scaled(1.0f)}, Center + FVector2{SUI::Scaled(4.0f), SUI::Scaled(4.0f)}, Picture);
-        break;
+        return;
     }
-    case EBadgePicture::Point:
+
+    // The badges' pictures, made again when the screen's density changes their size
+    const int32 BadgeSize = static_cast<int32>(FMath::Round(BadgePixels * Data.Density));
+    if (BadgeSize != BadgeTextureSize)
     {
-        // A bulb on a small base
-        const FColor Bulb = FColor::FromHex(0xF2CC8F);
-        Canvas.FillCircle(Center + FVector2{0.0f, -SUI::Scaled(1.5f)}, SUI::Scaled(4.5f), Bulb);
-        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.0f), SUI::Scaled(3.5f)}, Center + FVector2{SUI::Scaled(2.0f), SUI::Scaled(6.0f)}, Picture);
-        break;
+        BadgeTextureSize = BadgeSize;
+        for (int32 Index = 0; Index < BadgePictureCount; ++Index)
+        {
+            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(FViewportScene::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
+            BadgeTextures[Index] = Created.IsError() ? TUniquePtr<MTexture>() : Created.StealValue();
+        }
     }
-    case EBadgePicture::Spot:
+    const FViewportOverlayView& Overlay = Data.Panes[Data.CurrentPane].Overlay;
+    for (const FOverlayLine& Line : Overlay.Lines)
     {
-        // A lamp head with its beam widening below
-        const FColor Beam = FColor::FromHex(0xF2CC8F);
-        Canvas.FillRect(Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(6.5f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Picture);
-        const FVector2 Cone[] = {Center + FVector2{-SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(2.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(6.0f), SUI::Scaled(6.0f)}, Center + FVector2{-SUI::Scaled(6.0f), SUI::Scaled(6.0f)}};
-        Canvas.FillConvex(Cone, Beam);
-        break;
+        Renderer.DrawLine3D(Line.From, Line.To, Line.Color, Line.Width * Data.Density, Line.DepthTest);
     }
-    case EBadgePicture::Camera:
+    for (const FOverlayMarker& Marker : Overlay.Markers)
     {
-        // A body with a lens in front
-        const FVector2 BodyMin = Center + FVector2{-SUI::Scaled(6.0f), -SUI::Scaled(3.5f)};
-        const FVector2 BodyMax = Center + FVector2{SUI::Scaled(2.0f), SUI::Scaled(3.5f)};
-        Canvas.StrokeRect(BodyMin, BodyMax, Picture, 1.5f, SUI::Scaled(1.5f));
-        const FVector2 Lens[] = {Center + FVector2{SUI::Scaled(2.0f), 0.0f}, Center + FVector2{SUI::Scaled(6.5f), -SUI::Scaled(3.0f)}, Center + FVector2{SUI::Scaled(6.5f), SUI::Scaled(3.0f)}};
-        Canvas.FillConvex(Lens, Picture);
-        break;
-    }
+        const MTexture* const Badge = Marker.Icon == EMarkerIcon::Badge ? BadgeTextures[static_cast<int32>(Marker.Picture)].Get() : nullptr;
+        if (Badge != nullptr)
+        {
+            Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Marker.DepthTest);
+        }
+        else
+        {
+            Renderer.DrawPoint3D(Marker.Location, Marker.Color, (Marker.bSelected ? SelectedDotPixels : DotPixels) * Data.Density, Marker.DepthTest);
+        }
     }
 }
 
@@ -815,36 +776,19 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         WorldRenderer->DrawDebug(Frame, Renderer);
         Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
         Data.bPlayCameraShown = true;
-        FVector2 Place;
-        float Radius = 0.0f;
-        if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))
-        {
-            Renderer.DrawWorldCircle(Place, Radius, SUI::GetStyle().Colors.Accent);
-        }
+        DrawSceneOverlay(Renderer);
         Renderer.SetRenderTarget(nullptr);
         return;
     }
 
-    // The edit world as the view sees it: the grid, then the sprites in the view mode
+    // The edit world as the view sees it: always a scene, with its meshes, its debug drawing and the overlay's lines and
+    // markers, then the sprites in the view mode over it
     World.RefreshTransforms();
     const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
     Renderer.Clear(FRenderViews::GetBackground(Mode, FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
-    if (Data.bShowGrid)
-    {
-        for (const FGridLine& Line : FViewport::GetGridLines(Data, SUI::GetStyle().Colors.LineSoft))
-        {
-            if (Line.From.X == Line.To.X || Line.From.Y == Line.To.Y)
-            {
-                Renderer.FillRect(Line.From, {FMath::Max(Line.To.X - Line.From.X, 1.0f), FMath::Max(Line.To.Y - Line.From.Y, 1.0f)}, Line.Color);
-            }
-            else
-            {
-                Renderer.DrawLine(Line.From, Line.To, Line.Color);
-            }
-        }
-    }
-    RenderMeshes(Renderer, *Picture, Mode, Frozen);
+    RenderScene(Renderer, Mode, Frozen);
+    DrawSceneOverlay(Renderer);
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
 
     // What a dragged asset would place, faded, over the world
@@ -879,31 +823,29 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     Renderer.SetRenderTarget(nullptr);
 }
 
-void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
+void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
 {
     // The shown world's meshes, and the drop preview's on the pane it is over
     MWorld& World = Editor.GetShownWorld();
-    TArray<FRenderMesh> Meshes = FViewportScene::GatherMeshes(Editor, World, true);
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
+    Frame.Meshes = FViewportScene::GatherMeshes(Editor, World, true);
     if (Data.DropPreview.IsValid() && Data.DropPreviewPane == Data.CurrentPane)
     {
         Data.DropPreview->RefreshTransforms();
-        Meshes.Append(FViewportScene::GatherMeshes(Editor, *Data.DropPreview, false));
+        Frame.Meshes.Append(FViewportScene::GatherMeshes(Editor, *Data.DropPreview, false));
     }
-
-    // A new pass, so the scene draws over the grid; the sprites then draw over the scene. Frozen
-    // culling follows its switch even with nothing to draw
-    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
-    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
     FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
-    if (Meshes.IsEmpty())
-    {
-        return;
-    }
-    Renderer.SetRenderTarget(&Picture);
-    Frame.Meshes = MoveTemp(Meshes);
+
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
+    Frame.Plane = FScenePlane::Of(World);
+    if (Debug != nullptr)
+    {
+        FRenderFrames::AddDebugShapes(*Debug, World, 1.0f, Frame.DebugShapes);
+    }
     WorldRenderer->DrawMeshes(Frame, Renderer);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
+    WorldRenderer->DrawDebug(Frame, Renderer);
 }

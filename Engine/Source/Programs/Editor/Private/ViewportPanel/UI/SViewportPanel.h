@@ -10,7 +10,7 @@
 // scene and the kind of its view; a bar with the tools (Select, Move, Rotate, Scale), the
 // snaps (16 cm, 15 degrees, 0.25), the view modes and the Show menu; then the scene, seen
 // from one of seven views (Perspective, Top, Bottom, Front, Back, Right, Left), with a grid,
-// the sprites, a marker for every entity, camera frames and the gizmo of the tool. The
+// the sprites, badges on lights and cameras, camera frames and the gizmo of the tool. The
 // navigation gizmo and the view menu sit at the bottom left. While the game plays, it shows
 // the game through its own camera, with a banner and the play stats. It draws and renders;
 // the FViewport library decides what is drawn and does what the mouse asks, over FViewportData.
@@ -68,14 +68,14 @@ private:
     /** Draws the bar of tools, snaps, view modes and the Show menu */
     void DrawToolBar();
 
-    /** Draws what lies over the picture while editing */
+    /** Makes the current pane's overlay for this frame, and draws its words and the gizmo over the picture */
     void DrawOverlays(const class SUICanvas& Canvas);
 
-    /** Draws the round badge of a light or a camera: a sun, a cloud or a camera inside a ring */
-    void DrawBadge(const class SUICanvas& Canvas, const struct FOverlayMarker& Marker);
+    /** Draws the current pane's overlay lines and markers into the scene started in what is drawn into; while the game shows through its camera, the selection's ring instead */
+    void DrawSceneOverlay(class MRenderer& Renderer);
 
-    /** Draws the meshes of the current pane into the picture in the view Mode, with the drop preview's; Frozen is the pane's frozen culling */
-    void RenderMeshes(class MRenderer& Renderer, class MTexture& Picture, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
+    /** Starts the current pane's scene in the view Mode and draws its meshes, with the drop preview's, and its debug drawing; Frozen is the pane's frozen culling */
+    void RenderScene(class MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
@@ -104,4 +104,11 @@ private: // Variables
 
     /** The view each pane's camera culls by while culling is frozen, or unset */
     TArray<TOptional<FFrozenCulling>> FrozenCulling;
+
+    /** How many pictures a badge can show */
+    static constexpr int32 BadgePictureCount = 5;
+
+    /** Each badge picture's texture, by picture, and their size in pixels; 0 before they are made */
+    TUniquePtr<class MTexture> BadgeTextures[BadgePictureCount];
+    int32 BadgeTextureSize = 0;
 };
