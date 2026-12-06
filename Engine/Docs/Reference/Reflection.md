@@ -126,6 +126,81 @@ The registry then lets tools add, remove, show and save it by name. It also copi
 - `Transient` for runtime state you want to see in Details while the game plays.
 - Add `Redirect` when renaming a member that saved files already hold.
 
+## How it works inside
+
+### The table, built once
+
+`MPROPERTY(EditAnywhere, ClampMin(0.0f))` becomes plain C++26 annotations, one per specifier: `[[=FPropertySpecifiers::Property, =FPropertySpecifiers::EditAnywhere, =FPropertySpecifiers::ClampMin(0.0f)]]`. A compiler without reflection, such as an IDE's code model, reads the markers as nothing, so headers still parse there.
+
+```
+build                          first FReflection::GetStruct<T>()     every use after
+─────                          ─────────────────────────────────     ───────────────
+MPROPERTY(...) → annotations   walk the members, bases first         Details, files, undo,
+template for over members ───► keep the marked ones                  commands, copies,
+static_assert on bad types     one static T{} as Defaults ─────────► all read the same
+                               check edit conditions                 FStructInfo
+```
+
+`GetStruct<T>()` keeps the table in a static that the first call fills. At build time, a `template for` loop visits each data member, those of base classes first, and skips any without the `Property` annotation. Each marked member becomes one `FPropertyInfo`:
+
+| Field | Comes from |
+| --- | --- |
+| `Kind` | the member's C++ type: a type with a `TPropertyKind`, an `enum`, a `TArray`, or a struct with properties of its own |
+| `Name`, `DisplayName`, `Category`, `Units`… | the member's name and its text specifiers |
+| `bEditable`, `bVisible`, `bTransient`, `bSaveGame`, `ClampMin`, `ClampMax` | the flag and limit specifiers |
+| `GetAddress` | a function made for that member: object in, the member's address out |
+| `AreValuesEqual`, `CopyValue` | functions made for the member's type; a struct has none and compares and copies property by property |
+| `Struct`, `Enum`, `List` | the inner type's own table, also built once |
+| `SourceFile`, `SourceLine` | where the member is declared; Details' **Show in C++ Source** opens it |
+
+`Defaults` is one instance made by the default constructor, kept for the whole run. It is what "differs from the default" compares against and what **Reset to Default** copies from. A `TArray` gets an `FListInfo`: one property that describes an element, plus functions to count, reach, resize and move elements.
+
+A type the table cannot hold (a pointer, a list of lists) stops the build with a `static_assert` that says what to use. Mistakes the compiler cannot see, such as an edit condition naming a missing sibling, are checked when the table is built, which for registered types is as the program starts.
+
+| A table built once from the compiler | |
+| --- | --- |
+| What it buys | no generated files and no build step; a new property works in every tool as soon as it is marked; a type's table costs one walk per run |
+| The catch | needs a compiler with C++26 reflection (GCC 16 with `-freflection`); every value is reached through an untyped address and a function pointer, which is fine for tools and files but much slower than reading the member, so gameplay reads its members directly |
+| How to see it | Details shows the table row by row; right-click a row for **Show in C++ Source** |
+
+### Edit conditions
+
+When the table is built, each condition is resolved once into the sibling's index and the values that show the row, as numbers: `"bHasShadow"` keeps `[1]`, `"!bHasShadow"` keeps `[0]`, and `"Shape == Box | Sphere"` keeps the two enum values. Drawing a row then reads one bool or enum and looks for it in that short list: no text is parsed per frame.
+
+### Text in and out
+
+`FPropertyText` turns an object into TOML and back. Writing walks the table in order:
+
+```
+for each property
+  Transient, or SaveGame outside a save game  → skip
+  same as Defaults                            → skip
+  a struct                                    → its own properties as "Key.Inner = …"
+  a list of structs                           → [[Table.Key]] blocks after the table's keys
+  anything else                               → "Key = value"
+```
+
+Reading parses the whole text, then looks up each property's key, or its `Redirect` when the key is missing, and writes the value through `GetAddress`. A key that is not in the file leaves the value as it was, so a new object keeps its default. Keys the type does not have are handed back to the caller, which warns.
+
+Floats are written with the fewest digits that read back to the same bits. The TOML reader gives every number as a double, and narrowing a double to a float would round a second time, so the reader turns the double back into its shortest text and reads that as a float, rounding once.
+
+Who uses which call:
+
+| Call | Used by |
+| --- | --- |
+| `Write` | scenes and prefabs (each component's table), save games, undo (each entity's state before and after) |
+| `WriteDifferences` | a prefab instance or nested scene: only what differs from its source |
+| `WriteValue`, `ReadValue` | one value: commands such as `property.set`, and Details' **Copy Value** and **Paste Value** |
+| `WriteDocument`, `ReadDocument` | a file of one table: the [game settings](Assets.md#game-settings) and the editor's session |
+
+Copies between entities (duplicate, paste, Play, new prefab instances) do not go through text: `FReflection::Copy` copies each saved property in memory, and references to copied entities are pointed at the copies.
+
+| Only differences saved | |
+| --- | --- |
+| What it buys | small files that show exactly what was changed; saving twice gives the same bytes, so version control shows real changes only; a changed default reaches every file that never set the value |
+| The catch | changing a default changes every object that kept it, often silently; a list that differs is written whole |
+| How to see it | Details marks each value that differs from its default or its prefab, and its **Changed** button shows only those; a row's right-click menu has **Reset to Default** and **Revert to Prefab Value**, each naming the value it goes back to |
+
 ## Next
 
 [Guide 6](../Guides/06-YourFirstBehavior.md) marks a behavior's properties and edits them in Details.
