@@ -119,12 +119,16 @@ struct FInstanceData final
 
     /** The sphere around it: center and radius */
     float Sphere[4];
-    float Metallic;
-    float Roughness;
+
+    /** Metalness in the low 16 bits and roughness in the high 16, each from 0 to 65535 */
+    uint32 Material;
     uint32 Texture;
 
     /** Its draw */
     uint32 Batch;
+
+    /** The number its caller gave it, which lasts from frame to frame */
+    uint32 Id;
 };
 static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
 
@@ -983,10 +987,12 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
         Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
         std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
-        Instance.Metallic = Mesh.Metallic;
-        Instance.Roughness = Mesh.Roughness;
+        const uint32 Metallic = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Metallic, 0.0f, 1.0f) * 65535.0f));
+        const uint32 Roughness = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Roughness, 0.0f, 1.0f) * 65535.0f));
+        Instance.Material = Metallic | (Roughness << 16);
         Instance.Texture = Mesh.Texture;
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
+        Instance.Id = Mesh.Id;
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
         if (Cached != nullptr && Mesh.bCastShadows && Sphere[3] >= FShadowCascades::GetMinCasterRadius(*Cached))

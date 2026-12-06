@@ -59,7 +59,7 @@ public struct FDebugPixel
     // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes readable in flat colors
     public float Shade;
 
-    // Its draw among the scene's, and its placed mesh
+    // Its draw among the scene's, and the lasting number of its placed mesh
     public uint Draw;
     public uint Instance;
 

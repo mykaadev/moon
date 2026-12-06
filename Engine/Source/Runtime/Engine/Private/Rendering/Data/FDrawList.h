@@ -73,6 +73,9 @@ struct FDrawMesh final
 
     /** True when it moved this step */
     bool bMoved = false;
+
+    /** The number its caller gave it, which lasts from frame to frame and colors it in the Instances view */
+    uint32 Id = 0;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it

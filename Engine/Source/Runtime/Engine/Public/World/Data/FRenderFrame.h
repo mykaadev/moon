@@ -50,6 +50,9 @@ struct FRenderMesh final
 
     /** True when it moved this step */
     bool bMoved = false;
+
+    /** The number of the entity it draws, which colors it in the Instances view */
+    uint32 Id = 0;
 };
 
 // The camera a frame is seen through

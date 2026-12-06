@@ -36,8 +36,8 @@ public: // Functions
     /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
     [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false);
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false, uint32 Id = 0);
 
     /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
     void RequestLightProbe(FVector2 Pixel);

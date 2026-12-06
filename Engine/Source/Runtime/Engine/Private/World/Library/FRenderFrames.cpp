@@ -25,7 +25,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale, .bMoved = Transform.bMoved});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()});
         }
     });
 

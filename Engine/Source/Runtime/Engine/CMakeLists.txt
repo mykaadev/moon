@@ -14,6 +14,7 @@ engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Shapes.slang"
     IMPORTS
     "${ENGINE_DIR}/Shaders/DebugViews.slang"
+    "${ENGINE_DIR}/Shaders/Instance.slang"
 )
 
 # The tests also check the renderer's barrier planner and mesh pages, which are private and written in Vulkan's terms

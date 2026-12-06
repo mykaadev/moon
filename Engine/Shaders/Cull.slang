@@ -2,22 +2,7 @@
 // that view's list of its draw, and that draw's instance count goes up by one. The first view
 // is the camera's; the others are the sun's shadow cascades, which see only shadow casters
 
-struct FInstance
-{
-    float4 World[4];
-    float4 BaseColor;
-
-    float3 Emissive;
-
-    // Bit 0 when it casts shadows, bit 1 when it moved this step
-    uint Flags;
-
-    float4 Sphere;
-    float Metallic;
-    float Roughness;
-    uint Texture;
-    uint Batch;
-};
+import Instance;
 
 // One indirect indexed draw, as the GPU reads it
 struct FDrawCommand
@@ -73,7 +58,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     const FCullView View = Constants.Views[Thread.y];
     const FInstance Instance = Constants.Instances[Index];
     const float4 Sphere = Instance.Sphere;
-    if (View.ShadowsOnly != 0 && ((Instance.Flags & 1) == 0 || Sphere.w < View.MinRadius))
+    if (View.ShadowsOnly != 0 && ((Instance.Flags & InstanceCastsShadows) == 0 || Sphere.w < View.MinRadius))
     {
         return;
     }

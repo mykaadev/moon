@@ -119,9 +119,9 @@ A view is a debug category. An overlay draws shapes over the picture, and any nu
 The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exposure show what it does:
 
 - `show draws`: each GPU draw in a color of its own. Meshes on the same mesh pages share one draw, and sprites too.
-- `show instances`: each placed mesh in a color of its own.
-- `show mips`: the mip level each texture reads, red for full size through purple for the eighth and smaller; gray has no texture.
-- `show cascades`: the shadow cascade that holds each pixel, red for the nearest; gray is past the shadows.
+- `show instances`: each placed mesh in a color of its own, picked by its entity, so it keeps its color while others come and go.
+- `show mips`: the mip level the sampler reads, anisotropic filtering included, red for full size through purple for the eighth and smaller; gray has no texture.
+- `show cascades`: the shadow cascade each pixel's shadow reads, edge margins included, red for the nearest; gray is past the shadows.
 - `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
 - `show moved`: the meshes that moved in the last step in red, the others in gray.
 

@@ -203,6 +203,29 @@ TEST_CASE("The Draws and Instances views give each value a lasting color of its 
     }
 }
 
+TEST_CASE("Each mesh of a frame carries its entity's number, so the Instances view keeps its color while others come and go")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
+    const MEntity First = World->CreateEntity("First");
+    First.Add<FTransformComponent>();
+    First.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
+    const MEntity Second = World->CreateEntity("Second");
+    Second.Add<FTransformComponent>();
+    Second.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
+    World->FixedUpdate(1.0f / 60.0f);
+    const FRenderFrame Before = FRenderFrames::Build(*World, 1.0f, nullptr);
+    REQUIRE(Before.Meshes.Num() == 2);
+
+    World->DestroyEntity(First);
+    World->FixedUpdate(1.0f / 60.0f);
+    const FRenderFrame After = FRenderFrames::Build(*World, 1.0f, nullptr);
+    REQUIRE(After.Meshes.Num() == 1);
+    CHECK(After.Meshes[0].Id == Second.GetNumber());
+    CHECK((Before.Meshes[0].Id == Second.GetNumber() || Before.Meshes[1].Id == Second.GetNumber()));
+    CHECK(Before.Meshes[0].Id != Before.Meshes[1].Id);
+}
+
 TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved view shows in its ramp's first color")
 {
     TUniquePtr<MWorld> World = MWorld::Create();

@@ -1,18 +1,7 @@
 // Shadow maps: the depth of each shadow caster as the sun sees it, into one cascade of the map.
 // Depth is reversed: 1 nearest the sun
 
-struct FInstance
-{
-    float4 World[4];
-    float4 BaseColor;
-    float3 Emissive;
-    uint Flags;
-    float4 Sphere;
-    float Metallic;
-    float Roughness;
-    uint Texture;
-    uint Batch;
-};
+import Instance;
 
 struct FShadowConstants
 {
@@ -28,11 +17,6 @@ struct FShadowConstants
 [[vk::push_constant]]
 ConstantBuffer<FShadowConstants> Constants;
 
-// Point moved by the matrix given by its columns
-float4 Transform(float4 Columns[4], float4 Point)
-{
-    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
-}
 
 [shader("vertex")]
 float4 VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID) : SV_Position
