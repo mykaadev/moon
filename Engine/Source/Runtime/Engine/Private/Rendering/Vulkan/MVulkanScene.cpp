@@ -74,7 +74,9 @@ struct FCascadeConstants final
 
     /** 1 for the kept cascade, which is drawn only where its casters changed */
     uint32 Kept;
-    uint32 Unused;
+
+    /** How far along the view it reaches, in centimeters; with perspective, a point past it takes a later cascade */
+    float SplitDistance;
 };
 static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
 
@@ -190,7 +192,7 @@ struct FShadowConstants final
 struct FCullView final
 {
     /** Its planes, pointing in */
-    float Planes[6][4];
+    float Planes[12][4];
 
     /** 1 when only shadow casters count */
     uint32 ShadowsOnly;
@@ -203,8 +205,31 @@ struct FCullView final
 
     /** 1 when a sphere's size on screen shrinks with its distance from the eye */
     uint32 LodPerspective;
+
+    /** How many of Planes it tests */
+    uint32 PlaneCount;
+    uint32 Unused[3];
 };
-static_assert(sizeof(FCullView) == 112, "The culling shader reads 112 bytes per view");
+static_assert(sizeof(FCullView) == 224, "The culling shader reads 224 bytes per view");
+
+// One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
+struct FDrawCommand final
+{
+    /** The draw, as indirect drawing reads it */
+    uint32 IndexCount;
+    uint32 InstanceCount;
+    uint32 FirstIndex;
+    int32 VertexOffset;
+    uint32 FirstInstance;
+
+    /** The draw that starts its run, counted within its view */
+    uint32 RunStart;
+
+    /** On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance; culling raises it from 0 */
+    uint32 DrawCount;
+    uint32 Unused;
+};
+static_assert(sizeof(FDrawCommand) == 32, "The culling shader reads 32 bytes per draw");
 
 // What the culling shader gets
 struct FCullConstants final
@@ -232,6 +257,9 @@ struct FCullCounts final
     /** The triangles of what the camera sees, and of what the shadow cascades see */
     uint32 Triangles;
     uint32 ShadowTriangles;
+
+    /** The shadow cascades' draws that have an instance */
+    uint32 ShadowDraws;
 };
 
 // What the tonemap shader gets
@@ -367,6 +395,8 @@ static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants
 static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"), "FGpuMaterial differs from the mesh shader's FMaterial");
 static_assert(FShaderLayout::Matches<FInstanceData>(CullLayout, "FInstance"), "FInstanceData differs from the culling shader's FInstance");
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FDrawCommand>(CullLayout, "FDrawCommand"), "FDrawCommand differs from the culling shader's");
+static_assert(FShaderLayout::Matches<FCullCounts>(CullLayout, "FCullCounts"), "FCullCounts differs from the culling shader's");
 static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"), "FCullConstants differs from the culling shader's");
 static_assert(FShaderLayout::Matches<FInstanceData>(ShadowLayout, "FInstance"), "FInstanceData differs from the shadow shader's FInstance");
 static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"), "FShadowConstants differs from the shadow shader's");
@@ -526,6 +556,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Cascade.TileTexel = 1.0f / static_cast<float>(Resolution);
         Cascade.TextureIndex = Map.TextureIndex;
         Cascade.Kept = bOwnMap ? 1u : 0u;
+        Cascade.SplitDistance = Cascades[Index].SplitDistance;
     }
 
     // The meshes, grouped into draws, with a set of draws for every cascade; the casters' hashes are summed in each region of the cached map
@@ -557,22 +588,39 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Frames.BeginZone(Commands, "GPU.Culling");
         FCullView* const CullViews = static_cast<FCullView*>(State.CullViews[Slot]->Mapped);
         // The camera picks each mesh's level of detail by its size on screen; the cascades drawn each frame use the camera's, so a mesh shadows itself at the level it shows
-        const FCullView Camera{.ShadowsOnly = 0, .MinRadius = 0.0f, .LodScale = Scene.LodScale * Scene.LodBiasScale, .LodPerspective = Scene.View.Projection == ECameraProjection::Perspective ? 1u : 0u};
+        const bool bPerspective = Scene.View.Projection == ECameraProjection::Perspective;
+        FCullView Camera{.ShadowsOnly = 0, .MinRadius = 0.0f, .LodScale = Scene.LodScale * Scene.LodBiasScale, .LodPerspective = bPerspective ? 1u : 0u, .PlaneCount = 6};
+        float CameraPlanes[6][4];
+        FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CameraPlanes);
+        std::memcpy(Camera.Planes, CameraPlanes, sizeof(CameraPlanes));
         CullViews[0] = Camera;
-        FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CullViews[0].Planes);
         for (int32 Index = 0; Index < DrawnCount; ++Index)
         {
-            // Casters between the sun and the box still cast, so the plane on the sun's side is left open
             FCullView& Cascade = CullViews[1 + Index];
             Cascade = Camera;
-            // A part of the cached map sees only the casters of its rectangle
-            const bool bPart = Index == SharedCount && !bWholeCached;
-            const FMatrix44 ViewProjection = bPart ? FShadowCascades::GetAreaViewProjection(Cascades[Index], CachedArea, Resolution) : Cascades[Index].ViewProjection;
-            ViewProjection.GetViewPlanes(Cascade.Planes);
-            const float Open[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-            std::memcpy(Cascade.Planes[4], Open, sizeof(Open));
             Cascade.ShadowsOnly = 1;
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
+            if (Index < SharedCount && bPerspective)
+            {
+                // A cascade drawn each frame shades only its part of the view, and the part before it, which blends into it at its edges; its casters lie in those parts swept toward
+                // the sun. The planes leave room for the filter and for surfaces moved along their normals
+                const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
+                FVector Corners[8];
+                FShadowCascades::GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance, Corners);
+                const float Margin = (static_cast<float>(FShadowCascades::EdgeTexels) + FMath::Max(View.Shadows.NormalBias, 0.0f)) * Cascades[Index].TexelSize;
+                Cascade.PlaneCount = static_cast<uint32>(FShadowCascades::GetCasterPlanes(Corners, -Sun, Margin, Cascade.Planes));
+            }
+            else
+            {
+                // Casters between the sun and the box still cast, so the plane on the sun's side is left open. A part of the cached map sees only the casters of its rectangle
+                const bool bPart = Index == SharedCount && !bWholeCached;
+                const FMatrix44 ViewProjection = bPart ? FShadowCascades::GetAreaViewProjection(Cascades[Index], CachedArea, Resolution) : Cascades[Index].ViewProjection;
+                float Box[6][4];
+                ViewProjection.GetViewPlanes(Box);
+                const float Open[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+                std::memcpy(Box[4], Open, sizeof(Open));
+                std::memcpy(Cascade.Planes, Box, sizeof(Box));
+            }
 
             // The kept cascade outlives the camera's moves, so it picks levels by a caster's size in its own map
             if (Index == SharedCount)
@@ -886,10 +934,21 @@ void MVulkanScene::BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
-void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const
+int32 MVulkanScene::GetRunEnd(TArrayView<const FBatch> Batches, int32 Start, bool bPositions)
 {
     // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state
     static constexpr int32 MostDrawsPerCall = 65535;
+    const FBatch& First = Batches[Start];
+    int32 End = Start + 1;
+    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || Batches[End].State == First.State))
+    {
+        ++End;
+    }
+    return End;
+}
+
+void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const
+{
     const VkDeviceSize Offsets[] = {0, 0};
     const bool bPositions = Pipeline == ShadowPipeline;
     int32 Bound = Pipeline;
@@ -897,11 +956,7 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
     while (Start < Batches.Num())
     {
         const FBatch& First = Batches[Start];
-        int32 End = Start + 1;
-        while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && (bPositions || Batches[End].State == First.State))
-        {
-            ++End;
-        }
+        const int32 End = GetRunEnd(Batches, Start, bPositions);
         if (!bPositions)
         {
             // Push constants stay across pipelines of the same layout. The debug entry cuts out by
@@ -919,7 +974,10 @@ void MVulkanScene::DrawBatches(VkCommandBuffer Commands, MVulkanFrames& Frames, 
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
-        vkCmdDrawIndexedIndirect(Commands, State.DrawCommands[Slot]->Buffer, static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(VkDrawIndexedIndirectCommand), static_cast<uint32>(End - Start), sizeof(VkDrawIndexedIndirectCommand));
+        // The run's first draw holds how many of its draws culling left work in; the rest are not issued
+        const VkDeviceSize Offset = static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(FDrawCommand);
+        const VkBuffer Draws = State.DrawCommands[Slot]->Buffer;
+        vkCmdDrawIndexedIndirectCount(Commands, Draws, Offset, Draws, Offset + offsetof(FDrawCommand, DrawCount), static_cast<uint32>(End - Start), sizeof(FDrawCommand));
         Frames.CountDraws(1);
         Start = End;
     }
@@ -1089,9 +1147,9 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
     const uint64 Lists = static_cast<uint64>(ViewCount);
     Reserve(State.Instances[Slot], static_cast<uint64>(Count) * sizeof(FInstanceData), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Instances");
     Reserve(State.Visible[Slot], Lists * static_cast<uint64>(Count) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible instances");
-    Reserve(State.DrawCommands[Slot], Lists * static_cast<uint64>(Count) * sizeof(VkDrawIndexedIndirectCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
+    Reserve(State.DrawCommands[Slot], Lists * static_cast<uint64>(Count) * sizeof(FDrawCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
     FInstanceData* const Instances = static_cast<FInstanceData*>(State.Instances[Slot]->Mapped);
-    VkDrawIndexedIndirectCommand* const Draws = static_cast<VkDrawIndexedIndirectCommand*>(State.DrawCommands[Slot]->Mapped);
+    FDrawCommand* const Draws = static_cast<FDrawCommand*>(State.DrawCommands[Slot]->Mapped);
     for (int32 Position = 0; Position < Count; ++Position)
     {
         const FDrawMesh& Mesh = Scene.Meshes[Order[Position]];
@@ -1099,7 +1157,7 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         const bool bNewBatch = Batches.IsEmpty() || Batches.Last().Page != Mesh.Page || Batches.Last().FirstIndex != Mesh.FirstIndex || Batches.Last().State != Mesh.State;
         if (bNewBatch)
         {
-            Draws[Batches.Num()] = {.indexCount = Mesh.IndexCount, .instanceCount = 0, .firstIndex = Mesh.FirstIndex, .vertexOffset = Mesh.VertexOffset, .firstInstance = static_cast<uint32>(Position)};
+            Draws[Batches.Num()] = {.IndexCount = Mesh.IndexCount, .InstanceCount = 0, .FirstIndex = Mesh.FirstIndex, .VertexOffset = Mesh.VertexOffset, .FirstInstance = static_cast<uint32>(Position), .RunStart = 0, .DrawCount = 0, .Unused = 0};
             Batches.Add({.Page = Mesh.Page, .FirstIndex = Mesh.FirstIndex, .State = Mesh.State});
         }
 
@@ -1132,15 +1190,35 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         }
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's
+    // Each draw knows the run it is issued in: the camera's runs split by state, the cascades' by page alone
     const int32 BatchCount = Batches.Num();
+    for (int32 Start = 0; Start < BatchCount;)
+    {
+        const int32 End = GetRunEnd(Batches, Start, false);
+        for (int32 Batch = Start; Batch < End; ++Batch)
+        {
+            Draws[Batch].RunStart = static_cast<uint32>(Start);
+        }
+        Start = End;
+    }
+
+    // Each other view has the same draws, with a visible list of its own after the camera's
     for (int32 View = 1; View < ViewCount; ++View)
     {
         for (int32 Batch = 0; Batch < BatchCount; ++Batch)
         {
-            VkDrawIndexedIndirectCommand& Copy = Draws[View * BatchCount + Batch];
+            FDrawCommand& Copy = Draws[View * BatchCount + Batch];
             Copy = Draws[Batch];
-            Copy.firstInstance += static_cast<uint32>(View * Count);
+            Copy.FirstInstance += static_cast<uint32>(View * Count);
+        }
+        for (int32 Start = 0; Start < BatchCount;)
+        {
+            const int32 End = GetRunEnd(Batches, Start, true);
+            for (int32 Batch = Start; Batch < End; ++Batch)
+            {
+                Draws[View * BatchCount + Batch].RunStart = static_cast<uint32>(Start);
+            }
+            Start = End;
         }
     }
     vmaFlushAllocation(Device.GetAllocator(), State.Instances[Slot]->Allocation, 0, VK_WHOLE_SIZE);
@@ -1223,6 +1301,7 @@ void MVulkanScene::ReadFinished(int32 Slot)
     uint64 VisibleInstances = 0;
     uint64 Triangles = 0;
     uint64 ShadowTriangles = 0;
+    uint64 ShadowDraws = 0;
     for (auto& [Key, State] : Views)
     {
         if (!State.bCounted[Slot] || !State.VisibleCounts[Slot].IsValid())
@@ -1236,6 +1315,7 @@ void MVulkanScene::ReadFinished(int32 Slot)
         VisibleInstances += Counts.VisibleInstances;
         Triangles += Counts.Triangles;
         ShadowTriangles += Counts.ShadowTriangles;
+        ShadowDraws += Counts.ShadowDraws;
         State.bCounted[Slot] = false;
         bCounted = true;
     }
@@ -1244,6 +1324,7 @@ void MVulkanScene::ReadFinished(int32 Slot)
         ENGINE_TRACE_COUNTER("Render.VisibleInstances", VisibleInstances);
         ENGINE_TRACE_COUNTER("Render.Triangles", Triangles);
         ENGINE_TRACE_COUNTER("Render.ShadowTriangles", ShadowTriangles);
+        ENGINE_TRACE_COUNTER("Render.ShadowDraws", ShadowDraws);
     }
 #endif
 

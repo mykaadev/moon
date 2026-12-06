@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | With perspective, a pixel reads a shadow cascade only up to its split distance; each cascade drawn every frame culls its casters against its slice of the view and the slice before it, swept toward the sun, in 12 planes or fewer; the kept far cascade keeps its box with the sun's side open | casters behind or beside the view are never drawn, and the kept map does not depend on where the camera looks |
+| 2026-12-06 | The GPU must offer indirect-count draws (`drawIndirectCount`); culling writes how far each run of draws issues | a cascade that sees nothing of a page issues no draws, with no read-back; every desktop Vulkan 1.3 driver offers it |
 | 2026-12-06 | One level-of-detail rule for every mesh: level n is drawn below half the screen size of level n-1, starting at 0.25 of the view's height, shifted by `r.LodBias` | art only has to name its levels; per-mesh sizes wait until a mesh needs them |
 | 2026-12-06 | The shadow cascades drawn each frame pick the camera's level of detail; the kept far cascade picks by a caster's size in its own map | a mesh never shadows itself with a different shape, and the kept map does not change as the camera moves |
 | 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |

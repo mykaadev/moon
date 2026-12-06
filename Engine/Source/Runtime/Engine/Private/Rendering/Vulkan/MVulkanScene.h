@@ -225,7 +225,10 @@ private:
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
-    /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
+    /** Where the run of Batches that starts at Start ends: the batches after it in the same page and, unless bPositions, the same state, which one call draws */
+    static int32 GetRunEnd(TArrayView<const FBatch> Batches, int32 Start, bool bPositions);
+
+    /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
     void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Gives the bound pipeline the Bytes of Constants */

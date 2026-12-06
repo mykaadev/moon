@@ -742,7 +742,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
         VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
         VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
         vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.multiDrawIndirect || !Features.features.drawIndirectFirstInstance || !Features.features.samplerAnisotropy || !Features.features.fillModeNonSolid)
+        if (!Features13.dynamicRendering || !Features13.synchronization2 || !Features12.runtimeDescriptorArray || !Features12.descriptorBindingPartiallyBound || !Features12.shaderSampledImageArrayNonUniformIndexing || !Features12.descriptorBindingSampledImageUpdateAfterBind || !Features12.descriptorBindingUpdateUnusedWhilePending || !Features12.bufferDeviceAddress || !Features.features.shaderInt64 || !Features.features.multiDrawIndirect || !Features12.drawIndirectCount || !Features.features.drawIndirectFirstInstance || !Features.features.samplerAnisotropy || !Features.features.fillModeNonSolid)
         {
             continue;
         }
@@ -817,6 +817,7 @@ TResult<void> MVulkanDevice::CreateDevice()
 
     VkPhysicalDeviceVulkan12Features Features12{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+        .drawIndirectCount = VK_TRUE,
         .descriptorIndexing = VK_TRUE,
         .shaderSampledImageArrayNonUniformIndexing = VK_TRUE,
         .descriptorBindingSampledImageUpdateAfterBind = VK_TRUE,

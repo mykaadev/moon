@@ -1,12 +1,14 @@
 // Culling: for each view, each placed mesh whose bounding sphere is inside the view is added to
 // that view's list of its draw, and that draw's instance count goes up by one. The first view
 // is the camera's; the others are the sun's shadow cascades, which see only shadow casters.
+// Draws that share a mesh page are issued as one run, cut short after its last draw that has an
+// instance, so a view that sees nothing issues no draws.
 // A mesh with levels of detail has instances for every level, and each view keeps only the
 // level its size on screen picks
 
 import Instance;
 
-// One indirect indexed draw, as the GPU reads it
+// One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 struct FDrawCommand
 {
     uint IndexCount;
@@ -14,13 +16,20 @@ struct FDrawCommand
     uint FirstIndex;
     int VertexOffset;
     uint FirstInstance;
+
+    // The draw that starts its run, counted within its view
+    uint RunStart;
+
+    // On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance
+    uint DrawCount;
+    uint Unused;
 };
 
 // What one view sees
 struct FCullView
 {
     // Its planes, pointing in: a point is inside when dot(Plane.xyz, Point) + Plane.w >= 0
-    float4 Planes[6];
+    float4 Planes[12];
 
     // 1 when only shadow casters count
     uint ShadowsOnly;
@@ -33,6 +42,10 @@ struct FCullView
 
     // 1 when a sphere's size on screen shrinks with its distance from the eye
     uint LodPerspective;
+
+    // How many of Planes it tests
+    uint PlaneCount;
+    uint Unused[3];
 };
 
 // What culling counts
@@ -44,6 +57,9 @@ struct FCullCounts
     // The triangles of what the camera sees, and of what the shadow cascades see
     uint Triangles;
     uint ShadowTriangles;
+
+    // The shadow cascades' draws that have an instance
+    uint ShadowDraws;
 };
 
 struct FCullConstants
@@ -93,7 +109,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
-    for (uint Plane = 0; Plane < 6; ++Plane)
+    for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
     {
         if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
         {
@@ -113,11 +129,20 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     uint Slot;
     InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
     Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
+
+    // The first instance of a draw makes its run issue at least up to it
+    const bool bFirst = Slot == 0;
+    if (bFirst)
+    {
+        const uint RunStart = Constants.Commands[Command].RunStart;
+        InterlockedMax(Constants.Commands[Thread.y * Constants.BatchCount + RunStart].DrawCount, Instance.Batch - RunStart + 1);
+    }
     // One add for each wave of threads, not one for each instance; a group of threads is all in one view
     if (Constants.Counts != nullptr)
     {
         const uint Kept = WaveActiveCountBits(true);
         const uint Triangles = WaveActiveSum(Constants.Commands[Command].IndexCount / 3);
+        const uint Draws = WaveActiveCountBits(bFirst);
         if (WaveIsFirstLane())
         {
             if (Thread.y == 0)
@@ -128,6 +153,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
             else
             {
                 InterlockedAdd(Constants.Counts->ShadowTriangles, Triangles);
+                InterlockedAdd(Constants.Counts->ShadowDraws, Draws);
             }
         }
     }

@@ -12,6 +12,7 @@
 //     show cascades      each pixel colored by the shadow cascade that holds it
 //     show probe         the light under the mouse, in nits and EV
 //     show lights        a ball around each point light's reach, the cones of each spot light
+//     show shadow.volumes  where each shadow cascade drawn every frame looks for casters
 //     show culling.freeze  culling kept where the eye was, its frustum drawn, while the eye moves on
 //     show lit           back to the lit scene
 //
@@ -33,6 +34,9 @@ public: // Functions
 
     /** Draws where Light reaches with Renderer's depth-tested lines: three circles of a ball for a point light; for a spot light, its outer cone out to its range and the rim of its inner cone */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
+
+    /** Draws with Renderer's lines, over the scene, where each cascade of View's sun that is drawn every frame keeps its casters: its part of the view, and lines from its corners toward the sun */
+    static void DrawCascadeVolumes(class MRenderer& Renderer, const FSceneView& View);
 
     /** The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen culling the frozen ones moved by CullEyeOffset */
     static void GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4]);
@@ -93,6 +97,9 @@ public: // Variables
 
     /** The light ranges overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView RangesCategory = "lights";
+
+    /** The cascade volumes overlay's name, as the console's show and the setting debug.Show write it */
+    static constexpr FStringView VolumesCategory = "shadow.volumes";
 
     /** The frozen culling overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView FreezeCategory = "culling.freeze";

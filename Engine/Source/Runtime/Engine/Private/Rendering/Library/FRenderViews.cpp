@@ -1,6 +1,7 @@
 #include "Rendering/Library/FRenderViews.h"
 
 #include "Debug/MDebugDraw.h"
+#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
@@ -127,6 +128,7 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
     Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+    Debug.AddCategory({.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
 }
 
 void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)
@@ -181,6 +183,44 @@ void FRenderViews::DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, co
         Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[Next], FrozenColor, 2.0f, EDepthTest::OnTop);
         Renderer.DrawLine3D(Eye + Corners[4 + Corner], Eye + Corners[4 + Next], FrozenColor, 2.0f, EDepthTest::OnTop);
         Renderer.DrawLine3D(Eye + Corners[Corner], Eye + Corners[4 + Corner], FrozenColor, 2.0f, EDepthTest::OnTop);
+    }
+}
+
+void FRenderViews::DrawCascadeVolumes(MRenderer& Renderer, const FSceneView& View)
+{
+    // Only a view with perspective culls casters by its parts; the kept far cascade, when there is one, keeps its whole box
+    const FVector2 Size = Renderer.GetOutputSize();
+    if (View.Projection != ECameraProjection::Perspective || Size.X <= 0.0f || Size.Y <= 0.0f)
+    {
+        return;
+    }
+    const float Aspect = Size.X / Size.Y;
+    const bool bCacheFar = Renderer.IsShadowCacheOn() && FShadowCascades::BuildCached(View, Aspect).bCached;
+    const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Aspect, bCacheFar);
+    const FVector TowardSun = -FShadowCascades::GetSunDirection(View, bCacheFar);
+    for (int32 Index = 0; Index < FMath::Min(Cascades.Num(), static_cast<int32>(std::size(CascadeRamp))); ++Index)
+    {
+        if (Cascades[Index].bCached)
+        {
+            continue;
+        }
+        const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
+        FVector Corners[8];
+        FShadowCascades::GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance, Corners);
+        const FColor Color = CascadeRamp[Index];
+        const FVector Ray = TowardSun * (2.0f * Cascades[Index].HalfWidth);
+        for (int32 Corner = 0; Corner < 8; ++Corner)
+        {
+            // Each edge once, from the corner whose bit along it is clear
+            for (int32 Axis = 0; Axis < 3; ++Axis)
+            {
+                if ((Corner & (1 << Axis)) == 0)
+                {
+                    Renderer.DrawLine3D(View.Eye + Corners[Corner], View.Eye + Corners[Corner | (1 << Axis)], Color, 2.0f, EDepthTest::OnTop);
+                }
+            }
+            Renderer.DrawLine3D(View.Eye + Corners[Corner], View.Eye + Corners[Corner] + Ray, Color, 1.0f, EDepthTest::OnTop);
+        }
     }
 }
 

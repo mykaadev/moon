@@ -452,7 +452,7 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     CHECK(Shown[0].CosOuter < -1.0f);
 }
 
-TEST_CASE("A frame draws the reach of its lights only while the Light Ranges category is shown")
+TEST_CASE("A frame draws the reach of its lights and the cascade volumes only while their categories are shown")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw Debug;
@@ -460,6 +460,9 @@ TEST_CASE("A frame draws the reach of its lights only while the Light Ranges cat
     CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bCascadeVolumes);
+    Debug.SetShown(FRenderViews::VolumesCategory, true);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bCascadeVolumes);
 }
 
 TEST_CASE("The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")

@@ -904,6 +904,7 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, EScene
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
+    Frame.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
     WorldRenderer->DrawMeshes(Frame, Renderer);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
 }

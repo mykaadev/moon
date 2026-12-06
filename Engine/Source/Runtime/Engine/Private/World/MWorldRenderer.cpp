@@ -64,6 +64,10 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
             FRenderViews::DrawLightRange(Renderer, Light);
         }
     }
+    if (Frame.bCascadeVolumes)
+    {
+        FRenderViews::DrawCascadeVolumes(Renderer, Frame.Scene);
+    }
 }
 
 void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, const char* Message)

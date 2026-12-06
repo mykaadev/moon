@@ -82,6 +82,19 @@ public: // Functions
         }
         return true;
     }
+
+    /** True when a sphere of Radius around Center is inside each of the Count planes in Planes, as culling tests it */
+    static bool PassesPlanes(const float (&Planes)[12][4], int32 Count, const FVector& Center, float Radius)
+    {
+        for (int32 Plane = 0; Plane < Count; ++Plane)
+        {
+            if (Planes[Plane][0] * Center.X + Planes[Plane][1] * Center.Y + Planes[Plane][2] * Center.Z + Planes[Plane][3] < -Radius)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 };
 
 TEST_CASE("FShadowCascades::GetSplits spaces cascades evenly at 0 and by equal factors at 1")
@@ -432,4 +445,65 @@ TEST_CASE("A sun near straight down keeps the cached cascade's key as it turns a
     // The snapped sun stays within half a degree of the real one
     const FVector Snapped = FShadowCascades::GetSunDirection(View, true);
     CHECK(FVector::DotProduct(Snapped, View.SunDirection.GetSafeNormal()) > std::cos(FMath::DegreesToRadians(0.5f)));
+}
+
+TEST_CASE("A cascade's caster planes keep what lies toward the sun from its slice and drop what lies beside or behind it")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, 30.0f);
+    const FVector TowardSun = -View.SunDirection;
+    FVector Corners[8];
+    FShadowCascades::GetSliceCorners(View, 16.0f / 9.0f, 1000.0f, 3000.0f, Corners);
+    float Planes[12][4];
+    const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
+    REQUIRE(Count > 0);
+    CHECK(Count <= 12);
+
+    // Every corner of the slice is inside
+    for (const FVector& Corner : Corners)
+    {
+        CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Corner, 0.01f));
+    }
+
+    // Far toward the sun from the slice's middle: kept. Beside the slice, square to the light, and away from the sun past it: dropped
+    FVector Middle = FVector::Zero();
+    for (const FVector& Corner : Corners)
+    {
+        Middle += Corner * 0.125f;
+    }
+    CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle + TowardSun * 50000.0f, 10.0f));
+    const FVector Side = FVector::CrossProduct(TowardSun, FVector::Up()).GetSafeNormal();
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle + Side * 20000.0f, 10.0f));
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Middle - TowardSun * 20000.0f, 10.0f));
+
+    // Along the view past the slice's far end, which this sun lights from behind the eye: dropped
+    const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
+    REQUIRE(FVector::DotProduct(Forward, TowardSun) < 0.0f);
+    CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Forward * 4500.0f, 10.0f));
+
+    // A margin moves every plane out
+    float Grown[12][4];
+    REQUIRE(FShadowCascades::GetCasterPlanes(Corners, TowardSun, 50.0f, Grown) == Count);
+    CHECK(Grown[0][3] == doctest::Approx(Planes[0][3] + 50.0f));
+}
+
+TEST_CASE("A cascade's caster planes stay at 12 or fewer and hold the slice from every side the sun can be on")
+{
+    const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, -70.0f);
+    FVector Corners[8];
+    FShadowCascades::GetSliceCorners(View, 1.5f, 10.0f, 800.0f, Corners);
+    for (int32 Yaw = 0; Yaw < 360; Yaw += 15)
+    {
+        for (int32 Pitch = -90; Pitch <= 90; Pitch += 15)
+        {
+            const FVector TowardSun = FRotator{static_cast<float>(Pitch), static_cast<float>(Yaw), 0.0f}.ToQuat().RotateVector(FVector::Forward());
+            float Planes[12][4];
+            const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
+            CHECK(Count >= 5);
+            CHECK(Count <= 12);
+            for (const FVector& Corner : Corners)
+            {
+                CHECK(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Corner + TowardSun * 100000.0f, 0.5f));
+            }
+        }
+    }
 }

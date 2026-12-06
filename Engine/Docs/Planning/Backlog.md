@@ -32,6 +32,8 @@
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
 | Levels of detail switch at once, at one rule's sizes for every mesh | `MStaticMesh::ChooseLod`, `Cull.slang` | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
+| The Cascade Volumes view draws the slices of the live view, which from the camera lie along the picture's edges; it does not follow frozen culling | `FRenderViews::DrawCascadeVolumes` | cascade culling that follows a frozen view, so one can fly out and look at the volumes |
+| Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run, once batches live on the GPU (R.21) |
 | Every level of detail of a mesh is a section of its own in each placed copy, so a three-level mesh has three times the instances to cull | `MRenderer::DrawMesh`, `Cull.slang` | one instance per placed mesh that picks its level's sections, once instances stay on the GPU (R.21) |
 | A reference inside an instance always reads as an override | `FScene` instance writing, `prefab.apply`, `prefab.revert` | compare and copy references through the map from prefab ids to instance ids |
 | An instance whose prefab cannot load loses its overrides when saved | `FScene::ReadObjects`, `WriteObject` | keep unread overrides and write them back, or refuse to save that object |
@@ -90,7 +92,6 @@
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
 | Textures upload as 8-bit RGBA, without block compression; model images are PNG or JPEG, not KTX2 | `MRenderer::CreateTexture`, `FGltfFile::LoadImages` | BC7 and BC5 compressed on import, KTX2 read; a row of its own |
-| Simpler levels of detail are imported but not drawn | `MRenderer::CreateMesh` | a level picked by size on screen |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | Every base color image gets its smaller sizes on the CPU at each load | `FImages::MakeMips` | sizes made once on import, kept in a cache |

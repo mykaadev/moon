@@ -84,6 +84,9 @@ public: // Functions
     /** The drawable area in pixels: the game's part of the window, which the tool panels may make smaller. Changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
 
+    /** True while the farthest shadow cascade is kept over frames */
+    [[nodiscard]] bool IsShadowCacheOn() const { return bShadowCache; }
+
     /** Fills a rectangle in screen space. Position is its top-left corner */
     void FillRect(FVector2 Position, FVector2 Size, FColor Color);
 
