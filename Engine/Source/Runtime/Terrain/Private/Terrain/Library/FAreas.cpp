@@ -4,7 +4,26 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "World/MWorld.h"
 
-TArray<FAreaCapsule> FAreas::Gather(MEntity Space, EAreaUse Use)
+TArray<FAreaCapsule> FAreas::GatherHoles(MEntity Terrain)
+{
+    TArray<FAreaCapsule> Areas;
+    if (!Terrain.IsValid())
+    {
+        return Areas;
+    }
+    const FTransform Space = Terrain.ComputeWorldTransform();
+    for (const MEntity Child : Terrain.GetChildren())
+    {
+        const FAreaComponent* const Area = Child.Find<FAreaComponent>();
+        if (Area != nullptr && Area->Use == EAreaUse::Hole && Child.IsActive())
+        {
+            Areas.Add(MakeCapsule(Child, *Area, Space));
+        }
+    }
+    return Areas;
+}
+
+TArray<FAreaCapsule> FAreas::GatherClear(MEntity Space)
 {
     TArray<FAreaCapsule> Areas;
     if (!Space.IsValid() || Space.GetWorld() == nullptr)
@@ -12,18 +31,6 @@ TArray<FAreaCapsule> FAreas::Gather(MEntity Space, EAreaUse Use)
         return Areas;
     }
     const FTransform SpaceTransform = Space.ComputeWorldTransform();
-    if (Use == EAreaUse::Hole)
-    {
-        for (const MEntity Child : Space.GetChildren())
-        {
-            const FAreaComponent* const Area = Child.Find<FAreaComponent>();
-            if (Area != nullptr && Area->Use == EAreaUse::Hole && Child.IsActive())
-            {
-                Areas.Add(MakeCapsule(Child, *Area, SpaceTransform));
-            }
-        }
-        return Areas;
-    }
     Space.GetWorld()->Each<FAreaComponent>([&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
         {
         if (Area.Use == EAreaUse::Clear && Entity.IsActive())

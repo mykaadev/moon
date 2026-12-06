@@ -7,15 +7,18 @@
 // Questions about areas on the ground, in the flat space of the entity they are gathered for:
 // which areas there are, how far a point lies from one, and how much scatter they leave there
 //
-//     const TArray<FAreaCapsule> Clear = FAreas::Gather(Terrain, EAreaUse::Clear);
+//     const TArray<FAreaCapsule> Clear = FAreas::GatherClear(Terrain);
 //     const float Left = FAreas::GetDensityFactor(Clear, {1200.0f, -300.0f});
 class FAreas final
 {
 public: // Functions
     FAreas() = delete;
 
-    /** The active areas of Use, as capsules on the X and Y axes of Space's entity: Clear areas from all of its world, Hole areas only from Space's own children */
-    [[nodiscard]] static TArray<FAreaCapsule> Gather(MEntity Space, EAreaUse Use);
+    /** The active Hole areas among Terrain's own children, as capsules on the X and Y axes of Terrain */
+    [[nodiscard]] static TArray<FAreaCapsule> GatherHoles(MEntity Terrain);
+
+    /** The active Clear areas of Space's whole world, as capsules on the X and Y axes of Space */
+    [[nodiscard]] static TArray<FAreaCapsule> GatherClear(MEntity Space);
 
     /** How far Point lies outside Area, in centimeters; below 0 inside it */
     [[nodiscard]] static float SignedDistance(const FAreaCapsule& Area, FVector2 Point);

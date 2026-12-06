@@ -7,6 +7,9 @@
 
 #include <cmath>
 
+// The most cells one scatter tries
+static constexpr int64 MaxCells = 4000000;
+
 float FScatterRules::Evaluate(const FScatterRule& Rule, float SlopeDegrees, FVector2 Point, int32 Seed)
 {
     const float Value = Rule.Kind == EScatterRule::Slope ? SlopeDegrees : Noise(Point, FMath::Max(Rule.NoiseSize, 1.0f), Seed);
@@ -49,7 +52,7 @@ uint64 FScatterRules::CellKey(int32 X, int32 Y)
     return (static_cast<uint64>(static_cast<uint32>(X)) << 32) | static_cast<uint32>(Y);
 }
 
-TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, TArrayView<const uint8> Holes, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates)
+TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates)
 {
     TArray<FScatterPoint> Points;
     OutCandidates = 0;
@@ -105,7 +108,7 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
             const float Tilt = FMath::DegreesToRadians(Random.FloatInRange(0.0f, Settings.MaxTilt));
             const FVector Shape{Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f)};
 
-            if (Point.X < -Size.X * 0.5f || Point.X > Size.X * 0.5f || Point.Y < -Size.Y * 0.5f || Point.Y > Size.Y * 0.5f || FTerrainChunks::IsHole(Heights, Holes, Size, Point))
+            if (Point.X < -Size.X * 0.5f || Point.X > Size.X * 0.5f || Point.Y < -Size.Y * 0.5f || Point.Y > Size.Y * 0.5f || FTerrainChunks::IsHole(Heights, Size, Point))
             {
                 continue;
             }

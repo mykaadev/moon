@@ -24,7 +24,7 @@
 class MTerrain final : public MSubsystem
 {
 public: // Functions
-    /** Registers the terrain's, the areas' and the scatters' components with Types, so scenes save them and Details edits them */
+    /** Registers the terrain's and the areas' components with Types, so scenes save them and Details edits them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
     /** Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs, or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when it is given */
@@ -42,8 +42,11 @@ public: // Functions
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     //~ End MSubsystem
 
-    /** Adds the outlines of every area over each terrain, on its ground, when Debug shows the areas overlay */
+    /** Adds the outlines of the areas over each terrain, on its ground, when Debug shows the areas overlay */
     void AddAreaShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
+
+    /** The heights Terrain's ground was last made from, with its holes, or null before it is made; a new image whenever they change, so one kept can be compared by address */
+    [[nodiscard]] TSharedPtr<const FGrayImage> FindGround(MEntity Terrain) const;
 
 public: // Variables
     /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */
@@ -56,9 +59,8 @@ private:
     // What the workers build for one terrain, and when they finished
     struct FBuild final
     {
-        /** The heights and holes the chunks are made from */
+        /** The heights the chunks are made from, with their holes */
         TSharedPtr<const FGrayImage> Heights;
-        TArray<uint8> Holes;
 
         /** The terrain's size and heights, and the cells along a chunk's side */
         FVector2 Size{};
@@ -92,9 +94,12 @@ private:
         /** A hash of everything the ground was made from; 0 before it is made */
         uint64 Inputs = 0;
 
-        /** The heights the ground is made from, and the hash of their pixels */
+        /** The terrain's height image, and the hash of its pixels */
         TSharedPtr<const FGrayImage> Heights{};
         uint64 PixelHash = 0;
+
+        /** The heights with the holes cut into them, which the ground is made from: Heights itself when there is no hole */
+        TSharedPtr<const FGrayImage> Ground{};
 
         /** The mesh of each chunk, by number, once its children show it; held in the loader */
         TArray<FAssetId> Chunks{};
@@ -102,7 +107,7 @@ private:
         /** What each chunk's mesh will be once the running build is done; held in the loader */
         TArray<FAssetId> Wanted{};
 
-        /** The height map made for the collider, when the terrain has holes; held in the loader */
+        /** The id of Ground when it has holes; held in the loader */
         FAssetId Collider{};
 
         /** The running build, and what it fills in */
@@ -124,9 +129,6 @@ private:
 
     /** Points the chunk children of Made at Wanted: changed ones in place, new ones made, extra ones destroyed; lets go of meshes nothing uses */
     void ShowChunks(FMade& Made);
-
-    /** Gives the generated child of Terrain whose Key is Key, made with Name when it has none */
-    [[nodiscard]] static MEntity FindOrMakeChild(MEntity Terrain, uint64 Key, FStringView Name);
 
     /** Makes Held the ids Ids, holding them in the loader and letting go of the ones held before */
     void Hold(TArray<FAssetId>& Held, TArray<FAssetId> Ids);

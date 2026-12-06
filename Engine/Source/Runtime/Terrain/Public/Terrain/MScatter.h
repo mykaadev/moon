@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Images/Data/FGrayImage.h"
 #include "Settings/TSetting.h"
 #include "Terrain/TerrainTypes.h"
 #include "World/MEntity.h"
@@ -10,26 +11,28 @@
 // never saved, so a scene holds a few settings instead of thousands of rocks. Each mesh keeps the
 // key of the cell it came from, and placing again only touches the cells whose mesh changed
 //
-//     MScatter::RegisterSubsystem(Types, &Assets.GetLoader(), Settings);   // the application does this
+//     MScatter::RegisterComponents(Types);                          // the application does these
+//     MScatter::RegisterSubsystem(Types, Settings);
 //
-// A game places them once, as it starts, before the first physics step. An editor places them
+// It places on the ground the terrain's subsystem made, holes included, so it runs after it. A
+// game places them once, as it starts, before the first physics step. An editor places them
 // again whenever a scatter, its terrain, an area or the setting scatter.Density changes
 class MScatter final : public MSubsystem
 {
 public: // Functions
-    /** Registers the setting scatter.Density with Settings, and the subsystem that worlds with a scatter make, in games and editors; it reads heights through InLoader */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MAssetLoader* InLoader, class MSettings& Settings);
+    /** Registers the scatter's component with Types, so scenes save it and Details edits it */
+    static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** A subsystem that reads heights through InLoader and multiplies every scatter's density by InDensity, or by 1 when it is empty */
-    MScatter(class MAssetLoader* InLoader, TSetting<float> InDensity);
+    /** Registers the setting scatter.Density with Settings, and the subsystem that worlds with a scatter make, in games and editors */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MSettings& Settings);
+
+    /** A subsystem that multiplies every scatter's density by InDensity, or by 1 when it is empty */
+    explicit MScatter(TSetting<float> InDensity);
 
     //~ Begin MSubsystem
     void OnStart(class MWorld& World) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     //~ End MSubsystem
-
-    /** How many meshes the last update that placed any made, changed or destroyed, over every scatter */
-    [[nodiscard]] int32 GetTouched() const { return Touched; }
 
 private:
     // One scatter and the hash of what its meshes were placed from
@@ -40,6 +43,9 @@ private:
 
         /** A hash of everything its meshes were placed from; 0 before they are placed */
         uint64 Inputs = 0;
+
+        /** The terrain's ground they were placed on, kept so its address names it in Inputs */
+        TSharedPtr<const FGrayImage> Ground{};
 
         /** The last problem logged, so it is logged once */
         FString Problem{};
@@ -54,22 +60,13 @@ private:
     /** The active terrain whose area holds Scatter's place, or an empty entity */
     [[nodiscard]] static MEntity FindTerrain(class MWorld& World, MEntity Scatter);
 
-    /** Destroys the meshes Scatter placed */
-    static void ClearGenerated(MEntity Scatter);
-
     /** Logs Problem for Placed, once while it stays the same */
     static void Report(FPlaced& Placed, FString Problem);
 
 private: // Variables
-    /** Reads the terrains' heights; the application owns it */
-    class MAssetLoader* Loader = nullptr;
-
     /** Multiplies every scatter's density; empty for 1 */
     TSetting<float> Density;
 
     /** The scatters seen, with what they were placed from */
     TArray<FPlaced> Scatters;
-
-    /** How many meshes the last update that placed any made, changed or destroyed */
-    int32 Touched = 0;
 };

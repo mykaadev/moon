@@ -39,7 +39,7 @@ TEST_CASE("FTerrainChunks builds levels of detail with skirts, and an error that
     FTerrainChunksTest Test;
     // One bump on a sample that the coarser level skips, where that level's diagonal runs across flat ground
     Test.Set(3, 3, 1000);
-    const FMeshData Mesh = FTerrainChunks::Build(Test.Heights, {}, Test.Size, Test.HeightRange, 0, 0, 8);
+    const FMeshData Mesh = FTerrainChunks::Build(Test.Heights, Test.Size, Test.HeightRange, 0, 0, 8);
 
     // 8 cells a side, then 4: two triangles a cell, and two a skirt step on each of the four edges
     REQUIRE(Mesh.LodErrors.Num() == 2);
@@ -76,7 +76,7 @@ TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and nei
     {
         for (int32 ChunkX = 0; ChunkX < 2; ++ChunkX)
         {
-            const FMeshData Mesh = FTerrainChunks::Build(Test.Heights, {}, Test.Size, Test.HeightRange, ChunkX, ChunkY, 4);
+            const FMeshData Mesh = FTerrainChunks::Build(Test.Heights, Test.Size, Test.HeightRange, ChunkX, ChunkY, 4);
             const FVector Origin = FTerrainChunks::GetChunkOrigin(Test.Heights, Test.Size, ChunkX, ChunkY, 4);
             REQUIRE(Mesh.Sections.Num() == 1);
             for (uint32 Index = 0; Index < Mesh.Sections[0].IndexCount; Index += 3)
@@ -96,8 +96,8 @@ TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and nei
     }
 
     // The right edge of the first chunk is the left edge of the second, sample for sample
-    const FMeshData First = FTerrainChunks::Build(Test.Heights, {}, Test.Size, Test.HeightRange, 0, 0, 4);
-    const FMeshData Second = FTerrainChunks::Build(Test.Heights, {}, Test.Size, Test.HeightRange, 1, 0, 4);
+    const FMeshData First = FTerrainChunks::Build(Test.Heights, Test.Size, Test.HeightRange, 0, 0, 4);
+    const FMeshData Second = FTerrainChunks::Build(Test.Heights, Test.Size, Test.HeightRange, 1, 0, 4);
     const FVector FirstOrigin = FTerrainChunks::GetChunkOrigin(Test.Heights, Test.Size, 0, 0, 4);
     const FVector SecondOrigin = FTerrainChunks::GetChunkOrigin(Test.Heights, Test.Size, 1, 0, 4);
     for (int32 Row = 0; Row <= 4; ++Row)
@@ -111,16 +111,18 @@ TEST_CASE("FTerrainChunks leaves hole cells out and keeps a holed chunk at its f
     FTerrainChunksTest Test;
     // A circle around the center of the cell five columns and five rows in
     const FAreaCapsule Area{.Start = {150.0f, -150.0f}, .End = {150.0f, -150.0f}, .Radius = 10.0f};
-    const TArray<uint8> Holes = FTerrainChunks::MakeHoles(Test.Heights, Test.Size, TArrayView<const FAreaCapsule>(&Area, 1));
-    REQUIRE(Holes.Num() == 8 * 8);
-    for (int32 Cell = 0; Cell < Holes.Num(); ++Cell)
+    FGrayImage Holed = Test.Heights;
+    Holed.Holes = FTerrainChunks::MakeHoles(Test.Heights, Test.Size, TArrayView<const FAreaCapsule>(&Area, 1));
+    REQUIRE(Holed.Holes.Num() == 8 * 8);
+    for (int32 Cell = 0; Cell < Holed.Holes.Num(); ++Cell)
     {
-        CHECK(Holes[Cell] == (Cell == 5 * 8 + 5 ? 1 : 0));
+        CHECK(Holed.IsHole(Cell % 8, Cell / 8) == (Cell == 5 * 8 + 5));
     }
-    CHECK(FTerrainChunks::IsHole(Test.Heights, Holes, Test.Size, {150.0f, -150.0f}));
-    CHECK(!FTerrainChunks::IsHole(Test.Heights, Holes, Test.Size, {50.0f, -150.0f}));
+    CHECK(FTerrainChunks::IsHole(Holed, Test.Size, {150.0f, -150.0f}));
+    CHECK(!FTerrainChunks::IsHole(Holed, Test.Size, {50.0f, -150.0f}));
+    CHECK(!FTerrainChunks::IsHole(Holed, Test.Size, {150.0f, -15000.0f}));
 
-    const FMeshData Mesh = FTerrainChunks::Build(Test.Heights, Holes, Test.Size, Test.HeightRange, 0, 0, 8);
+    const FMeshData Mesh = FTerrainChunks::Build(Holed, Test.Size, Test.HeightRange, 0, 0, 8);
     CHECK(Mesh.Sections.Num() == 1);
     CHECK(Mesh.LodErrors.Num() == 1);
     CHECK(FTerrainChunksTest::CountTriangles(Mesh, 0) == 8 * 8 * 2 - 2 + 4 * 8 * 2);

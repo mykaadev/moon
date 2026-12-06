@@ -100,7 +100,7 @@ TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the c
     const FAssetId Holed = Pieces.FindChecked(MTerrain::ColliderKey).Get<FCollider3DComponent>().HeightMap;
     CHECK(Holed != Test.Heights);
     REQUIRE(Test.Loader->LoadHeightMap(Holed).IsOk());
-    CHECK(Test.Loader->LoadHeightMap(Holed).GetValue()->Holes[0 * 8 + 7] != 0);
+    CHECK(Test.Loader->LoadHeightMap(Holed).GetValue()->IsHole(7, 0));
 
     // The same terrain in another world uses the same meshes; the terrain switched off loses its pieces
     CHECK(Test.Loader->TakeRemoved() == TArray<FAssetId>{Meshes[1]});

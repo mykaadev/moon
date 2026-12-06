@@ -108,6 +108,11 @@ The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edi
 
 What such a subsystem makes carries an `FGeneratedComponent`, usually as a child of its source. Tools leave it alone: it is not saved, listed in the Outliner, selected (a click selects its source), undone, copied or duplicated. The 3D physics of an Edit world leaves generated entities out, so the scatter's rays meet the same ground as in a game.
 
+```cpp
+const MEntity Chunk = FGeneratedChildren::FindOrMake(Terrain, 7, "Ground Chunk 7"); // by its Key
+FGeneratedChildren::DestroyAll(Terrain);                                              // the source went away
+```
+
 A subsystem's numbers can live in the scene: register an `MSTRUCT` with `Types.RegisterSceneSettings<FSpawnerSettings>()`, edit it in the editor's **World Settings**, and read it with `FScene::GetSettings<FSpawnerSettings>(World)`.
 
 ## How it is stored

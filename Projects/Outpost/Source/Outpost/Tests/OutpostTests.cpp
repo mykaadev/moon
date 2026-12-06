@@ -37,6 +37,7 @@ public: // Functions
     {
         MPhysics3D::RegisterComponents(Types);
         MTerrain::RegisterComponents(Types);
+        MScatter::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
@@ -57,7 +58,7 @@ public: // Functions
     /** Adds the scatters' subsystem, which places the rocks as the world starts */
     void AddScatter()
     {
-        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, Loader.Get(), TSetting<float>());
+        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
     }
 
     /** Adds the delivery job, which counts the cargo from the first step */

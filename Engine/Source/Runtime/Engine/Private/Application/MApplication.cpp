@@ -174,6 +174,7 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
     MTerrain::RegisterComponents(Types);
+    MScatter::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
     Types.Register<MFreeCamera>();
 }
@@ -188,7 +189,7 @@ void MApplication::RegisterEngineSubsystems()
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
     MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
-    MScatter::RegisterSubsystem(ComponentTypes, &Assets->GetLoader(), Settings);
+    MScatter::RegisterSubsystem(ComponentTypes, Settings);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);

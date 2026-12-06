@@ -11,7 +11,7 @@
 // one place moves only the meshes near it
 //
 //     int32 Candidates = 0;
-//     const TArray<FScatterPoint> Points = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Holes, Size, HeightRange, Clear, 1.0f, Candidates);
+//     const TArray<FScatterPoint> Points = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Size, HeightRange, Clear, 1.0f, Candidates);
 class FScatterRules final
 {
 public: // Functions
@@ -26,25 +26,21 @@ public: // Functions
     /** The most Rules can multiply the density by anywhere, at least 1 */
     [[nodiscard]] static float GetMaxBoost(TArrayView<const struct FScatterRule> Rules);
 
+    /**
+     * The meshes Settings places over the terrain of Heights, Size across, with the heights HeightRange, none over its holes.
+     * Area is the scatter's entity in the terrain's space; Clear holds the Clear areas in the terrain's space; DensityScale
+     * multiplies the density. OutCandidates is set to the number of cells tried. Sorted by key. The cells are never smaller
+     * than four million over its whole area allow
+     */
+    [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates);
+
+private:
     /** The random seed of the cell X, Y of a scatter with Seed */
     [[nodiscard]] static uint64 CellSeed(int32 Seed, int32 X, int32 Y);
 
     /** The key of the cell X, Y: the same cell gives the same key */
     [[nodiscard]] static uint64 CellKey(int32 X, int32 Y);
 
-    /**
-     * The meshes Settings places over the terrain of Heights, Size across, with the heights HeightRange and the hole cells Holes.
-     * Area is the scatter's entity in the terrain's space; Clear holds the Clear areas in the terrain's space; DensityScale
-     * multiplies the density. OutCandidates is set to the number of cells tried. Sorted by key. The cells are never smaller
-     * than a scatter of MaxCells over its whole area allows
-     */
-    [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, TArrayView<const uint8> Holes, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates);
-
-public: // Variables
-    /** The most cells one scatter tries */
-    static constexpr int64 MaxCells = 4000000;
-
-private:
     /** The kind of Settings whose share of the summed weights holds Choice, from 0 to 1; IndexNone when no kind has a mesh and a weight */
     [[nodiscard]] static int32 PickMesh(const struct FScatterComponent& Settings, float Choice);
 

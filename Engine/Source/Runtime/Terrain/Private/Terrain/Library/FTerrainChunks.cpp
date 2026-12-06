@@ -24,7 +24,7 @@ FVector FTerrainChunks::GetChunkOrigin(const FGrayImage& Heights, FVector2 Size,
     return Origin;
 }
 
-FMeshData FTerrainChunks::Build(const FGrayImage& Heights, TArrayView<const uint8> Holes, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
+FMeshData FTerrainChunks::Build(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
     FMeshData Data;
     const int32 Width = Heights.Width;
@@ -41,12 +41,9 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, TArrayView<const uint
     {
         Data.Warnings.Add(FString::Format("The height image's {} by {} cells do not divide into chunks of {}, so the last chunks repeat its last row and column.", Width - 1, Height - 1, Quads));
     }
-    const bool bHasHoles = Holes.Num() == (Width - 1) * (Height - 1);
-    const auto IsHoleCell = [&Holes, bHasHoles, FirstColumn, FirstRow, Width, Height](int32 I, int32 J)
+    const auto IsHoleCell = [&Heights, FirstColumn, FirstRow](int32 I, int32 J)
     {
-        const int32 Column = FirstColumn + I;
-        const int32 Row = FirstRow + J;
-        return bHasHoles && Column < Width - 1 && Row < Height - 1 && Holes[Row * (Width - 1) + Column] != 0;
+        return Heights.IsHole(FirstColumn + I, FirstRow + J);
     };
 
     // One set of corners: the grid of the chunk's samples, then a lowered copy of each edge
@@ -202,22 +199,14 @@ FVector FTerrainChunks::SampleNormal(const FGrayImage& Heights, FVector2 Size, F
         .GetSafeNormal();
 }
 
-bool FTerrainChunks::IsHole(const FGrayImage& Heights, TArrayView<const uint8> Holes, FVector2 Size, FVector2 Point)
+bool FTerrainChunks::IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 Point)
 {
-    const int32 Cells = (Heights.Width - 1) * (Heights.Height - 1);
-    if (Heights.Width < 2 || Heights.Height < 2 || Holes.Num() != Cells)
+    if (!Heights.HasHoles() || FMath::Abs(Point.X) > Size.X * 0.5f || FMath::Abs(Point.Y) > Size.Y * 0.5f)
     {
         return false;
     }
-    const FVector2 Cell = GetCellSize(Heights, Size);
-    const FVector2 Grid{(Size.Y * 0.5f - Point.Y) / Cell.X, (Point.X + Size.X * 0.5f) / Cell.Y};
-    if (Grid.X < 0.0f || Grid.Y < 0.0f || Grid.X > static_cast<float>(Heights.Width - 1) || Grid.Y > static_cast<float>(Heights.Height - 1))
-    {
-        return false;
-    }
-    const int32 Column = FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2);
-    const int32 Row = FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2);
-    return Holes[Row * (Heights.Width - 1) + Column] != 0;
+    const FVector2 Grid = ToGrid(Heights, Size, Point);
+    return Heights.IsHole(FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2), FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2));
 }
 
 TArray<uint8> FTerrainChunks::MakeHoles(const FGrayImage& Heights, FVector2 Size, TArrayView<const FAreaCapsule> Areas)
@@ -227,14 +216,15 @@ TArray<uint8> FTerrainChunks::MakeHoles(const FGrayImage& Heights, FVector2 Size
     {
         return Holes;
     }
-    const FVector2 Cell = GetCellSize(Heights, Size);
     Holes.SetNum((Heights.Width - 1) * (Heights.Height - 1));
     bool bAny = false;
     for (int32 Row = 0; Row < Heights.Height - 1; ++Row)
     {
         for (int32 Column = 0; Column < Heights.Width - 1; ++Column)
         {
-            const FVector2 Center{-Size.X * 0.5f + (static_cast<float>(Row) + 0.5f) * Cell.Y, Size.Y * 0.5f - (static_cast<float>(Column) + 0.5f) * Cell.X};
+            // Halfway between the cell's first and last corners
+            const FVector Middle = (GetSamplePosition(Heights, Size, {}, Column, Row) + GetSamplePosition(Heights, Size, {}, Column + 1, Row + 1)) * 0.5f;
+            const FVector2 Center{Middle.X, Middle.Y};
             for (const FAreaCapsule& Area : Areas)
             {
                 if (FAreas::SignedDistance(Area, Center) < 0.0f)
@@ -283,24 +273,6 @@ FVector2 FTerrainChunks::ToGrid(const FGrayImage& Heights, FVector2 Size, FVecto
 {
     const FVector2 Cell = GetCellSize(Heights, Size);
     return {FMath::Clamp((Size.Y * 0.5f - Point.Y) / Cell.X, 0.0f, static_cast<float>(Heights.Width - 1)), FMath::Clamp((Point.X + Size.X * 0.5f) / Cell.Y, 0.0f, static_cast<float>(Heights.Height - 1))};
-}
-
-float FTerrainChunks::Interpolate(float TopLeft, float TopRight, float BottomLeft, float BottomRight, FVector2 Fraction)
-{
-    if (Fraction.X + Fraction.Y <= 1.0f)
-    {
-        return TopLeft + (TopRight - TopLeft) * Fraction.X + (BottomLeft - TopLeft) * Fraction.Y;
-    }
-    return BottomRight + (BottomLeft - BottomRight) * (1.0f - Fraction.X) + (TopRight - BottomRight) * (1.0f - Fraction.Y);
-}
-
-FVector FTerrainChunks::Interpolate(const FVector& TopLeft, const FVector& TopRight, const FVector& BottomLeft, const FVector& BottomRight, FVector2 Fraction)
-{
-    if (Fraction.X + Fraction.Y <= 1.0f)
-    {
-        return TopLeft + (TopRight - TopLeft) * Fraction.X + (BottomLeft - TopLeft) * Fraction.Y;
-    }
-    return BottomRight + (BottomLeft - BottomRight) * (1.0f - Fraction.X) + (TopRight - BottomRight) * (1.0f - Fraction.Y);
 }
 
 FVector2 FTerrainChunks::GetCellSize(const FGrayImage& Heights, FVector2 Size)

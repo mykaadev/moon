@@ -64,6 +64,13 @@ CaveMouth.SetParent(Ground);
 
 Holes have the cells' square edges; put a rim mesh over them. A chunk with a hole keeps its full level of detail.
 
+The terrain cuts its holes into a copy of its height image, its **ground**; the chunks, the collider and the scatters all read that one image:
+
+```cpp
+const TSharedPtr<const FGrayImage> Ground = World.GetSubsystem<MTerrain>()->FindGround(Terrain);
+const bool bHole = FTerrainChunks::IsHole(*Ground, Size, {1200.0f, -300.0f});
+```
+
 `show areas` outlines every area on the ground: a Clear area's edge, where its falloff ends, and holes.
 
 ## Scatter
@@ -91,7 +98,7 @@ A rule measures the ground's `Slope` in degrees, or a smooth random `Noise` from
 
 The terrain's space is cut into square cells that each hold one mesh at the scatter's highest density. Each cell draws its own random numbers from the seed and its place, and keeps a mesh as often as the density there allows. So moving the terrain and the scatter together changes nothing, and a change in one place only moves the meshes near it.
 
-The meshes are generated children with their cell as `Key`. A game places them as it starts, before the first physics step. An editor places them again when a scatter, its terrain or an area changes, and only makes, changes or destroys the meshes whose cell did. The setting `scatter.Density` multiplies every scatter's density, such as `-scatter.Density=5` for five times as many rocks.
+The meshes are generated children with their cell as `Key`. A scatter places on its terrain's ground, holes included, so the terrain's subsystem runs first. A game places them as it starts, before the first physics step. An editor places them again when a scatter, its terrain or an area changes, and only makes, changes or destroys the meshes whose cell did. The setting `scatter.Density` multiplies every scatter's density, such as `-scatter.Density=5` for five times as many rocks.
 
 | Counter | Shows |
 | --- | --- |

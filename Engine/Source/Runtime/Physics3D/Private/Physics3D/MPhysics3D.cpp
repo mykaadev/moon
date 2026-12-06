@@ -676,14 +676,14 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
             }
             // Its cells follow the same order, so the image's hole cells are turned the same way
             TArray<uint8> Cells;
-            if (Map->Holes.Num() == (Map->Width - 1) * (Map->Height - 1))
+            if (Map->HasHoles())
             {
                 Cells.SetNum(Map->Holes.Num());
                 for (int32 Column = 0; Column < Map->Width - 1; ++Column)
                 {
                     for (int32 Row = 0; Row < Map->Height - 1; ++Row)
                     {
-                        Cells[Column * (Map->Height - 1) + Row] = Map->Holes[Row * (Map->Width - 1) + Column] != 0 ? B3_HEIGHT_FIELD_HOLE : 0;
+                        Cells[Column * (Map->Height - 1) + Row] = Map->IsHole(Column, Row) ? B3_HEIGHT_FIELD_HOLE : 0;
                     }
                 }
             }

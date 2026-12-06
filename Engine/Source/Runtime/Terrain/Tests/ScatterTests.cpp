@@ -1,11 +1,13 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Components/Library/FGeneratedChildren.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FScatterRules.h"
 #include "Terrain/Library/FTerrainChunks.h"
 #include "Terrain/MScatter.h"
+#include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
 #include <cmath>
@@ -34,10 +36,10 @@ public: // Functions
     }
 
     /** The meshes Settings places over Heights, with the scatter at the terrain's center */
-    [[nodiscard]] static TArray<FScatterPoint> Place(const FScatterComponent& Settings, const FGrayImage& Heights, TArrayView<const uint8> Holes = {}, TArrayView<const FAreaCapsule> Clear = {})
+    [[nodiscard]] static TArray<FScatterPoint> Place(const FScatterComponent& Settings, const FGrayImage& Heights, TArrayView<const FAreaCapsule> Clear = {})
     {
         int32 Candidates = 0;
-        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, Holes, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f, Candidates);
+        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f, Candidates);
     }
 
     /** The key and local transform of each mesh Scatter placed, in key order */
@@ -64,7 +66,7 @@ public: // Variables
     static inline const FAssetId Rock = FAssetId::New();
 };
 
-// An Edit world with a scatter subsystem, a flat terrain and a scatter at Origin
+// An Edit world with the terrain and scatter subsystems, a flat terrain and a scatter at Origin
 class FScatterWorld final
 {
 public: // Functions
@@ -74,7 +76,8 @@ public: // Functions
         , Loader(MakeUnique<MAssetLoader>(*Registry, nullptr))
         , World(MWorld::Create(nullptr, EWorldKind::Edit))
     {
-        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, Loader.Get(), TSetting<float>());
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
+        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
         Loader->AddHeightMap(Heights, FScatterTest::MakeHeights(false));
         Terrain = World->CreateEntity("Ground");
         Terrain.Add<FTransformComponent>().Local.Location = Origin;
@@ -91,7 +94,7 @@ public: // Variables
     /** An empty index of assets, for the loader */
     TUniquePtr<MAssetRegistry> Registry;
 
-    /** Holds the heights */
+    /** Holds the heights and the ground made from them */
     TUniquePtr<MAssetLoader> Loader;
 
     /** The world */
@@ -120,14 +123,11 @@ TEST_CASE("MScatter places the same meshes for the same seed anywhere, and movin
     Here.World->EditUpdate(0.0f);
     CHECK(FScatterTest::GetMeshes(Here.Scatter) == Placed);
 
-    // The area moves 2 meters: only cells near where it was or is change
+    // The area moves 2 meters: only cells near where it was or is change, and the others keep their entities
+    const TArray<MEntity> Before = FGeneratedChildren::Gather(Here.Scatter);
     Here.Area.Edit<FTransformComponent>().Local.Location.X += 200.0f;
     Here.World->EditUpdate(0.0f);
     const TArray<FScatterPoint> Moved = FScatterTest::GetMeshes(Here.Scatter);
-    const int32 Touched = Here.World->GetSubsystem<MScatter>()->GetTouched();
-    MESSAGE("Moving the area touched ", Touched, " of ", Placed.Num(), " meshes");
-    CHECK(Touched > 0);
-    CHECK(Touched < Placed.Num() / 10);
     TArray<uint64> Changed;
     for (const TArray<FScatterPoint>* List : {&Placed, &Moved})
     {
@@ -139,12 +139,36 @@ TEST_CASE("MScatter places the same meshes for the same seed anywhere, and movin
             }
         }
     }
-    CHECK(Changed.Num() == Touched);
+    MESSAGE("Moving the area changed ", Changed.Num(), " of ", Placed.Num(), " meshes");
+    CHECK(Changed.Num() > 0);
+    CHECK(Changed.Num() < Placed.Num() / 10);
+    int32 Kept = 0;
+    for (const MEntity Mesh : Before)
+    {
+        Kept += Mesh.IsValid() ? 1 : 0;
+    }
+    CHECK(Kept >= Placed.Num() - Changed.Num());
     const float Cell = 100.0f / std::sqrt(0.5f);
     for (const uint64 Key : Changed)
     {
         const FVector2 Center{(static_cast<float>(static_cast<int32>(Key >> 32)) + 0.5f) * Cell, (static_cast<float>(static_cast<int32>(Key & 0xFFFFFFFFu)) + 0.5f) * Cell};
         CHECK(FVector2::Distance(Center, {1100.0f, 1000.0f}) < 100.0f + 500.0f + 200.0f + Cell);
+    }
+
+    // A hole cut into the terrain is left empty, as the terrain's ground has it
+    const MEntity Cave = Here.World->CreateEntity("Cave");
+    Cave.Add<FTransformComponent>().Local.Location = {-1500.0f, 0.0f, 0.0f};
+    Cave.Add<FAreaComponent>({.Radius = 800.0f, .Use = EAreaUse::Hole});
+    Cave.SetParent(Here.Terrain);
+    Here.World->EditUpdate(0.0f);
+    const TSharedPtr<const FGrayImage> Ground = Here.World->GetSubsystem<MTerrain>()->FindGround(Here.Terrain);
+    REQUIRE(Ground.IsValid());
+    REQUIRE(Ground->HasHoles());
+    const TArray<FScatterPoint> AroundCave = FScatterTest::GetMeshes(Here.Scatter);
+    CHECK(AroundCave.Num() < Moved.Num() - 100);
+    for (const FScatterPoint& Mesh : AroundCave)
+    {
+        CHECK(!FTerrainChunks::IsHole(*Ground, {FScatterTest::Size, FScatterTest::Size}, {Mesh.Transform.Location.X, Mesh.Transform.Location.Y}));
     }
 
     // Switched off, the scatter takes its meshes away
@@ -190,7 +214,7 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
 
     // A Clear area is left empty, and thinner over its falloff
     const FAreaCapsule Base{.Radius = 1000.0f, .Falloff = 500.0f};
-    const TArray<FScatterPoint> Cleared = FScatterTest::Place(FScatterTest::MakeScatter(1.0f), Flat, {}, TArrayView<const FAreaCapsule>(&Base, 1));
+    const TArray<FScatterPoint> Cleared = FScatterTest::Place(FScatterTest::MakeScatter(1.0f), Flat, TArrayView<const FAreaCapsule>(&Base, 1));
     int32 InFalloff = 0;
     for (const FScatterPoint& Point : Cleared)
     {
@@ -203,12 +227,13 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
 
     // Hole cells get none
     const FAreaCapsule Cave{.Start = {-1500.0f, 0.0f}, .End = {-1500.0f, 0.0f}, .Radius = 800.0f};
-    const TArray<uint8> Holes = FTerrainChunks::MakeHoles(Flat, {FScatterTest::Size, FScatterTest::Size}, TArrayView<const FAreaCapsule>(&Cave, 1));
-    REQUIRE(!Holes.IsEmpty());
-    const TArray<FScatterPoint> Holed = FScatterTest::Place(FScatterTest::MakeScatter(1.0f), Flat, Holes);
+    FGrayImage HoledFlat = Flat;
+    HoledFlat.Holes = FTerrainChunks::MakeHoles(Flat, {FScatterTest::Size, FScatterTest::Size}, TArrayView<const FAreaCapsule>(&Cave, 1));
+    REQUIRE(HoledFlat.HasHoles());
+    const TArray<FScatterPoint> Holed = FScatterTest::Place(FScatterTest::MakeScatter(1.0f), HoledFlat);
     CHECK(Holed.Num() < Plain.Num() - 100);
     for (const FScatterPoint& Point : Holed)
     {
-        CHECK(!FTerrainChunks::IsHole(Flat, Holes, {FScatterTest::Size, FScatterTest::Size}, {Point.Transform.Location.X, Point.Transform.Location.Y}));
+        CHECK(!FTerrainChunks::IsHole(HoledFlat, {FScatterTest::Size, FScatterTest::Size}, {Point.Transform.Location.X, Point.Transform.Location.Y}));
     }
 }
