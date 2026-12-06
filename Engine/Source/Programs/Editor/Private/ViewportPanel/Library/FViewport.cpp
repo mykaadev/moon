@@ -375,9 +375,17 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // The gizmo takes the mouse first, then the view's navigation
+    // The gizmo takes the mouse first, then the view's navigation, which waits while the game's camera shows the world
     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-    FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
+    if (bViewingGame)
+    {
+        FViewportNavigation::StopNavigating(Data, Editor);
+        Data.bFlew = false;
+    }
+    else
+    {
+        FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
+    }
 
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
     const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic() && !bViewingGame;

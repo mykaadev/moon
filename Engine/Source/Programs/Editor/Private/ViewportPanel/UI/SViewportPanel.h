@@ -102,12 +102,6 @@ private: // Variables
     /** The panes drawn in this frame, whose pictures are seen */
     TArray<int32> DrawnPanes;
 
-    /** True in a frame the view's navigation holds the mouse */
-    bool bNavigationHoldsMouse = false;
-
-    /** True when the game showed through its camera in the last frame */
-    bool bWasViewingGame = false;
-
     /** The view each pane's camera culls by while culling is frozen, or unset */
     TArray<TOptional<FFrozenCulling>> FrozenCulling;
 

@@ -37,14 +37,11 @@ public: // Functions
     /** True only in the frame the mouse button went down */
     [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
 
-    /** How far the mouse moved in this frame, in window pixels, X right and Y down. It keeps counting while the mouse is captured and the cursor stands still */
+    /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
     [[nodiscard]] FVector2 GetMouseMotion() const { return MouseMotion; }
 
-    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask in every frame it should stay held; a frame without the request lets it go */
+    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask in every frame it should stay held, from a per-frame update rather than a fixed step; a frame without the request lets it go */
     void CaptureMouse() { bCaptureAsked = true; }
-
-    /** Refuses this frame's requests to hold the mouse, such as an editor whose game asks while another panel has the focus */
-    void RefuseMouseCapture() { bCaptureRefused = true; }
 
     /** True while the mouse is held, from the frame after the request */
     [[nodiscard]] bool IsMouseCaptured() const { return bMouseCaptured; }
@@ -107,10 +104,13 @@ private:
     // The application owns the frame loop and is the only writer of the device state
     friend class MApplication;
 
-    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked and nothing refused */
+    // The input tests drive the frame steps the application runs
+    friend struct FInputFrameTest;
+
+    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked */
     void BeginFrame();
 
-    /** Adds Motion, in window pixels, to this frame's mouse motion */
+    /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
 
     /** Records that the key with the platform Scancode went down or up */
@@ -165,14 +165,11 @@ private: // Variables
     /** True while the actions are muted */
     bool bActionsMuted = false;
 
-    /** The mouse's motion in this frame, in window pixels */
+    /** The mouse's motion in this frame */
     FVector2 MouseMotion{};
 
     /** True when this frame asked to hold the mouse */
     bool bCaptureAsked = false;
-
-    /** True when this frame refused to hold the mouse */
-    bool bCaptureRefused = false;
 
     /** True while the mouse is held */
     bool bMouseCaptured = false;

@@ -136,6 +136,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.54 | `asset.picture`: a headless picture of an asset, through the normal import into a temporary folder and a renderer capture of a target (submit, wait, read back), then made asynchronous (moved out of R.26) | 3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.55 | A level-of-detail preview in the asset viewer, once the renderer draws levels of detail (R.29) (moved out of R.26) | 3 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.56 | Badges culled by count, the nearest N, with an All Badges view, if `Render.Shapes` on Outpost shows a need (moved out of R.26) | 3 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| R.57 | A played game that holds the mouse in the editor: refused while another panel has the focus, and a Play command that frees it, added with the first game that asks (moved out of R.33: no game holds the mouse yet) | 3 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
 | R.52 | Mouse motion as an action input, so a game binds mouse look like a stick, and the Free Camera turns with the held mouse (moved out of R.33: the engine reads the motion, actions do not yet) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 

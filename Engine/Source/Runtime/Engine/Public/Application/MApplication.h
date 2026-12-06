@@ -286,9 +286,6 @@ private: // Variables
     /** True while the window reads the mouse's motion only, with the cursor hidden */
     bool bMouseRelative = false;
 
-    /** True once a failure to hold the mouse was logged */
-    bool bMouseCaptureFailureLogged = false;
-
     /** Where the cursor was in the window when the mouse was taken, to put it back there */
     FVector2 MouseCapturePlace{};
 

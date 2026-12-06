@@ -133,9 +133,8 @@ void MInput::BeginFrame()
 {
     Previous = Current;
     MouseMotion = {};
-    bMouseCaptured = bCaptureAsked && !bCaptureRefused;
+    bMouseCaptured = bCaptureAsked;
     bCaptureAsked = false;
-    bCaptureRefused = false;
 }
 
 void MInput::OnMouseMotion(FVector2 Motion)

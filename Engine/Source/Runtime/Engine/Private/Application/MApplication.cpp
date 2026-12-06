@@ -204,6 +204,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
     }
+    // Held mouse motion gets the system's mouse speed, so it moves as far as the free cursor would
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
@@ -622,12 +624,13 @@ int32 MApplication::Run(MApplicationClient& Client)
         ENGINE_TRACE_FRAME();
         const uint64 FrameStart = SDL_GetTicksNS();
         Input->BeginFrame();
-        UpdateMouseCapture();
         {
             ENGINE_TRACE_SCOPE("PollEvents");
             PollEvents();
             ApplyScriptedClicks();
         }
+        // After the events, so switching the mouse mode drops no motion this frame has already read
+        UpdateMouseCapture();
 
         // Closing the window asks the client first, which may keep running to ask about unsaved work
         if (bCloseRequested)
@@ -1122,7 +1125,8 @@ void MApplication::UpdateMouseCapture()
         return;
     }
 
-    // The cursor is put back while the window still holds it: some platforms refuse to move a free cursor
+    // While the mouse is held, moving the cursor only stores where it is; the platform layer puts the cursor there as the
+    // hold ends, so the stored place must be set before letting go
     if (bCapture)
     {
         SDL_GetMouseState(&MouseCapturePlace.X, &MouseCapturePlace.Y);
@@ -1131,9 +1135,8 @@ void MApplication::UpdateMouseCapture()
     {
         SDL_WarpMouseInWindow(Window, MouseCapturePlace.X, MouseCapturePlace.Y);
     }
-    if (!SDL_SetWindowRelativeMouseMode(Window, bCapture) && !bMouseCaptureFailureLogged)
+    if (!SDL_SetWindowRelativeMouseMode(Window, bCapture))
     {
-        bMouseCaptureFailureLogged = true;
         FLog::Verbose(LogApplication, "The window cannot hold the mouse: {}", SDL_GetError());
     }
     bMouseRelative = bCapture;

@@ -105,12 +105,13 @@ The context is on while the viewed camera's Free Camera runs. Without those acti
 For mouse look, ask to hold the mouse in every frame you need it, and read how far it moved:
 
 ```cpp
+// In OnUpdate, which runs every frame; OnFixedUpdate skips frames, and each skipped one lets go
 MInput& Input = *GetWorld().GetSubsystem<MInput>();
 Input.CaptureMouse();                          // every frame; a frame without it lets go
-const FVector2 Turn = Input.GetMouseMotion();  // window pixels this frame, X right, Y down
+const FVector2 Turn = Input.GetMouseMotion();  // this frame's motion, X right, Y down
 ```
 
-The mouse is held from the frame after the request: the cursor hides and stays where it is, and only the motion reads. It goes back where it was when the requests stop, or when the window loses focus. In the editor a game holds the mouse only while it has the view and the controls and the viewport has the focus; **Shift F1** takes the focus away. Mouse motion is not yet an action input.
+The mouse is held from the frame after the request: the cursor hides and stays where it is, and only the motion reads. It goes back where it was when the requests stop, or when the window loses focus. The motion is in window pixels with the system's mouse speed applied, so a held mouse moves as far as the free cursor would; some platforms give raw device counts instead. Mouse motion is not yet an action input.
 
 ## Trying it
 

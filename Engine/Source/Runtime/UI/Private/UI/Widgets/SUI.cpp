@@ -1588,23 +1588,6 @@ bool SUI::WantsKeyboard()
     return ImGui::GetIO().WantCaptureKeyboard;
 }
 
-bool SUI::IsPanelFocused()
-{
-    return ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
-}
-
-void SUI::SetPanelFocus(bool bFocus)
-{
-    if (bFocus)
-    {
-        ImGui::SetWindowFocus();
-    }
-    else
-    {
-        ImGui::SetWindowFocus(nullptr);
-    }
-}
-
 void SUI::FocusNext()
 {
     ImGui::SetKeyboardFocusHere();

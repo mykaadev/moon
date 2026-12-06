@@ -129,24 +129,6 @@ void SViewportPanel::Draw()
     }
     FViewport::SelectPane(Data, Data.ActivePane);
 
-    // A game holds the mouse only while it has its view and controls and the viewport has the focus. It takes the focus as
-    // it starts, and Shift F1 gives the focus up to reach the other panels
-    const bool bViewingGame = Editor.IsViewingGame();
-    if (bViewingGame && !bWasViewingGame)
-    {
-        SUI::SetPanelFocus(true);
-    }
-    if (bViewingGame && SUI::IsShortcutPressed("Shift F1"))
-    {
-        SUI::SetPanelFocus(false);
-    }
-    if (Editor.IsPlaying() && !bNavigationHoldsMouse && (!bViewingGame || !SUI::IsPanelFocused()))
-    {
-        Editor.GetApplication().GetInput().RefuseMouseCapture();
-    }
-    bWasViewingGame = bViewingGame;
-    bNavigationHoldsMouse = false;
-
     // The right-click menu acts on the active pane
     if (bOpenMenu)
     {
@@ -281,34 +263,20 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     {
         return false;
     }
-    // While the mouse is held its cursor stands still, and only the motion tells how far it moved
-    MInput& Devices = Editor.GetApplication().GetInput();
-    const FViewportInput Input{
-        .Mouse = Canvas.GetMousePosition(),
-        .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
-        .Wheel = Canvas.GetWheel(),
-        .bClicked = Canvas.WasClicked(),
-        .bRightClicked = Canvas.WasRightClicked(),
-        .bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left),
-        .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
-        .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
-        .bCtrl = SUI::IsCtrlDown(),
-        .bAlt = SUI::IsAltDown(),
-    };
+    const FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
     // While a button holds the picture, or the mouse is held, its keys fly, play or do nothing rather than run commands
-    if ((bDragging && !bViewingGame) || Devices.IsMouseCaptured())
+    if ((bDragging && !bViewingGame) || Editor.GetApplication().GetInput().IsMouseCaptured())
     {
         Editor.HoldShortcuts();
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
 
     // Flying, orbiting and panning in perspective hold the mouse, so it never stops at the screen's edge
-    if (!bViewingGame && FViewportNavigation::WantsMouseCapture(Data, Input))
+    if (!bViewingGame)
     {
-        Devices.CaptureMouse();
-        bNavigationHoldsMouse = true;
+        FViewportNavigation::HoldMouse(Data, Editor, Input);
     }
     FViewportEdits::UpdatePilot(Data, Editor, bDragging || Input.Wheel != 0.0f);
     return bOpenMenu;

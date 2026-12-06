@@ -113,27 +113,19 @@ void SAssetViewerPanel::Draw()
         Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", Colors.TextFaint);
     }
 
-    // The mouse moves the view as in the viewport, the left button orbiting without Alt; F fits the mesh again
-    MInput& Devices = Editor.GetApplication().GetInput();
-    const FViewportInput Input{
-        .Mouse = Canvas.GetMousePosition(),
-        .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
-        .Wheel = Canvas.GetWheel(),
-        .bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left),
-        .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
-        .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
-        .bAlt = true,
-    };
-    const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
-    if (bDragging)
+    // The mouse moves the view, the left button orbiting without Alt. F over the picture fits the mesh again and runs no command
+    FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
+    Input.bAlt = true;
+    if (Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle)
     {
         Editor.HoldShortcuts();
     }
-    FAssetViewer::HandleInput(Data, Editor, Input, Canvas.IsHovered() && SUI::IsShortcutPressed("F"));
-    if (FViewportNavigation::WantsMouseCapture(Data.View, Input))
+    if (Canvas.IsHovered())
     {
-        Devices.CaptureMouse();
+        Editor.HoldShortcut("F");
     }
+    FAssetViewer::HandleInput(Data, Editor, Input, Canvas.IsHovered() && SUI::IsShortcutPressed("F"));
+    FViewportNavigation::HoldMouse(Data.View, Editor, Input);
 }
 
 void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mesh)

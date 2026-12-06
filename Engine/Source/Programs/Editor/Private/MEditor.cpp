@@ -1487,6 +1487,12 @@ void MEditor::HoldShortcuts()
     ShortcutsHeldFrame = Application->GetFrameCount();
 }
 
+void MEditor::HoldShortcut(FStringView Shortcut)
+{
+    HeldShortcut = FString(Shortcut);
+    ShortcutHeldFrame = Application->GetFrameCount();
+}
+
 void MEditor::RunShortcuts()
 {
     // While something held the keys this frame or the last, they run nothing
@@ -1497,9 +1503,10 @@ void MEditor::RunShortcuts()
 
     // While the game has the keyboard, only the play controls listen, so Esc still stops it
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
+    const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut) || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
         {
             continue;
         }
