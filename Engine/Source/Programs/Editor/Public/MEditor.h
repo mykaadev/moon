@@ -327,6 +327,9 @@ private: // Variables
     /** The Content Browser panel */
     TUniquePtr<class SContentBrowserPanel> ContentBrowser;
 
+    /** The Asset Viewer panel */
+    TUniquePtr<class SAssetViewerPanel> AssetViewer;
+
     /** The History panel */
     TUniquePtr<class SHistoryPanel> History;
 

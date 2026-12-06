@@ -484,7 +484,7 @@ TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, 
     for (const FVector2 Point : Points)
     {
         const FViewRay Down{.Start = {Point.X, Point.Y, Max.Z + 1.0f}, .Direction = {0.0f, 0.0f, -1.0f}};
-        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Down, Ignored); Hit.IsSet() && (!Highest.IsSet() || Hit->Location.Z > Highest.GetValue()))
+        if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Ignored); Hit.IsSet() && (!Highest.IsSet() || Hit->Location.Z > Highest.GetValue()))
         {
             Highest = Hit->Location.Z;
         }

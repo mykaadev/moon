@@ -97,6 +97,9 @@ public: // Variables
     /** The frozen culling overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView FreezeCategory = "culling.freeze";
 
+    /** The mesh sockets overlay's name, as the console's show and the setting debug.Show write it */
+    static constexpr FStringView SocketsCategory = "sockets";
+
     /** The lit mode's name, the first mode and the one on until another is chosen */
     static constexpr FStringView LitMode = "lit";
 

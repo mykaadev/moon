@@ -2,6 +2,8 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/Library/FBox3D.h"
 #include "Physics3D/MPhysics3D.h"
@@ -268,6 +270,54 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
     else if (!bTriangles && Collision->Hull != nullptr)
     {
         AddHull(Out, Made, *Collision->Hull, Where);
+    }
+}
+
+void FPhysics3DDebug::AddMeshCollision(const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+{
+    // The art's pieces: each triangle's edges, at its node
+    for (const FMeshCollision& Piece : Mesh.Collision)
+    {
+        const FTransform Node = FMeshes::GetNodeTransform(Mesh, Piece.Node);
+        for (int32 Index = 0; Index + 2 < Piece.Points.Num(); Index += 3)
+        {
+            const FVector A = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index]));
+            const FVector B = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 1]));
+            const FVector C = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 2]));
+            AddLine(Out, Color, A, B);
+            AddLine(Out, Color, B, C);
+            AddLine(Out, Color, C, A);
+        }
+    }
+    if (!Mesh.Collision.IsEmpty())
+    {
+        return;
+    }
+
+    // Without pieces, the full mesh's triangles, dimmer
+    const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
+    int32 Count = 0;
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        Count += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
+    }
+    const int32 Step = FMath::Max(Count / MaxMeshTriangles, 1);
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        if (Section.Lod != 0)
+        {
+            continue;
+        }
+        for (int32 Triangle = 0; Triangle < static_cast<int32>(Section.IndexCount / 3); Triangle += Step)
+        {
+            const int32 First = static_cast<int32>(Section.FirstIndex) + Triangle * 3;
+            const FVector A = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First])].Position);
+            const FVector B = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position);
+            const FVector C = Where.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position);
+            AddLine(Out, Made, A, B);
+            AddLine(Out, Made, B, C);
+            AddLine(Out, Made, C, A);
+        }
     }
 }
 

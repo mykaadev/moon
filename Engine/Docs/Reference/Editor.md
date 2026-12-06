@@ -24,6 +24,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
+| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -64,7 +65,7 @@ Past 256 selected entities, one box around all of them stands for their lines. B
 
 The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 
-Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).
+**Place in Scene**, in a mesh's menu in the Content Browser, puts it on the ground at the middle of the view; or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).
 
 **Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
@@ -107,6 +108,20 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ```
 
 `-Session` reads commands one per line from standard input, `-Json` answers in JSON, `-Save` saves at the end, and `help` lists every command. It exits with 1 when a command fails.
+
+## The Asset Viewer
+
+```
+asset.view --asset=LightReference/Meshes/Lamp.glb
+show colliders
+show sockets
+```
+
+The viewer opens as a tab beside the viewport and shows the mesh in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
+
+At the top left: the Content Browser's line about the mesh (triangles, draws, images, nodes, sockets; then collision shapes, each level's triangles and warnings), then how a body collides on it. A line with the warnings' count opens their table.
+
+**Show** has **Grid** and **Bounds** of its own, and the view modes and debug drawings every view shares. **Static Colliders** draws the art's collision pieces at their nodes in full color; a mesh without pieces shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them). **Mesh Sockets** marks each socket with a point, its axes and its name. Nothing here needs a physics world.
 
 ## Next
 

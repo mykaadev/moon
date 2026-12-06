@@ -127,6 +127,7 @@ enum class EContentAction : uint8
     EditPrefab,
     PlaceInScene,
     PlaySound,
+    ViewAsset,
     OpenInApp,
     ShowInFolder,
     Rename,

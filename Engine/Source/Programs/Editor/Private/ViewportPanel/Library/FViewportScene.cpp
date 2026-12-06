@@ -137,20 +137,20 @@ TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetI
 
 FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
-    const TOptional<FMeshHit> Hit = TraceMeshes(Editor, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
+    const TOptional<FMeshHit> Hit = TraceMeshes(Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
-FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
+FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Editor, MWorld& World, FVector2 Pixel)
 {
-    if (const TOptional<FMeshHit> Hit = TraceMeshes(Editor, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {}); Hit.IsSet())
+    if (const TOptional<FMeshHit> Hit = TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {}); Hit.IsSet())
     {
         return Hit->Location;
     }
     return Data.View.UnprojectToGround(Pixel, Data.PictureSize);
 }
 
-TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
+TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
     ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
@@ -169,9 +169,10 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay&
         float BoxDistance = 0.0f;
     };
     TArray<FCandidate> Candidates;
-    Editor.GetShownWorld().Each<FStaticMeshComponent, FTransformComponent>([&Candidates, &Editor, &Assets, &Ray, Ignored](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
+    World.Each<FStaticMeshComponent, FTransformComponent>([&Candidates, &Editor, &Assets, &Ray, Ignored, bEditWorld](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
         {
-        if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+        if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && Editor.IsHiddenInEditor(Entity)))
         {
             return;
         }

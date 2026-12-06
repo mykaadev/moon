@@ -34,6 +34,14 @@ public: // Functions
      */
     static void AddMeshCollision(const class MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
+    /**
+     * Adds to Out the collision the mesh Mesh gives, placed at Where, with no physics: the edges
+     * of each of the art's pieces in Color, at their nodes; without pieces, the edges of the full
+     * mesh's triangles, dimmer, as a static body collides on them. A mesh of many triangles
+     * shows only an even share of them
+     */
+    static void AddMeshCollision(const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
+
 private: // Functions
     /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
     [[nodiscard]] static FColor GetLayerColor(const class MPhysics3D* Physics, FStringView Layer, FColor Base);

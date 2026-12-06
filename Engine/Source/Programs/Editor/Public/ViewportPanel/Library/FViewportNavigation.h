@@ -9,15 +9,15 @@
 // only and never changes the world. Positions on the picture are in UI pixels unless they say
 // pixels
 //
-//     FViewportNavigation::Navigate(Data, Editor, Input);
+//     FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
 //     FViewportNavigation::FocusSelection(Data, Editor);
 class FViewportNavigation final
 {
 public: // Functions
     FViewportNavigation() = delete;
 
-    /** Moves the view by what the mouse and the keys did in a frame, not while the game's camera shows. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse */
-    static void Navigate(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
+    /** Moves the view by what the mouse and the keys did in a frame, not while the game's camera shows. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse. World is the world the view shows, whose meshes an orbit turns around */
+    static void Navigate(FViewportData& Data, class MEditor& Editor, MWorld& World, const FViewportInput& Input);
 
     /** True when the view's navigation should hold the mouse, hidden and in place: while flying, orbiting or panning in perspective. Panning a flat view keeps the cursor, which follows the world under it */
     [[nodiscard]] static bool WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input);

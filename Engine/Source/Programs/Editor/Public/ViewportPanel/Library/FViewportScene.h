@@ -15,7 +15,7 @@
 //
 //     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
-//     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, MousePixel);
+//     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, World, MousePixel);
 class FViewportScene final
 {
 public: // Functions
@@ -33,11 +33,11 @@ public: // Functions
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
-    /** The nearest visible mesh of the shown world that Ray meets, leaving out the entities Ignored and everything under them; unset when it meets none */
-    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(class MEditor& Editor, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
+    /** The nearest visible mesh of World that Ray meets, leaving out the entities Ignored and everything under them; unset when it meets none. In the shown world, what the editor hides is left out too */
+    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
 
-    /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
-    [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+    /** Where something placed at Pixel in World lands: on the mesh under it, else on the ground, else on the plane through the view's target */
+    [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
 
     /** The picture of the badge that marks Entity: its light's, the first it has of sun, sky, point and spot, else its camera's; unset for neither */
     [[nodiscard]] static TOptional<EBadgePicture> GetBadge(MEntity Entity);

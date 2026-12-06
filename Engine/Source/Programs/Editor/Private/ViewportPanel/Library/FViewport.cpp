@@ -377,7 +377,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
 
     // The gizmo takes the mouse first, then the view's navigation
     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-    FViewportNavigation::Navigate(Data, Editor, Input);
+    FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
 
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
     const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic() && !bViewingGame;
@@ -733,7 +733,7 @@ void FViewport::Drop(FViewportData& Data, MEditor& Editor, FStringView Payload, 
     if (const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload); Entry != nullptr && !Editor.IsViewingGame())
     {
         const FAssetEntry Dropped = *Entry;
-        FAssetPlacement::Place(Editor, Dropped, FViewportScene::FindPlacePoint(Data, Editor, Mouse * Data.Density));
+        FAssetPlacement::Place(Editor, Dropped, FViewportScene::FindPlacePoint(Data, Editor, Editor.GetShownWorld(), Mouse * Data.Density));
     }
 }
 
@@ -957,7 +957,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.LastPreviewPixel = Pixel;
         Data.LastPreviewPose = Data.View.GetPose();
         Data.DropPreviewPane = Data.CurrentPane;
-        Data.PreviewPoint = FViewportScene::FindPlacePoint(Data, Editor, Pixel);
+        Data.PreviewPoint = FViewportScene::FindPlacePoint(Data, Editor, Editor.GetShownWorld(), Pixel);
     }
 
     // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts

@@ -21,20 +21,21 @@ static constexpr float FastFlight = 3.0f;
 // The fewest frames a second the view's moves assume, so a stall does not throw the view far
 static constexpr float SlowestFrameRate = 30.0f;
 
-void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
+void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
 {
     const FVector2 Delta = Input.Delta * Data.Density;
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // Not while the game's camera shows. Orthographic: the right or middle button pans, the wheel zooms toward the mouse
-    if (Editor.IsViewingGame() || Data.View.GetPose().IsOrthographic())
+    // Not while the game's camera shows the world. Orthographic: the right or middle button pans, the wheel zooms toward the mouse
+    const bool bGameView = Editor.IsViewingGame() && &World == &Editor.GetShownWorld();
+    if (bGameView || Data.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
         {
             StopNavigating(Data, Editor);
         }
         Data.bFlew = false;
-        if (Editor.IsViewingGame())
+        if (bGameView)
         {
             return;
         }
@@ -90,7 +91,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     const bool bOrbiting = Input.bDraggingLeft && (Data.bOrbiting || (Input.bAlt && !bGizmoHeld));
     if (bOrbiting && !Data.bOrbiting)
     {
-        Data.OrbitPivot = FViewportScene::FindPlacePoint(Data, Editor, Mouse);
+        Data.OrbitPivot = FViewportScene::FindPlacePoint(Data, Editor, World, Mouse);
     }
     Data.bOrbiting = bOrbiting;
     if (Data.bOrbiting)
