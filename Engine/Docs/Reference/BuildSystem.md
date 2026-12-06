@@ -38,6 +38,8 @@ engine_module(MoonMiner
 
 Files are found by themselves: a new `.cpp` is built on the next build. A dependency name that matches nothing is reported with the module that asked for it.
 
+At run time a module registers its own components, subsystems and debug categories with the application's type registry ([World](World.md#the-type-registry)).
+
 `engine_program(Name DEPS … SMOKE_TEST_ARGUMENTS …)` makes an executable the same way; the smoke test runs it for a few frames in an invisible window.
 
 ## Game projects

@@ -22,7 +22,7 @@ Drag **Rock.prefab** from the Content Browser into the view. The rock shows unde
 - **All, from an instance**: press **Apply**. The instance's values go into the prefab, and every instance follows, except where it changed that value itself.
 - **All, in the prefab**: double-click the prefab in the Content Browser. It opens in a tab of its own; change it, and save with **Ctrl S**.
 
-**Unpack** makes an instance plain entities again, which no longer follow the prefab. Press **Simulate** in a prefab's tab to watch it run, without playing the game.
+An instance saves only the values it changed ([how instances follow their prefab](../Reference/ScenesAndPrefabs.md#instances)). **Unpack** makes an instance plain entities again, which no longer follow the prefab. Press **Simulate** in a prefab's tab to watch it run, without playing the game.
 
 ## 4. Nest prefabs
 

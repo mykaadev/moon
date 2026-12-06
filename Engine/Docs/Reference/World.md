@@ -267,6 +267,34 @@ before the next group     MSpawner joins in registration order, OnStart, then ru
 | The catch | until its component comes the subsystem is not there, so code looks it up where it uses it; a world made before a registration never makes it |
 | How to see it | a subsystem's zones show in Insights only once it is made, such as `Physics3D.Step` |
 
+### The type registry
+
+The application owns one `MComponentRegistry`, and every world, prefab and tool works through it. It holds three lists, each kept in the order of registration: component and behavior types (scene settings are components with a flag), subsystems, and plain settings structs that data files hold. A component or behavior type is an `FComponentType`: its reflected struct plus a few functions made from the template when it registers (find, add, remove, and for a behavior "is it this type"), so tools can handle any registered type without knowing it at compile time.
+
+The order is set once, at start, before the first world:
+
+```
+MApplication::Create
+├─ engine components    MPhysics2D/3D, MTerrain, MScatter, MFlipbooks::RegisterComponents, MFreeCamera
+├─ engine subsystems    each module's RegisterSubsystem(Types, the services it needs), with its debug categories
+├─ the game's types     FApplicationDesc::RegisterComponents (IMPLEMENT_GAME's RegisterGameComponents)
+├─ the prefab library   made with the registry
+└─ the first world      MWorld::Create(&Types)
+```
+
+So each module registers what it brings, and no list of types lives in the frame. Registering a type twice changes nothing.
+
+Tools see an entity as a list of **parts**. `GetParts(Entity)` gives its registered components in registration order, then its behaviors in the order they run. Each part has a **key**: the type's name without its prefix and the word Component (`FBody2DComponent` is `Body2D`), and `-2`, `-3` and on for the second and later behaviors of one type (`Spinner-2`). Scene files, undo, copy and the Details panel all name parts by key:
+
+| Call | Does |
+| --- | --- |
+| `FindOrAddPart(Entity, "Spinner-2")` | the part, added with its defaults when missing; how a file is read |
+| `SetParts(Entity, Keys)` | exactly those parts: missing ones added, others removed; behaviors made again only when their kinds or order differ |
+| `CopyParts(From, To, Ids)` | every part but the name, with its saved values (transient ones stay); then each `FEntityRef` whose id is in `Ids`, in structs and lists too, points at the id it maps to |
+| `RemapReferences(Entity, Ids)` | only that last step, on one entity |
+
+`CopyParts` is how a prefab becomes an instance and how copy and duplicate work: the `Ids` map takes each source entity's id to its copy's, so references inside the copied group follow it while references to anything else stay as they were. Finding a part reads its component without marking it changed; adding, copying and reading a file mark the entity changed once.
+
 ## Next
 
 [Guide 6](../Guides/06-YourFirstBehavior.md) writes a behavior and places it in a scene.
