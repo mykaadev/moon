@@ -3,7 +3,11 @@
 # (1 - (d/r)^4)^2 for its 5 m range; the card reads (0.864 diffuse + 0.010 specular) x E / pi
 # nits: 27.75 at 1 m and 6.60 at 2 m, a quarter of it but for the window. A lamp whose 80 cm
 # range ends above its card, and a spot pointing sideways, leave their cards black; a spot
-# pointing down reads the same as the lamp at 1 m, its card being inside the inner cone
+# pointing down reads the same as the lamp at 1 m, its card being inside the inner cone. Two
+# spots with a 4 m range light the bottom-left cards from 2 m, a window of (15/16)^2: one comes in
+# at 60 degrees from straight up, giving 25 x 0.879 x cos 60 = 10.99 lux, half of what it gives
+# from above, so 3.07 nits; one leans 30 degrees off its card, halfway through a fade from 0 to
+# 60 degrees: ((cos 30 - cos 60) / (1 - cos 60))^2 = 0.536, so 11.78 lux and 3.28 nits
 [Golden]
 Scene = "b448029d-fdd5-49b0-b49b-939479325adb"
 Frames = 20
@@ -17,5 +21,7 @@ Probes = [
     {Pixel = [122, 81], Nits = 0.0},     # a lamp whose range ends above the card
     {Pixel = [517, 278], Nits = 27.75},  # a spot 1 m up, pointing down
     {Pixel = [320, 278], Nits = 0.0},    # a spot 1 m up, pointing sideways
+    {Pixel = [122, 229], Nits = 3.070},  # a spot 2 m away, at 60 degrees
+    {Pixel = [122, 328], Nits = 3.278},  # a spot 2 m up, its card inside the fade
 ]
 ProbeTolerance = 2.0
