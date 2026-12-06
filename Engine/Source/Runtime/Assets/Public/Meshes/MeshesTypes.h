@@ -37,6 +37,9 @@ struct FMeshImage final
     /** True when it holds display-encoded color, false for linear values */
     bool bSrgb = false;
 
+    /** For a cut-out's base color, the alpha below which pixels are cut out, whose share its smaller sizes keep; 0 for any other image */
+    float Cutoff = 0.0f;
+
     /** True when both name the same image decoded the same way */
     [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
 };

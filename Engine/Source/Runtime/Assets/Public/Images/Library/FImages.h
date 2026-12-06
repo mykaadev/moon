@@ -8,6 +8,7 @@
 //     FImage Rock = FImageFile::Load(Path).StealValue();
 //     Rock.bSrgb = true;
 //     const TResult<void> Made = FImages::MakeMips(Rock); // Rock.MipCount is now 11 for a 1024x512 image
+//     FImages::MakeMips(Leaves, 0.5f); // a cut-out's leaves keep their share of kept pixels at every size
 class FImages final
 {
 public: // Functions
@@ -26,8 +27,14 @@ public: // Functions
      * Adds every smaller size of Image after its full size, each made from the one before: an
      * even side averages pixels in pairs, an odd side weighs three pixels by how much of each
      * lies under the smaller pixel, so edges are kept. An sRGB image is averaged in linear light,
-     * so it keeps its brightness; alpha is averaged as stored. Sizes it held already are replaced.
-     * Fails for an image that is not Rgba8
+     * so it keeps its brightness; alpha is averaged as stored. With a Cutoff above 0, each smaller
+     * size's alpha is then scaled so that as many of its pixels reach Cutoff, as a share, as in the
+     * full size: a cut-out keeps its coverage at a distance instead of thinning away. Sizes it held
+     * already are replaced. Fails for an image that is not Rgba8
      */
-    static TResult<void> MakeMips(FImage& Image);
+    static TResult<void> MakeMips(FImage& Image, float Cutoff = 0.0f);
+
+private:
+    /** Scales the alpha of each of Image's smaller sizes so that the share of its pixels at or above Cutoff, from 0 to 1, is the full size's */
+    static void KeepCoverage(FImage& Image, float Cutoff);
 };

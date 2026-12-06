@@ -53,8 +53,8 @@ private:
     /** Adds the corners of Node's triangles, in its own space, as the collision shape Shape of the mesh's node NodeIndex, moving with the part Part or the body for -1 */
     static void AddCollision(struct FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex, int32 Part, FStringView Name);
 
-    /** The image a material's View shows among the mesh's, added the first time it is used with the color space bSrgb, or -1 for none; Name names the material in warnings */
-    [[nodiscard]] static int32 AddImage(struct FGltfImport& Import, const struct cgltf_texture_view& View, bool bSrgb, FStringView Name);
+    /** The image a material's View shows among the mesh's, added the first time it is used with the color space bSrgb and the cut-out alpha Cutoff (0 for none), or -1 for none; Name names the material in warnings */
+    [[nodiscard]] static int32 AddImage(struct FGltfImport& Import, const struct cgltf_texture_view& View, bool bSrgb, float Cutoff, FStringView Name);
 
     /** Reads "Cells": [Columns, Rows], a key of a material's JSON extras object, into Material; false when it is there but not two whole numbers from 1 to 256 */
     [[nodiscard]] static bool ReadCells(const char* Extras, FMeshMaterial& Material);

@@ -109,6 +109,7 @@
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | A model read from its source makes its images' smaller sizes on the CPU at each load | `FImages::MakeMips` | `asset.cook` after changing it; cooked models bring them ready |
+| A cut-out's smaller sizes keep coverage for one cutoff, so a base color image that two cut-outs share with different cutoffs is decoded and stored twice | `FImages::KeepCoverage` | one copy, if a model ever does this at scale |
 | Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
 | Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |

@@ -118,7 +118,7 @@ Triangles that share a level of detail, a part and a material share one draw. A 
 | normal image and `scale` | `NormalImage`, `NormalScale` |
 | occlusion image and `strength` | `OcclusionImage`, `OcclusionStrength` (red channel) |
 | emissive factor, strength and image | `Emissive` in nits, `EmissiveImage` |
-| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole |
+| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole. The base color image's smaller sizes keep the share of pixels the cutoff keeps, so leaves and fences stay as full at a distance; an image two cut-outs share with different cutoffs is stored once for each |
 | `alphaMode: BLEND` | cut out at 0.5, with a warning: see-through surfaces are not drawn yet |
 | `doubleSided` | `bDoubleSided`; meshes made in code are always two-sided |
 | `"extras": {"Cells": [4, 2]}` | `CellColumns`, `CellRows`: the images split into 4×2 cells, one drawn per instance |
