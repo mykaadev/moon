@@ -132,7 +132,7 @@ Left to later phases: the image-based sky light (6.3), the Earth's clouds and ni
 
 ### Phase 6: Atmosphere
 
-A module of its own for skies, light and weather, and a small showcase world: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit. It also runs as a benchmark, at each quality level.
+Atmosphere is the engine's sky and weather system, a module of its own: time of day, the sky and its light, fog, clouds, wind and weather. It is built and benchmarked in the Sandbox's Atmosphere folder: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit, at each quality level. Greenhollow and Outpost then use it as it is.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -146,7 +146,7 @@ A module of its own for skies, light and weather, and a small showcase world: a 
 | 6.7 | Weather: clear, cloudy, overcast, fog, rain, storm, snow, with smooth changes; wind; rain and snow falling; wet and snowy ground; lightning | 6.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.8 | Planets and presets as assets: Earth-like, thin and red, no air at all | 6.2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.9 | The editor: scrub the time of day, pick the weather, edit presets in Details; quality levels; views of the sky tables and the cloud and fog density | 6.7 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| 6.10 | The showcase world, with its benchmark mode | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.10 | The Sandbox's Atmosphere scenes (the valley, inside the clouds, orbit, a storm), each with its benchmark | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 Proposed, not yet placed: the owner asked to keep these in mind after seeing Outpost, where shadowed sides and crevices read flat.
 
