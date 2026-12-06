@@ -5,7 +5,7 @@
 #include "Input/MInput.h"
 #include "UI/Widgets/SUIPainter.h"
 
-TResult<TUniquePtr<SOutpostHud>> SOutpostHud::Load(MAssetManager& Assets, MUIContext& UI, FAssetId Hud)
+TResult<TUniquePtr<SOutpostHud>> SOutpostHud::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId Hud)
 {
     TResult<TUniquePtr<MWidgetScreen>> Screen = MWidgetScreen::Load(Assets, UI, Hud);
     if (Screen.IsError())

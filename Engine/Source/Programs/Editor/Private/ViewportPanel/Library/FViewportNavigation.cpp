@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Input/MInput.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"

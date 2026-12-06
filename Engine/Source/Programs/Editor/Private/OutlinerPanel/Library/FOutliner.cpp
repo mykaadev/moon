@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"

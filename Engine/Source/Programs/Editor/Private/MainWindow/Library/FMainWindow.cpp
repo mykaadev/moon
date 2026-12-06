@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Commands/MCommandArguments.h"
 #include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -10,7 +10,7 @@
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
@@ -328,7 +328,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     FMainWindowData& Data = Editor.GetMainWindowData();
     if (!Data.bBranchFound)
     {
-        Data.Branch = FMainWindowSteps::FindBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssets().GetRegistry().GetContentDirectory())));
+        Data.Branch = FMainWindowSteps::FindBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
         Data.bBranchFound = true;
     }
     View.Branch = Data.Branch;

@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ProblemsPanel/Data/FProblemView.h"
-#include "Scenes/Library/FSceneProblems.h"
+#include "SceneEditing/Library/FSceneProblems.h"
 
 // The Problems panel's library: the edit world's problems, and what the panel does about one.
 // The panel keeps no state; the problems are the editor's, found again as the world changes

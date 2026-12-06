@@ -1,4 +1,4 @@
 engine_module(GameProgram
-    PUBLIC_DEPS  Engine
+    PUBLIC_DEPS  Application
     PRIVATE_DEPS Projects
 )

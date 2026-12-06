@@ -1,7 +1,7 @@
 #include "Game/MOutpostGame.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Benchmark/MBenchmark.h"
 #include "Camera/MChaseCamera.h"
 #include "Components/Data/Components.h"
@@ -78,7 +78,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     {
         return InputReady.GetError();
     }
-    TResult<TUniquePtr<SOutpostHud>> Loaded = SOutpostHud::Load(Application.GetAssets(), Application.GetUI(), Settings.Hud);
+    TResult<TUniquePtr<SOutpostHud>> Loaded = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
     if (Loaded.IsError())
     {
         return Loaded.GetError();

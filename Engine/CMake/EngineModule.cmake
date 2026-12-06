@@ -34,7 +34,7 @@ set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 # code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv. Beside it,
 # "Shaders/<Name>.layout.h" lists where the shader places the fields of its structs, in the
 # array <Name>Layout. Modules a shader imports are tracked, so changing one compiles it again
-#   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
+#   engine_shaders(Rendering "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Sprite.slang")
 function(engine_shaders Target)
     set(OutputDirectory "${CMAKE_BINARY_DIR}/Generated/Shaders")
     set(Headers "")
@@ -185,8 +185,8 @@ function(_engine_third_party_notices OutVariable)
     set(Notices "${CMAKE_BINARY_DIR}/ThirdPartyNotices.txt")
     file(GLOB LicenseFiles CONFIGURE_DEPENDS
         "${ENGINE_DIR}/ThirdParty/Licenses/*.txt"
-        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-OFL.txt"
-        "${ENGINE_DIR}/Source/Runtime/UI/Resources/Fonts/*-LICENSE.txt")
+        "${ENGINE_DIR}/Source/Engine/UI/Resources/Fonts/*-OFL.txt"
+        "${ENGINE_DIR}/Source/Engine/UI/Resources/Fonts/*-LICENSE.txt")
     list(SORT LicenseFiles)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${LicenseFiles})
     set(Text "Third-party notices\n\nThis program contains code, fonts and icons from the projects below. Their licenses ask that these notices go with every copy.\n")

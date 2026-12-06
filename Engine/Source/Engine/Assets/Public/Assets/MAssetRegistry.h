@@ -1,0 +1,83 @@
+#pragma once
+
+#include "Assets/AssetsTypes.h"
+#include "CoreMinimal.h"
+#include "FileSystem/FileSystemTypes.h"
+
+// Finds the assets of a content folder: every .meta file names one asset. The registry is
+// an index that can be rebuilt at any time; the .meta files are the source of identity. Once
+// watching, it also finds the content files that other programs change, so each cache of
+// loaded assets drops the ones whose files changed
+//
+//     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
+//     if (const FAssetEntry* Entry = Registry.GetValue()->Find(Id)) { ... Entry->SourcePath ... }
+//     for (const FAssetId Changed : Registry.GetValue()->GetChangedAssets()) { Cache.Remove(Changed); }
+class MAssetRegistry final
+{
+public: // Functions
+    /**
+     * Scans ContentDirectory and its subdirectories. Fails with a list of every problem when
+     * two .meta files share an id, a .meta file is invalid, or its source file is missing.
+     * A missing ContentDirectory gives an empty registry
+     */
+    [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(FStringView ContentDirectory);
+
+    /** Stops watching */
+    ~MAssetRegistry();
+
+    MAssetRegistry(const MAssetRegistry&) = delete;
+    MAssetRegistry& operator=(const MAssetRegistry&) = delete;
+
+    /** Scans the content directory again, for example after files were added */
+    TResult<void> Rescan();
+
+    /** Starts watching the content directory for files that other programs change, outside Shipping builds; logs why when it cannot */
+    void WatchFiles();
+
+    /** Finds the files that changed since the last call, and scans again when files were added, moved or removed or a .meta file changed. The application calls it once per frame */
+    void PollChanges();
+
+    /** The content files that changed outside the program, as the last PollChanges found them */
+    [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
+
+    /** The assets whose source files changed, as the last PollChanges found them; their caches drop them so they load fresh */
+    [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
+
+    /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
+    [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
+
+    /** The asset with Id, or null when there is none */
+    [[nodiscard]] const FAssetEntry* Find(FAssetId Id) const { return Entries.Find(Id); }
+
+    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
+    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
+
+    /** Number of assets */
+    [[nodiscard]] int32 Num() const { return Entries.Num(); }
+
+    /** Every asset, sorted by source path, for tools that list them */
+    [[nodiscard]] TArray<FAssetEntry> GetEntries() const;
+
+    /** The scanned directory */
+    [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
+
+private:
+    /** Constructor */
+    explicit MAssetRegistry(FStringView InContentDirectory);
+
+private: // Variables
+    /** The scanned directory */
+    FString ContentDirectory;
+
+    /** The assets, by id */
+    TMap<FAssetId, FAssetEntry> Entries;
+
+    /** Watches the content directory once WatchFiles started it; null otherwise */
+    TUniquePtr<class MFileWatcher> Watcher;
+
+    /** The files that changed, as the last PollChanges found them */
+    TArray<FFileChange> ChangedFiles;
+
+    /** The assets whose source files changed, as the last PollChanges found them */
+    TArray<FAssetId> ChangedAssets;
+};

@@ -61,7 +61,7 @@ A style can also set `Background` (a box's color), `Fill` (a bar's color), and `
 Load the screen once, then draw it from your game's `OnDrawUI`:
 
 ```cpp
-TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), View.HudScreen);
+TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), View.HudScreen);
 
 void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 {

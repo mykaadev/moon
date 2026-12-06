@@ -31,7 +31,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         View = bFoundView ? View : Found;
         bFoundView = true;
     });
-    TResult<FMoonMinerContent> Loaded = bFoundView ? FMoonMinerContents::Load(Application.GetAssets(), View) : TResult<FMoonMinerContent>(MakeError("The startup scene needs an entity with a Moon Miner View."));
+    TResult<FMoonMinerContent> Loaded = bFoundView ? FMoonMinerContents::Load(Application, View) : TResult<FMoonMinerContent>(MakeError("The startup scene needs an entity with a Moon Miner View."));
     if (Loaded.IsError())
     {
         FLog::Error(LogMoonMiner, "{}", Loaded.GetError().Message);
@@ -261,7 +261,7 @@ TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
     const FAssetId Ids[] = {View.HudScreen, View.TitleScreen, View.GameOverScreen};
     for (int32 Index = 0; Index < 3; ++Index)
     {
-        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetAssets(), Application.GetUI(), Ids[Index]);
+        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), Ids[Index]);
         if (Loaded.IsError())
         {
             return Loaded.GetError();

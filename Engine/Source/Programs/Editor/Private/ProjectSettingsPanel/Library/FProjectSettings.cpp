@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -175,7 +175,7 @@ public: // Functions
     /** The label of the asset Id in a project field's button, and the assets of Type to choose from */
     static void DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices)
     {
-        const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+        const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
         const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
         OutLabel = !Id.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Id.ToString().Left(8)));
         OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
@@ -566,7 +566,7 @@ FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsDat
     {
         return {.Message = FString("The project names no game settings file."), .bFailed = true};
     }
-    const TResult<FString> File = Editor.GetApplication().GetAssets().GetRegistry().FindSourcePath(Project->GameSettings, EAssetType::Data);
+    const TResult<FString> File = Editor.GetApplication().GetAssetRegistry().FindSourcePath(Project->GameSettings, EAssetType::Data);
     if (File.IsError())
     {
         return {.Message = File.GetError().Message, .bFailed = true};
@@ -653,7 +653,7 @@ FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsD
     {
         return {.Message = Saved.GetError().Message, .bFailed = true};
     }
-    if (const TResult<void> Rescanned = Editor.GetApplication().GetAssets().RescanContent(); Rescanned.IsError())
+    if (const TResult<void> Rescanned = Editor.GetApplication().GetAssetRegistry().Rescan(); Rescanned.IsError())
     {
         return {.Message = Rescanned.GetError().Message, .bFailed = true};
     }

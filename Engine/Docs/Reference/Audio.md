@@ -56,7 +56,7 @@ Stop loops in `OnDisable` too, so a switched-off behavior goes quiet. A handle s
 
 ## Pausing and the world
 
-The world's sounds hold when the game pauses and go on when it resumes, and they stop when the world ends, such as when Play stops in the editor. Each sound loads once, the first time it plays.
+The world's sounds hold when the game pauses and go on when it resumes, and they stop when the world ends, such as when Play stops in the editor. Each sound loads once, the first time it plays: `MAudio::LoadSound` reads it from the asset registry and keeps it, and drops it when the registry reports its file changed.
 
 ## Distance
 

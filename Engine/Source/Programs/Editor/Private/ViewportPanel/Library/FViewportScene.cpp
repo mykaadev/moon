@@ -1,7 +1,7 @@
 #include "ViewportPanel/Library/FViewportScene.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Assets/MAssetLoader.h"
@@ -11,7 +11,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
-#include "World/Library/FRenderFrames.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
 #include <cfloat>
@@ -89,7 +89,7 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     if (!Assets.FindMesh(Id).IsValid())
     {
         return nullptr;
@@ -126,7 +126,7 @@ FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Edito
 TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
     ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
 
     // The boxes the line meets, then the triangles of those nearer than the best so far
     struct FCandidate final
@@ -285,7 +285,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
     bOutLoading = false;
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     TArray<MEntity> Family{Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
@@ -332,7 +332,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 {
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     World.Each<FStaticMeshComponent, FTransformComponent>([&OutMin, &OutMax, &Assets](MEntity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
         {
         FVector Min = Transform.World.Location - FVector{100.0f, 100.0f, 100.0f};
@@ -350,7 +350,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 
 void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent)
 {
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     TArray<MEntity> Shown;
     for (const MEntity Entity : Editor.GetSelectedEntities())
     {

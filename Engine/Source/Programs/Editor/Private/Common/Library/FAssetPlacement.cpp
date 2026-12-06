@@ -1,7 +1,7 @@
 #include "Common/Library/FAssetPlacement.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -10,12 +10,13 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Data/FFlipbook.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MStaticMesh.h"
 #include "World/MWorld.h"
 #include "Rendering/MTexture.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MScopedTransaction.h"
 
 bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
@@ -26,7 +27,7 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     case EAssetType::Mesh:
         return true;
     case EAssetType::Flipbook:
-        return Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id) != nullptr;
+        return Editor.GetApplication().GetFlipbooks().Find(Entry.Id) != nullptr;
     case EAssetType::Prefab:
         return !Editor.IsPlaying();
     case EAssetType::Scene:
@@ -76,7 +77,7 @@ FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Ent
     {
         return Location;
     }
-    MAssetManager& Assets = Editor.GetApplication().GetAssets();
+    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id);
     if (!Loaded.IsValid())
     {
@@ -122,7 +123,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     }
     if (Entry.Type == EAssetType::Mesh)
     {
-        Editor.GetApplication().GetAssets().RequestMesh(Entry.Id);
+        Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
         Mesh.Add<FTransformComponent>({});
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
@@ -147,14 +148,14 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
         OutFlipbook = nullptr;
         return true;
     }
-    const FFlipbook* const Flipbook = Entry.Type == EAssetType::Flipbook ? Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id) : nullptr;
+    const FFlipbook* const Flipbook = Entry.Type == EAssetType::Flipbook ? Editor.GetApplication().GetFlipbooks().Find(Entry.Id) : nullptr;
     if (Flipbook == nullptr)
     {
         return false;
     }
 
     // A sprite of the flipbook's sheet, as large as one frame, that plays it
-    const FAssetEntry* const Sheet = Editor.GetApplication().GetAssets().GetRegistry().Find(Flipbook->Texture);
+    const FAssetEntry* const Sheet = Editor.GetApplication().GetAssetRegistry().Find(Flipbook->Texture);
     OutTexture = Sheet != nullptr ? Sheet : &Entry;
     OutSize = Flipbook->FrameSize;
     OutFlipbook = &Entry;
@@ -164,7 +165,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
 const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Payload)
 {
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
-    return Id.IsSet() ? Editor.GetApplication().GetAssets().GetRegistry().Find(Id.GetValue()) : nullptr;
+    return Id.IsSet() ? Editor.GetApplication().GetAssetRegistry().Find(Id.GetValue()) : nullptr;
 }
 
 void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, FVector2 Size, const FAssetEntry* Flipbook, MEntity Parent)

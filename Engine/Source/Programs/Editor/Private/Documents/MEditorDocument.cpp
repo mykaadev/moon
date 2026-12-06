@@ -1,6 +1,6 @@
 #include "Documents/MEditorDocument.h"
 
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "World/MWorld.h"
 

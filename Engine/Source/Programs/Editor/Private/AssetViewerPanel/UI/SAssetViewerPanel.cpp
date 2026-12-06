@@ -15,7 +15,7 @@
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
-#include "World/MWorldRenderer.h"
+#include "Rendering/MWorldRenderer.h"
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -27,7 +27,7 @@ SAssetViewerPanel::~SAssetViewerPanel() = default;
 void SAssetViewerPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
     FAssetViewer::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
         .Id = FString(FAssetViewer::PanelId),

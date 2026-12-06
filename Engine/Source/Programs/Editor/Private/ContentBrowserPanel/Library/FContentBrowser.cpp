@@ -2,7 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MSound.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -19,7 +19,7 @@
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
@@ -52,7 +52,7 @@ public: // Functions
     /** Opens the prefab Entry in a tab of its own, through prefab.edit */
     static void EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
     {
-        const FString Reference = FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry()));
+        const FString Reference = FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry()));
         (void)Editor.RunCommand("prefab.edit", MCommandArguments().Set("prefab", Reference));
     }
 
@@ -61,7 +61,7 @@ public: // Functions
     /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
     [[nodiscard]] static FString GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
     {
-        const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry());
+        const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry());
         const FString Directory = FPath::GetDirectory(Path);
         return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
     }
@@ -149,7 +149,7 @@ public: // Functions
         const FAssetCommandContext Context = Editor.GetAssetContext();
         Data.References = FAssetCommands::FindReferences(Data.Selected, Context);
         Data.Dependencies = FAssetCommands::FindDependencies(Data.Selected, Context);
-        const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+        const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
         Data.Info = Entry != nullptr ? Describe(Editor, *Entry) : FString();
         Data.InfoMore = FString();
         Data.InfoWarnings = FString();
@@ -163,7 +163,7 @@ public: // Functions
     /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
     static void ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
     {
-        MAssetLoader& Loader = Editor.GetApplication().GetAssets().GetLoader();
+        MAssetLoader& Loader = Editor.GetApplication().GetRenderAssets().GetLoader();
         Loader.RequestMeshData(Id);
         const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
         if (!Mesh.IsValid())
@@ -212,7 +212,7 @@ public: // Functions
     /** The folders of Content that hold assets, with their counts, sorted by path */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(MEditor& Editor)
     {
-        const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssets().GetRegistry().GetEntries();
+        const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssetRegistry().GetEntries();
         TArray<FContentFolderView> Folders{{.Path = FString(), .Name = FString("Content"), .Count = Entries.Num()}};
         for (const FAssetEntry& Entry : Entries)
         {
@@ -248,7 +248,7 @@ public: // Functions
     /** Opens the scene Entry, asking first when work would be lost */
     static void OpenScene(MEditor& Editor, const FAssetEntry& Entry)
     {
-        FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssets().GetRegistry())));
+        FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry())));
     }
 
     /** Opens Path with the system's program for it */
@@ -312,7 +312,7 @@ void FContentBrowser::Stop(FContentBrowserData& Data, MEditor& Editor)
 
 FMenus::FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (Data.Selected.IsValid() && Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected) == nullptr)
+    if (Data.Selected.IsValid() && Editor.GetApplication().GetAssetRegistry().Find(Data.Selected) == nullptr)
     {
         Data.Selected = FAssetId();
         FContentBrowserSteps::ResetSelectionState(Data);
@@ -341,7 +341,7 @@ FMenus::FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& E
 
 void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Id);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Id);
     if (Entry == nullptr)
     {
         return;
@@ -368,7 +368,7 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
 TArray<FContentTypeChipView> FContentBrowser::GetTypeChips(const FContentBrowserData& Data, MEditor& Editor)
 {
     // The chosen chips of the kinds the project has, or only the filters that are on while the row is hidden
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssets().GetRegistry().GetEntries();
+    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssetRegistry().GetEntries();
     TArray<FContentTypeChipView> Chips;
     for (const EAssetType Type : ContentTypes)
     {
@@ -405,7 +405,7 @@ FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.ImportDialog.OpenFile(Editor.GetApplication(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
+    Data.ImportDialog.OpenFile(Editor.GetApplication().GetWindow(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
 }
 
 TArray<FMenuItem> FContentBrowser::BuildViewMenu(const FContentBrowserData& Data)
@@ -496,7 +496,7 @@ float FContentBrowser::GetFolderRowHeight(const FContentBrowserData& Data)
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FContentTileView> Tiles;
-    for (const FAssetEntry& Entry : Editor.GetApplication().GetAssets().GetRegistry().GetEntries())
+    for (const FAssetEntry& Entry : Editor.GetApplication().GetAssetRegistry().GetEntries())
     {
         // In the shown folder or under it, of the chosen kind, with the search in its name or id
         const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
@@ -535,7 +535,7 @@ float FContentBrowser::GetPictureHeight(const FContentBrowserData& Data)
 
 FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
 {
-    return Editor.GetApplication().GetAssets().GetRegistry().GetEntries().IsEmpty() ? FStringView("The project has no assets yet. Import a file, or put files in its Content folder.") : FStringView("Nothing here matches the filter.");
+    return Editor.GetApplication().GetAssetRegistry().GetEntries().IsEmpty() ? FStringView("The project has no assets yet. Import a file, or put files in its Content folder.") : FStringView("Nothing here matches the filter.");
 }
 
 void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
@@ -611,7 +611,7 @@ TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
 
 FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    const FAssetEntry* const Found = Editor.GetApplication().GetAssets().GetRegistry().Find(Id);
+    const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Id);
     if (Found == nullptr)
     {
         return {};
@@ -643,7 +643,7 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
 TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     if (Entry == nullptr)
     {
         return Items;
@@ -710,7 +710,7 @@ FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEdit
     {
         return FMenus::Run(Editor, Item);
     }
-    const FAssetEntry* const Found = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     const FAssetEntry Entry = Found != nullptr ? *Found : FAssetEntry();
     switch (static_cast<EContentAction>(Item.Action))
     {
@@ -805,7 +805,7 @@ FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEdit
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentDetailsView View;
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
     const FAssetEntry* const Found = Registry.Find(Data.Selected);
     if (Found == nullptr)
     {
@@ -859,7 +859,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
 
 void FContentBrowser::StartRename(FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     if (Entry == nullptr)
     {
         return;
@@ -888,7 +888,7 @@ void FContentBrowser::Duplicate(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected))
+    if (const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected))
     {
         Data.MoveTarget = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
     }
@@ -896,7 +896,7 @@ void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 
 TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     const FString Current = Entry != nullptr ? FContentBrowserSteps::GetFolderOf(Editor, *Entry) : FString();
     TArray<FContentMoveChoiceView> Choices;
     for (const FContentFolderView& Folder : FContentBrowserSteps::GatherFolders(Editor))
@@ -908,7 +908,7 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
 
 void FContentBrowser::MoveTo(FContentBrowserData& Data, MEditor& Editor, FStringView Folder)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     if (Entry != nullptr && Folder != FContentBrowserSteps::GetFolderOf(Editor, *Entry))
     {
         FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", MCommandArguments().Set("folder", Folder));

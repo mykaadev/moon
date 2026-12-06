@@ -4,7 +4,7 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "Meshes/Data/FMeshData.h"
-#include "World/Data/FRenderFrame.h"
+#include "Rendering/Data/FRenderFrame.h"
 
 // The Asset Viewer's library: one mesh on its own in a world of its own, lit by the open
 // scene's suns, sky and camera exposure, moved by the editor's perspective navigation, with its

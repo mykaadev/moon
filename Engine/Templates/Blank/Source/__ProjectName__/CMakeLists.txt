@@ -1,3 +1,3 @@
 engine_module({{ProjectName}}
-    PUBLIC_DEPS   Engine
+    PUBLIC_DEPS   Application
 )

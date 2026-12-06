@@ -9,6 +9,6 @@ class FMoonMinerContents final
 public: // Functions
     FMoonMinerContents() = delete;
 
-    /** Loads the arrow, the fonts and the sounds that View names, from Assets */
-    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MAssetManager& Assets, const struct FMoonMinerViewComponent& View);
+    /** Loads the arrow, the fonts and the sounds that View names, through Application */
+    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application, const struct FMoonMinerViewComponent& View);
 };

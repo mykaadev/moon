@@ -4,7 +4,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetLoader.h"
-#include "Assets/MAssetManager.h"
+#include "Rendering/MRenderAssets.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FProperties.h"
 #include "MEditor.h"
@@ -12,7 +12,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Scenes/MSceneDocument.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "Components/MComponentRegistry.h"
@@ -161,9 +161,9 @@ public: // Functions
             const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
             const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
             FDetailsComponentView Block{.Key = Part.Key, .DisplayName = DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Component};
-            Block.Context = {.Assets = &Application.GetAssets().GetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
+            Block.Context = {.Assets = &Application.GetAssetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
             Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset) { return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset); };
-            Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh) { return FDetailsSteps::GetMeshParts(Application.GetAssets().GetLoader(), Mesh); };
+            Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh) { return FDetailsSteps::GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh); };
             const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace ? Types.FindPart(PrefabSource, Part.Key) : TOptional<FComponentPart>();
             Block.Context.Base = BasePart.IsSet() ? BasePart->Object : nullptr;
             if (Behavior != nullptr)
@@ -305,7 +305,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     // An instance's prefab, and what moves values between the two; a scene changes where it is open, not through its instances
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
-        const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+        const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;

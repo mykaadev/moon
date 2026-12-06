@@ -98,7 +98,7 @@
 | Without Vulkan 1.3 the programs do not start | `MRenderer::Create` | none planned: Vulkan 1.3 is required |
 | The compiler's options are written twice | `engine_shaders`, `MShaderReloader::StartCompile` | one list the build passes to the program |
 | Model images in KTX2 files are not read | `FGltfFile::ReadImage` | a KTX2 reader |
-| Standalone textures (sprites, UI, height maps) are neither cooked nor compressed, and no texture picks its own compression | `MAssetManager::LoadTexture` | per-file cooking with packaging (R.67), if measured to be worth it |
+| Standalone textures (sprites, UI, height maps) are neither cooked nor compressed, and no texture picks its own compression | `MRenderAssets::LoadTexture` | per-file cooking with packaging (R.67), if measured to be worth it |
 | A normal image read from its source would upload as four 8-bit channels, not two | `FGltfFile::LoadImages` | BC5 and two-channel images (R.69) |
 | Occlusion images would be cooked as BC7, though one channel fits BC4 in half the space | `FCook::CookModel` | BC4, once occlusion images are read and it is measured |
 | A `.gltf` model, with its files beside it, always loads from its source | `FCookedFile::CanCook` | a key over every file the model reads |
@@ -112,7 +112,7 @@
 | A cut-out's smaller sizes keep coverage for one cutoff, so a base color image that two cut-outs share with different cutoffs is decoded and stored twice | `FImages::KeepCoverage` | one copy, if a model ever does this at scale |
 | Smaller sizes average each 2x2 block (3 pixels on an odd side), which blurs a little more than a wider filter | `FImages::MakeMips` | a wider filter, once sizes are made on import |
 | Textures take up to 16 samples along a slanted view on every GPU | `MVulkanDevice::CreateSharedObjects` | a quality setting |
-| Every size of a texture loads with it; none streams in by distance | `MAssetManager::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
+| Every size of a texture loads with it; none streams in by distance | `MRenderAssets::LoadTexture`, `MRenderer::CreateTexture` | texture streaming, when memory runs short |
 | Images stored as text inside a .gltf file (`data:` addresses) are not read; they draw white, with a warning | `FGltfFile::ReadImage` | a base64 decoder |
 | A 16-bit color image is read at 8 bits; 16 bits are kept only for gray height maps on the CPU | `FImageFile::Load` | 16-bit textures on the GPU, if a sample needs them |
 | A part's entity is clicked, framed and outlined by its box, not its triangles: the mesh's tree of boxes holds only the body | `FViewportScene::TraceMeshes`, `FMeshes::Finish` | a tree of boxes per part |
@@ -247,13 +247,13 @@
 | `show colliders` on Outpost draws about 1.29 million lines a frame (every scattered rock's collision): 5 frames a second and 20 ms of `GPU.Scene`, the same as before marks moved | `FPhysics3DDebug::AddColliderShapes` | colliders drawn only near the eye, or a cap with an even share, as mesh collision has |
 | A terrain keeps each chunk's CPU mesh and box tree for picking and rays: 31 MB for Outpost's 513 by 513 heights, against 8.1 MB for the 149,500-triangle mesh it replaced | `MTerrain`, `FTerrainChunks` | rays marched over the height image, dropping the CPU copies |
 | A terrain chunk's level of detail is held to its worst error, so a chunk with one crater rim stays at its full level; at 1 pixel, Outpost's ground within 200 m draws its full 557,000 triangles | `FTerrainChunks::Build` | smaller chunks, or levels that keep detail where the ground bends |
-| Images that materials name as assets stay loaded while the program runs and do not reload when their files change; restart to see a new layer image | `MAssetManager::RequestMeshTextures` | reload in place, giving the meshes that name them new texture indices |
+| Images that materials name as assets stay loaded while the program runs and do not reload when their files change; restart to see a new layer image | `MRenderAssets::RequestMeshTextures` | reload in place, giving the meshes that name them new texture indices |
 | Outpost's terrain has one layer, regolith; `Terrain.py` writes no weights, color map or second layer, since a rock layer on the slopes would change the golden look | `Terrain.py`, Outpost's Terrain object | rock art and a slope weights image, with the golden image made again |
 | A layer's normal map on a mesh without tangents tilts along the texture coordinates' screen-space change, which flickers slightly on far, thin triangles | `TiltedNormal` in `Mesh.slang` | tangents made with the chunks, if it shows |
 | glTF levels of detail get their error from rays along corners' normals, both ways between each level and the full mesh, from at most 4096 corners a run: a spike between the sampled corners is missed | `FMeshes::EstimateLodErrors` | errors written by the art tool |
 | A terrain's collider is made again, with a copy of the heights, at every frame of a hole area's drag; not measured yet | `MTerrain::Make` | a measure on Outpost's 513 by 513 heights, then the collider made again only when the drag ends |
 | The same seed places the same meshes only on one platform: slopes, sizes and noise go through the C library's `acos`, `pow` and `sin`, which differ between Linux and Windows in the last bit | `FScatterRules` | the engine's own math for these functions |
-| A mesh loaded at once waits on the main thread for the images its materials name; the wait shows as the `Assets.WaitMeshImages` zone and is not measured yet | `MAssetManager::LoadMesh` | a measure on a layered terrain's first load, or loading through the waiting list |
+| A mesh loaded at once waits on the main thread for the images its materials name; the wait shows as the `Assets.WaitMeshImages` zone and is not measured yet | `MRenderAssets::LoadMesh` | a measure on a layered terrain's first load, or loading through the waiting list |
 | Nothing tests the level-of-detail plumbing on the GPU side: the matching of levels to runs in `CreateMesh`, and the per-level draws and visible list in `WriteInstances` | `MRenderer::CreateMesh`, `MVulkanScene::WriteInstances` | a renderer made without a window for tests |
 | A scatter works out every cell again at every frame of a drag that touches it: about 45 ms for Outpost's 21,000 rocks; only the meshes whose cell changed are touched | `MScatter::Refresh` | only the cells near the change, from the old and new bounds of what moved |
 | A terrain chunk with a hole keeps only its full level of detail | `FTerrainChunks::Build` | simpler levels that keep the hole's cells out |
@@ -265,3 +265,4 @@
 | Actions are worked out once a frame, so a press read in a fixed step is seen by every step of its frame and missed in a frame with no step, and a key pressed and let go between two frames is never seen | `MInputActions::Update`, `MInput::UpdateActions` | presses and releases counted from the window's events and kept until the next fixed step reads them |
 | Any changed `.prefab`, `.scene` or `.toml` file makes the prefab library forget every prefab it read | `MApplication` frame (`Prefabs->Forget`), `MPrefabLibrary::Forget` | forgetting only the changed prefab and the prefabs that nest it |
 | A placed sound's side is baked into a stereo copy of its samples when it starts and at each loop repeat, so a moving loop changes side only when it repeats, and each start copies the whole sound | `MAudio::PlaceSamples` | a mixer of our own that applies each voice's speaker gains as it mixes |
+| GameUI depends on Rendering for widget images, so the GameUI tests link the renderer | `MWidgetScreen`, the GameUI module | GameUI taking a texture handle through the UI painter |

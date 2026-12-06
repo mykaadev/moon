@@ -56,10 +56,10 @@ FAssetId HudScreen{};
 
 ## Loading
 
-The application's asset manager loads by id, and checks the kind:
+Each kind of asset is loaded by the module that uses it, by id, from the application's asset registry; each checks the kind:
 
 ```cpp
-MAssetManager& Assets = Application.GetAssets();
+MRenderAssets& Assets = Application.GetRenderAssets();
 TResult<TSharedPtr<MTexture>> Arrow = Assets.LoadTexture(View.Arrow.Id);
 if (Arrow.IsError()) { FLog::Error(LogGame, "{}", Arrow.GetError().Message); }
 ```
@@ -68,11 +68,15 @@ Each texture and sound loads once and is shared while something holds it. Most o
 
 | Call | Gives |
 | --- | --- |
-| `LoadTexture(Id)`, `LoadSound(Id)` | the texture or sound |
-| `LoadInputActions(Id)` | the contexts and actions of an `.input` file |
-| `LoadMesh(Id)` | the mesh, ready to draw |
-| `GetLoader()` | the asset loader, which shares the CPU data of meshes and height maps |
-| `GetRegistry().GetEntries()` | every asset, sorted by path, for tools |
+| `GetRenderAssets().LoadTexture(Id)`, `LoadMesh(Id)` | the texture, or the mesh ready to draw |
+| `GetAudio().LoadSound(GetAssetRegistry(), Id)` | the sound |
+| `GetFlipbooks().Find(Id)` | the flipbook |
+| `FInputActionFile::Load(GetAssetRegistry(), Id)` | the contexts and actions of an `.input` file |
+| `GetAssetRegistry().LoadText(Id, Type)` | the text of a text asset, such as a widget file |
+| `GetRenderAssets().GetLoader()` | the asset loader, which shares the CPU data of meshes and height maps |
+| `GetAssetRegistry().GetEntries()` | every asset, sorted by path, for tools |
+
+The registry also watches the content folder. Once a frame the application calls `PollChanges`; then `GetChangedFiles()` and `GetChangedAssets()` list what changed, and each cache drops those assets so they load fresh.
 
 ## Meshes
 
@@ -130,7 +134,7 @@ Images are numbered among the mesh's in the order materials first use them. One 
 The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:
 
 ```cpp
-MAssetLoader& Loader = Application.GetAssets().GetLoader();
+MAssetLoader& Loader = Application.GetRenderAssets().GetLoader();
 TResult<TSharedPtr<const FMeshData>> Rover = Loader.LoadMeshData(RoverId);
 if (Rover.IsOk())
 {
