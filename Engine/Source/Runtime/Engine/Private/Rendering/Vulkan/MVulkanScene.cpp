@@ -95,7 +95,7 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic;
 
-    /** What the debug entry point shows */
+    /** The view mode, numbered as ESceneViewMode */
     uint32 ViewMode;
     uint32 Unused[3];
 
@@ -302,38 +302,11 @@ struct FExposureState final
     float Measured;
 };
 
-// The debug entry point's views, as the shader numbers them
-static constexpr uint32 DebugUnlit = 1;
-static constexpr uint32 DebugLighting = 2;
-static constexpr uint32 DebugWireframe = 3;
-static constexpr uint32 DebugComplexity = 4;
-static constexpr uint32 DebugDraws = 5;
-static constexpr uint32 DebugInstances = 6;
-static constexpr uint32 DebugMipLevels = 7;
-static constexpr uint32 DebugShadowCascades = 8;
-static constexpr uint32 DebugShadowRegions = 9;
-static constexpr uint32 DebugMoved = 10;
-
 // The tonemap's ways of showing the image
 static constexpr uint32 TonemapLit = 0;
 static constexpr uint32 TonemapFalseColor = 1;
 static constexpr uint32 TonemapRaw = 2;
 static constexpr uint32 TonemapDisplay = 3;
-
-const MVulkanScene::FModePass MVulkanScene::ModePasses[] = {
-    {.Pipeline = MeshPipeline},
-    {.ShaderMode = DebugUnlit, .TonemapMode = TonemapRaw, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugLighting, .Pipeline = MeshDebugPipeline, .bBloom = false},
-    {.ShaderMode = DebugWireframe, .TonemapMode = TonemapRaw, .Pipeline = MeshWirePipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugComplexity, .TonemapMode = TonemapDisplay, .Pipeline = MeshComplexityPipeline, .bExposure = false, .bBloom = false},
-    {.TonemapMode = TonemapFalseColor, .Pipeline = MeshPipeline, .bBloom = false},
-    {.ShaderMode = DebugDraws, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugInstances, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugMipLevels, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugShadowCascades, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugShadowRegions, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-    {.ShaderMode = DebugMoved, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
-};
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
 {
@@ -457,8 +430,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.DepthBias = View.Shadows.DepthBias;
     Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
-    const FModePass& Pass = GetModePass(Scene);
-    Constants.ViewMode = Pass.ShaderMode;
+    Constants.ViewMode = static_cast<uint32>(View.ViewMode);
     const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(View.ViewMode);
     for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
     {
@@ -618,7 +590,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
     if (!Batches.IsEmpty())
     {
-        BindPipeline(Commands, Pass.Pipeline);
+        BindPipeline(Commands, GetMeshPipeline(View.ViewMode));
         const FMeshConstants Draw{
             .Scene = ConstantBuffer.Address,
             .Exposure = State.Exposure->Address,
@@ -635,7 +607,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Frames.BeginZone(Commands, "GPU.Exposure");
     const FGpuAccess Measured[] = {{.Image = Set.Light.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
     FVulkanBarriers::Use(Commands, Frame, Measured);
-    if (Pass.bExposure)
+    if (const uint32 Tonemap = GetTonemapMode(View.ViewMode); Tonemap == TonemapLit || Tonemap == TonemapFalseColor)
     {
         const FExposureConstants Exposure{
             .Exposure = State.Exposure->Address,
@@ -846,13 +818,55 @@ void MVulkanScene::PushConstants(VkCommandBuffer Commands, const void* Constants
 
 bool MVulkanScene::HasBloom(const FDrawScene& Scene)
 {
-    return Scene.View.BloomIntensity > 0.0f && GetModePass(Scene).bBloom;
+    return Scene.View.BloomIntensity > 0.0f && Scene.View.ViewMode == ESceneViewMode::Lit;
 }
 
-const MVulkanScene::FModePass& MVulkanScene::GetModePass(const FDrawScene& Scene)
+int32 MVulkanScene::GetMeshPipeline(ESceneViewMode Mode)
 {
-    static_assert(sizeof(ModePasses) / sizeof(ModePasses[0]) == static_cast<size_t>(ESceneViewMode::Moved) + 1, "Every view mode has its pass");
-    return ModePasses[static_cast<int32>(Scene.View.ViewMode)];
+    switch (Mode)
+    {
+    case ESceneViewMode::Lit:
+    case ESceneViewMode::ExposureFalseColor:
+        return MeshPipeline;
+    case ESceneViewMode::Wireframe:
+        return MeshWirePipeline;
+    case ESceneViewMode::Complexity:
+        return MeshComplexityPipeline;
+    case ESceneViewMode::Unlit:
+    case ESceneViewMode::Lighting:
+    case ESceneViewMode::Draws:
+    case ESceneViewMode::Instances:
+    case ESceneViewMode::MipLevels:
+    case ESceneViewMode::ShadowCascades:
+    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::Moved:
+        return MeshDebugPipeline;
+    }
+    return MeshPipeline;
+}
+
+uint32 MVulkanScene::GetTonemapMode(ESceneViewMode Mode)
+{
+    switch (Mode)
+    {
+    case ESceneViewMode::Lit:
+    case ESceneViewMode::Lighting:
+        return TonemapLit;
+    case ESceneViewMode::ExposureFalseColor:
+        return TonemapFalseColor;
+    case ESceneViewMode::Unlit:
+    case ESceneViewMode::Wireframe:
+        return TonemapRaw;
+    case ESceneViewMode::Complexity:
+    case ESceneViewMode::Draws:
+    case ESceneViewMode::Instances:
+    case ESceneViewMode::MipLevels:
+    case ESceneViewMode::ShadowCascades:
+    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::Moved:
+        return TonemapDisplay;
+    }
+    return TonemapLit;
 }
 
 void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
@@ -876,7 +890,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
         .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
         .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
         .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
-        .ViewMode = GetModePass(Scene).TonemapMode,
+        .ViewMode = GetTonemapMode(Scene.View.ViewMode),
     };
     BindPipeline(Commands, TonemapPipeline);
     PushConstants(Commands, &Constants, sizeof(Constants));

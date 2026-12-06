@@ -33,7 +33,7 @@
 #include "World/FScenePlane.h"
 
 // The view modes the bar offers, in its order
-static constexpr FStringView BarModes[] = {MDebugDraw::DefaultMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
+static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
 
 // The tools, with their commands and keys
 struct FViewportToolInfo
@@ -415,7 +415,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
-        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        const MDebugDraw* const Debug = GetDebug(Editor);
         Strip.Prefab = {
             .Path = Active.GetReference(),
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
@@ -552,7 +552,7 @@ void FViewport::BrowseToPrefab(MEditor& Editor)
 
 void FViewport::ToggleCollision(MEditor& Editor)
 {
-    if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    if (MDebugDraw* const Debug = GetDebug(Editor))
     {
         // Still colliders, moving bodies and triggers together
         const bool bShow = !IsCollisionShown(*Debug);
@@ -633,15 +633,15 @@ void FViewport::ToggleSnap(FViewportData& Data, int32 Snap)
     bSnap = !bSnap;
 }
 
-FString FViewport::GetMode(MEditor& Editor)
+FStringView FViewport::GetMode(MEditor& Editor)
 {
-    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
-    return Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode);
+    const MDebugDraw* const Debug = GetDebug(Editor);
+    return Debug != nullptr ? Debug->GetMode() : FStringView();
 }
 
 bool FViewport::SetMode(MEditor& Editor, FStringView Mode)
 {
-    MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = GetDebug(Editor);
     const FDebugCategory* const Category = Debug != nullptr ? Debug->FindCategory(Mode) : nullptr;
     if (Category == nullptr || !Category->bMode)
     {
@@ -651,16 +651,21 @@ bool FViewport::SetMode(MEditor& Editor, FStringView Mode)
     return true;
 }
 
-TArray<FDebugCategory> FViewport::GetBarModes(MEditor& Editor)
+MDebugDraw* FViewport::GetDebug(MEditor& Editor)
 {
-    TArray<FDebugCategory> Modes;
-    if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    return Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+}
+
+TArray<const FDebugCategory*> FViewport::GetBarModes(MEditor& Editor)
+{
+    TArray<const FDebugCategory*> Modes;
+    if (const MDebugDraw* const Debug = GetDebug(Editor))
     {
         for (const FStringView Name : BarModes)
         {
             if (const FDebugCategory* const Category = Debug->FindCategory(Name); Category != nullptr && Category->bMode)
             {
-                Modes.Add(*Category);
+                Modes.Add(Category);
             }
         }
     }
@@ -675,39 +680,23 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
     {
         Items.Add(FMenus::Action(ShowLabels[Index], static_cast<int32>(EViewportAction::ToggleShow), GetShown(Flags, Index), true, ShowNames[Index]));
     }
-    MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    const MDebugDraw* const Debug = GetDebug(Editor);
     if (Debug == nullptr)
     {
         return Items;
     }
 
-    // Every view mode, the one on checked; choosing one switches the others off
-    const FString Mode = Debug->GetMode();
-    Items.Add(FMenus::Header("View Mode"));
-    for (const FDebugCategory& Category : Debug->GetCategories())
-    {
-        if (Category.bMode)
-        {
-            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Category.Name.Equals(Mode, ECaseSensitivity::Insensitive), true, Category.Name);
-            Item.Tooltip = FString::Format("show {}", Category.Name);
-            Items.Add(MoveTemp(Item));
-        }
-    }
-
-    // The debug drawing, by group; the same switches as the console's show, kept in debug.Show
+    // The view modes, then the debug drawing, by group: a mode is chosen, the rest switch, the same as the console's show
     FString Group;
     for (const FDebugCategory& Category : Debug->GetCategories())
     {
-        if (Category.bMode)
-        {
-            continue;
-        }
         if (Category.Group != Group)
         {
             Group = Category.Group;
             Items.Add(FMenus::Header(Group));
         }
-        FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Debug->IsShown(Category.Name), true, Category.Name);
+        const EViewportAction Action = Category.bMode ? EViewportAction::SetMode : EViewportAction::ToggleDebug;
+        FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(Action), Debug->IsShown(Category.Name), true, Category.Name);
         Item.Tooltip = FString::Format("show {}", Category.Name);
         Items.Add(MoveTemp(Item));
     }
@@ -871,12 +860,15 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
         SaveShown(Data, Editor);
         break;
     case EViewportAction::ToggleDebug:
-        if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Debug != nullptr && !SetMode(Editor, Item.Value))
+        if (MDebugDraw* const Debug = GetDebug(Editor))
         {
-            // A mode is chosen, never switched off; the rest switch, and last between runs
+            // The debug drawing that is on lasts between runs
             Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
         }
+        break;
+    case EViewportAction::SetMode:
+        (void)SetMode(Editor, Item.Value);
         break;
     case EViewportAction::SetView:
         for (const EEditorView View : ViewportViews)
@@ -1121,7 +1113,7 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     MWorld& World = Editor.GetShownWorld();
 
     // The colliders whose debug drawing is on, as the game would show them
-    if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    if (const MDebugDraw* const Debug = GetDebug(Editor))
     {
         TArray<FDebugShape> Shapes;
         FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);

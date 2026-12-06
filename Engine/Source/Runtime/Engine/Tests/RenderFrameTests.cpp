@@ -1,13 +1,17 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/MShaderReloader.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
+
+#include <cmath>
 
 // Builds the worlds the render frame tests look at
 class FRenderFrameTestLibrary final
@@ -132,6 +136,7 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
     CHECK(FRenderViews::GetComplexityColor(1) == Step);
     CHECK(FRenderViews::GetComplexityColor(2) == FColor{static_cast<uint8>(Step.R * 2), static_cast<uint8>(Step.G * 2), static_cast<uint8>(Step.B * 2), 255});
     CHECK(FRenderViews::GetComplexityColor(64) == FColor::White());
+    CHECK(FRenderViews::FindMode("") == ESceneViewMode::Lit);
     CHECK(FRenderViews::GetBackground(ESceneViewMode::Complexity, FColor::Red()) == FColor::Black());
     CHECK(FRenderViews::GetBackground(ESceneViewMode::Lit, FColor::Red()) == FColor::Red());
 
@@ -185,6 +190,11 @@ TEST_CASE("The Draws and Instances views give each value a lasting color of its 
     CHECK(FRenderViews::FindMode("draws") == ESceneViewMode::Draws);
     CHECK(FRenderViews::FindMode("instances") == ESceneViewMode::Instances);
     CHECK(FRenderViews::GetHashColor(7) == FRenderViews::GetHashColor(7));
+
+    // Known outputs of the hash, which the shaders compute the same way
+    CHECK(FRenderViews::GetHashColor(0) == FColor{220, 86, 138, 255});
+    CHECK(FRenderViews::GetHashColor(1) == FColor{79, 74, 174, 255});
+    CHECK(FRenderViews::GetHashColor(41) == FColor{146, 188, 194, 255});
     for (uint32 Value = 0; Value < 64; ++Value)
     {
         const FColor Color = FRenderViews::GetHashColor(Value);
@@ -230,18 +240,25 @@ TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved
     CHECK(Category->Legend[0].Label == "Moved");
 }
 
-TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when turned off")
+TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when turned off or the world changes")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    FRenderViews::AddViews(Debug);
+    Debug.SetShown(FRenderViews::FreezeCategory, true);
     const FVector2 Size{160.0f, 90.0f};
     FSceneView Frozen;
     Frozen.FieldOfView = 60.0f;
     Frozen.Rotation = FQuat::Identity();
-    TOptional<FRenderViews::FFrozenCulling> Kept;
-    FRenderViews::FreezeCulling(true, *World, Size, Frozen, Kept);
+    TOptional<FFrozenCulling> Kept;
+    FRenderViews::FreezeCulling(&Debug, *World, Size, Frozen, Kept);
     REQUIRE(Kept.IsSet());
     CHECK(Frozen.CullViewProjection.IsSet());
     CHECK(Frozen.CullEyeOffset == FVector::Zero());
+
+    // The far corners lie on the frustum's edges: at the far depth, half the shown height above the view's middle
+    const float HalfHeight = std::tan(FMath::DegreesToRadians(30.0f)) * Kept.GetValue().Corners[4].X;
+    CHECK(Kept.GetValue().Corners[4].Z == doctest::Approx(HalfHeight));
 
     // Inside the planes, for a place in the world seen from the eye of View
     const auto IsSeen = [](const FSceneView& View, FVector2 ViewportSize, const FVector& Place)
@@ -265,7 +282,7 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     FSceneView Turned;
     Turned.Eye = {1000.0f, 0.0f, 0.0f};
     Turned.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::Pi);
-    FRenderViews::FreezeCulling(true, *World, Size, Turned, Kept);
+    FRenderViews::FreezeCulling(&Debug, *World, Size, Turned, Kept);
     CHECK(Turned.CullEyeOffset == FVector{1000.0f, 0.0f, 0.0f});
     CHECK(IsSeen(Turned, Size, {500.0f, 0.0f, 0.0f}));
     CHECK(IsSeen(Turned, Size, {1500.0f, 0.0f, 0.0f}));
@@ -276,7 +293,7 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     FSceneView Shifted = Turned;
     Shifted.Eye = {0.0f, 0.0f, 0.0f};
     Shifted.CullViewProjection.Reset();
-    FRenderViews::FreezeCulling(true, *World, Size, Shifted, Kept);
+    FRenderViews::FreezeCulling(&Debug, *World, Size, Shifted, Kept);
     CHECK(Shifted.CullEyeOffset == FVector{1000.0f, 0.0f, 0.0f});
     CHECK(IsSeen(Shifted, Size, {-500.0f, 0.0f, 0.0f}));
     CHECK_FALSE(IsSeen(Shifted, Size, {-1500.0f, 0.0f, 0.0f}));
@@ -284,11 +301,23 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     // Turned off, the view culls by what it sees itself
     FSceneView Free = Turned;
     Free.CullViewProjection.Reset();
-    FRenderViews::FreezeCulling(false, *World, Size, Free, Kept);
+    Debug.SetShown(FRenderViews::FreezeCategory, false);
+    FRenderViews::FreezeCulling(&Debug, *World, Size, Free, Kept);
     CHECK_FALSE(Kept.IsSet());
     CHECK_FALSE(Free.CullViewProjection.IsSet());
     CHECK(IsSeen(Free, Size, {-500.0f, 0.0f, 0.0f}));
     CHECK_FALSE(IsSeen(Free, Size, {1500.0f, 0.0f, 0.0f}));
+
+    // Another world shown in the same place freezes anew, where its eye is
+    Debug.SetShown(FRenderViews::FreezeCategory, true);
+    FRenderViews::FreezeCulling(&Debug, *World, Size, Frozen, Kept);
+    TUniquePtr<MWorld> Other = MWorld::Create();
+    FSceneView Elsewhere = Turned;
+    Elsewhere.CullViewProjection.Reset();
+    FRenderViews::FreezeCulling(&Debug, *Other, Size, Elsewhere, Kept);
+    REQUIRE(Kept.IsSet());
+    CHECK(Kept.GetValue().World == Other->GetSerial());
+    CHECK(Elsewhere.CullEyeOffset == FVector::Zero());
 }
 
 TEST_CASE("The frozen culling overlay is registered with the views")
@@ -299,4 +328,38 @@ TEST_CASE("The frozen culling overlay is registered with the views")
     const FDebugCategory* const Category = Debug.FindCategory(FRenderViews::FreezeCategory);
     REQUIRE(Category != nullptr);
     CHECK_FALSE(Category->bMode);
+}
+
+TEST_CASE("The debug shaders number the view modes as the engine does")
+{
+    const FStringView Directory = MShaderReloader::GetEngineShaderDirectory();
+    if (Directory.IsEmpty())
+    {
+        return;
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(FString::Format("{}/DebugViews.slang", Directory));
+    REQUIRE(Text.IsOk());
+    const struct
+    {
+        FStringView Name;
+        ESceneViewMode Mode;
+    } Known[] = {
+        {"DebugLit", ESceneViewMode::Lit},
+        {"DebugUnlit", ESceneViewMode::Unlit},
+        {"DebugLighting", ESceneViewMode::Lighting},
+        {"DebugWireframe", ESceneViewMode::Wireframe},
+        {"DebugComplexity", ESceneViewMode::Complexity},
+        {"DebugDraws", ESceneViewMode::Draws},
+        {"DebugInstances", ESceneViewMode::Instances},
+        {"DebugMipLevels", ESceneViewMode::MipLevels},
+        {"DebugShadowCascades", ESceneViewMode::ShadowCascades},
+        {"DebugShadowRegions", ESceneViewMode::ShadowRegions},
+        {"DebugMoved", ESceneViewMode::Moved},
+    };
+    for (const auto& Entry : Known)
+    {
+        const FString Line = FString::Format("public static const uint {} = {};", Entry.Name, static_cast<int32>(Entry.Mode));
+        CAPTURE(Line);
+        CHECK(Text.GetValue().Contains(Line));
+    }
 }

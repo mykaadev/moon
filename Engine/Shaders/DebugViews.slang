@@ -2,7 +2,10 @@
 // the debug entry points of the scene's shaders
 module DebugViews;
 
-// The lit scene: the debug entry points are not used
+// The view modes, numbered as the engine numbers them. The lit scene and the exposure false
+// color (5) are drawn by the lit entry point, not the debug ones
+
+// The lit scene
 public static const uint DebugLit = 0;
 
 // Each surface in its base color, without light
@@ -18,22 +21,22 @@ public static const uint DebugWireframe = 3;
 public static const uint DebugComplexity = 4;
 
 // Each GPU draw in a color of its own
-public static const uint DebugDraws = 5;
+public static const uint DebugDraws = 6;
 
 // Each placed mesh in a color of its own
-public static const uint DebugInstances = 6;
+public static const uint DebugInstances = 7;
 
 // The mip level each pixel's texture reads, as the ramp's colors from full size on
-public static const uint DebugMipLevels = 7;
+public static const uint DebugMipLevels = 8;
 
 // Which of the sun's shadow cascades holds each pixel, as the ramp's colors from the nearest on
-public static const uint DebugShadowCascades = 8;
+public static const uint DebugShadowCascades = 9;
 
 // Whether each pixel's shadow region was drawn this frame, as the ramp's colors
-public static const uint DebugShadowRegions = 9;
+public static const uint DebugShadowRegions = 10;
 
 // Each placed mesh that moved this step in the ramp's first color, over the others in gray
-public static const uint DebugMoved = 10;
+public static const uint DebugMoved = 11;
 
 // Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
 public static const uint ShadowNone = 0;       // Past the shadows
@@ -45,7 +48,7 @@ public static const uint ShadowRedrawn = 3;    // In the kept cascade, which dre
 public static const uint NoCascade = 4;
 
 // The color of pixels with no texture in the mip level view, and past the shadows in the cascade view
-static const float3 NoValue = float3(0.45, 0.45, 0.45);
+static const float3 NoValue = float3(0x73, 0x73, 0x73) / 255.0;
 
 // What the debug entry points know of one pixel
 public struct FDebugPixel

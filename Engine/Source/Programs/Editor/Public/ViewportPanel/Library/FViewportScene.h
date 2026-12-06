@@ -12,7 +12,7 @@
 // selection, and the badges of lights and cameras with the selected camera's frustum. Positions on
 // the picture are in its pixels unless they say UI pixels
 //
-//     const FSceneView View = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, "lit");
+//     const FSceneView View = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
 //     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, MousePixel);
 class FViewportScene final
@@ -23,8 +23,8 @@ public: // Functions
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);
 
-    /** How the view sees World's meshes in a picture PictureSize pixels large, and lights them: the scene's lights and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws, such as "lit" or "unlit" */
-    [[nodiscard]] static FSceneView MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, FStringView Mode);
+    /** How the view sees World's meshes in a picture PictureSize pixels large, and lights them: the scene's lights and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws */
+    [[nodiscard]] static FSceneView MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
     /** The meshes of World to draw, at their places now. bEditWorld leaves out what the editor hides, and darkens what is off */
     [[nodiscard]] static TArray<FRenderMesh> GatherMeshes(class MEditor& Editor, MWorld& World, bool bEditWorld);

@@ -189,25 +189,6 @@ private: // Types
         const char* Label = "";
     };
 
-    /** How the scene is drawn for one view mode */
-    struct FModePass final
-    {
-        /** What the debug entry point shows; 0 for the lit scene */
-        uint32 ShaderMode = 0;
-
-        /** How the tonemap shows the image: 0 lit, 1 false color, 2 the colors as they are, 3 colors already in display space */
-        uint32 TonemapMode = 0;
-
-        /** The pipeline that draws the meshes */
-        int32 Pipeline = 0;
-
-        /** True to measure exposure from the image; otherwise the last measure is kept */
-        bool bExposure = true;
-
-        /** True to spread bloom from the image */
-        bool bBloom = true;
-    };
-
 private:
     /** Constructor */
     explicit MVulkanScene(class MVulkanDevice& InDevice);
@@ -239,8 +220,11 @@ private:
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
 
-    /** How Scene's view mode is drawn */
-    [[nodiscard]] static const FModePass& GetModePass(const struct FDrawScene& Scene);
+    /** The pipeline that draws the meshes in the view Mode */
+    [[nodiscard]] static int32 GetMeshPipeline(ESceneViewMode Mode);
+
+    /** How the tonemap shows the image in the view Mode: lit, false color, the colors as they are, or colors already in display space */
+    [[nodiscard]] static uint32 GetTonemapMode(ESceneViewMode Mode);
 
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreatePipelines();
@@ -281,9 +265,6 @@ private: // Variables
     static constexpr int32 MeshWirePipeline = 10;
     static constexpr int32 MeshComplexityPipeline = 11;
     static constexpr int32 PipelineCount = 12;
-
-    /** How each view mode is drawn, by the mode */
-    static const FModePass ModePasses[];
 
     /** The device */
     class MVulkanDevice& Device;

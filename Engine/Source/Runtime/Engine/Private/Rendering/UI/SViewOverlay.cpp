@@ -44,9 +44,9 @@ void SViewOverlay::DrawLegend(const SUIPainter& Painter, FUIFont Font, const FDe
     }
 }
 
-void SViewOverlay::DrawProbe(const SUIPainter& Painter, FUIFont Font, FVector2 At, const FLightProbe& Probe)
+void SViewOverlay::DrawProbe(const SUIPainter& Painter, FUIFont Font, FVector2 At, const TOptional<FLightProbe>& Probe)
 {
-    const FString Line = FRenderViews::Describe(Probe);
+    const FString Line = Probe.IsSet() ? FRenderViews::Describe(Probe.GetValue()) : FString("probe: lit modes only");
     const FVector2 TextSize = SUIPainter::MeasureText(Font, LegendFontSize, Line);
     const FVector2 BoxSize = TextSize + FVector2{Padding * 3.0f + SwatchSize.Y, Padding * 2.0f};
 
@@ -59,6 +59,6 @@ void SViewOverlay::DrawProbe(const SUIPainter& Painter, FUIFont Font, FVector2 A
 
     // A swatch of the reading's false color, then the reading
     const FVector2 Swatch = BoxPosition + FVector2{Padding, (BoxSize.Y - SwatchSize.Y) * 0.5f};
-    Painter.FillRect(Swatch, {SwatchSize.Y, SwatchSize.Y}, FRenderViews::GetFalseColor(static_cast<int32>(FMath::Round(Probe.Stops))));
+    Painter.FillRect(Swatch, {SwatchSize.Y, SwatchSize.Y}, Probe.IsSet() ? FRenderViews::GetFalseColor(static_cast<int32>(FMath::Round(Probe.GetValue().Stops))) : FColor::FromHex(0x737373));
     Painter.Text(Font, LegendFontSize, BoxPosition + FVector2{Padding * 2.0f + SwatchSize.Y, Padding}, Line, FColor::White());
 }

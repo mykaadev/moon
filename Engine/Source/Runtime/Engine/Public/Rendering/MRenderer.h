@@ -33,6 +33,9 @@ public: // Functions
     /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
     [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
 
+    /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
+    [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
+
     /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view */
     void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false);
 

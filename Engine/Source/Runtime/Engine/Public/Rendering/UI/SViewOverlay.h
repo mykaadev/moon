@@ -17,6 +17,6 @@ public: // Functions
     /** Draws Mode's legend along the bottom of Painter's area: its label, then a swatch and its meaning for each color; nothing when it has no legend */
     static void DrawLegend(const class SUIPainter& Painter, FUIFont Font, const struct FDebugCategory& Mode);
 
-    /** Draws Probe's reading next to At, a point of Painter's area */
-    static void DrawProbe(const class SUIPainter& Painter, FUIFont Font, FVector2 At, const FLightProbe& Probe);
+    /** Draws Probe's reading next to At, a point of Painter's area; without a reading, a note that the probe reads only the modes that keep the scene's light */
+    static void DrawProbe(const class SUIPainter& Painter, FUIFont Font, FVector2 At, const TOptional<FLightProbe>& Probe);
 };

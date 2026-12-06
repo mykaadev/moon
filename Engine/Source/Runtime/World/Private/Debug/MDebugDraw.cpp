@@ -22,9 +22,14 @@ void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
 {
-    if (FindCategory(Category.Name) == nullptr)
+    if (FindCategory(Category.Name) != nullptr)
     {
-        Categories.Add(Category);
+        return;
+    }
+    Categories.Add(Category);
+    if (Category.bMode && Mode.IsEmpty())
+    {
+        Mode = Category.Name.ToLower();
     }
 }
 
@@ -42,6 +47,10 @@ const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
+    if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
+    {
+        return true;
+    }
     for (const FString& On : Shown)
     {
         if (On.Equals(Name, ECaseSensitivity::Insensitive))
@@ -54,12 +63,26 @@ bool MDebugDraw::IsShown(FStringView Name) const
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)
 {
-    if (bShown && IsMode(Name))
+    const FDebugCategory* const Found = FindCategory(Name);
+    if (Found != nullptr && Found->bMode)
     {
-        Shown.RemoveAll([this, Name](const FString& On)
+        if (bShown)
         {
-            return IsMode(On) && !On.Equals(Name, ECaseSensitivity::Insensitive);
-        });
+            Mode = Found->Name.ToLower();
+        }
+        else if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            // Back to the first mode, the view as it normally looks
+            for (const FDebugCategory& Category : Categories)
+            {
+                if (Category.bMode)
+                {
+                    Mode = Category.Name.ToLower();
+                    break;
+                }
+            }
+        }
+        return;
     }
     for (int32 Index = 0; Index < Shown.Num(); ++Index)
     {
@@ -78,42 +101,21 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
     }
 }
 
-FString MDebugDraw::GetMode() const
-{
-    for (const FString& On : Shown)
-    {
-        if (IsMode(On))
-        {
-            return On;
-        }
-    }
-    return FString(DefaultMode);
-}
-
 FString MDebugDraw::GetShownList() const
 {
-    TArray<FString> Names;
-    for (const FString& On : Shown)
-    {
-        if (!IsMode(On))
-        {
-            Names.Add(On);
-        }
-    }
+    TArray<FString> Names = Shown;
     Names.Sort();
     return FString::Join(Names, ",");
 }
 
 void MDebugDraw::SetShownList(FStringView List)
 {
-    Shown.RemoveAll([this](const FString& On)
-    {
-        return !IsMode(On);
-    });
+    Shown.SetNum(0);
     for (const FString& Name : FString(List).Split(",", true))
     {
         const FString Trimmed(Name.View().TrimStartAndEnd());
-        if (!Trimmed.IsEmpty() && !IsMode(Trimmed))
+        const FDebugCategory* const Found = FindCategory(Trimmed);
+        if (!Trimmed.IsEmpty() && (Found == nullptr || !Found->bMode))
         {
             SetShown(Trimmed, true);
         }
@@ -129,12 +131,6 @@ void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
     const FDebugCategory* const Found = FindCategory(Category);
     Shape.Color = Found != nullptr ? Found->Color : FColor::White();
     Shapes.Add(MoveTemp(Shape));
-}
-
-bool MDebugDraw::IsMode(FStringView Name) const
-{
-    const FDebugCategory* const Found = FindCategory(Name);
-    return Found != nullptr && Found->bMode;
 }
 
 void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)

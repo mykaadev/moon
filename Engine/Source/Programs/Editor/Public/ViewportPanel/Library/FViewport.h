@@ -106,16 +106,16 @@ public: // Functions
     [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
     static void ToggleSnap(FViewportData& Data, int32 Snap);
 
-    /** The view mode that every view draws, game and editor alike, such as "lit" or "wireframe" */
-    [[nodiscard]] static FString GetMode(class MEditor& Editor);
+    /** The view mode that every view draws, game and editor alike, such as "lit" or "wireframe"; empty without debug drawing */
+    [[nodiscard]] static FStringView GetMode(class MEditor& Editor);
 
     /** Switches every view to the view mode named Mode; false when there is no mode of that name */
     static bool SetMode(class MEditor& Editor, FStringView Mode);
 
     /** The view modes the bar offers: lit, unlit, wireframe, lighting and complexity, those that exist, in that order */
-    [[nodiscard]] static TArray<FDebugCategory> GetBarModes(class MEditor& Editor);
+    [[nodiscard]] static TArray<const FDebugCategory*> GetBarModes(class MEditor& Editor);
 
-    /** The Show menu: the viewport's own things, then every view mode, then the debug drawing by group */
+    /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** The right-click menu: placing at the spot, the selection's transform, folders and the view */
@@ -155,6 +155,9 @@ public: // Functions
     static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
 
 private:
+    /** The session's debug drawing, or null */
+    [[nodiscard]] static class MDebugDraw* GetDebug(class MEditor& Editor);
+
     /** Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what it does before the first frame stays */
     static void RegisterViewCommand(FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
 

@@ -18,6 +18,7 @@
 #include <imgui_impl_vulkan.h>
 
 #include <bit>
+#include <cmath>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -238,25 +239,36 @@ void MRenderer::StartScene(const FSceneView& View)
 
 FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
 {
-    const FVector2 Size{FMath::Max(ViewportSize.X, 1.0f), FMath::Max(ViewportSize.Y, 1.0f)};
-    const float Aspect = Size.X / Size.Y;
-
-    // Without perspective, the view's shorter side shows ViewSize, with depth both ways around the eye
+    // Without perspective, depth reaches both ways around the eye
     static constexpr float OrthographicDepth = 1000000.0f;
     FMatrix44 Projection;
     if (View.Projection == ECameraProjection::Perspective)
     {
+        const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
         Projection = FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
     }
     else
     {
-        const float Shorter = FMath::Max(View.ViewSize, 1.0f);
-        const FVector2 Shown = Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
+        const FVector2 Shown = GetShownSize(View, ViewportSize, 0.0f);
         Projection = FMatrix44::Orthographic(Shown.X, Shown.Y, -OrthographicDepth, OrthographicDepth);
     }
 
     // Drawing is relative to the eye, so places far from the world's origin keep their precision
     return Projection * FMatrix44::View(FVector::Zero(), View.Rotation);
+}
+
+FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, float Depth)
+{
+    const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
+    if (View.Projection == ECameraProjection::Perspective)
+    {
+        const float Height = 2.0f * Depth * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
+        return {Height * Aspect, Height};
+    }
+
+    // Without perspective, the view's shorter side shows ViewSize
+    const float Shorter = FMath::Max(View.ViewSize, 1.0f);
+    return Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
 }
 
 void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, bool bMoved)
@@ -631,7 +643,7 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
         return Color;
     }
     // Only the step's color, kept as faint as the tint, so see-through sprites add less
-    return FRenderViews::GetRamp(ESceneViewMode::Complexity)[0].WithAlpha(Color.A);
+    return FRenderViews::GetComplexityColor(1).WithAlpha(Color.A);
 }
 
 FDrawBatch& MRenderer::GetBatch()

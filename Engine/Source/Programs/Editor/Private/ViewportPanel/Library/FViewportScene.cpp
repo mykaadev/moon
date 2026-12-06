@@ -7,7 +7,6 @@
 #include "Assets/MAssetLoader.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Profiling/MTraceScope.h"
-#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/Library/FRenderFrames.h"
@@ -34,7 +33,7 @@ bool FViewportScene::HasMeshes(MWorld& World)
     return bFound;
 }
 
-FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, FStringView Mode)
+FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
 {
     FSceneView Scene;
     Scene.Eye = View.GetPose().GetEye();
@@ -43,7 +42,7 @@ FSceneView FViewportScene::MakeSceneView(MWorld& World, const MEditorViewCamera&
     Scene.FieldOfView = View.GetFieldOfView();
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
-    FRenderViews::ApplyViews(Mode, Scene);
+    Scene.ViewMode = Mode;
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;

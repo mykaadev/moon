@@ -386,6 +386,7 @@ enum class EViewportAction : uint8
     SetLayout,    // Value: 1, 2 or 4
     ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,  // Value: the debug category
+    SetMode,      // Value: the view mode
     SetView,      // Value: the view's number
     SetPlaneView, // Looks at the scene's 2D plane
     TypeGroupFolder,

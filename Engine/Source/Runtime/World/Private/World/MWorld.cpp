@@ -223,6 +223,8 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
     }
 }
 
+TAtomic<uint64> MWorld::NextSerial;
+
 MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     : Types(InTypes), Kind(InKind)
 {

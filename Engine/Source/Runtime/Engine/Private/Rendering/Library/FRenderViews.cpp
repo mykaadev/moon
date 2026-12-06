@@ -4,10 +4,10 @@
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
-#include <cmath>
+#include <iterator>
 
 // The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
-// HighestStop. The tonemap shader draws the same colors
+// HighestStop
 static constexpr uint32 FalseColors[] = {
     0x1E0B2E, // crushed to black
     0x4B1D78, // -5
@@ -69,26 +69,18 @@ static constexpr float FrozenDepth = 10000.0f;
 static constexpr FStringView ModeGroup = "View Mode";
 
 const FRenderViews::FModeView FRenderViews::Modes[] = {
-    {.Name = MDebugDraw::DefaultMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
+    {.Name = LitMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
     {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit},
     {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe},
     {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
-    {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity},
+    {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity, .Colors = ComplexityRamp},
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
     {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
     {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
-    {.Name = "mips", .Label = "Mip Levels", .ViewMode = ESceneViewMode::MipLevels},
-    {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades},
-    {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions},
-    {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved},
-};
-
-const FRenderViews::FRampView FRenderViews::Ramps[] = {
-    {.ViewMode = ESceneViewMode::Complexity, .Colors = ComplexityRamp, .Labels = {}, .bNoValue = false},
-    {.ViewMode = ESceneViewMode::MipLevels, .Colors = MipRamp, .Labels = MipLabels, .bNoValue = true},
-    {.ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
-    {.ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels, .bNoValue = false},
-    {.ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels, .bNoValue = false},
+    {.Name = "mips", .Label = "Mip Levels", .ViewMode = ESceneViewMode::MipLevels, .Colors = MipRamp, .Labels = MipLabels, .bNoValue = true},
+    {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
+    {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
+    {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)
@@ -115,20 +107,13 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
                 Category.Legend.Add({.Color = GetComplexityColor(Layers), .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
             }
         }
-        for (const FRampView& Ramp : Ramps)
+        for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
         {
-            if (Ramp.ViewMode != Mode.ViewMode || Ramp.Labels.IsEmpty())
-            {
-                continue;
-            }
-            for (int32 Index = 0; Index < Ramp.Labels.Num(); ++Index)
-            {
-                Category.Legend.Add({.Color = Ramp.Colors[Index], .Label = FString(Ramp.Labels[Index])});
-            }
-            if (Ramp.bNoValue)
-            {
-                Category.Legend.Add({.Color = NoValueColor, .Label = "None"});
-            }
+            Category.Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
+        }
+        if (Mode.bNoValue)
+        {
+            Category.Legend.Add({.Color = NoValueColor, .Label = "None"});
         }
         Debug.AddCategory(Category);
     }
@@ -136,21 +121,23 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
     Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
 }
 
-void FRenderViews::FreezeCulling(bool bFrozen, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)
+void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)
 {
-    if (!bFrozen)
+    // A frozen view belongs to its world: another world shown in its place freezes anew
+    const bool bFrozen = Debug != nullptr && Debug->IsShown(FreezeCategory);
+    if (!bFrozen || (Frozen.IsSet() && Frozen.GetValue().World != World.GetSerial()))
     {
         Frozen.Reset();
+    }
+    if (!bFrozen)
+    {
         return;
     }
     if (!Frozen.IsSet())
     {
         // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in front
-        const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
         const bool bPerspective = View.Projection == ECameraProjection::Perspective;
         const float Depths[2] = {bPerspective ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
-        const float Shorter = FMath::Max(View.ViewSize, 1.0f) * 0.5f;
-        const FVector2 Flat = Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
         const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
         const FVector Right = View.Rotation.RotateVector(FVector::Right());
         const FVector Up = View.Rotation.RotateVector(FVector::Up());
@@ -158,13 +145,13 @@ void FRenderViews::FreezeCulling(bool bFrozen, const MWorld& World, FVector2 Vie
         FFrozenCulling& Kept = Frozen.Emplace();
         Kept.ViewProjection = MRenderer::GetViewProjection(View, ViewportSize);
         Kept.Eye = World.ToUniverse(View.Eye);
+        Kept.World = World.GetSerial();
         for (int32 Side = 0; Side < 2; ++Side)
         {
-            const float Height = bPerspective ? Depths[Side] * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f) : Flat.Y;
-            const float Width = bPerspective ? Height * Aspect : Flat.X;
+            const FVector2 Half = MRenderer::GetShownSize(View, ViewportSize, Depths[Side]) * 0.5f;
             for (int32 Corner = 0; Corner < 4; ++Corner)
             {
-                Kept.Corners[Side * 4 + Corner] = Forward * Depths[Side] + Right * (Width * Signs[Corner][0]) + Up * (Height * Signs[Corner][1]);
+                Kept.Corners[Side * 4 + Corner] = Forward * Depths[Side] + Right * (Half.X * Signs[Corner][0]) + Up * (Half.Y * Signs[Corner][1]);
             }
         }
     }
@@ -206,11 +193,6 @@ void FRenderViews::GetCullPlanes(const FSceneView& View, const FMatrix44& ViewPr
     }
 }
 
-void FRenderViews::ApplyViews(FStringView Mode, FSceneView& View)
-{
-    View.ViewMode = FindMode(Mode);
-}
-
 ESceneViewMode FRenderViews::FindMode(FStringView Mode)
 {
     for (const FModeView& Known : Modes)
@@ -225,11 +207,11 @@ ESceneViewMode FRenderViews::FindMode(FStringView Mode)
 
 TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
 {
-    for (const FRampView& Ramp : Ramps)
+    for (const FModeView& Known : Modes)
     {
-        if (Ramp.ViewMode == Mode)
+        if (Known.ViewMode == Mode)
         {
-            return Ramp.Colors;
+            return Known.Colors;
         }
     }
     return {};
@@ -237,7 +219,7 @@ TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
 
 FColor FRenderViews::GetHashColor(uint32 Value)
 {
-    // The mesh shader's hash, so a sprite's draw and a mesh's draw look alike; zero would hash to the darkest gray, so values count from one
+    // A 32-bit integer hash; values count from one, so zero is not the darkest gray
     uint32 Hash = (Value + 1) * 0x9E3779B9u;
     Hash ^= Hash >> 16;
     Hash *= 0x7FEB352Du;
@@ -247,6 +229,11 @@ FColor FRenderViews::GetHashColor(uint32 Value)
         return static_cast<uint8>(64 + ((Hash >> Shift) & 0xFF) * 191 / 255);
     };
     return {Channel(8), Channel(16), Channel(24), 255};
+}
+
+bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
+{
+    return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting || Mode == ESceneViewMode::ExposureFalseColor;
 }
 
 FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)

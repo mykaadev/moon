@@ -425,7 +425,7 @@ TResult<void> MApplication::InitializeSettings()
             }
             if (Arguments.IsEmpty())
             {
-                const FString Mode = Debug->GetMode();
+                const FStringView Mode = Debug->GetMode();
                 for (const FDebugCategory& Category : Debug->GetCategories())
                 {
                     const bool bOn = Category.bMode ? Category.Name.Equals(Mode, ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name);
@@ -708,8 +708,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 // The world's frame as plain data, then drawing reads only that
                 const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
                 FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
-                FRenderViews::ApplyViews(Debug != nullptr ? Debug->GetMode() : FString(MDebugDraw::DefaultMode), Frame.Scene);
-                FRenderViews::FreezeCulling(Debug != nullptr && Debug->IsShown(FRenderViews::FreezeCategory), *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
+                FRenderViews::FreezeCulling(Debug, *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
@@ -884,7 +883,7 @@ void MApplication::DrawViewTools(const SUIPainter& Painter, FVector2 Position, F
         SViewOverlay::DrawLegend(Painter, Font, *Mode);
     }
 
-    // The probe reads the pixel under the mouse; its reading comes back a frame or two later
+    // The probe reads the pixel under the mouse, in the modes that keep the scene's light; its reading comes back a frame or two later
     if (Debug->IsShown(FRenderViews::ProbeCategory))
     {
         const ImVec2 Mouse = ImGui::GetIO().MousePos;
@@ -892,10 +891,15 @@ void MApplication::DrawViewTools(const SUIPainter& Painter, FVector2 Position, F
         const FVector2 Size = Painter.GetSize();
         if (Local.X >= 0.0f && Local.Y >= 0.0f && Local.X < Size.X && Local.Y < Size.Y)
         {
+            if (!FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug->GetMode())))
+            {
+                SViewOverlay::DrawProbe(Painter, Font, Local, {});
+                return;
+            }
             Renderer->RequestLightProbe({Local.X * PixelScale.X, Local.Y * PixelScale.Y});
             if (const TOptional<FLightProbe> Probe = Renderer->GetLightProbe(); Probe.IsSet())
             {
-                SViewOverlay::DrawProbe(Painter, Font, Local, Probe.GetValue());
+                SViewOverlay::DrawProbe(Painter, Font, Local, Probe);
             }
         }
     }

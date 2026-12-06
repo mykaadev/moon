@@ -2,6 +2,7 @@
 
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
+#include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
 #include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
@@ -159,4 +160,20 @@ struct FSceneView final
 
     /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
     FVector CullEyeOffset;
+};
+
+// What frozen culling keeps of the view it froze
+struct FFrozenCulling final
+{
+    /** World to clip space, relative to the frozen eye */
+    FMatrix44 ViewProjection;
+
+    /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
+    FDoubleVector Eye;
+
+    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    FVector Corners[8];
+
+    /** The serial number of the world it froze in */
+    uint64 World = 0;
 };

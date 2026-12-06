@@ -138,21 +138,23 @@ Debug.AddCategory({.Name = "ai.paths", .Label = "Paths", .Group = "Gameplay", .C
 Debug.Line3D("ai.paths", From, To);
 ```
 
-A mode that colors meshes is a case in the mesh shader's debug colors and a row in the renderer's table of passes:
+Overlays come from any module. Modes come from the renderer: a mode that colors meshes is an `ESceneViewMode` value, the same number in the debug shader, and a case for its colors:
 
 ```slang
-// DebugViews.slang
-public static const uint DebugMoved = 10;
+// DebugViews.slang: numbered as ESceneViewMode
+public static const uint DebugMoved = 11;
 case DebugMoved:
     return (Pixel.bMoved ? Ramp[0].rgb : Gray) * Pixel.Shade;
 ```
 
 ```cpp
-// MVulkanScene.cpp: the same number, and how the mode draws and tonemaps
-{.ShaderMode = DebugMoved, .TonemapMode = TonemapDisplay, .Pipeline = MeshDebugPipeline, .bExposure = false, .bBloom = false},
+// FRenderViews.cpp: its name, label, and the ramp and legend it draws with
+{.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
 ```
 
-Then an `ESceneViewMode` value in the table's order, an entry in `FRenderViews::Modes` with its name and label, and, for a ramp of colors with a legend, a row in `FRenderViews::Ramps`. Modes draw through the debug entry point in pipelines of their own, so the lit pipeline never changes and a view costs nothing while it is off. Saving `DebugViews.slang` reloads every shader that imports it.
+The renderer's switches then pick its pipeline and how the tonemap shows it; the compiler names a mode they miss, and a test checks the shader's numbers. Modes draw through the debug entry point in pipelines of their own, so the lit pipeline never changes and a view costs nothing while it is off. Saving `DebugViews.slang` reloads every shader that imports it.
+
+The brightness probe reads only the modes that keep the scene's light (lit, lighting, exposure); in the others it says so.
 
 ## Next
 

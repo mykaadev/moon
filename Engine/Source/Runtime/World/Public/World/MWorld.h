@@ -43,6 +43,9 @@ public: // Functions
     /** What the world is for: a game's world, or a tool's edit world */
     [[nodiscard]] EWorldKind GetKind() const { return Kind; }
 
+    /** A number no other world made in this run has, which tells a new world from one gone before it */
+    [[nodiscard]] uint64 GetSerial() const { return WorldSerial; }
+
     /** Makes an entity with a name, for people and for Find */
     MEntity CreateEntity(FStringView Name);
 
@@ -284,6 +287,12 @@ private: // Types
     };
 
 private: // Variables
+    /** The serial number the next world gets */
+    static TAtomic<uint64> NextSerial;
+
+    /** This world's serial number */
+    uint64 WorldSerial = NextSerial.FetchAdd(1) + 1;
+
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;
 
