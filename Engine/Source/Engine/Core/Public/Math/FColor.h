@@ -42,23 +42,35 @@ struct FColor final
     /** The color written as 0xRRGGBB, as in design documents: FromHex(0x86A9F4) */
     [[nodiscard]] static constexpr FColor FromHex(uint32 Rgb, uint8 Alpha = 255)
     {
-        return {static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF), static_cast<uint8>(Rgb & 0xFF), Alpha};
+        return {static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF),
+            static_cast<uint8>(Rgb & 0xFF), Alpha};
     }
 
     /** The color that "#RRGGBB" or "#RRGGBBAA" writes, or nothing for other text */
     [[nodiscard]] static TOptional<FColor> FromText(FStringView Text);
 
-    /** The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value from 0 to 1 */
+    /**
+     * The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value
+     * from 0 to 1
+     */
     [[nodiscard]] static FColor FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha = 255);
 
     /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */
     [[nodiscard]] static constexpr FColor Lerp(FColor From, FColor To, float Alpha)
     {
-        return {LerpChannel(From.R, To.R, Alpha), LerpChannel(From.G, To.G, Alpha), LerpChannel(From.B, To.B, Alpha), LerpChannel(From.A, To.A, Alpha)};
+        return {LerpChannel(From.R, To.R, Alpha), LerpChannel(From.G, To.G, Alpha), LerpChannel(From.B, To.B, Alpha),
+            LerpChannel(From.A, To.A, Alpha)};
     }
 
     /** The same color with the opacity Alpha */
     [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return {R, G, B, Alpha}; }
+
+    /** The four channels in one number, red in the lowest byte, as shaders unpack it */
+    [[nodiscard]] constexpr uint32 ToPacked() const
+    {
+        return static_cast<uint32>(R) | (static_cast<uint32>(G) << 8) | (static_cast<uint32>(B) << 16)
+            | (static_cast<uint32>(A) << 24);
+    }
 
     /** How bright the color looks, from 0 (black) to 1 (white), by the WCAG definition. Opacity is ignored */
     [[nodiscard]] float GetRelativeLuminance() const;

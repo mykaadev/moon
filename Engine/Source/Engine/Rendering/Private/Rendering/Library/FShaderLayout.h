@@ -25,20 +25,24 @@ public: // Types
     };
 
 public: // Functions
-    /** True when every field of Type lies at the offset the shader struct ShaderStruct in Fields gives it, and the shader struct has no other field */
+    FShaderLayout() = delete;
+
+    /** True when every field of Type lies where the shader struct ShaderStruct in Fields has it, and it has no other */
     template <typename Type, size_t Count>
     [[nodiscard]] static consteval bool Matches(const FField (&Fields)[Count], FStringView ShaderStruct)
     {
 #if ENGINE_WITH_REFLECTION
         int32 Matched = 0;
-        for (const std::meta::info Member : std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked()))
+        for (const std::meta::info Member :
+            std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked()))
         {
             const FStringView Name(std::meta::identifier_of(Member));
             if (IsPadding(Name))
             {
                 continue;
             }
-            // Fields are copied by value: checked builds test references against null, which constant evaluation rejects
+            // Fields are copied by value: checked builds test references against null, which constant evaluation
+            // rejects
             bool bFound = false;
             uint32 Offset = 0;
             for (size_t Index = 0; Index < Count; ++Index)
@@ -72,8 +76,5 @@ public: // Functions
 
 private:
     /** True for a field that only pads */
-    [[nodiscard]] static consteval bool IsPadding(FStringView Name)
-    {
-        return Name.StartsWith("Unused");
-    }
+    [[nodiscard]] static consteval bool IsPadding(FStringView Name) { return Name.StartsWith("Unused"); }
 };

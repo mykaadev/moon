@@ -77,7 +77,10 @@ struct FDrawLight final
     /** The direction it shines along */
     float Direction[3] = {1.0f, 0.0f, 0.0f};
 
-    /** The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point light */
+    /**
+     * The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point
+     * light
+     */
     float CosOuter = -2.0f;
 
     /** Its brightness along its axis in candela, times its color */
@@ -116,7 +119,9 @@ struct FDrawScene final
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;
 
-    /** The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget */
+    /**
+     * The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget
+     */
     TArray<FDrawLight> Lights;
 
     /** The lines, points and billboards over the scene */
