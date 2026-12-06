@@ -105,15 +105,17 @@ With no audio device there are no streams. A voice then ends when its time passe
 
 ### Placed sounds
 
-`MSoundPlayer` moves the listener, each frame in the `Late` group, to the active camera with the highest priority, on the scene's plane. A placed sound gets two numbers from where it is:
+`MSoundPlayer` moves the listener, each frame in the `Late` group, to the active camera with the highest priority, on the scene's plane. A placed sound gets a loudness from its distance and a side from how far it is to the left or right:
 
 ```
-distance d from the listener         side x − listener x
-gain = (1 − f)²                      pan = clamp((x − listener x) / 1600, −1, 1)
-f = clamp((d − 800) / (4000 − 800))  left = cos a, right = sin a, a = (pan + 1) × π/4
+distance   0 m ──── 8 m ─────────────────── 40 m
+loudness   full     fades, gently near the end   silent
+
+side      −16 m ──────── 0 m ──────── +16 m
+          left only    both alike    right only
 ```
 
-The fade's square falls off gently near the far edge. The two speaker gains keep the same total power as the sound crosses from side to side. The side is applied once, to a 32-bit stereo copy of the samples made when the sound starts. A loop makes it again at each repeat, from where the sound is then. So a placed loop's loudness follows it every frame, while its side changes only when it repeats.
+The two speakers keep the same total loudness as the sound crosses from side to side. The side is applied once, to a 32-bit stereo copy of the samples made when the sound starts. A loop makes it again at each repeat, from where the sound is then. So a placed loop's loudness follows it every frame, while its side changes only when it repeats.
 
 ### A world's sounds
 

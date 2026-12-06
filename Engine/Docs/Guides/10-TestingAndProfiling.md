@@ -60,7 +60,7 @@ Time your own code with a zone:
 ENGINE_TRACE_SCOPE("MyGame.SpawnWave");
 ```
 
-Each thread has its own track. Loading and terrain building run on worker threads, so their zones show there ([the job system](../Reference/CoreTypes.md#the-job-system)).
+Each thread has its own track. Loading and terrain building run on worker threads, so their zones show there ([the job system](../Reference/Jobs.md)).
 
 ## 4. Save and compare
 

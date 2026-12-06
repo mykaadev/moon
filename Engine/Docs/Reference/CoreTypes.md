@@ -100,7 +100,7 @@ A `TArray` keeps its items in one block. When it is full, `Add` takes a block tw
 
 ### Strings
 
-An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. Text up to 15 bytes sits inside the `FString` itself; longer text goes on the heap. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error.
+An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error.
 
 ### Checks and results
 
@@ -123,47 +123,11 @@ One lock keeps lines from two threads whole. A listener runs under that lock, so
 
 ### Files
 
-`WriteTextFile` writes to a temporary file beside the target (`Rocks.txt.<guid>.tmp`) and then renames it over the target, so a crash or a full disk halfway through leaves the old file whole. `MFileWatcher` asks Linux to report every change in the folder and each folder under it (inotify), and `Poll` reads what came in since the last call; elsewhere it compares each file's stamp, at most once a second. A file that came and went between two polls is not reported.
+`WriteTextFile` writes to a temporary file beside the target (`Rocks.txt.<guid>.tmp`) and then renames it over the target, so a crash or a full disk halfway through leaves the old file whole. On Linux, `MFileWatcher` asks the system to report every change in the folder and each folder under it, and `Poll` reads what came in since the last call; on other systems it compares each file's stamp, at most once a second. A file that came and went between two polls is not reported.
 
 ### The job system
 
-```cpp
-MJobSystem& Jobs = Application.GetJobs();
-const FJobHandle Job = Jobs.Start(Images.Num(), 1, [&Images](int32 Begin, int32 End, int32 WorkerIndex)
-{
-    for (int32 Index = Begin; Index < End; ++Index)
-    {
-        Decode(Images[Index]);
-    }
-});
-DoOtherWork();
-Jobs.Wait(Job);
-```
-
-The application makes one job system as it starts, with a worker thread for every core but one, at most 8 (`MJobSystem::GetDefaultWorkerCount`). With no workers, on one core, every job runs at once on the thread that starts it.
-
-```
-Start(100 items) with 3 workers: 4 threads × about 4 batches = batches of 7
-
-        the queue, oldest first, behind one lock
-        ┌──────────────────────────────────────────────┐
-        │ A0  A1  A2  …  A14 │ B0  B1  …                │
-        └──────────────────────────────────────────────┘
-          ▲       ▲       ▲             ▲
-      worker 1 worker 2 worker 3   the thread in Wait(A): A's batches first
-```
-
-`Start` cuts the items into batches, about four per thread so that a thread done early finds more, never smaller than `MinBatch`, and queues them; sleeping workers wake and take batches oldest first. Each batch is called with its range and the number of the thread running it (0 for the waiting thread, 1 to the worker count for workers), so work can keep a slot per thread with no lock.
-
-A wait never sleeps. `Wait` takes its own job's batches from the queue first, then any other job's, and yields only when the workers hold what is left. `WaitOwn` takes only its own: the asset loader uses it when a model must be ready now, so the game thread never picks up someone else's long decode. `IsDone` asks without waiting, and `ParallelFor` is `Start` then `Wait`.
-
-What runs on it: each model's read, parse and image decode (one job per model), a terrain's chunks and the collision made for new meshes (side by side), the 2D and 3D physics' own tasks inside each step (one job per task, waited for by the step), the BC7 encode of `asset.cook` (rows of blocks), and the writing of a live Insights session to its file.
-
-| The job system | |
-| --- | --- |
-| What it buys | the game thread does not wait for disks or decoders; the physics step uses every core; a thread that waits does work instead of sleeping |
-| The catch | one queue behind one lock suits tens of batches a frame, not thousands of tiny ones; batches run oldest first, with no priority, so a long load ahead in the queue keeps a physics batch off the workers (the waiting thread still runs it); a wait with nothing left to take spins, keeping its core busy; gameplay itself runs on one thread |
-| How to see it | Insights' timeline has a track per thread: the work on the workers shows as zones on their tracks (`Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips`, `Assets.ReadCooked`, `Terrain.Build`); no counter counts batches yet |
+Loading, decoding and the physics' inner work run on worker threads; [Jobs](Jobs.md) shows how.
 
 ## Next
 

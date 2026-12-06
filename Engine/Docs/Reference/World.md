@@ -140,9 +140,9 @@ Sprite         S0      ·     S2      ·      packed: S0 S2
 Body 2D         ·     B1      ·      ·      packed: B1
 ```
 
-A column holds three arrays: its components side by side, the entities that own them in the same order, and, by row number, where each entity's component sits. `Has` and `Find` are two array reads. `Each<FSpriteComponent>` walks the packed sprites from start to end; `Each<FSpriteComponent, FBody2DComponent>` walks the shorter column and looks the other up for each entity.
+`Has` and `Find` look the column up by type, then read two arrays. `Each<FSpriteComponent>` walks the packed sprites in one straight pass, newest first; `Each<FSpriteComponent, FBody2DComponent>` walks the shorter column and looks the other up for each entity.
 
-An `MEntity` is its world plus one 32-bit handle: the row number and a version that grows each time the row is reused, so a destroyed entity's old `MEntity` turns invalid instead of reaching the next one. A saved entity also has a lasting id, an `FEntityId`, kept in a map from id to row; references and undo use it, and an entity that undo brings back keeps its id but gets a new handle.
+An `MEntity` is its world plus one 32-bit handle: the row number and a version that grows each time the row is reused, so a destroyed entity's old `MEntity` turns invalid instead of reaching the next one. A saved entity also has a lasting id, an `FEntityId`; references and undo use it, and an entity that undo brings back keeps its id but gets a new handle.
 
 | Packed columns | |
 | --- | --- |
@@ -187,11 +187,9 @@ World.FixedUpdate(dt)
  9  destroy what was destroyed during the step
 ```
 
-`World.Update(dt)` is the same without step 1. Within a group the session's subsystems run first, then the world's in the order they were registered, then the behaviors in the order they were added. A subsystem made in one group, by a component added there, starts before the next group runs. A behavior added during a step waits for the next step's start.
+`World.Update(dt)` is the same, without step 1 and after first moving the origin near the camera when the scene asks for it. Within a group the session's subsystems run first, then the world's in the order they were registered, then the behaviors in the order they were added. A subsystem made in one group, by a component added there, starts before the next group runs; a behavior added during a step or an update starts at the next `FixedUpdate` or `Update`. In step 2 every new behavior is set up before any starts, so each `OnStart` finds the others set up. `SetEnabled(false)` stops a behavior's updates at once; its `OnDisable` comes at the next start.
 
-The start (step 2) goes in rounds: every new behavior gets `OnSetup`, then each whose state changed gets `OnEnable` or `OnDisable`, then the new ones get `OnStart`, so each `OnStart` finds the others set up. What those calls add goes through the same rounds before the step goes on. `SetEnabled(false)` stops a behavior's updates at once; its `OnDisable` comes at the next start.
-
-`DestroyEntity` during a step, or inside an `Each` loop, only queues the entity; it goes at step 9, children first, each behavior seeing its entity still there in `OnDestroy`. A removed behavior leaves its entity at once but is freed only then, so a loop over the behaviors never meets freed memory.
+`DestroyEntity` during a step only queues the entity; it goes at step 9, children first, each behavior seeing its entity still there in `OnDestroy`. Inside an `Each` loop outside a step it goes when the outermost loop ends. A removed behavior leaves its entity at once but is freed only at the end of the step, so a loop over the behaviors never meets freed memory.
 
 | Tick groups | |
 | --- | --- |
@@ -201,27 +199,23 @@ The start (step 2) goes in rounds: every new behavior gets `OnSetup`, then each 
 
 ### Change lists
 
-A change list is the set of entities whose watched components changed since it was last taken. The world hears every write because writes go through it: `Edit`, `Add`, `FindOrAdd`, `Remove` and `Destroy` raise the column's signal, which the world listens to for each watched type; `Get`, `Find` and `Each` raise none.
+A change list is the set of entities whose watched components changed since it was last taken. The world hears every write because writes go through it: `Edit`, `FindToEdit`, `Add`, `FindOrAdd`, `Remove` and `Destroy` tell it; `Get`, `Find` and `Each` do not.
 
 ```
-WatchChanges<FTransformComponent, FBody3DComponent>()  →  list 3
-
-Rock.Edit<FTransformComponent>()           Rock is row 7
-   └─ the Transform signal → each list that watches Transform
-        list 3:  Listed[7] is Rock?  no  → Listed[7] = Rock, Entities += Rock
-                                     yes → nothing: it is listed once
-
-TakeChanges(3)  →  [Ship, Rock, ...]       Listed cleared for those rows, Entities emptied
+WatchChanges<FTransformComponent, FBody3DComponent>()    →  list 3
+Ship.Edit<FTransformComponent>()                         →  list 3: Ship
+Rock.Edit<FTransformComponent>()   (twice)               →  list 3: Ship, Rock   (listed once)
+TakeChanges(3)                                           →  [Ship, Rock], list 3 empty
 ```
 
-Each list keeps its watched types, the entities in the order they first changed, and an array by row number holding the handle listed there. Listing is one array read, plus one write and one add the first time, however often the entity changes. Taking a list clears only the rows it held. `MarkChanged`, switching an entity on or off and moving it under another list the entity (and, for the last two, everything under it) on each list that watches a component it has. Debug builds check that each change comes from the thread that made the world.
+Listing is one array read; taking clears only what was listed. Switching an entity on or off and moving it under another list it and everything under it.
 
 The physics, the renderer's mesh tracker, the terrain and the scatter each keep one list and compare only the listed entities with their own copies. Systems that write components back, such as the physics after its step, write only what changed, so the lists stay short.
 
 | Change lists | |
 | --- | --- |
 | What it buys | a system that keeps copies of components works in proportion to what changed: 20,000 static boxes with 300 falling balls cost the 3D physics 0.034 ms a step instead of 3.3 ms |
-| The catch | every `Edit` costs a signal call even when nobody watches, and lists the entity even when it wrote the same value; a list lives as long as the world, so only systems start them; a listed entity may be destroyed, or have lost the component, by the time it is taken |
+| The catch | every `Edit` costs a little even when nobody watches, and lists the entity even when it wrote the same value; a list lives as long as the world, so only engine systems start them; a listed entity may be destroyed, or have lost the component, by the time it is taken |
 | How to see it | `show moved` colors what moved this step; `Physics3D.Taken` and `Physics2D.Taken` count what the physics took (0 at rest), `Render.InstancesUploaded` what the renderer sent again |
 
 ### World transforms
@@ -235,9 +229,9 @@ listed: Arm, Ship            Ship            ← the highest listed one: compute
                              └─ Engine
 ```
 
-For each listed entity, the update climbs to its highest listed parent and computes that subtree, each world transform being its local one times its parent's world one. A pass number on each transform makes sure none is computed twice. A world transform that came out different is listed on the other lists as a transform change and marked `bMoved`; a new or teleported (`bTeleport`) one starts without a blend. At the start of the next step only the moved transforms settle: their `PreviousWorld` becomes their `World` and `bMoved` goes false.
+Each world transform is its local one times its parent's world one. One that came out different is listed on the other lists as a transform change and marked `bMoved`; a new or teleported (`bTeleport`) one starts without a blend. At the start of the next step only the moved transforms settle: their `PreviousWorld` becomes their `World` and `bMoved` goes false.
 
-The update runs after `PrePhysics`, so the physics sees where gameplay put things, and after `PostPhysics`, so `Late` sees where the physics left them. An Edit world updates at each `EditUpdate` and keeps its moves marked until the next one, so the view shows what a drag moves. `World.FindStaleTransform()` gives an entity whose transform was written without telling the world; tests check it, and Debug builds stop on one after each update. The world's own list is not open to `TakeChanges`. Moving the world's origin lists nothing: each system shifts its own copies when told.
+The update runs after `PrePhysics`, so the physics sees where gameplay put things, and after `PostPhysics`, so `Late` sees where the physics left them. An Edit world updates at each `EditUpdate` and keeps its moves marked until the next one, so the view shows what a drag moves. `World.FindStaleTransform()` gives an entity whose transform was written without telling the world; tests check it, and Debug builds stop on one after the last transform update of each step. Moving the world's origin lists nothing: each system shifts its own copies when told.
 
 | Transforms only where something moved | |
 | --- | --- |
@@ -245,13 +239,7 @@ The update runs after `PrePhysics`, so the physics sees where gameplay put thing
 | The catch | when nearly everything moves, the bookkeeping makes it slower than a full pass: 1.41 ms against 0.97 ms with every parent moving |
 | How to see it | `show moved` colors the meshes moved this step, children of a moved parent too; `World.TransformsChanged` counts the listed entities and the `World.Transforms` zone times each update |
 
-### Behaviors
-
-A behavior lives in its entity's `FBehaviorListComponent`, which owns it. The world also keeps one array of every behavior in the order added, the order they start and run in, and a map from serial number to behavior for `TBehaviorRef`. Each behavior carries four flags: set up, running (set up, enabled and its entity switched on), started and removed. A group's pass walks that one array and skips the behaviors of other groups and those not running.
-
 ### Subsystems made on first use
-
-A new world makes at once each registered subsystem with an empty `UsedWith`, and leaves the others waiting. For each component a waiting one is used with, the world listens for the first time that component is added:
 
 ```
 new world                 MSpawner waits; the world listens for FSpawnerComponent
@@ -259,41 +247,13 @@ Add<FSpawnerComponent>()  makes MSpawner, stops listening
 before the next group     MSpawner joins in registration order, OnStart, then runs
 ```
 
-`GetSubsystem` looks through the world's short list of subsystems, then the session's, so looking one up where it is used costs little. An Edit world makes only those with `.bInEditor = true`.
-
 | Subsystems with their first component | |
 | --- | --- |
 | What it buys | a 2D scene pays nothing for the 3D physics, and a scene without terrain has no terrain subsystem |
 | The catch | until its component comes the subsystem is not there, so code looks it up where it uses it; a world made before a registration never makes it |
 | How to see it | a subsystem's zones show in Insights only once it is made, such as `Physics3D.Step` |
 
-### The type registry
-
-The application owns one `MComponentRegistry`, and every world, prefab and tool works through it. It holds three lists, each kept in the order of registration: component and behavior types (scene settings are components with a flag), subsystems, and plain settings structs that data files hold. A component or behavior type is an `FComponentType`: its reflected struct plus a few functions made from the template when it registers (find, add, remove, and for a behavior "is it this type"), so tools can handle any registered type without knowing it at compile time.
-
-The order is set once, at start, before the first world:
-
-```
-MApplication::Create
-├─ engine components    MPhysics2D/3D, MTerrain, MScatter, MFlipbooks::RegisterComponents, MFreeCamera
-├─ engine subsystems    each module's RegisterSubsystem(Types, the services it needs), with its debug categories
-├─ the game's types     FApplicationDesc::RegisterComponents (IMPLEMENT_GAME's RegisterGameComponents)
-├─ the prefab library   made with the registry
-└─ the first world      MWorld::Create(&Types)
-```
-
-So each module registers what it brings, and no list of types lives in the frame. Registering a type twice changes nothing.
-
-Tools see an entity as a list of **parts**. `GetParts(Entity)` gives its registered components in registration order, then its behaviors in the order they run. Each part has a **key**: the type's name without its prefix and the word Component (`FBody2DComponent` is `Body2D`), and `-2`, `-3` and on for the second and later behaviors of one type (`Spinner-2`). Scene files, undo, copy and the Details panel all name parts by key:
-
-| Call | Does |
-| --- | --- |
-| `FindOrAddPart(Entity, "Spinner-2")` | the part, added with its defaults when missing; how a file is read |
-| `SetParts(Entity, Keys)` | exactly those parts: missing ones added, others removed; behaviors made again only when their kinds or order differ |
-| `CopyParts(From, To, Ids)` | every part but the name, with its saved values (transient ones stay); then each `FEntityRef` whose id is in `Ids`, in structs and lists too, points at the id it maps to |
-| `RemapReferences(Entity, Ids)` | only that last step, on one entity |
-
-`CopyParts` is how a prefab becomes an instance and how copy and duplicate work: the `Ids` map takes each source entity's id to its copy's, so references inside the copied group follow it while references to anything else stay as they were. Finding a part reads its component without marking it changed; adding, copying and reading a file mark the entity changed once.
+How tools see an entity's components and behaviors, and how copies are made, is on [Reflection](Reflection.md#components-and-behaviors-in-tools).
 
 ## Next
 

@@ -38,7 +38,7 @@ engine_module(MoonMiner
 
 Files are found by themselves: a new `.cpp` is built on the next build. A dependency name that matches nothing is reported with the module that asked for it.
 
-At run time a module registers its own components, subsystems and debug categories with the application's type registry ([World](World.md#the-type-registry)).
+At run time the application calls each engine module's `RegisterComponents` and `RegisterSubsystem` once at start: components and subsystems go to the type registry, debug categories to the debug drawing ([the registry](Reflection.md#components-and-behaviors-in-tools)). A new engine module adds its two calls to the application's lists.
 
 `engine_program(Name DEPS … SMOKE_TEST_ARGUMENTS …)` makes an executable the same way; the smoke test runs it for a few frames in an invisible window.
 

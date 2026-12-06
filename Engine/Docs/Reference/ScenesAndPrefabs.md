@@ -54,12 +54,13 @@ Rock 2 in play:     Sprite.Tint = orange   Sprite.Size = 64     Rock.BaseOre = 6
 
 Change the prefab's size and every instance grows. Change its tint and Rock 2 stays orange.
 
-| Gives | Costs |
+| An instance holds only its changes | |
 | --- | --- |
-| one change to the prefab reaches every copy | a change to the prefab can change places you did not look at |
-| small scene files: an untouched instance is one header | an instance cannot delete what its prefab gives; switch it off, or unpack the instance |
+| What it buys | one change to the prefab reaches every copy; small scene files: an untouched instance is one header |
+| The catch | a change to the prefab can change places you did not look at; an instance cannot delete what its prefab gives, so switch it off or unpack the instance |
+| How to see it | the Instances panel lists every value an instance changed |
 
-In Details, an instance shows a **PREFAB** bar with **Revert** (back to the prefab's values), **Apply** (write this instance's changes into the prefab) and **Unpack** (make plain entities). The Instances panel lists every value an instance changed.
+In Details, an instance shows a **PREFAB** bar with **Revert** (back to the prefab's values), **Apply** (write this instance's changes into the prefab) and **Unpack** (make plain entities).
 
 ## Nesting
 
@@ -119,7 +120,7 @@ Local.Location = [2121.5, 396.4, 0.0]
 [Overrides.<path>.Components.Sprite]           # and its values that differ from the prefab's
 ```
 
-A part that differs in nothing gets no table, and an untouched instance is its header alone. The other entities of an instance never get a file of their own. Entities that a subsystem generates are never written.
+A part that differs in nothing gets no table. The other entities of an instance never get a file of their own. Entities that a subsystem generates are never written.
 
 The editor keeps each object's text as it was last saved. **Save** writes every object to text again, writes only the files whose text changed (each one replaced whole, through a temporary file), and deletes the files of removed objects. The same comparison counts what is unsaved, again only after an edit.
 
@@ -139,21 +140,21 @@ Rock         path ""        ─── copy ───►        Rock 2       id R
 └─ Crystal   path "c41f…"   ─── copy ───►        └─ Crystal   id Derive(R, "c41f…")   link {Rock, "c41f…", R}
 ```
 
-Each entity of the prefab has a **path**: empty for the root, else the ids of the prefab's objects down to it, joined by `_`. `Instantiate` gives each copy the id `FEntityId::Derive(RootId, Path)`, made from two 64-bit FNV-1a hashes of the root's id and the path. It copies every part but the name, with `MComponentRegistry::CopyParts`, and adds an `FPrefabLinkComponent` with the prefab, the path and the root's id. Then it sets the parents inside the instance, runs `OnValidate`, and puts the root under the parent it was given. Entity references between entities of the prefab are pointed at their copies, through a map from old id to new.
+Each entity of the prefab has a **path**: empty for the root, else the ids of the prefab's objects down to it, joined by `_`. `Instantiate` makes each copy's id from the instance's id and the entity's path (`FEntityId::Derive`), so it is the same every time the scene opens. It copies the parts with [`CopyParts`](Reflection.md#components-and-behaviors-in-tools), which also points references inside the prefab at their copies, and adds an `FPrefabLinkComponent` with the prefab, the path and the root's id. Then it sets the parents inside the instance, runs `OnValidate`, and puts the root under the parent it was given.
 
-The ids come out the same each time the scene opens, so two things hold: a reference from outside to the Crystal of Rock 2 still finds it, and an `[Overrides.<path>]` table finds its entity by id.
+Because the ids repeat, a reference from outside to the Crystal of Rock 2 still finds it, and an `[Overrides.<path>]` table finds its entity by id.
 
 The library reads a prefab's objects with `FScene::ReadObjects`, passing itself as the library, so a nested instance is made from its own prefab, also read only once. A prefab that holds itself, directly or through others, is found while it is still being read and reported. A scene placed as an instance loses its World Settings entity and gains a new root with a transform, named after the scene file; its top entities move under that root.
 
 `Forget()` drops every prefab read so far. The application calls it when any `.prefab`, `.scene` or `.toml` file changes on disk, and the editor when it saves a prefab or applies an instance to it. The next instance of each prefab reads its files again.
 
+Duplicate and paste copy with `FScene::CopyObjects`: a copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. Paste first reads the text into a world of its own, then copies from there.
+
 | Prefabs read once, instances copied in memory | |
 | --- | --- |
-| What it buys | placing the hundredth rock copies values in memory, with no file read and no text to parse; an instance's file holds only what it changed |
+| What it buys | placing the hundredth rock copies values in memory, with no file read and no text to parse |
 | The catch | each prefab read stays in memory, one small world each; any changed prefab or scene file makes the library forget them all; a broken prefab stays broken until then |
 | How to see it | the Instances panel lists what each instance changed; there is no counter of prefabs read |
-
-Copy, paste and duplicate use `FScene::CopyObjects`. A copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. A reference between copied entities points at the copy. Paste first reads the text into a world of its own, then copies from there.
 
 ## Next
 

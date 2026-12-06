@@ -117,7 +117,37 @@ Types.Register<FHealthComponent>();
 Types.Register<MShipController>();
 ```
 
-The registry then lets tools add, remove, show and save it by name. It also copies an entity's parts to another through the table (`CopyParts`), which is how duplicates, paste and new prefab instances are made: saved values are copied, and references to entities inside the copy point at the copies.
+The registry then lets tools add, remove, show and save it by name. The application owns one registry, and every world, prefab and tool works through it. Registering a type twice changes nothing. The order is set once, at start, before the first world:
+
+```
+MApplication::Create
+├─ engine components    each engine module's RegisterComponents, called from one list
+├─ engine subsystems    each engine module's RegisterSubsystem(Types, the services it needs)
+├─ the game's types     FApplicationDesc::RegisterComponents (IMPLEMENT_GAME's RegisterGameComponents)
+└─ the first world      MWorld::Create(&Types)
+```
+
+A module's debug categories go to the debug drawing as it registers its subsystem, not to the registry. A new engine module adds one line to each of the application's two lists.
+
+Tools see an entity as a list of **parts**: its registered components in registration order, then its behaviors in the order they run. Each part has a **key**: the type's name without its prefix and the word Component (`FBody2DComponent` is `Body2D`), and `-2`, `-3` and on for the second and later behaviors of one type (`Spinner-2`). Scene files, undo, copy and the Details panel all name parts by key:
+
+| Call | Does |
+| --- | --- |
+| `GetParts(Entity)` | the entity's parts, in order |
+| `FindOrAddPart(Entity, "Spinner-2")` | the part, added with its defaults when missing; how a file is read |
+| `SetParts(Entity, Keys)` | exactly those parts: missing ones added, others removed; behaviors made again only when their kinds or order differ |
+| `CopyParts(From, To, Ids)` | every part but the name, with its saved values copied in memory (transient ones stay); then each `FEntityRef` whose id is in `Ids` points at the id it maps to |
+| `RemapReferences(Entity, Ids)` | only that last step, on one entity |
+
+`CopyParts` is how a prefab becomes an instance, and how duplicate and paste make their copies. The `Ids` map takes each source entity's id to its copy's, so references inside the copied group follow it, in structs and lists too, while references to anything else stay as they were:
+
+```
+copy of Ship + Laser          Ids: Ship → Ship', Laser → Laser'
+Laser.Target = Ship           Laser'.Target = Ship'   (inside the copy: follows it)
+Laser.Owner  = Station        Laser'.Owner  = Station (outside: stays)
+```
+
+Finding a part reads its component without marking it changed; adding, copying and reading a file mark the entity changed once.
 
 ## Good habits
 
@@ -130,7 +160,7 @@ The registry then lets tools add, remove, show and save it by name. It also copi
 
 ### The table, built once
 
-`MPROPERTY(EditAnywhere, ClampMin(0.0f))` becomes plain C++26 annotations, one per specifier: `[[=FPropertySpecifiers::Property, =FPropertySpecifiers::EditAnywhere, =FPropertySpecifiers::ClampMin(0.0f)]]`. A compiler without reflection, such as an IDE's code model, reads the markers as nothing, so headers still parse there.
+`MPROPERTY(EditAnywhere, ClampMin(0.0f))` becomes plain C++26 annotations: values the compiler attaches to the member, one per specifier, that code can read at build time. A compiler without reflection, such as an IDE's code model, reads the markers as nothing, so headers still parse there.
 
 ```
 build                          first FReflection::GetStruct<T>()     every use after
@@ -141,17 +171,7 @@ static_assert on bad types     one static T{} as Defaults ───────�
                                check edit conditions                 FStructInfo
 ```
 
-`GetStruct<T>()` keeps the table in a static that the first call fills. At build time, a `template for` loop visits each data member, those of base classes first, and skips any without the `Property` annotation. Each marked member becomes one `FPropertyInfo`:
-
-| Field | Comes from |
-| --- | --- |
-| `Kind` | the member's C++ type: a type with a `TPropertyKind`, an `enum`, a `TArray`, or a struct with properties of its own |
-| `Name`, `DisplayName`, `Category`, `Units`… | the member's name and its text specifiers |
-| `bEditable`, `bVisible`, `bTransient`, `bSaveGame`, `ClampMin`, `ClampMax` | the flag and limit specifiers |
-| `GetAddress` | a function made for that member: object in, the member's address out |
-| `AreValuesEqual`, `CopyValue` | functions made for the member's type; a struct has none and compares and copies property by property |
-| `Struct`, `Enum`, `List` | the inner type's own table, also built once |
-| `SourceFile`, `SourceLine` | where the member is declared; Details' **Show in C++ Source** opens it |
+`template for` is a loop over a struct's members that runs at build time; `static_assert` is a build-time check with a message. `GetStruct<T>()` keeps the table in a static that the first call fills. Each marked member becomes one `FPropertyInfo`: its name and specifiers, its kind (a value, an enum, a list or a struct with its own table), and functions made for it that reach, compare and copy the member in any object.
 
 `Defaults` is one instance made by the default constructor, kept for the whole run. It is what "differs from the default" compares against and what **Reset to Default** copies from. A `TArray` gets an `FListInfo`: one property that describes an element, plus functions to count, reach, resize and move elements.
 
@@ -182,7 +202,7 @@ for each property
 
 Reading parses the whole text, then looks up each property's key, or its `Redirect` when the key is missing, and writes the value through `GetAddress`. A key that is not in the file leaves the value as it was, so a new object keeps its default. Keys the type does not have are handed back to the caller, which warns.
 
-Floats are written with the fewest digits that read back to the same bits. The TOML reader gives every number as a double, and narrowing a double to a float would round a second time, so the reader turns the double back into its shortest text and reads that as a float, rounding once.
+Floats are written with the fewest digits that read back the same, and a float read back from a file is exactly the value that was saved.
 
 Who uses which call:
 
@@ -193,7 +213,7 @@ Who uses which call:
 | `WriteValue`, `ReadValue` | one value: commands such as `property.set`, and Details' **Copy Value** and **Paste Value** |
 | `WriteDocument`, `ReadDocument` | a file of one table: the [game settings](Assets.md#game-settings) and the editor's session |
 
-Copies between entities (duplicate, paste, Play, new prefab instances) do not go through text: `FReflection::Copy` copies each saved property in memory, and references to copied entities are pointed at the copies.
+Copies between entities do not go through text: `CopyParts` copies in memory ([parts](#components-and-behaviors-in-tools)).
 
 | Only differences saved | |
 | --- | --- |

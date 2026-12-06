@@ -129,7 +129,9 @@ frame
 └─ fixed steps, update, drawing: behaviors read the actions as they are now
 ```
 
-The devices are an `FInputDeviceState`: a down flag per key, mouse button and gamepad button, and a value per gamepad axis (sticks from −1 to 1 with up and right positive, triggers from 0 to 1). Keys and buttons come from the window's events; key repeats are ignored. While the tool UI holds the keyboard or the mouse, presses go to it and not to the game. Releases always reach the game, so no key sticks down, and the developer and console keys always reach it. When the window loses focus every key and button is released. The gamepad is read directly once a frame. Only the first connected gamepad is used; when it is unplugged, another connected one takes over.
+The devices are an `FInputDeviceState`: a down flag per key, mouse button and gamepad button, and a value per gamepad axis (sticks from −1 to 1 with up and right positive, triggers from 0 to 1). Keys and buttons come from the window's events; key repeats are ignored. The gamepad is read directly once a frame. Only the first connected gamepad is used; when it is unplugged, another connected one takes over.
+
+While the tool UI holds the keyboard or the mouse, presses go to it and not to the game. Releases always reach the game, so no key sticks down, and the developer and console keys always reach it. When the window loses focus every key and button is released.
 
 ### Working out the actions
 

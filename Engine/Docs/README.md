@@ -46,7 +46,8 @@ How each part works. Look things up; no order.
 | `MPROPERTY`, `MSTRUCT`, editable and saved values | [Reflection](Reference/Reflection.md) |
 | debug panels and tool windows | [Tool UI](Reference/ToolUI.md) |
 | modules, projects, the Launcher, `Build.sh`, libraries | [Build System](Reference/BuildSystem.md) |
-| `TArray`, `FString`, logging, files, jobs, math | [Core Types](Reference/CoreTypes.md) |
+| `TArray`, `FString`, logging, files, math | [Core Types](Reference/CoreTypes.md) |
+| worker threads, `ParallelFor`, waiting for work | [Jobs](Reference/Jobs.md) |
 | naming, comments, code layout | [Coding Standard](Reference/CodingStandard.md) |
 | which libraries may come in | [Licenses](Reference/Licenses.md) |
 
