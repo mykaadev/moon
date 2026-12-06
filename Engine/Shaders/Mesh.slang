@@ -287,6 +287,7 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
     Pixel.Lod = Section.Lod & 0xFFu;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
+    Pixel.bMovingCaster = (Instance.Flags & (InstanceCastsShadows | InstanceMovingLately)) == (InstanceCastsShadows | InstanceMovingLately);
 
     // The mip level the sampler reads of the base color image, anisotropic filtering included
     Pixel.MipLevel = -1.0;

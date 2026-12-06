@@ -32,7 +32,7 @@ struct FCascade
     // For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, low word first
     uint2 RedrawnRegions;
 
-    // 1 for the kept cascade, which is drawn only where its casters changed
+    // 1 for the kept cascade, whose still casters are drawn only where they changed
     uint Kept;
 
     // How far along the view it reaches, in centimeters; with perspective, a point past it takes a later cascade

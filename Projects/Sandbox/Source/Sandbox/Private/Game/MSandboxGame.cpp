@@ -51,11 +51,13 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
 {
     if (bSceneMode)
     {
-        // Each moving mesh bobs a meter up and down, out of step with its neighbors
+        // Each moving mesh bobs a meter up and down, out of step with its neighbors; they are spread evenly over the field
         MovingSeconds += FixedDeltaTime;
-        for (int64 Index = 0; Index < FMath::Min<int64>(MovingMeshes, StressMeshes.Num()); ++Index)
+        const int64 Moving = FMath::Min<int64>(MovingMeshes, StressMeshes.Num());
+        const int64 Stride = Moving > 0 ? StressMeshes.Num() / Moving : 1;
+        for (int64 Index = 0; Index < Moving; ++Index)
         {
-            StressMeshes[Index].Edit<FTransformComponent>().Local.Location.Z = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
+            StressMeshes[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
         }
         return;
     }

@@ -113,6 +113,28 @@ void MInstanceScene::FinishChanges()
     FinishedCasters = MoveTemp(ChangedCasters);
     ChangedCasters.Clear();
     ++ChangeSerial;
+
+    // What stayed put for the whole window joins the still casters again, drawn where it stopped. It still counts this time, as the GPU was sent it moving
+    MovingCasterCount = 0;
+    int32 Kept = 0;
+    for (const int32 Index : MovingRecords)
+    {
+        FPrimitive& Primitive = Primitives[Index];
+        if ((Primitive.Flags & FlagMovingLately) == 0)
+        {
+            continue;
+        }
+        MovingCasterCount += (Primitive.Flags & FlagCastsShadows) != 0 ? 1 : 0;
+        if (ChangeSerial - MoveSerials[Index] > MovingWindow)
+        {
+            Primitive.Flags &= ~FlagMovingLately;
+            MarkChanged(Index, ChangedPrimitives, PrimitiveMarks);
+            MarkCaster(Index);
+            continue;
+        }
+        MovingRecords[Kept++] = Index;
+    }
+    MovingRecords.SetNum(Kept);
 }
 
 TArrayView<const int32> MInstanceScene::GetBatchOrder()
@@ -147,9 +169,24 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
 
 void MInstanceScene::Place(int32 Index, const TSharedPtr<const MStaticMesh>& Mesh, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
 {
-    // Where it was, then where it is, so a kept shadow map draws both again
-    MarkCaster(Index);
-    if (!HasSameSections(Index, InSections, Primitive.Flags))
+    // Sent again just where it was, showing the same cell, it changes no shadow
+    const FPrimitive& Old = Primitives[Index];
+    const bool bPlaced = FirstSections[Index] != IndexNone;
+    const bool bSameSections = HasSameSections(Index, InSections, Primitive.Flags);
+    const bool bSamePlace = bPlaced && bSameSections && Old.Cell == Primitive.Cell && std::memcmp(Old.Rows, Primitive.Rows, sizeof(Old.Rows)) == 0 && std::memcmp(Old.Sphere, Primitive.Sphere, sizeof(Old.Sphere)) == 0;
+    uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
+    if (!bSamePlace)
+    {
+        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then leaves it out
+        if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Index] <= MovingWindow)
+        {
+            Moving = FlagMovingLately;
+            MovingRecords.Add(Index);
+        }
+        MoveSerials[Index] = ChangeSerial;
+        MarkCaster(Index);
+    }
+    if (!bSameSections)
     {
         FreeSections(Index);
         const bool bCaster = (Primitive.Flags & FlagCastsShadows) != 0;
@@ -172,8 +209,12 @@ void MInstanceScene::Place(int32 Index, const TSharedPtr<const MStaticMesh>& Mes
     }
     Meshes[Index] = Mesh;
     Primitives[Index] = Primitive;
+    Primitives[Index].Flags |= Moving;
     MarkChanged(Index, ChangedPrimitives, PrimitiveMarks);
-    MarkCaster(Index);
+    if (!bSamePlace)
+    {
+        MarkCaster(Index);
+    }
 }
 
 void MInstanceScene::Free(int32 Index)
@@ -246,6 +287,7 @@ int32 MInstanceScene::TakePrimitive()
     Meshes.Add({});
     FirstSections.Add(IndexNone);
     PrimitiveMarks.Add(0);
+    MoveSerials.Add(0);
     return Primitives.Num() - 1;
 }
 
@@ -273,7 +315,7 @@ void MInstanceScene::MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uin
 void MInstanceScene::MarkCaster(int32 Index)
 {
     const FPrimitive& Primitive = Primitives[Index];
-    if (FirstSections[Index] != IndexNone && (Primitive.Flags & FlagCastsShadows) != 0)
+    if (FirstSections[Index] != IndexNone && (Primitive.Flags & (FlagCastsShadows | FlagMovingLately)) == FlagCastsShadows)
     {
         ChangedCasters.Add({.Center = FVector{Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]}, .Radius = Primitive.Sphere[3]});
     }

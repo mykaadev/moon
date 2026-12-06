@@ -31,8 +31,8 @@ struct FCullView
     // Its planes, pointing in: a point is inside when dot(Plane.xyz, Point) + Plane.w >= 0
     float4 Planes[12];
 
-    // 1 when only shadow casters count
-    uint ShadowsOnly;
+    // Only primitives whose flags, masked by FlagMask, equal FlagMatch count
+    uint FlagMask;
 
     // Casters with a smaller bounding radius cover less than a texel and are skipped
     float MinRadius;
@@ -45,7 +45,10 @@ struct FCullView
 
     // How many of Planes it tests
     uint PlaneCount;
-    uint Unused[3];
+
+    // The flags FlagMask must leave
+    uint FlagMatch;
+    uint Unused[2];
 };
 
 // What culling counts
@@ -119,7 +122,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     const FCullView View = Constants.Views[Thread.y];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
     const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye, Primitive.Sphere.w);
-    if (View.ShadowsOnly != 0 && ((Primitive.Flags & InstanceCastsShadows) == 0 || Sphere.w < View.MinRadius))
+    if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Sphere.w < View.MinRadius)
     {
         return;
     }

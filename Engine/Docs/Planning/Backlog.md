@@ -144,7 +144,9 @@
 | A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
-| A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |
+| The camera stepping into the kept far cascade's next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | a kept map scrolled by a copy |
+| A caster counts as moving lately for a fixed 8 frames after its last move; a caster that moves once every 9 frames or more redraws its regions each time | `MInstanceScene::MovingWindow` | a window in time, or one per scene, if a game shows it |
+| The kept far map is copied whole into the shared map every frame it is kept, 16 MB at 2048² | `MVulkanScene::RecordKeptCascade` | copy only the regions that changed, into a tile the views do not share, if `GPU.Shadows.Copy` shows up |
 | A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `MVulkanScene::Record` | none planned: a day-night cycle that fast needs no kept map |
 | Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |

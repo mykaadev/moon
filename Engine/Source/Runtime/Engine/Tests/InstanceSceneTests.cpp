@@ -105,14 +105,71 @@ TEST_CASE("Finished changes start the lists empty and pass on the casters that c
     CHECK(Scene.GetChangedPrimitives().IsEmpty());
     REQUIRE(Scene.GetChangedCasters().Num() == 1);
     CHECK(Scene.GetChangedCasters()[0].Center.X == 0.0f);
+    for (uint64 Frame = 0; Frame < MInstanceScene::MovingWindow; ++Frame)
+    {
+        Scene.FinishChanges();
+    }
 
-    // A moved caster passes on where it was and where it is; a mesh that casts nothing passes on none
+    // Left put for longer than the moving window, a moved caster passes on where it was and where it is; a mesh that casts nothing passes on none
     Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(30.0f));
     Scene.Set(1, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(130.0f, 0));
     Scene.FinishChanges();
     REQUIRE(Scene.GetChangedCasters().Num() == 2);
     CHECK(Scene.GetChangedCasters()[0].Center.X == 0.0f);
     CHECK(Scene.GetChangedCasters()[1].Center.X == 30.0f);
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedCasters().IsEmpty());
+}
+
+TEST_CASE("A caster that keeps moving leaves the still casters where it started, and joins them once where it stops")
+{
+    MInstanceScene Scene;
+    const MInstanceScene::FMeshSection One[] = {FInstanceSceneTestLibrary::MakeSection(0, 0)};
+    Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(0.0f));
+    Scene.Set(1, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(500.0f));
+    Scene.FinishChanges();
+
+    // Moved the next frame, it moves lately: the still casters hear only where it was, and it is a moving caster from then on
+    Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(10.0f));
+    CHECK((Scene.GetPrimitives()[0].Flags & MInstanceScene::FlagMovingLately) != 0);
+    Scene.FinishChanges();
+    REQUIRE(Scene.GetChangedCasters().Num() == 1);
+    CHECK(Scene.GetChangedCasters()[0].Center.X == 0.0f);
+    CHECK(Scene.GetMovingCasterCount() == 1);
+
+    // While it keeps moving, or is sent again where it is, the still casters hear nothing, though the GPU is sent it
+    for (int32 Frame = 1; Frame <= 3; ++Frame)
+    {
+        Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(10.0f + static_cast<float>(Frame)));
+        CHECK(Scene.GetChangedPrimitives().Num() == 1);
+        Scene.FinishChanges();
+        CHECK(Scene.GetChangedCasters().IsEmpty());
+    }
+    Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(13.0f));
+    Scene.FinishChanges();
+    CHECK(Scene.GetChangedCasters().IsEmpty());
+
+    // Put for the whole window, it joins the still casters once, where it stopped, and the GPU is sent it still
+    TArray<float> Joined;
+    for (uint64 Frame = 0; Frame <= MInstanceScene::MovingWindow + 2; ++Frame)
+    {
+        Scene.FinishChanges();
+        for (const MInstanceScene::FSphere& Sphere : Scene.GetChangedCasters())
+        {
+            Joined.Add(Sphere.Center.X);
+        }
+    }
+    REQUIRE(Joined.Num() == 1);
+    CHECK(Joined[0] == 13.0f);
+    CHECK((Scene.GetPrimitives()[0].Flags & MInstanceScene::FlagMovingLately) == 0);
+    CHECK(Scene.GetMovingCasterCount() == 0);
+
+    // A moving caster taken away leaves nothing for the still casters to hear
+    Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(20.0f));
+    Scene.FinishChanges();
+    Scene.Set(0, nullptr, One, FInstanceSceneTestLibrary::MakePrimitive(30.0f));
+    Scene.FinishChanges();
+    Scene.Remove(0);
     Scene.FinishChanges();
     CHECK(Scene.GetChangedCasters().IsEmpty());
 }

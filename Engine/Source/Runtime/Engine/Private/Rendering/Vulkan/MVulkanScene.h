@@ -88,7 +88,7 @@ private: // Types
         TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
         bool bCounted[2] = {};
 
-        /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
+        /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each frame, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;
 
@@ -226,8 +226,11 @@ private:
     /** The regions of Cascade's kept map to draw again for View, its eye at Eye: those under Instances' changed casters, or all of them when View's map was drawn for another cascade or level of detail scale, or missed a change */
     [[nodiscard]] static uint64 GetChangedRegions(const FViewState& View, const MInstanceScene& Instances, const FShadowCascade& Cascade, const FVector& Eye, float LodBiasScale);
 
-    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches of Gpu, seen from Eye, culled as view FirstView onward. FirstCascade names the first one's timing */
-    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, const FGpuScene& Gpu, const FVector& Eye, TArrayView<const MInstanceScene::FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
+    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches of Gpu, seen from Eye, culled as view FirstView onward. FirstCascade names the first one's tile, counted from FirstCascade, and its timing. Area is cleared first, unless bKeep draws over what it holds */
+    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, const FGpuScene& Gpu, const FVector& Eye, TArrayView<const MInstanceScene::FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, bool bKeep, uint64 Frame);
+
+    /** Copies State's kept map of its still casters into the shared map's tile Tile, Resolution texels across, then draws over it the moving casters Cascade culled as view MovingView, unless that is IndexNone */
+    void RecordKeptCascade(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, const FGpuScene& Gpu, const FVector& Eye, TArrayView<const MInstanceScene::FBatch> Batches, const FShadowCascade& Cascade, int32 Tile, int32 MovingView, int32 Resolution, uint64 Frame);
 
     /** Records the bloom chain of Images' light: down to the smallest image, then back up; Frames counts the draws */
     void RecordBloom(VkCommandBuffer Commands, class MVulkanFrames& Frames, FSceneImages& Images, uint64 Frame);

@@ -195,16 +195,17 @@ TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp c
     CHECK(MipCategory->Legend[7].Label == "7+");
     CHECK(MipCategory->Legend[8].Label == "None");
 
-    // One color per cascade, and four for where a pixel lies in the kept cascade
+    // One color per cascade, four for where a pixel lies in the kept cascade, and one for casters moving lately
     REQUIRE(FRenderViews::FindMode("cascades") == ESceneViewMode::ShadowCascades);
     CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowCascades).Num() == 4);
     REQUIRE(FRenderViews::FindMode("shadow.regions") == ESceneViewMode::ShadowRegions);
-    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 4);
+    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 5);
     const FDebugCategory* const Regions = Debug.FindCategory("shadow.regions");
     REQUIRE(Regions != nullptr);
     CHECK(Regions->bMode);
-    REQUIRE(Regions->Legend.Num() == 4);
+    REQUIRE(Regions->Legend.Num() == 5);
     CHECK(Regions->Legend[3].Label == "Redrawn");
+    CHECK(Regions->Legend[4].Label == "Moving caster");
 }
 
 TEST_CASE("The Draws and Instances views give each value a lasting color of its own, never dark")

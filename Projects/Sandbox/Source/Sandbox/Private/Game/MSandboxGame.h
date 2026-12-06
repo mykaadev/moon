@@ -15,7 +15,7 @@
 // To load the renderer, a scene can be filled with many meshes in a grid in front of the camera:
 //   -Crates=N    N crates and pillars
 //   -Spheres=N   N copies of the test mesh of ten spheres, spread evenly among the crates
-//   -Moving=N    the first N of them bob up and down, each step
+//   -Moving=N    N of them, spread over the field, bob up and down, each step
 //   -Churn=N     for the first 240 frames, N of them each frame are taken out and placed again
 //                as new entities, so the end matches a scene that never churned
 //

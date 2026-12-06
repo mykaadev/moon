@@ -56,6 +56,9 @@ public: // Functions
     /** Counts Count regions of cached shadow maps drawn in the frame */
     void CountShadowRegions(int32 Count) { ShadowRegionsDrawn += Count; }
 
+    /** Counts Count moving shadow casters drawn over cached shadow maps in the frame */
+    void CountMovingCasters(int32 Count) { ShadowMovingCasters += Count; }
+
     /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
 
@@ -216,4 +219,7 @@ private: // Variables
 
     /** Regions of cached shadow maps drawn this frame */
     int32 ShadowRegionsDrawn = 0;
+
+    /** Moving shadow casters drawn over cached shadow maps this frame */
+    int32 ShadowMovingCasters = 0;
 };

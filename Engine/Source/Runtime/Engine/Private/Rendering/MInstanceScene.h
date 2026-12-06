@@ -6,7 +6,9 @@
 // records the GPU reads, changed at once by each call. A mesh fills one primitive, and each of its
 // runs of triangles one section; sections of the same run share a batch, which is one draw. Freed
 // records are given out again at once and never compacted. What changed since the GPU was last
-// sent the scene is listed, so only that is sent
+// sent the scene is listed, so only that is sent. A mesh placed somewhere else within MovingWindow
+// changes of its last move is moving lately: it leaves the still shadow casters until it stays put
+// for that long
 //
 //     Scene.Set(Slot, Mesh, Sections, Primitive);
 //     Upload(Scene.GetChangedPrimitives(), Scene.GetChangedSections());
@@ -32,7 +34,7 @@ public: // Types
         /** The number its caller gave it, which lasts from frame to frame */
         uint32 Id = 0;
 
-        /** FlagCastsShadows, FlagMoved and FlagMirrored */
+        /** FlagCastsShadows, FlagMoved, FlagMirrored and FlagMovingLately */
         uint32 Flags = 0;
 
         /** Which cell of its materials' numbered images it shows */
@@ -144,12 +146,15 @@ public: // Functions
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
 
-    /** The spheres of the shadow casters that came, went or changed before the last FinishChanges and after the one before it: where each was, and where each is */
+    /** The spheres of the still shadow casters that came, went or changed before the last FinishChanges and after the one before it: where each was, and where each is. A caster that starts moving is listed where it was, one that stops where it is */
     [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
 
     /** How many sections are drawn, and how many of them cast shadows */
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }
     [[nodiscard]] int32 GetCasterCount() const { return CasterCount; }
+
+    /** How many shadow casters were moving lately when the last FinishChanges was called */
+    [[nodiscard]] int32 GetMovingCasterCount() const { return MovingCasterCount; }
 
 public: // Variables
     /** A primitive flag: it casts the sun's shadows */
@@ -160,6 +165,12 @@ public: // Variables
 
     /** A primitive flag: its transform mirrors it, which turns its triangles' winding around */
     static constexpr uint32 FlagMirrored = 4;
+
+    /** A primitive flag: it moved lately, so the kept shadow map leaves it out and it is drawn over that map each frame */
+    static constexpr uint32 FlagMovingLately = 8;
+
+    /** A mesh placed somewhere else within this many FinishChanges of its last move is moving lately, and stops after this many without a move */
+    static constexpr uint64 MovingWindow = 8;
 
     /** A batch state bit: its material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 1;
@@ -195,7 +206,7 @@ private: // Functions
     /** Lists Index in Changed, once: its mark in Marks is 1 while listed */
     static void MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uint8>& Marks);
 
-    /** Lists where the primitive record Index is, when it casts shadows, among the changed casters */
+    /** Lists where the primitive record Index is, when it casts shadows and is still, among the changed casters */
     void MarkCaster(int32 Index);
 
     /** The batch number for the run Batch, made the first time */
@@ -213,6 +224,9 @@ private: // Variables
     TArray<TSharedPtr<const class MStaticMesh>> Meshes;
     TArray<int32> FirstSections;
     TArray<uint8> PrimitiveMarks;
+
+    /** By primitive record: the ChangeSerial it was last placed somewhere else in */
+    TArray<uint64> MoveSerials;
 
     /** By section record: what the GPU reads, the next section of its primitive, and 1 while it is in ChangedSections */
     TArray<FSection> Sections;
@@ -238,6 +252,9 @@ private: // Variables
     /** The primitive records AddTransient filled */
     TArray<int32> Transients;
 
+    /** The primitive records moving lately, each once */
+    TArray<int32> MovingRecords;
+
     /** What changed since FinishChanges */
     TArray<int32> ChangedPrimitives;
     TArray<int32> ChangedSections;
@@ -249,6 +266,9 @@ private: // Variables
     /** How many sections are drawn, and how many of them cast shadows */
     int32 SectionCount = 0;
     int32 CasterCount = 0;
+
+    /** How many shadow casters were moving lately when FinishChanges was last called */
+    int32 MovingCasterCount = 0;
 
     /** The next scene's number */
     static inline uint64 NextSerial = 1;

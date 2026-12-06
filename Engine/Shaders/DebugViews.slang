@@ -49,6 +49,7 @@ public static const uint ShadowNone = 0;       // Past the shadows
 public static const uint ShadowEveryFrame = 1; // In a cascade drawn every frame
 public static const uint ShadowKept = 2;       // In the kept cascade, which did not draw its region this frame
 public static const uint ShadowRedrawn = 3;    // In the kept cascade, which drew its region again this frame
+public static const uint ShadowMoving = 4;     // On a shadow caster moving lately, which the kept cascade draws each frame
 
 // The cascade of a pixel that no shadow cascade holds
 public static const uint NoCascade = 4;
@@ -84,6 +85,9 @@ public struct FDebugPixel
 
     // Whether its placed mesh was sent to the GPU this frame
     public bool bUploaded;
+
+    // Whether its placed mesh casts shadows and moved lately
+    public bool bMovingCaster;
 };
 
 // A color of its own for Value, bright enough to read against its neighbors' colors
@@ -117,7 +121,7 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
     case DebugShadowCascades:
         return (Pixel.Cascade < NoCascade ? Ramp[Pixel.Cascade].rgb : NoValue) * Pixel.Shade;
     case DebugShadowRegions:
-        return Ramp[Pixel.Region].rgb * Pixel.Shade;
+        return Ramp[Pixel.bMovingCaster ? ShadowMoving : Pixel.Region].rgb * Pixel.Shade;
     case DebugMoved:
         return (Pixel.bMoved ? Ramp[0].rgb : float3(sqrt(dot(Pixel.BaseColor, float3(0.2126, 0.7152, 0.0722))) * 0.6)) * Pixel.Shade;
     case DebugLod:

@@ -49,9 +49,9 @@ static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6"
 static constexpr FColor CascadeRamp[] = {FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 
-// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame
-static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E)};
-static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn"};
+// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster moving lately
+static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
+static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
 
 // The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's brightness
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};

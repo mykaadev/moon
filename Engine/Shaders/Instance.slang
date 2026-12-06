@@ -2,10 +2,12 @@
 // section per run of its triangles, 16 bytes. Both stay in GPU memory from frame to frame
 module Instance;
 
-// The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform mirrors it
+// The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform mirrors it, it moved lately and is
+// kept out of the kept shadow map
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
+public static const uint InstanceMovingLately = 8;
 
 // One placed mesh
 public struct FPrimitive

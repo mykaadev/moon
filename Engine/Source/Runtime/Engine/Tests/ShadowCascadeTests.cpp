@@ -345,6 +345,12 @@ TEST_CASE("A caster that moves, comes or goes among still ones marks its old and
     Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Before));
     Scene.FinishChanges();
     CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == OldRegions);
+
+    // Left put for longer than the moving window, its next move is a still change
+    for (uint64 Frame = 0; Frame < MInstanceScene::MovingWindow; ++Frame)
+    {
+        Scene.FinishChanges();
+    }
     Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(After));
     Scene.FinishChanges();
     CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == (OldRegions | NewRegions));

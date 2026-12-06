@@ -133,6 +133,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     GpuDraws = 0;
     CascadesDrawn = 0;
     ShadowRegionsDrawn = 0;
+    ShadowMovingCasters = 0;
     if (Device.CanTimestamp())
     {
         vkCmdResetQueryPool(Commands, Slot.Queries, 0, MaxQueries);
@@ -231,6 +232,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     ENGINE_TRACE_COUNTER("Render.GpuDraws", GpuDraws);
     ENGINE_TRACE_COUNTER("Render.CascadesDrawn", CascadesDrawn);
     ENGINE_TRACE_COUNTER("Render.ShadowRegionsDrawn", ShadowRegionsDrawn);
+    ENGINE_TRACE_COUNTER("Render.ShadowMovingCasters", ShadowMovingCasters);
 }
 
 void MVulkanFrames::BeginZone(VkCommandBuffer Commands, const char* Name)
