@@ -48,8 +48,8 @@ public: // Functions
     /** The socket names to write beside their points, in the picture's UI pixels; none behind the view */
     [[nodiscard]] static TArray<FOverlayText> GetSocketLabels(const FAssetViewerData& Data, const FMeshData& Mesh, FColor Color);
 
-    /** The frame to draw in the view Mode: the preview's mesh, lit by the edit world's suns, sky and camera exposure, or a sun and a sky when it has none; never by the play world's */
-    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, class MEditor& Editor, ESceneViewMode Mode);
+    /** The frame to draw in the view Mode: the preview's mesh, lit by the edit world's suns, sky and camera exposure, or a sun and a sky when it has none, never by the play world's; with its collision, sockets and box, and the grid in GridColor when it is shown */
+    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, class MEditor& Editor, ESceneViewMode Mode, FColor GridColor);
 
     /** The lines written over the picture: what the file holds, its collision as a body would use it, then its warnings when there are any */
     [[nodiscard]] static FString Describe(const FMeshData& Mesh);

@@ -190,20 +190,13 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
         Picture = Created.StealValue();
     }
 
-    // The mesh in the view mode, its collision, sockets and box, then the grid on the ground
+    // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
     const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode, SUI::GetStyle().Colors.Base));
     Renderer.SetCamera(FCameraView());
-    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode);
+    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.LineSoft);
     WorldRenderer->DrawMeshes(Frame, Renderer);
     WorldRenderer->DrawDebug(Frame, Renderer);
-    if (Data.View.bShowGrid)
-    {
-        for (const FOverlayLine& Line : FViewport::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), SUI::GetStyle().Colors.LineSoft))
-        {
-            Renderer.DrawLine3D(Line.From, Line.To, Line.Color, Line.Width * Data.View.Density, Line.DepthTest);
-        }
-    }
     Renderer.SetRenderTarget(nullptr);
 }

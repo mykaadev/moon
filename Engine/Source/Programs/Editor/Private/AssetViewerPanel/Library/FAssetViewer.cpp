@@ -145,7 +145,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
     };
     if (Debug != nullptr && Debug->IsShown(FPhysics3DDebug::Colliders))
     {
-        FPhysics3DDebug::AddMeshCollision(Mesh, FTransform(), ColorOf(FPhysics3DDebug::Colliders), Shapes);
+        FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), ColorOf(FPhysics3DDebug::Colliders), Shapes);
     }
 
     // Each socket: a point on top, with its axes
@@ -173,20 +173,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
     // The box around the full mesh
     if (bBounds)
     {
-        const FVector& Min = Mesh.BoundsMin;
-        const FVector& Max = Mesh.BoundsMax;
-        for (int32 Corner = 0; Corner < 8; ++Corner)
-        {
-            const FVector From{(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z};
-            for (const int32 Bit : {1, 2, 4})
-            {
-                if ((Corner & Bit) == 0)
-                {
-                    const int32 Other = Corner | Bit;
-                    AddLine(From, {(Other & 1) != 0 ? Max.X : Min.X, (Other & 2) != 0 ? Max.Y : Min.Y, (Other & 4) != 0 ? Max.Z : Min.Z}, BoundsColor);
-                }
-            }
-        }
+        FPhysics3DDebug::AddBox(Shapes, BoundsColor, (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f, Mesh.BoundsMax - Mesh.BoundsMin, FQuat::Identity());
     }
     return Shapes;
 }
@@ -209,7 +196,7 @@ TArray<FOverlayText> FAssetViewer::GetSocketLabels(const FAssetViewerData& Data,
     return Labels;
 }
 
-FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode)
+FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
 {
     // The edit world's light, so the mesh looks as it will in the scene
     FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetScene().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
@@ -218,6 +205,10 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ES
         Frame.Meshes = FViewportScene::GatherMeshes(Editor, *Data.Preview, false);
     }
     Frame.DebugShapes = Data.Shapes;
+    if (Data.View.bShowGrid && Data.Preview.IsValid())
+    {
+        Frame.DebugShapes.Append(FViewport::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), GridColor));
+    }
     return Frame;
 }
 

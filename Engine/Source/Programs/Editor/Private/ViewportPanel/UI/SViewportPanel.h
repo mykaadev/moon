@@ -21,7 +21,7 @@ public: // Functions
     /** The viewport of InEditor */
     explicit SViewportPanel(class MEditor& InEditor);
 
-    /** Releases the picture and the world renderer */
+    /** Releases the pictures, the badges and the world renderer */
     ~SViewportPanel();
 
     SViewportPanel(const SViewportPanel&) = delete;
@@ -30,7 +30,7 @@ public: // Functions
     /** Registers the panel, its commands and its setting */
     void Start();
 
-    /** Removes them */
+    /** Removes them, and releases the pictures, the badges and the world renderer while the renderer still runs */
     void Stop();
 
     /** Draws the shown world into the picture. The editor calls it once per frame, after the panels were laid out */
@@ -71,7 +71,7 @@ private:
     /** Makes the current pane's overlay for this frame, and draws its words and the gizmo over the picture */
     void DrawOverlays(const class SUICanvas& Canvas);
 
-    /** Draws the current pane's overlay lines and markers into the scene started in what is drawn into; while the game shows through its camera, the selection's ring instead */
+    /** Draws the current pane's overlay lines and the frame's marks into the scene started in what is drawn into; while the game shows through its camera, the selection's ring instead */
     void DrawSceneOverlay(class MRenderer& Renderer);
 
     /** Starts the current pane's scene in the view Mode and draws its meshes, with the drop preview's, and its debug drawing; Frozen is the pane's frozen culling */
@@ -105,10 +105,13 @@ private: // Variables
     /** The view each pane's camera culls by while culling is frozen, or unset */
     TArray<TOptional<FFrozenCulling>> FrozenCulling;
 
-    /** How many pictures a badge can show */
-    static constexpr int32 BadgePictureCount = 5;
+    /** The marks every pane draws in this frame, made once for all of them */
+    FViewportOverlayView Marks;
+
+    /** What each pane draws over its picture in this frame, by pane */
+    TArray<FViewportOverlayView> Overlays;
 
     /** Each badge picture's texture, by picture, and their size in pixels; 0 before they are made */
-    TUniquePtr<class MTexture> BadgeTextures[BadgePictureCount];
+    TUniquePtr<class MTexture> BadgeTextures[static_cast<int32>(EBadgePicture::Count)];
     int32 BadgeTextureSize = 0;
 };

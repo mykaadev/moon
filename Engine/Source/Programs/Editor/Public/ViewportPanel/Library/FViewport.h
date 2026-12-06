@@ -135,8 +135,8 @@ public: // Functions
     /** The drop preview's sprites on the current pane, faded, sorted for drawing; empty when there is none */
     [[nodiscard]] static TArray<FSpriteQuad> GatherDropPreview(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The grid's lines in the world, in LineColor and the axes in theirs, tested against the scene: in perspective on Plane around the eye's foot, a step of a tenth of the power of ten at or below the eye's height with the ten-times step over it, the finer one fading out as the eye rises toward the next power; in the flat views on the view's own plane behind everything, stepped the same by the half height it shows */
-    [[nodiscard]] static TArray<FOverlayLine> GetGridLines(const FViewportData& Data, const struct FScenePlane& Plane, FColor LineColor);
+    /** The grid's lines in the world, one pixel wide at the view's density, in LineColor and the axes in theirs, tested against the scene: in perspective on Plane around the eye's foot, a step of a tenth of the power of ten at or below the eye's height with the ten-times step over it, the finer one fading out as the eye rises toward the next power; in the flat views on the view's own plane behind everything, stepped the same by the half height it shows */
+    [[nodiscard]] static TArray<FDebugShape> GetGridLines(const FViewportData& Data, const struct FScenePlane& Plane, FColor LineColor);
 
     /** The picture's background: the scene's color, or Base */
     [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
@@ -144,7 +144,10 @@ public: // Functions
     /** The marker of the selection while the game plays through a flat camera: its place, and its radius in the world */
     [[nodiscard]] static bool GetPlaySelection(const FViewportData& Data, class MEditor& Editor, FVector2& OutPlace, float& OutRadius);
 
-    /** Everything drawn over the picture while editing: the grid in GridColor, badges, dots, camera frames and the selection's lines in the scene, the texts and the gizmo on the canvas */
+    /** The marks every pane draws, the same in each: a badge on every light and camera and a dot on what shows nothing else, in Faint or Accent when selected, the prefab's pivot, and the selected sprites' bounds in Accent */
+    [[nodiscard]] static FViewportOverlayView GetMarks(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
+
+    /** What the current pane draws over its picture while editing, apart from the marks: the grid in GridColor, camera frames and the selection's lines in the scene, the texts and the gizmo on the canvas */
     [[nodiscard]] static FViewportOverlayView GetOverlay(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor);
 
     /** What the picture says while the game plays */
@@ -179,8 +182,8 @@ private:
     /** The finer grid's step for a view Height centimeters above its plane, and in OutFade how strongly it shows, from 1 at a power of ten to 0 at the next */
     [[nodiscard]] static float GetGridSpacing(float Height, float& OutFade);
 
-    /** Adds the grid lines a step of Spacing apart within Reach of Center, in the coordinates along AxisX and AxisY from Origin; bSkipTenths leaves out every tenth line, which the next level draws */
-    static void AddGridLevel(TArray<FOverlayLine>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color);
+    /** Adds the grid lines a step of Spacing apart within Reach of Center, in the coordinates along AxisX and AxisY from Origin, Thickness pixels wide; bSkipTenths leaves out every tenth line, which the next level draws */
+    static void AddGridLevel(TArray<FDebugShape>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color, float Thickness);
 
     /** The color of the world axis nearest Direction, for the grid's lines through the origin */
     [[nodiscard]] static FColor GetAxisLineColor(const FVector& Direction);

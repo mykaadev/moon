@@ -273,7 +273,7 @@ void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity
     }
 }
 
-void FPhysics3DDebug::AddMeshCollision(const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
     // The art's pieces: each triangle's edges, at its node
     for (const FMeshCollision& Piece : Mesh.Collision)

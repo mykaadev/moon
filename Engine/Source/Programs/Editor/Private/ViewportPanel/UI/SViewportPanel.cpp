@@ -18,6 +18,7 @@
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/Data/FRenderFrame.h"
 #include "World/FScenePlane.h"
@@ -67,6 +68,11 @@ void SViewportPanel::Stop()
     FViewport::Stop(Editor);
     Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
     Pictures.Clear();
+    for (TUniquePtr<MTexture>& Texture : BadgeTextures)
+    {
+        Texture.Reset();
+    }
+    BadgeTextureSize = 0;
     WorldRenderer.Reset();
 }
 
@@ -113,6 +119,11 @@ void SViewportPanel::Draw()
     const FVector2 PaneSize{FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)), FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows))};
     DrawnPanes.SetNum(0);
     bool bOpenMenu = false;
+
+    // The marks are the same in every pane, so they are made once a frame
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    Overlays.SetNum(Data.Panes.Num());
+    Marks = Editor.IsViewingGame() ? FViewportOverlayView{} : FViewport::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
         if (Place % Columns != 0)
@@ -171,7 +182,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     else
     {
         // The game's own picture has no overlay
-        Data.Panes[Data.CurrentPane].Overlay = {};
+        Overlays[Data.CurrentPane] = {};
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
         const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
         const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
@@ -556,7 +567,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
 {
     // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    FViewportOverlayView& Overlay = Data.Panes[Data.CurrentPane].Overlay;
+    FViewportOverlayView& Overlay = Overlays[Data.CurrentPane];
     Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
@@ -597,7 +608,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
         }
         return;
     }
-    if (!Renderer.HasScene() || !Data.Panes.IsValidIndex(Data.CurrentPane))
+    if (!Renderer.HasScene() || !Overlays.IsValidIndex(Data.CurrentPane))
     {
         return;
     }
@@ -607,27 +618,39 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
     if (BadgeSize != BadgeTextureSize)
     {
         BadgeTextureSize = BadgeSize;
-        for (int32 Index = 0; Index < BadgePictureCount; ++Index)
+        for (int32 Index = 0; Index < static_cast<int32>(EBadgePicture::Count); ++Index)
         {
-            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(FViewportScene::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
+            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(FViewportBadges::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
             BadgeTextures[Index] = Created.IsError() ? TUniquePtr<MTexture>() : Created.StealValue();
         }
     }
-    const FViewportOverlayView& Overlay = Data.Panes[Data.CurrentPane].Overlay;
-    for (const FOverlayLine& Line : Overlay.Lines)
+
+    // The pane's lines and the marks every pane shares; in perspective the scene hides the marks,
+    // and the main selection's badge shows through faintly, while in the flat views they are always seen
+    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
+    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
+    for (const FViewportOverlayView* const View : {&Marks, &Overlays[Data.CurrentPane]})
     {
-        Renderer.DrawLine3D(Line.From, Line.To, Line.Color, Line.Width * Data.Density, Line.DepthTest);
+        for (const FDebugShape& Line : View->Lines)
+        {
+            MWorldRenderer::DrawShape(Renderer, Plane, Line);
+        }
     }
-    for (const FOverlayMarker& Marker : Overlay.Markers)
+    for (const FOverlayMarker& Marker : Marks.Markers)
     {
-        const MTexture* const Badge = Marker.Icon == EMarkerIcon::Badge ? BadgeTextures[static_cast<int32>(Marker.Picture)].Get() : nullptr;
+        const EDepthTest Depth = Marker.bOnTop || !bPerspective ? EDepthTest::OnTop : EDepthTest::Tested;
+        const MTexture* const Badge = Marker.Badge.IsSet() ? BadgeTextures[static_cast<int32>(Marker.Badge.GetValue())].Get() : nullptr;
         if (Badge != nullptr)
         {
-            Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Marker.DepthTest);
+            Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Depth);
+            if (Marker.bSeeThrough && Depth == EDepthTest::Tested)
+            {
+                Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), FViewportScene::GetSeeThrough(Marker.Color), EDepthTest::OnTop);
+            }
         }
         else
         {
-            Renderer.DrawPoint3D(Marker.Location, Marker.Color, (Marker.bSelected ? SelectedDotPixels : DotPixels) * Data.Density, Marker.DepthTest);
+            Renderer.DrawPoint3D(Marker.Location, Marker.Color, (Marker.bSelected ? SelectedDotPixels : DotPixels) * Data.Density, Depth);
         }
     }
 }

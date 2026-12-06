@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Debug/DebugTypes.h"
 #include "Rendering/RenderingTypes.h"
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
@@ -197,33 +198,12 @@ struct FSpriteQuad final
     bool bBehind = false;
 };
 
-// A line drawn in the scene, between two points of the world
-struct FOverlayLine final
-{
-    FVector From{};
-    FVector To{};
-    FColor Color{};
-
-    /** Its width in UI pixels */
-    float Width = 1.0f;
-
-    /** Whether the scene's surfaces hide it */
-    EDepthTest DepthTest = EDepthTest::Tested;
-};
-
 // A text over the picture
 struct FOverlayText final
 {
     FVector2 Position{};
     FString Text{};
     FColor Color{};
-};
-
-// How an entity's marker looks
-enum class EMarkerIcon : uint8
-{
-    Dot,   // a small square, for an entity that shows nothing else
-    Badge, // a round badge with a picture inside, for cameras and lights
 };
 
 // What a badge shows
@@ -234,26 +214,30 @@ enum class EBadgePicture : uint8
     Sky,    // a sky light
     Point,  // a point light
     Spot,   // a spot light
+    Count,  // how many pictures there are
 };
 
-// An entity's marker in the scene, a fixed size in pixels at any distance
+// An entity's marker in the scene, a fixed size in pixels at any distance. In perspective the
+// scene's surfaces hide it, unless it is on top; in the flat views it is always seen
 struct FOverlayMarker final
 {
     /** Where it is in the world */
     FVector Location{};
 
-    /** Its look, and a badge's picture */
-    EMarkerIcon Icon = EMarkerIcon::Dot;
-    EBadgePicture Picture = EBadgePicture::Camera;
+    /** The picture of its round badge, for cameras and lights; unset for a small square dot, for an entity that shows nothing else */
+    TOptional<EBadgePicture> Badge{};
 
-    /** True when its entity is selected, which draws it larger */
+    /** True when its entity is selected, which draws a dot larger */
     bool bSelected = false;
+
+    /** True when the scene never hides it */
+    bool bOnTop = false;
+
+    /** True when it shows faintly through what hides it in perspective, as the main selection's does */
+    bool bSeeThrough = false;
 
     /** A dot's color, or what a badge's picture is multiplied by */
     FColor Color{};
-
-    /** Whether the scene's surfaces hide it */
-    EDepthTest DepthTest = EDepthTest::Tested;
 };
 
 // A shape of the gizmo on the picture, in UI pixels
@@ -291,9 +275,16 @@ struct FGizmoView final
 // Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
 struct FViewportOverlayView final
 {
-    TArray<FOverlayLine> Lines{};
+    /** Lines in the scene: 3D lines, their width in pixels */
+    TArray<FDebugShape> Lines{};
+
+    /** Words on the canvas */
     TArray<FOverlayText> Texts{};
+
+    /** Badges and dots in the scene */
     TArray<FOverlayMarker> Markers{};
+
+    /** The gizmo of the tool on the selection */
     FGizmoView Gizmo{};
 };
 

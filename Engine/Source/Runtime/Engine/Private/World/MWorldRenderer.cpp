@@ -129,16 +129,30 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
         case EDebugShape::Circle:
         case EDebugShape::Box:
         {
-            // In a 3D scene they are 3D lines on the plane, over the scene; without one, lines of the 2D drawing
-            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
-            const bool bScene = Renderer.HasScene();
-            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
+            // In a 3D scene they are 3D lines on the plane, over the scene
+            if (Renderer.HasScene())
             {
-                if (bScene)
+                const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
+                for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
                 {
                     Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, 1.0f, EDepthTest::OnTop);
                 }
-                else
+                break;
+            }
+
+            // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
+            if (Shape.Kind == EDebugShape::Line)
+            {
+                Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
+            }
+            else if (Shape.Kind == EDebugShape::Circle)
+            {
+                Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
+            }
+            else
+            {
+                const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
+                for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
                 {
                     Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color);
                 }

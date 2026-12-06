@@ -67,9 +67,6 @@ static constexpr int32 ShowCount = static_cast<int32>(sizeof(ShowNames) / sizeof
 static constexpr int32 GridLinesEachSide = 40;
 static constexpr int64 MaxGridSteps = 2000;
 
-// How strongly the main selection's badge shows through what hides it, in perspective
-static constexpr float SeeThroughAlpha = 0.35f;
-
 // The shown things' labels
 static constexpr FStringView ShowLabels[] = {"Grid", "Sprites", "Icons", "Camera frames", "Bounds"};
 
@@ -1055,9 +1052,9 @@ TArray<FSpriteQuad> FViewport::GatherWorldSprites(FViewportData& Data, MEditor& 
     return Quads;
 }
 
-TArray<FOverlayLine> FViewport::GetGridLines(const FViewportData& Data, const FScenePlane& Plane, FColor LineColor)
+TArray<FDebugShape> FViewport::GetGridLines(const FViewportData& Data, const FScenePlane& Plane, FColor LineColor)
 {
-    TArray<FOverlayLine> Lines;
+    TArray<FDebugShape> Lines;
     const FEditorViewPose& Pose = Data.View.GetPose();
     float Fade = 0.0f;
     if (Pose.IsOrthographic())
@@ -1070,8 +1067,8 @@ TArray<FOverlayLine> FViewport::GetGridLines(const FViewportData& Data, const FS
         const FVector2 Center{FVector::DotProduct(Pose.Target, Right), FVector::DotProduct(Pose.Target, Up)};
         const FVector Origin = Pose.GetEye() + Pose.GetForward() * (FCameraView::OrthographicDepth * 0.99f) - Right * Center.X - Up * Center.Y;
         const float Spacing = GetGridSpacing(Half.Y, Fade);
-        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)));
-        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing * 10.0f, false, LineColor);
+        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
+        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing * 10.0f, false, LineColor, Data.Density);
         return Lines;
     }
 
@@ -1083,8 +1080,8 @@ TArray<FOverlayLine> FViewport::GetGridLines(const FViewportData& Data, const FS
     const FVector2 Foot = Plane.ToPlane(Eye);
     const float Spacing = GetGridSpacing(FMath::Abs(Plane.GetDepth(Eye)), Fade);
     const float Reach = Spacing * static_cast<float>(GridLinesEachSide);
-    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach, Reach}, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)));
-    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach * 10.0f, Reach * 10.0f}, Spacing * 10.0f, false, LineColor);
+    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach, Reach}, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
+    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach * 10.0f, Reach * 10.0f}, Spacing * 10.0f, false, LineColor, Data.Density);
     return Lines;
 }
 
@@ -1097,7 +1094,7 @@ float FViewport::GetGridSpacing(float Height, float& OutFade)
     return std::pow(10.0f, Whole - 1.0f);
 }
 
-void FViewport::AddGridLevel(TArray<FOverlayLine>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color)
+void FViewport::AddGridLevel(TArray<FDebugShape>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color, float Thickness)
 {
     if (Color.A == 0 || Spacing <= 0.0f)
     {
@@ -1122,7 +1119,7 @@ void FViewport::AddGridLevel(TArray<FOverlayLine>& Lines, const FVector& Origin,
             }
             const FVector Base = Origin + Across * (static_cast<float>(Step) * Spacing);
             const FColor LineColor = Step == 0 ? GetAxisLineColor(Along) : Color;
-            Lines.Add({Base + Along * (OtherMiddle - OtherWidth), Base + Along * (OtherMiddle + OtherWidth), LineColor, 1.0f, EDepthTest::Tested});
+            Lines.Add({.Kind = EDebugShape::Line3D, .From = Base + Along * (OtherMiddle - OtherWidth), .To = Base + Along * (OtherMiddle + OtherWidth), .Thickness = Thickness, .Color = LineColor});
         }
     }
 }
@@ -1153,6 +1150,65 @@ bool FViewport::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVe
     return true;
 }
 
+FViewportOverlayView FViewport::GetMarks(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
+{
+    ENGINE_TRACE_SCOPE("Editor.Marks");
+    MWorld& World = Editor.GetShownWorld();
+    FViewportOverlayView Marks;
+
+    // A prefab's origin: where an instance's place is, which the prefab's root sits on
+    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
+    {
+        Marks.Markers.Add({.Location = FVector{}, .bSelected = true, .bOnTop = true, .Color = Accent});
+    }
+
+    // A badge on every light and camera, and a dot on what shows nothing else; whether the editor
+    // hides it is asked only of what is marked
+    const MEntity Primary = Editor.GetSelection();
+    if (Data.bShowIcons)
+    {
+        World.Each<FTransformComponent>(
+            [&](MEntity Entity, const FTransformComponent& Transform)
+            {
+                const TOptional<EBadgePicture> Badge = FViewportScene::GetBadge(Entity);
+                if ((!Badge.IsSet() && !FViewportScene::NeedsDot(Entity)) || Editor.IsHiddenInEditor(Entity))
+                {
+                    return;
+                }
+                const bool bSelected = Editor.IsSelected(Entity);
+                const FColor Color = bSelected ? Accent : (Badge.IsSet() ? FColor::White() : Faint);
+                Marks.Markers.Add({.Location = Transform.World.Location, .Badge = Badge, .bSelected = bSelected, .bSeeThrough = Badge.IsSet() && Entity == Primary, .Color = Color});
+            });
+    }
+
+    // The selected sprites' bounds
+    if (Data.bShowBounds)
+    {
+        const FScenePlane Plane = FScenePlane::Of(World);
+        for (const MEntity Entity : Editor.GetSelectedEntities())
+        {
+            const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
+            const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
+            if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
+            {
+                continue;
+            }
+            const FVector& Location = Transform->World.Location;
+            const FVector2 Center = Plane.ToPlane(Location);
+            const float Angle = Plane.ToPlaneAngle(Transform->World.Rotation);
+            const float SpriteDepth = Plane.GetDepth(Location);
+            const FVector2 U = FVector2::FromAngle(Angle) * (Sprite->Size.X * Transform->World.Scale.X * 0.5f);
+            const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
+            const FVector2 Corners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                Marks.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Corners[Index], SpriteDepth), .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth), .Thickness = 1.5f * Data.Density, .bOnTop = true, .Color = Accent});
+            }
+        }
+    }
+    return Marks;
+}
+
 FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor)
 {
     ENGINE_TRACE_SCOPE("Editor.Overlay");
@@ -1160,10 +1216,8 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
     const FScenePlane Plane = FScenePlane::Of(World);
     FViewportOverlayView Overlay;
 
-    // In the flat views markers are always seen; in perspective the scene hides them, and the main selection's badge shows through faintly
-    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
-    const EDepthTest Depth = bPerspective ? EDepthTest::Tested : EDepthTest::OnTop;
-    const MEntity Primary = Editor.GetSelection();
+    // In the flat views the frames are always seen; in perspective the scene hides them
+    const bool bOnTop = Data.View.GetPose().IsOrthographic();
     if (Data.bShowGrid)
     {
         Overlay.Lines = GetGridLines(Data, Plane, GridColor);
@@ -1186,10 +1240,9 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
         }
     }
 
-    // A prefab's origin: where an instance's place is, which the prefab's root sits on
+    // The prefab's pivot says what it is
     if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
     {
-        Overlay.Markers.Add({.Location = FVector{}, .bSelected = true, .Color = Accent, .DepthTest = EDepthTest::OnTop});
         Overlay.Texts.Add({.Position = ToCanvas(Data, FVector{}).Screen + FVector2{9.0f * Data.Density, 2.0f * Data.Density}, .Text = "pivot", .Color = Faint});
     }
 
@@ -1212,57 +1265,9 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
                 const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
                 for (int32 Index = 0; Index < 4; ++Index)
                 {
-                    Overlay.Lines.Add({Plane.FromPlane(Center + Offsets[Index], CameraDepth), Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth), Color, 1.0f, Depth});
+                    Overlay.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth), .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth), .Thickness = Data.Density, .bOnTop = bOnTop, .Color = Color});
                 }
                 Overlay.Texts.Add({.Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen, .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f), .Color = Color});
-            });
-    }
-
-    // A badge on every light and camera, a dot on what shows nothing else, and the selected sprites' bounds
-    if (Data.bShowIcons || Data.bShowBounds)
-    {
-        World.Each<FTransformComponent>(
-            [&](MEntity Entity, const FTransformComponent& Transform)
-            {
-                if (Editor.IsHiddenInEditor(Entity))
-                {
-                    return;
-                }
-                const bool bSelected = Editor.IsSelected(Entity);
-                const FVector& Location = Transform.World.Location;
-                if (Data.bShowIcons)
-                {
-                    if (const TOptional<EBadgePicture> Badge = FViewportScene::GetBadge(Entity); Badge.IsSet())
-                    {
-                        const FOverlayMarker Marker{.Location = Location, .Icon = EMarkerIcon::Badge, .Picture = Badge.GetValue(), .bSelected = bSelected, .Color = bSelected ? Accent : FColor::White(), .DepthTest = Depth};
-                        Overlay.Markers.Add(Marker);
-                        if (bPerspective && Entity == Primary)
-                        {
-                            FOverlayMarker Through = Marker;
-                            Through.Color = Marker.Color.WithAlpha(static_cast<uint8>(255.0f * SeeThroughAlpha));
-                            Through.DepthTest = EDepthTest::OnTop;
-                            Overlay.Markers.Add(Through);
-                        }
-                    }
-                    else if (FViewportScene::NeedsDot(Entity))
-                    {
-                        Overlay.Markers.Add({.Location = Location, .bSelected = bSelected, .Color = bSelected ? Accent : Faint, .DepthTest = Depth});
-                    }
-                }
-                const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
-                if (Data.bShowBounds && bSelected && Sprite != nullptr)
-                {
-                    const FVector2 Center = Plane.ToPlane(Location);
-                    const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
-                    const float SpriteDepth = Plane.GetDepth(Location);
-                    const FVector2 U = FVector2::FromAngle(Angle) * (Sprite->Size.X * Transform.World.Scale.X * 0.5f);
-                    const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite->Size.Y * Transform.World.Scale.Y * 0.5f);
-                    const FVector2 Corners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
-                    for (int32 Index = 0; Index < 4; ++Index)
-                    {
-                        Overlay.Lines.Add({Plane.FromPlane(Corners[Index], SpriteDepth), Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth), Accent, 1.5f, EDepthTest::OnTop});
-                    }
-                }
             });
     }
 

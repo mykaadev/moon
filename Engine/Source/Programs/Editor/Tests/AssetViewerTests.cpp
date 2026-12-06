@@ -109,7 +109,7 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
     Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Node = 0, .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
     TArray<FDebugShape> Lines;
-    FPhysics3DDebug::AddMeshCollision(Mesh, FTransform(), Colliders, Lines);
+    FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Colliders, Lines);
     REQUIRE(Lines.Num() == 3);
     CHECK(Lines[0].From == FVector{0.0f, 0.0f, 50.0f});
     CHECK(Lines[0].To == FVector{10.0f, 0.0f, 50.0f});
@@ -118,7 +118,7 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     // Without pieces, the full mesh's two triangles, dimmer; the simpler level is left out
     Mesh.Collision.SetNum(0);
     Lines.SetNum(0);
-    FPhysics3DDebug::AddMeshCollision(Mesh, FTransform(), Colliders, Lines);
+    FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Colliders, Lines);
     CHECK(Lines.Num() == 6);
     CHECK(Lines[0].Color != Colliders);
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Images/Data/FImage.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
@@ -45,9 +44,6 @@ public: // Functions
     /** True when Entity shows nothing of its own in the scene, no mesh, sprite or badge, so a dot marks it */
     [[nodiscard]] static bool NeedsDot(MEntity Entity);
 
-    /** The badge of Picture as an image Size pixels square: a dark disc in a light ring with the picture inside, its corners clear */
-    [[nodiscard]] static FImage MakeBadgeImage(EBadgePicture Picture, int32 Size);
-
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
@@ -61,13 +57,16 @@ public: // Functions
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
 
     /** Adds to Lines what the shown selection draws in the current pane: a camera's frustum, a sun's direction and a mesh's box */
-    static void AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
+    static void AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
     /** Adds to Lines what Entities draw when selected, in Accent; FindMeshBounds gives an entity's mesh box in its own space, false for none. In perspective the scene hides them and Primary's lines are drawn again faintly on top; in the flat views they are on top. Past 256 entities, one box around them all is drawn instead */
-    static void AddEntityLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
+    static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
 
     /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
     [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles);
+
+    /** Color as the main selection shows through what hides it in perspective: faint */
+    [[nodiscard]] static FColor GetSeeThrough(FColor Color);
 
     /** The box in the world around the box from Min to Max placed at Transform */
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
@@ -76,9 +75,6 @@ private:
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
-    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines */
-    static void AddBox(TArray<FOverlayLine>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, EDepthTest Depth);
-
-    /** Paints Color over Image where Distance, from a point in the badge's units to the edge of a shape, is below zero, blending the edge */
-    static void PaintBadge(FImage& Image, FColor Color, const TFunction<float(FVector2)>& Distance);
+    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, Thickness pixels wide, on top of the scene when bOnTop */
+    static void AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, float Thickness, bool bOnTop);
 };

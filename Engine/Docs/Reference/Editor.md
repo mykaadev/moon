@@ -61,7 +61,7 @@ The grid, badges, dots and selection lines are drawn in the scene, so walls hide
 | badges (lights, cameras), dots (entities that show nothing else), selection lines | hidden behind meshes; the main selection shows through faintly | always on top |
 | debug drawing, colliders | as the game draws them | as the game draws them |
 
-Past 256 selected entities, one box around all of them stands for their lines. Badges are pictures made in code when the editor starts, the same size on screen at any distance; a selected badge takes the accent color. The gizmo and the debug drawing's words stay on top of the picture.
+Past 256 selected entities, one box around all of them stands for their lines. Badges are pictures made in code on the first frame the viewport draws, and again when the screen's pixel density changes. They keep the same size on screen at any distance, and a selected badge takes the accent color. The badges and dots are found once a frame and shared by every pane. The gizmo and the debug drawing's words stay on top of the picture.
 
 The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 

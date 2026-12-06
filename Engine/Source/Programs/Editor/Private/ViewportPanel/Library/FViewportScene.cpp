@@ -6,6 +6,7 @@
 #include "MEditor.h"
 #include "Assets/MAssetLoader.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MStaticMesh.h"
@@ -21,13 +22,10 @@ static constexpr float BadgeReach = 12.0f;
 static constexpr float FrustumPixels = 80.0f;
 static constexpr float SunArrowPixels = 90.0f;
 
-// How wide a badge's picture is in its own units: a disc 24 across, its ring, and room to blend their edge
-static constexpr float BadgeUnits = 28.0f;
-
 // Past this many selected entities, one box around all of them stands for their lines
 static constexpr int32 MaxSelectionShapes = 256;
 
-// How strongly the main selection shows through what hides it, in perspective
+// How strongly the main selection shows through what hides it, in perspective, as a share of its color's alpha
 static constexpr float SeeThroughAlpha = 0.35f;
 
 // The light a scene with no lights of its own gets: a sun at noon from the side, and a clear sky
@@ -247,136 +245,6 @@ bool FViewportScene::NeedsDot(MEntity Entity)
     return !Entity.Has<FStaticMeshComponent>() && !Entity.Has<FSpriteComponent>() && !GetBadge(Entity).IsSet();
 }
 
-FImage FViewportScene::MakeBadgeImage(EBadgePicture Picture, int32 Size)
-{
-    FImage Image{.Width = Size, .Height = Size};
-    Image.Pixels.SetNum(Size * Size * 4);
-
-    // Distances to each part, in the badge's own units: the disc is 12 units across from its middle
-    const auto Circle = [](FVector2 Center, float Radius)
-    {
-        return [Center, Radius](FVector2 Point) { return (Point - Center).Length() - Radius; };
-    };
-    const auto Box = [](FVector2 Min, FVector2 Max)
-    {
-        return [Min, Max](FVector2 Point)
-        {
-            const FVector2 Half = (Max - Min) * 0.5f;
-            const FVector2 Offset = Point - (Min + Max) * 0.5f;
-            const FVector2 Outside{FMath::Abs(Offset.X) - Half.X, FMath::Abs(Offset.Y) - Half.Y};
-            return FVector2{FMath::Max(Outside.X, 0.0f), FMath::Max(Outside.Y, 0.0f)}.Length() + FMath::Min(FMath::Max(Outside.X, Outside.Y), 0.0f);
-        };
-    };
-    const auto Segment = [](FVector2 From, FVector2 To, float Width)
-    {
-        return [From, To, Width](FVector2 Point)
-        {
-            const FVector2 Along = To - From;
-            const float Part = FMath::Clamp(FVector2::DotProduct(Point - From, Along) / FMath::Max(Along.LengthSquared(), 1.0e-6f), 0.0f, 1.0f);
-            return (Point - From - Along * Part).Length() - Width * 0.5f;
-        };
-    };
-    const auto Convex = [](TArray<FVector2> Corners)
-    {
-        return [Corners](FVector2 Point)
-        {
-            // The farthest the point is outside any edge; the corners may go either way round
-            float Area = 0.0f;
-            for (int32 Index = 0; Index < Corners.Num(); ++Index)
-            {
-                const FVector2 A = Corners[Index];
-                const FVector2 B = Corners[(Index + 1) % Corners.Num()];
-                Area += A.X * B.Y - B.X * A.Y;
-            }
-            const float Turn = Area >= 0.0f ? 1.0f : -1.0f;
-            float Distance = -FLT_MAX;
-            for (int32 Index = 0; Index < Corners.Num(); ++Index)
-            {
-                const FVector2 A = Corners[Index];
-                const FVector2 Edge = Corners[(Index + 1) % Corners.Num()] - A;
-                const FVector2 Offset = Point - A;
-                Distance = FMath::Max(Distance, -Turn * (Edge.X * Offset.Y - Edge.Y * Offset.X) / FMath::Max(Edge.Length(), 1.0e-6f));
-            }
-            return Distance;
-        };
-    };
-
-    // A dark disc in a light ring, which the selection's tint colors
-    const FColor Light = FColor::FromHex(0xC5CAD3);
-    const FColor Warm = FColor::FromHex(0xF2CC8F);
-    PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle({0.0f, 0.0f}, 12.0f));
-    PaintBadge(Image, Light, [](FVector2 Point) { return FMath::Abs(Point.Length() - 12.0f) - 0.9f; });
-    switch (Picture)
-    {
-    case EBadgePicture::Sun:
-        // A disc with eight rays
-        PaintBadge(Image, Warm, Circle({0.0f, 0.0f}, 3.5f));
-        for (int32 Ray = 0; Ray < 8; ++Ray)
-        {
-            const FVector2 Direction = FVector2::FromAngle(FMath::Pi * 0.25f * static_cast<float>(Ray));
-            PaintBadge(Image, Warm, Segment(Direction * 5.5f, Direction * 7.5f, 1.5f));
-        }
-        break;
-    case EBadgePicture::Sky:
-        // A cloud: three round tops on a flat base
-        PaintBadge(Image, Light, Circle({-3.5f, 1.0f}, 3.0f));
-        PaintBadge(Image, Light, Circle({0.5f, -1.0f}, 4.0f));
-        PaintBadge(Image, Light, Circle({4.0f, 1.5f}, 2.5f));
-        PaintBadge(Image, Light, Box({-3.5f, 1.0f}, {4.0f, 4.0f}));
-        break;
-    case EBadgePicture::Point:
-        // A bulb on a small base
-        PaintBadge(Image, Warm, Circle({0.0f, -1.5f}, 4.5f));
-        PaintBadge(Image, Light, Box({-2.0f, 3.5f}, {2.0f, 6.0f}));
-        break;
-    case EBadgePicture::Spot:
-        // A lamp head with its beam widening below
-        PaintBadge(Image, Light, Box({-2.5f, -6.5f}, {2.5f, -3.0f}));
-        PaintBadge(Image, Warm, Convex({{-2.5f, -3.0f}, {2.5f, -3.0f}, {6.0f, 6.0f}, {-6.0f, 6.0f}}));
-        break;
-    case EBadgePicture::Camera:
-    {
-        // A body with a lens in front
-        const auto Body = Box({-6.0f, -3.5f}, {2.0f, 3.5f});
-        PaintBadge(Image, Light, [Body](FVector2 Point) { return FMath::Abs(Body(Point)) - 0.75f; });
-        PaintBadge(Image, Light, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
-        break;
-    }
-    }
-    return Image;
-}
-
-void FViewportScene::PaintBadge(FImage& Image, FColor Color, const TFunction<float(FVector2)>& Distance)
-{
-    // The image spans 28 units, the disc and its ring with room to blend their edge; a pixel is covered by how far inside it is
-    const float UnitsPerPixel = BadgeUnits / static_cast<float>(FMath::Max(Image.Width, 1));
-    for (int32 Y = 0; Y < Image.Height; ++Y)
-    {
-        for (int32 X = 0; X < Image.Width; ++X)
-        {
-            const FVector2 Point{(static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f, (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f};
-            const float Coverage = FMath::Clamp(0.5f - Distance(Point) / UnitsPerPixel, 0.0f, 1.0f);
-            if (Coverage <= 0.0f)
-            {
-                continue;
-            }
-
-            // Over what is there, in straight alpha
-            uint8* const Pixel = &Image.Pixels[(Y * Image.Width + X) * 4];
-            const float Alpha = static_cast<float>(Color.A) / 255.0f * Coverage;
-            const float Below = static_cast<float>(Pixel[3]) / 255.0f * (1.0f - Alpha);
-            const float Total = Alpha + Below;
-            const uint8 Channels[] = {Color.R, Color.G, Color.B};
-            for (int32 Channel = 0; Channel < 3; ++Channel)
-            {
-                const float Mixed = (static_cast<float>(Channels[Channel]) * Alpha + static_cast<float>(Pixel[Channel]) * Below) / FMath::Max(Total, 1.0e-6f);
-                Pixel[Channel] = static_cast<uint8>(FMath::Clamp(Mixed + 0.5f, 0.0f, 255.0f));
-            }
-            Pixel[3] = static_cast<uint8>(FMath::Clamp(Total * 255.0f + 0.5f, 0.0f, 255.0f));
-        }
-    }
-}
-
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FCameraView Camera = Data.View.GetCameraView();
@@ -492,7 +360,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
     return OutMin.X <= OutMax.X;
 }
 
-void FViewportScene::AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent)
+void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent)
 {
     MAssetManager& Assets = Editor.GetApplication().GetAssets();
     TArray<MEntity> Shown;
@@ -516,11 +384,17 @@ void FViewportScene::AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewp
         return true; });
 }
 
-void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
+void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // In the flat views the selection is always seen; in perspective the scene hides it, and the main one shows through faintly
     const bool bPerspective = !Data.View.GetPose().IsOrthographic();
-    const EDepthTest Depth = bPerspective ? EDepthTest::Tested : EDepthTest::OnTop;
+    const bool bOnTop = !bPerspective;
+    const float Thin = Data.Density;
+    const float Thick = 1.5f * Data.Density;
+    const auto AddLine = [&Lines, Accent, bOnTop](const FVector& From, const FVector& To, float Thickness)
+    {
+        Lines.Add({.Kind = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .Color = Accent});
+    };
 
     // A large selection is one box around all of it
     if (Entities.Num() > MaxSelectionShapes)
@@ -541,7 +415,7 @@ void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewport
             Min = {FMath::Min(Min.X, BoxMin.X), FMath::Min(Min.Y, BoxMin.Y), FMath::Min(Min.Z, BoxMin.Z)};
             Max = {FMath::Max(Max.X, BoxMax.X), FMath::Max(Max.Y, BoxMax.Y), FMath::Max(Max.Z, BoxMax.Z)};
         }
-        AddBox(Lines, FTransform::Identity(), Min, Max, Accent, Depth);
+        AddBox(Lines, FTransform::Identity(), Min, Max, Accent, Thick, bOnTop);
         return;
     }
 
@@ -570,15 +444,15 @@ void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewport
             for (int32 Index = 0; Index < 4; ++Index)
             {
                 const int32 Next = (Index + 1) % 4;
-                Lines.Add({World.Location, Corner(Far, Signs[Index][0], Signs[Index][1]), Accent, 1.0f, Depth});
-                Lines.Add({Corner(Far, Signs[Index][0], Signs[Index][1]), Corner(Far, Signs[Next][0], Signs[Next][1]), Accent, 1.5f, Depth});
-                Lines.Add({Corner(Near, Signs[Index][0], Signs[Index][1]), Corner(Near, Signs[Next][0], Signs[Next][1]), Accent, 1.0f, Depth});
+                AddLine(World.Location, Corner(Far, Signs[Index][0], Signs[Index][1]), Thin);
+                AddLine(Corner(Far, Signs[Index][0], Signs[Index][1]), Corner(Far, Signs[Next][0], Signs[Next][1]), Thick);
+                AddLine(Corner(Near, Signs[Index][0], Signs[Index][1]), Corner(Near, Signs[Next][0], Signs[Next][1]), Thin);
             }
 
             // A small roof on the far frame's top edge shows which way is up
             const FVector RoofTop = Corner(Far, 0.0f, 1.0f) + Up * (HalfHeight * Far * 0.35f);
-            Lines.Add({Corner(Far, -0.3f, 1.0f), RoofTop, Accent, 1.5f, Depth});
-            Lines.Add({RoofTop, Corner(Far, 0.3f, 1.0f), Accent, 1.5f, Depth});
+            AddLine(Corner(Far, -0.3f, 1.0f), RoofTop, Thick);
+            AddLine(RoofTop, Corner(Far, 0.3f, 1.0f), Thick);
         }
 
         // A sun: an arrow the way its light travels
@@ -586,10 +460,10 @@ void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewport
         {
             const FVector Tip = World.Location + Forward * (SunArrowPixels * WorldPerPixel);
             const float Head = SunArrowPixels * WorldPerPixel * 0.15f;
-            Lines.Add({World.Location, Tip, Accent, 1.5f, Depth});
+            AddLine(World.Location, Tip, Thick);
             for (const FVector& Side : {Right, Right * -1.0f, Up, Up * -1.0f})
             {
-                Lines.Add({Tip, Tip - Forward * Head + Side * (Head * 0.5f), Accent, 1.5f, Depth});
+                AddLine(Tip, Tip - Forward * Head + Side * (Head * 0.5f), Thick);
             }
         }
 
@@ -598,7 +472,7 @@ void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewport
         FVector Max;
         if (Data.bShowBounds && FindMeshBounds(Entity, Min, Max))
         {
-            AddBox(Lines, World, Min, Max, Accent, Depth);
+            AddBox(Lines, World, Min, Max, Accent, Thick, bOnTop);
         }
 
         // The main selection again over everything, faintly, so it is found behind walls
@@ -607,29 +481,30 @@ void FViewportScene::AddEntityLines(TArray<FOverlayLine>& Lines, const FViewport
             const int32 Last = Lines.Num();
             for (int32 Index = First; Index < Last; ++Index)
             {
-                FOverlayLine Copy = Lines[Index];
-                Copy.Color = Copy.Color.WithAlpha(static_cast<uint8>(static_cast<float>(Copy.Color.A) * SeeThroughAlpha));
-                Copy.DepthTest = EDepthTest::OnTop;
+                FDebugShape Copy = Lines[Index];
+                Copy.Color = GetSeeThrough(Copy.Color);
+                Copy.bOnTop = true;
                 Lines.Add(Copy);
             }
         }
     }
 }
 
-void FViewportScene::AddBox(TArray<FOverlayLine>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, EDepthTest Depth)
+void FViewportScene::AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, float Thickness, bool bOnTop)
 {
-    for (int32 Edge = 0; Edge < 12; ++Edge)
+    const int32 First = Lines.Num();
+    const FVector Size{(Max.X - Min.X) * Transform.Scale.X, (Max.Y - Min.Y) * Transform.Scale.Y, (Max.Z - Min.Z) * Transform.Scale.Z};
+    FPhysics3DDebug::AddBox(Lines, Color, Transform.TransformPosition((Min + Max) * 0.5f), Size, Transform.Rotation);
+    for (int32 Index = First; Index < Lines.Num(); ++Index)
     {
-        // Each edge joins two corners that differ in one axis
-        const int32 Axis = Edge / 4;
-        const int32 Other = Edge % 4;
-        FVector From = Min;
-        (&From.X)[(Axis + 1) % 3] = (Other & 1) != 0 ? (&Max.X)[(Axis + 1) % 3] : (&Min.X)[(Axis + 1) % 3];
-        (&From.X)[(Axis + 2) % 3] = (Other & 2) != 0 ? (&Max.X)[(Axis + 2) % 3] : (&Min.X)[(Axis + 2) % 3];
-        FVector To = From;
-        (&To.X)[Axis] = (&Max.X)[Axis];
-        Lines.Add({Transform.TransformPosition(From), Transform.TransformPosition(To), Color, 1.5f, Depth});
+        Lines[Index].Thickness = Thickness;
+        Lines[Index].bOnTop = bOnTop;
     }
+}
+
+FColor FViewportScene::GetSeeThrough(FColor Color)
+{
+    return Color.WithAlpha(static_cast<uint8>(static_cast<float>(Color.A) * SeeThroughAlpha));
 }
 
 TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)

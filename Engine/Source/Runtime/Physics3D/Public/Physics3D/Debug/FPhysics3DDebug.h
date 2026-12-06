@@ -38,9 +38,12 @@ public: // Functions
      * Adds to Out the collision the mesh Mesh gives, placed at Where, with no physics: the edges
      * of each of the art's pieces in Color, at their nodes; without pieces, the edges of the full
      * mesh's triangles, dimmer, as a static body collides on them. A mesh of many triangles
-     * shows only an even share of them
+     * shows only an even share of them. A dynamic body's hull is not shown: physics builds it
      */
-    static void AddMeshCollision(const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
+    static void AddMeshDataCollision(const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
+
+    /** Adds the twelve edges of a box of Size around Center, turned by Rotation */
+    static void AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
 
 private: // Functions
     /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
@@ -57,9 +60,6 @@ private: // Functions
 
     /** Adds the line from From to To */
     static void AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To);
-
-    /** Adds the twelve edges of a box of Size around Center, turned by Rotation */
-    static void AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
 
     /** Adds each edge of Hull, a convex hull in meters, once, placed at Where */
     static void AddHull(TArray<FDebugShape>& Out, FColor Color, const struct b3HullData& Hull, const FTransform& Where);

@@ -5,6 +5,7 @@
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/FScenePlane.h"
@@ -264,9 +265,9 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
         Data.View.MoveTo({.View = EEditorView::Perspective, .Pitch = 60.0f, .Distance = Height / std::sin(FMath::DegreesToRadians(60.0f))});
         return FViewport::GetGridLines(Data, FScenePlane{}, LineColor);
     };
-    const auto AlphaAt = [](const TArray<FOverlayLine>& Lines, float Value)
+    const auto AlphaAt = [](const TArray<FDebugShape>& Lines, float Value)
     {
-        for (const FOverlayLine& Line : Lines)
+        for (const FDebugShape& Line : Lines)
         {
             if (std::fabs(Line.From.X - Value) < 0.01f && std::fabs(Line.To.X - Value) < 0.01f)
             {
@@ -277,12 +278,12 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
     };
 
     // A little over 10 m up: a line every meter, nearly at full strength, every tenth at full; all on the ground, tested against the scene
-    const TArray<FOverlayLine> Low = Grid(1100.0f);
-    for (const FOverlayLine& Line : Low)
+    const TArray<FDebugShape> Low = Grid(1100.0f);
+    for (const FDebugShape& Line : Low)
     {
         CHECK(Line.From.Z == 0.0f);
         CHECK(Line.To.Z == 0.0f);
-        CHECK(Line.DepthTest == EDepthTest::Tested);
+        CHECK_FALSE(Line.bOnTop);
     }
     CHECK(AlphaAt(Low, 100.0f) == doctest::Approx(200.0f * (1.0f - std::log10(1.1f))).epsilon(0.02));
     CHECK(AlphaAt(Low, 1000.0f) == 200);
@@ -290,16 +291,16 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
 
     // Near 100 m up the meters have faded nearly away; past it they are gone and the ten meters take their place
     CHECK(AlphaAt(Grid(9000.0f), 100.0f) < 20);
-    const TArray<FOverlayLine> High = Grid(11000.0f);
+    const TArray<FDebugShape> High = Grid(11000.0f);
     CHECK(AlphaAt(High, 100.0f) == -1);
     CHECK(AlphaAt(High, 1000.0f) > 180);
 }
 
 TEST_CASE("A viewport badge's picture is clear in its corners and opaque on its ring")
 {
-    for (int32 Picture = 0; Picture < 5; ++Picture)
+    for (int32 Picture = 0; Picture < static_cast<int32>(EBadgePicture::Count); ++Picture)
     {
-        const FImage Image = FViewportScene::MakeBadgeImage(static_cast<EBadgePicture>(Picture), 56);
+        const FImage Image = FViewportBadges::MakeBadgeImage(static_cast<EBadgePicture>(Picture), 56);
         REQUIRE(Image.Width == 56);
         REQUIRE(Image.Height == 56);
         REQUIRE(Image.Pixels.Num() == 56 * 56 * 4);
@@ -357,12 +358,12 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     };
     const FColor Accent{255, 160, 60, 255};
 
-    TArray<FOverlayLine> Lines;
+    TArray<FDebugShape> Lines;
     FViewportScene::AddEntityLines(Lines, Data, Entities, Entities[0], Accent, FindBounds);
     REQUIRE(Lines.Num() == 12);
     float MinX = FLT_MAX;
     float MaxX = -FLT_MAX;
-    for (const FOverlayLine& Line : Lines)
+    for (const FDebugShape& Line : Lines)
     {
         MinX = FMath::Min(MinX, FMath::Min(Line.From.X, Line.To.X));
         MaxX = FMath::Max(MaxX, FMath::Max(Line.From.X, Line.To.X));
@@ -375,9 +376,9 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
     REQUIRE(Lines.Num() == 48);
     int32 OnTop = 0;
-    for (const FOverlayLine& Line : Lines)
+    for (const FDebugShape& Line : Lines)
     {
-        OnTop += Line.DepthTest == EDepthTest::OnTop ? 1 : 0;
+        OnTop += Line.bOnTop ? 1 : 0;
     }
     CHECK(OnTop == 12);
 
@@ -386,9 +387,9 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     Data.View.MoveTo({.View = EEditorView::Top});
     FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
     REQUIRE(Lines.Num() == 36);
-    for (const FOverlayLine& Line : Lines)
+    for (const FDebugShape& Line : Lines)
     {
-        CHECK(Line.DepthTest == EDepthTest::OnTop);
+        CHECK(Line.bOnTop);
     }
 }
 
