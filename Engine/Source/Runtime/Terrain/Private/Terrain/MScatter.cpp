@@ -87,7 +87,7 @@ void MScatter::Refresh(MWorld& World)
         }
     }
 
-    int32 Touched = 0;
+    [[maybe_unused]] int32 Touched = 0;
     bool bPlacedAny = false;
     const MTerrain* const Terrains = World.GetSubsystem<MTerrain>();
     const float Scale = Density.IsValid() ? FMath::Max(Density.Get(), 0.0f) : 1.0f;

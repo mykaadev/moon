@@ -631,7 +631,10 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     // The renderer already kept at most the budget; the bound only guards the fixed array
     const int32 LightCount = FMath::Min(Scene.Lights.Num(), FLightCulling::MaxLights);
     Constants.LightCount = static_cast<uint32>(LightCount);
-    std::memcpy(Constants.Lights, Scene.Lights.GetData(), static_cast<size_t>(LightCount) * sizeof(FDrawLight));
+    if (LightCount > 0)
+    {
+        std::memcpy(Constants.Lights, Scene.Lights.GetData(), static_cast<size_t>(LightCount) * sizeof(FDrawLight));
+    }
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each

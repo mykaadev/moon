@@ -691,7 +691,7 @@ void MRenderer::EndFrame()
     }
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
-    int64 TextureBytes = 0;
+    [[maybe_unused]] int64 TextureBytes = 0;
     for (const auto& [Serial, Texture] : Device->GetResidentTextures())
     {
         TextureBytes += Texture.Bytes;

@@ -38,23 +38,28 @@ public: // Functions
             {
                 continue;
             }
-            const FField* Found = nullptr;
-            for (const FField& Field : Fields)
+            // Fields are copied by value: checked builds test references against null, which constant evaluation rejects
+            bool bFound = false;
+            uint32 Offset = 0;
+            for (size_t Index = 0; Index < Count; ++Index)
             {
+                const FField Field = Fields[Index];
                 if (ShaderStruct == FStringView(Field.Struct) && Name == FStringView(Field.Name))
                 {
-                    Found = &Field;
+                    bFound = true;
+                    Offset = Field.Offset;
                 }
             }
-            if (Found == nullptr || Found->Offset != std::meta::offset_of(Member).bytes)
+            if (!bFound || Offset != std::meta::offset_of(Member).bytes)
             {
                 return false;
             }
             ++Matched;
         }
         int32 ShaderFields = 0;
-        for (const FField& Field : Fields)
+        for (size_t Index = 0; Index < Count; ++Index)
         {
+            const FField Field = Fields[Index];
             ShaderFields += ShaderStruct == FStringView(Field.Struct) && !IsPadding(Field.Name) ? 1 : 0;
         }
         return Matched == ShaderFields && ShaderFields > 0;
