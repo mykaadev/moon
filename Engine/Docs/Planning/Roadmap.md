@@ -204,8 +204,25 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 | 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view; the Shadow Cascades and Shadow Regions views show the new levels. Each kept level is copied into a free tile of the shared map to have its moving casters drawn over it, and the map holds 4 tiles | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | 7.5 | The ship: flight near the ground, climbing to orbit, cruising between worlds at speeds that grow with distance, landing; chase and cockpit cameras | 7.3, 5.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| 7.6 | Outpost in space: the base sits on the Moon at its real place; the ship leaves the hangar, flies to the Earth or Mars and lands; the HUD names the target, its distance and the time to get there | 7.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 7.6 | Outpost in space: the base sits on the Moon at its real place; the ship leaves the hangar, flies to the Earth, lands and flies around it, and back to the Moon; the HUD names the target, its distance and the time to get there | 7.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | 7.7 | Benchmark mode: a scripted flight from the hangar to another world's ground through every scale, with thousands of asteroids with bodies | 7.6 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+
+### Phases 6 and 7 alongside: Greenhollow, a third-person adventure sample
+
+An original third-person action-adventure, small and stylized, built beside Phase 6 (its sky, time of day and wind) and Phase 7 (Outpost's flights). A young hero with a sword and a shield crosses a grassy field to a village, talks with its people, and clears one small dungeon. It brings the engine what Outpost does not need: characters that animate, foliage you walk through and cut, dialogue, combat. Like the other samples, it is the example, the sandbox and the benchmark, and a team of artists, animators, technical artists, designers and programmers builds it and writes reports. The name is a working title; the world, characters, art and music are our own.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G.1 | Skeletal animation: skinned meshes and clips from glTF, blending between clips, events on frames (footsteps, sword hits) | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.2 | The hero: a character controller (run, jump, roll, ledges), a third-person camera with target lock-on | G.1, 5.7 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.3 | A stylized look: soft banded light, rim light, outlines where they help, hand-painted textures, all through the normal materials | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.4 | Grass and foliage that move: grass drawn on the GPU over the terrain, bending around the hero and enemies, cut by the sword; bushes and trees that sway | R.27, 6.7 wind | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.5 | Day and night over the field and the village, with the sky of Phase 6; people keep a daily routine | 6.1, 6.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.6 | Dialogue: people talk in text boxes with names and portraits, choices, lines that depend on what the player did; written in data files | 2.x behaviors | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.7 | Combat: sword and shield, enemies with a few simple behaviors, hits, knockback, health and hearts | G.2 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.8 | The world: a village, a field between them, one small dungeon with a puzzle, a key and a boss; saving | G.2-G.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.9 | Sound: music by place and time of day, footsteps by ground, ambience, 3D sound | AUD-1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.10 | Team reports: art, animation, technical art, design, gameplay, UI and engine, each with what works and what the engine should do next | G.8 | ➖ | ➖ | ⬜ | ➖ | ⬜ |
 
 ### Phase 8: Editor
 
@@ -230,19 +247,8 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 | 9.4 | MCP adapter over the CLI session; one writer at a time | 1.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 9.5 | Lua scripts beside C++ behaviors | 2.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
-### Phase 10: Other stars
-
-Flying past the solar system, kept small. The import tool's second use.
-
-| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 | Positions in layers, a sector, a star system and a place in it, so detail holds across light years | 7.1 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 10.2 | Streaming: star systems and their worlds load and unload as the ship travels, on the loading workers | 10.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 10.3 | Nearby stars from a public catalog through the import tool (its license decides which catalog), the galaxy and far galaxies as the backdrop | 10.1, 6.4 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 10.4 | Outpost reaches a nearby star: a jump between systems, then landing on one of its worlds | 10.2, 10.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-
 ### Later
 
 Ideas waiting for review live in [Ideas](Ideas/). Each one is researched by a specialist and argued over by two contrarians before the owner picks it; only then does it become a row.
 
-Particles, 2D lights, tilemaps, skeletal animation, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
+Particles, 2D lights, tilemaps, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
