@@ -38,6 +38,9 @@ public static const uint DebugShadowRegions = 10;
 // Each placed mesh that moved this step in the ramp's first color, over the others in gray
 public static const uint DebugMoved = 11;
 
+// The level of detail each mesh draws with, as the ramp's colors from the full mesh on
+public static const uint DebugLods = 12;
+
 // Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
 public static const uint ShadowNone = 0;       // Past the shadows
 public static const uint ShadowEveryFrame = 1; // In a cascade drawn every frame
@@ -72,6 +75,9 @@ public struct FDebugPixel
 
     // Whether its placed mesh moved this step
     public bool bMoved;
+
+    // The level of detail its mesh draws with, 0 for the full mesh
+    public uint Lod;
 };
 
 // A color of its own for Value, bright enough to read against its neighbors' colors
@@ -106,6 +112,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return (Pixel.Cascade < NoCascade ? Ramp[Pixel.Cascade].rgb : NoValue) * Pixel.Shade;
     case DebugShadowRegions:
         return Ramp[Pixel.Region].rgb * Pixel.Shade;
+    case DebugLods:
+        return Ramp[min(Pixel.Lod, 7)].rgb * Pixel.Shade;
     case DebugMoved:
         return (Pixel.bMoved ? Ramp[0].rgb : float3(sqrt(dot(Pixel.BaseColor, float3(0.2126, 0.7152, 0.0722))) * 0.6)) * Pixel.Shade;
     default:

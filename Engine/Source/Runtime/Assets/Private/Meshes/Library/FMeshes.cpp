@@ -8,6 +8,9 @@
 // The most triangles a leaf of the tree of boxes holds
 static constexpr int32 MostLeafTriangles = 4;
 
+// The most corners of one level of detail that its error estimate measures; larger levels measure every so many corners
+static constexpr int32 MostErrorSamples = 4096;
+
 // Room for the boxes a raycast still has to visit: halving at each level keeps the tree below 32 levels, and the walk holds at most one box more than the depth
 static constexpr int32 MostTreeDepth = 64;
 
@@ -98,6 +101,58 @@ void FMeshes::Finish(FMeshData& Data)
     }
     Data.BoundsMin = Data.BvhNodes[0].Min;
     Data.BoundsMax = Data.BvhNodes[0].Max;
+    EstimateLodErrors(Data);
+}
+
+void FMeshes::EstimateLodErrors(FMeshData& Data)
+{
+    int32 LevelCount = 1;
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        LevelCount = FMath::Max(LevelCount, Section.Lod + 1);
+    }
+    if (Data.LodErrors.Num() == LevelCount)
+    {
+        return;
+    }
+
+    // A corner whose normal meets no surface either way tells nothing and is skipped; a level none of whose corners meets it counts as off by the whole mesh
+    const float Reach = FMath::Max((Data.BoundsMax - Data.BoundsMin).Length(), 1.0f);
+    Data.LodErrors.Clear();
+    Data.LodErrors.SetNum(LevelCount);
+    TArray<uint8> Measured;
+    Measured.SetNum(LevelCount);
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        if (Section.Lod <= 0)
+        {
+            continue;
+        }
+        const int32 Stride = FMath::Max(static_cast<int32>(Section.IndexCount) / MostErrorSamples, 1);
+        float& Error = Data.LodErrors[Section.Lod];
+        for (uint32 Index = Section.FirstIndex; Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(Data.Indices.Num()); Index += static_cast<uint32>(Stride))
+        {
+            const int32 Corner = static_cast<int32>(Data.Indices[Index]);
+            if (!Data.Vertices.IsValidIndex(Corner))
+            {
+                continue;
+            }
+            const FMeshVertex& Vertex = Data.Vertices[Corner];
+            const FVector Normal = Vertex.Normal.LengthSquared() > 0.0f ? Vertex.Normal.GetSafeNormal() : FVector{0.0f, 0.0f, 1.0f};
+            const TOptional<float> Out = Raycast(Data, Vertex.Position, Normal, Reach);
+            const TOptional<float> In = Raycast(Data, Vertex.Position, -Normal, Reach);
+            if (!Out.IsSet() && !In.IsSet())
+            {
+                continue;
+            }
+            Error = FMath::Max(Error, FMath::Min(Out.IsSet() ? Out.GetValue() : Reach, In.IsSet() ? In.GetValue() : Reach));
+            Measured[Section.Lod] = 1;
+        }
+    }
+    for (int32 Level = 1; Level < LevelCount; ++Level)
+    {
+        Data.LodErrors[Level] = Measured[Level] != 0 ? Data.LodErrors[Level] : Reach;
+    }
 }
 
 TOptional<float> FMeshes::Raycast(const FMeshData& Data, const FVector& Start, const FVector& Direction, float MaxDistance)

@@ -21,7 +21,7 @@ ConstantBuffer<FShadowConstants> Constants;
 [shader("vertex")]
 float4 VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID) : SV_Position
 {
-    const FInstance Instance = Constants.Instances[Constants.Visible[Slot]];
+    const FInstance Instance = Constants.Instances[Constants.Visible[Slot] & VisibleIndexMask];
     const float4 World = Transform(Instance.World, float4(Position, 1.0));
     float4 Clip = Transform(Constants.ViewProjection, World);
 

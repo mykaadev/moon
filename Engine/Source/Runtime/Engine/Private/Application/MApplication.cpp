@@ -224,6 +224,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
     Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
+    Application->Renderer->SetLodError(Application->LodErrorSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -338,6 +339,18 @@ TResult<void> MApplication::InitializeSettings()
                                                      },
                                                  },
         true);
+    LodErrorSetting = Settings.Register<float>({
+                                                   .Name = "r.LodError",
+                                                   .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes",
+                                                   .OnChanged = [this]()
+                                                   {
+                                                       if (Renderer.IsValid())
+                                                       {
+                                                           Renderer->SetLodError(LodErrorSetting.Get());
+                                                       }
+                                                   },
+                                               },
+        1.0f);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {

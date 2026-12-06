@@ -53,6 +53,9 @@ static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "R
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
+// The level of detail view's colors, from the full mesh to the eighth level, the same as the mip level view's
+static constexpr FStringView LodLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -84,6 +87,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
     {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
+    {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lods, .Colors = MipRamp, .Labels = LodLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)

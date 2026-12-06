@@ -238,6 +238,9 @@ private: // Variables
     /** r.ShadowCache: keep the farthest shadow cascade over frames */
     TSetting<bool> ShadowCacheSetting;
 
+    /** r.LodError: the most pixels a simpler level of detail may stray from the full mesh on screen */
+    TSetting<float> LodErrorSetting;
+
     /** p.FixedStepRate: fixed steps per second, read at start */
     TSetting<float> FixedStepRateSetting;
 

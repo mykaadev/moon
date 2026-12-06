@@ -47,6 +47,17 @@ private: // Types
         bool bTwoSided = true;
     };
 
+    /** One level of detail of one run */
+    struct FLod final
+    {
+        /** Its indices */
+        uint32 FirstIndex = 0;
+        uint32 IndexCount = 0;
+
+        /** How far its surface strays from the full run's at most, in centimeters */
+        float Error = 0.0f;
+    };
+
 private:
     // The renderer creates meshes and draws them
     friend class MRenderer;
@@ -63,6 +74,16 @@ private: // Variables
 
     /** The runs of triangles */
     TArray<FSection> Sections;
+
+    /** How many levels of detail each run has, the full one included */
+    int32 LodCount = 1;
+
+    /** Each run's levels of detail, the full one first: the run's levels side by side, in the order of the runs */
+    TArray<FLod> Lods;
+
+    /** The scene its levels of detail were last added to, and where they start among that scene's, so each scene holds them once */
+    mutable uint64 LodScene = 0;
+    mutable int32 LodSceneFirst = 0;
 
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;

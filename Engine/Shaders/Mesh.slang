@@ -111,13 +111,17 @@ struct FVertexOutput
     float2 TextureCoordinate : TEXCOORD0;
     float4 Tangent : TANGENT;
     nointerpolation uint Instance : INSTANCE;
+
+    // The level of detail culling chose for it, 0 for the full mesh
+    nointerpolation uint Lod : LOD;
 };
 
 [shader("vertex")]
 FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
     FVertexOutput Output;
-    const uint Index = Draw.Visible[Slot];
+    const uint Entry = Draw.Visible[Slot];
+    const uint Index = Entry & VisibleIndexMask;
     const FInstance Instance = Draw.Instances[Index];
     const float4 World = Transform(Instance.World, float4(Input.Position, 1.0));
     Output.Position = Transform(Draw.Scene.ViewProjection, World);
@@ -131,6 +135,7 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     Output.Tangent = float4(Transform(Instance.World, float4(Input.Tangent.xyz, 0.0)).xyz, Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
+    Output.Lod = Entry >> VisibleLodShift;
     return Output;
 }
 
@@ -276,7 +281,8 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
     Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
-    Pixel.Draw = Instance.Batch;
+    Pixel.Draw = Instance.Batch + Input.Lod;
+    Pixel.Lod = Input.Lod;
     Pixel.Instance = Instance.Id;
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
 

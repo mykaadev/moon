@@ -6,6 +6,10 @@ public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMirrored = 2;
 public static const uint InstanceMoved = 4;
 
+// A visible list holds each instance's index in its low bits and its level of detail above them
+public static const uint VisibleLodShift = 29;
+public static const uint VisibleIndexMask = (1u << VisibleLodShift) - 1;
+
 // One placed mesh run: where it is, its material and what changes it
 public struct FInstance
 {

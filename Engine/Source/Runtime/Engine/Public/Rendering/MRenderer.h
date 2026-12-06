@@ -127,6 +127,9 @@ private:
     /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
 
+    /** Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws; 0 draws only full meshes */
+    void SetLodError(float Pixels);
+
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
     void SetViewport(FVector2 Position, FVector2 Size);
 
@@ -212,6 +215,12 @@ private: // Variables
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
+
+    /** The most pixels a simpler level of detail may stray from the full mesh on screen */
+    float LodError = 1.0f;
+
+    /** Counts the scenes started, so each mesh adds its levels of detail to a scene once */
+    uint64 SceneCount = 0;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

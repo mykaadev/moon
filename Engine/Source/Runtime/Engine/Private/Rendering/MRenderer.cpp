@@ -109,6 +109,11 @@ void MRenderer::SetShadowCache(bool bEnabled)
     bShadowCache = bEnabled;
 }
 
+void MRenderer::SetLodError(float Pixels)
+{
+    LodError = FMath::Max(Pixels, 0.0f);
+}
+
 void MRenderer::SetVSync(bool bEnabled)
 {
     if (Swapchain.IsValid())
@@ -147,18 +152,56 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
 
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images, FStringView Name)
 {
-    // Only the full mesh draws. Its sections come first, and so do its corners, so the simpler
-    // levels of detail stay out of video memory
-    int32 IndexCount = 0;
+    // The full mesh's runs, and each simpler level that has the same materials and a known error,
+    // up to the first that does not; their sections come in order of level, so the indices up to
+    // the last level kept go to video memory
+    TArray<const FMeshSection*> Full;
     for (const FMeshSection& Section : Data.Sections)
     {
         if (Section.Lod == 0)
         {
-            IndexCount = static_cast<int32>(Section.FirstIndex + Section.IndexCount);
+            Full.Add(&Section);
+        }
+    }
+    int32 LodCount = 1;
+    TArray<const FMeshSection*> LevelRuns;
+    for (int32 Level = 1; Level < FDrawMesh::MaxLods; ++Level)
+    {
+        LevelRuns.Clear();
+        for (const FMeshSection* Run : Full)
+        {
+            const FMeshSection* Match = Data.Sections.FindByPredicate([Level, Run](const FMeshSection& Section) { return Section.Lod == Level && Section.Material == Run->Material; });
+            if (Match != nullptr)
+            {
+                LevelRuns.Add(Match);
+            }
+        }
+        int32 LevelSections = 0;
+        for (const FMeshSection& Section : Data.Sections)
+        {
+            LevelSections += Section.Lod == Level ? 1 : 0;
+        }
+        if (LevelSections == 0)
+        {
+            break;
+        }
+        if (LevelRuns.Num() != Full.Num() || LevelSections != Full.Num() || !Data.LodErrors.IsValidIndex(Level))
+        {
+            FLog::Warning(LogRendering, "The mesh '{}' draws only its first {} levels of detail: level {} does not have the same materials as the full mesh.", Name, LodCount, Level);
+            break;
+        }
+        LodCount = Level + 1;
+    }
+    int32 IndexCount = 0;
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        if (Section.Lod < LodCount)
+        {
+            IndexCount = FMath::Max(IndexCount, static_cast<int32>(Section.FirstIndex + Section.IndexCount));
         }
     }
     uint32 VertexCount = 0;
-    for (int32 Index = 0; Index < IndexCount; ++Index)
+    for (int32 Index = 0; Index < IndexCount && Index < Data.Indices.Num(); ++Index)
     {
         VertexCount = FMath::Max(VertexCount, Data.Indices[Index] + 1);
     }
@@ -167,6 +210,15 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
+    Mesh->LodCount = LodCount;
+    for (const FMeshSection* Run : Full)
+    {
+        for (int32 Level = 0; Level < LodCount; ++Level)
+        {
+            const FMeshSection* Section = Level == 0 ? Run : Data.Sections.FindByPredicate([Level, Run](const FMeshSection& Other) { return Other.Lod == Level && Other.Material == Run->Material; });
+            Mesh->Lods.Add({.FirstIndex = Section->FirstIndex, .IndexCount = Section->IndexCount, .Error = Level == 0 ? 0.0f : Data.LodErrors[Level]});
+        }
+    }
 
     // Each image once, as a texture its materials share
     TArray<uint32> TextureOfImage;
@@ -243,6 +295,7 @@ void MRenderer::StartScene(const FSceneView& View)
     GetViewport(Position, Size);
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
     FDrawPass& Pass = DrawList->Passes.Last();
+    ++SceneCount;
     Pass.Scene = FDrawScene{
         .View = View,
         .ViewProjection = GetViewProjection(View, Size),
@@ -250,7 +303,9 @@ void MRenderer::StartScene(const FSceneView& View)
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
+        .LodError = LodError,
         .Meshes = {},
+        .Lods = {},
         .Lights = {},
         .Shapes = {},
         .ProbePixel = {},
@@ -317,13 +372,27 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             Placed = HashCombine(Placed, std::bit_cast<uint32>(Value));
         }
     }
-    for (const MStaticMesh::FSection& Section : Mesh.Sections)
+    // The mesh's levels of detail go into the scene once, with the first placement drawn
+    FDrawScene& Scene = Pass.Scene.GetValue();
+    if (Mesh.LodCount > 1 && Mesh.LodScene != SceneCount)
     {
-        Pass.Scene.GetValue().Meshes.Add(FDrawMesh{
+        Mesh.LodScene = SceneCount;
+        Mesh.LodSceneFirst = Scene.Lods.Num();
+        for (const MStaticMesh::FLod& Lod : Mesh.Lods)
+        {
+            Scene.Lods.Add({.FirstIndex = Mesh.Range->FirstIndex + Lod.FirstIndex, .IndexCount = Lod.IndexCount, .Error = Lod.Error});
+        }
+    }
+    for (int32 Run = 0; Run < Mesh.Sections.Num(); ++Run)
+    {
+        const MStaticMesh::FSection& Section = Mesh.Sections[Run];
+        Scene.Meshes.Add(FDrawMesh{
             .Page = Mesh.Range->Page,
             .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
             .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
             .IndexCount = Section.IndexCount,
+            .FirstLod = Mesh.LodSceneFirst + Run * Mesh.LodCount,
+            .LodCount = Mesh.LodCount,
             .World = World,
             .BoundsCenter = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
             .BoundsRadius = (Mesh.BoundsMax - Mesh.BoundsMin).Length() * 0.5f,

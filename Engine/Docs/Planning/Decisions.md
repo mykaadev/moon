@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Levels of detail are chosen on the GPU while culling, by each level's error in centimeters projected to pixels (`r.LodError`); shadow cascades allow one texel, so each keeps one level per mesh | one rule for meshes and terrain, no CPU pass over instances, and a kept shadow region is not drawn again because the camera moved |
+| 2026-12-06 | Every level of detail of a mesh is uploaded, each run a draw per level side by side; the visible list carries the chosen level in its top three bits | the instance stays 128 bytes, the views read the level with no flag bits, and at most eight levels draw |
 | 2026-12-05 | Occlusion culling runs in two passes on the GPU instead of reprojecting last frame's depth | reprojection breaks on camera cuts and origin shifts; two passes are at worst slower for one frame, never wrong |
 | 2026-12-05 | A view mode is a debug category marked as a mode: modes are exclusive, one is on for the whole program, and none is ever saved | every module adds a view with one call and no menu code, and no run starts in a debug picture by surprise |
 | 2026-12-05 | View modes draw meshes through the mesh shader's debug entry point, in pipelines of their own chosen from a table of passes per mode | the lit pipeline never changes, so views cost nothing while they are off |

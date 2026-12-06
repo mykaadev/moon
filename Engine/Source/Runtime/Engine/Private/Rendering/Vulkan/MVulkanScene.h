@@ -62,6 +62,9 @@ private: // Types
         TUniquePtr<struct FVulkanBuffer> DrawCommands[2];
         TUniquePtr<struct FVulkanBuffer> Visible[2];
 
+        /** Each draw's level of detail, as culling chooses among a run's draws, one per frame in flight */
+        TUniquePtr<struct FVulkanBuffer> BatchLods[2];
+
         /** The views culling sees, one set per frame in flight */
         TUniquePtr<struct FVulkanBuffer> CullViews[2];
 
@@ -80,10 +83,10 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
-        /** Where culling counts the instances the camera sees, in GPU memory; none in Shipping */
+        /** Where culling counts the instances and the triangles the camera sees, in GPU memory; none in Shipping */
         TUniquePtr<struct FVulkanBuffer> VisibleCounter;
 
-        /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
+        /** The counts copied out for the CPU, one per frame in flight, and whether each frame counted */
         TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
         bool bCounted[2] = {};
 
