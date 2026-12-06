@@ -1,7 +1,8 @@
 #include "Audio/MAudio.h"
 
-#include "Audio/MSound.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/Library/FAudioSpace.h"
+#include "Audio/MSound.h"
 
 #include <cstring>
 
@@ -49,6 +50,38 @@ void MAudio::Release(FVoice& Voice)
     {
         SDL_DestroyAudioStream(Voice.Stream);
         Voice.Stream = nullptr;
+    }
+}
+
+TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
+{
+    if (const TWeakPtr<MSound>* const Cached = Sounds.Find(Id))
+    {
+        if (TSharedPtr<MSound> Alive = Cached->Pin())
+        {
+            return Alive;
+        }
+    }
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::Sound);
+    if (SourcePath.IsError())
+    {
+        return SourcePath.GetError();
+    }
+    TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
+    if (Loaded.IsError())
+    {
+        return Loaded.GetError();
+    }
+    TSharedPtr<MSound> Sound(Loaded.StealValue());
+    Sounds.Add(Id, TWeakPtr<MSound>(Sound));
+    return Sound;
+}
+
+void MAudio::ForgetChanged(const MAssetRegistry& Assets)
+{
+    for (const FAssetId Id : Assets.GetChangedAssets())
+    {
+        Sounds.Remove(Id);
     }
 }
 

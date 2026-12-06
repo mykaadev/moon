@@ -1,15 +1,19 @@
 #include "Assets/MAssetManager.h"
 
 #include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FPath.h"
-#include "Flipbooks/Library/FFlipbooks.h"
-#include "FileSystem/MFileWatcher.h"
-#include "Jobs/MJobSystem.h"
 #include "Images/Data/FImage.h"
-#include "Meshes/Data/FMeshData.h"
 #include "Images/Library/FImageFile.h"
 #include "Images/Library/FImages.h"
+#include "Jobs/MJobSystem.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Profiling/MTraceScope.h"
+#include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
+#include "Rendering/MTexture.h"
+
+static constexpr FLogCategory LogAssetManager{"Assets"};
 
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
@@ -20,48 +24,10 @@ struct FTextureDecode final
     /** Why it failed, when it did */
     FString Error;
 };
-#include "Input/Library/FInputActionFile.h"
 
-#include "FileSystem/Library/FFileSystem.h"
-#include "Input/Data/FInputActionSet.h"
-
-#include "Assets/MAssetRegistry.h"
-#include "Audio/MSound.h"
-#include "Rendering/MRenderer.h"
-#include "Rendering/MTexture.h"
-#include "Profiling/MTraceScope.h"
-
-static constexpr FLogCategory LogAssetManager{"Assets"};
-
-TResult<TUniquePtr<MAssetManager>> MAssetManager::Create(FStringView ContentDirectory, MRenderer& InRenderer, MJobSystem& InJobs)
+MAssetManager::MAssetManager(const MAssetRegistry& InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
+    : Renderer(InRenderer), Jobs(InJobs), Registry(InRegistry), Loader(MakeUnique<MAssetLoader>(InRegistry, &InJobs))
 {
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
-    if (Registry.IsError())
-    {
-        return Registry.GetError();
-    }
-    FLog::Info(LogAssetManager, "Found {} asset(s) in '{}'.", Registry.GetValue()->Num(), ContentDirectory);
-    return TUniquePtr<MAssetManager>(new MAssetManager(Registry.StealValue(), InRenderer, InJobs));
-}
-
-MAssetManager::MAssetManager(TUniquePtr<MAssetRegistry> InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
-    : Renderer(InRenderer), Jobs(InJobs), Registry(MoveTemp(InRegistry)), Loader(MakeUnique<MAssetLoader>(*Registry, &InJobs))
-{
-#if !ENGINE_BUILD_SHIPPING
-    // Files changed by other programs, such as an image editor, reload while the program runs; a program without content has none to watch
-    if (!FFileSystem::IsDirectory(Registry->GetContentDirectory()))
-    {
-        return;
-    }
-    if (TResult<TUniquePtr<MFileWatcher>> Created = MFileWatcher::Create(Registry->GetContentDirectory()); Created.IsOk())
-    {
-        Watcher = Created.StealValue();
-    }
-    else
-    {
-        FLog::Warning(LogAssetManager, "Changed content files will not reload: {}", Created.GetError().Message);
-    }
-#endif
 }
 
 MAssetManager::~MAssetManager()
@@ -83,7 +49,7 @@ TResult<TSharedPtr<MTexture>> MAssetManager::LoadTexture(FAssetId Id)
         }
     }
 
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
         return SourcePath.GetError();
@@ -117,7 +83,7 @@ void MAssetManager::RequestTexture(FAssetId Id)
             return;
         }
     }
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogAssetManager, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
@@ -173,7 +139,7 @@ TArray<FAssetId> MAssetManager::RequestMeshTextures(const FMeshData& Data)
                 return;
             }
         }
-        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+        const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
         if (SourcePath.IsError())
         {
             FLog::Error(LogAssetManager, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
@@ -217,14 +183,9 @@ TSharedPtr<MTexture> MAssetManager::FindTexture(FAssetId Id) const
 
 void MAssetManager::Update()
 {
-    ChangedFiles.SetNum(0);
-    if (Watcher.IsValid())
+    if (!Registry.GetChangedAssets().IsEmpty())
     {
-        ChangedFiles = Watcher->Poll();
-        if (!ChangedFiles.IsEmpty())
-        {
-            ApplyChanges();
-        }
+        ApplyChanges();
     }
     FinishTextures();
     Loader->Update();
@@ -385,146 +346,47 @@ void MAssetManager::FinishMeshes()
     }
 }
 
-TResult<TSharedPtr<MSound>> MAssetManager::LoadSound(FAssetId Id)
-{
-    if (const TWeakPtr<MSound>* const Cached = Sounds.Find(Id))
-    {
-        if (TSharedPtr<MSound> Alive = Cached->Pin())
-        {
-            return Alive;
-        }
-    }
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Sound);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
-    TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
-    TSharedPtr<MSound> Sound(Loaded.StealValue());
-    Sounds.Add(Id, TWeakPtr<MSound>(Sound));
-    return Sound;
-}
-
-TResult<FInputActionSet> MAssetManager::LoadInputActions(FAssetId Id) const
-{
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::InputActions);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
-    const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
-    return FInputActionFile::Parse(Text.GetValue(), SourcePath.GetValue());
-}
-
 void MAssetManager::ApplyChanges()
 {
-    // New, moved or removed files, and changed .meta files, change the index
-    bool bRescan = false;
-    for (const FFileChange& Change : ChangedFiles)
+    // A changed texture reloads where it is used; a changed mesh is read again
+    for (const FAssetId Id : Registry.GetChangedAssets())
     {
-        bRescan = bRescan || Change.Change != EFileChange::Modified || Change.Path.EndsWith(".meta");
-    }
-    if (bRescan)
-    {
-        if (const TResult<void> Scanned = Registry->Rescan(); Scanned.IsError())
-        {
-            FLog::Warning(LogAssetManager, "{}", Scanned.GetError().Message);
-        }
-    }
-
-    // A changed texture reloads where it is used; sounds and fonts load fresh the next time
-    const TArray<FAssetEntry> Entries = Registry->GetEntries();
-    for (const FFileChange& Change : ChangedFiles)
-    {
-        if (Change.Change != EFileChange::Modified)
+        const FAssetEntry* const Entry = Registry.Find(Id);
+        if (Entry == nullptr)
         {
             continue;
         }
-        for (const FAssetEntry& Entry : Entries)
+        switch (Entry->Type)
         {
-            if (FPath::Normalize(Entry.SourcePath) != Change.Path)
+        case EAssetType::Texture:
+            Loader->Reload(Id);
+            FailedTextures.Remove(Id);
+            if (FindTexture(Id).IsValid())
             {
-                continue;
+                StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, true);
             }
-            switch (Entry.Type)
+            break;
+        case EAssetType::Mesh:
+            // Read again, with its images when it draws; the old mesh draws until the new one is ready
+            FailedMeshes.Remove(Id);
+            if (FindMesh(Id).IsValid() || PendingMeshes.Contains(Id))
             {
-            case EAssetType::Texture:
-                Loader->Reload(Entry.Id);
-                FailedTextures.Remove(Entry.Id);
-                if (FindTexture(Entry.Id).IsValid())
-                {
-                    StartDecode(Entry.Id, Change.Path, ETextureUse::Sprite, true);
-                }
-                break;
-            case EAssetType::Sound:
-                Sounds.Remove(Entry.Id);
-                break;
-            case EAssetType::Mesh:
-                // Read again, with its images when it draws; the old mesh draws until the new one is ready
-                FailedMeshes.Remove(Entry.Id);
-                if (FindMesh(Entry.Id).IsValid() || PendingMeshes.Contains(Entry.Id))
-                {
-                    Loader->Reload(Entry.Id, true);
-                    PendingMeshes.AddUnique(Entry.Id);
-                }
-                else
-                {
-                    Loader->Reload(Entry.Id);
-                }
-                break;
-            case EAssetType::Flipbook:
-                Flipbooks.Remove(Entry.Id);
-                break;
-            default:
-                break;
+                Loader->Reload(Id, true);
+                PendingMeshes.AddUnique(Id);
             }
+            else
+            {
+                Loader->Reload(Id);
+            }
+            break;
+        default:
+            break;
         }
     }
-}
-
-TResult<void> MAssetManager::RescanContent()
-{
-    return Registry->Rescan();
-}
-
-const FFlipbook* MAssetManager::FindFlipbook(FAssetId Id)
-{
-    if (const TOptional<FFlipbook>* const Read = Flipbooks.Find(Id))
-    {
-        return Read->IsSet() ? &Read->GetValue() : nullptr;
-    }
-    const TResult<FString> Text = LoadText(Id, EAssetType::Flipbook);
-    TResult<FFlipbook> Parsed = Text.IsOk() ? FFlipbooks::Parse(Text.GetValue(), FString::Format("{}", Id)) : TResult<FFlipbook>(Text.GetError());
-    if (Parsed.IsError())
-    {
-        FLog::Error(LogAssetManager, "A flipbook cannot be read: {}", Parsed.GetError().Message);
-        Flipbooks.Add(Id, TOptional<FFlipbook>());
-        return nullptr;
-    }
-    const TOptional<FFlipbook>& Kept = Flipbooks.Add(Id, Parsed.StealValue());
-    return &Kept.GetValue();
-}
-
-TResult<FString> MAssetManager::LoadText(FAssetId Id, EAssetType Expected) const
-{
-    const TResult<FString> Path = Registry->FindSourcePath(Id, Expected);
-    if (Path.IsError())
-    {
-        return Path.GetError();
-    }
-    return FFileSystem::ReadTextFile(Path.GetValue());
 }
 
 FString MAssetManager::GetDisplayName(FAssetId Id) const
 {
-    const FAssetEntry* const Entry = Registry->Find(Id);
+    const FAssetEntry* const Entry = Registry.Find(Id);
     return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath) : FString::Format("{}", Id);
 }

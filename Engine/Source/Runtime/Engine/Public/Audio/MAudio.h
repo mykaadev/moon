@@ -1,16 +1,18 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Audio/AudioTypes.h"
+#include "CoreMinimal.h"
 
-// Plays sounds through the computer's default audio device. Any number of sounds play at once,
-// each at its own volume, once or in a loop, and all of them at the master volume. Without an
-// audio device, the sounds still start and end on time, silently, so a game behaves the same.
-// The application owns it, calls Update every frame, and stops every sound when its world is
-// replaced
+// Loads and plays sounds through the computer's default audio device. Any number of sounds play
+// at once, each at its own volume, once or in a loop, and all of them at the master volume.
+// Without an audio device, the sounds still start and end on time, silently, so a game behaves
+// the same. The application owns it, calls Update every frame, and stops every sound when its
+// world is replaced
 //
 //     MAudio& Audio = Application.GetAudio();
-//     Audio.Play(HitSound, {.Volume = 0.8f});
+//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetAssetRegistry(), HitId);
+//     Audio.Play(HitSound.GetValue(), {.Volume = 0.8f});
 //     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
 //     Audio.Stop(Engine);
 class MAudio final
@@ -24,6 +26,12 @@ public: // Functions
 
     MAudio(const MAudio&) = delete;
     MAudio& operator=(const MAudio&) = delete;
+
+    /** The sound asset Id of Assets, loaded once: loading it again returns the same sound while anything still holds it */
+    [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
+
+    /** Forgets the loaded sounds whose files changed, as Assets found them in this frame, so they load fresh the next time */
+    void ForgetChanged(const class MAssetRegistry& Assets);
 
     /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
     FSoundHandle Play(const TSharedPtr<class MSound>& Sound, const FSoundParams& Params = {});
@@ -145,6 +153,9 @@ private: // Variables
 
     /** The volume of each bus that was set, by name */
     TMap<FString, float> BusVolumes;
+
+    /** Loaded sounds, by asset */
+    TMap<FAssetId, TWeakPtr<class MSound>> Sounds;
 
     /** Where placed sounds are heard from */
     FVector2 Listener{};

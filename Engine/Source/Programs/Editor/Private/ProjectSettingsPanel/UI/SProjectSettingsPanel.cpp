@@ -275,7 +275,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         }
         return;
     }
-    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssets().GetRegistry()};
+    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssetRegistry()};
     const FProjectSettings::FResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
         [&Context](const FStructInfo& Struct, void* Object)
         {

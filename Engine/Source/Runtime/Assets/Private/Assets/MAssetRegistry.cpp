@@ -3,6 +3,10 @@
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "FileSystem/MFileWatcher.h"
+
+static constexpr FLogCategory LogAssetRegistry{"Assets"};
 
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
 {
@@ -17,6 +21,83 @@ TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDi
 MAssetRegistry::MAssetRegistry(FStringView InContentDirectory)
     : ContentDirectory(InContentDirectory)
 {
+}
+
+MAssetRegistry::~MAssetRegistry() = default;
+
+void MAssetRegistry::WatchFiles()
+{
+#if !ENGINE_BUILD_SHIPPING
+    // A program without content has none to watch
+    if (Watcher.IsValid() || !FFileSystem::IsDirectory(ContentDirectory))
+    {
+        return;
+    }
+    if (TResult<TUniquePtr<MFileWatcher>> Created = MFileWatcher::Create(ContentDirectory); Created.IsOk())
+    {
+        Watcher = Created.StealValue();
+    }
+    else
+    {
+        FLog::Warning(LogAssetRegistry, "Changed content files will not reload: {}", Created.GetError().Message);
+    }
+#endif
+}
+
+void MAssetRegistry::PollChanges()
+{
+    ChangedFiles.SetNum(0);
+    ChangedAssets.SetNum(0);
+    if (!Watcher.IsValid())
+    {
+        return;
+    }
+    ChangedFiles = Watcher->Poll();
+    if (ChangedFiles.IsEmpty())
+    {
+        return;
+    }
+
+    // New, moved or removed files, and changed .meta files, change the index
+    bool bRescan = false;
+    for (const FFileChange& Change : ChangedFiles)
+    {
+        bRescan = bRescan || Change.Change != EFileChange::Modified || Change.Path.EndsWith(".meta");
+    }
+    if (bRescan)
+    {
+        if (const TResult<void> Scanned = Rescan(); Scanned.IsError())
+        {
+            FLog::Warning(LogAssetRegistry, "{}", Scanned.GetError().Message);
+        }
+    }
+
+    // A file whose contents changed names the assets to load fresh
+    const TArray<FAssetEntry> Sorted = GetEntries();
+    for (const FFileChange& Change : ChangedFiles)
+    {
+        if (Change.Change != EFileChange::Modified)
+        {
+            continue;
+        }
+        for (const FAssetEntry& Entry : Sorted)
+        {
+            if (FPath::Normalize(Entry.SourcePath) == Change.Path)
+            {
+                ChangedAssets.Add(Entry.Id);
+            }
+        }
+    }
+}
+
+TResult<FString> MAssetRegistry::LoadText(FAssetId Id, EAssetType Expected) const
+{
+    const TResult<FString> Path = FindSourcePath(Id, Expected);
+    if (Path.IsError())
+    {
+        return Path.GetError();
+    }
+    return FFileSystem::ReadTextFile(Path.GetValue());
 }
 
 TArray<FAssetEntry> MAssetRegistry::GetEntries() const

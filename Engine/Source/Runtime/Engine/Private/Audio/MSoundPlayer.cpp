@@ -1,6 +1,6 @@
 #include "Audio/MSoundPlayer.h"
 
-#include "Assets/MAssetManager.h"
+#include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -9,7 +9,7 @@
 
 static constexpr FLogCategory LogSounds{"Sounds"};
 
-void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, MAssetManager& InAssets)
+void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, const MAssetRegistry& InAssets)
 {
     Types.RegisterSubsystem<MSoundPlayer>({
         .Group = ETickGroup::Late,
@@ -20,7 +20,7 @@ void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio,
     });
 }
 
-MSoundPlayer::MSoundPlayer(MAudio& InAudio, MAssetManager& InAssets)
+MSoundPlayer::MSoundPlayer(MAudio& InAudio, const MAssetRegistry& InAssets)
     : Audio(InAudio)
     , Assets(InAssets)
 {
@@ -128,7 +128,7 @@ TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(Reference.Id);
+    TResult<TSharedPtr<MSound>> Sound = Audio.LoadSound(Assets, Reference.Id);
     if (Sound.IsError())
     {
         FLog::Warning(LogSounds, "{}", Sound.GetError().Message);

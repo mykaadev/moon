@@ -31,7 +31,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
         View = bFoundView ? View : Found;
         bFoundView = true;
     });
-    TResult<FMoonMinerContent> Loaded = bFoundView ? FMoonMinerContents::Load(Application.GetAssets(), View) : TResult<FMoonMinerContent>(MakeError("The startup scene needs an entity with a Moon Miner View."));
+    TResult<FMoonMinerContent> Loaded = bFoundView ? FMoonMinerContents::Load(Application, View) : TResult<FMoonMinerContent>(MakeError("The startup scene needs an entity with a Moon Miner View."));
     if (Loaded.IsError())
     {
         FLog::Error(LogMoonMiner, "{}", Loaded.GetError().Message);

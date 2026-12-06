@@ -1,13 +1,15 @@
 #include "Content/Library/FMoonMinerContents.h"
 
+#include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
+#include "Audio/MAudio.h"
 #include "Audio/MSound.h"
 #include "Rendering/MTexture.h"
 #include "Run/Components/MiningComponents.h"
 
-TResult<FMoonMinerContent> FMoonMinerContents::Load(MAssetManager& Assets, const FMoonMinerViewComponent& View)
+TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application, const FMoonMinerViewComponent& View)
 {
-    TResult<TSharedPtr<MTexture>> Arrow = Assets.LoadTexture(View.Arrow.Id);
+    TResult<TSharedPtr<MTexture>> Arrow = Application.GetAssets().LoadTexture(View.Arrow.Id);
     if (Arrow.IsError())
     {
         return MakeError("The view's arrow: {}", Arrow.GetError().Message);
@@ -19,7 +21,7 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MAssetManager& Assets, const
     const FAssetId SoundIds[] = {View.StartSound.Sound.Id, View.OverSound.Sound.Id};
     for (int32 Index = 0; Index < 2; ++Index)
     {
-        TResult<TSharedPtr<MSound>> Sound = Assets.LoadSound(SoundIds[Index]);
+        TResult<TSharedPtr<MSound>> Sound = Application.GetAudio().LoadSound(Application.GetAssetRegistry(), SoundIds[Index]);
         if (Sound.IsError())
         {
             return MakeError("The view's sounds: {}", Sound.GetError().Message);

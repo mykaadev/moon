@@ -45,7 +45,10 @@ public: // Functions
     /** The renderer that draws the frames */
     [[nodiscard]] class MRenderer& GetRenderer() { return *Renderer; }
 
-    /** Loads the assets of the project by id */
+    /** The index of every asset of the project, which also finds the content files that change while it runs */
+    [[nodiscard]] class MAssetRegistry& GetAssetRegistry() { return *AssetRegistry; }
+
+    /** Loads the textures and meshes of the project by id */
     [[nodiscard]] class MAssetManager& GetAssets() { return *Assets; }
 
     /** The audio, which plays sounds; the setting audio.Volume is its master volume */
@@ -83,6 +86,9 @@ public: // Functions
 
     /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
     [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
+
+    /** The project's flipbooks, each read once and kept until its file changes */
+    [[nodiscard]] class MFlipbookLibrary& GetFlipbooks() { return *Flipbooks; }
 
     /** Stops or resumes stepping the game's world, and holds its sounds while it stops; the client's own callbacks still run. An editor pauses a game this way */
     void SetWorldRunning(bool bRunning);
@@ -298,7 +304,10 @@ private: // Variables
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;
 
-    /** Loads the assets of the project */
+    /** The index of every asset of the project */
+    TUniquePtr<class MAssetRegistry> AssetRegistry;
+
+    /** Loads the textures and meshes of the project */
     TUniquePtr<class MAssetManager> Assets;
 
     /** Plays sounds */
@@ -310,11 +319,14 @@ private: // Variables
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;
 
-    /** The project's prefabs */
     /** The session subsystems, which every world of the application runs */
     MSession Session;
 
+    /** The project's prefabs */
     TUniquePtr<class MPrefabLibrary> Prefabs;
+
+    /** The project's flipbooks */
+    TUniquePtr<class MFlipbookLibrary> Flipbooks;
 
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;

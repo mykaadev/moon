@@ -60,7 +60,7 @@ MEditor::~MEditor()
 void MEditor::OnStart(MApplication& InApplication)
 {
     Application = &InApplication;
-    Documents.Add(MakeUnique<MEditorDocument>(InApplication.GetComponentTypes(), InApplication.GetAssets().GetRegistry().GetContentDirectory(), &InApplication.GetPrefabs()));
+    Documents.Add(MakeUnique<MEditorDocument>(InApplication.GetComponentTypes(), InApplication.GetAssetRegistry().GetContentDirectory(), &InApplication.GetPrefabs()));
     ActiveDocument = 0;
     Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
@@ -391,7 +391,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView Reference)
             return Documents[Index]->GetWorld().GetEntityCount();
         }
     }
-    TUniquePtr<MEditorDocument> Document = MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetAssets().GetRegistry().GetContentDirectory(), &Application->GetPrefabs());
+    TUniquePtr<MEditorDocument> Document = MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetAssetRegistry().GetContentDirectory(), &Application->GetPrefabs());
     const TResult<int32> Opened = Document->GetFile().Open(Reference);
     if (Opened.IsError())
     {
@@ -558,7 +558,7 @@ const TArray<FSceneProblem>& MEditor::GetProblems()
     const uint64 Frame = Application->GetFrameCount();
     if (ProblemsAt != GetTransactions().GetChangeCount() || Frame >= ProblemsFrame + 60)
     {
-        Problems = FSceneProblems::Find(GetTransactions().GetWorld(), Application->GetComponentTypes(), Application->GetAssets().GetRegistry());
+        Problems = FSceneProblems::Find(GetTransactions().GetWorld(), Application->GetComponentTypes(), Application->GetAssetRegistry());
         ProblemsAt = GetTransactions().GetChangeCount();
         ProblemsFrame = Frame;
     }
@@ -633,7 +633,7 @@ void MEditor::OpenCommandPalette()
 
 void MEditor::FollowContentChanges()
 {
-    const TArray<FFileChange>& Changes = Application->GetAssets().GetChangedFiles();
+    const TArray<FFileChange>& Changes = Application->GetAssetRegistry().GetChangedFiles();
     if (Changes.IsEmpty())
     {
         return;
@@ -716,12 +716,12 @@ void MEditor::FollowContentChanges()
 
 void MEditor::OnSceneFilesAdded()
 {
-    const FString Content = Application->GetAssets().GetRegistry().GetContentDirectory();
+    const FString Content = Application->GetAssetRegistry().GetContentDirectory();
     if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Content); Imported.IsError())
     {
         FLog::Warning(LogEditor, "New content files cannot become assets: {}", Imported.GetError().Message);
     }
-    if (const TResult<void> Rescanned = Application->GetAssets().RescanContent(); Rescanned.IsError())
+    if (const TResult<void> Rescanned = Application->GetAssetRegistry().Rescan(); Rescanned.IsError())
     {
         FLog::Warning(LogEditor, "The content folder cannot be read again: {}", Rescanned.GetError().Message);
     }
@@ -762,7 +762,7 @@ void MEditor::SetBuildConfiguration(FStringView Configuration)
 FAssetCommandContext MEditor::GetAssetContext()
 {
     return {
-        .Assets = &Application->GetAssets().GetRegistry(),
+        .Assets = &Application->GetAssetRegistry(),
         .Scene = &GetSceneDocument(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
@@ -775,7 +775,7 @@ FAssetCommandContext MEditor::GetAssetContext()
 
 FString MEditor::GetProjectFile() const
 {
-    const FString Content = FPath::Normalize(Application->GetAssets().GetRegistry().GetContentDirectory());
+    const FString Content = FPath::Normalize(Application->GetAssetRegistry().GetContentDirectory());
     return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 }
 
@@ -962,7 +962,7 @@ void MEditor::RestoreSession(const FEditorSession& Session)
 TResult<FCommandResult> MEditor::SetStartupScene()
 {
     // The scene's asset, then the project file beside the content folder
-    const MAssetRegistry& Registry = Application->GetAssets().GetRegistry();
+    const MAssetRegistry& Registry = Application->GetAssetRegistry();
     const FAssetEntry* Found = nullptr;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
@@ -993,9 +993,9 @@ void MEditor::OpenFirstScene()
     FString Reference = Application->GetCommandLine().GetValue("Scene").Get(FString());
     if (Reference.IsEmpty() && StartupScene.IsValid())
     {
-        if (const FAssetEntry* const Entry = Application->GetAssets().GetRegistry().Find(StartupScene))
+        if (const FAssetEntry* const Entry = Application->GetAssetRegistry().Find(StartupScene))
         {
-            const FString Content = FPath::Normalize(Application->GetAssets().GetRegistry().GetContentDirectory());
+            const FString Content = FPath::Normalize(Application->GetAssetRegistry().GetContentDirectory());
             const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry->SourcePath));
             Reference = Folder.StartsWith(Content) ? Folder.Mid(Content.Len() + 1) : Folder;
         }
@@ -1077,7 +1077,7 @@ void MEditor::RegisterCommands()
     FPrefabCommands::Register(*Commands,
         {
             .Prefabs = &Application->GetPrefabs(),
-            .Assets = &Application->GetAssets().GetRegistry(),
+            .Assets = &Application->GetAssetRegistry(),
             .Types = &Application->GetComponentTypes(),
             .CanEdit = [this]()
             { return !IsPlaying(); },
@@ -1346,7 +1346,7 @@ void MEditor::RegisterCommands()
         .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssets().GetRegistry());
+            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssetRegistry());
             if (Entry.IsError())
             {
                 return Entry.GetError();

@@ -12,20 +12,20 @@ public: // Functions
     /** Registers the Flipbook component with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** Registers the subsystem with Types, which worlds make with their first Flipbook, playing the flipbooks of Assets */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MAssetManager& InAssets);
+    /** Registers the subsystem with Types, which worlds make with their first Flipbook, playing the flipbooks of Library */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MFlipbookLibrary& InLibrary);
 
-    /** Flipbooks of InAssets */
-    explicit MFlipbooks(class MAssetManager& InAssets);
+    /** Plays the flipbooks of InLibrary */
+    explicit MFlipbooks(class MFlipbookLibrary& InLibrary);
 
     /** Moves each flipbook on by DeltaTime and sets its sprite's frame */
     void OnUpdate(MWorld& World, float DeltaTime) override;
 
 private:
     /** Sets the sprite of each flipbook to the frame due now */
-    static void ShowFrames(MWorld& World, class MAssetManager& Assets);
+    static void ShowFrames(MWorld& World, class MFlipbookLibrary& Library);
 
 private: // Variables
     /** Where the flipbooks are read from */
-    class MAssetManager& Assets;
+    class MFlipbookLibrary& Library;
 };

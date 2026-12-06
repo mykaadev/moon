@@ -328,7 +328,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     FMainWindowData& Data = Editor.GetMainWindowData();
     if (!Data.bBranchFound)
     {
-        Data.Branch = FMainWindowSteps::FindBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssets().GetRegistry().GetContentDirectory())));
+        Data.Branch = FMainWindowSteps::FindBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
         Data.bBranchFound = true;
     }
     View.Branch = Data.Branch;

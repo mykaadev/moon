@@ -88,7 +88,7 @@ FMenuItem FMenus::Field(FStringView Hint, FStringView Value, int32 Action, bool 
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Where)
 {
     // The project's prefabs; one placed runs prefab.place with Where, as one undo step named after it
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssets().GetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
     int32 Count = 0;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {

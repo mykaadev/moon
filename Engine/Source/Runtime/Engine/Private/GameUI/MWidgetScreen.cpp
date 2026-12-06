@@ -31,7 +31,7 @@ TResult<void> MWidgetScreen::Reload()
 {
     // The widgets, then the styles they name, then a font for each style
     const TResult<FString> Path = Assets.GetRegistry().FindSourcePath(WidgetId, EAssetType::Widget);
-    const TResult<FString> Text = Assets.LoadText(WidgetId, EAssetType::Widget);
+    const TResult<FString> Text = Assets.GetRegistry().LoadText(WidgetId, EAssetType::Widget);
     if (Text.IsError())
     {
         return Text.GetError();
@@ -45,7 +45,7 @@ TResult<void> MWidgetScreen::Reload()
     FString NewStyleFile;
     if (Parsed->Styles.IsValid())
     {
-        const TResult<FString> StyleText = Assets.LoadText(Parsed->Styles, EAssetType::Style);
+        const TResult<FString> StyleText = Assets.GetRegistry().LoadText(Parsed->Styles, EAssetType::Style);
         if (StyleText.IsError())
         {
             return StyleText.GetError();
@@ -243,7 +243,7 @@ FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 
 bool MWidgetScreen::HasChangedFiles() const
 {
-    for (const FFileChange& Change : Assets.GetChangedFiles())
+    for (const FFileChange& Change : Assets.GetRegistry().GetChangedFiles())
     {
         if (Change.Path == WidgetFile || (!StyleFile.IsEmpty() && Change.Path == StyleFile))
         {

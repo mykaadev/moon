@@ -17,10 +17,10 @@ class MSoundPlayer final : public MSubsystem
 {
 public: // Functions
     /** Registers the subsystem with Types, which every world then makes, playing through Audio the sounds of Assets */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MAudio& InAudio, class MAssetManager& InAssets);
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MAudio& InAudio, const class MAssetRegistry& InAssets);
 
     /** Plays through Audio the sounds of Assets */
-    MSoundPlayer(class MAudio& InAudio, class MAssetManager& InAssets);
+    MSoundPlayer(class MAudio& InAudio, const class MAssetRegistry& InAssets);
 
     /** Stops the world's sounds */
     ~MSoundPlayer() override;
@@ -63,8 +63,8 @@ private: // Variables
     /** Plays the sounds */
     class MAudio& Audio;
 
-    /** Loads the sounds */
-    class MAssetManager& Assets;
+    /** Finds the sounds' files */
+    const class MAssetRegistry& Assets;
 
     /** The sounds loaded so far, by asset id; null for one that failed */
     TMap<FAssetId, TSharedPtr<MSound>> Loaded;

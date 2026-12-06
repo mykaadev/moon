@@ -1,6 +1,8 @@
 #include "UI/Library/FUIStyles.h"
 #include "Application/MApplication.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "Flipbooks/MFlipbooks.h"
+#include "Input/Library/FInputActionFile.h"
 #include "Input/MFreeCamera.h"
 #include "Tweens/MTweens.h"
 
@@ -192,9 +194,9 @@ void MApplication::RegisterEngineSubsystems()
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
     MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
     MScatter::RegisterSubsystem(ComponentTypes, Settings);
-    MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
+    MFlipbooks::RegisterSubsystem(ComponentTypes, *Flipbooks);
     MTweens::RegisterSubsystem(ComponentTypes);
-    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
+    MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *AssetRegistry);
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -238,13 +240,19 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Application->Renderer->SetLodError(Application->LodErrorSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
-    TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
-    if (NewAssets.IsError())
+    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory);
+    if (NewRegistry.IsError())
     {
-        return NewAssets.GetError();
+        return NewRegistry.GetError();
     }
-    Application->Assets = NewAssets.StealValue();
+    Application->AssetRegistry = NewRegistry.StealValue();
+    FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", Application->AssetRegistry->Num(), Desc.ContentDirectory);
+
+    // Files changed by other programs, such as an image editor, reload while the program runs
+    Application->AssetRegistry->WatchFiles();
+    Application->Assets = TUniquePtr<MAssetManager>(new MAssetManager(*Application->AssetRegistry, *Application->Renderer, *Application->Jobs));
     Application->Assets->GetLoader().SetReadCooked(Desc.bReadCooked);
+    Application->Flipbooks = MakeUnique<MFlipbookLibrary>(*Application->AssetRegistry);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     Application->SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -268,13 +276,13 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     {
         Desc.RegisterComponents(Application->ComponentTypes);
     }
-    Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
+    Application->Prefabs = MakeUnique<MPrefabLibrary>(*Application->AssetRegistry, Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets, *Application->Renderer);
 
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = Application->Assets->GetRegistry().FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
+        if (const TResult<FString> Found = Application->AssetRegistry->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
@@ -730,10 +738,14 @@ int32 MApplication::Run(MApplicationClient& Client)
         const uint64 RenderStart = SDL_GetTicksNS();
         {
             ENGINE_TRACE_SCOPE("Render");
+            // Each cache drops or reloads the assets whose files changed
+            AssetRegistry->PollChanges();
             Assets->Update();
+            Audio->ForgetChanged(*AssetRegistry);
+            Flipbooks->ForgetChanged();
 
             // Changed prefab or scene files: the next instances read them fresh
-            for (const FFileChange& Change : Assets->GetChangedFiles())
+            for (const FFileChange& Change : AssetRegistry->GetChangedFiles())
             {
                 if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
                 {
@@ -1020,7 +1032,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
     Assets->GetLoader().ReleaseUnused();
-    const TResult<FString> SceneFile = Assets->GetRegistry().FindSourcePath(Scene, EAssetType::Scene);
+    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
     if (SceneFile.IsError())
     {
         return SceneFile.GetError();
@@ -1044,7 +1056,7 @@ TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* Ou
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Assets->GetRegistry().FindSourcePath(GameSettings, EAssetType::Data);
+    const TResult<FString> File = AssetRegistry->FindSourcePath(GameSettings, EAssetType::Data);
     if (File.IsError())
     {
         return File.GetError();
@@ -1145,7 +1157,7 @@ void MApplication::PollEvents()
 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
-    const TResult<FInputActionSet> Set = Assets->LoadInputActions(Id);
+    const TResult<FInputActionSet> Set = FInputActionFile::Load(*AssetRegistry, Id);
     if (Set.IsError())
     {
         return Set.GetError();

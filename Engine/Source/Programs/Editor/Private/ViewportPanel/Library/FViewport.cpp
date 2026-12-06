@@ -14,6 +14,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Library/FFlipbooks.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "MEditor.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
@@ -429,7 +430,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     }
     if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
+        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssetRegistry());
         const MDebugDraw* const Debug = GetDebug(Editor);
         Strip.Prefab = {
             .Path = Active.GetReference(),
@@ -1012,7 +1013,7 @@ TArray<FSpriteQuad> FViewport::GatherWorldSprites(FViewportData& Data, MEditor& 
             FVector2 RegionSize = Sprite.RegionSize;
             if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.Find<FFlipbookComponent>(); Player != nullptr && Player->Flipbook.IsValid())
             {
-                if (const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Player->Flipbook))
+                if (const FFlipbook* const Flipbook = Editor.GetApplication().GetFlipbooks().Find(Player->Flipbook))
                 {
                     const float Seconds = Player->Time + (Player->bPlaying ? static_cast<float>(Editor.GetApplication().GetRunSeconds()) * Player->Speed : 0.0f);
                     Texture = Flipbook->Texture;

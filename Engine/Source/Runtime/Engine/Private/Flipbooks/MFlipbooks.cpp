@@ -1,10 +1,10 @@
 #include "Flipbooks/MFlipbooks.h"
 
-#include "Assets/MAssetManager.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Library/FFlipbooks.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "World/MWorld.h"
 
 void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
@@ -12,20 +12,20 @@ void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FFlipbookComponent>();
 }
 
-void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MAssetManager& InAssets)
+void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MFlipbookLibrary& InLibrary)
 {
     Types.RegisterSubsystem<MFlipbooks>({
         .Group = ETickGroup::Late,
         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
-        .Create = [Assets = &InAssets]()
+        .Create = [Library = &InLibrary]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Assets));
+            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Library));
         },
     });
 }
 
-MFlipbooks::MFlipbooks(MAssetManager& InAssets)
-    : Assets(InAssets)
+MFlipbooks::MFlipbooks(MFlipbookLibrary& InLibrary)
+    : Library(InLibrary)
 {
 }
 
@@ -37,14 +37,14 @@ void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
         {
             Entity.Edit<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
         } });
-    ShowFrames(World, Assets);
+    ShowFrames(World, Library);
 }
 
-void MFlipbooks::ShowFrames(MWorld& World, MAssetManager& Assets)
+void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
 {
-    World.Each<FFlipbookComponent, FSpriteComponent>([&Assets](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
+    World.Each<FFlipbookComponent, FSpriteComponent>([&Library](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
         {
-        const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Assets.FindFlipbook(Player.Flipbook) : nullptr;
+        const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Library.Find(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
         {
             return;

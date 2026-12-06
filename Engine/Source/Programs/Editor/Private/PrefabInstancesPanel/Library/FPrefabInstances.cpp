@@ -26,7 +26,7 @@ public: // Functions
     [[nodiscard]] static FAssetId FindPrefab(MEditor& Editor)
     {
         const MSceneDocument& Active = Editor.GetScene();
-        const MAssetRegistry& Assets = Editor.GetApplication().GetAssets().GetRegistry();
+        const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
         if (Active.IsPrefab())
         {
             const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Assets);
@@ -131,13 +131,13 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
 {
     FPrefabInstancesView View;
     const FAssetId Prefab = Key.Prefab;
-    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetAssets().GetRegistry().Find(Prefab) : nullptr;
+    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Prefab) : nullptr;
     if (Entry == nullptr)
     {
         View.Empty = "Open a prefab (double-click it in the Content Browser) or select an instance to see its instances and what each overrides.";
         return View;
     }
-    View.Prefab = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, Editor.GetApplication().GetAssets().GetRegistry()));
+    View.Prefab = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, Editor.GetApplication().GetAssetRegistry()));
 
     // The open scene's instances, with their overrides
     const FString SceneName = Editor.GetSceneDocument().IsUntitled() ? FString("Untitled") : Editor.GetSceneDocument().GetReference();

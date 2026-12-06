@@ -3,11 +3,13 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetManager.h"
 #include "Assets/MAssetRegistry.h"
+#include "Audio/MAudio.h"
 #include "Audio/MSound.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
@@ -67,15 +69,15 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEdito
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetAssets().LoadSound(Id);
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetAudio().LoadSound(Editor.GetApplication().GetAssetRegistry(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }
 
 void FAssetThumbnails::ForgetChanged(FAssetThumbnailData& Data, MEditor& Editor)
 {
-    for (const FFileChange& Change : Editor.GetApplication().GetAssets().GetChangedFiles())
+    for (const FFileChange& Change : Editor.GetApplication().GetAssetRegistry().GetChangedFiles())
     {
-        for (const FAssetEntry& Entry : Editor.GetApplication().GetAssets().GetRegistry().GetEntries())
+        for (const FAssetEntry& Entry : Editor.GetApplication().GetAssetRegistry().GetEntries())
         {
             if (Entry.Type == EAssetType::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
             {
@@ -144,7 +146,7 @@ FStringView FAssetThumbnails::GetTypeName(EAssetType Type)
 
 void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    const FFlipbook* const Flipbook = Editor.GetApplication().GetAssets().FindFlipbook(Entry.Id);
+    const FFlipbook* const Flipbook = Editor.GetApplication().GetFlipbooks().Find(Entry.Id);
     const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Data, Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
     if (!Sheet.IsValid())
     {

@@ -51,7 +51,7 @@ void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
 {
-    const TResult<FAssetEntry> Found = FAssetCommands::FindAsset(Asset, Editor.GetApplication().GetAssets().GetRegistry());
+    const TResult<FAssetEntry> Found = FAssetCommands::FindAsset(Asset, Editor.GetApplication().GetAssetRegistry());
     if (Found.IsError())
     {
         return Found.GetError();
@@ -208,6 +208,6 @@ FMenus::FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Ed
 
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssets().GetRegistry().Find(Data.Asset) : nullptr;
+    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
     return Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString();
 }

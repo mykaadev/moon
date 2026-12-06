@@ -1,4 +1,7 @@
 #include "Input/Library/FInputActionFile.h"
+
+#include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Input/FInputSource.h"
 
 #include <toml.hpp>
@@ -140,6 +143,21 @@ public: // Functions
         return Action;
     }
 };
+
+TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
+{
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::InputActions);
+    if (SourcePath.IsError())
+    {
+        return SourcePath.GetError();
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+    return Parse(Text.GetValue(), SourcePath.GetValue());
+}
 
 TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView FileName)
 {
