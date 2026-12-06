@@ -52,6 +52,25 @@ public: // Functions
     [[nodiscard]] static FCameraView GetPlaneView(const FRenderFrame& Frame, FVector2 PictureSize);
 
 private:
+    // A sprite with what orders it among the others
+    struct FSortedSprite final
+    {
+        /** The sprite as it is drawn */
+        FRenderSprite Sprite;
+
+        /** Its draw order */
+        int32 DrawOrder = 0;
+
+        /** Its entity's number, the last tie-break, the same every frame */
+        uint32 Number = 0;
+    };
+
+    /**
+     * Whether Left draws before Right: by draw order; of equal ones, higher first when bByHeight, then those sharing a
+     * texture together so they draw in one batch, then by entity
+     */
+    [[nodiscard]] static bool IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite& Right, bool bByHeight);
+
     /** Adds World's visible sprites to OutSprites, blended Alpha of the way from the last step, in drawing order */
     static void AddSprites(class MWorld& World, float Alpha, TArray<FRenderSprite>& OutSprites);
 

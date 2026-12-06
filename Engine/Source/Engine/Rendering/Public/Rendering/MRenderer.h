@@ -16,11 +16,69 @@
 class MRenderer final
 {
 public: // Functions
+    /** The platform window flags the renderer needs, for the window it draws into */
+    [[nodiscard]] static uint64 GetWindowFlags();
+
+    /**
+     * Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking
+     * layer is installed
+     */
+    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
+        const class MWindow& Window, bool bVSync, bool bValidation);
+
     /** Waits for the GPU, then releases it */
     ~MRenderer();
 
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
+
+    /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
+    void SetVSync(bool bEnabled);
+
+    /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
+    void SetShadowCache(bool bEnabled);
+
+    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
+    void SetOcclusionCulling(bool bEnabled);
+
+    /**
+     * Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws;
+     * 0 draws only full meshes
+     */
+    void SetLodError(float Pixels);
+
+    /**
+     * Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are
+     * then relative to its top-left corner
+     */
+    void SetViewport(FVector2 Position, FVector2 Size);
+
+    /** Draws into the whole window again */
+    void ResetViewport();
+
+    /**
+     * Starts a frame: clears it to the clear color. DeltaTime is the seconds since the last frame, which the scene's
+     * moving effects step by
+     */
+    void BeginFrame(float DeltaTime);
+
+    /** Draws UI over the frame; it must stay valid until the frame ends */
+    void RenderUI(struct ImDrawData* UI);
+
+    /** Sends the frame to the GPU and shows it */
+    void EndFrame();
+
+    /** The frame, with its UI, as an image. Waits for the GPU */
+    [[nodiscard]] TResult<struct FImage> CaptureFrame();
+
+    /** Starts drawing the UI on the GPU */
+    TResult<void> StartUI();
+
+    /** Stops drawing the UI on the GPU */
+    void StopUI();
+
+    /** Starts a UI frame */
+    void NewUIFrame();
 
     /**
      * A texture of Image with all its sizes, RGBA8 or in blocks, which may have been decoded on another thread; an sRGB
@@ -203,64 +261,6 @@ public: // Functions
      * lit
      */
     void SetViewMode(ESceneViewMode Mode);
-
-    /** The platform window flags the renderer needs, for the window it draws into */
-    [[nodiscard]] static uint64 GetWindowFlags();
-
-    /**
-     * Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking
-     * layer is installed
-     */
-    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
-        const class MWindow& Window, bool bVSync, bool bValidation);
-
-    /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
-    void SetVSync(bool bEnabled);
-
-    /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
-    void SetShadowCache(bool bEnabled);
-
-    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
-    void SetOcclusionCulling(bool bEnabled);
-
-    /**
-     * Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws;
-     * 0 draws only full meshes
-     */
-    void SetLodError(float Pixels);
-
-    /**
-     * Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are
-     * then relative to its top-left corner
-     */
-    void SetViewport(FVector2 Position, FVector2 Size);
-
-    /** Draws into the whole window again */
-    void ResetViewport();
-
-    /**
-     * Starts a frame: clears it to the clear color. DeltaTime is the seconds since the last frame, which the scene's
-     * moving effects step by
-     */
-    void BeginFrame(float DeltaTime);
-
-    /** Draws UI over the frame; it must stay valid until the frame ends */
-    void RenderUI(struct ImDrawData* UI);
-
-    /** Sends the frame to the GPU and shows it */
-    void EndFrame();
-
-    /** The frame, with its UI, as an image. Waits for the GPU */
-    [[nodiscard]] TResult<struct FImage> CaptureFrame();
-
-    /** Starts drawing the UI on the GPU */
-    TResult<void> StartUI();
-
-    /** Stops drawing the UI on the GPU */
-    void StopUI();
-
-    /** Starts a UI frame */
-    void NewUIFrame();
 
 private:
     /** A renderer that draws into InWindow */

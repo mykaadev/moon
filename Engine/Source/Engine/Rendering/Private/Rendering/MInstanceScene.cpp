@@ -129,24 +129,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     if (!bSameSections)
     {
         FreeSections(Slot);
-        const bool bCaster = (Primitive.Flags & FlagCastsShadows) != 0;
-        const uint8 Mirrored = (Primitive.Flags & FlagMirrored) != 0 ? StateMirrored : 0;
-        int32 Last = IndexNone;
-        for (const FMeshSection& Section : InSections)
-        {
-            const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
-            ++Batches[Batch].Count;
-            const int32 Record = TakeSection();
-            Sections[Record] = {.Primitive = static_cast<uint32>(Slot),
-                .Batch = static_cast<uint32>(Batch),
-                .Material = Section.Material,
-                .Lod = Section.Lod};
-            MarkChanged(Record, ChangedSections, SectionMarks);
-            (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
-            Last = Record;
-            ++SectionCount;
-            CasterCount += bCaster ? 1 : 0;
-        }
+        AddSections(Slot, InSections, Primitive.Flags);
     }
     Meshes[Slot] = Mesh;
     Primitives[Slot] = Primitive;
@@ -155,6 +138,28 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     if (!bSamePlace)
     {
         MarkCaster(Slot);
+    }
+}
+
+void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSections, uint32 Flags)
+{
+    const bool bCaster = (Flags & FlagCastsShadows) != 0;
+    const uint8 Mirrored = (Flags & FlagMirrored) != 0 ? StateMirrored : 0;
+    int32 Last = IndexNone;
+    for (const FMeshSection& Section : InSections)
+    {
+        const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
+        ++Batches[Batch].Count;
+        const int32 Record = TakeSection();
+        Sections[Record] = {.Primitive = static_cast<uint32>(Slot),
+            .Batch = static_cast<uint32>(Batch),
+            .Material = Section.Material,
+            .Lod = Section.Lod};
+        MarkChanged(Record, ChangedSections, SectionMarks);
+        (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
+        Last = Record;
+        ++SectionCount;
+        CasterCount += bCaster ? 1 : 0;
     }
 }
 

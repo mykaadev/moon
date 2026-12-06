@@ -161,19 +161,7 @@ void MWorldRenderer::DrawPartBoxes(MWorld& World)
                 return;
             }
 
-            // The parts the entities under this body draw
-            TSet<uint64> Drawn;
-            TArray<MEntity> Under = Entity.GetChildren();
-            while (!Under.IsEmpty())
-            {
-                const MEntity Child = Under.Pop();
-                const FStaticMeshComponent* const ChildMesh = Child.Find<FStaticMeshComponent>();
-                if (ChildMesh != nullptr && ChildMesh->Mesh == Mesh.Mesh && !ChildMesh->Part.IsEmpty())
-                {
-                    Drawn.Add(FMeshes::GetPartKey(ChildMesh->Part));
-                }
-                Under.Append(Child.GetChildren());
-            }
+            const TSet<uint64> Drawn = GetDrawnParts(Entity, Mesh.Mesh);
             for (const FMeshPart& Piece : Data->Parts)
             {
                 if (Data->Nodes.IsValidIndex(Piece.Node)
@@ -184,6 +172,23 @@ void MWorldRenderer::DrawPartBoxes(MWorld& World)
                 }
             }
         });
+}
+
+TSet<uint64> MWorldRenderer::GetDrawnParts(MEntity Body, FAssetId Mesh)
+{
+    TSet<uint64> Drawn;
+    TArray<MEntity> Under = Body.GetChildren();
+    while (!Under.IsEmpty())
+    {
+        const MEntity Child = Under.Pop();
+        const FStaticMeshComponent* const ChildMesh = Child.Find<FStaticMeshComponent>();
+        if (ChildMesh != nullptr && ChildMesh->Mesh == Mesh && !ChildMesh->Part.IsEmpty())
+        {
+            Drawn.Add(FMeshes::GetPartKey(ChildMesh->Part));
+        }
+        Under.Append(Child.GetChildren());
+    }
+    return Drawn;
 }
 
 void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color)

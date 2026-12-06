@@ -137,36 +137,11 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
 {
     for (const FModeView& Mode : Modes)
     {
-        FDebugCategory Category{
-            .Name = FString(Mode.Name), .Label = FString(Mode.Label), .Group = FString(ModeGroup), .bMode = true};
-        if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
-        {
-            // A swatch per whole stop; the ends stand for everything past them
-            for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
-            {
-                Category.Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
-            }
-        }
-        if (Mode.ViewMode == ESceneViewMode::Complexity)
-        {
-            const TArrayView<const int32> Layers(ComplexityLegendLayers);
-            for (int32 Index = 0; Index < Layers.Num(); ++Index)
-            {
-                const bool bLast = Index == Layers.Num() - 1;
-                const FString Label =
-                    bLast ? FString::Format("{}+", Layers[Index]) : FString::Format("{}", Layers[Index]);
-                Category.Legend.Add({.Color = GetComplexityColor(Layers[Index]), .Label = Label});
-            }
-        }
-        for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
-        {
-            Category.Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
-        }
-        if (Mode.bNoValue)
-        {
-            Category.Legend.Add({.Color = NoValueColor, .Label = "None"});
-        }
-        Debug.AddCategory(Category);
+        Debug.AddCategory({.Name = FString(Mode.Name),
+            .Label = FString(Mode.Label),
+            .Group = FString(ModeGroup),
+            .bMode = true,
+            .Legend = GetLegend(Mode)});
     }
     Debug.AddCategory({.Name = FString(ProbeCategory),
         .Label = "Brightness Probe",
@@ -191,6 +166,38 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
         .Label = "Resident Textures",
         .Group = "Rendering",
         .Color = FColor::FromHex(0xC2A6F4)});
+}
+
+TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
+{
+    TArray<FDebugLegendEntry> Legend;
+    if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
+    {
+        // A swatch per whole stop; the ends stand for everything past them
+        for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
+        {
+            Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
+        }
+    }
+    if (Mode.ViewMode == ESceneViewMode::Complexity)
+    {
+        const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
+        for (const int32 Layers : AllLayers)
+        {
+            const bool bLast = Layers == AllLayers[AllLayers.Num() - 1];
+            Legend.Add({.Color = GetComplexityColor(Layers),
+                .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
+        }
+    }
+    for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
+    {
+        Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
+    }
+    if (Mode.bNoValue)
+    {
+        Legend.Add({.Color = NoValueColor, .Label = "None"});
+    }
+    return Legend;
 }
 
 void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View,

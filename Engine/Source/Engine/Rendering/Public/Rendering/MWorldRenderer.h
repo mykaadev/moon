@@ -94,6 +94,9 @@ private: // Functions
     /** Draws Frame's lights and those of the meshes that carry lights, and their ranges when Frame shows them */
     void DrawLights(const struct FRenderFrame& Frame);
 
+    /** The keys of the parts of Mesh that the entities under Body draw */
+    [[nodiscard]] static TSet<uint64> GetDrawnParts(MEntity Body, FAssetId Mesh);
+
     /** Draws the edges of the box from Min to Max, moved by World, over the scene */
     void DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color);
 

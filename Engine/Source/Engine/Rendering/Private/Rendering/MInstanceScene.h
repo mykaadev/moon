@@ -258,6 +258,9 @@ private: // Functions
     /** Frees the sections of the primitive record Index */
     void FreeSections(int32 Index);
 
+    /** Gives the primitive in Slot a section record per section, each counted in its batch, mirrored as Flags say */
+    void AddSections(int32 Slot, TArrayView<const FMeshSection> InSections, uint32 Flags);
+
     /** True when the primitive record Index already has Sections, with the shadow and mirrored bits of Flags */
     [[nodiscard]] bool HasSameSections(int32 Index, TArrayView<const FMeshSection> InSections, uint32 Flags) const;
 

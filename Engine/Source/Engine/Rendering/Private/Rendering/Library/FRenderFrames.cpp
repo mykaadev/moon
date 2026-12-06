@@ -50,15 +50,6 @@ void FRenderFrames::AddSprites(MWorld& World, float Alpha, TArray<FRenderSprite>
         Settings.IsValid() ? Settings.Find<FSceneSettingsComponent>() : nullptr;
     const bool bByHeight = SceneSettings != nullptr && SceneSettings->SpriteSort == ESpriteSort::DrawOrderThenHeight;
     const FScenePlane Plane = FScenePlane::Of(World);
-    struct FSortedSprite final
-    {
-        /** The sprite as it is drawn */
-        FRenderSprite Sprite;
-
-        /** Its draw order, and its entity's number */
-        int32 DrawOrder = 0;
-        uint32 Number = 0;
-    };
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
         [&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
@@ -79,28 +70,30 @@ void FRenderFrames::AddSprites(MWorld& World, float Alpha, TArray<FRenderSprite>
                 .DrawOrder = Sprite.DrawOrder,
                 .Number = Entity.GetNumber()});
         });
-    Sorted.Sort(
-        [bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
-        {
-            if (Left.DrawOrder != Right.DrawOrder)
-            {
-                return Left.DrawOrder < Right.DrawOrder;
-            }
-            if (bByHeight && Left.Sprite.Center.Y != Right.Sprite.Center.Y)
-            {
-                return Left.Sprite.Center.Y > Right.Sprite.Center.Y;
-            }
-            if (Left.Sprite.Texture != Right.Sprite.Texture)
-            {
-                return Left.Sprite.Texture.GetTypeHash() < Right.Sprite.Texture.GetTypeHash();
-            }
-            return Left.Number < Right.Number;
-        });
+    Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
+        { return IsDrawnBefore(Left, Right, bByHeight); });
     OutSprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)
     {
         OutSprites.Add(Entry.Sprite);
     }
+}
+
+bool FRenderFrames::IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite& Right, bool bByHeight)
+{
+    if (Left.DrawOrder != Right.DrawOrder)
+    {
+        return Left.DrawOrder < Right.DrawOrder;
+    }
+    if (bByHeight && Left.Sprite.Center.Y != Right.Sprite.Center.Y)
+    {
+        return Left.Sprite.Center.Y > Right.Sprite.Center.Y;
+    }
+    if (Left.Sprite.Texture != Right.Sprite.Texture)
+    {
+        return Left.Sprite.Texture.GetTypeHash() < Right.Sprite.Texture.GetTypeHash();
+    }
+    return Left.Number < Right.Number;
 }
 
 void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, const MWorld& World, TArray<FDebugShape>& OutShapes)
