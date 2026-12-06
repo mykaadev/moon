@@ -123,7 +123,7 @@ The same history always gives the same result, with or without worker threads.
 
 The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws what it collides on: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh, at most 2,000 of a mesh's triangles, an even share past that. A generated `Mesh` collider, such as a scattered rock's, has no body in the editor, so it draws only while the game plays. A height field draws a grid over its heights. With `bodies` on, a joint draws a line to the body it holds on to, and a hinge its axis with a ring around it.
 
-Each step takes only the entities whose transform, body, collider, wheel or joint changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`.
+Each step takes only the entities whose transform, body, collider, wheel or joint changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`. It counts the awake bodies after each step as `Physics3D.AwakeBodies`.
 
 ## Checking content
 

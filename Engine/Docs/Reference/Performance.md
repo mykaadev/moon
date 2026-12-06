@@ -93,20 +93,29 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`).
+Each technique has a view that shows it at work, in the viewport's **Show** menu and as a `show` command in a game ([Views](Rendering3D.md#views)), and an Insights counter where a number helps:
 
-Until then, Insights shows the rest as counters and zones:
+| Technique | View | Counter |
+| --- | --- | --- |
+| Mesh pages, multi-draws, indirect draws | `show draws`, `show instances` | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
+| Culling on the GPU | `show culling.freeze` | `Render.VisibleInstances`; `Render.Meshes` minus it is what culling dropped |
+| Cascades | `show cascades` | `Render.CascadesDrawn`, the `GPU.Shadows.0` to `GPU.Shadows.3` zones |
+| The kept far cascade | `show shadow.regions` | `Render.ShadowRegionsDrawn`, 0 while nothing under the kept map changes; `r.ShadowCache false` draws every cascade every frame, to compare |
+| Mipmaps | `show mips` | none |
+| Change lists and world transforms | `show moved` | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check the last update of each step against a full one |
+| Overdraw | `show complexity` | none |
+| Physics sync | `show moved` for the moved transforms it takes | `Physics3D.Taken` and `Physics2D.Taken` (0 for a world at rest), the `Physics3D.Take`, `Physics3D.Step`, `Physics3D.Write` zones and their `Physics2D` twins |
+| Collision per mesh and triangle collision | `show colliders`: authored pieces in full, made triangles (at most 2,000 a mesh) or hulls dimmer | `Physics3D.Shapes`, the `Physics3D.Cook` zone (0 once every mesh is made) |
+| Sleeping bodies | the Sleeping Bodies overlay waits (R.44) | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
+| Loading and the box trees | none | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 
-| Technique | What shows it |
-| --- | --- |
-| Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
-| Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
-| Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check the last update of each step against a full one |
-| Physics sync | `Physics3D.Taken` and `Physics2D.Taken` (0 for a world at rest), the `Physics3D.Take`, `Physics3D.Step`, `Physics3D.Write` zones and their `Physics2D` twins |
-| Collision per mesh and triangle collision | `Physics3D.Shapes`, the `Physics3D.Cook` zone (0 once every mesh is made); `show colliders` draws authored pieces in full and made triangles (at most 2,000 a mesh) or hulls dimmer |
-| Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
+The views themselves:
 
-The views of draws and instances, culling, levels of detail, mip levels, cascades, regions redrawn, instances uploaded and entities changed wait for one way to add views across the engine (R.36).
+| Technique | What it buys | The catch |
+| --- | --- | --- |
+| **Views in pipelines of their own.** A view mode draws meshes through the mesh shader's debug entry point, never through the lit one | views cost nothing while they are off: Outpost's benchmark frame took 5.90 and 6.18 ms before them and 6.00 ms twice after (median, 30 seconds a run), within the noise of a shared machine | three more mesh pipelines and a second sprite pipeline are built at start |
+| **Wireframe on the GPU.** The meshes draw again as lines, filled by the GPU, tested only against each other | no CPU walk over the triangles: 3,000 frames of the Sandbox editor took 1.84 s against 1.78 s Lit, where the old CPU lines took 2.24 s against 1.81 s | the lines' width and look vary between GPUs; the device must offer non-solid fill; with no filled depth first, back edges show through every surface |
+| **Counting what the camera sees.** Each wave of culling threads adds its kept instances to a counter in GPU memory with one atomic add; four bytes are copied out after culling and read two frames late | the number culling dropped, with no wait on the GPU and no atomic across the bus per instance: Outpost's benchmark frame took 6.67 and 6.40 ms with one add per instance into read-back memory, and 6.25 and 6.11 ms after (average, 30 seconds a run); with 10,000 more crates, 20.26 and 20.38 ms against 20.22 and 20.54 ms, within the noise of a shared machine | one add per wave and a small copy each frame; the GPU must offer wave ballots; Shipping makes no counter and culling skips the count |
 
 ## Next
 

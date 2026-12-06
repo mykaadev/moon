@@ -1,6 +1,7 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
@@ -17,6 +18,7 @@
 #include <imgui_impl_vulkan.h>
 
 #include <bit>
+#include <cmath>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -221,26 +223,10 @@ void MRenderer::StartScene(const FSceneView& View)
     FVector2 Size;
     GetViewport(Position, Size);
     Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
-    const float Aspect = Size.X / Size.Y;
-
-    // Without perspective, the view's shorter side shows ViewSize, with depth both ways around the eye
-    static constexpr float OrthographicDepth = 1000000.0f;
-    FMatrix44 Projection;
-    if (View.Projection == ECameraProjection::Perspective)
-    {
-        Projection = FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
-    }
-    else
-    {
-        const float Shorter = FMath::Max(View.ViewSize, 1.0f);
-        const FVector2 Shown = Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
-        Projection = FMatrix44::Orthographic(Shown.X, Shown.Y, -OrthographicDepth, OrthographicDepth);
-    }
     FDrawPass& Pass = DrawList->Passes.Last();
     Pass.Scene = FDrawScene{
         .View = View,
-        // Drawing is relative to the eye, so places far from the world's origin keep their precision
-        .ViewProjection = Projection * FMatrix44::View(FVector::Zero(), View.Rotation),
+        .ViewProjection = GetViewProjection(View, Size),
         .ViewportPosition = Position,
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
@@ -251,7 +237,41 @@ void MRenderer::StartScene(const FSceneView& View)
     };
 }
 
-void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale)
+FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
+{
+    // Without perspective, depth reaches both ways around the eye
+    static constexpr float OrthographicDepth = 1000000.0f;
+    FMatrix44 Projection;
+    if (View.Projection == ECameraProjection::Perspective)
+    {
+        const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
+        Projection = FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
+    }
+    else
+    {
+        const FVector2 Shown = GetShownSize(View, ViewportSize, 0.0f);
+        Projection = FMatrix44::Orthographic(Shown.X, Shown.Y, -OrthographicDepth, OrthographicDepth);
+    }
+
+    // Drawing is relative to the eye, so places far from the world's origin keep their precision
+    return Projection * FMatrix44::View(FVector::Zero(), View.Rotation);
+}
+
+FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, float Depth)
+{
+    const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
+    if (View.Projection == ECameraProjection::Perspective)
+    {
+        const float Height = 2.0f * Depth * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
+        return {Height * Aspect, Height};
+    }
+
+    // Without perspective, the view's shorter side shows ViewSize
+    const float Shorter = FMath::Max(View.ViewSize, 1.0f);
+    return Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
+}
+
+void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, bool bMoved, uint32 Id)
 {
     FDrawPass& Pass = DrawList->Passes.Last();
     if (!Pass.Scene.IsSet())
@@ -291,6 +311,8 @@ void MRenderer::DrawMesh(const MStaticMesh& Mesh, const FTransform& Transform, F
             .Texture = Section.Texture >= 0 ? Mesh.Textures[Section.Texture]->Image->TextureIndex : 0u,
             .ShadowHash = bHashed ? HashCombine(HashCombine(Placed, Section.FirstIndex), Section.IndexCount) : 0,
             .bCastShadows = bCastShadows,
+            .bMoved = bMoved,
+            .Id = Id,
         });
     }
 }
@@ -460,7 +482,7 @@ void MRenderer::DrawTriangles(const MTexture* Texture, TArrayView<const FRenderV
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (const FRenderVertex& Vertex : Vertices)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = Vertex.Color, .Texture = TextureIndex});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position, .TextureCoordinate = Vertex.TextureCoordinate, .Color = GetViewColor(Vertex.Color, Batch), .Texture = TextureIndex});
     }
     for (const int32 Index : Indices)
     {
@@ -490,6 +512,7 @@ void MRenderer::BeginFrame()
     int Height = 0;
     SDL_GetWindowSizeInPixels(Window, &Width, &Height);
     Frames->BeginFrame({static_cast<uint32>(FMath::Max(Width, 1)), static_cast<uint32>(FMath::Max(Height, 1))});
+    ViewMode = ESceneViewMode::Lit;
     const uint64 Now = FTrace::Now();
     FrameSeconds = FrameStart != 0 ? FMath::Min(static_cast<float>(static_cast<double>(Now - FrameStart) * 1.0e-9), 0.25f) : 0.0f;
     FrameStart = Now;
@@ -595,13 +618,33 @@ void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinat
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = Color, .Texture = Texture});
+        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner], .TextureCoordinate = Coordinates[Corner], .Color = GetViewColor(Color, Batch), .Texture = Texture});
     }
     for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
     {
         DrawList->Indices.Add(First + Index);
     }
     Batch.IndexCount += 6;
+}
+
+void MRenderer::SetViewMode(ESceneViewMode Mode)
+{
+    ViewMode = Mode;
+}
+
+FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
+{
+    if (ViewMode == ESceneViewMode::Draws)
+    {
+        // A batch is one GPU draw; where its indices start tells it from the frame's other batches
+        return FRenderViews::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
+    }
+    if (ViewMode != ESceneViewMode::Complexity)
+    {
+        return Color;
+    }
+    // Only the step's color, kept as faint as the tint, so see-through sprites add less
+    return FRenderViews::GetComplexityColor(1).WithAlpha(Color.A);
 }
 
 FDrawBatch& MRenderer::GetBatch()
@@ -611,15 +654,16 @@ FDrawBatch& MRenderer::GetBatch()
     GetViewport(Position, Size);
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
+    const bool bLayers = ViewMode == ESceneViewMode::Complexity;
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();
-        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex)
+        if (Last.ViewportPosition == Position && Last.ViewportSize == Size && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
         {
             return Last;
         }
     }
-    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0});
+    Batches.Add(FDrawBatch{.ViewportPosition = Position, .ViewportSize = Size, .FirstIndex = NextIndex, .IndexCount = 0, .bLayers = bLayers});
     return Batches.Last();
 }
 

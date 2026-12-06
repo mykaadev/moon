@@ -1,7 +1,7 @@
 // The lit scene to display colors: a share of the bloom mixed in, exposure, then a tonemapper
 // that rolls bright light off to white. Drawn over what the target holds: where the scene has
 // nothing, only the glow is added. The false-color view draws each pixel's stops from middle
-// gray instead
+// gray instead, and the raw views show the colors they drew as they are
 
 struct FExposure
 {
@@ -26,9 +26,21 @@ struct FTonemapConstants
     uint BloomLevels;
     float BloomIntensity;
 
-    // 0 for the lit scene, 1 for false color
+    // How the image is shown, one of the Show values
     uint ViewMode;
 };
+
+// The lit scene, exposed and tonemapped
+static const uint ShowLit = 0;
+
+// Each pixel's brightness in stops from middle gray, as a fixed ramp of colors
+static const uint ShowFalseColor = 1;
+
+// Linear colors as they are, only encoded for the display
+static const uint ShowRaw = 2;
+
+// Colors already in display space, such as the layers of Complexity added up
+static const uint ShowDisplay = 3;
 
 [[vk::push_constant]]
 ConstantBuffer<FTonemapConstants> Constants;
@@ -138,7 +150,7 @@ static const float MiddleGray = 0.18;
 float4 FragmentMain(FVertexOutput Input) : SV_Target
 {
     const float4 Scene = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Input.TextureCoordinate, 0.0);
-    if (Constants.ViewMode == 1)
+    if (Constants.ViewMode == ShowFalseColor)
     {
         if (Scene.a < 0.5)
         {
@@ -148,6 +160,14 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
         const float Stops = log2(max(Luminance, 1e-10) / MiddleGray);
         const int Band = int(clamp(floor(Stops + 0.5), -6.0, 6.0));
         return float4(FalseColors[Band + 6], 1.0);
+    }
+    if (Constants.ViewMode == ShowRaw)
+    {
+        return Scene.a < 0.5 ? float4(0.0) : float4(ToDisplay(Scene.rgb), 1.0);
+    }
+    if (Constants.ViewMode == ShowDisplay)
+    {
+        return Scene.a < 0.5 ? float4(0.0) : float4(saturate(Scene.rgb), 1.0);
     }
     float3 Light = Scene.rgb;
     if (Constants.Bloom != 0)

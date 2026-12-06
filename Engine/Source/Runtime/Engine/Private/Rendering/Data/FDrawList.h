@@ -33,6 +33,9 @@ struct FDrawBatch final
 
     /** How many indices it has: three per triangle */
     uint32 IndexCount = 0;
+
+    /** True to add each triangle's color, by its alpha, instead of drawing over, so overlapping layers add up */
+    bool bLayers = false;
 };
 
 // One run of a mesh's triangles, placed in the world
@@ -67,6 +70,12 @@ struct FDrawMesh final
 
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
+
+    /** True when it moved this step */
+    bool bMoved = false;
+
+    /** The number its caller gave it, which lasts from frame to frame and colors it in the Instances view */
+    uint32 Id = 0;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it

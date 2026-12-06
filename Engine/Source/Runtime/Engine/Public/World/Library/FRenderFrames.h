@@ -10,7 +10,7 @@ class FRenderFrames final
 public: // Functions
     FRenderFrames() = delete;
 
-    /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes when Debug is not null */
+    /** World as it looks this frame, blended Alpha of the way from the last step to this one, with Debug's shapes and view mode when Debug is not null */
     [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug);
 
     /** Lights View with World's active lights: the brightest sun, and every sky light added to its sky. OutSunCount counts the suns that shine. False when World has no active light, and View is left as it was */

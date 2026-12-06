@@ -45,6 +45,7 @@ MVulkanFrames::~MVulkanFrames()
     StopUI();
     Scene.Reset();
     vkDestroyPipeline(Handle, Pipeline, nullptr);
+    vkDestroyPipeline(Handle, LayersPipeline, nullptr);
     vkDestroyPipelineLayout(Handle, PipelineLayout, nullptr);
     for (FFrameSlot& Slot : Slots)
     {
@@ -358,12 +359,10 @@ TResult<void> MVulkanFrames::CreateObjects()
     {
         return Layout;
     }
-    TResult<VkPipeline> Created = CreatePipeline(SpriteSpirv);
-    if (Created.IsError())
+    if (const TResult<void> Created = CreatePipelines(SpriteSpirv); Created.IsError())
     {
-        return Created.GetError();
+        return Created;
     }
-    Pipeline = Created.GetValue();
     TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device);
     if (CreatedScene.IsError())
     {
@@ -379,14 +378,27 @@ TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uin
     {
         return Scene->ReloadShader(Name, Spirv);
     }
-    TResult<VkPipeline> Created = CreatePipeline(Spirv);
-    if (Created.IsError())
+    return CreatePipelines(Spirv);
+}
+
+TResult<void> MVulkanFrames::CreatePipelines(TArrayView<const uint32> Spirv)
+{
+    TResult<VkPipeline> Drawn = CreatePipeline(Spirv, false);
+    if (Drawn.IsError())
     {
-        return Created.GetError();
+        return Drawn.GetError();
+    }
+    TResult<VkPipeline> Layers = CreatePipeline(Spirv, true);
+    if (Layers.IsError())
+    {
+        vkDestroyPipeline(Device.GetDevice(), Drawn.GetValue(), nullptr);
+        return Layers.GetError();
     }
     vkDeviceWaitIdle(Device.GetDevice());
     vkDestroyPipeline(Device.GetDevice(), Pipeline, nullptr);
-    Pipeline = Created.GetValue();
+    vkDestroyPipeline(Device.GetDevice(), LayersPipeline, nullptr);
+    Pipeline = Drawn.GetValue();
+    LayersPipeline = Layers.GetValue();
     return {};
 }
 
@@ -403,7 +415,7 @@ TResult<void> MVulkanFrames::CreatePipelineLayout()
     return {};
 }
 
-TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv)
+TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers)
 {
     const VkDevice Handle = Device.GetDevice();
     const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32), .pCode = Spirv.GetData()};
@@ -415,7 +427,7 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
 
     const VkPipelineShaderStageCreateInfo Stages[] = {
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_VERTEX_BIT, .module = Module, .pName = "VertexMain"},
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = Module, .pName = "FragmentMain"},
+        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = Module, .pName = bLayers ? "FragmentLayers" : "FragmentMain"},
     };
     const VkVertexInputBindingDescription Binding{.binding = 0, .stride = sizeof(FDrawVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
     const VkVertexInputAttributeDescription Attributes[] = {
@@ -436,11 +448,11 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
     const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .lineWidth = 1.0f};
     const VkPipelineMultisampleStateCreateInfo Multisample{.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO, .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
-    // Over what is there, by the source's alpha
+    // Over what is there, by the source's alpha; or added to it, by the source's alpha
     const VkPipelineColorBlendAttachmentState Blend{
         .blendEnable = VK_TRUE,
         .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
-        .dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+        .dstColorBlendFactor = bLayers ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
         .colorBlendOp = VK_BLEND_OP_ADD,
         .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
         .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
@@ -472,7 +484,7 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
     {
         return MakeError("Cannot create the sprite pipeline: Vulkan error {}.", static_cast<int32>(Result));
     }
-    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Created), "Sprites");
+    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Created), bLayers ? "Sprites' layers" : "Sprites");
     return Created;
 }
 
@@ -542,12 +554,18 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
             EndZone(Commands);
         }
-        vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Pipeline);
+        VkPipeline Bound = Pipeline;
+        vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Bound);
         vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &TextureSet, 0, nullptr);
         vkCmdBindVertexBuffers(Commands, 0, 1, &Slot.Vertices, &Offset);
         vkCmdBindIndexBuffer(Commands, Slot.Indices, 0, VK_INDEX_TYPE_UINT32);
         for (const FDrawBatch& Batch : Pass.Batches)
         {
+            if (const VkPipeline Wanted = Batch.bLayers ? LayersPipeline : Pipeline; Wanted != Bound)
+            {
+                Bound = Wanted;
+                vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Bound);
+            }
             const FVector2 Size{FMath::Max(Batch.ViewportSize.X, 1.0f), FMath::Max(Batch.ViewportSize.Y, 1.0f)};
             const VkViewport Viewport{Batch.ViewportPosition.X, Batch.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f};
             vkCmdSetViewport(Commands, 0, 1, &Viewport);

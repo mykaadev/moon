@@ -53,3 +53,24 @@ TEST_CASE("A changed shader file is compiled again to SPIR-V")
     Reloader.GetValue().Reset();
     (void)FFileSystem::DeleteDirectoryRecursively(Directory);
 }
+
+TEST_CASE("A changed shared file compiles the shaders that import it, and only those")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Imports-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Shared = FPath::Combine(Directory, "Shared.slang");
+    const FString Importer = FPath::Combine(Directory, "Glow.slang");
+    const FString Other = FPath::Combine(Directory, "Plain.slang");
+    REQUIRE(FFileSystem::WriteTextFile(Shared, "// module Shared; is only a comment here\nfloat Half(float X) { return X * 0.5; }\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Importer, FString::Format("import Shared;\n{}", GoodShader)).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Other, GoodShader).IsOk());
+
+    const TArray<FString> FromShared = MShaderReloader::FindShadersToCompile(Shared);
+    REQUIRE(FromShared.Num() == 1);
+    CHECK(FPath::GetBaseFileName(FromShared[0]) == "Glow");
+    const TArray<FString> FromOther = MShaderReloader::FindShadersToCompile(Other);
+    REQUIRE(FromOther.Num() == 1);
+    CHECK(FromOther[0] == Other);
+
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}

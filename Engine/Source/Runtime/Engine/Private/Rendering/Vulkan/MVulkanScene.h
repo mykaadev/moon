@@ -75,6 +75,13 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
+        /** Where culling counts the instances the camera sees, in GPU memory; none in Shipping */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounter;
+
+        /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
+        bool bCounted[2] = {};
+
         /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
         FShadowCascade CachedCascade;
@@ -178,6 +185,12 @@ private: // Types
         /** How a graphics pipeline writes its color */
         EBlend Blend = EBlend::None;
 
+        /** True to draw the edges of the triangles instead of filling them */
+        bool bWire = false;
+
+        /** False to draw every triangle over the depth target without testing or writing depth */
+        bool bDepthTest = true;
+
         /** Its name in GPU debuggers */
         const char* Label = "";
     };
@@ -212,6 +225,12 @@ private:
 
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
+
+    /** The pipeline that draws the meshes in the view Mode */
+    [[nodiscard]] static int32 GetMeshPipeline(ESceneViewMode Mode);
+
+    /** How the tonemap shows the image in the view Mode: lit, false color, the colors as they are, or colors already in display space */
+    [[nodiscard]] static uint32 GetTonemapMode(ESceneViewMode Mode);
 
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreatePipelines();
@@ -248,7 +267,10 @@ private: // Variables
     static constexpr int32 ExposurePipeline = 6;
     static constexpr int32 ProbePipeline = 7;
     static constexpr int32 ShapesPipeline = 8;
-    static constexpr int32 PipelineCount = 9;
+    static constexpr int32 MeshDebugPipeline = 9;
+    static constexpr int32 MeshWirePipeline = 10;
+    static constexpr int32 MeshComplexityPipeline = 11;
+    static constexpr int32 PipelineCount = 12;
 
     /** The device */
     class MVulkanDevice& Device;

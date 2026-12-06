@@ -1,0 +1,114 @@
+// The colors of the views that show what the renderer does instead of the lit scene, shared by
+// the debug entry points of the scene's shaders
+module DebugViews;
+
+// The view modes, numbered as the engine numbers them. The lit scene and the exposure false
+// color (5) are drawn by the lit entry point, not the debug ones
+
+// The lit scene
+public static const uint DebugLit = 0;
+
+// Each surface in its base color, without light
+public static const uint DebugUnlit = 1;
+
+// The light alone, on surfaces of middle gray
+public static const uint DebugLighting = 2;
+
+// The edges of the triangles, in one gray
+public static const uint DebugWireframe = 3;
+
+// Each layer of surface adds the ramp's first color, so a pixel shows how many layers it drew
+public static const uint DebugComplexity = 4;
+
+// Each GPU draw in a color of its own
+public static const uint DebugDraws = 6;
+
+// Each placed mesh in a color of its own
+public static const uint DebugInstances = 7;
+
+// The mip level each pixel's texture reads, as the ramp's colors from full size on
+public static const uint DebugMipLevels = 8;
+
+// Which of the sun's shadow cascades holds each pixel, as the ramp's colors from the nearest on
+public static const uint DebugShadowCascades = 9;
+
+// Whether each pixel's shadow region was drawn this frame, as the ramp's colors
+public static const uint DebugShadowRegions = 10;
+
+// Each placed mesh that moved this step in the ramp's first color, over the others in gray
+public static const uint DebugMoved = 11;
+
+// Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
+public static const uint ShadowNone = 0;       // Past the shadows
+public static const uint ShadowEveryFrame = 1; // In a cascade drawn every frame
+public static const uint ShadowKept = 2;       // In the kept cascade, which did not draw its region this frame
+public static const uint ShadowRedrawn = 3;    // In the kept cascade, which drew its region again this frame
+
+// The cascade of a pixel that no shadow cascade holds
+public static const uint NoCascade = 4;
+
+// The color of pixels with no texture in the mip level view, and past the shadows in the cascade view
+static const float3 NoValue = float3(0x73, 0x73, 0x73) / 255.0;
+
+// What the debug entry points know of one pixel
+public struct FDebugPixel
+{
+    // The surface's linear base color, texture and tint together
+    public float3 BaseColor;
+
+    // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes readable in flat colors
+    public float Shade;
+
+    // Its draw among the scene's, and the lasting number of its placed mesh
+    public uint Draw;
+    public uint Instance;
+
+    // The mip level its texture reads; below 0 without a texture
+    public float MipLevel;
+
+    // The nearest shadow cascade that holds it, or NoCascade, and where it lies in the shadow
+    public uint Cascade;
+    public uint Region;
+
+    // Whether its placed mesh moved this step
+    public bool bMoved;
+};
+
+// A color of its own for Value, bright enough to read against its neighbors' colors
+public float3 HashColor(uint Value)
+{
+    // Zero would hash to the darkest gray, so values count from one
+    uint Hash = (Value + 1) * 0x9E3779B9u;
+    Hash ^= Hash >> 16;
+    Hash *= 0x7FEB352Du;
+    Hash ^= Hash >> 15;
+    return float3(float((Hash >> 8) & 0xFF), float((Hash >> 16) & 0xFF), float((Hash >> 24) & 0xFF)) / 255.0 * 0.75 + 0.25;
+}
+
+// The color of Pixel in the view Mode, which may draw with the colors of Ramp
+public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
+{
+    switch (Mode)
+    {
+    case DebugUnlit:
+        return Pixel.BaseColor;
+    case DebugWireframe:
+        return float3(0.323, 0.366, 0.451);
+    case DebugComplexity:
+        return Ramp[0].rgb;
+    case DebugDraws:
+        return HashColor(Pixel.Draw) * Pixel.Shade;
+    case DebugInstances:
+        return HashColor(Pixel.Instance) * Pixel.Shade;
+    case DebugMipLevels:
+        return (Pixel.MipLevel < 0.0 ? NoValue : Ramp[min(uint(Pixel.MipLevel), 7)].rgb) * Pixel.Shade;
+    case DebugShadowCascades:
+        return (Pixel.Cascade < NoCascade ? Ramp[Pixel.Cascade].rgb : NoValue) * Pixel.Shade;
+    case DebugShadowRegions:
+        return Ramp[Pixel.Region].rgb * Pixel.Shade;
+    case DebugMoved:
+        return (Pixel.bMoved ? Ramp[0].rgb : float3(sqrt(dot(Pixel.BaseColor, float3(0.2126, 0.7152, 0.0722))) * 0.6)) * Pixel.Shade;
+    default:
+        return float3(1.0, 0.0, 1.0);
+    }
+}

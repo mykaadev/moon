@@ -4,7 +4,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -15,22 +15,17 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     const FScenePlane Plane = FScenePlane::Of(World);
     Frame.Plane = Plane;
     AddCamera(World, Alpha, Frame);
+    Frame.Scene.ViewMode = FRenderViews::FindMode(Debug != nullptr ? Debug->GetMode() : FStringView());
     int32 SunCount = 0;
     (void)AddLights(World, Frame.Scene, SunCount);
     Frame.bSeveralSuns = SunCount > 1;
-
-    // The false-color view, while its debug category is on
-    if (Debug != nullptr && Debug->IsShown(FLightDebug::ExposureCategory))
-    {
-        Frame.Scene.ViewMode = ESceneViewMode::ExposureFalseColor;
-    }
 
     // The meshes
     World.Each<FStaticMeshComponent, FTransformComponent>([&Frame, Alpha](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (Mesh.bVisible && Mesh.Mesh.IsValid() && Entity.IsActive())
         {
-            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale});
+            Frame.Meshes.Add({.Mesh = Mesh.Mesh, .Transform = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), .Tint = Mesh.Tint, .bCastShadows = Mesh.bCastShadows, .EmissiveScale = Mesh.EmissiveScale, .bMoved = Transform.bMoved, .Id = Entity.GetNumber()});
         }
     });
 

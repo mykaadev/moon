@@ -1,6 +1,7 @@
 #include "Physics2D/MPhysics2D.h"
 
 #include "Jobs/MJobSystem.h"
+#include "Profiling/Library/FTrace.h"
 
 #include "Components/MComponentRegistry.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
@@ -130,6 +131,7 @@ void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
         ENGINE_TRACE_SCOPE("Physics2D.Step");
         b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
         Tasks.Clear();
+        ENGINE_TRACE_COUNTER("Physics2D.AwakeBodies", b2World_GetAwakeBodyCount(b2LoadWorldId(WorldId)));
     }
     WriteToEntities();
     ReadEvents(World);

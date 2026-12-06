@@ -4,6 +4,7 @@
 #include "Common/Data/FMenuItem.h"
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Debug/DebugTypes.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
 // The viewport's library: its commands, panes, documents and menus, picking what is under the
@@ -105,11 +106,16 @@ public: // Functions
     [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
     static void ToggleSnap(FViewportData& Data, int32 Snap);
 
-    /** The view mode's index, and choosing one: Lit, Unlit or Wireframe */
-    [[nodiscard]] static int32 GetMode(const FViewportData& Data) { return static_cast<int32>(Data.Mode); }
-    static void SetMode(FViewportData& Data, int32 Mode) { Data.Mode = static_cast<EViewMode>(Mode); }
+    /** The view mode that every view draws, game and editor alike, such as "lit" or "wireframe"; empty without debug drawing */
+    [[nodiscard]] static FStringView GetMode(class MEditor& Editor);
 
-    /** The Show menu: the viewport's own things, then the debug drawing by group */
+    /** Switches every view to the view mode named Mode; false when there is no mode of that name */
+    static bool SetMode(class MEditor& Editor, FStringView Mode);
+
+    /** The view modes the bar offers: lit, unlit, wireframe, lighting and complexity, those that exist, in that order */
+    [[nodiscard]] static TArray<const FDebugCategory*> GetBarModes(class MEditor& Editor);
+
+    /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** The right-click menu: placing at the spot, the selection's transform, folders and the view */
@@ -149,6 +155,9 @@ public: // Functions
     static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
 
 private:
+    /** The session's debug drawing, or null */
+    [[nodiscard]] static class MDebugDraw* GetDebug(class MEditor& Editor);
+
     /** Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what it does before the first frame stays */
     static void RegisterViewCommand(FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
 

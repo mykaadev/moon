@@ -30,8 +30,14 @@ public: // Functions
     /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
     void StartScene(const struct FSceneView& View);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f);
+    /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
+    [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
+
+    /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
+    [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
+
+    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
+    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, bool bMoved = false, uint32 Id = 0);
 
     /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
     void RequestLightProbe(FVector2 Pixel);
@@ -96,6 +102,9 @@ public: // Functions
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
+    /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts lit */
+    void SetViewMode(ESceneViewMode Mode);
+
 private:
     // The application creates the renderer, drives its frames and draws ImGui with it
     friend class MApplication;
@@ -154,6 +163,9 @@ private:
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();
 
+    /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
+    [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;
+
     /** Starts drawing into the current target; Clear fills it first */
     void OpenPass(TOptional<FColor> Clear);
 
@@ -200,6 +212,9 @@ private: // Variables
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
+
+    /** How the 2D drawing shows */
+    ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
     /** The camera that world-space drawing uses */
     FCameraView Camera;

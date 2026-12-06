@@ -56,7 +56,10 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
     {
         if (Change.Change != EFileChange::Removed && Change.Path.EndsWith(".slang"))
         {
-            StartCompile(Change.Path);
+            for (const FString& Shader : FindShadersToCompile(Change.Path))
+            {
+                StartCompile(Shader);
+            }
         }
     }
 
@@ -87,6 +90,34 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
         Running.RemoveAt(Index);
     }
     return Compiled;
+}
+
+TArray<FString> MShaderReloader::FindShadersToCompile(FStringView Path)
+{
+    // A file that others import is shared code with no entry points of its own: its importers are compiled instead
+    const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
+    TArray<FString> Shaders;
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(Path));
+    if (Files.IsOk())
+    {
+        for (const FString& File : Files.GetValue())
+        {
+            if (!File.EndsWith(".slang"))
+            {
+                continue;
+            }
+            const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+            if (Text.IsOk() && Text.GetValue().Contains(Import))
+            {
+                Shaders.Add(File);
+            }
+        }
+    }
+    if (Shaders.IsEmpty())
+    {
+        Shaders.Add(FString(Path));
+    }
+    return Shaders;
 }
 
 void MShaderReloader::StartCompile(FStringView Path)

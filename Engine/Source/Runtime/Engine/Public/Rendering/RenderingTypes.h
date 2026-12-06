@@ -2,7 +2,9 @@
 
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
+#include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
 #include "Math/FVector.h"
 
@@ -25,8 +27,38 @@ enum class ESceneViewMode : uint8
     /** The lit scene, exposed and tonemapped */
     Lit,
 
+    /** Each surface in its base color, without light */
+    Unlit,
+
+    /** The light alone, on surfaces of middle gray */
+    Lighting,
+
+    /** The edges of the triangles only */
+    Wireframe,
+
+    /** How many layers of surface each pixel drew, from dark red through yellow to white */
+    Complexity,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
+
+    /** Each GPU draw in a color of its own, so the meshes and sprites that draw together share one */
+    Draws,
+
+    /** Each placed mesh in a color of its own */
+    Instances,
+
+    /** The mip level each pixel's texture reads, from full size through smaller and smaller */
+    MipLevels,
+
+    /** Which of the sun's shadow cascades holds each pixel */
+    ShadowCascades,
+
+    /** Which regions of the kept shadow cascade were drawn again this frame */
+    ShadowRegions,
+
+    /** The meshes that moved this step in red, over the others in gray */
+    Moved,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -122,4 +154,26 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    TOptional<FMatrix44> CullViewProjection;
+
+    /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
+    FVector CullEyeOffset;
+};
+
+// What frozen culling keeps of the view it froze
+struct FFrozenCulling final
+{
+    /** World to clip space, relative to the frozen eye */
+    FMatrix44 ViewProjection;
+
+    /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
+    FDoubleVector Eye;
+
+    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    FVector Corners[8];
+
+    /** The serial number of the world it froze in */
+    uint64 World = 0;
 };

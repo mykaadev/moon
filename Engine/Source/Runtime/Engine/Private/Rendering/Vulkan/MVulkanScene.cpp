@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -16,6 +17,7 @@
 #include "Shaders/Shapes.spv.h"
 #include "Shaders/Tonemap.spv.h"
 
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -56,8 +58,15 @@ struct FCascadeConstants final
 
     /** Its map's texture index */
     uint32 TextureIndex;
+
+    /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's top-left, low word first */
+    uint32 RedrawnRegions[2];
+
+    /** 1 for the kept cascade, which is drawn only where its casters changed */
+    uint32 Kept;
+    uint32 Unused;
 };
-static_assert(sizeof(FCascadeConstants) == 96, "The mesh shader reads 96 bytes per cascade");
+static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
 
 // The scene's constants as the mesh shader reads them
 struct FSceneConstants final
@@ -85,8 +94,15 @@ struct FSceneConstants final
 
     /** 1 for a view without perspective */
     uint32 Orthographic;
+
+    /** The view mode, numbered as ESceneViewMode */
+    uint32 ViewMode;
+    uint32 Unused[3];
+
+    /** The colors the debug entry point draws with, in display space */
+    float Ramp[8][4];
 };
-static_assert(sizeof(FSceneConstants) == 544, "The mesh shader reads 544 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 752, "The mesh shader reads 752 bytes of scene constants");
 
 // One placed mesh run as the shaders read it
 struct FInstanceData final
@@ -94,20 +110,31 @@ struct FInstanceData final
     /** Mesh to world space, by column, relative to the eye */
     float World[16];
 
-    /** The material; the emission's fourth value is 1 when it casts shadows */
+    /** The material */
     float BaseColor[4];
-    float Emissive[4];
+    float Emissive[3];
+
+    /** Bit 0 when it casts shadows, bit 1 when it moved this step */
+    uint32 Flags;
 
     /** The sphere around it: center and radius */
     float Sphere[4];
-    float Metallic;
-    float Roughness;
+
+    /** Metalness in the low 16 bits and roughness in the high 16, each from 0 to 65535 */
+    uint32 Material;
     uint32 Texture;
 
     /** Its draw */
     uint32 Batch;
+
+    /** The number its caller gave it, which lasts from frame to frame */
+    uint32 Id;
 };
 static_assert(sizeof(FInstanceData) == 128, "The shaders read 128 bytes per instance");
+
+// The bits of an instance's flags
+static constexpr uint32 InstanceCastsShadows = 1;
+static constexpr uint32 InstanceMoved = 2;
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -157,6 +184,9 @@ struct FCullConstants final
     /** How many instances there are, and how many draws each view has */
     uint32 Count;
     uint32 BatchCount;
+
+    /** Where the instances the camera sees are counted; zero for no count */
+    VkDeviceAddress CameraVisible;
 };
 
 // What the tonemap shader gets
@@ -176,7 +206,7 @@ struct FTonemapConstants final
     uint32 BloomLevels;
     float BloomIntensity;
 
-    /** 0 for the lit scene, 1 for false color */
+    /** 0 for the lit scene, 1 for false color, 2 for the colors as they are, 3 for colors already in display space */
     uint32 ViewMode;
 };
 
@@ -275,6 +305,12 @@ struct FExposureState final
     float Scale;
     float Measured;
 };
+
+// The tonemap's ways of showing the image
+static constexpr uint32 TonemapLit = 0;
+static constexpr uint32 TonemapFalseColor = 1;
+static constexpr uint32 TonemapRaw = 2;
+static constexpr uint32 TonemapDisplay = 3;
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
 {
@@ -398,6 +434,13 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.DepthBias = View.Shadows.DepthBias;
     Constants.NormalBias = View.Shadows.NormalBias;
     Constants.Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u;
+    Constants.ViewMode = static_cast<uint32>(View.ViewMode);
+    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(View.ViewMode);
+    for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
+    {
+        const float Color[4] = {Ramp[Index].R / 255.0f, Ramp[Index].G / 255.0f, Ramp[Index].B / 255.0f, Ramp[Index].A / 255.0f};
+        std::memcpy(Constants.Ramp[Index], Color, sizeof(Color));
+    }
     for (int32 Index = 0; Index < CascadeCount; ++Index)
     {
         // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each; the cached map is one tile
@@ -414,10 +457,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Cascade.DepthPerCentimeter = 1.0f / FMath::Max(Cascades[Index].DepthRange, 1.0f);
         Cascade.TileTexel = 1.0f / static_cast<float>(Resolution);
         Cascade.TextureIndex = Map.TextureIndex;
+        Cascade.Kept = bOwnMap ? 1u : 0u;
     }
-    FVulkanBuffer& ConstantBuffer = *State.Constants[Slot];
-    std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
-    vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
 
     // The meshes, grouped into draws, with a set of draws for every cascade; the casters' hashes are summed in each region of the cached map
     uint64 Sums[FShadowCascades::RegionCount] = {};
@@ -425,12 +466,18 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // The cached map is drawn whole when its key changed or it is new; else only where the sums changed, as one rectangle around those regions
     FShadowMapArea CachedArea;
-    int32 CachedRegions = 0;
+    uint64 DrawnRegions = 0;
     if (bCacheFar)
     {
         const uint64 Changed = FShadowCascades::HasSameKey(State.CachedCascade, Cascades[SharedCount]) ? FShadowCascades::GetChangedRegions(State.RegionSums, Sums) : ~0ull;
-        CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, CachedRegions);
+        CachedArea = FShadowCascades::GetRegionArea(Changed, Resolution, DrawnRegions);
+        Constants.Cascades[SharedCount].RedrawnRegions[0] = static_cast<uint32>(DrawnRegions);
+        Constants.Cascades[SharedCount].RedrawnRegions[1] = static_cast<uint32>(DrawnRegions >> 32);
     }
+    FVulkanBuffer& ConstantBuffer = *State.Constants[Slot];
+    std::memcpy(ConstantBuffer.Mapped, &Constants, sizeof(Constants));
+    vmaFlushAllocation(Device.GetAllocator(), ConstantBuffer.Allocation, 0, VK_WHOLE_SIZE);
+    const int32 CachedRegions = std::popcount(DrawnRegions);
     const bool bDrawCached = CachedRegions > 0;
     const bool bWholeCached = CachedRegions == FShadowCascades::RegionCount;
     const int32 DrawnCount = SharedCount + (bDrawCached ? 1 : 0);
@@ -442,7 +489,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         Frames.BeginZone(Commands, "GPU.Culling");
         FCullView* const CullViews = static_cast<FCullView*>(State.CullViews[Slot]->Mapped);
         CullViews[0] = {};
-        Scene.ViewProjection.GetViewPlanes(CullViews[0].Planes);
+        FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CullViews[0].Planes);
         for (int32 Index = 0; Index < DrawnCount; ++Index)
         {
             // Casters between the sun and the box still cast, so the plane on the sun's side is left open
@@ -458,8 +505,16 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
         }
         vmaFlushAllocation(Device.GetAllocator(), State.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
-        const FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}};
-        FVulkanBarriers::Use(Commands, Frame, Culled);
+        // The camera's count starts at zero in GPU memory
+        FVulkanBuffer* Counter = State.VisibleCounter.Get();
+        if (Counter != nullptr)
+        {
+            const FGpuAccess Cleared[] = {{.Buffer = Counter, .Use = EGpuUse::TransferWrite}};
+            FVulkanBarriers::Use(Commands, Frame, Cleared);
+            vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(uint32), 0);
+        }
+        FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = Counter, .Use = EGpuUse::ShaderWrite}};
+        FVulkanBarriers::Use(Commands, Frame, TArrayView<const FGpuAccess>(Culled, Counter != nullptr ? 3 : 2));
         const FCullConstants Cull{
             .Instances = State.Instances[Slot]->Address,
             .Commands = State.DrawCommands[Slot]->Address,
@@ -467,10 +522,23 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             .Views = State.CullViews[Slot]->Address,
             .Count = static_cast<uint32>(Scene.Meshes.Num()),
             .BatchCount = static_cast<uint32>(Batches.Num()),
+            .CameraVisible = Counter != nullptr ? Counter->Address : 0,
         };
         BindPipeline(Commands, CullPipeline);
         PushConstants(Commands, &Cull, sizeof(Cull));
         vkCmdDispatch(Commands, (Cull.Count + 63) / 64, static_cast<uint32>(1 + DrawnCount), 1);
+        // Four bytes copied out, for the CPU to read once the frame is done
+        if (Counter != nullptr)
+        {
+            FVulkanBuffer& Counted = *State.VisibleCounts[Slot];
+            const FGpuAccess Copied[] = {{.Buffer = Counter, .Use = EGpuUse::TransferRead}, {.Buffer = &Counted, .Use = EGpuUse::TransferWrite}};
+            FVulkanBarriers::Use(Commands, Frame, Copied);
+            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(uint32)};
+            vkCmdCopyBuffer(Commands, Counter->Buffer, Counted.Buffer, 1, &Region);
+            const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
+            FVulkanBarriers::Use(Commands, Frame, Read);
+            State.bCounted[Slot] = true;
+        }
         Frames.EndZone(Commands);
         if (DrawnCount > 0)
         {
@@ -539,7 +607,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
     if (!Batches.IsEmpty())
     {
-        BindPipeline(Commands, MeshPipeline);
+        BindPipeline(Commands, GetMeshPipeline(View.ViewMode));
         const FMeshConstants Draw{
             .Scene = ConstantBuffer.Address,
             .Exposure = State.Exposure->Address,
@@ -552,24 +620,27 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     vkCmdEndRendering(Commands);
     Frames.EndZone(Commands);
 
-    // The exposure, from what was drawn
+    // The exposure, from what was drawn; views that show their colors as they are keep the last one
     Frames.BeginZone(Commands, "GPU.Exposure");
     const FGpuAccess Measured[] = {{.Image = Set.Light.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
     FVulkanBarriers::Use(Commands, Frame, Measured);
-    const FExposureConstants Exposure{
-        .Exposure = State.Exposure->Address,
-        .Texture = Set.Light->TextureIndex,
-        .DeltaTime = Scene.DeltaTime,
-        .ManualEv100 = View.Exposure.ExposureValue,
-        .Compensation = View.Exposure.Compensation,
-        .Automatic = View.Exposure.bAutomatic ? 1u : 0u,
-        .MinimumEv100 = View.Exposure.MinimumExposureValue,
-        .MaximumEv100 = View.Exposure.MaximumExposureValue,
-        .Speed = View.Exposure.AdaptationSpeed,
-    };
-    BindPipeline(Commands, ExposurePipeline);
-    PushConstants(Commands, &Exposure, sizeof(Exposure));
-    vkCmdDispatch(Commands, 1, 1, 1);
+    if (const uint32 Tonemap = GetTonemapMode(View.ViewMode); Tonemap == TonemapLit || Tonemap == TonemapFalseColor)
+    {
+        const FExposureConstants Exposure{
+            .Exposure = State.Exposure->Address,
+            .Texture = Set.Light->TextureIndex,
+            .DeltaTime = Scene.DeltaTime,
+            .ManualEv100 = View.Exposure.ExposureValue,
+            .Compensation = View.Exposure.Compensation,
+            .Automatic = View.Exposure.bAutomatic ? 1u : 0u,
+            .MinimumEv100 = View.Exposure.MinimumExposureValue,
+            .MaximumEv100 = View.Exposure.MaximumExposureValue,
+            .Speed = View.Exposure.AdaptationSpeed,
+        };
+        BindPipeline(Commands, ExposurePipeline);
+        PushConstants(Commands, &Exposure, sizeof(Exposure));
+        vkCmdDispatch(Commands, 1, 1, 1);
+    }
 
     // The light at the probe's pixel, in nits, for the CPU to read once the frame is done
     State.ProbePixels[Slot].Reset();
@@ -767,6 +838,54 @@ bool MVulkanScene::HasBloom(const FDrawScene& Scene)
     return Scene.View.BloomIntensity > 0.0f && Scene.View.ViewMode == ESceneViewMode::Lit;
 }
 
+int32 MVulkanScene::GetMeshPipeline(ESceneViewMode Mode)
+{
+    switch (Mode)
+    {
+    case ESceneViewMode::Lit:
+    case ESceneViewMode::ExposureFalseColor:
+        return MeshPipeline;
+    case ESceneViewMode::Wireframe:
+        return MeshWirePipeline;
+    case ESceneViewMode::Complexity:
+        return MeshComplexityPipeline;
+    case ESceneViewMode::Unlit:
+    case ESceneViewMode::Lighting:
+    case ESceneViewMode::Draws:
+    case ESceneViewMode::Instances:
+    case ESceneViewMode::MipLevels:
+    case ESceneViewMode::ShadowCascades:
+    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::Moved:
+        return MeshDebugPipeline;
+    }
+    return MeshPipeline;
+}
+
+uint32 MVulkanScene::GetTonemapMode(ESceneViewMode Mode)
+{
+    switch (Mode)
+    {
+    case ESceneViewMode::Lit:
+    case ESceneViewMode::Lighting:
+        return TonemapLit;
+    case ESceneViewMode::ExposureFalseColor:
+        return TonemapFalseColor;
+    case ESceneViewMode::Unlit:
+    case ESceneViewMode::Wireframe:
+        return TonemapRaw;
+    case ESceneViewMode::Complexity:
+    case ESceneViewMode::Draws:
+    case ESceneViewMode::Instances:
+    case ESceneViewMode::MipLevels:
+    case ESceneViewMode::ShadowCascades:
+    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::Moved:
+        return TonemapDisplay;
+    }
+    return TonemapLit;
+}
+
 void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
     const FViewState* const State = Views.Find(ViewKey);
@@ -788,7 +907,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
         .Bloom = bBloom ? Set->Bloom[0]->TextureIndex : 0u,
         .BloomLevels = static_cast<uint32>(Set->Bloom.Num()),
         .BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f),
-        .ViewMode = Scene.View.ViewMode == ESceneViewMode::ExposureFalseColor ? 1u : 0u,
+        .ViewMode = GetTonemapMode(Scene.View.ViewMode),
     };
     BindPipeline(Commands, TonemapPipeline);
     PushConstants(Commands, &Constants, sizeof(Constants));
@@ -875,15 +994,18 @@ TArray<MVulkanScene::FBatch> MVulkanScene::WriteInstances(const FDrawScene& Scen
         FInstanceData& Instance = Instances[Position];
         std::memcpy(Instance.World, Mesh.World.M, sizeof(Instance.World));
         const float BaseColor[4] = {Mesh.BaseColor.R, Mesh.BaseColor.G, Mesh.BaseColor.B, Mesh.BaseColor.A};
-        const float Emissive[4] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B, Mesh.bCastShadows ? 1.0f : 0.0f};
+        const float Emissive[3] = {Mesh.Emissive.R, Mesh.Emissive.G, Mesh.Emissive.B};
         const float Sphere[4] = {Center.X, Center.Y, Center.Z, Mesh.BoundsRadius * LargestScale};
         std::memcpy(Instance.BaseColor, BaseColor, sizeof(BaseColor));
         std::memcpy(Instance.Emissive, Emissive, sizeof(Emissive));
+        Instance.Flags = (Mesh.bCastShadows ? InstanceCastsShadows : 0u) | (Mesh.bMoved ? InstanceMoved : 0u);
         std::memcpy(Instance.Sphere, Sphere, sizeof(Sphere));
-        Instance.Metallic = Mesh.Metallic;
-        Instance.Roughness = Mesh.Roughness;
+        const uint32 Metallic = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Metallic, 0.0f, 1.0f) * 65535.0f));
+        const uint32 Roughness = static_cast<uint32>(FMath::Round(FMath::Clamp(Mesh.Roughness, 0.0f, 1.0f) * 65535.0f));
+        Instance.Material = Metallic | (Roughness << 16);
         Instance.Texture = Mesh.Texture;
         Instance.Batch = static_cast<uint32>(Batches.Num() - 1);
+        Instance.Id = Mesh.Id;
 
         // Each caster the cached map draws marks the regions it covers, so a caster that moves, comes or goes changes their sums
         if (Cached != nullptr && Mesh.bCastShadows && Sphere[3] >= FShadowCascades::GetMinCasterRadius(*Cached))
@@ -933,8 +1055,10 @@ void MVulkanScene::ReleaseView(FViewState& State)
         Device.ReleaseLater(MoveTemp(State.Visible[Slot]));
         Device.ReleaseLater(MoveTemp(State.CullViews[Slot]));
         Device.ReleaseLater(MoveTemp(State.ProbeResults[Slot]));
+        Device.ReleaseLater(MoveTemp(State.VisibleCounts[Slot]));
         Device.ReleaseLater(MoveTemp(State.Shapes[Slot]));
     }
+    Device.ReleaseLater(MoveTemp(State.VisibleCounter));
     Device.ReleaseLater(MoveTemp(State.CachedMap));
 }
 
@@ -975,6 +1099,28 @@ void MVulkanScene::ReleaseUnused(uint64 Frame)
 
 void MVulkanScene::ReadFinished(int32 Slot)
 {
+#if !ENGINE_BUILD_SHIPPING
+    // The instances every camera saw in the finished frame, after culling
+    bool bCounted = false;
+    uint64 VisibleInstances = 0;
+    for (auto& [Key, State] : Views)
+    {
+        if (!State.bCounted[Slot] || !State.VisibleCounts[Slot].IsValid())
+        {
+            continue;
+        }
+        const FVulkanBuffer& Buffer = *State.VisibleCounts[Slot];
+        vmaInvalidateAllocation(Device.GetAllocator(), Buffer.Allocation, 0, VK_WHOLE_SIZE);
+        VisibleInstances += *static_cast<const uint32*>(Buffer.Mapped);
+        State.bCounted[Slot] = false;
+        bCounted = true;
+    }
+    if (bCounted)
+    {
+        ENGINE_TRACE_COUNTER("Render.VisibleInstances", VisibleInstances);
+    }
+#endif
+
     for (auto& [Key, State] : Views)
     {
         if (!State.ProbePixels[Slot].IsSet() || !State.ProbeResults[Slot].IsValid())
@@ -1088,6 +1234,9 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[CullPipeline] = {.Shader = "Cull", .Compute = "CullMain", .Label = "Culling"};
     Pipelines[ExposurePipeline] = {.Shader = "Exposure", .Compute = "MeasureMain", .Label = "Exposure"};
     Pipelines[ProbePipeline] = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
+    Pipelines[MeshDebugPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes in a view mode"};
+    Pipelines[MeshWirePipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .bWire = true, .Label = "Meshes' edges"};
+    Pipelines[MeshComplexityPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Blend = EBlend::Add, .bDepthTest = false, .Label = "Meshes' layers"};
     Pipelines[ShapesPipeline] = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Shapes"};
 
     // Each shader file built into the program makes its pipelines as a reload would
@@ -1175,11 +1324,11 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
 
         // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the
         // engine's axes mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise
-        const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE, .lineWidth = 1.0f};
+        const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = Pipeline.bWire ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE, .lineWidth = 1.0f};
         const VkPipelineMultisampleStateCreateInfo Multisample{.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO, .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
         // Nearer is larger: depth is reversed
-        const bool bDepth = Pipeline.Depth != VK_FORMAT_UNDEFINED;
+        const bool bDepth = Pipeline.Depth != VK_FORMAT_UNDEFINED && Pipeline.bDepthTest;
         const VkPipelineDepthStencilStateCreateInfo DepthState{.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO, .depthTestEnable = bDepth, .depthWriteEnable = bDepth, .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL};
         VkPipelineColorBlendAttachmentState Blending{.blendEnable = Pipeline.Blend != EBlend::None, .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT};
         if (Pipeline.Blend != EBlend::None)
@@ -1248,6 +1397,18 @@ MVulkanScene::FViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial
         State.CullViews[Slot] = CullViews.StealValue();
         State.ProbeResults[Slot] = Probe.StealValue();
     }
+#if !ENGINE_BUILD_SHIPPING
+    // The count of what the camera sees, for Insights; Shipping counts nothing
+    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Visible instances counter");
+    ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
+    State.VisibleCounter = Counter.StealValue();
+    for (int32 Slot = 0; Slot < 2; ++Slot)
+    {
+        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(uint32), "Visible instances count");
+        ENGINE_CHECKF(Counted.IsOk(), "{}", Counted.GetError().Message);
+        State.VisibleCounts[Slot] = Counted.StealValue();
+    }
+#endif
     return State;
 }
 

@@ -223,6 +223,8 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
     }
 }
 
+TAtomic<uint64> MWorld::NextSerial;
+
 MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     : Types(InTypes), Kind(InKind)
 {
@@ -497,7 +499,12 @@ int32 MWorld::GetEntityCount() const
 void MWorld::RefreshTransforms()
 {
     UpdateWorldTransforms();
-    SettleMovedTransforms();
+
+    // An edit world keeps its moves marked until its next update, so a view can show what tools moved
+    if (Kind == EWorldKind::Game)
+    {
+        SettleMovedTransforms();
+    }
 }
 
 TArray<FString> MWorld::GetComponentNames(MEntity Entity) const
@@ -681,7 +688,9 @@ void MWorld::EditUpdate(float DeltaTime)
     bStepping = true;
     StartNewSubsystems();
 
-    // Subsystems see the world transforms of what tools changed since the last update
+    // Subsystems see the world transforms of what tools changed since the last update, and only
+    // those count as moved, as a step counts only its own moves
+    SettleMovedTransforms();
     UpdateWorldTransforms();
     for (const ETickGroup Group : {ETickGroup::PrePhysics, ETickGroup::Physics, ETickGroup::PostPhysics, ETickGroup::Late})
     {

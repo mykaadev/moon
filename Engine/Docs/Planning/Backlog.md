@@ -118,7 +118,10 @@
 | Cascade blending samples two cascades in the blend band, with no dithering | `Mesh.slang` | a dithered pick of one cascade |
 | The view-space fade uses the distance along the view, so turning the camera moves where shadows end | `Mesh.slang` | fade by the cascade's sphere |
 | The orthographic camera's cascades are cut by twice the distance along the view, a guess at what a top-down view needs | `FShadowCascades::Build`, `Mesh.slang` | cascades fitted to the visible box of an orthographic view |
-| The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FLightDebug`, `Tonemap.slang` | one table the shader reads from a buffer |
+| The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FRenderViews`, `Tonemap.slang` | one table the shader reads from a buffer |
+| The tonemap's four ways of showing the image are numbered twice, in C++ and in the shader, with nothing checking they agree (the debug modes have a test) | `MVulkanScene`, `Tonemap.slang` | one shared numbering, or a test as the debug modes have |
+| Wireframe draws every edge, front and back, since nothing fills depth first | `MVulkanScene` wire pipeline | a depth-only fill before the lines, or lines tested against the lit depth |
+| `Render.VisibleInstances` has no test of its own; only the frozen-culling picture shows culling at work | `MVulkanScene::ReadFinished` | a headless engine test that draws a scene with known kept and culled meshes and reads the counter |
 | The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `MVulkanScene::ReadFinished` | an averaged area, and a probe per request |
 | Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `MVulkanScene::RecordBloom` | a per-level radius, set from the camera |
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
@@ -137,6 +140,8 @@
 | The instance layout is written by hand in each shader that reads it | `Cull.slang`, `Mesh.slang`, `Shadow.slang` | one shared Slang module |
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `MVulkanScene` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
+| The Shadow Regions view shows only the regions drawn this frame, so a short change flickers past | `FragmentDebug`, `MVulkanScene::Record` | each region's last drawn frame kept and faded over a second |
+| Sprites have no Mip Levels, Lighting, Instances, Moved or shadow views; they draw as usual in those modes | `MRenderer::GetViewColor` | a debug entry in the sprite shader, once sprites are lit |
 | A tested shape is hidden behind surfaces, not shown dimmed through them | `EDepthTest` | a Dimmed mode drawn twice, faint where hidden |
 | The editor's panes count a second sun but do not warn about it | `FViewportScene::MakeSceneView` | a warning once, as games give |
 | The shared shadow atlas only grows: one view that once asks for 4096 texels keeps an 8192 by 8192 atlas (256 MB) until the program ends | `MVulkanScene::ReserveShadowMap` | shrink it when no view has needed its size for a while |
@@ -148,10 +153,7 @@
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
 | Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
-| The Lighting and Complexity view modes of the board are not built | `SViewportPanel::DrawToolBar` | debug outputs in the mesh shader |
-| Unlit is an even 1.2-nit sky shown at a fixed exposure, not a shader of its own | `FViewportScene::MakeSceneView` | an unlit debug output in the mesh shader |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
-| Wireframe lines are 2D lines drawn without depth | `FViewportScene::GetWireframe` | a line pipeline in the 3D scene |
 | The viewport's world writers (Snap to Floor, the piloted camera, Camera from View, the shortcut hold lapsing) have no tests: the editor's tests are pure math and cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts` | an editor test harness that opens a world and steps frames headless |
 | A selected camera's frustum assumes a 16:9 picture | `FViewportScene::AddSelectionLines` | the game's aspect ratio in the project settings |
 | The badges are drawn with circles and lines; the icon font has no sun, cloud or camera | `SViewportPanel::DrawBadge` | the glyphs added to the icon font |

@@ -366,3 +366,55 @@ TEST_CASE("An entity that moves over several frames between steps restarts its b
     CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{3.0f, 0.0f, 0.0f});
     CHECK(!Mover.Get<FTransformComponent>().bMoved);
 }
+
+TEST_CASE("A step marks as moved what moved in it, children of a moved parent too, and nothing that stayed still")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    const MEntity Child = World->CreateEntity("Child");
+    const MEntity Still = World->CreateEntity("Still");
+    Parent.Add<FTransformComponent>();
+    Child.Add<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Still.Add<FTransformComponent>();
+    Child.SetParent(Parent);
+    World->FixedUpdate(1.0f / 60.0f);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(!Parent.Get<FTransformComponent>().bMoved);
+    CHECK(!Child.Get<FTransformComponent>().bMoved);
+
+    Parent.Edit<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Parent.Get<FTransformComponent>().bMoved);
+    CHECK(Child.Get<FTransformComponent>().bMoved);
+    CHECK(!Still.Get<FTransformComponent>().bMoved);
+
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(!Parent.Get<FTransformComponent>().bMoved);
+    CHECK(!Child.Get<FTransformComponent>().bMoved);
+}
+
+TEST_CASE("An edit world counts as moved only what moved since its last update, tools' refreshes included")
+{
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit);
+    const MEntity Mover = World->CreateEntity("Mover");
+    Mover.Add<FTransformComponent>();
+    World->EditUpdate(1.0f / 60.0f);
+    World->EditUpdate(1.0f / 60.0f);
+    CHECK(!Mover.Get<FTransformComponent>().bMoved);
+
+    Mover.Edit<FTransformComponent>().Local.Location = {4.0f, 0.0f, 0.0f};
+    World->EditUpdate(1.0f / 60.0f);
+    CHECK(Mover.Get<FTransformComponent>().bMoved);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{0.0f, 0.0f, 0.0f});
+
+    World->EditUpdate(1.0f / 60.0f);
+    CHECK(!Mover.Get<FTransformComponent>().bMoved);
+    CHECK(Mover.Get<FTransformComponent>().PreviousWorld.Location == FVector{4.0f, 0.0f, 0.0f});
+
+    // A tool that moves it and refreshes at once, as a drag does, still shows it moved until the next update
+    Mover.Edit<FTransformComponent>().Local.Location = {5.0f, 0.0f, 0.0f};
+    World->RefreshTransforms();
+    CHECK(Mover.Get<FTransformComponent>().bMoved);
+    World->EditUpdate(1.0f / 60.0f);
+    CHECK(!Mover.Get<FTransformComponent>().bMoved);
+}

@@ -2,6 +2,7 @@
 
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "ViewportPanel/Library/FViewport.h"
 
@@ -55,8 +56,8 @@ private:
     /** Draws pane Index at Size: its picture with its overlays, and the mouse's work when it is the active pane. True when it asks for the right-click menu */
     [[nodiscard]] bool DrawPane(int32 Index, FVector2 Size, bool bSplit);
 
-    /** Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed */
-    void RenderPane(class MRenderer& Renderer, TUniquePtr<class MTexture>& Picture);
+    /** Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed; Frozen is the pane's frozen culling */
+    void RenderPane(class MRenderer& Renderer, TUniquePtr<class MTexture>& Picture, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the strip with a tab for each open document */
     void DrawSceneStrip();
@@ -73,8 +74,8 @@ private:
     /** Draws the round badge of a light or a camera: a sun, a cloud or a camera inside a ring */
     void DrawBadge(const class SUICanvas& Canvas, const struct FOverlayMarker& Marker);
 
-    /** Draws the meshes of the current pane into the picture: lit, unlit or as edges, with the drop preview's */
-    void RenderMeshes(class MRenderer& Renderer, class MTexture& Picture);
+    /** Draws the meshes of the current pane into the picture in the view Mode, with the drop preview's; Frozen is the pane's frozen culling */
+    void RenderMeshes(class MRenderer& Renderer, class MTexture& Picture, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
@@ -100,4 +101,7 @@ private: // Variables
 
     /** The panes drawn in this frame, whose pictures are seen */
     TArray<int32> DrawnPanes;
+
+    /** The view each pane's camera culls by while culling is frozen, or unset */
+    TArray<TOptional<FFrozenCulling>> FrozenCulling;
 };

@@ -1,7 +1,10 @@
 // Meshes lit in physical units: the sun's light in lux, the sky's in nits, surfaces described
 // by their base color, metalness and roughness. The sun's light is shadowed by cascaded shadow
 // maps. The result is scene luminance in nits, scaled by the exposure the last frame measured
-// so that it fits in half floats
+// so that it fits in half floats. A second fragment entry draws the debug views instead
+
+import DebugViews;
+import Instance;
 
 // One cascade of the sun's shadow map
 struct FCascade
@@ -19,6 +22,13 @@ struct FCascade
 
     // Its map
     uint TextureIndex;
+
+    // For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, low word first
+    uint2 RedrawnRegions;
+
+    // 1 for the kept cascade, which is drawn only where its casters changed
+    uint Kept;
+    uint Unused;
 };
 
 struct FSceneConstants
@@ -56,6 +66,13 @@ struct FSceneConstants
 
     // 1 for a view without perspective
     uint Orthographic;
+
+    // What the debug entry point shows
+    uint ViewMode;
+    uint3 Unused4;
+
+    // The colors the debug entry point draws with, in display space
+    float4 Ramp[8];
 };
 
 struct FExposure
@@ -71,31 +88,6 @@ struct FExposure
 
     // 1 once measured
     float Measured;
-};
-
-// One placed mesh run: where it is and how its surface looks
-struct FInstance
-{
-    // Mesh to world space, by column, relative to the eye
-    float4 World[4];
-
-    // Linear base color and opacity
-    float4 BaseColor;
-
-    // Light the surface gives off itself, in nits
-    float4 Emissive;
-
-    // The sphere around it in the world: center and radius
-    float4 Sphere;
-
-    float Metallic;
-    float Roughness;
-
-    // The base color texture's index; 0 is plain white
-    uint Texture;
-
-    // Its draw among the scene's
-    uint Batch;
 };
 
 struct FMeshConstants
@@ -130,6 +122,9 @@ static const float MaxSlope = 4.0;
 
 static const float Pi = 3.14159265;
 
+// Middle gray, as a base color
+static const float MiddleGray = 0.18;
+
 struct FVertexInput
 {
     float3 Position : POSITION;
@@ -146,31 +141,53 @@ struct FVertexOutput
     nointerpolation uint Instance : INSTANCE;
 };
 
-// Point moved by the matrix given by its columns
-float4 Transform(float4 Columns[4], float4 Point)
+// How far Position lies along the view for the shadows: without perspective, cascades lie
+// around the eye, both ways along the view
+float GetShadowDistance(float3 Position)
 {
-    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
+    const float Along = dot(Position, Draw.Scene.ViewForward);
+    return Draw.Scene.Orthographic != 0 ? abs(Along) * 2.0 : Along;
 }
 
-// How much of the sun reaches Position through cascade Index, filtered over about four texels;
-// false when Position is outside the cascade. Edge is how far inside its tile it is. Slope is
-// how steeply the surface leans away from the sun, as the tangent of the angle
-bool SampleCascade(uint Index, float3 Position, float3 Normal, float Slope, out float Lit, out float Edge)
+// Where Position, moved out along Normal by a few texels so a surface does not shadow itself,
+// lands in cascade Index: Clip in its clip space, Local in its tile from 0 to 1, Edge how far
+// inside the tile, less the texels at its edges left for the filter. False outside the tile
+bool PlaceInCascade(uint Index, float3 Position, float3 Normal, out float4 Clip, out float2 Local, out float Edge)
 {
     const FCascade Cascade = Draw.Scene.Cascades[Index];
-    Lit = 1.0;
-
-    // Moved out along the normal by a few texels, so a surface does not shadow itself
     const float3 Moved = Position + Normal * (Draw.Scene.NormalBias * Cascade.TexelSize);
-    const float4 Clip = Transform(Cascade.ViewProjection, float4(Moved, 1.0));
-    const float2 Local = Clip.xy * 0.5 + 0.5;
-
-    // The texels at the tile's edges are left for the filter
+    Clip = Transform(Cascade.ViewProjection, float4(Moved, 1.0));
+    Local = Clip.xy * 0.5 + 0.5;
     Edge = min(min(Local.x, 1.0 - Local.x), min(Local.y, 1.0 - Local.y)) - 3.0 * Cascade.TileTexel;
-    if (Edge <= 0.0 || Clip.z <= 0.0)
+    return Edge > 0.0 && Clip.z > 0.0;
+}
+
+// The cascade that shades Position, whose normal is Normal: the nearest that holds it, or
+// NoCascade past the shadows or outside them all, with where Position lands in it
+uint SelectCascade(float3 Position, float3 Normal, out float4 Clip, out float2 Local, out float Edge)
+{
+    Clip = float4(0.0);
+    Local = float2(0.0);
+    Edge = 0.0;
+    if (GetShadowDistance(Position) >= Draw.Scene.ShadowDistance)
     {
-        return false;
+        return NoCascade;
     }
+    for (uint Index = 0; Index < Draw.Scene.CascadeCount; ++Index)
+    {
+        if (PlaceInCascade(Index, Position, Normal, Clip, Local, Edge))
+        {
+            return Index;
+        }
+    }
+    return NoCascade;
+}
+
+// How much of the sun reaches a point at Clip and Local in cascade Index, filtered over about
+// four texels. Slope is how steeply the surface leans away from the sun, as the tangent of the angle
+float SampleCascade(uint Index, float4 Clip, float2 Local, float Slope)
+{
+    const FCascade Cascade = Draw.Scene.Cascades[Index];
 
     // Reversed depth: the surface is lit where its depth, moved toward the sun, is at least the map's.
     // The filter reads texels a texel away, which a leaning surface passes nearer the sun, so the bias grows with the slope
@@ -185,46 +202,32 @@ bool SampleCascade(uint Index, float3 Position, float3 Normal, float Slope, out 
             Sum += ShadowMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Point + float2(X, Y) * MapTexel, Reference);
         }
     }
-    Lit = Sum / 9.0;
-    return true;
+    return Sum / 9.0;
 }
 
 // How much of the sun reaches Position, whose normal is Normal and faces the sun by NdotL, from 0 in full shadow to 1
 float SunShadow(float3 Position, float3 Normal, float NdotL)
 {
-    const uint Count = Draw.Scene.CascadeCount;
-    if (Count == 0)
-    {
-        return 1.0;
-    }
-
-    // Without perspective, cascades lie around the eye, both ways along the view
-    const float Along = dot(Position, Draw.Scene.ViewForward);
-    const float Distance = Draw.Scene.Orthographic != 0 ? abs(Along) * 2.0 : Along;
-    if (Distance >= Draw.Scene.ShadowDistance)
+    float4 Clip;
+    float2 Local;
+    float Edge;
+    const uint Index = SelectCascade(Position, Normal, Clip, Local, Edge);
+    if (Index == NoCascade)
     {
         return 1.0;
     }
     const float Slope = min(sqrt(saturate(1.0 - NdotL * NdotL)) / max(NdotL, 0.05), MaxSlope);
-    float Lit = 1.0;
-    for (uint Index = 0; Index < Count; ++Index)
-    {
-        float Edge;
-        if (!SampleCascade(Index, Position, Normal, Slope, Lit, Edge))
-        {
-            continue;
-        }
+    float Lit = SampleCascade(Index, Clip, Local, Slope);
 
-        // Near the tile's edge it blends into the next cascade, so the change in sharpness has no seam
-        float NextLit;
-        float NextEdge;
-        if (Edge < CascadeBlend && Index + 1 < Count && SampleCascade(Index + 1, Position, Normal, Slope, NextLit, NextEdge))
-        {
-            Lit = lerp(NextLit, Lit, Edge / CascadeBlend);
-        }
-        break;
+    // Near the tile's edge it blends into the next cascade, so the change in sharpness has no seam
+    float4 NextClip;
+    float2 NextLocal;
+    float NextEdge;
+    if (Edge < CascadeBlend && Index + 1 < Draw.Scene.CascadeCount && PlaceInCascade(Index + 1, Position, Normal, NextClip, NextLocal, NextEdge))
+    {
+        Lit = lerp(SampleCascade(Index + 1, NextClip, NextLocal, Slope), Lit, Edge / CascadeBlend);
     }
-    const float Fade = saturate((Draw.Scene.ShadowDistance - Distance) / (ShadowFade * Draw.Scene.ShadowDistance));
+    const float Fade = saturate((Draw.Scene.ShadowDistance - GetShadowDistance(Position)) / (ShadowFade * Draw.Scene.ShadowDistance));
     return lerp(1.0, Lit, Fade);
 }
 
@@ -245,22 +248,49 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     return Output;
 }
 
-[shader("fragment")]
-float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+// What a pixel of a mesh's surface is, before light
+struct FSurface
+{
+    // Linear base color, texture and tint together
+    float3 BaseColor;
+
+    float Metallic;
+    float Roughness;
+
+    // The normal on the side the eye sees
+    float3 Normal;
+
+    // Light it gives off itself, in nits
+    float3 Emissive;
+};
+
+// The surface of Input's instance at Input's pixel
+FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace)
 {
     const FInstance Instance = Draw.Instances[Input.Instance];
     const float4 Sampled = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].Sample(Input.TextureCoordinate);
+    FSurface Surface;
     // Color images are sRGB textures, so the sample is already linear
-    const float3 BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
-    const float Metallic = saturate(Instance.Metallic);
-    const float Roughness = clamp(Instance.Roughness, 0.045, 1.0);
-    const float Alpha = Roughness * Roughness;
-    const float Alpha2 = Alpha * Alpha;
+    Surface.BaseColor = Sampled.rgb * Instance.BaseColor.rgb;
+    Surface.Metallic = Instance.GetMetallic();
+    Surface.Roughness = max(Instance.GetRoughness(), 0.045);
 
     // Both sides are drawn: on a back face the normal turns around
-    float3 Normal = normalize(Input.Normal);
-    Normal = bFrontFace ? Normal : -Normal;
-    const float3 ToEye = normalize(Draw.Scene.Eye - Input.WorldPosition);
+    const float3 Normal = normalize(Input.Normal);
+    Surface.Normal = bFrontFace ? Normal : -Normal;
+    Surface.Emissive = Instance.Emissive;
+    return Surface;
+}
+
+// The luminance in nits that Surface at Position sends to the eye, lit by the sun and the sky
+float3 ShadeLit(FSurface Surface, float3 Position)
+{
+    const float3 BaseColor = Surface.BaseColor;
+    const float Metallic = Surface.Metallic;
+    const float Alpha = Surface.Roughness * Surface.Roughness;
+    const float Alpha2 = Alpha * Alpha;
+    const float3 Normal = Surface.Normal;
+    const float3 ToEye = normalize(Draw.Scene.Eye - Position);
     const float3 ToSun = -normalize(Draw.Scene.SunDirection);
     const float3 Half = normalize(ToEye + ToSun);
     const float NdotL = saturate(dot(Normal, ToSun));
@@ -279,9 +309,80 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
     const float3 Specular = Distribution * Visibility * Fresnel;
     const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * BaseColor / Pi;
 
-    const float Shadow = NdotL > 0.0 ? SunShadow(Input.WorldPosition, Normal, NdotL) : 0.0;
+    const float Shadow = NdotL > 0.0 ? SunShadow(Position, Normal, NdotL) : 0.0;
     float3 Luminance = (Diffuse + Specular) * Draw.Scene.SunLight * (NdotL * Shadow);
     Luminance += (BaseColor * (1.0 - Metallic) + F0) * Draw.Scene.AmbientLight;
-    Luminance += Instance.Emissive.rgb;
-    return float4(Luminance * Draw.Exposure.Exposure, 1.0);
+    Luminance += Surface.Emissive;
+    return Luminance;
+}
+
+// The lit scene
+[shader("fragment")]
+float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    const FSurface Surface = EvaluateSurface(Input, bFrontFace);
+    return float4(ShadeLit(Surface, Input.WorldPosition) * Draw.Exposure.Exposure, 1.0);
+}
+
+// Where Position, whose normal is Normal, lies in the sun's shadow: the cascade that shades it,
+// or NoCascade, and whether its region of that cascade's map was drawn this frame
+void FindCascade(float3 Position, float3 Normal, out uint Cascade, out uint Region)
+{
+    float4 Clip;
+    float2 Local;
+    float Edge;
+    Cascade = SelectCascade(Position, Normal, Clip, Local, Edge);
+    if (Cascade == NoCascade)
+    {
+        Region = ShadowNone;
+        return;
+    }
+    const FCascade Candidate = Draw.Scene.Cascades[Cascade];
+    if (Candidate.Kept == 0)
+    {
+        Region = ShadowEveryFrame;
+        return;
+    }
+    const uint2 Cell = min(uint2(Local * 8.0), uint2(7));
+    const uint Bit = Cell.y * 8 + Cell.x;
+    const uint Word = Bit < 32 ? Candidate.RedrawnRegions.x : Candidate.RedrawnRegions.y;
+    Region = ((Word >> (Bit % 32)) & 1) != 0 ? ShadowRedrawn : ShadowKept;
+}
+
+// The view the scene's constants name, in place of the lit scene
+[shader("fragment")]
+float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    FSurface Surface = EvaluateSurface(Input, bFrontFace);
+    const uint Mode = Draw.Scene.ViewMode;
+    if (Mode == DebugLighting)
+    {
+        // Every surface a fully rough middle gray that gives off nothing, so only the light differs
+        Surface.BaseColor = float3(MiddleGray);
+        Surface.Metallic = 0.0;
+        Surface.Roughness = 1.0;
+        Surface.Emissive = float3(0.0);
+        return float4(ShadeLit(Surface, Input.WorldPosition) * Draw.Exposure.Exposure, 1.0);
+    }
+    const FInstance Instance = Draw.Instances[Input.Instance];
+    FDebugPixel Pixel;
+    Pixel.BaseColor = Surface.BaseColor;
+    Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
+    Pixel.Draw = Instance.Batch;
+    Pixel.Instance = Instance.Id;
+    Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
+
+    // The mip level the sampler reads, anisotropic filtering included
+    Pixel.MipLevel = -1.0;
+    if (Mode == DebugMipLevels && Instance.Texture != 0)
+    {
+        Pixel.MipLevel = WrappedTextures[NonUniformResourceIndex(Instance.Texture)].CalculateLevelOfDetail(Input.TextureCoordinate);
+    }
+    Pixel.Cascade = NoCascade;
+    Pixel.Region = ShadowNone;
+    if (Mode == DebugShadowCascades || Mode == DebugShadowRegions)
+    {
+        FindCascade(Input.WorldPosition, Surface.Normal, Pixel.Cascade, Pixel.Region);
+    }
+    return float4(DebugColor(Mode, Pixel, Draw.Scene.Ramp), 1.0);
 }

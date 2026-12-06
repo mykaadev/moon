@@ -18,7 +18,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 | Panel | Shows |
 | --- | --- |
-| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, **Lit**, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
+| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
 | **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
@@ -50,7 +50,7 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 
 The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools.
 
-Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the edges. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
+Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the triangles' edges, **Lighting** the light alone on gray, **Complexity** how many layers each pixel drew. The bar holds the common view modes and the **Show** menu's **View Mode** section holds them all; one mode is on for every view, game and editor alike, as the console's `show unlit` or the command `view.mode --mode=unlit` choose it, and a mode with a ramp of colors shows its legend. A mode is never saved, so the editor always opens in **Lit**. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
 
 The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 

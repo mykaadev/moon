@@ -47,3 +47,12 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
 {
     return Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.TextureCoordinate) * Input.Color;
 }
+
+// Only the vertex color, where the texture is not see-through: added layer over layer, it counts
+// how many sprites cover each pixel
+[shader("fragment")]
+float4 FragmentLayers(FVertexOutput Input) : SV_Target
+{
+    const float Coverage = Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.TextureCoordinate).a;
+    return float4(Input.Color.rgb, Input.Color.a * Coverage);
+}

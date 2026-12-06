@@ -38,6 +38,9 @@ public: // Functions
     /** Starts compiling the shaders whose files changed, and gives those that compiled since the last call. A failed compile logs the compiler's message */
     [[nodiscard]] TArray<FCompiled> Update();
 
+    /** The shaders to compile when the file Path changes: the files of its folder that import it, or Path itself when none does */
+    [[nodiscard]] static TArray<FString> FindShadersToCompile(FStringView Path);
+
 private: // Types
     /** A compile that runs */
     struct FCompile

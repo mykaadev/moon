@@ -31,12 +31,15 @@ get_filename_component(ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # Compiles Slang shaders to SPIR-V while building, and embeds each in a header that Target's
-# code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv
-#   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
+# code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv. The files
+# after IMPORTS are modules the shaders import: not compiled alone, but a change to one
+# compiles every shader again
+#   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang" IMPORTS "${ENGINE_DIR}/Shaders/DebugViews.slang")
 function(engine_shaders Target)
+    cmake_parse_arguments(PARSE_ARGV 1 Shaders "" "" "IMPORTS")
     set(OutputDirectory "${CMAKE_BINARY_DIR}/Generated/Shaders")
     set(Headers "")
-    foreach(Source IN LISTS ARGN)
+    foreach(Source IN LISTS Shaders_UNPARSED_ARGUMENTS)
         get_filename_component(Name "${Source}" NAME_WE)
         set(Spirv "${OutputDirectory}/${Name}.spv")
         set(Header "${OutputDirectory}/${Name}.spv.h")
@@ -44,7 +47,7 @@ function(engine_shaders Target)
             OUTPUT "${Header}"
             COMMAND "${ENGINE_SLANGC}" "${Source}" -target spirv -fvk-use-entrypoint-name -O2 -o "${Spirv}"
             COMMAND "${CMAKE_COMMAND}" -DInput=${Spirv} -DOutput=${Header} -DName=${Name}Spirv -P "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
-            DEPENDS "${Source}" "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
+            DEPENDS "${Source}" ${Shaders_IMPORTS} "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
             COMMENT "Compiling the shader ${Name}"
             VERBATIM)
         list(APPEND Headers "${Header}")
@@ -53,7 +56,7 @@ function(engine_shaders Target)
     target_include_directories(${Target} PRIVATE "${CMAKE_BINARY_DIR}/Generated")
 
     # Outside Shipping, the program compiles changed shaders again while it runs
-    list(GET ARGN 0 FirstSource)
+    list(GET Shaders_UNPARSED_ARGUMENTS 0 FirstSource)
     get_filename_component(ShaderDirectory "${FirstSource}" DIRECTORY)
     target_compile_definitions(${Target} PRIVATE
         "$<$<NOT:$<CONFIG:Shipping>>:ENGINE_SHADER_DIRECTORY=\"${ShaderDirectory}\">"

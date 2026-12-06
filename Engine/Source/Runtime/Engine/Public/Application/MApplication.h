@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
+#include "Rendering/RenderingTypes.h"
 #include "Console/MConsole.h"
 #include "Settings/MSettings.h"
 #include "Components/MComponentRegistry.h"
@@ -203,8 +204,8 @@ private:
     /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
     void CaptureLastFrame();
 
-    /** Draws the light tools that are shown over the game: the false-color legend, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
-    void DrawLightTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
+    /** Draws the view tools that are shown over the game: the legend of the view mode, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
+    void DrawViewTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
 
     /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();
@@ -251,6 +252,9 @@ private: // Variables
 
     /** Where the game is asked to start its player, or unset */
     TOptional<FVector> PlayStart;
+
+    /** The view the game's camera culls by while culling is frozen, or unset */
+    TOptional<FFrozenCulling> FrozenCulling;
 
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;
