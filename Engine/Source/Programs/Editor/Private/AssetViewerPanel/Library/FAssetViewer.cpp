@@ -96,6 +96,9 @@ void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 
     {
         Data.bFramed = FrameMesh(Data, Editor, false);
     }
+    const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
+    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.View.bShowBounds) : TArray<FDebugShape>();
 }
 
 void FAssetViewer::HandleInput(FAssetViewerData& Data, MEditor& Editor, const FViewportInput& Input, bool bFrame)

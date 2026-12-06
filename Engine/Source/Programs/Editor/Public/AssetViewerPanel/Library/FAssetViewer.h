@@ -33,7 +33,7 @@ public: // Functions
     /** A world with only an entity named Name that shows the mesh asset Mesh, at the origin */
     [[nodiscard]] static TUniquePtr<MWorld> MakePreview(FAssetId Mesh, FStringView Name);
 
-    /** Starts a frame of the panel's picture, Size UI pixels large at Density pixels each: a smooth move goes on, and the view fits the mesh once it has loaded */
+    /** Starts a frame of the panel's picture, Size UI pixels large at Density pixels each: a smooth move goes on, the view fits the mesh once it has loaded, and the frame's lines and points are made */
     static void BeginFrame(FAssetViewerData& Data, class MEditor& Editor, FVector2 Size, float Density);
 
     /** Moves the view by what the mouse and the keys did, as the viewport's perspective view moves; F fits the mesh again */
@@ -59,6 +59,12 @@ public: // Functions
 
     /** Runs what was chosen in the Show menu: Grid and Bounds change the viewer only; the rest change every view, as in the viewport */
     [[nodiscard]] static FMenus::FRunResult RunMenuItem(FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+
+    /** Opens or closes the table of the mesh's warnings */
+    static void ToggleWarnings(FAssetViewerData& Data) { Data.bShowWarnings = !Data.bShowWarnings; }
+
+    /** True while the table of the mesh's warnings is open */
+    [[nodiscard]] static bool AreWarningsShown(const FAssetViewerData& Data) { return Data.bShowWarnings; }
 
     /** The name of the shown asset's file; empty before one is opened */
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);

@@ -96,7 +96,6 @@ void SAssetViewerPanel::Draw()
     // The words over it: the report, and the sockets' names
     const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
     const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
-    Data.Shapes = Mesh.IsValid() ? FAssetViewer::GetShapes(*Mesh, Debug, Data.View.bShowBounds) : TArray<FDebugShape>();
     if (Mesh.IsValid())
     {
         DrawReport(Canvas, *Mesh);
@@ -153,15 +152,15 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     {
         return;
     }
-    const FString Toggle = FString::Format("{} {} {}", SUI::IconText(Data.bShowWarnings ? EUIIcon::ChevronDown : EUIIcon::ChevronRight), Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings");
+    const FString Toggle = FString::Format("{} {} {}", SUI::IconText(FAssetViewer::AreWarningsShown(Data) ? EUIIcon::ChevronDown : EUIIcon::ChevronRight), Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings");
     const FVector2 Mouse = Canvas.GetMousePosition();
     const bool bHovered = Mouse.X >= At.X && Mouse.X <= At.X + SUI::MeasureText(Toggle) && Mouse.Y >= At.Y && Mouse.Y <= At.Y + LineHeight;
     Canvas.Text(At, Toggle, bHovered ? Colors.Text : Colors.Warning);
     if (bHovered && Canvas.WasClicked())
     {
-        Data.bShowWarnings = !Data.bShowWarnings;
+        FAssetViewer::ToggleWarnings(Data);
     }
-    if (!Data.bShowWarnings)
+    if (!FAssetViewer::AreWarningsShown(Data))
     {
         return;
     }
