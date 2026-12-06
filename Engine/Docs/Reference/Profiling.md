@@ -75,6 +75,35 @@ The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=F
 
 Every game's tests include a one-second benchmark. The Sandbox fills its light reference scene for renderer measurements: `-Crates=N` places N crates and pillars in a 400 m grid ahead of the camera, `-Spheres=N` N copies of the ten-sphere mesh among them.
 
+## How it records
+
+The recorder, `FTrace`, is one service for the whole program, like the log. It keeps the frame being recorded and the last 600 finished ones:
+
+```
+any thread                          FTrace
+ENGINE_TRACE_SCOPE ─ begin: push name + start time on the thread's own stack
+                   └ end:   pop ─▶ lock ─▶ add a zone to the current frame
+ENGINE_TRACE_COUNTER ─────────────▶ lock ─▶ add (name, value)
+log line ─────────────────────────▶ lock ─▶ add the message
+ENGINE_TRACE_FRAME (thread 0) ────▶ close the frame ─▶ kept frames (600, oldest dropped)
+```
+
+- **A zone** is a name, a start, an end, its nesting depth and its thread. The open zones live on a stack of 64 per thread, with no lock; only the finished zone takes the lock, once. Threads get numbers in the order they first time something, the frame's own thread being 0.
+- **Names** are string literals, stored as pointers, so recording copies no text. A saved trace copies them into the file.
+- **Channels** (CPU, Counters, Log, GPU) are bits; an off channel costs one check, and an open zone still nests so its children keep their depth.
+- **Timers** are worked out when Insights shows a frame, not while recording: a zone's exclusive time is its time minus that of the zones one level deeper inside it on the same thread.
+- **Log lines** written before the first frame, such as loading, go into the first one.
+
+**GPU zones.** The renderer writes a timestamp before and after each GPU zone, at most 512 a frame (256 zones). It reads them when that frame's slot comes round again, two frames later, turns GPU ticks into the trace's clock (matched to the CPU's clock when the device can calibrate them, otherwise starting at the frame's submit) and adds the zones to the frame they belong to, which has usually ended by then. Counters read back from the GPU, such as `Render.Triangles`, also arrive two frames late.
+
+| | |
+| --- | --- |
+| **What it buys** | always on in Debug and Development at little cost: one lock per finished zone or counter, no text copied, nothing written to disk |
+| **The catch** | every thread shares one lock, so thousands of tiny zones on many workers wait on each other: time a job, not each item in it; frames older than 600 are gone unless saved; Shipping builds compile the macros out, so a Shipping frame cannot be traced |
+| **How to see it** | the Timeline shows every zone by thread; the **Trace channels** switch what is kept |
+
+**Sharing frames.** A program with Insights on screen writes a `Listening` file in `Traces/Live` once a second, with the channels it wants. Every other Debug or Development program checks that file's change stamp each second (a stamp seen for the first time may be an old file, so only a change counts); while it changes, each writes its newest 300 frames to its own live file on a worker and swaps the file in whole. A live file unchanged for 3 seconds is no longer shown as live, and the listener removes one unchanged for 30 seconds, which clears what a killed program left behind.
+
 ## Reading a frame
 
 Start from a red bar. In Details, the budget bar shows which zones filled the frame. Then:

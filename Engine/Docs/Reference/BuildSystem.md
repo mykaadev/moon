@@ -94,6 +94,82 @@ Projects/Outpost/Binaries/Development/OutpostCLI asset.cook   # 4.4 s cold for O
 
 Cooked files go to `<Project>/Intermediate/Cooked/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_COOKED_DATA` to a folder to share them between worktrees; files are named by a hash of their source, so sharing never serves stale data.
 
+## Inside a build
+
+```
+Build.sh Development
+  └─ first time: cmake -G Ninja ─▶ Intermediate/Development/build.ninja
+       engine_module: every file under Public/ and Private/ (looked for again at each build)
+       dependency names ─▶ targets; unknown names reported once everything is read
+  └─ ninja ─▶ ccache g++ ─▶ .o ─▶ ar --thin ─▶ .a lists the .o files
+           ─▶ mold (else lld) links the program ─▶ Binaries/Development/
+  └─ --test: ctest over the module tests, smoke tests and golden images
+```
+
+Each configuration has its own build folder, so switching between Debug and Development rebuilds nothing. A new file needs no edit to a build file: the module's file list is checked at each build.
+
+### Modules that register themselves
+
+A module plugs its types into the engine with two functions it offers, which the application calls in a fixed order:
+
+```cpp
+MPhysics3D::RegisterComponents(Types);                                       // its components, for the editor and tools
+MPhysics3D::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);     // its subsystem and its debug drawings
+```
+
+A game does the same in `FApplicationDesc::RegisterComponents`, called before the first world is made. Registration is a call, never a static object that registers itself at startup: the linker leaves out of a program any object file of a static library that nothing names, and such an object would vanish with it.
+
+A registered subsystem is not made yet. The world listens for the first of the components it is used with; that addition makes it, and the world stops listening:
+
+```
+RegisterSubsystem(MPhysics3D, UsedWith = {FBody3DComponent, FCollider3DComponent})
+world made ─▶ waits on both
+first FBody3DComponent added ─▶ MPhysics3D made, starts before its tick group runs ─▶ stop waiting
+```
+
+| | |
+| --- | --- |
+| **What it buys** | a 2D scene pays nothing for 3D physics; the run order within a tick group is the order of registration, never the order the linker or loader chose |
+| **The catch** | until its first component, `GetSubsystem` returns null, so code looks it up where it uses it; types registered after a world was made never reach that world |
+| **How to see it** | Insights' Timeline shows a subsystem's zones, such as `Physics3D.Step`, only in a world that made it; [A subsystem](World.md#a-subsystem) has the rules |
+
+### A fast linker and thin libraries
+
+Linking is the step that runs after every change, however small. Two choices make it short:
+
+```
+ordinary:  a.o b.o ─▶ libWorld.a (a copy of a.o b.o) ─▶ ld reads every copy ─▶ program
+thin:      a.o b.o ─▶ libWorld.a (paths to a.o b.o)  ─▶ mold reads a.o b.o in parallel ─▶ program
+```
+
+A thin archive (`ar --thin`) holds only the paths of its object files, so making one writes a few kilobytes instead of copying every object again. mold, or else lld, links on many threads; outside Shipping the build uses the first one it finds, and the lld build of Development also warns when a library is named before one it needs (`--warn-backrefs`), which keeps the dependency lists honest.
+
+| | |
+| --- | --- |
+| **What it buys** | a game relinks in under a second instead of about five; Outpost's libraries went from 523 MB to 2.7 MB |
+| **The catch** | a thin library is useless without the object files beside it, so it cannot be handed to anyone; Shipping keeps the default linker |
+| **How to see it** | `ls -la Intermediate/Development/**/*.a`: a few kilobytes each; time `Build.sh --project … --target <Game>` after touching one file |
+
+### ccache
+
+When `ccache` is installed, the build runs every compile through it. ccache keys a result by a hash of the source, the headers it includes and the compiler's options; the same key returns the stored object instead of compiling. Its cache is shared by every build folder and worktree on the machine, so a fresh checkout of a branch already built elsewhere compiles in seconds.
+
+| | |
+| --- | --- |
+| **What it buys** | a clean rebuild of unchanged files is a cache read |
+| **The catch** | none worth counting: a changed header still rebuilds what includes it; the cache takes disk space |
+| **How to see it** | `ccache -s` shows the hits and misses of the last builds |
+
+### Shipping leaves the developer tools out
+
+Shipping builds define `ENGINE_BUILD_SHIPPING=1`, and the code built under it leaves out the console and its commands, the debug drawing and views, the developer panels, Insights' recording (the trace macros compile to nothing) and checks. The project makes no `<Project>Editor` and no `<Project>CLI` in Shipping.
+
+| | |
+| --- | --- |
+| **What it buys** | smaller, faster games, with no way for players to reach developer commands |
+| **The catch** | anything that needs a console command or a view cannot be tested in Shipping; a golden-image test that runs console commands is skipped there |
+| **How to see it** | `Build.sh Shipping --project …`: the `Binaries/Shipping` folder holds only the game |
+
 ## Third-party libraries
 
 Every library is pinned in `Engine/ThirdParty/ThirdParty.cmake` by version and SHA256, and given a short name. A small library is fetched as single files, never its whole repository:

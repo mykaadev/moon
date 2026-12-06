@@ -26,6 +26,7 @@
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
+| Two Performance rows disagree with the code: "Block-compressed model images" says only base colors are encoded, but every model image is; "Write-back without sorting" says each moved body walks up to the nearest moved body or the root, but each walks to its root | the documentation pass may only add links to Performance rows; the reference pages already say what the code does | the rows' owners correct the text, or the code changes to match |
 
 ## Shortcuts to evaluate
 

@@ -64,7 +64,7 @@ ENGINE_TRACE_SCOPE("MyGame.SpawnWave");
 
 To compare two versions of your code, run `MyGame -Benchmark` with each and compare the reports; [Profiling](../Reference/Profiling.md#benchmarks) explains them.
 
-The save button writes the frames to an `.mtrace` file in the traces folder. The standalone viewer, `Engine/Binaries/Debug/Insights`, lists those files under **Sessions**. While it is open, every running game or editor also shows there as a live session, so you can watch a game from outside it.
+The save button writes the frames to an `.mtrace` file in the traces folder. [How it records](../Reference/Profiling.md#how-it-records) explains what a zone costs and why GPU zones arrive two frames late. The standalone viewer, `Engine/Binaries/Debug/Insights`, lists those files under **Sessions**. While it is open, every running game or editor also shows there as a live session, so you can watch a game from outside it.
 
 ## Next
 

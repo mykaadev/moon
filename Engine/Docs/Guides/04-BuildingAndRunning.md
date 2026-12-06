@@ -30,7 +30,7 @@ Leave the configuration out for Development.
 | `--target <name>` | builds one program only, such as `MyGame` |
 | `--clean` | deletes that configuration's build first |
 
-On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own.
+On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own. [Inside a build](../Reference/BuildSystem.md#inside-a-build) shows what runs, and why touching one file relinks in under a second.
 
 ## 3. Find what it made
 
@@ -76,7 +76,7 @@ engine_project(MyGame
 )
 ```
 
-`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Engine`, `Physics2D`) or libraries.
+`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Engine`, `Physics2D`) or libraries. A module's components and subsystems reach the engine through a call, not by themselves: [Modules that register themselves](../Reference/BuildSystem.md#modules-that-register-themselves).
 
 ## 6. Add a library
 

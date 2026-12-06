@@ -35,7 +35,7 @@ Pick a tool from the top left of the view, or press its key:
 | E | Rotate |
 | R | Scale |
 
-Drag the gizmo's arrows or rings. The grid and angle buttons next to the tools set the snapping. Press **F** to bring the selection to the middle of the view.
+Drag the gizmo's arrows or rings. The grid and angle buttons next to the tools set the snapping. Press **F** to bring the selection to the middle of the view. [Inside the viewport](../Reference/Editor.md#inside-the-viewport) explains how the view moves and why walls hide the grid and badges.
 
 ## 4. Change it
 
