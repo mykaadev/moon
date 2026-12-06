@@ -21,6 +21,7 @@ TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
         return Registry.GetError();
     }
     Assets = Registry.StealValue();
+    Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
     MApplication::RegisterEngineComponents(Types);
     RegisterComponents(Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
@@ -43,6 +44,7 @@ TResult<void> MCliSession::Start(FRegisterComponentsFunction RegisterComponents)
         {
             .Types = &Types,
             .Prefabs = Prefabs.Get(),
+            .Meshes = Meshes.Get(),
             .GetSelection = [this]() { return Selection; },
             .Select = Select,
         });

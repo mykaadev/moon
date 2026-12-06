@@ -160,6 +160,10 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     }
     case EPropertyKind::String:
     {
+        if (!Property.MeshPartOf.IsEmpty())
+        {
+            return DrawChoices(Row, Context, Width, BeforeWrite);
+        }
         FString Edited = *static_cast<FString*>(Row.Value);
         return SUI::TextField(Id, Edited) && FProperties::Write(Row.Value, MoveTemp(Edited), BeforeWrite);
     }
@@ -192,53 +196,58 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     case EPropertyKind::Enum:
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:
-    {
-        // The value's name, and a menu of what it can be
-        const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
-        const EUIIcon Icon = Property.Kind == EPropertyKind::Enum ? EUIIcon::More : (Property.Kind == EPropertyKind::AssetId ? EUIIcon::Sprite : EUIIcon::Entity);
-        const FString MenuId = FString::Format("{}.Choices", Id);
-        // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
-        const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
-        const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
-        FUIDrop Drop;
-        if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width, Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
-        {
-            SUI::OpenPopupMenu(MenuId);
-        }
-        if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, BeforeWrite))
-        {
-            return true;
-        }
-        if (!Picker.Tooltip.IsEmpty())
-        {
-            SUI::Tooltip(Picker.Tooltip);
-        }
-        bool bPicked = false;
-        if (!Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
-        {
-            // Assets as rows, each with its picture and kind
-            const int32 Picked = DrawAssetMenu(Id, Picker);
-            SUI::EndPopupMenu();
-            return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, BeforeWrite);
-        }
-        if (Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
-        {
-            for (int32 Index = 0; Index < Picker.Choices.Num(); ++Index)
-            {
-                if (SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen))
-                {
-                    bPicked = FProperties::Pick(Row, Context, Index, BeforeWrite) || bPicked;
-                }
-            }
-            SUI::EndPopupMenu();
-        }
-        return bPicked;
-    }
+        return DrawChoices(Row, Context, Width, BeforeWrite);
     case EPropertyKind::Struct:
     case EPropertyKind::List:
         return false;
     }
     return false;
+}
+
+bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const TFunction<void()>& BeforeWrite)
+{
+    // The value's name, and a menu of what it can be
+    const FPropertyInfo& Property = *Row.Property;
+    const FStringView Id = Row.Id;
+    const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
+    const EUIIcon Icon = Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String ? EUIIcon::More : (Property.Kind == EPropertyKind::AssetId ? EUIIcon::Sprite : EUIIcon::Entity);
+    const FString MenuId = FString::Format("{}.Choices", Id);
+    // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
+    const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
+    const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
+    FUIDrop Drop;
+    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width, Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
+    {
+        SUI::OpenPopupMenu(MenuId);
+    }
+    if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, BeforeWrite))
+    {
+        return true;
+    }
+    if (!Picker.Tooltip.IsEmpty())
+    {
+        SUI::Tooltip(Picker.Tooltip);
+    }
+    bool bPicked = false;
+    if (!Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
+    {
+        // Assets as rows, each with its picture and kind
+        const int32 Picked = DrawAssetMenu(Id, Picker);
+        SUI::EndPopupMenu();
+        return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, BeforeWrite);
+    }
+    if (Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
+    {
+        for (int32 Index = 0; Index < Picker.Choices.Num(); ++Index)
+        {
+            if (SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen))
+            {
+                bPicked = FProperties::Pick(Row, Context, Index, BeforeWrite) || bPicked;
+            }
+        }
+        SUI::EndPopupMenu();
+    }
+    return bPicked;
 }
 
 bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)

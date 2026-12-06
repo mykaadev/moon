@@ -1,4 +1,8 @@
 #include "Commands/Library/FWorldCommands.h"
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -541,4 +545,62 @@ TEST_CASE("A generated child stays out of undo, duplication and the saved object
     CHECK(Test.Fail(FString::Format("entity.duplicate --entity={}", FWorldCommands::GetReference(Generated))).Contains("made by a subsystem"));
     Test.Run("edit.copy --entities=Source");
     CHECK(Test.Run("edit.paste").Message == "Pasted 1 entity.");
+}
+
+TEST_CASE("mesh.addparts gives a mesh's entity a child for each part, at its rest place, once, and undoes")
+{
+    // An antenna made in code: a body, a mount part, a bolt under it and a dish part on the bolt
+    const FString Project = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Project).IsOk());
+    TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Project).StealValue();
+    MAssetLoader Meshes(*Registry, nullptr);
+    FMeshData Antenna;
+    Antenna.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {100.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 100.0f, 0.0f}}};
+    Antenna.Indices = {0, 1, 2};
+    Antenna.Sections = {{.FirstIndex = 0, .IndexCount = 3}};
+    Antenna.Nodes = {{.Name = "Base"}, {.Name = "PART_Mount", .Transform = {{0.0f, 0.0f, 100.0f}, FQuat::Identity(), FVector::One()}},
+        {.Name = "Bolt", .Parent = 1, .Transform = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}},
+        {.Name = "PART_Dish", .Parent = 2, .Transform = {{0.0f, 0.0f, 50.0f}, FQuat::Identity(), FVector::One()}}};
+    Antenna.Parts = {1, 3};
+    const FAssetId AntennaId = FAssetId::New();
+    Meshes.AddMeshData(AntennaId, MoveTemp(Antenna));
+
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MComponentRegistry Types;
+    MTransactions Transactions{*World, Types};
+    MCommands Commands{Transactions};
+    FWorldCommands::Register(Commands, {.Types = &Types, .Meshes = &Meshes});
+    const MEntity Owner = World->CreateEntity("Antenna");
+    Owner.SetId(FEntityId::New());
+    Owner.Add<FTransformComponent>();
+    Owner.Add<FStaticMeshComponent>({.Mesh = AntennaId, .Tint = FColor::FromHex(0xFF0000)});
+    const MEntity Rock = World->CreateEntity("Rock");
+    Rock.Add<FTransformComponent>();
+    CHECK(Commands.RunLine("mesh.addparts --entity=Rock", EChangeSource::Console).IsError());
+
+    // One child per part, the dish under the mount, each placed relative to its parent and drawing its part
+    REQUIRE(Commands.RunLine("mesh.addparts --entity=Antenna", EChangeSource::Console).IsOk());
+    REQUIRE(Owner.GetChildren().Num() == 1);
+    const MEntity Mount = Owner.GetChildren()[0];
+    CHECK(Mount.GetName() == "Mount");
+    CHECK(Mount.Get<FStaticMeshComponent>().Part == "PART_Mount");
+    CHECK(Mount.Get<FStaticMeshComponent>().Mesh == AntennaId);
+    CHECK(Mount.Get<FStaticMeshComponent>().Tint == FColor::FromHex(0xFF0000));
+    CHECK(Mount.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 100.0f}));
+    REQUIRE(Mount.GetChildren().Num() == 1);
+    const MEntity Dish = Mount.GetChildren()[0];
+    CHECK(Dish.Get<FStaticMeshComponent>().Part == "PART_Dish");
+    CHECK(Dish.Get<FTransformComponent>().Local.Location.Equals({10.0f, 0.0f, 50.0f}));
+
+    // A second run finds every part drawn; undo takes the children away
+    const TResult<FCommandResult> Again = Commands.RunLine("mesh.addparts --entity=Antenna", EChangeSource::Console);
+    REQUIRE(Again.IsOk());
+    CHECK(Again->Message.Contains("already"));
+    CHECK(World->GetEntityCount() == 4);
+    while (Transactions.Undo())
+    {
+    }
+    CHECK(World->GetEntityCount() == 2);
+    CHECK(Owner.GetChildren().IsEmpty());
+    (void)FFileSystem::DeleteDirectoryRecursively(Project);
 }

@@ -12,13 +12,15 @@ Rock.Mesh = RockId;          // a Mesh asset
 Rock.Tint = FColor::White(); // multiplies its base color
 ```
 
+A model with moving pieces named `PART_…` draws its body on that entity; another entity with the same mesh and **Part** set draws one piece wherever that entity is, such as a dish turning on its mast ([Parts](Assets.md#parts)).
+
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
 Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Many meshes
 
-Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+Every placed mesh is drawn instanced: all the entities that show the same mesh, or the same part of it, are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
 ## Light in physical units
 

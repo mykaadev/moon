@@ -23,6 +23,9 @@ public: // Types
         /** Its name, such as PART_Dish */
         FString Name{};
 
+        /** Where the part sits in the mesh's space at rest */
+        FTransform Rest{};
+
         /** Moves a point from the mesh's space into the part's own, as the part sits at rest */
         FMatrix44 RestInverse = FMatrix44::Identity();
 

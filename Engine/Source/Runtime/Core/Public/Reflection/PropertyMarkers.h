@@ -79,6 +79,7 @@ public:
         AssetType,   // the kind of asset an asset id may hold, by the name .meta files write
         EditCondition, // the sibling bool or enum value that shows the property in the editor
         Units,       // the unit a number is in, shown next to it
+        MeshPartOf,  // the sibling asset id whose mesh's parts a string names
     };
 
     /** A text specifier */
@@ -138,6 +139,9 @@ public: // Functions
 
     /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
     static consteval FText Units(const char* Name) { return {ETextKind::Units, std::define_static_string(std::string_view(Name))}; }
+
+    /** For a string that names a part of a mesh, such as MeshPartOf("Mesh"): the sibling asset id that holds the mesh; the editor offers its parts */
+    static consteval FText MeshPartOf(const char* MeshProperty) { return {ETextKind::MeshPartOf, std::define_static_string(std::string_view(MeshProperty))}; }
 
     /** The smallest value the editor accepts */
     static consteval FLimit ClampMin(float Value) { return {false, Value}; }

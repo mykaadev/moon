@@ -1046,6 +1046,7 @@ void MEditor::RegisterCommands()
         {
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->GetPrefabs(),
+            .Meshes = &Application->GetAssets().GetLoader(),
             .CanEdit = [this]()
             { return !IsPlaying(); },
             .GetSelection = [this]()

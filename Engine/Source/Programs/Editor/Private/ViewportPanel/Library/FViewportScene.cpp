@@ -261,9 +261,16 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, const FViewRay&
         {
             return;
         }
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Transform.World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), nullptr); Distance.IsSet())
+        FTransform Placed;
+        FVector Min;
+        FVector Max;
+        if (!PlaceMesh(*Loaded, Mesh, Transform.World, Placed, Min, Max))
         {
-            Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Loaded->GetBoundsMin(), .BoundsMax = Loaded->GetBoundsMax(), .BoxDistance = Distance.GetValue()});
+            return;
+        }
+        if (const TOptional<float> Distance = IntersectMesh(Ray, Placed, Min, Max, nullptr); Distance.IsSet())
+        {
+            Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Placed, .BoundsMin = Min, .BoundsMax = Max, .BoxDistance = Distance.GetValue()});
         } });
     Candidates.Sort([](const FCandidate& Left, const FCandidate& Right)
         { return Left.BoxDistance < Right.BoxDistance; });
@@ -363,9 +370,12 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
             Assets.RequestMesh(Mesh->Mesh);
             bOutLoading = bOutLoading || Assets.IsLoading();
         }
-        if (Loaded.IsValid())
+        FTransform Placed;
+        FVector MeshMin;
+        FVector MeshMax;
+        if (Loaded.IsValid() && PlaceMesh(*Loaded, *Mesh, Transform->World, Placed, MeshMin, MeshMax))
         {
-            TransformBox(Transform->World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Min, Max);
+            TransformBox(Placed, MeshMin, MeshMax, Min, Max);
         }
         else if (const FSpriteComponent* const Sprite = Member.Find<FSpriteComponent>())
         {
@@ -392,9 +402,12 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
         {
         FVector Min = Transform.World.Location - FVector{100.0f, 100.0f, 100.0f};
         FVector Max = Transform.World.Location + FVector{100.0f, 100.0f, 100.0f};
-        if (const TSharedPtr<MStaticMesh> Loaded = Mesh.Mesh.IsValid() ? Assets.FindMesh(Mesh.Mesh) : TSharedPtr<MStaticMesh>(); Loaded.IsValid())
+        FTransform Placed;
+        FVector MeshMin;
+        FVector MeshMax;
+        if (const TSharedPtr<MStaticMesh> Loaded = Mesh.Mesh.IsValid() ? Assets.FindMesh(Mesh.Mesh) : TSharedPtr<MStaticMesh>(); Loaded.IsValid() && PlaceMesh(*Loaded, Mesh, Transform.World, Placed, MeshMin, MeshMax))
         {
-            TransformBox(Transform.World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Min, Max);
+            TransformBox(Placed, MeshMin, MeshMax, Min, Max);
         }
         OutMin = {FMath::Min(OutMin.X, Min.X), FMath::Min(OutMin.Y, Min.Y), FMath::Min(OutMin.Z, Min.Z)};
         OutMax = {FMath::Max(OutMax.X, Max.X), FMath::Max(OutMax.Y, Max.Y), FMath::Max(OutMax.Z, Max.Z)}; });
@@ -461,9 +474,12 @@ void FViewportScene::AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewp
         // A mesh: its box
         if (const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>(); Data.bShowBounds && Mesh != nullptr && Mesh->Mesh.IsValid())
         {
-            if (const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Mesh->Mesh); Loaded.IsValid())
+            FTransform Placed;
+            FVector Min;
+            FVector Max;
+            if (const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Mesh->Mesh); Loaded.IsValid() && PlaceMesh(*Loaded, *Mesh, World, Placed, Min, Max))
             {
-                AddBox(Lines, Data, World, Loaded->GetBoundsMin(), Loaded->GetBoundsMax(), Accent);
+                AddBox(Lines, Data, Placed, Min, Max, Accent);
             }
         }
     }
@@ -562,7 +578,39 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
     {
         return {};
     }
+
+    // A part's box holds only its own triangles; a nearer one of the rest of the mesh is not the
+    // part's. A centimeter of slack covers rounding far from the origin
+    const FVector Point = Local.Start + Local.Direction * (Base + Hit.GetValue());
+    const FVector Low = BoundsMin - FVector::One();
+    const FVector High = BoundsMax + FVector::One();
+    if (Point.X < Low.X || Point.X > High.X || Point.Y < Low.Y || Point.Y > High.Y || Point.Z < Low.Z || Point.Z > High.Z)
+    {
+        return {};
+    }
     return Base + Hit.GetValue();
+}
+
+bool FViewportScene::PlaceMesh(const MStaticMesh& Mesh, const FStaticMeshComponent& Component, const FTransform& World, FTransform& OutPlaced, FVector& OutMin, FVector& OutMax)
+{
+    if (Component.Part.IsEmpty())
+    {
+        OutPlaced = World;
+        OutMin = Mesh.GetBoundsMin();
+        OutMax = Mesh.GetBoundsMax();
+        return true;
+    }
+    const int32 Part = Mesh.FindPart(FMeshes::GetPartKey(Component.Part));
+    if (Part < 0)
+    {
+        return false;
+    }
+    const TArrayView<const MStaticMesh::FPart> Parts = Mesh.GetParts();
+    const MStaticMesh::FPart& Piece = Parts[Part];
+    OutPlaced = FTransform().GetRelativeTo(Piece.Rest) * World;
+    OutMin = Piece.BoundsMin;
+    OutMax = Piece.BoundsMax;
+    return true;
 }
 
 void FViewportScene::TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax)

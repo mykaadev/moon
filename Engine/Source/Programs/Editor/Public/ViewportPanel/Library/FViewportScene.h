@@ -56,7 +56,7 @@ public: // Functions
     /** Adds to Lines what the selection shows in the current pane: a camera's frustum, a sun's direction and a mesh's box, in UI pixels */
     static void AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
-    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
+    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles inside that box when it is given; unset when it misses */
     [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles);
 
     /** The box in the world around the box from Min to Max placed at Transform */
@@ -66,6 +66,9 @@ public: // Functions
     [[nodiscard]] static bool ProjectLine(const FCameraView& Camera, FVector2 PictureSize, const FVector& From, const FVector& To, FVector2& OutFrom, FVector2& OutTo);
 
 private:
+    /** Where an entity at World that shows Component places Mesh's space, and the box it draws there: the whole mesh at World, or its part at World times the part's inverse rest place. False for a part the mesh lacks */
+    [[nodiscard]] static bool PlaceMesh(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, const FTransform& World, FTransform& OutPlaced, FVector& OutMin, FVector& OutMax);
+
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 

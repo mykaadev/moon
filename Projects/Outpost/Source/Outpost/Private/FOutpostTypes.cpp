@@ -1,6 +1,7 @@
 #include "FOutpostTypes.h"
 
 #include "Camera/MChaseCamera.h"
+#include "Comms/MDishSweep.h"
 #include "Components/MComponentRegistry.h"
 #include "Delivery/Components/FCargoComponent.h"
 #include "Delivery/MDeliveryBay.h"
@@ -19,5 +20,6 @@ void FOutpostTypes::Register(MComponentRegistry& Types)
     Types.Register<MRoverAutopilot>();
     Types.Register<MChaseCamera>();
     Types.Register<MDeliveryBay>();
+    Types.Register<MDishSweep>();
     MRockScatter::RegisterModule(Types);
 }

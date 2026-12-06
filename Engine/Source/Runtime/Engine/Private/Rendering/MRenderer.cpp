@@ -223,7 +223,7 @@ void MRenderer::AddParts(MStaticMesh& Mesh, const FMeshData& Data)
 {
     for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
     {
-        const FMatrix44 RestInverse = FMatrix44::FromInverseTransform(FMeshes::GetNodeTransform(Data, Data.Parts[Index]));
+        const FTransform Rest = FMeshes::GetNodeTransform(Data, Data.Parts[Index]);
 
         // The box around the part's full detail, in the mesh's space
         FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
@@ -243,7 +243,7 @@ void MRenderer::AddParts(MStaticMesh& Mesh, const FMeshData& Data)
             Max = FVector::Zero();
         }
         const FString& Name = Data.Nodes[Data.Parts[Index]].Name;
-        Mesh.Parts.Add({.Key = FMeshes::GetPartKey(Name), .Name = Name, .RestInverse = RestInverse, .BoundsMin = Min, .BoundsMax = Max});
+        Mesh.Parts.Add({.Key = FMeshes::GetPartKey(Name), .Name = Name, .Rest = Rest, .RestInverse = FMatrix44::FromInverseTransform(Rest), .BoundsMin = Min, .BoundsMax = Max});
     }
 }
 

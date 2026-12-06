@@ -369,6 +369,7 @@ FStructInfo FReflection::Describe()
             Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextKind::Tooltip>();
             Property.Redirect = GetText<Member, FPropertySpecifiers::ETextKind::Redirect>();
             Property.Units = GetText<Member, FPropertySpecifiers::ETextKind::Units>();
+            Property.MeshPartOf = GetText<Member, FPropertySpecifiers::ETextKind::MeshPartOf>();
             Conditions.Add(GetText<Member, FPropertySpecifiers::ETextKind::EditCondition>());
             if (const FString AssetType = GetText<Member, FPropertySpecifiers::ETextKind::AssetType>(); !AssetType.IsEmpty())
             {

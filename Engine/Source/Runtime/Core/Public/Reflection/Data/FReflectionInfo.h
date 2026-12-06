@@ -53,6 +53,9 @@ public: // Variables
     /** The unit a number is in, such as "cm", shown next to it; empty for none */
     FString Units;
 
+    /** For a string that names a part of a mesh: the name of the sibling asset id that holds the mesh; empty otherwise */
+    FString MeshPartOf;
+
     /** The index, among its struct's properties, of the bool or enum that its edit condition reads; IndexNone for always */
     int32 ConditionProperty = IndexNone;
 

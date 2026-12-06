@@ -23,6 +23,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | **Write-only mapped memory.** Per-frame data is written straight into GPU-visible memory | no copy step | that memory is very slow to read: code must never read back what it wrote (doing so once made 27,000 meshes run at 24 frames per second instead of 123) |
 | **Two frames in flight.** The CPU records a frame while the GPU draws the one before | CPU and GPU work side by side | anything the GPU still uses is freed two frames later, not at once |
 | **Dynamic rendering.** Passes start and end without render pass objects | less setup code, any target at any time | none |
+| **Mesh parts from one model.** A model's `PART_` pieces draw on the entities that name them, at the entity's transform times the part's inverse rest place; each part's sections keep their own instance lists | moving pieces with one file and one load, no skeleton; every dish of a kind is one list per part | an extra matrix per part draw; the part entity repeats the mesh; a model placed without its part entities shows only its body; scale must be even above a part; editor clicks test the body's triangles where the parts rest. Outpost's comms dish split into a body and two parts: 11 to 16 section draws, CPU render 3.385 to 3.387 ms, 165.8 to 164.7 fps (noise) |
 | **Tool marks tested in a shader.** Debug lines, points and billboards draw after tonemapping and compare with the scene's depth in their shader | exact display colors and no second depth buffer | a mark hidden by the scene still costs its draw |
 
 ## Light and shadows
@@ -84,7 +85,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes and the light views (`show exposure`, `show probe`).
+Each technique gets a view that shows it at work, in the viewport's view menu beside **Lit**, **Unlit** and **Wireframe**, and as a `show` command in a game. Today there are **Wireframe**, the physics' debug shapes, the light views (`show exposure`, `show probe`) and `show parts`, which boxes each drawn mesh part.
 
 Until then, Insights shows the rest as counters and zones:
 
@@ -92,6 +93,7 @@ Until then, Insights shows the rest as counters and zones:
 | --- | --- |
 | Mesh pages, multi-draws, indirect draws | `Render.GpuDraws`, `Render.Meshes`, the `Render.Instances` zone |
 | Cascades and the kept far cascade | `Render.CascadesDrawn`, `Render.ShadowRegionsDrawn` (0 while nothing under the kept maps changes), the `GPU.Shadows.0` to `GPU.Shadows.3` zones; `r.ShadowCache false` in the console draws every cascade every frame, to compare |
+| Mesh parts | `Render.MeshParts`, the parts drawn this frame |
 | Change lists and world transforms | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check each update against a full one |
 | Loading and the box trees | the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones on the workers, and `Editor.TraceMeshes` for the editor's rays |
 

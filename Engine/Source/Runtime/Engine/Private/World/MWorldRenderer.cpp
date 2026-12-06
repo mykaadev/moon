@@ -84,7 +84,8 @@ void MWorldRenderer::AddCategories(MDebugDraw& Debug)
 
 void MWorldRenderer::DrawPartBoxes(const FRenderFrame& Frame, MRenderer& Renderer)
 {
-    // A part an entity draws, in a color of its own; a name the mesh lacks, in red around the whole mesh
+    // A part an entity draws, in a color of its own between green and violet, so it never looks
+    // like a warning; a name the mesh lacks, in red around the whole mesh
     static constexpr FColor Missing{230, 72, 72, 255};
     static constexpr FColor Undrawn{240, 160, 60, 255};
     TArray<uint64> Drawn;
@@ -104,7 +105,7 @@ void MWorldRenderer::DrawPartBoxes(const FRenderFrame& Frame, MRenderer& Rendere
         }
         const TArrayView<const MStaticMesh::FPart> Parts = Mesh->GetParts();
         const MStaticMesh::FPart& Piece = Parts[Part];
-        DrawBox(Renderer, Placed * Piece.RestInverse, Piece.BoundsMin, Piece.BoundsMax, FColor::FromHsv(static_cast<float>(Entry.PartKey % 360), 0.6f, 1.0f));
+        DrawBox(Renderer, Placed * Piece.RestInverse, Piece.BoundsMin, Piece.BoundsMax, FColor::FromHsv(static_cast<float>(100 + Entry.PartKey % 180), 0.6f, 1.0f));
         Drawn.AddUnique(HashCombine(Entry.Mesh.GetTypeHash(), Entry.PartKey));
     }
 

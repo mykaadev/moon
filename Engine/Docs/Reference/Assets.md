@@ -82,11 +82,33 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | --- | --- |
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
 | `…_LOD1` to `…_LOD7` | a simpler level of detail, kept beside the full mesh |
+| `PART_…` | a part: a piece that moves on its own, such as a turning dish |
 | a node with no mesh and no children | a socket: a place to attach things to |
 
 Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1, and the meshes under `COL_Box_Rock` are part of the collision, never drawn.
 
-Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+### Parts
+
+A part is a piece of a model that moves on its own, without a skeleton. An entity draws one part when its Static Mesh's `Part` names it; with `Part` empty it draws the body, everything outside the parts:
+
+```
+Comms Dish      Static Mesh: CommsDish.glb             the base and the mast
+└─ Mount        Static Mesh: CommsDish.glb, PART_Mount turns about the mast
+   └─ Dish      Static Mesh: CommsDish.glb, PART_Dish  tilts on the mount
+```
+
+The part draws at its entity's transform, so moving the entity moves the piece. A part's origin is the point it turns about: put the node's origin there in the modeling tool. At the place the model gives it, the part sits where it is in the model. `mesh.addparts` gives a body's entity one child per part at that place, with `Mesh` and `Part` set; in the Details panel, `Part` lists the mesh's parts.
+
+- A part under a part is a child of that part's entity, as the dish is of the mount.
+- A part's name has no level-of-detail ending: `PART_Dish_LOD1` is level 1 of `PART_Dish`.
+- `FMeshes::FindPart(Data, Name)` finds a part, without regard to case.
+- A model placed alone draws only its body; the import line in the Content Browser lists its parts.
+- Collision under a part is left out, with a warning: give the moving piece's entity a collider of its own.
+- A part is for a piece the model has once. A piece repeated, such as six wheels, is a model of its own, so its copies draw together.
+
+The `parts` view (`show parts`) boxes each drawn part in a color of its own, a name the mesh has no part for in red, and a part that nothing draws in orange where it rests. `Render.MeshParts` counts the parts drawn.
+
+Triangles that share a level of detail, a part and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
 
 The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:
 

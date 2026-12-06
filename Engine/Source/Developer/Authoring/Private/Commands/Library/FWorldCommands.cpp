@@ -4,6 +4,8 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
+#include "Assets/MAssetLoader.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
 
@@ -82,6 +84,104 @@ public: // Functions
         GetWorld().RefreshTransforms();
         Select(Entity);
         return FCommandResult{.Message = FString::Format("Created '{}'.", Entity.GetName()), .Entity = Entity};
+    }
+
+    /** mesh.addparts */
+    [[nodiscard]] TResult<FCommandResult> AddParts(const MCommandArguments& Arguments) const
+    {
+        const TResult<MEntity> Found = GetEntity(Arguments);
+        if (Found.IsError())
+        {
+            return Found.GetError();
+        }
+        const MEntity Owner = *Found;
+        const FStaticMeshComponent* const Body = Owner.Find<FStaticMeshComponent>();
+        if (Body == nullptr || !Body->Mesh.IsValid())
+        {
+            return MakeError("'{}' has no mesh to take parts from.", Owner.GetName());
+        }
+        if (!Body->Part.IsEmpty())
+        {
+            return MakeError("'{}' draws the part '{}'; run it on the entity that draws the mesh's body.", Owner.GetName(), Body->Part);
+        }
+        if (Context.Meshes == nullptr)
+        {
+            return MakeError("This tool cannot read meshes.");
+        }
+        // A copy, since adding components may move the stored one
+        const FStaticMeshComponent Template = *Body;
+        const TResult<TSharedPtr<const FMeshData>> Loaded = Context.Meshes->LoadMeshData(Template.Mesh);
+        if (Loaded.IsError())
+        {
+            return Loaded.GetError();
+        }
+        const FMeshData& Data = **Loaded;
+        if (Data.Parts.IsEmpty())
+        {
+            return MakeError("The mesh of '{}' has no parts: its moving pieces need nodes named PART_ in the art.", Owner.GetName());
+        }
+
+        // Parents come first, so the entity of the part each hangs from is made before it
+        const TArray<FString> Names = FMeshes::GetPartNames(Data);
+        TArray<MEntity> PartEntities;
+        PartEntities.SetNum(Data.Parts.Num());
+        int32 Added = 0;
+        for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
+        {
+            const int32 ParentPart = FindParentPart(Data, Index);
+            const MEntity Parent = ParentPart != IndexNone ? PartEntities[ParentPart] : Owner;
+            PartEntities[Index] = FindPartChild(Parent, Names[Index]);
+            if (PartEntities[Index].IsValid())
+            {
+                continue;
+            }
+            const FTransform Rest = FMeshes::GetNodeTransform(Data, Data.Parts[Index]);
+            const FStringView Short = Names[Index].StartsWith("PART_", ECaseSensitivity::Insensitive) ? FStringView(Names[Index]).Mid(5) : FStringView(Names[Index]);
+            const MEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Short));
+            GetTransactions().Created(Entity);
+            Entity.SetId(FEntityId::New());
+            Entity.Add<FTransformComponent>({.Local = ParentPart != IndexNone ? Rest.GetRelativeTo(FMeshes::GetNodeTransform(Data, Data.Parts[ParentPart])) : Rest});
+            FStaticMeshComponent Piece = Template;
+            Piece.Part = Names[Index];
+            Entity.Add<FStaticMeshComponent>(MoveTemp(Piece));
+            Entity.SetParent(Parent);
+            PartEntities[Index] = Entity;
+            ++Added;
+        }
+        GetWorld().RefreshTransforms();
+        Select(Owner);
+        if (Added == 0)
+        {
+            return FCommandResult{.Message = FString::Format("'{}' has an entity for each of its {} parts already.", Owner.GetName(), Data.Parts.Num()), .Entity = Owner};
+        }
+        return FCommandResult{.Message = FString::Format("Added {} part entities under '{}'.", Added, Owner.GetName()), .Entity = Owner};
+    }
+
+    /** The part that part Index of Data hangs from: the nearest part above its node, or IndexNone for the body */
+    [[nodiscard]] static int32 FindParentPart(const FMeshData& Data, int32 Index)
+    {
+        for (int32 Node = Data.Nodes[Data.Parts[Index]].Parent; Data.Nodes.IsValidIndex(Node); Node = Data.Nodes[Node].Parent)
+        {
+            if (const int32 Part = Data.Parts.Find(Node); Part != IndexNone)
+            {
+                return Part;
+            }
+        }
+        return IndexNone;
+    }
+
+    /** The child of Parent that draws the part Name, or none */
+    [[nodiscard]] static MEntity FindPartChild(MEntity Parent, FStringView Name)
+    {
+        for (const MEntity Child : Parent.GetChildren())
+        {
+            const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>();
+            if (Mesh != nullptr && Mesh->Part.Equals(Name, ECaseSensitivity::Insensitive))
+            {
+                return Child;
+            }
+        }
+        return MEntity();
     }
 
     /** entity.rename */
@@ -858,6 +958,19 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
         },
     });
     Commands.Register({
+        .Id = "mesh.addparts",
+        .Title = "Add Part Entities",
+        .Category = "Entity",
+        .Description = "Gives an entity that draws a mesh one child per part of the mesh (its PART_ pieces), each at the part's rest place and drawing only that part, so it can move on its own. Parts that have an entity already are skipped.",
+        .Inputs = {Entity},
+        .bUndoable = true,
+        .CanRun = CanEdit,
+        .Run = [Runner](const MCommandArguments& Arguments)
+        {
+            return Runner->AddParts(Arguments);
+        },
+    });
+    Commands.Register({
         .Id = "property.set",
         .Title = "Set Property",
         .Category = "Property",
@@ -887,7 +1000,7 @@ void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& C
 
 void FWorldCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "entity.list", "entity.show", "entity.references", "edit.copy", "edit.paste", "folder.rename", "component.add", "component.remove", "property.set", "property.reset"})
+    for (const FStringView Id : {"entity.create", "entity.rename", "entity.delete", "entity.duplicate", "entity.move", "entity.setActive", "entity.list", "entity.show", "entity.references", "edit.copy", "edit.paste", "folder.rename", "component.add", "component.remove", "property.set", "property.reset", "mesh.addparts"})
     {
         Commands.Unregister(Id);
     }

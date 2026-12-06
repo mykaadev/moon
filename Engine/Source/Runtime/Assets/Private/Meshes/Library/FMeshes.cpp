@@ -162,6 +162,16 @@ int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
     });
 }
 
+TArray<FString> FMeshes::GetPartNames(const FMeshData& Data)
+{
+    TArray<FString> Names;
+    for (const int32 Node : Data.Parts)
+    {
+        Names.Add(Data.Nodes.IsValidIndex(Node) ? FString(GetBaseName(Data.Nodes[Node].Name)) : FString());
+    }
+    return Names;
+}
+
 uint64 FMeshes::GetPartKey(FStringView Name)
 {
     const uint64 Key = FString(GetBaseName(Name)).ToLower().GetTypeHash();

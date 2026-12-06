@@ -8,7 +8,7 @@
 // The commands that change the entities of a world: entity.create, entity.rename,
 // entity.delete, entity.duplicate, entity.move (to an Outliner folder), entity.setActive,
 // entity.references, folder.rename, component.add, component.remove, property.set,
-// property.reset, edit.copy and edit.paste. Copy puts entities and their children on the
+// property.reset, edit.copy, edit.paste and mesh.addparts. Copy puts entities and their children on the
 // clipboard as object text; paste makes them again with new ids. They change the world of the registry's transactions, so each one can be
 // undone. An entity is named by its name, the first one with it, or by "#" and its number
 //

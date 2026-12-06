@@ -27,6 +27,9 @@ public: // Functions
     /** The part called Name among Data's, or -1 when there is none; matched without regard to case or a level of detail's ending such as _LOD1 */
     [[nodiscard]] static int32 FindPart(const FMeshData& Data, FStringView Name);
 
+    /** The names of Data's parts without a level of detail's ending, parents first */
+    [[nodiscard]] static TArray<FString> GetPartNames(const FMeshData& Data);
+
     /** The number that names a part called Name in a frame, the same for every case and level of detail's ending; never 0, which is the body */
     [[nodiscard]] static uint64 GetPartKey(FStringView Name);
 

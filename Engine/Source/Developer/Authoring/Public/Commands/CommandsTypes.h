@@ -103,6 +103,9 @@ struct FWorldCommandContext final
     /** The project's prefabs, so an instance keeps its prefab's components; may be null */
     class MPrefabLibrary* Prefabs = nullptr;
 
+    /** Reads meshes, for mesh.addparts; may be null, and then that command fails */
+    class MAssetLoader* Meshes = nullptr;
+
     /** False while the world must not change, such as while a game plays. Null: it always can */
     TFunction<bool()> CanEdit{};
 
