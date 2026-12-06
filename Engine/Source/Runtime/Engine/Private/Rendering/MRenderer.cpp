@@ -3,6 +3,7 @@
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FLightCulling.h"
@@ -192,19 +193,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     };
 
     // The levels of detail that have triangles are numbered again in order, so a level whose runs are all bad leaves no gap
-    const auto IsDrawable = [&Data](const FMeshSection& Section)
-    {
-        return Section.IndexCount > 0 && Section.FirstIndex + Section.IndexCount <= static_cast<uint32>(Data.Indices.Num());
-    };
-    TArray<int32> Levels;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        if (IsDrawable(Section))
-        {
-            Levels.AddUnique(FMath::Max(Section.Lod, 0));
-        }
-    }
-    Levels.Sort();
+    const TArray<int32> Levels = FMeshes::GetDrawnLevels(Data);
     if (Levels.Num() > MStaticMesh::MostLods)
     {
         FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name, Levels.Num(), MStaticMesh::MostLods);
@@ -214,7 +203,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     TArray<FGpuMaterial> Materials;
     for (const FMeshSection& Section : Data.Sections)
     {
-        const int32 Lod = IsDrawable(Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
+        const int32 Lod = FMeshes::HasTriangles(Data, Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
         if (Lod == IndexNone || Lod >= MStaticMesh::MostLods)
         {
             continue;

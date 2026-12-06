@@ -1,6 +1,7 @@
 #include "Rendering/MInstanceScene.h"
 
 #include "Math/FMatrix44.h"
+#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
@@ -322,4 +323,26 @@ uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
 {
     // Three bits of state, then 32 of first index, then the page
     return (static_cast<uint64>(Page) << 35) | (static_cast<uint64>(FirstIndex) << 3) | State;
+}
+
+uint64 MInstanceScene::GetChangedRegions(const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodBiasScale) const
+{
+    // The map heard every change only when it was drawn for this scene and heard the changes finished before the last ones
+    const bool bHeard = Kept.Scene == Serial && Kept.Changes + 1 == ChangeSerial;
+    if (!bHeard || Kept.LodBiasScale != LodBiasScale || !FShadowCascades::HasSameKey(Kept.Cascade, Cascade))
+    {
+        return ~0ull;
+    }
+
+    // A caster that came, went or changed is drawn again where it was and where it is
+    const float MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
+    uint64 Regions = 0;
+    for (const FSphere& Sphere : FinishedCasters)
+    {
+        if (Sphere.Radius >= MinRadius)
+        {
+            Regions |= FShadowCascades::GetRegions(Cascade, Sphere.Center - Eye, Sphere.Radius);
+        }
+    }
+    return Regions;
 }

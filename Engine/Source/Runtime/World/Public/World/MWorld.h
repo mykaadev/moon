@@ -88,12 +88,12 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
-    /** The number of entities that have a ComponentType */
+    /** True when an entity has a ComponentType */
     template <typename ComponentType>
-    [[nodiscard]] int32 Count() const
+    [[nodiscard]] bool HasAny() const
     {
         const auto* const Storage = Registry.storage<ComponentType>();
-        return Storage != nullptr ? static_cast<int32>(Storage->size()) : 0;
+        return Storage != nullptr && !Storage->empty();
     }
 
     /** The numbers (MEntity::GetNumber) of the entities whose world transform moved since the blending last restarted, each once: in a Game world those that moved in the last step, in an Edit world those that tools moved since its last update */

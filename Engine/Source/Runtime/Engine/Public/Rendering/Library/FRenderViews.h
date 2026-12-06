@@ -35,8 +35,6 @@ public: // Functions
     /** Draws where Light reaches with Renderer's depth-tested lines: three circles of a ball for a point light; for a spot light, its outer cone out to its range and the rim of its inner cone */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
-    /** Draws with Renderer's lines, over the scene, where each cascade of View's sun that is drawn every frame keeps its casters: its part of the view, and lines from its corners toward the sun */
-    static void DrawCascadeVolumes(class MRenderer& Renderer, const FSceneView& View);
 
     /** The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen culling the frozen ones moved by CullEyeOffset */
     static void GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4]);

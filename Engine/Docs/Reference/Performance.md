@@ -110,7 +110,7 @@ Each technique has a view that shows it at work, in the viewport's **Show** menu
 | --- | --- | --- |
 | Mesh pages, multi-draws, indirect draws | `show draws`, `show instances` | `Render.GpuDraws`, `Render.Meshes`, the `Render.Draws` zone |
 | Instances kept on the GPU | `show uploaded` | `Render.InstancesUploaded` (0 for a still scene), the `Render.Upload` zone |
-| Culling on the GPU | `show culling.freeze` | `Render.VisibleInstances`; `Render.Meshes` minus it is what culling dropped |
+| Culling on the GPU | `show culling.freeze` | `Render.VisibleInstances`; with one view, `Render.Meshes` minus it is what culling and the level-of-detail choice left out |
 | Cascades | `show cascades` | `Render.CascadesDrawn`, the `GPU.Shadows.0` to `GPU.Shadows.3` zones |
 | Casters culled per cascade, draw counts | `show shadow.volumes` draws each slice and lines from its corners toward the sun | `Render.ShadowDraws` (cascade draws with a copy) and `Render.ShadowTriangles`, read back two frames late |
 | The kept far cascade, still and moving apart | `show shadow.regions`, with casters moving lately in yellow | `Render.ShadowRegionsDrawn`, 0 while no still caster changes; `Render.ShadowMovingCasters`; the `GPU.Shadows.Copy` zone; `r.ShadowCache false` draws every cascade every frame, to compare |

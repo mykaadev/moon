@@ -26,11 +26,9 @@ public: // Functions
     /** Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. Warns once each time a frame starts to have several suns, or several sky lights */
     void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
 
-    /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all */
+    /** Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all. Every
+     *  mesh is sent again at the next draw */
     void SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive);
-
-    /** Sends every mesh again at the next draw, as when what the edit rules hide changed */
-    void ResetMeshes();
 
     /** Draws Frame's sprites, in order */
     void DrawSprites(const struct FRenderFrame& Frame);

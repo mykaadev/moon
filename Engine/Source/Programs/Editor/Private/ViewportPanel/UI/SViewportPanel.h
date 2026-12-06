@@ -77,6 +77,9 @@ private:
     /** Draws the meshes of the current pane into the picture in the view Mode, with the drop preview's; Frozen is the pane's frozen culling */
     void RenderMeshes(class MRenderer& Renderer, class MTexture& Picture, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
 
+    /** Makes WorldRenderer's meshes follow the editor's rules with bEdit, what it hides left out and what is off darkened, else the game's; a change sends every mesh again */
+    void UseMeshRules(bool bEdit);
+
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
 
@@ -93,14 +96,11 @@ private: // Variables
     /** The viewport's state, which only the FViewport library reads and writes */
     FViewportData Data;
 
-    /** Finds the sprites' textures, and draws the game while it plays */
+    /** Draws the shown world, as the game draws itself while it plays, else as the editor sees it; finds the sprites' textures */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
-    /** Draws the shown world's meshes as the editor sees them: what it hides left out, what is off darkened */
-    TUniquePtr<class MWorldRenderer> EditRenderer;
-
-    /** What the editor hid, and whether it played, when EditRenderer last drew: a change sends every mesh again */
-    uint64 EditRules = 0;
+    /** The rules WorldRenderer's meshes last followed: 0 for the game's, else a number for what the editor hid and whether it played */
+    uint64 MeshRules = ~0ull;
 
     /** The picture of each pane, which the world is drawn into */
     TArray<TUniquePtr<class MTexture>> Pictures;

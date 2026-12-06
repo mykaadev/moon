@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/Data/FShadowCascade.h"
 
 // The meshes one scene draws, kept by the renderer from frame to frame: its own copy, in the
 // records the GPU reads, changed at once by each call. A mesh fills one primitive, and each of its
@@ -109,6 +110,20 @@ public: // Types
         float Radius = 0.0f;
     };
 
+    /** What a kept shadow map was last drawn for */
+    struct FKeptMap final
+    {
+        /** The cascade it was drawn for, whose key it keeps */
+        FShadowCascade Cascade;
+
+        /** The scene whose casters it holds, and that scene's change serial when it was drawn */
+        uint64 Scene = 0;
+        uint64 Changes = 0;
+
+        /** The level of detail scale its casters were drawn with */
+        float LodBiasScale = 0.0f;
+    };
+
 public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
@@ -153,6 +168,10 @@ public: // Functions
 
     /** The spheres of the still shadow casters that came, went or changed before the last FinishChanges and after the one before it: where each was, and where each is. A caster that starts moving is listed where it was, one that stops where it is */
     [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
+
+    /** The regions of Cascade's kept map, last drawn as Kept, to draw again now, its eye at Eye and its levels of detail scaled by LodBiasScale: all of them when the map was drawn
+     *  for another scene, missed a change, or its key or scale changed; else those under the casters that came, went or changed, too small ones left out */
+    [[nodiscard]] uint64 GetChangedRegions(const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodBiasScale) const;
 
     /** How many sections are drawn, and how many of them cast shadows */
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }

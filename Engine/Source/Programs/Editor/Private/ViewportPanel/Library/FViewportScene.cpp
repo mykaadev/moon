@@ -28,7 +28,7 @@ static constexpr float DefaultSkyNits = 5000.0f;
 
 bool FViewportScene::HasMeshes(MWorld& World)
 {
-    return World.Count<FStaticMeshComponent>() > 0;
+    return World.HasAny<FStaticMeshComponent>();
 }
 
 FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)

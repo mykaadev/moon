@@ -32,6 +32,12 @@ public: // Functions
     /** The number of each triangle of the full mesh, counting from the first index in threes; triangles with a corner out of range are left out */
     [[nodiscard]] static TArray<int32> GetFullTriangles(const FMeshData& Data);
 
+    /** True when Section has triangles, all of them within Data's indices */
+    [[nodiscard]] static bool HasTriangles(const FMeshData& Data, const FMeshSection& Section);
+
+    /** The levels of detail that Data's sections with triangles name, in order: a section draws as the level where its own lies here, so a level without triangles leaves no gap */
+    [[nodiscard]] static TArray<int32> GetDrawnLevels(const FMeshData& Data);
+
     /** Where the line enters the box from Min to Max, in lengths of its direction, given one over each part of the direction; 0 when it starts inside, unset when it misses it within MaxDistance or the box is behind Start */
     [[nodiscard]] static TOptional<float> IntersectBox(const FVector& Start, const FVector& InverseDirection, const FVector& Min, const FVector& Max, float MaxDistance);
 

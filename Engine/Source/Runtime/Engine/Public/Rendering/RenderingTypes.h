@@ -172,6 +172,9 @@ struct FSceneView final
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
+    /** True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its corners toward the sun */
+    bool bCascadeVolumes = false;
+
     /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
     TOptional<FMatrix44> CullViewProjection;
 

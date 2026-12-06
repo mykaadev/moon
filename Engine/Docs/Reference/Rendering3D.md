@@ -220,9 +220,9 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 
 Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod, uploaded, occlusion and the two shadow views.
 
-`show shadow.volumes` draws, in the cascade colors, the slice of the view each cascade drawn every frame takes its casters from, with a line from each corner toward the sun. Seen from the camera, the slices lie along the picture's edges; the lines toward the sun show the swept part. The `Render.ShadowDraws` counter gives the cascade draws that had a copy, two frames late.
+`show shadow.volumes` draws, in the cascade colors, the slice of the view each cascade drawn every frame takes its casters from, and the kept far cascade's when it has moving casters, with a line from each corner toward the sun. The renderer draws them from the very cascades it culls with, so the view shows what was culled. Seen from the camera, the slices lie along the picture's edges; the lines toward the sun show the swept part. The `Render.ShadowDraws` counter gives the cascade draws that had a copy, two frames late.
 
-`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; `Render.Meshes` minus it is what culling dropped.
+`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; with one view, `Render.Meshes` minus it is what culling and the level-of-detail choice left out.
 
 ### Adding a view
 

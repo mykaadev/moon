@@ -20,7 +20,7 @@
 //     const FShadowMapArea Area = FShadowCascades::GetRegionArea(Changed, Resolution, Drawn);
 //     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
 //     FVector Corners[8];
-//     FShadowCascades::GetSliceCorners(View, Width / Height, Near, Cascades[0].SplitDistance, Corners);
+//     FShadowCascades::GetCasterSlice(View, Width / Height, Cascades, 0, Corners);
 //     float Planes[12][4];
 //     const int32 PlaneCount = FShadowCascades::GetCasterPlanes(Corners, -Sun, Margin, Planes);
 class FShadowCascades final
@@ -54,6 +54,9 @@ public: // Functions
 
     /** The eight corners, relative to the eye, of the part of View seen with Aspect from Near to Far centimeters along its axis: bit 0 of the index is right, bit 1 up, bit 2 far. Only for a view with perspective */
     static void GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8]);
+
+    /** The corners, as GetSliceCorners gives them, of the part of View seen with Aspect that cascade Index of Cascades shades: its own part and the one before it, which blends into it */
+    static void GetCasterSlice(const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index, FVector (&OutCorners)[8]);
 
     /** The planes, facing in, around everything that can shade the slice Corners from a sun lying TowardSun: the slice's faces turned from the sun, and one plane along the light through each edge of its outline, each moved out by Margin centimeters. Returns how many, at most the 12 OutPlanes holds */
     [[nodiscard]] static int32 GetCasterPlanes(const FVector (&Corners)[8], const FVector& TowardSun, float Margin, float (&OutPlanes)[12][4]);

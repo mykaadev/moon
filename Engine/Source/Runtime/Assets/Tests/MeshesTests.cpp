@@ -144,6 +144,23 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     CHECK_FALSE(FMeshes::Raycast(Unfinished, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 100.0f).IsSet());
 }
 
+TEST_CASE("A level of detail without triangles leaves no gap: the levels after it draw one level sooner")
+{
+    // Levels 0 and 2 have a triangle each; level 1 has one run of no triangles and one past the indices
+    FMeshData Mesh;
+    Mesh.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {1.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 1.0f, 0.0f}}};
+    Mesh.Indices = {0, 1, 2, 0, 1, 2};
+    Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 0, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 6, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 2}};
+    CHECK(FMeshes::HasTriangles(Mesh, Mesh.Sections[0]));
+    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[1]));
+    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[2]));
+    const TArray<int32> Levels = FMeshes::GetDrawnLevels(Mesh);
+    REQUIRE(Levels.Num() == 2);
+    CHECK(Levels.Find(0) == 0);
+    CHECK(Levels.Find(2) == 1);
+    CHECK(Levels.Find(1) == IndexNone);
+}
+
 TEST_CASE("A node's place adds up the places of the nodes above it")
 {
     FMeshData Mesh;

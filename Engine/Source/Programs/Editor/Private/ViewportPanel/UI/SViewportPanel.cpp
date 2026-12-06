@@ -40,8 +40,6 @@ void SViewportPanel::Start()
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
-    EditRenderer = MakeUnique<MWorldRenderer>(Application.GetAssets(), Application.GetRenderer());
-    EditRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
     FViewport::Start(Data, Editor);
     Application.GetUI().GetPanels().Register({
         .Id = FString(FViewport::PanelId),
@@ -66,7 +64,6 @@ void SViewportPanel::Stop()
     Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
     Pictures.Clear();
     WorldRenderer.Reset();
-    EditRenderer.Reset();
 }
 
 FVector SViewportPanel::GetViewCenter() const
@@ -806,6 +803,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         Renderer.SetCamera(FCameraView());
         Data.DrawnSprites = Frame.Sprites.Num();
         WorldRenderer->ApplyCamera(Frame);
+        UseMeshRules(false);
         WorldRenderer->DrawMeshes(World, Frame);
         FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
         if (Data.ProbePixel.IsSet())
@@ -904,13 +902,27 @@ void SViewportPanel::RenderMeshes(MRenderer& Renderer, MTexture& Picture, EScene
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
-    Frame.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
-    const uint64 Rules = static_cast<uint64>(Editor.GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0);
-    if (Rules != EditRules)
-    {
-        EditRules = Rules;
-        EditRenderer->ResetMeshes();
-    }
-    EditRenderer->DrawMeshes(World, Frame, Preview);
+    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
+    UseMeshRules(true);
+    WorldRenderer->DrawMeshes(World, Frame, Preview);
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
+}
+
+void SViewportPanel::UseMeshRules(bool bEdit)
+{
+    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
+    if (Rules == MeshRules)
+    {
+        return;
+    }
+    MeshRules = Rules;
+    if (bEdit)
+    {
+        // While the game plays, nothing is hidden
+        WorldRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
+    }
+    else
+    {
+        WorldRenderer->SetEditRules(nullptr, false);
+    }
 }

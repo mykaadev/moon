@@ -473,9 +473,9 @@ TEST_CASE("A frame draws the reach of its lights and the cascade volumes only wh
     CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
-    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bCascadeVolumes);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
     Debug.SetShown(FRenderViews::VolumesCategory, true);
-    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bCascadeVolumes);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
 }
 
 TEST_CASE("The lamps inside a mesh follow its transform at their own brightness, and none shine at an emissive scale of 0")

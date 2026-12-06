@@ -26,7 +26,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     AddLocalLights(World, Alpha, Frame.Lights);
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
-    Frame.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
+    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
 
     // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
     // share a texture together, so they draw in one batch, then by entity, the same every frame
@@ -98,7 +98,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     {
         return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;
     });
-    Frame.bScene = World.Count<FStaticMeshComponent>() > 0 || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
+    Frame.bScene = World.HasAny<FStaticMeshComponent>() || bShapes3D || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
 

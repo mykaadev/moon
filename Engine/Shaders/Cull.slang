@@ -67,7 +67,7 @@ struct FCullCounts
     // The shadow cascades' draws that have an instance
     uint ShadowDraws;
 
-    // The instances inside the camera's view that the depth pyramid hides
+    // The sections inside the camera's view, not drawn by the first pass, that the depth pyramid hides
     uint Occluded;
 };
 
@@ -248,9 +248,10 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         Occlusion.Seen[Section.Primitive] = bOccluded ? 0u : 1u;
         if (bOccluded)
         {
+            // Counted only when the first pass did not draw it already
             if (Constants.Counts != nullptr)
             {
-                const uint Hidden = WaveActiveCountBits(true);
+                const uint Hidden = WaveActiveCountBits(Occlusion.LastSeen[Section.Primitive] == 0);
                 if (WaveIsFirstLane())
                 {
                     InterlockedAdd(Constants.Counts->Occluded, Hidden);

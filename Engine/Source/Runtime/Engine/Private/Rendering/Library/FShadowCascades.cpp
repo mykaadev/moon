@@ -268,6 +268,13 @@ FMatrix44 FShadowCascades::GetAreaViewProjection(const FShadowCascade& Cascade, 
     return Crop * Cascade.ViewProjection;
 }
 
+void FShadowCascades::GetCasterSlice(const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index, FVector (&OutCorners)[8])
+{
+    // A pixel reads a cascade up to its split distance, and blends into it from the one before, so its slice starts where the cascade two before it ends
+    const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
+    GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance, OutCorners);
+}
+
 void FShadowCascades::GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8])
 {
     const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);

@@ -33,11 +33,6 @@ void MWorldRenderer::SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimIn
     Tracker.SetEditRules(MoveTemp(IsHidden), bDimInactive);
 }
 
-void MWorldRenderer::ResetMeshes()
-{
-    Tracker.Reset();
-}
-
 void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame)
 {
     if (!Frame.Camera.bValid)
@@ -117,10 +112,6 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
         {
             FRenderViews::DrawLightRange(Renderer, Light);
         }
-    }
-    if (Frame.bCascadeVolumes)
-    {
-        FRenderViews::DrawCascadeVolumes(Renderer, Frame.Scene);
     }
 }
 

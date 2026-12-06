@@ -81,9 +81,6 @@ struct FRenderFrame final
     /** True when the reach of each point and spot light is drawn over the scene */
     bool bLightRanges = false;
 
-    /** True when the volumes each shadow cascade keeps its casters in are drawn over the scene */
-    bool bCascadeVolumes = false;
-
     /** False when no point or spot light lights the scene, the lamps inside meshes included, as in a view without lighting */
     bool bLocalLights = true;
 };
