@@ -218,6 +218,58 @@ So in that view a level that strays 1.6 cm takes over from the level before it a
 
 - **See it:** `show lod` colors each mesh by its level: red for the full mesh, then orange, yellow, green and on. Use an orthographic camera to see a terrain's whole spread. `Render.Triangles` and `Render.ShadowTriangles` give the triangles drawn, two frames late; compare them with `r.LodError 0`.
 
+## Large worlds
+
+A float has 24 bits of precision, so the farther a location lies from the origin, the coarser its steps: 0.06 cm at 10 km, 1 cm at 100 km, 64 cm at 10,000 km. Three things keep what is near the camera sharp anywhere.
+
+### Reversed infinite depth
+
+```text
+depth = Near Clip / distance          1 at the near plane (10 cm by default), 0 infinitely far
+                                       at 1 m 0.1, at 1 km 0.0001, at 1,000 km 0.0000001
+```
+
+The perspective has no far plane (`FMatrix44::Perspective`). Floats are densest near 0, and depth falls toward 0 with distance, so the two cancel out: every distance keeps about the same relative precision. Depth tests keep the greater depth, and depth clears to 0.
+
+| Gives | Costs |
+| --- | --- |
+| precise depth from centimeters to planets, with no far plane to choose | depth tests, clears and the occlusion pyramid are the other way round from the usual: the farthest depth is the smallest |
+
+### Drawing relative to the eye
+
+The GPU never sees a world location whole. Each placed copy keeps its place relative to the world's origin, and the shaders take the eye away before anything else:
+
+```text
+point = (copy's place − eye) + copy's rotation and scale × mesh point
+         └─ two large numbers, subtracted first ─┘   └─ small ─┘
+```
+
+The mesh's own points are added after the large numbers cancel, so a mesh's triangles keep full precision relative to each other, and the view projection only ever sees small distances. Lights and shadow cascades are placed relative to the eye too.
+
+| Gives | Costs |
+| --- | --- |
+| nothing near the camera shakes, and the projection stays precise | the places themselves are single-precision floats around the origin, so far from it they snap to its coarse steps; it relies on the moving origin |
+
+### The moving origin
+
+Each frame, before the world updates, `MWorld::KeepOriginNearCamera` checks the view camera. Past **Origin Shift Distance** (in the **World Settings**; 0, the default, never moves it), the origin moves to the camera, rounded to whole meters, and the world is moved the other way:
+
+```text
+camera 120 km out, Origin Shift Distance 10 km
+  └► origin += (120 km, 0, 0)   in double precision (World.GetOrigin)
+     every top-level entity: location −= offset; every world transform computed again
+     each subsystem and behavior: OnOriginShifted(offset)
+     renderer: every copy sent to the GPU again, the kept far cascade drawn whole
+```
+
+Nothing moved in the universe, so no change list hears of it; each system moves its own copies when told.
+
+| Gives | Costs |
+| --- | --- |
+| single-precision locations stay precise anywhere | one pass over every entity on each shift, which computes every world transform again and redraws the kept far cascade; caches holding locations must move too |
+
+- **See it:** the step is visible only as one frame with every copy sent: `show uploaded` turns all orange for a frame, and `Render.InstancesUploaded` jumps to every copy.
+
 ## Next
 
-[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Inside the Shadows](Shadows.md) shows how the shadow cascades are drawn and kept. [Performance](Performance.md) lists every technique with its numbers.
+[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Inside Light and Exposure](Light.md) shows how light becomes a picture. [Inside the Shadows](Shadows.md) shows how the shadow cascades are drawn and kept. [Performance](Performance.md) lists every technique with its numbers.

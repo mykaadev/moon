@@ -79,7 +79,7 @@ A scene has one **Sky Light**. It lights every surface from all around: its **Lu
 
 On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
 
-The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
+The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves. [The sky light](Light.md#the-sky-light) in Inside Light and Exposure shows how a pixel reads it.
 
 ## Point and spot lights
 
@@ -90,7 +90,7 @@ A **Point Light** shines all around; a **Spot Light** along the entity's forward
 | 0 | where it falls to 1 lux: √cd meters, 10 m for 100 cd |
 | set | at that many cm; it fades out over the last part, as (1 − (d/r)⁴)² |
 
-A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
+A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet. [Point and spot lights](Light.md#point-and-spot-lights) in Inside Light and Exposure shows how they are picked and faded.
 
 Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh and scaled by its **Emissive Scale**; at 0 they are off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
@@ -98,13 +98,13 @@ Lamps can come with a mesh: a glTF point or spot light in the file is placed wit
 
 The camera's **Exposure** settings (`Camera.Exposure`, an `FExposureSettings`) turn scene light into a picture, as a real camera does. **Automatic** follows the scene's brightness at the **Adaptation Speed**, putting its average at middle gray (18%), between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Compensation** makes either brighter or darker by whole stops.
 
-The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR.
+The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR. [Exposure](Light.md#exposure) and [Tonemapping](Light.md#tonemapping) in Inside Light and Exposure show how the GPU measures and applies them.
 
 A camera with **Projection** `Perspective` sees meshes in perspective from its location along its forward axis, with its **Field Of View** and **Near Clip**; `Orthographic` keeps its **View Size**.
 
 ## Large worlds
 
-Floats keep a location to the millimeter only within about 100 km of the origin. Two things keep far places sharp:
+Floats keep a location to the millimeter only within about 10 km of the origin; at 100 km a step is 1 cm. Two things keep far places sharp ([how they work](Renderer.md#large-worlds)):
 
 - Drawing is relative to the camera: the GPU only sees small distances, so what is near the camera never shakes, wherever it is.
 - The world's origin can move. Set **Origin Shift Distance** in the **World Settings** (in centimeters): when the view camera goes farther than that, the origin moves to it, every entity moves the other way, and nothing changes on screen.
@@ -136,7 +136,7 @@ With perspective and two or more cascades, the farthest cascade is kept from fra
 
 ## Bloom
 
-Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night.
+Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night ([how it works](Light.md#bloom)).
 
 ## Lines, points and icons in 3D
 
@@ -234,4 +234,4 @@ The brightness probe reads only the modes that keep the scene's light (lit, ligh
 
 ## Next
 
-[Rendering](Rendering.md) covers sprites, cameras and debug drawing. [Inside the Renderer](Renderer.md) shows how a frame is drawn.
+[Rendering](Rendering.md) covers sprites, cameras and debug drawing. [Inside the Renderer](Renderer.md) shows how a frame is drawn, [Inside Light and Exposure](Light.md) how light becomes a picture.

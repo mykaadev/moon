@@ -149,7 +149,8 @@
 | The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `MVulkanScene::ReadFinished` | an averaged area, and a probe per request |
 | Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `MVulkanScene::RecordBloom` | a per-level radius, set from the camera |
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
-| Bloom images are separate images per level, made per view | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between views |
+| Bloom images are separate images per level, made per picture size | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between sizes |
+| Bloom and exposure have no view of their own: nothing shows the glow alone or the 1,024 points the exposure measures; only **Bloom Intensity** 0 and `show exposure` help | `MVulkanScene::RecordBloom`, `Exposure.slang` | a `show bloom` mode drawing the glow alone, and the measured points as marks |
 | Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
 | A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
