@@ -7,7 +7,7 @@ Core
 ├─ Containers   TArray · TArrayView · TMap · TSet · TStaticArray
 ├─ Strings      FString · FStringView · FString::Format
 ├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
-├─ Misc         TResult · FGuid · MCommandLine · ENGINE_CHECK
+├─ Misc         TResult · FGuid · MCommandLine · ENGINE_CHECK · FSystem · FMemory
 ├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
@@ -67,7 +67,9 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables. `GetInteger` takes only whole numbers, `GetNumber` any number |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
-| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`… |
+| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Log2`, `IsFinite`, `RoundToInt`…; bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
+| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()` (the clock GPU timestamps match), `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
+| `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
 | `FCurve` | a value that changes over a range, edited as a graph in Details |
 | `HashCombine`, `FHash` | `HashCombine(Seed, Hash)`; `FHash::Floats(Seed, Values)` and `FHash::Bytes(Seed, Bytes)` hash runs of values, for data named by its content; `Bytes` is XXH64, fast on whole files and the same on every machine |
@@ -105,7 +107,7 @@ A `TArray` keeps its items in one block. When it is full, `Add` takes a block tw
 
 ### Strings
 
-An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error.
+An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error. `ToInt64()`, `ToDouble()` and `ToFloat()` read a number only when the whole text is one, with no locale; `ToFloat` rounds once from the text, so a float written and read back is the same float; `FChar::GetHexValue` reads one hex digit.
 
 ### Checks and results
 

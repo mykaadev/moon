@@ -3,8 +3,6 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
-#include <charconv>
-
 // Reads property values from parsed TOML
 class FPropertyTomlReader final
 {
@@ -200,11 +198,7 @@ private:
      */
     [[nodiscard]] static float ToFloat(double Number)
     {
-        char Buffer[40];
-        const std::to_chars_result Written = std::to_chars(Buffer, Buffer + sizeof(Buffer), Number);
-        float Result = static_cast<float>(Number);
-        const std::from_chars_result Read = std::from_chars(Buffer, Written.ptr, Result);
-        return Read.ec == std::errc() ? Result : static_cast<float>(Number);
+        return FString::Format("{}", Number).ToFloat().Get(static_cast<float>(Number));
     }
 };
 
@@ -401,9 +395,7 @@ TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStr
 
 FString FPropertyText::FormatFloat(float Value)
 {
-    char Buffer[32];
-    const std::to_chars_result Written = std::to_chars(Buffer, Buffer + sizeof(Buffer), Value);
-    FString Text(FStringView(Buffer, static_cast<int32>(Written.ptr - Buffer)));
+    FString Text = FString::Format("{}", Value);
 
     // TOML reads a number without a point or an exponent as a whole number
     if (!Text.Contains(".") && !Text.Contains("e") && !Text.Contains("n"))

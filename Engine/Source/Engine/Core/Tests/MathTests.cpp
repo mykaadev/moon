@@ -35,3 +35,18 @@ TEST_CASE("FMath::IsNearlyEqual uses a tolerance")
     CHECK_FALSE(FMath::IsNearlyEqual(1.0f, 1.1f));
     CHECK(FMath::IsNearlyEqual(1.0f, 1.1f, 0.2f));
 }
+
+TEST_CASE("FMath bit helpers and float checks")
+{
+    CHECK(FMath::CountBits(0b1011u) == 3);
+    CHECK(FMath::CountTrailingZeros(0b1000u) == 3);
+    CHECK(FMath::CountTrailingZeros(0u) == 32);
+    CHECK(FMath::RotateLeft(0x80000001u, 1) == 0x00000003u);
+    CHECK(FMath::BitCast<uint32>(1.0f) == 0x3F800000u);
+    CHECK(FMath::IsFinite(1.0f));
+    CHECK_FALSE(FMath::IsFinite(FMath::Log(0.0f)));
+    CHECK(FMath::IsNaN(FMath::BitCast<float>(0x7FC00000u)));
+    CHECK(FMath::RoundToInt(-2.5f) == -3);
+    CHECK(FMath::Remainder(350.0f, 360.0f) == doctest::Approx(-10.0f));
+    CHECK(FMath::Pow(2.0f, 10.0f) == doctest::Approx(1024.0f));
+}

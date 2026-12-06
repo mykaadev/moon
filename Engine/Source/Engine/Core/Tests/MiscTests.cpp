@@ -1,4 +1,6 @@
 #include "Misc/FGuid.h"
+#include "Misc/Library/FMemory.h"
+#include "Misc/Library/FSystem.h"
 #include "Misc/TResult.h"
 #include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
@@ -88,4 +90,32 @@ TEST_CASE("FGuid creates, prints and parses identifiers")
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbdae3eZ").IsSet());
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbda-3e1").IsSet()); // a dash out of place
     CHECK(FString::Format("{}", First) == Text);
+}
+
+TEST_CASE("FSystem reads the clocks, the calendar and the environment")
+{
+    const uint64 Before = FSystem::GetMonotonicNanoseconds();
+    FSystem::Sleep(0.001);
+    CHECK(FSystem::GetMonotonicNanoseconds() > Before);
+    CHECK(FSystem::GetUnixSeconds() > 1700000000);
+    CHECK(FSystem::GetLogicalCoreCount() >= 1);
+    CHECK(FSystem::GetCurrentThreadId() == FSystem::GetCurrentThreadId());
+    CHECK(FSystem::GetEnvironmentValue("MOON_SURELY_NOT_SET_ANYWHERE").IsEmpty());
+
+    // Three days later is three calendar days later
+    const int64 Now = 1767268800; // 2026-01-01 at noon UTC, far from any daylight-saving change
+    CHECK(FSystem::ToLocalTime(Now + 86400 * 3).DayNumber - FSystem::ToLocalTime(Now).DayNumber == 3);
+    const FLocalTime Local = FSystem::ToLocalTime(Now);
+    CHECK(Local.Month >= 1);
+    CHECK(Local.Month <= 12);
+}
+
+TEST_CASE("FMemory copies and compares bytes")
+{
+    const uint8 Source[4] = {1, 2, 3, 4};
+    uint8 Destination[4] = {};
+    FMemory::Copy(Destination, Source, sizeof(Source));
+    CHECK(FMemory::Compare(Destination, Source, sizeof(Source)) == 0);
+    Destination[3] = 9;
+    CHECK(FMemory::Compare(Destination, Source, sizeof(Source)) > 0);
 }

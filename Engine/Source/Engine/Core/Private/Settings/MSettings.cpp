@@ -3,13 +3,9 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
+#include "Math/Library/FMath.h"
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
-
-#include <charconv>
-#include <cmath>
-#include <sstream>
-#include <string>
 
 static constexpr FLogCategory LogSettings{"Settings"};
 
@@ -70,26 +66,22 @@ class FSettingsNumbers final
 public: // Functions
     FSettingsNumbers() = delete;
 
-    /** Text as a whole number, when all of it is one */
+    /** Text as a whole number, when all of it is one that fits in an int32 */
     [[nodiscard]] static TOptional<int32> ParseInt(FStringView Text)
     {
-        int32 Value = 0;
-        const char* const End = Text.GetData() + Text.Len();
-        const std::from_chars_result Result = std::from_chars(Text.GetData(), End, Value);
-        if (Result.ec != std::errc() || Result.ptr != End || Text.IsEmpty())
+        const TOptional<int64> Value = Text.ToInt64();
+        if (!Value || *Value < INT32_MIN || *Value > INT32_MAX)
         {
             return {};
         }
-        return Value;
+        return static_cast<int32>(*Value);
     }
 
     /** Text as a finite number, when all of it is one */
     [[nodiscard]] static TOptional<float> ParseFloat(FStringView Text)
     {
-        float Value = 0.0f;
-        const char* const End = Text.GetData() + Text.Len();
-        const std::from_chars_result Result = std::from_chars(Text.GetData(), End, Value);
-        if (Result.ec != std::errc() || Result.ptr != End || Text.IsEmpty() || !std::isfinite(Value))
+        const TOptional<float> Value = Text.ToFloat();
+        if (!Value || !FMath::IsFinite(*Value))
         {
             return {};
         }
@@ -164,8 +156,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
     Values.Sort([](const FLayerValue& Left, const FLayerValue& Right)
         { return Left.Name.ToLower() < Right.Name.ToLower(); });
 
-    std::ostringstream Stream;
-    Stream << "# Settings of the " << std::string(GetLayerName(Layer).ToStdView()) << " layer. Each table is an area: [r] VSync = false sets r.VSync\n";
+    FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n", GetLayerName(Layer));
     FString Area;
     for (const FLayerValue& Value : Values)
     {
@@ -174,34 +165,35 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         if (Area.IsEmpty() || !ValueArea.Equals(Area, ECaseSensitivity::Insensitive))
         {
             Area = ValueArea;
-            Stream << "\n[" << Area.ToStdString() << "]\n";
+            Text += FString::Format("\n[{}]\n", Area);
         }
-        Stream << Value.Name.RightChop(Dot + 1).ToStdString() << " = ";
+        Text += FString::Format("{} = ", Value.Name.RightChop(Dot + 1));
 
         // The type of the registered setting decides how the value is written; text is the fallback
         const FEntry* const Entry = FindEntry(Value.Name);
         const ESettingType Type = Entry != nullptr ? Entry->Type : ESettingType::Text;
         if (Type == ESettingType::Bool || Type == ESettingType::Int)
         {
-            Stream << Value.Text.ToStdString();
+            Text += Value.Text;
         }
         else if (Type == ESettingType::Float)
         {
             const bool bHasPoint = Value.Text.Contains(".") || Value.Text.Contains("e") || Value.Text.Contains("inf") || Value.Text.Contains("nan");
-            Stream << Value.Text.ToStdString() << (bHasPoint ? "" : ".0");
+            Text += Value.Text;
+            Text += bHasPoint ? "" : ".0";
         }
         else
         {
-            Stream << FTomlWriter::String(Value.Text).ToStdString();
+            Text += FTomlWriter::String(Value.Text);
         }
-        Stream << "\n";
+        Text += '\n';
     }
 
     if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Files[Index])); Created.IsError())
     {
         return Created.GetError();
     }
-    return FFileSystem::WriteTextFile(Files[Index], FString(Stream.str()));
+    return FFileSystem::WriteTextFile(Files[Index], Text);
 }
 
 void MSettings::LoadCommandLine(const MCommandLine& CommandLine)

@@ -1,5 +1,7 @@
 #include "Misc/FGuid.h"
 
+#include "Strings/Library/FChar.h"
+
 #include <random>
 
 FGuid FGuid::NewGuid()
@@ -38,28 +40,14 @@ TOptional<FGuid> FGuid::Parse(FStringView Text)
         {
             continue;
         }
-        const char Character = Text[Index];
-
-        uint32 Digit = 0;
-        if (Character >= '0' && Character <= '9')
-        {
-            Digit = static_cast<uint32>(Character - '0');
-        }
-        else if (Character >= 'a' && Character <= 'f')
-        {
-            Digit = static_cast<uint32>(Character - 'a' + 10);
-        }
-        else if (Character >= 'A' && Character <= 'F')
-        {
-            Digit = static_cast<uint32>(Character - 'A' + 10);
-        }
-        else
+        const int32 Digit = FChar::GetHexValue(Text[Index]);
+        if (Digit < 0)
         {
             return {};
         }
 
         uint32& Word = Words[DigitCount / 8];
-        Word = (Word << 4) | Digit;
+        Word = (Word << 4) | static_cast<uint32>(Digit);
         ++DigitCount;
     }
 

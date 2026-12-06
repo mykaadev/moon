@@ -3,8 +3,8 @@
 #include "Containers/TArray.h"
 #include "CoreTypes.h"
 #include "Misc/Library/FCheck.h"
-#include "Strings/TFormatString.h"
 #include "Strings/FStringView.h"
+#include "Strings/TFormatString.h"
 #include "Templates/TOptional.h"
 #include "Templates/Utility.h"
 
@@ -198,6 +198,9 @@ public: // Functions
 
     /** The text as a floating-point number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<double> ToDouble() const { return View().ToDouble(); }
+
+    /** The text as a single-precision number, rounded once from the text, or nothing when it is not exactly one */
+    [[nodiscard]] TOptional<float> ToFloat() const { return View().ToFloat(); }
 
     /** The text as a standard string, for calls into the standard library */
     [[nodiscard]] const std::string& ToStdString() const { return Data; }

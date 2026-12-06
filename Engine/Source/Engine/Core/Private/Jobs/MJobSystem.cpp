@@ -1,10 +1,11 @@
 #include "Jobs/MJobSystem.h"
 
+#include "Misc/Library/FSystem.h"
+
 #include <condition_variable>
 #include <deque>
 #include <mutex>
 #include <thread>
-#include <vector>
 
 // The shared state of one job: its work, and how many of its batches are not done yet
 struct FJobState final
@@ -43,7 +44,7 @@ struct FJobQueue final
     bool bStopping = false;
 
     /** The worker threads */
-    std::vector<std::thread> Workers;
+    TArray<std::thread> Workers;
 };
 
 // The worker index of each thread; 0 for threads that are not workers
@@ -61,8 +62,8 @@ MJobSystem::MJobSystem(int32 WorkerCount)
 {
     for (int32 Index = 1; Index <= WorkerCount; ++Index)
     {
-        Queue->Workers.emplace_back([this, Index]()
-        {
+        Queue->Workers.Emplace([this, Index]()
+            {
             ThreadWorkerIndex = Index;
             while (true)
             {
@@ -81,8 +82,7 @@ MJobSystem::MJobSystem(int32 WorkerCount)
                     Queue->Batches.pop_front();
                 }
                 RunBatch(Batch);
-            }
-        });
+            } });
     }
 }
 
@@ -101,13 +101,13 @@ MJobSystem::~MJobSystem()
 
 int32 MJobSystem::GetDefaultWorkerCount()
 {
-    const int32 Cores = static_cast<int32>(std::thread::hardware_concurrency());
+    const int32 Cores = FSystem::GetLogicalCoreCount();
     return FMath::Clamp(Cores - 1, 0, 8);
 }
 
 int32 MJobSystem::GetWorkerCount() const
 {
-    return static_cast<int32>(Queue->Workers.size());
+    return Queue->Workers.Num();
 }
 
 FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
@@ -118,7 +118,7 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
     }
 
     // Without workers the job runs now, in one batch
-    if (Queue->Workers.empty())
+    if (Queue->Workers.IsEmpty())
     {
         Work(0, Count, ThreadWorkerIndex);
         return {};

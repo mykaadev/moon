@@ -1,6 +1,10 @@
 #pragma once
 
+#include "CoreTypes.h"
+
+#include <bit>
 #include <cmath>
+#include <concepts>
 
 // Stateless math helpers
 class FMath final
@@ -90,6 +94,24 @@ public: // Functions
         return std::asin(Value);
     }
 
+    /** The angle in radians whose cosine is Value, from 0 to Pi; Value is from -1 to 1 */
+    [[nodiscard]] static float Acos(float Value)
+    {
+        return std::acos(Value);
+    }
+
+    /** The tangent of an angle in radians */
+    [[nodiscard]] static float Tan(float Radians)
+    {
+        return std::tan(Radians);
+    }
+
+    /** The angle in radians whose tangent is Value, from -Pi / 2 to Pi / 2 */
+    [[nodiscard]] static float Atan(float Value)
+    {
+        return std::atan(Value);
+    }
+
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
     [[nodiscard]] static float Atan2(float Y, float X)
     {
@@ -102,8 +124,50 @@ public: // Functions
         return std::exp(Value);
     }
 
+    /** Base raised to the power Exponent */
+    [[nodiscard]] static float Pow(float Base, float Exponent)
+    {
+        return std::pow(Base, Exponent);
+    }
+
+    /** Base raised to the power Exponent, in double precision */
+    [[nodiscard]] static double Pow(double Base, double Exponent)
+    {
+        return std::pow(Base, Exponent);
+    }
+
+    /** The natural logarithm of Value */
+    [[nodiscard]] static float Log(float Value)
+    {
+        return std::log(Value);
+    }
+
+    /** The base-2 logarithm of Value */
+    [[nodiscard]] static float Log2(float Value)
+    {
+        return std::log2(Value);
+    }
+
+    /** The base-10 logarithm of Value */
+    [[nodiscard]] static float Log10(float Value)
+    {
+        return std::log10(Value);
+    }
+
+    /** The base-10 logarithm of Value, in double precision */
+    [[nodiscard]] static double Log10(double Value)
+    {
+        return std::log10(Value);
+    }
+
     /** The largest whole number not above Value */
     [[nodiscard]] static float Floor(float Value)
+    {
+        return std::floor(Value);
+    }
+
+    /** The largest whole number not above Value, in double precision */
+    [[nodiscard]] static double Floor(double Value)
     {
         return std::floor(Value);
     }
@@ -118,6 +182,59 @@ public: // Functions
     [[nodiscard]] static float Round(float Value)
     {
         return std::round(Value);
+    }
+
+    /** The nearest whole number as an integer, halves away from zero */
+    [[nodiscard]] static int32 RoundToInt(float Value)
+    {
+        return static_cast<int32>(std::lround(Value));
+    }
+
+    /** What is left of Value after taking the nearest whole multiple of Divisor, from -Divisor / 2 to Divisor / 2 */
+    [[nodiscard]] static float Remainder(float Value, float Divisor)
+    {
+        return std::remainder(Value, Divisor);
+    }
+
+    /** True when Value is a number and not infinite */
+    [[nodiscard]] static bool IsFinite(float Value)
+    {
+        return std::isfinite(Value);
+    }
+
+    /** True when Value is not a number */
+    [[nodiscard]] static bool IsNaN(float Value)
+    {
+        return std::isnan(Value);
+    }
+
+    /** The number of bits set in Value */
+    template <std::unsigned_integral BitsType>
+    [[nodiscard]] static constexpr int32 CountBits(BitsType Value)
+    {
+        return std::popcount(Value);
+    }
+
+    /** The number of zero bits below the lowest set bit of Value; the bit width for 0 */
+    template <std::unsigned_integral BitsType>
+    [[nodiscard]] static constexpr int32 CountTrailingZeros(BitsType Value)
+    {
+        return std::countr_zero(Value);
+    }
+
+    /** Value with its bits rotated Count places toward the high end; the bits leaving the top come in at the bottom */
+    template <std::unsigned_integral BitsType>
+    [[nodiscard]] static constexpr BitsType RotateLeft(BitsType Value, int32 Count)
+    {
+        return std::rotl(Value, Count);
+    }
+
+    /** The bits of Value read as a ToType of the same size */
+    template <typename ToType, typename FromType>
+        requires(sizeof(ToType) == sizeof(FromType))
+    [[nodiscard]] static constexpr ToType BitCast(const FromType& Value)
+    {
+        return std::bit_cast<ToType>(Value);
     }
 
 public: // Variables
