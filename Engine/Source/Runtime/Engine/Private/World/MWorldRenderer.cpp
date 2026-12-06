@@ -7,9 +7,9 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
-#include "World/Data/FRenderFrame.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIPainter.h"
+#include "World/Data/FRenderFrame.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/Library/FSpriteBatches.h"
 #include "World/MWorld.h"
@@ -62,10 +62,12 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRende
         InstanceScene = Renderer.CreateInstanceScene();
     }
 
-    // A mesh read again from its changed file is a new mesh, which every entity showing it takes
-    if (Assets.GetMeshReloads() != MeshReloads)
+    // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A
+    // moved origin moves every place the renderer keeps, and no change list hears of it
+    if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
     {
         MeshReloads = Assets.GetMeshReloads();
+        Origin = World.GetOrigin();
         Tracker.Reset();
     }
     TArray<FRenderMesh> Sets;
@@ -212,32 +214,32 @@ void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, co
     const FVector2 Center = Plane.ToPlane(Shape.From);
     switch (Shape.Kind)
     {
-        case EDebugShape::Line:
-            Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
-            break;
-        case EDebugShape::Circle:
-            Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
-            break;
-        case EDebugShape::Box:
+    case EDebugShape::Line:
+        Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
+        break;
+    case EDebugShape::Circle:
+        Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
+        break;
+    case EDebugShape::Box:
+    {
+        // The corners, turned with the box's facing: X along it, Y across
+        const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+        const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
+        for (int32 Index = 0; Index < 4; ++Index)
         {
-            // The corners, turned with the box's facing: X along it, Y across
-            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-            const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
-            for (int32 Index = 0; Index < 4; ++Index)
-            {
-                Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
-            }
-            break;
+            Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
         }
-        case EDebugShape::Line3D:
-            Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-            break;
-        case EDebugShape::Point3D:
-            Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-            break;
-        case EDebugShape::Text:
-            break;
+        break;
+    }
+    case EDebugShape::Line3D:
+        Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        break;
+    case EDebugShape::Point3D:
+        Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        break;
+    case EDebugShape::Text:
+        break;
     }
 }
 

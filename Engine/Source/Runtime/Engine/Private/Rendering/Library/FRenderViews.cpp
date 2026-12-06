@@ -57,6 +57,10 @@ static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "R
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
+// The colors and labels of the uploaded view: sent this frame, then kept on the GPU
+static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
+static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -89,6 +93,7 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
     {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lod, .Colors = MipRamp, .Labels = LodLabels},
+    {.Name = "uploaded", .Label = "Instances Uploaded", .ViewMode = ESceneViewMode::Uploaded, .Colors = UploadedRamp, .Labels = UploadedLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)

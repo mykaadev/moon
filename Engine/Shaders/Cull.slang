@@ -1,10 +1,10 @@
-// Culling: for each view, each placed mesh whose bounding sphere is inside the view is added to
-// that view's list of its draw, and that draw's instance count goes up by one. The first view
-// is the camera's; the others are the sun's shadow cascades, which see only shadow casters.
-// Draws that share a mesh page are issued as one run, cut short after its last draw that has an
-// instance, so a view that sees nothing issues no draws.
-// A mesh with levels of detail has instances for every level, and each view keeps only the
-// level its size on screen picks
+// Culling: for each view, each section of a placed mesh whose bounding sphere is inside the view
+// is added to that view's list of its draw, and that draw's instance count goes up by one. The
+// first view is the camera's; the others are the sun's shadow cascades, which see only shadow
+// casters. Draws that share a mesh page are issued as one run, cut short after its last draw that
+// has an instance, so a view that sees nothing issues no draws.
+// A mesh with levels of detail has sections for every level, and each view keeps only the level
+// its size on screen picks
 
 import Instance;
 
@@ -64,16 +64,25 @@ struct FCullCounts
 
 struct FCullConstants
 {
-    FInstance* Instances;
+    FPrimitive* Primitives;
+    FSection* Sections;
     FDrawCommand* Commands;
     uint* Visible;
     FCullView* Views;
 
-    // How many instances there are, and how many draws each view has
-    uint Count;
-    uint BatchCount;
+    // By batch: its draw, counted within a view
+    uint* Draws;
+
     // Where culling counts what it lets through; null for no count
     FCullCounts* Counts;
+
+    // How many section records there are, free ones too, and how many draws each view has
+    uint Count;
+    uint BatchCount;
+
+    // The eye, relative to the world's origin
+    float3 Eye;
+    uint Unused;
 };
 
 [[vk::push_constant]]
@@ -102,10 +111,15 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
+    const FSection Section = Constants.Sections[Index];
+    if (Section.Primitive == FreeSection)
+    {
+        return;
+    }
     const FCullView View = Constants.Views[Thread.y];
-    const FInstance Instance = Constants.Instances[Index];
-    const float4 Sphere = Instance.Sphere;
-    if (View.ShadowsOnly != 0 && ((Instance.Flags & InstanceCastsShadows) == 0 || Sphere.w < View.MinRadius))
+    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
+    const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye, Primitive.Sphere.w);
+    if (View.ShadowsOnly != 0 && ((Primitive.Flags & InstanceCastsShadows) == 0 || Sphere.w < View.MinRadius))
     {
         return;
     }
@@ -116,16 +130,17 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
             return;
         }
     }
-    const uint LodCount = (Instance.Lod >> 8) & 0xFFu;
+    const uint LodCount = (Section.Lod >> 8) & 0xFFu;
     if (LodCount > 1)
     {
         const float Distance = View.LodPerspective != 0 ? max(length(Sphere.xyz), 1.0) : 1.0;
-        if (ChooseLod(Sphere.w * View.LodScale / Distance, LodCount) != (Instance.Lod & 0xFFu))
+        if (ChooseLod(Sphere.w * View.LodScale / Distance, LodCount) != (Section.Lod & 0xFFu))
         {
             return;
         }
     }
-    const uint Command = Thread.y * Constants.BatchCount + Instance.Batch;
+    const uint Draw = Constants.Draws[Section.Batch];
+    const uint Command = Thread.y * Constants.BatchCount + Draw;
     uint Slot;
     InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
     Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
@@ -135,7 +150,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     if (bFirst)
     {
         const uint RunStart = Constants.Commands[Command].RunStart;
-        InterlockedMax(Constants.Commands[Thread.y * Constants.BatchCount + RunStart].DrawCount, Instance.Batch - RunStart + 1);
+        InterlockedMax(Constants.Commands[Thread.y * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
     }
     // One add for each wave of threads, not one for each instance; a group of threads is all in one view
     if (Constants.Counts != nullptr)

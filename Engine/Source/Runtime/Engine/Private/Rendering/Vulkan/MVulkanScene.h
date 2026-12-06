@@ -2,15 +2,16 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/MInstanceScene.h"
 #include "Rendering/RenderingTypes.h"
 
 #include <volk.h>
 
-// The GPU side of 3D scenes: the sun's cascaded shadow maps, meshes lit in physical units into
-// an image of scene light with depth, the exposure measured from it, the bloom spread from it,
-// and the tonemapped result drawn into a target. Each view keeps its own exposure and buffers
-// from frame to frame; views of one size share their short-lived images, and every view shares
-// one shadow map
+// The GPU side of 3D scenes: the placed meshes kept in GPU memory and sent only where they
+// changed, the sun's cascaded shadow maps, meshes lit in physical units into an image of scene
+// light with depth, the exposure measured from it, the bloom spread from it, and the tonemapped
+// result drawn into a target. Each view keeps its own exposure and buffers from frame to frame;
+// views of one size share their short-lived images, and every view shares one shadow map
 class MVulkanScene final
 {
 public: // Functions
@@ -57,9 +58,9 @@ private: // Types
         /** The scene's constants, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> Constants[2];
 
-        /** The placed meshes, their draws, and the instances each draw shows, one set per frame in flight; the camera's draws first, then each cascade's */
-        TUniquePtr<struct FVulkanBuffer> Instances[2];
+        /** The draws, each batch's draw, and the sections each draw shows, one set per frame in flight; the camera's draws first, then each cascade's */
         TUniquePtr<struct FVulkanBuffer> DrawCommands[2];
+        TUniquePtr<struct FVulkanBuffer> BatchDraws[2];
         TUniquePtr<struct FVulkanBuffer> Visible[2];
 
         /** The views culling sees, one set per frame in flight */
@@ -97,8 +98,12 @@ private: // Types
         /** True once its kept map could not be made: it then draws the farthest cascade every frame */
         bool bCachedMapFailed = false;
 
-        /** For each region of the cached map, the sum of the hashes of the casters in it when it was last drawn */
-        uint64 RegionSums[FShadowCascades::RegionCount] = {};
+        /** The instance scene its cached map last heard the changes of: its serial, and how many times its changes were finished then */
+        uint64 SceneSerial = 0;
+        uint64 SceneChanges = 0;
+
+        /** The level of detail scale its cached map was drawn with */
+        float LodBiasScale = 0.0f;
 
         /** The farthest cascade's cache key last frame */
         FShadowCascade LastKey;
@@ -128,17 +133,19 @@ private: // Types
         uint64 LastFrame = 0;
     };
 
-    /** One draw: every placed instance of one run of one mesh */
-    struct FBatch final
+    /** An instance scene's placed meshes in GPU memory, kept from frame to frame */
+    struct FGpuScene final
     {
-        /** The mesh page that holds the mesh */
-        int32 Page = 0;
+        /** Its primitives and sections, by record */
+        TUniquePtr<struct FVulkanBuffer> Primitives;
+        TUniquePtr<struct FVulkanBuffer> Sections;
 
-        /** Where the run starts in the page's indices */
-        uint32 FirstIndex = 0;
+        /** What is sent to them, one per frame in flight */
+        TUniquePtr<struct FVulkanBuffer> Staging[2];
 
-        /** How its instances are drawn: the masked, two-sided and mirrored bits of their meshes */
-        uint8 State = 0;
+        /** The last frame it was sent what changed in, and the last it was drawn in */
+        uint64 UploadFrame = ~0ull;
+        uint64 LastFrame = 0;
     };
 
     /** The vertices a graphics pipeline reads */
@@ -210,11 +217,17 @@ private:
     /** Makes Buffer hold at least Bytes, as a new buffer when it is too small */
     void Reserve(TUniquePtr<struct FVulkanBuffer>& Buffer, uint64 Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
-    /** Writes Scene's meshes into the instance and draw buffers of the frame Slot, grouped into draws, with a set of draws for each of ViewCount views; gives the draws. With Cached, adds each caster's hash into OutSums, the regions of Cached's map */
-    TArray<FBatch> WriteInstances(const struct FDrawScene& Scene, FViewState& State, int32 Slot, int32 ViewCount, const FShadowCascade* Cached, TArrayView<uint64> OutSums);
+    /** Sends Instances' changes since the last time to its GPU copy, once in frame Frame, and gives that copy; the whole of it when the copy is new or had to grow */
+    FGpuScene& Upload(VkCommandBuffer Commands, MInstanceScene& Instances, uint64 Frame);
 
-    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches, culled as view FirstView onward. FirstCascade names the first one's timing */
-    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
+    /** Writes the draws of Instances into the draw buffers of the frame Slot, a set for each of ViewCount views, and each batch's draw; gives the batches in drawing order */
+    TArray<MInstanceScene::FBatch> WriteDraws(MInstanceScene& Instances, FViewState& State, int32 Slot, int32 ViewCount);
+
+    /** The regions of Cascade's kept map to draw again for View, its eye at Eye: those under Instances' changed casters, or all of them when View's map was drawn for another cascade or level of detail scale, or missed a change */
+    [[nodiscard]] static uint64 GetChangedRegions(const FViewState& View, const MInstanceScene& Instances, const FShadowCascade& Cascade, const FVector& Eye, float LodBiasScale);
+
+    /** Records Cascades into Map, TilesAcross tiles across and Resolution texels each, within Area of the map: each cascade's casters among Batches of Gpu, seen from Eye, culled as view FirstView onward. FirstCascade names the first one's timing */
+    void RecordShadows(VkCommandBuffer Commands, class MVulkanFrames& Frames, FViewState& State, int32 Slot, const FGpuScene& Gpu, const FVector& Eye, TArrayView<const MInstanceScene::FBatch> Batches, TArrayView<const FShadowCascade> Cascades, int32 FirstCascade, int32 FirstView, struct FVulkanImage& Map, int32 TilesAcross, int32 Resolution, VkRect2D Area, uint64 Frame);
 
     /** Records the bloom chain of Images' light: down to the smallest image, then back up; Frames counts the draws */
     void RecordBloom(VkCommandBuffer Commands, class MVulkanFrames& Frames, FSceneImages& Images, uint64 Frame);
@@ -226,10 +239,10 @@ private:
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
     /** Where the run of Batches that starts at Start ends: the batches after it in the same page and, unless bPositions, the same state, which one call draws */
-    static int32 GetRunEnd(TArrayView<const FBatch> Batches, int32 Start, bool bPositions);
+    static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bPositions);
 
     /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state, issued up to the last draw culling gave an instance. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
-    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
+    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const MInstanceScene::FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
@@ -267,6 +280,9 @@ private:
     /** Releases everything State holds, once the GPU is done with it */
     void ReleaseView(FViewState& State);
 
+    /** Releases everything Gpu holds, once the GPU is done with it */
+    void ReleaseGpuScene(FGpuScene& Gpu);
+
     /** Releases everything Images holds, once the GPU is done with it */
     void ReleaseImages(FSceneImages& Images);
 
@@ -301,6 +317,9 @@ private: // Variables
 
     /** The short-lived images, by their size: the width in the high half, the height in the low */
     TMap<uint64, FSceneImages> Images;
+
+    /** The instance scenes' GPU copies, by the serial of their scene */
+    TMap<uint64, FGpuScene> GpuScenes;
 
     /** The sun's shadow map that every view draws its cascades into: four tiles, two across and two down */
     TUniquePtr<struct FVulkanImage> ShadowMap;

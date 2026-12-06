@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Placed meshes live in GPU memory as a 96-byte primitive per mesh and a 16-byte section per run of its triangles; the frame's changed records go up through one staging buffer as copies of neighboring runs, not through a scatter shader | the CPU cost follows what changed, and a buffer copy needs no shader of its own; a scatter shader waits until copies show up in the GPU time |
+| 2026-12-06 | Places in GPU memory are relative to the world's origin; the shaders take the eye away first, as (place − eye) + turned vertex, and cull relative to the eye; a moved origin sends every mesh again | precision stays good near the eye without sending anything when only the eye moves; an origin shift is rare |
+| 2026-12-06 | The kept far shadow map is drawn again under the casters the renderer's copy reports changed (where each was and where each is), not from per-frame hashes; a view that missed a change, another scene, or a new level-of-detail bias draws it whole | nothing is walked each frame for a still scene |
 | 2026-12-06 | The renderer keeps each world's meshes from frame to frame in numbered slots, filled from the world's change lists (transform, mesh, activation, parent) plus whatever moves between steps; a free slot is given again at once and holes are never closed up | drawing costs what changed, not what exists; a slot number never moves, so whatever the GPU keeps of it can be changed in place |
 | 2026-12-06 | The renderer's own copy of the kept meshes changes at once with each call and is what anything the GPU keeps is rebuilt from | the GPU's copy can be released, regrown or rebuilt at any time without losing a change |
 | 2026-12-06 | Moving meshes are placed between their steps on the CPU and sent again each frame; one that stops is sent once more where it came to rest | one blend, the same as the sprites'; at 80 bytes a moving mesh it stays cheap until tens of thousands move |

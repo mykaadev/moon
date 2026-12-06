@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Math/FDoubleVector.h"
 #include "World/MMeshTracker.h"
 
 // Draws a world's render frame. The sprites, lights and shapes come from the frame the game built
@@ -74,6 +75,9 @@ private: // Variables
 
     /** How many loaded meshes the asset manager had replaced at the last draw */
     uint32 MeshReloads = 0;
+
+    /** The world's origin at the last draw; the renderer keeps places relative to it */
+    FDoubleVector Origin;
 
     /** True when the last frame drawn had several suns */
     bool bSeveralSuns = false;

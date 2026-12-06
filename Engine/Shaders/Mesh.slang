@@ -74,13 +74,18 @@ struct FMeshConstants
 {
     FSceneConstants* Scene;
     FExposure* Exposure;
-    FInstance* Instances;
+    FPrimitive* Primitives;
+    FSection* Sections;
 
-    // The instances each draw shows, after culling
+    // The sections each draw shows, after culling
     uint* Visible;
 
     // Every mesh's materials, by slot
     FMaterial* Materials;
+
+    // The eye, relative to the world's origin, and the frame's number
+    float3 Eye;
+    uint Frame;
 };
 
 [[vk::push_constant]]
@@ -118,17 +123,16 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
     FVertexOutput Output;
     const uint Index = Draw.Visible[Slot];
-    const FInstance Instance = Draw.Instances[Index];
-    const float4 World = Transform(Instance.World, float4(Input.Position, 1.0));
-    Output.Position = Transform(Draw.Scene.ViewProjection, World);
-    Output.WorldPosition = World.xyz;
+    const FPrimitive Primitive = Draw.Primitives[Draw.Sections[Index].Primitive];
+    const float3 World = PlacePoint(Primitive, Draw.Eye, Input.Position);
+    Output.Position = Transform(Draw.Scene.ViewProjection, float4(World, 1.0));
+    Output.WorldPosition = World;
 
     // Under an uneven scale a normal must shrink along the axes the mesh grows along: dividing it by
     // each axis's squared length before the transform does that, guarded for a flattened axis.
     // Tangents lie along the surface and follow the transform as they are
-    const float3 Lengths = float3(dot(Instance.World[0].xyz, Instance.World[0].xyz), dot(Instance.World[1].xyz, Instance.World[1].xyz), dot(Instance.World[2].xyz, Instance.World[2].xyz));
-    Output.Normal = Transform(Instance.World, float4(Input.Normal / max(Lengths, 1e-8), 0.0)).xyz;
-    Output.Tangent = float4(Transform(Instance.World, float4(Input.Tangent.xyz, 0.0)).xyz, Input.Tangent.w);
+    Output.Normal = PlaceVector(Primitive, Input.Normal / max(AxisLengths(Primitive), 1e-8));
+    Output.Tangent = float4(PlaceVector(Primitive, Input.Tangent.xyz), Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
     return Output;
@@ -172,8 +176,9 @@ float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, flo
 // opaque meshes keep early depth tests
 FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
 {
-    const FInstance Instance = Draw.Instances[Input.Instance];
-    const FMaterial Material = Draw.Materials[Instance.Material];
+    const FSection Section = Draw.Sections[Input.Instance];
+    const FPrimitive Instance = Draw.Primitives[Section.Primitive];
+    const FMaterial Material = Draw.Materials[Section.Material];
     const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Instance.Cell);
     const float2 AcrossX = ddx(Coordinate);
     const float2 AcrossY = ddy(Coordinate);
@@ -272,18 +277,20 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
         Surface.Emissive = float3(0.0);
         return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
     }
-    const FInstance Instance = Draw.Instances[Input.Instance];
+    const FSection Section = Draw.Sections[Input.Instance];
+    const FPrimitive Instance = Draw.Primitives[Section.Primitive];
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
     Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
-    Pixel.Draw = Instance.Batch;
+    Pixel.Draw = Section.Batch;
     Pixel.Instance = Instance.Id;
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
-    Pixel.Lod = Instance.Lod & 0xFFu;
+    Pixel.Lod = Section.Lod & 0xFFu;
+    Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
 
     // The mip level the sampler reads of the base color image, anisotropic filtering included
     Pixel.MipLevel = -1.0;
-    const FMaterial Material = Draw.Materials[Instance.Material];
+    const FMaterial Material = Draw.Materials[Section.Material];
     if (Mode == DebugMipLevels && Material.BaseColorTexture != 0)
     {
         const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Instance.Cell);

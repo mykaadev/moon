@@ -31,13 +31,16 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
-| Kept meshes are turned back into draws for this frame each time a scene starts, so the renderer still groups and copies every mesh every frame | `MRenderer::StartScene` | the instances kept on the GPU and changed in place (R.21, next step) |
 | Hiding or showing an entity in the editor, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::ResetMeshes`, `SViewportPanel::RenderMeshes` | sending only the entities under the hidden one, and those showing the reloaded mesh |
 | Waiting for a mesh to load is not covered by a test, as it needs an asset manager and a GPU | `MWorldRenderer::SendMesh` | a test renderer without a GPU |
 | Levels of detail switch at once, at one rule's sizes for every mesh | `MStaticMesh::ChooseLod`, `Cull.slang` | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
 | The Cascade Volumes view draws the slices of the live view, which from the camera lie along the picture's edges; it does not follow frozen culling | `FRenderViews::DrawCascadeVolumes` | cascade culling that follows a frozen view, so one can fly out and look at the volumes |
 | Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run, once batches live on the GPU (R.21) |
-| Every level of detail of a mesh is a section of its own in each placed copy, so a three-level mesh has three times the instances to cull | `MRenderer::DrawMesh`, `Cull.slang` | one instance per placed mesh that picks its level's sections, once instances stay on the GPU (R.21) |
+| Freed primitive and section records are reused but never closed up, so a scene that once held many meshes keeps its GPU memory and culls its free sections | `MInstanceScene` | compaction once more than half the records are free |
+| Meshes drawn for one frame only (`Renderer.DrawMesh`) are sent again every frame and mark their part of the kept shadow map each frame | `MRenderer::DrawMesh` | a kept slot for previews that last, if one shows up in a profile |
+| Moving the world's origin sends every mesh again | `MWorldRenderer::DrawMeshes` | a shift in place on the GPU, if the hitch shows up |
+| The draw records are written whole each frame, one per batch and view, though they change only when batches come or go | `MVulkanScene::WriteDraws` | keeping them per view when scenes have thousands of batches |
+| Every level of detail of a mesh is a section of its own, so culling tests a three-level mesh three times, once per level | `MInstanceScene`, `Cull.slang` | one cull per primitive that picks its level's sections, if culling shows up in the GPU time |
 | A reference inside an instance always reads as an override | `FScene` instance writing, `prefab.apply`, `prefab.revert` | compare and copy references through the map from prefab ids to instance ids |
 | An instance whose prefab cannot load loses its overrides when saved | `FScene::ReadObjects`, `WriteObject` | keep unread overrides and write them back, or refuse to save that object |
 | Lookups by name scan the whole world | `MWorld::Find` | a name index the world keeps |
@@ -142,7 +145,6 @@
 | The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
 | The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
 | A caster that moves under the kept far cascade redraws its regions every frame; the camera stepping into the next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | still casters kept apart from moving ones (R.34), and a kept map scrolled by a copy |
-| Every shadow caster's hash is made and summed into its regions on the CPU every frame, about 0.4 ms for 21,000 meshes | `MRenderer::DrawMesh`, `MVulkanScene::WriteInstances` | instances that stay on the GPU and are marked when they move (R.21) |
 | A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `MVulkanScene::Record` | none planned: a day-night cycle that fast needs no kept map |
 | Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |

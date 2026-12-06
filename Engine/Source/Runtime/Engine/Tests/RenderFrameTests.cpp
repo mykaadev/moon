@@ -411,6 +411,7 @@ TEST_CASE("The debug shaders number the view modes as the engine does")
         {"DebugShadowRegions", ESceneViewMode::ShadowRegions},
         {"DebugMoved", ESceneViewMode::Moved},
         {"DebugLod", ESceneViewMode::Lod},
+        {"DebugUploaded", ESceneViewMode::Uploaded},
     };
     for (const auto& Entry : Known)
     {

@@ -64,6 +64,9 @@ enum class ESceneViewMode : uint8
 
     /** The level of detail each mesh draws, from the full mesh through simpler and simpler */
     Lod,
+
+    /** The meshes sent to the GPU this frame in orange, over the others in gray */
+    Uploaded,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

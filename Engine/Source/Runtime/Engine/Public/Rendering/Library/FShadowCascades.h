@@ -9,15 +9,15 @@
 // keeps its size as the eye turns, and it moves in whole texels of the world, so shadow edges
 // stay still as the eye moves. With perspective and two or more cascades, the farthest box can
 // hold a sphere around the eye instead and move only in whole cells, so its map can be kept
-// over frames. Its map is cut into regions; a sum of the casters' hashes in each region tells
-// which regions to draw again. A cascade drawn each frame culls its casters by the planes around
+// over frames. Its map is cut into regions, and only the regions under casters that came, went
+// or changed are drawn again. A cascade drawn each frame culls its casters by the planes around
 // its slice of the view swept toward the sun:
 //
 //     const FShadowCascade Key = FShadowCascades::BuildCached(View, Width / Height);
 //     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Width / Height, Key.bCached);
-//     FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascades.Last(), Center, Radius), Hash);
+//     const uint64 Changed = FShadowCascades::GetRegions(Cascades.Last(), ChangedCenter, ChangedRadius);
 //     uint64 Drawn = 0;
-//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(FShadowCascades::GetChangedRegions(LastSums, Sums), Resolution, Drawn);
+//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(Changed, Resolution, Drawn);
 //     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
 //     FVector Corners[8];
 //     FShadowCascades::GetSliceCorners(View, Width / Height, Near, Cascades[0].SplitDistance, Corners);
@@ -45,12 +45,6 @@ public: // Functions
 
     /** The regions of Cascade's map that a sphere of Radius centimeters around EyeRelativeCenter covers, grown by a texel: bit Row * RegionsAcross + Column, from the map's top-left. 0 when it misses the map */
     [[nodiscard]] static uint64 GetRegions(const FShadowCascade& Cascade, const FVector& EyeRelativeCenter, float Radius);
-
-    /** Adds Hash into the sum of each of Regions, wrapping around, so the sums do not depend on the order casters come in */
-    static void AddToRegions(TArrayView<uint64> Sums, uint64 Regions, uint64 Hash);
-
-    /** The regions whose sums differ between Old and New, one bit each */
-    [[nodiscard]] static uint64 GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New);
 
     /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegions gives the regions in it, one bit each. Empty for no regions */
     [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions);

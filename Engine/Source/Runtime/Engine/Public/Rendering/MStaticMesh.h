@@ -65,8 +65,9 @@ private: // Types
     };
 
 private:
-    // The renderer creates meshes and draws them
+    // The renderer creates meshes; its scenes place their runs
     friend class MRenderer;
+    friend class MInstanceScene;
 
     /** An empty mesh */
     explicit MStaticMesh(class MVulkanDevice& InDevice);

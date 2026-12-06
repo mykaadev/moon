@@ -5,8 +5,8 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Rendering/MRenderer.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 // The sample game. A scene with a camera, as the light reference scene has, is flown through
 // by the camera's Free Camera. Without one, it moves a square with the arrow keys or WASD, and
@@ -15,6 +15,9 @@
 // To load the renderer, a scene can be filled with many meshes in a grid in front of the camera:
 //   -Crates=N    N crates and pillars
 //   -Spheres=N   N copies of the test mesh of ten spheres, spread evenly among the crates
+//   -Moving=N    the first N of them bob up and down, each step
+//   -Churn=N     for the first 240 frames, N of them each frame are taken out and placed again
+//                as new entities, so the end matches a scene that never churned
 //
 // Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
 // at each frame rate
@@ -34,8 +37,11 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Fills the world with the meshes that -Crates and -Spheres ask for */
-    static void PlaceStressMeshes(MApplication& Application);
+    /** Fills the world with the meshes that -Crates and -Spheres ask for, and reads -Moving and -Churn */
+    void PlaceStressMeshes(MApplication& Application);
+
+    /** Places the stress mesh Index of Total, Spheres of them spheres, in World */
+    MEntity PlaceStressMesh(MWorld& World, int64 Index, int64 Total, int64 Spheres) const;
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the square state, for development */
@@ -71,6 +77,17 @@ private: // Variables
 
     /** True when the scene has a camera to fly, false in the square's mode */
     bool bSceneMode = false;
+
+    /** The stress meshes, how many are spheres, how many move, how many are placed again each churned frame, and the frames left to churn */
+    TArray<MEntity> StressMeshes;
+    int64 StressSpheres = 0;
+    int64 MovingMeshes = 0;
+    int64 ChurnedMeshes = 0;
+    int32 ChurnFrames = 240;
+
+    /** The next stress mesh churned, and the seconds the moving meshes have moved */
+    int64 ChurnCursor = 0;
+    float MovingSeconds = 0.0f;
 
     /** Top-left corner of the square after the last fixed step, in pixels */
     FVector2 Position;

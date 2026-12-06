@@ -46,7 +46,9 @@ A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base 
 
 Every placed mesh is drawn instanced: all the entities that show the same mesh are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
-The renderer keeps the placed meshes from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing. Watch it with the `Render.InstancesUploaded` counter. A mesh drawn for one frame only, such as a tool's preview, goes through `Renderer.DrawMesh` after the scene starts.
+The placed meshes stay in GPU memory from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing and its CPU cost does not grow with the crates. Watch it with `show uploaded` and the `Render.InstancesUploaded` counter. A mesh drawn for one frame only, such as a tool's preview, goes through `Renderer.DrawMesh` after the scene starts; it is sent again each frame.
+
+Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
 
 ### Levels of detail
 
@@ -137,7 +139,7 @@ With perspective, a pixel reads a cascade only up to that cascade's split distan
 
 ### The far cascade is kept
 
-With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its map is kept from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a mesh that casts into it comes, goes or moves, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its map is kept from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a mesh that casts into it comes, goes or changes, where it was and where it is, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
 
 While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
 
@@ -202,6 +204,7 @@ The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exp
 - `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame.
 - `show moved`: the meshes that moved in the last step in red, the others in gray.
 - `show lod`: the level of detail each mesh draws, red for the full mesh, then orange, yellow, green and on for each simpler level.
+- `show uploaded`: the meshes sent to the GPU this frame in orange, the meshes kept there in gray. A still scene is all gray.
 
 Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod and the two shadow views.
 

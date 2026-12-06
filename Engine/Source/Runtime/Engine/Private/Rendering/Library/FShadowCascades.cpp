@@ -209,31 +209,6 @@ uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector&
     return Regions;
 }
 
-void FShadowCascades::AddToRegions(TArrayView<uint64> Sums, uint64 Regions, uint64 Hash)
-{
-    ENGINE_CHECK(Sums.Num() == RegionCount);
-
-    // Only the regions marked, lowest first, as most casters cover a few
-    for (uint64 Left = Regions; Left != 0; Left &= Left - 1)
-    {
-        Sums[std::countr_zero(Left)] += Hash;
-    }
-}
-
-uint64 FShadowCascades::GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New)
-{
-    ENGINE_CHECK(Old.Num() == RegionCount && New.Num() == RegionCount);
-    uint64 Changed = 0;
-    for (int32 Region = 0; Region < RegionCount; ++Region)
-    {
-        if (Old[Region] != New[Region])
-        {
-            Changed |= 1ull << Region;
-        }
-    }
-    return Changed;
-}
-
 FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions)
 {
     // The smallest run of rows and columns that holds every region in Regions

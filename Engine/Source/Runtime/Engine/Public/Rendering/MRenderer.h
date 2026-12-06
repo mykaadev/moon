@@ -51,7 +51,7 @@ public: // Functions
     /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
     [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
 
-    /** Draws Mesh into the scene for this frame only, moved by Transform, its base color times Tint's red, green and blue and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Cell picks the cell its materials' numbered images show; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
+    /** Draws Mesh into the scene started last, for this frame only, moved by Transform, its base color times Tint's red, green and blue and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Cell picks the cell its materials' numbered images show; bMoved shows it red in the Moved view; Id, a number that lasts from frame to frame, picks its color in the Instances view */
     void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Cell = 0, bool bMoved = false, uint32 Id = 0);
 
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
@@ -216,7 +216,11 @@ private: // Variables
     TUniquePtr<struct FDrawList> DrawList;
 
     /** The instance scenes, by number; null for a released one */
-    TArray<TUniquePtr<struct FInstanceScene>> InstanceScenes;
+    TArray<TUniquePtr<class MInstanceScene>> InstanceScenes;
+
+    /** The instance scenes of scenes started without one, which hold only meshes drawn for one frame, and how many this frame used */
+    TArray<int32> TransientScenes;
+    int32 TransientScenesUsed = 0;
 
     /** Plain white, for shapes */
     TUniquePtr<class MTexture> White;

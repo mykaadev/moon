@@ -1,13 +1,16 @@
 #include "Math/FQuat.h"
 #include "Math/FRotator.h"
 #include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/MInstanceScene.h"
 
 #include <doctest/doctest.h>
+
+#include <cstring>
 
 #include <bit>
 #include <cmath>
 
-// A caster at a fixed place in the world, with its own hash
+// A caster at a fixed place in the world
 struct FShadowRegionTestCaster final
 {
     /** Its bounding sphere's center in the world, in centimeters */
@@ -15,9 +18,6 @@ struct FShadowRegionTestCaster final
 
     /** Its bounding sphere's radius, in centimeters */
     float Radius = 0.0f;
-
-    /** What it hashes to, where it is */
-    uint64 Hash = 0;
 };
 
 // Builds the views and reads the cascades that the shadow cascade tests look at
@@ -56,16 +56,36 @@ public: // Functions
         return (FVector{Cascade.ViewProjection.M[0][0], Cascade.ViewProjection.M[1][0], Cascade.ViewProjection.M[2][0]} * Cascade.HalfWidth).GetSafeNormal();
     }
 
-    /** The region sums of Cascade's map for Casters seen from Eye */
-    static TArray<uint64> SumRegions(const FShadowCascade& Cascade, const FVector& Eye, TArrayView<const FShadowRegionTestCaster> Casters)
+    /** The regions of Cascade's map each of Casters covers, seen from Eye */
+    static TArray<uint64> GetCasterRegions(const FShadowCascade& Cascade, const FVector& Eye, TArrayView<const FShadowRegionTestCaster> Casters)
     {
-        TArray<uint64> Sums;
-        Sums.SetNum(FShadowCascades::RegionCount);
+        TArray<uint64> Regions;
         for (const FShadowRegionTestCaster& Caster : Casters)
         {
-            FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascade, Caster.Place - Eye, Caster.Radius), Caster.Hash);
+            Regions.Add(FShadowCascades::GetRegions(Cascade, Caster.Place - Eye, Caster.Radius));
         }
-        return Sums;
+        return Regions;
+    }
+
+    /** A primitive casting shadows with a bounding sphere around Caster */
+    static MInstanceScene::FPrimitive MakeCaster(const FShadowRegionTestCaster& Caster)
+    {
+        MInstanceScene::FPrimitive Primitive;
+        const float Sphere[4] = {Caster.Place.X, Caster.Place.Y, Caster.Place.Z, Caster.Radius};
+        std::memcpy(Primitive.Sphere, Sphere, sizeof(Sphere));
+        Primitive.Flags = MInstanceScene::FlagCastsShadows;
+        return Primitive;
+    }
+
+    /** The regions of Cascade's map under the casters Scene's last finished changes moved, seen from Eye */
+    static uint64 GetChangedRegions(const MInstanceScene& Scene, const FShadowCascade& Cascade, const FVector& Eye)
+    {
+        uint64 Regions = 0;
+        for (const MInstanceScene::FSphere& Sphere : Scene.GetChangedCasters())
+        {
+            Regions |= FShadowCascades::GetRegions(Cascade, Sphere.Center - Eye, Sphere.Radius);
+        }
+        return Regions;
     }
 
     /** True when a sphere of Radius around EyeRelativeCenter is inside every plane of ViewProjection that culling uses, the one toward the sun left out */
@@ -285,45 +305,54 @@ TEST_CASE("A sun that turns by less than the snap keeps the cached cascade's key
     CHECK_FALSE(FShadowCascades::HasSameKey(Before, Turned));
 }
 
-TEST_CASE("The cached map's region sums stay the same while the eye moves inside one cell")
+TEST_CASE("The cached map's regions of a caster stay the same while the eye moves inside one cell")
 {
     const FSceneView First = FShadowCascadeTestLibrary::MakeShadowView({120.0f, -40.0f, 180.0f}, 35.0f);
     const FShadowCascade Cached = FShadowCascades::Build(First, 16.0f / 9.0f, true).Last();
     const FVector CellMiddle = First.Eye + Cached.Center;
     const FVector Right = FShadowCascadeTestLibrary::GetLightRight(Cached);
     const float Step = Cached.HalfWidth / 8.0f;
-    const FShadowRegionTestCaster Casters[] = {{{0.0f, 0.0f, 0.0f}, 50000.0f, 11}, {{3000.0f, 800.0f, 100.0f}, 300.0f, 22}, {{-9000.0f, 4000.0f, 0.0f}, 900.0f, 33}};
+    const FShadowRegionTestCaster Casters[] = {{{0.0f, 0.0f, 0.0f}, 50000.0f}, {{3000.0f, 800.0f, 100.0f}, 300.0f}, {{-9000.0f, 4000.0f, 0.0f}, 900.0f}};
 
-    // Moved and turned, still in the cell: the same casters give the same sums
+    // Moved and turned, still in the cell: the same casters cover the same regions
     const FSceneView Second = FShadowCascadeTestLibrary::MakeShadowView(CellMiddle - Right * (0.4f * Step), 200.0f);
     const FShadowCascade Moved = FShadowCascades::Build(Second, 16.0f / 9.0f, true).Last();
     REQUIRE(FShadowCascades::HasSameKey(Cached, Moved));
-    const TArray<uint64> Before = FShadowCascadeTestLibrary::SumRegions(Cached, First.Eye, Casters);
-    const TArray<uint64> After = FShadowCascadeTestLibrary::SumRegions(Moved, Second.Eye, Casters);
-    CHECK(FShadowCascades::GetChangedRegions(Before, After) == 0);
+    const TArray<uint64> Before = FShadowCascadeTestLibrary::GetCasterRegions(Cached, First.Eye, Casters);
+    const TArray<uint64> After = FShadowCascadeTestLibrary::GetCasterRegions(Moved, Second.Eye, Casters);
+    CHECK(Before == After);
 }
 
-TEST_CASE("A caster that moves, comes or goes changes the sums of its old and new regions alone")
+TEST_CASE("A caster that moves, comes or goes among still ones marks its old and new regions alone")
 {
     const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
     const FShadowCascade Cached = FShadowCascades::Build(View, 16.0f / 9.0f, true).Last();
-    const FShadowRegionTestCaster Still[] = {{{0.0f, 0.0f, 0.0f}, 400.0f, 11}, {{-12000.0f, 6000.0f, 0.0f}, 400.0f, 22}};
-    const FShadowRegionTestCaster Before{{8000.0f, -3000.0f, 0.0f}, 300.0f, 33};
-    const FShadowRegionTestCaster After{{-4000.0f, 9000.0f, 0.0f}, 300.0f, 44};
+    const FShadowRegionTestCaster Still[] = {{{0.0f, 0.0f, 0.0f}, 400.0f}, {{-12000.0f, 6000.0f, 0.0f}, 400.0f}};
+    const FShadowRegionTestCaster Before{{8000.0f, -3000.0f, 0.0f}, 300.0f};
+    const FShadowRegionTestCaster After{{-4000.0f, 9000.0f, 0.0f}, 300.0f};
     const uint64 OldRegions = FShadowCascades::GetRegions(Cached, Before.Place - View.Eye, Before.Radius);
     const uint64 NewRegions = FShadowCascades::GetRegions(Cached, After.Place - View.Eye, After.Radius);
     REQUIRE(OldRegions != 0);
     REQUIRE(NewRegions != 0);
     REQUIRE((OldRegions & NewRegions) == 0);
 
-    const FShadowRegionTestCaster WithBefore[] = {Still[0], Still[1], Before};
-    const FShadowRegionTestCaster WithAfter[] = {Still[0], Still[1], After};
-    const TArray<uint64> Base = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, Still);
-    const TArray<uint64> Old = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, WithBefore);
-    const TArray<uint64> New = FShadowCascadeTestLibrary::SumRegions(Cached, View.Eye, WithAfter);
-    CHECK(FShadowCascades::GetChangedRegions(Old, New) == (OldRegions | NewRegions));
-    CHECK(FShadowCascades::GetChangedRegions(Base, New) == NewRegions);
-    CHECK(FShadowCascades::GetChangedRegions(Old, Base) == OldRegions);
+    // The still casters are sent once; after that only the one that changes marks regions
+    MInstanceScene Scene;
+    const MInstanceScene::FMeshSection Section;
+    Scene.Set(0, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[0]));
+    Scene.Set(1, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Still[1]));
+    Scene.FinishChanges();
+    Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(Before));
+    Scene.FinishChanges();
+    CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == OldRegions);
+    Scene.Set(2, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Section, 1), FShadowCascadeTestLibrary::MakeCaster(After));
+    Scene.FinishChanges();
+    CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == (OldRegions | NewRegions));
+    Scene.Remove(2);
+    Scene.FinishChanges();
+    CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == NewRegions);
+    Scene.FinishChanges();
+    CHECK(FShadowCascadeTestLibrary::GetChangedRegions(Scene, Cached, View.Eye) == 0);
 }
 
 TEST_CASE("FShadowCascades::GetRegions grows a sphere by one texel and gives none off the map")
