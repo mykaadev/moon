@@ -37,7 +37,7 @@ A type is named without its prefix and the word Component: `FSpriteComponent` is
 
 Each scene has one **World Settings** entity, edited in the editor's World Settings tab. It holds the scene's plane (top-down or side), background color and sprite sort, the physics' gravity, and the settings that your game registers with `RegisterSceneSettings` ([World](World.md#a-subsystem)).
 
-The project's `StartupScene` is the scene the game opens first. Set it in Project Settings, or with `scene.setStartup`. Code opens another with `Application.LoadScene(SceneId)`. Settings for the whole game, rather than one scene, go in the project's [game settings](Assets.md#game-settings) file.
+The project's `StartupScene` is the scene the game opens first. Set it in Project Settings, or with `scene.setStartup`. Code adds another scene's entities to the world with `Application.LoadScene(SceneId)` ([loading a scene](#loading-a-scene)). Settings for the whole game, rather than one scene, go in the project's [game settings](Assets.md#game-settings) file.
 
 A scene file that names a field its type does not have, such as a misspelled `Wieght`, still loads: the value is skipped, with a warning that names the entity and the field. Entities a subsystem generates, such as scattered rocks, are never written to a scene file.
 
@@ -54,12 +54,13 @@ Rock 2 in play:     Sprite.Tint = orange   Sprite.Size = 64     Rock.BaseOre = 6
 
 Change the prefab's size and every instance grows. Change its tint and Rock 2 stays orange.
 
-| Gives | Costs |
+| An instance holds only its changes | |
 | --- | --- |
-| one change to the prefab reaches every copy | a change to the prefab can change places you did not look at |
-| small scene files: an untouched instance is one header | an instance cannot delete what its prefab gives; switch it off, or unpack the instance |
+| What it buys | one change to the prefab reaches every copy; small scene files: an untouched instance is one header |
+| The catch | a change to the prefab can change places you did not look at; an instance cannot delete what its prefab gives, so switch it off or unpack the instance |
+| How to see it | the Instances panel lists every value an instance changed |
 
-In Details, an instance shows a **PREFAB** bar with **Revert** (back to the prefab's values), **Apply** (write this instance's changes into the prefab) and **Unpack** (make plain entities). The Instances panel lists every value an instance changed.
+In Details, an instance shows a **PREFAB** bar with **Revert** (back to the prefab's values), **Apply** (write this instance's changes into the prefab) and **Unpack** (make plain entities).
 
 ## Nesting
 
@@ -81,6 +82,79 @@ if (Rock.IsError()) { FLog::Error(LogGame, "{}", Rock.GetError().Message); }
 ```
 
 A prefab id in a settings struct or behavior is an `FAssetId` with `AssetType("Prefab")`, so Details offers only prefabs.
+
+## How it works inside
+
+### Loading a scene
+
+`FScene::Load(World, Types, SceneFile, Prefabs)` reads every `.toml` file of the scene's `Objects` folder, sorted by file name, so a scene loads in the same order on every machine:
+
+```
+for each object file
+  [Object]                    plain entity: CreateEntity, then SetId(Id)
+                              Prefab = <id>: the whole instance made from the prefab, with this Id for its root
+  [Components.<Key>]          the part named Key found or added, its values read over the defaults
+  [Overrides.<path>...]       an instance only: the values it changed on its other entities
+then the parents              a parent may come in a later file
+then the world transforms     once, for every entity read
+```
+
+A component starts with its defaults and the file sets only what it lists, which is why saving leaves the defaults out. After its tables, each entity is marked changed and its behaviors' `OnValidate` runs. Some problems stop the load: an object without a valid id, two objects with one id, or a `Format` newer than the engine's (1). Others only warn and go on: a type no one registered, a field its type does not have, a parent that is not in the scene, or an instance whose prefab cannot be made (it keeps only its own values).
+
+`Application.LoadScene` first frees the mesh data nothing holds, then adds the scene's entities to the game world as they are: it does not empty the world. Then it sets the screen's clear color from World Settings' background. `FScene::GetSettings<T>(World)` finds the World Settings entity, the first one with an `FSceneSettingsComponent`, and returns a copy of its `T`, or `T`'s defaults. Each call searches, so read it once, such as in `OnStart`.
+
+### Saving
+
+`FScene::WriteObject` writes one entity as text. First comes the header, then one table per part: components in the order they were registered, then behaviors in their own order. A plain entity writes only the values that differ from each type's defaults, and its name goes in the header. An instance's root is compared with its prefab instead:
+
+```toml
+[Object]
+Id = "2e5bb463-…"
+Name = "Cargo At The Pad"
+Prefab = "7635a3fa-…"                         # the prefab asset
+
+[Components.Transform]                         # the root: what differs from the prefab's root
+Local.Location = [2121.5, 396.4, 0.0]
+
+[Overrides.<path>]                             # another entity of the instance: name or switch, if changed
+[Overrides.<path>.Components.Sprite]           # and its values that differ from the prefab's
+```
+
+A part that differs in nothing gets no table. The other entities of an instance never get a file of their own. Entities that a subsystem generates are never written.
+
+The editor keeps each object's text as it was last saved. **Save** writes every object to text again, writes only the files whose text changed (each one replaced whole, through a temporary file), and deletes the files of removed objects. The same comparison counts what is unsaved, again only after an edit.
+
+| Saved text as the unsaved check | |
+| --- | --- |
+| What it buys | a save touches only the files of changed objects, so version control shows small changes; no value needs a changed flag |
+| The catch | after each edit, the next count writes the whole scene to text again, which grows with the scene |
+| How to see it | the blue dot on the Outliner rows of unsaved objects; no Insights counter |
+
+### Instances
+
+The prefab library reads each prefab once, into a world of its own, and makes instances by copying from it:
+
+```
+library: Rock's world, read once                 the game world
+Rock         path ""        ─── copy ───►        Rock 2       id R                    link {Rock, "",      R}
+└─ Crystal   path "c41f…"   ─── copy ───►        └─ Crystal   id Derive(R, "c41f…")   link {Rock, "c41f…", R}
+```
+
+Each entity of the prefab has a **path**: empty for the root, else the ids of the prefab's objects down to it, joined by `_`. `Instantiate` makes each copy's id from the instance's id and the entity's path (`FEntityId::Derive`), so it is the same every time the scene opens. It copies the parts with [`CopyParts`](Reflection.md#components-and-behaviors-in-tools), which also points references inside the prefab at their copies, and adds an `FPrefabLinkComponent` with the prefab, the path and the root's id. Then it sets the parents inside the instance, runs `OnValidate`, and puts the root under the parent it was given.
+
+Because the ids repeat, a reference from outside to the Crystal of Rock 2 still finds it, and an `[Overrides.<path>]` table finds its entity by id.
+
+The library reads a prefab's objects with `FScene::ReadObjects`, passing itself as the library, so a nested instance is made from its own prefab, also read only once. A prefab that holds itself, directly or through others, is found while it is still being read and reported. A scene placed as an instance loses its World Settings entity and gains a new root with a transform, named after the scene file; its top entities move under that root.
+
+`Forget()` drops every prefab read so far. The application calls it when any `.prefab`, `.scene` or `.toml` file changes on disk, and the editor when it saves a prefab or applies an instance to it. The next instance of each prefab reads its files again.
+
+Duplicate and paste copy with `FScene::CopyObjects`: a copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. Paste first reads the text into a world of its own, then copies from there.
+
+| Prefabs read once, instances copied in memory | |
+| --- | --- |
+| What it buys | placing the hundredth rock copies values in memory, with no file read and no text to parse |
+| The catch | each prefab read stays in memory, one small world each; any changed prefab or scene file makes the library forget them all; a broken prefab stays broken until then |
+| How to see it | the Instances panel lists what each instance changed; there is no counter of prefabs read |
 
 ## Next
 

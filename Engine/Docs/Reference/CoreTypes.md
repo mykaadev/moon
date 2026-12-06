@@ -77,6 +77,58 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 - **Gameplay stays on the main thread.** Jobs are for loading and heavy, independent work. Random numbers come from a seeded `MRandomStream`, so a run can be repeated exactly.
 - **Units:** centimeters and seconds; people read rotations in degrees (`FRotator`). Name the unit of every number in its comment.
 
+## How it works inside
+
+### Containers
+
+The containers are thin layers over the C++ standard library's, with engine names, `int32` sizes and index checks:
+
+```
+TArray<int32>          one block on the heap, items side by side
+  ┌────┬────┬────┬────┬────┬────┐
+  │ 10 │ 20 │ 30 │    │    │    │      Num 3, room for 6
+  └────┴────┴────┴────┴────┴────┘
+TMap<FString, int32>   buckets, each pointing to small blocks of one pair
+  [0] → ("Alice", 10)
+  [1]   ·
+  [2] → ("Bob", 7) → ("Eve", 3)
+```
+
+A `TArray` keeps its items in one block. When it is full, `Add` takes a block twice as large and moves every item into it, so a pointer or reference into the array goes stale at the next `Add`: keep indices. `Reserve(N)` makes the room once when the count is known. `RemoveAt` shifts every later item down a place; `RemoveAtSwap` moves the last item into the gap instead, when the order does not matter. `[]` checks its index with `ENGINE_CHECKF` in Debug and Development; Shipping has no check.
+
+`TMap` and `TSet` hash a key (with its `GetTypeHash()` member, or the standard hash for numbers and pointers) to choose a bucket. Each pair sits in a block of its own, so the pointer `Find` returns stays good while other keys come and go, but a walk over a map jumps around memory. A `TStaticArray` lives inside its owner, with no heap at all.
+
+### Strings
+
+An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error.
+
+### Checks and results
+
+A failed `ENGINE_CHECK` logs `Check failed: <expression> (<file>:<line>).` and stops the program, so a debugger stops on the failing line. In Shipping the expression is not evaluated at all. A `TResult<T>` holds the value or the `FError` in the same space, with no heap and no exceptions, and the type is `[[nodiscard]]`, so an ignored result is a warning.
+
+### Logging
+
+```
+FLog::Warning(LogRocks, "Read {} rocks.", Count)
+ ├─ below the minimum level (Info)?   stop: nothing is formatted
+ ├─ format the text
+ ├─ Insights: a message in the trace           (not in Shipping)
+ ├─ under one lock:
+ │   ├─ the console line: Info and Verbose to standard output, Warning and Error to standard error
+ │   └─ each listener, such as the Output Log panel's history
+ └─ done; the time in [   1.234] counts from the first line
+```
+
+One lock keeps lines from two threads whole. A listener runs under that lock, so it only copies the line and returns.
+
+### Files
+
+`WriteTextFile` writes to a temporary file beside the target (`Rocks.txt.<guid>.tmp`) and then renames it over the target, so a crash or a full disk halfway through leaves the old file whole. On Linux, `MFileWatcher` asks the system to report every change in the folder and each folder under it, and `Poll` reads what came in since the last call; on other systems it compares each file's stamp, at most once a second. A file that came and went between two polls is not reported.
+
+### The job system
+
+Loading, decoding and the physics' inner work run on worker threads; [Jobs](Jobs.md) shows how.
+
 ## Next
 
 [Coding Standard](CodingStandard.md) gives the naming rules behind these types; [Guide 6](../Guides/06-YourFirstBehavior.md) uses them in a behavior.

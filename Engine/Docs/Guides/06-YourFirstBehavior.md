@@ -34,7 +34,7 @@ public: // Variables
 };
 ```
 
-`OnFixedUpdate` runs 60 times a second, so the rock moves the same on every computer. `MPROPERTY(EditAnywhere)` lets the editor show and change `Velocity`, and saves it with the scene.
+`OnFixedUpdate` runs 60 times a second, so the rock moves the same on every computer ([how a frame runs its steps](../Reference/World.md#a-frame)). `MPROPERTY(EditAnywhere)` lets the editor show and change `Velocity`, and saves it with the scene ([how one marker reaches every tool](../Reference/Reflection.md#the-table-built-once)).
 
 ## 2. Register it
 

@@ -117,6 +117,49 @@ The mouse is held from the frame after the request: the cursor hides and stays w
 
 Open the **Input** panel from the **Window** menu in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.
 
+## How it works inside
+
+### A frame of input
+
+```
+frame
+├─ BeginFrame       last frame's devices kept as Previous; mouse motion back to 0; last frame's CaptureMouse takes effect
+├─ events           keys and mouse buttons set or cleared; motion added up; gamepads plugged in or out
+├─ UpdateActions    the gamepad read; every action worked out once, with the frame's real time
+└─ fixed steps, update, drawing: behaviors read the actions as they are now
+```
+
+The devices are an `FInputDeviceState`: a down flag per key, mouse button and gamepad button, and a value per gamepad axis (sticks from −1 to 1 with up and right positive, triggers from 0 to 1). Keys and buttons come from the window's events; key repeats are ignored. The gamepad is read directly once a frame. Only the first connected gamepad is used; when it is unplugged, another connected one takes over.
+
+While the tool UI holds the keyboard or the mouse, presses go to it and not to the game. Releases always reach the game, so no key sticks down, and the developer and console keys always reach it. When the window loses focus every key and button is released.
+
+### Working out the actions
+
+`MInputActions::Update` starts each action at rest, then walks the active contexts from the highest `Priority` down. Of two contexts with the same priority, the one turned on last goes first. For each binding of each action:
+
+1. An input that a binding above consumed reads as released.
+2. The `DeadZone` cuts small values, and what is left is stretched so the value still reaches 1.
+3. The input is **down** when its value (or a stick's length) is at least 0.5. The `Trigger` decides whether the binding fires: `Held` while down, `Pressed` on the frame it goes down, `Released` on the frame it goes up, `Hold` once it has been down `HoldSeconds` in real time.
+4. A firing binding adds to its action's value. A held analog input adds its value; a key, a press or a release adds 1. The amount goes on X or Y as `Axis` says, flipped by `Negate`.
+
+After an action with `Consume = true`, every input it binds is consumed for the actions after it, so a lower context reads those inputs as released:
+
+```
+Menu   (10)  MenuUp   Keyboard.W, Consume    W fires MenuUp, then W is consumed
+Flight  (5)  Thrust   Keyboard.W             W reads as released: Thrust stays off
+                                             the Input panel logs "Keyboard.W → Thrust (blocked: Menu consumes it)"
+```
+
+Last, each action settles by its type. A `Bool` is 1 or 0. An `Axis1D` is clamped to −1..1 and active when it is not 0, so A and D held together cancel out. An `Axis2D` is shortened to length 1 when longer, so a diagonal is not faster. `WasActionPressed` is true when the action is active now and was not last frame; each start and end goes into the Input panel's log, which keeps the last 60. While actions are muted, they are worked out from devices at rest, so held actions end as if released.
+
+An action is one entry however many contexts bind it: the same name in two contexts is one action, and it must have one type. `FindAction` compares names without regard to case and returns an index, so find it once and read by id. `ClearActions` empties the list, and old ids stop being valid.
+
+| Actions worked out once a frame | |
+| --- | --- |
+| What it buys | every reader in a frame sees the same values, and reading one is an array lookup by id; consuming and priorities are settled in one place |
+| The catch | the fixed steps run 0 to 5 times a frame, so a press read in `OnFixedUpdate` is seen by every step of its frame and missed in a frame with no step; a key pressed and let go between two frames is never seen. Read presses in `OnUpdate`, or keep them in a member until a step uses them |
+| How to see it | the Input panel: every context and action with its value, and the log of starts, ends and blocked inputs; no Insights counter |
+
 ## Next
 
 [Guide 9](../Guides/09-ReadingInput.md) adds an action and reads it in a behavior.

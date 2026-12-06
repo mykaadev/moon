@@ -111,6 +111,32 @@ In the editor, **Edit → Project Settings…** shows every setting by section, 
 
 The **Console Variables** panel lists every setting with what each layer holds.
 
+## How it works inside
+
+`MSettings` keeps two things: the registered settings, each in an entry of its own, and six layers of text values, each a map from the lower-case name to the text.
+
+```
+Layers (text, by lower-case name)          Entries (one block each, never moved)
+  Console       r.vsync = "false"   ─┐       r.vsync ─► Desc, Type, DefaultText
+  Command line                       │                  BoolValue = false ◄── TSetting<bool>
+  User          r.vsync = "maybe"    ├─ Resolve:        Source = Console
+  Platform                           │   highest layer
+  Project       r.vsync = "true"     │   whose text fits
+  Default       (the code's value)  ─┘
+```
+
+**Resolving.** When a layer changes (a file loads, the command line is read, the console sets or resets a value), the setting is resolved again: the layers are read from the top down, and the first text that is a valid value of the setting's type wins; text that does not fit, such as `"maybe"` for a bool, is passed over, so a lower layer decides. The winner is turned into the typed value, stored in the entry, and the layer it came from is kept for the console and Project Settings. When the value's text changed, `OnChanged` runs. A read-only setting resolves only as it registers; a cheat in a Shipping build never reads the layers.
+
+**Values before the setting.** Files and the command line are read as the program starts, before most code has registered its settings. Their values are kept by name anyway; when a setting registers, it reads them at once, and any that does not fit is reported then, once. Its first value does not run `OnChanged`.
+
+**Reading.** Each entry lives in its own block that never moves, so `TSetting` holds a pointer straight at the typed value. `Get` reads it: no lookup, no text, no lock.
+
+| Settings read through a handle | |
+| --- | --- |
+| What it buys | reading a setting each frame costs as much as reading a member; text is parsed only when a layer changes, not when the value is read |
+| The catch | the main thread only; a handle is good until its setting is unregistered, and `Get` on an empty handle stops the program; code that reads a value once keeps an old value, so code that must react uses `OnChanged` |
+| How to see it | the **Console Variables** panel shows every setting with what each layer holds; typing a setting's name in the console prints its value, its default and the layer it comes from |
+
 ## Next
 
 [Guide 10](../Guides/10-TestingAndProfiling.md) uses `-Exec` and the `stat` commands while profiling.

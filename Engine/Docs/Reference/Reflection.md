@@ -117,7 +117,37 @@ Types.Register<FHealthComponent>();
 Types.Register<MShipController>();
 ```
 
-The registry then lets tools add, remove, show and save it by name. It also copies an entity's parts to another through the table (`CopyParts`), which is how duplicates, paste and new prefab instances are made: saved values are copied, and references to entities inside the copy point at the copies.
+The registry then lets tools add, remove, show and save it by name. The application owns one registry, and every world, prefab and tool works through it. Registering a type twice changes nothing. The order is set once, at start, before the first world:
+
+```
+MApplication::Create
+├─ engine components    each engine module's RegisterComponents, called from one list
+├─ engine subsystems    each engine module's RegisterSubsystem(Types, the services it needs)
+├─ the game's types     FApplicationDesc::RegisterComponents (IMPLEMENT_GAME's RegisterGameComponents)
+└─ the first world      MWorld::Create(&Types)
+```
+
+A module's debug categories go to the debug drawing as it registers its subsystem, not to the registry. A new engine module adds one line to each of the application's two lists.
+
+Tools see an entity as a list of **parts**: its registered components in registration order, then its behaviors in the order they run. Each part has a **key**: the type's name without its prefix and the word Component (`FBody2DComponent` is `Body2D`), and `-2`, `-3` and on for the second and later behaviors of one type (`Spinner-2`). Scene files, undo, copy and the Details panel all name parts by key:
+
+| Call | Does |
+| --- | --- |
+| `GetParts(Entity)` | the entity's parts, in order |
+| `FindOrAddPart(Entity, "Spinner-2")` | the part, added with its defaults when missing; how a file is read |
+| `SetParts(Entity, Keys)` | exactly those parts: missing ones added, others removed; behaviors made again only when their kinds or order differ |
+| `CopyParts(From, To, Ids)` | every part but the name, with its saved values copied in memory (transient ones stay); then each `FEntityRef` whose id is in `Ids` points at the id it maps to |
+| `RemapReferences(Entity, Ids)` | only that last step, on one entity |
+
+`CopyParts` is how a prefab becomes an instance, and how duplicate and paste make their copies. The `Ids` map takes each source entity's id to its copy's, so references inside the copied group follow it, in structs and lists too, while references to anything else stay as they were:
+
+```
+copy of Ship + Laser          Ids: Ship → Ship', Laser → Laser'
+Laser.Target = Ship           Laser'.Target = Ship'   (inside the copy: follows it)
+Laser.Owner  = Station        Laser'.Owner  = Station (outside: stays)
+```
+
+Finding a part reads its component without marking it changed; adding, copying and reading a file mark the entity changed once.
 
 ## Good habits
 
@@ -125,6 +155,71 @@ The registry then lets tools add, remove, show and save it by name. It also copi
 - Give every member a default: it is what a new component starts with, and what keeps it out of the file.
 - `Transient` for runtime state you want to see in Details while the game plays.
 - Add `Redirect` when renaming a member that saved files already hold.
+
+## How it works inside
+
+### The table, built once
+
+`MPROPERTY(EditAnywhere, ClampMin(0.0f))` becomes plain C++26 annotations: values the compiler attaches to the member, one per specifier, that code can read at build time. A compiler without reflection, such as an IDE's code model, reads the markers as nothing, so headers still parse there.
+
+```
+build                          first FReflection::GetStruct<T>()     every use after
+─────                          ─────────────────────────────────     ───────────────
+MPROPERTY(...) → annotations   walk the members, bases first         Details, files, undo,
+template for over members ───► keep the marked ones                  commands, copies,
+static_assert on bad types     one static T{} as Defaults ─────────► all read the same
+                               check edit conditions                 FStructInfo
+```
+
+`template for` is a loop over a struct's members that runs at build time; `static_assert` is a build-time check with a message. `GetStruct<T>()` keeps the table in a static that the first call fills. Each marked member becomes one `FPropertyInfo`: its name and specifiers, its kind (a value, an enum, a list or a struct with its own table), and functions made for it that reach, compare and copy the member in any object.
+
+`Defaults` is one instance made by the default constructor, kept for the whole run. It is what "differs from the default" compares against and what **Reset to Default** copies from. A `TArray` gets an `FListInfo`: one property that describes an element, plus functions to count, reach, resize and move elements.
+
+A type the table cannot hold (a pointer, a list of lists) stops the build with a `static_assert` that says what to use. Mistakes the compiler cannot see, such as an edit condition naming a missing sibling, are checked when the table is built, which for registered types is as the program starts.
+
+| A table built once from the compiler | |
+| --- | --- |
+| What it buys | no generated files and no build step; a new property works in every tool as soon as it is marked; a type's table costs one walk per run |
+| The catch | needs a compiler with C++26 reflection (GCC 16 with `-freflection`); every value is reached through an untyped address and a function pointer, which is fine for tools and files but much slower than reading the member, so gameplay reads its members directly |
+| How to see it | Details shows the table row by row; right-click a row for **Show in C++ Source** |
+
+### Edit conditions
+
+When the table is built, each condition is resolved once into the sibling's index and the values that show the row, as numbers: `"bHasShadow"` keeps `[1]`, `"!bHasShadow"` keeps `[0]`, and `"Shape == Box | Sphere"` keeps the two enum values. Drawing a row then reads one bool or enum and looks for it in that short list: no text is parsed per frame.
+
+### Text in and out
+
+`FPropertyText` turns an object into TOML and back. Writing walks the table in order:
+
+```
+for each property
+  Transient, or SaveGame outside a save game  → skip
+  same as Defaults                            → skip
+  a struct                                    → its own properties as "Key.Inner = …"
+  a list of structs                           → [[Table.Key]] blocks after the table's keys
+  anything else                               → "Key = value"
+```
+
+Reading parses the whole text, then looks up each property's key, or its `Redirect` when the key is missing, and writes the value through `GetAddress`. A key that is not in the file leaves the value as it was, so a new object keeps its default. Keys the type does not have are handed back to the caller, which warns.
+
+Floats are written with the fewest digits that read back the same, and a float read back from a file is exactly the value that was saved.
+
+Who uses which call:
+
+| Call | Used by |
+| --- | --- |
+| `Write` | scenes and prefabs (each component's table), save games, undo (each entity's state before and after) |
+| `WriteDifferences` | a prefab instance or nested scene: only what differs from its source |
+| `WriteValue`, `ReadValue` | one value: commands such as `property.set`, and Details' **Copy Value** and **Paste Value** |
+| `WriteDocument`, `ReadDocument` | a file of one table: the [game settings](Assets.md#game-settings) and the editor's session |
+
+Copies between entities do not go through text: `CopyParts` copies in memory ([parts](#components-and-behaviors-in-tools)).
+
+| Only differences saved | |
+| --- | --- |
+| What it buys | small files that show exactly what was changed; saving twice gives the same bytes, so version control shows real changes only; a changed default reaches every file that never set the value |
+| The catch | changing a default changes every object that kept it, often silently; a list that differs is written whole |
+| How to see it | Details marks each value that differs from its default or its prefab, and its **Changed** button shows only those; a row's right-click menu has **Reset to Default** and **Revert to Prefab Value**, each naming the value it goes back to |
 
 ## Next
 

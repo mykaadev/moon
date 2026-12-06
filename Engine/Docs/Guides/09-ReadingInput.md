@@ -109,6 +109,7 @@ private: // Variables
 - `GetAxis2D` is never longer than 1, so walking diagonally is not faster.
 - `FScenePlane` turns the 2D step into the scene's plane, top-down or side view.
 - A test world has no input, so the behavior checks for null.
+- A held value like Move is safe to read in `OnFixedUpdate`. Read a single press with `WasActionPressed` in `OnUpdate`: actions are worked out once a frame, not once a step ([why](../Reference/Input.md#working-out-the-actions)).
 
 Register it, rebuild, add **Walker** to the player, and press **Play**.
 
