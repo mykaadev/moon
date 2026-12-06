@@ -1,3 +1,4 @@
+#include "Misc/Library/FHash.h"
 #include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/TSharedPtr.h"
@@ -125,16 +126,15 @@ TEST_CASE("TFunction stores any matching callable")
     CHECK_FALSE(Counter.IsSet());
 }
 
-TEST_CASE("HashBytes gives the same hash for the same bytes and another for changed bytes")
+TEST_CASE("FHash::Bytes gives the well-known 64-bit hash's values, and another hash for changed bytes or seeds")
 {
-    const auto Hash = [](const char* Text) { return HashBytes(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text)))); };
+    const auto Hash = [](const char* Text, uint64 Seed = 0) { return FHash::Bytes(Seed, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text)))); };
 
-    // The well-known 64-bit hash's values, so other tools can check a hash
+    // Published values, so other tools can check a hash; the long text takes the four lanes and every tail
     CHECK(Hash("") == 0xEF46DB3751D8E999ull);
     CHECK(Hash("abc") == 0x44BC2CF5AD770999ull);
     CHECK(Hash("The quick brown fox jumps over the lazy dog, again and again.") == 0x0D5855A4D152A2D5ull);
 
     CHECK(Hash("The quick brown fox jumps over the lazy dog, again and again!") != Hash("The quick brown fox jumps over the lazy dog, again and again."));
-    const uint8 Byte = 7;
-    CHECK(HashBytes(TArrayView<const uint8>(&Byte, 1), 1) != HashBytes(TArrayView<const uint8>(&Byte, 1), 2));
+    CHECK(Hash("a", 1) != Hash("a", 2));
 }

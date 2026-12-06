@@ -105,6 +105,7 @@
 | Every load of a `.glb` reads and hashes it, and reads it again when it has no cooked files | `MAssetLoader::ReadCooked` | a key kept by size and change time; one read handed to the parser |
 | Cooked files of old keys stay in the cooked data folder until it is deleted | `FCook::CookModel` | a clean of files no model uses, with packaging (R.67) |
 | Cooked data is shared only through a folder (`MOON_COOKED_DATA`), not over the network | `FCookedFile::GetDirectory` | a shared cache server, for a team |
+| The two cook golden tests hash exact float output (node places, tangents, image blocks); only the Linux build has been checked, and another C library's math could give other bits with no change to the import | `CookedFileTests`, `CookTests` | a run of both on the Windows (MinGW) build, or hashing values rounded to a fixed precision if they differ |
 | A model read with its images opens and parses its file twice in one job, once for its data and once for its images | `MAssetLoader::StartRead` | one parse that hands back both |
 | Meshes clicked in the Content Browser or picked in the viewport keep their data until the next scene loads | `MAssetLoader::ReleaseUnused` | release by a memory budget or after a while unused |
 | A model read from its source makes its images' smaller sizes on the CPU at each load | `FImages::MakeMips` | `asset.cook` after changing it; cooked models bring them ready |

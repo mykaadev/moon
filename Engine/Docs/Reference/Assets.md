@@ -182,14 +182,16 @@ Cooking reads each `.glb` model once, as a load would, compresses its images int
 
 ```
 > asset.cook                       # every model of the project; asset.cook --asset=Rover.glb for one
-Cooked 21 of 21 models, 30.23 MB to 48.84 MB, in 4.4 s
+Cooked 21 of 21 models (0 up to date), 30.23 MB to 48.84 MB, in 4.4 s
 > asset.cook
-Cooked 0 of 21 models, 0.00 MB to 0.00 MB, in 0.0 s
+Cooked 0 of 21 models (21 up to date), 0.00 MB to 0.00 MB, in 0.0 s
 ```
+
+A model is up to date when both its files are there and read back whole; a damaged one is cooked again. A model that cannot be cooked does not stop the others: the command cooks the rest, then fails with every model it could not cook.
 
 Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.CookedHits` and `Assets.CookedMisses` count the reads, and the `Assets.ReadCooked` zone times them.
 
-Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. Base color images are cooked as BC7: perceptual for sRGB colors, uber level 0, with their smaller sizes made first, in RGBA, then compressed.
+Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. Base color images are cooked as BC7: perceptual for sRGB colors, at `FCookedFile::Bc7Level` (0, the fastest), with their smaller sizes made first, in RGBA, then compressed.
 
 ```cpp
 const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
@@ -197,7 +199,7 @@ const FString File = FCookedFile::GetPath(FCookedFile::GetDirectory(ContentDirec
 TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
 ```
 
-The key hashes the model's bytes, its `.meta`, the layout of every stored type (member names, types and places, read by reflection) and `FCookedFile::ImportVersion`. A changed source, setting or engine type gives a new key, so a stale file is never read. Reading checks what the file holds, its key and every length, and fails on anything else. Raise `ImportVersion` whenever reading models makes other data; a test that cooks a reference model fails until it is raised.
+The key hashes the model's bytes, its `.meta`, the layout of every stored type (member names, types and places, read by reflection), `Bc7Level` and `FCookedFile::ImportVersion`. A changed source, setting or engine type gives a new key, so a stale file is never read. A file starts with what it holds, its key and a hash of the rest; reading checks all three, every length, and that every index (vertices, sections, nodes, parts, box tree) names something the mesh has, and fails on anything else. So a damaged file is read from source instead of reaching the renderer. Raise `ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
 
 ## Game settings
 

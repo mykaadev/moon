@@ -6,9 +6,10 @@
 
 // Writes and reads cooked data: a mesh's data, or its images, as reading its source made them,
 // stored so that a load copies them back instead of importing again. A file starts with what it
-// holds and the key it was cooked for; reading checks both and every length, and fails on any
-// mismatch, so a bad or stale file is never taken. The key hashes the source and its .meta, the
-// layout of every stored type and ImportVersion, so a change to any of them makes a new key.
+// holds, the key it was cooked for and a hash of the rest; reading checks all three, every
+// length and every index the data holds, and fails on any mismatch, so a stale or damaged file is
+// never taken. The key hashes the source and its .meta, the layout of every stored type,
+// Bc7Level and ImportVersion, so a change to any of them makes a new key.
 // Files are named by their key, so a folder of them can be shared and never goes stale
 //
 //     const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
@@ -18,8 +19,11 @@
 class FCookedFile final
 {
 public: // Constants
-    /** Raised by hand whenever reading a source, making an image's smaller sizes or encoding its blocks gives other data than before, so that earlier cooks no longer match */
-    static constexpr uint32 ImportVersion = 2;
+    /** Raised by hand whenever the files' format changes, or reading a source, making an image's smaller sizes or the pinned block encoder gives other data than before, so that earlier cooks no longer match */
+    static constexpr uint32 ImportVersion = 3;
+
+    /** How hard cooking searches for each image block's best encoding, 0 (fastest) to 4 */
+    static constexpr uint32 Bc7Level = 0;
 
 public: // Functions
     FCookedFile() = delete;
@@ -59,11 +63,20 @@ private: // Functions
     /** A hash of the names, types and places of the members of every type the files store, so a changed type gives other keys */
     [[nodiscard]] static uint64 GetLayoutHash();
 
-    /** Starts Bytes with Tag, what the file holds, and Key */
+    /** Starts Bytes with Tag, what the file holds, Key and room for the hash of the rest */
     static void WriteHeader(TArray<uint8>& Bytes, uint64 Tag, uint64 Key);
 
-    /** Reads the start of a file and checks that it holds Tag, Kind by name, cooked for Key */
+    /** Puts the hash of everything after the header into the header of Bytes, a whole file */
+    static void SealHeader(TArray<uint8>& Bytes);
+
+    /** Reads the start of a file and checks that it holds Tag, Kind by name, cooked for Key, and that the rest matches its hash */
     [[nodiscard]] static TResult<void> ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, FStringView Kind);
+
+    /** True when every index Data holds names a vertex, index, node, part or triangle it has */
+    [[nodiscard]] static bool IsWhole(const FMeshData& Data);
+
+    /** True when every image's bytes are as many as its size, smaller sizes and format take */
+    [[nodiscard]] static bool IsWhole(const TArray<FImage>& Images);
 
     /** Adds Value to Bytes: plain numbers and runs of them as they are in memory, everything else member by member */
     template <typename Type>

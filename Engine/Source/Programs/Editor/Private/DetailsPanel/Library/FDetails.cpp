@@ -31,14 +31,11 @@ public: // Functions
     /** The part names of the mesh Mesh, read in the background the first time; unset while it is being read, empty when it cannot be */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(MAssetLoader& Loader, const FAssetId& Mesh)
     {
-        if (!Loader.FindMeshData(Mesh).IsValid())
-        {
-            Loader.RequestMeshData(Mesh);
-        }
         if (const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh); Data.IsValid())
         {
             return FMeshes::GetPartNames(*Data);
         }
+        Loader.RequestMeshData(Mesh);
         return Loader.IsLoading(Mesh) ? TOptional<TArray<FString>>() : TOptional<TArray<FString>>(TArray<FString>());
     }
 

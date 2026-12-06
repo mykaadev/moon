@@ -3,7 +3,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Meshes/Library/FGltfFile.h"
-#include "Templates/TypeHash.h"
+#include "Misc/Library/FHash.h"
 
 // Data the cooked file tests share
 class FCookedFileTest final
@@ -114,18 +114,46 @@ TEST_CASE("A cooked file that is cut short, damaged, of another kind or for anot
     const TArray<uint8> Images = FCookedFile::WriteImages({}, {}, 42);
     CHECK(FCookedFile::ReadMesh(Images, 42).IsError());
 
-    // Garbage after a good start: lengths beyond the file fail instead of making huge lists
-    MRandomStream Random(5);
-    for (int32 Attempt = 0; Attempt < 200; ++Attempt)
+    // One changed byte anywhere after the header, such as inside the index data, fails the file's hash
+    for (int32 Index = 24; Index < Mesh.Num(); ++Index)
     {
         TArray<uint8> Damaged = Mesh;
-        for (int32 Index = 16; Index < Damaged.Num(); ++Index)
-        {
-            Damaged[Index] = static_cast<uint8>(Random.IntInRange(0, 255));
-        }
-        (void)FCookedFile::ReadMesh(Damaged, 42);
-        (void)FCookedFile::ReadImages(Damaged, 42, Warnings);
+        Damaged[Index] ^= 0x10;
+        CHECK(FCookedFile::ReadMesh(Damaged, 42).IsError());
     }
+
+    // A file whose hash matches but whose indices name what the mesh does not have is refused too
+    const auto IsRefused = [](const FMeshData& Data)
+    {
+        const TArray<uint8> Bytes = FCookedFile::WriteMesh(Data, 42);
+        return FCookedFile::ReadMesh(Bytes, 42).IsError();
+    };
+    CHECK_FALSE(IsRefused(FCookedFileTest::MakeMesh()));
+    FMeshData Broken = FCookedFileTest::MakeMesh();
+    Broken.Indices[2] = 3;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Sections[1].IndexCount = 4;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Sections[1].Part = 1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Parts[0].Node = 3;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Nodes[2].Parent = 3;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.BvhNodes[0].Count = 2;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.BvhTriangles[0] = 1;
+    CHECK(IsRefused(Broken));
+    TArray<FImage> Short = FCookedFileTest::MakeImages();
+    Short[0].Pixels.SetNum(16);
+    const TArray<uint8> ShortBytes = FCookedFile::WriteImages(Short, {}, 42);
+    CHECK(FCookedFile::ReadImages(ShortBytes, 42, Warnings).IsError());
     CHECK(Warnings.IsEmpty());
 }
 
@@ -155,14 +183,14 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x01BC6CB1F63959B7ull;
+    static constexpr uint64 Golden = 0x28E6C6F6ECEE1EB2ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());
     const TResult<FMeshData> Data = FGltfFile::Load(Path);
     REQUIRE(Data.IsOk());
     const TArray<uint8> Cooked = FCookedFile::WriteMesh(Data.GetValue(), 0);
-    const uint64 Hash = HashBytes(Cooked);
+    const uint64 Hash = FHash::Bytes(0, Cooked);
     const FString Message = FString::Format("The cooked pebble's hash is 0x{:016X}", Hash);
     INFO(Message);
     CHECK(Hash == Golden);

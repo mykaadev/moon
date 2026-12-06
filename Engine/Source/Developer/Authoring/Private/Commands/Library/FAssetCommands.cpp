@@ -12,6 +12,8 @@
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
 
+static constexpr FLogCategory LogCook{"Cook"};
+
 void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)
 {
     const TFunction<bool()> CanEdit = Context.CanEdit;
@@ -630,8 +632,9 @@ TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments,
     {
         return MakeError("There is no project, so there is nothing to cook.");
     }
-    MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
-    TArray<FCook::FReport> Reports;
+
+    // The one model asked for, or every model that can be cooked
+    TArray<FString> Models;
     if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
     {
         const TResult<FAssetEntry> Entry = FindAsset(*Asset, *Context.Assets);
@@ -643,29 +646,47 @@ TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments,
         {
             return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
         }
-        TResult<FCook::FReport> Report = FCook::CookModel(Entry.GetValue().SourcePath, FCookedFile::GetDirectory(Context.Assets->GetContentDirectory()), Jobs);
-        if (Report.IsError())
-        {
-            return Report.GetError();
-        }
-        return FCommandResult{.Message = FCook::Describe(Report.GetValue())};
+        Models.Add(Entry.GetValue().SourcePath);
     }
-    TResult<TArray<FCook::FReport>> Cooked = FCook::CookProject(*Context.Assets, Jobs);
-    if (Cooked.IsError())
+    else
     {
-        return Cooked.GetError();
+        for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+        {
+            if (Entry.Type == EAssetType::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+            {
+                Models.Add(Entry.SourcePath);
+            }
+        }
     }
-    int32 Skipped = 0;
+
+    // A model that cannot be cooked does not stop the others; every failure is reported at the end
+    MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
+    const FString Directory = FCookedFile::GetDirectory(Context.Assets->GetContentDirectory());
+    TArray<FString> Failures;
+    int32 Cooked = 0;
     int64 SourceBytes = 0;
     int64 CookedBytes = 0;
     double Milliseconds = 0.0;
-    for (const FCook::FReport& Report : Cooked.GetValue())
+    for (const FString& Model : Models)
     {
-        Skipped += Report.bWasCooked ? 1 : 0;
-        SourceBytes += Report.bWasCooked ? 0 : Report.SourceBytes;
-        CookedBytes += Report.CookedBytes;
-        Milliseconds += Report.Milliseconds;
+        const TResult<FCook::FReport> Report = FCook::CookModel(Model, Directory, Jobs);
+        if (Report.IsError())
+        {
+            Failures.Add(FString::Format("{}: {}", FPath::GetFileName(Model), Report.GetError().Message));
+            continue;
+        }
+        FLog::Info(LogCook, "{}", FCook::Describe(Report.GetValue()));
+        Cooked += Report.GetValue().bUpToDate ? 0 : 1;
+        SourceBytes += Report.GetValue().bUpToDate ? 0 : Report.GetValue().SourceBytes;
+        CookedBytes += Report.GetValue().CookedBytes;
+        Milliseconds += Report.GetValue().Milliseconds;
     }
-    return FCommandResult{.Message = FString::Format("Cooked {} of {} models, {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked.GetValue().Num() - Skipped, Cooked.GetValue().Num(), static_cast<double>(SourceBytes) / 1048576.0,
-                                                     static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0)};
+    const int32 UpToDate = Models.Num() - Cooked - Failures.Num();
+    const FString Summary = FString::Format("Cooked {} of {} models ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models.Num(), UpToDate, static_cast<double>(SourceBytes) / 1048576.0,
+                                            static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0);
+    if (!Failures.IsEmpty())
+    {
+        return MakeError("{}; {} could not be cooked: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
+    }
+    return FCommandResult{.Message = Summary};
 }

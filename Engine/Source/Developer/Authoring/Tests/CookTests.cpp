@@ -10,6 +10,7 @@
 #include "Images/Library/FImages.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
+#include "Misc/Library/FHash.h"
 #include "Transactions/MTransactions.h"
 #include "World/MWorld.h"
 
@@ -96,11 +97,19 @@ TEST_SUITE("Cook")
         const FString Directory = FCookedFile::GetDirectory(Test.Content);
         const TResult<FCook::FReport> First = FCook::CookModel(Test.Model, Directory, Test.Jobs);
         REQUIRE(First.IsOk());
-        CHECK_FALSE(First->bWasCooked);
+        CHECK_FALSE(First->bUpToDate);
         CHECK(First->SourceBytes > 0);
         CHECK(First->CookedBytes > 0);
         CHECK(FCook::Describe(*First).StartsWith("Tile.glb: "));
-        CHECK(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bWasCooked);
+        CHECK(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
+
+        // A damaged cooked file is not up to date: cooking writes it again
+        const FString MeshPath = FCookedFile::GetPath(Directory, FCookedFile::ReadKey(Test.Model).GetValue(), "mesh");
+        TArray<uint8> Damaged = FFileSystem::ReadBinaryFile(MeshPath).StealValue();
+        Damaged.Last() ^= 1;
+        REQUIRE(FFileSystem::WriteBinaryFile(MeshPath, Damaged).IsOk());
+        CHECK_FALSE(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
+        CHECK(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
 
         // A load takes the cooked data, which matches the source's, and the compressed image
         MAssetLoader Loader(*Test.Registry, nullptr);
@@ -123,10 +132,31 @@ TEST_SUITE("Cook")
         MAssetLoader Changed(*Test.Registry, nullptr);
         REQUIRE(Changed.LoadMeshData(Test.Id).IsOk());
         CHECK(Changed.GetCookedMisses() == 1);
-        CHECK_FALSE(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bWasCooked);
+        CHECK_FALSE(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
     }
 
-    TEST_CASE("asset.cook cooks one model or every model of the project")
+    TEST_CASE("A model's images cook to the same blocks as before, so a change to smaller sizes or the encoder raises the import version")
+    {
+        // Hashed with key 0 so only the images count. When the cooked images change on purpose,
+        // raise FCookedFile::ImportVersion and set Golden to the new hash
+        static constexpr uint64 Golden = 0x5D41EE0C3CA60E53ull;
+        FCookTest Test;
+        const FString Directory = FCookedFile::GetDirectory(Test.Content);
+        REQUIRE(FCook::CookModel(Test.Model, Directory, Test.Jobs).IsOk());
+        const uint64 Key = FCookedFile::ReadKey(Test.Model).GetValue();
+        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key, "images"));
+        REQUIRE(Bytes.IsOk());
+        TArray<FString> Warnings;
+        const TResult<TArray<FImage>> Images = FCookedFile::ReadImages(Bytes.GetValue(), Key, Warnings);
+        REQUIRE(Images.IsOk());
+        const TArray<uint8> Cooked = FCookedFile::WriteImages(Images.GetValue(), Warnings, 0);
+        const uint64 Hash = FHash::Bytes(0, Cooked);
+        const FString Message = FString::Format("The cooked tile's images hash to 0x{:016X}", Hash);
+        INFO(doctest::String(Message.GetCStr()));
+        CHECK(Hash == Golden);
+    }
+
+    TEST_CASE("asset.cook cooks one model or every model of the project, and reports every model it cannot cook")
     {
         FCookTest Test;
         const TUniquePtr<MWorld> World = MWorld::Create();
@@ -139,7 +169,18 @@ TEST_SUITE("Cook")
         CHECK(All->Message.StartsWith("Cooked 1 of 1 models"));
         const TResult<FCommandResult> One = Commands.RunLine("asset.cook --asset=Tile.glb", EChangeSource::Console);
         REQUIRE(One.IsOk());
-        CHECK(One->Message.Contains("already cooked"));
+        CHECK(One->Message.StartsWith("Cooked 0 of 1 models (1 up to date)"));
         CHECK(Commands.RunLine("asset.cook --asset=Missing.glb", EChangeSource::Console).IsError());
+
+        // A model that cannot be read fails, and the others are still cooked
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb"), "not a model").IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb.meta"), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", FAssetId::New())).IsOk());
+        Test.WriteMeta("# changed\n");
+        FAssetCommands::Unregister(Commands);
+        FAssetCommands::Register(Commands, {.Assets = Test.Registry.Get(), .Scene = nullptr, .Types = nullptr, .ProjectFile = {}, .CanEdit = {}, .OnChanged = {}});
+        const TResult<FCommandResult> Partly = Commands.RunLine("asset.cook", EChangeSource::Console);
+        REQUIRE(Partly.IsError());
+        CHECK(Partly.GetError().Message.StartsWith("Cooked 1 of 2 models (0 up to date)"));
+        CHECK(Partly.GetError().Message.Contains("1 could not be cooked: Broken.glb: "));
     }
 }

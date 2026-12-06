@@ -1,7 +1,6 @@
 #include "Assets/Library/FCook.h"
 
 #include "Assets/Library/FCookedFile.h"
-#include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImages.h"
@@ -10,8 +9,6 @@
 
 #include <bc7enc.h>
 #include <cstring>
-
-static constexpr FLogCategory LogCook{"Cook"};
 
 TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Directory, MJobSystem& Jobs)
 {
@@ -27,9 +24,9 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     Report.SourceBytes = Source.Num();
     const FString MeshPath = FCookedFile::GetPath(Directory, Key.GetValue(), "mesh");
     const FString ImagesPath = FCookedFile::GetPath(Directory, Key.GetValue(), "images");
-    if (FFileSystem::IsFile(MeshPath) && FFileSystem::IsFile(ImagesPath))
+    if (IsUpToDate(MeshPath, ImagesPath, Key.GetValue()))
     {
-        Report.bWasCooked = true;
+        Report.bUpToDate = true;
         Report.Milliseconds = static_cast<double>(FTrace::Now() - Start) / 1.0e6;
         return Report;
     }
@@ -80,27 +77,6 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     return Report;
 }
 
-TResult<TArray<FCook::FReport>> FCook::CookProject(const MAssetRegistry& Assets, MJobSystem& Jobs)
-{
-    const FString Directory = FCookedFile::GetDirectory(Assets.GetContentDirectory());
-    TArray<FReport> Reports;
-    for (const FAssetEntry& Entry : Assets.GetEntries())
-    {
-        if (Entry.Type != EAssetType::Mesh || !FCookedFile::CanCook(Entry.SourcePath))
-        {
-            continue;
-        }
-        TResult<FReport> Report = CookModel(Entry.SourcePath, Directory, Jobs);
-        if (Report.IsError())
-        {
-            return Report.GetError();
-        }
-        FLog::Info(LogCook, "{}", Describe(Report.GetValue()));
-        Reports.Add(Report.StealValue());
-    }
-    return Reports;
-}
-
 TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
 {
     ENGINE_TRACE_SCOPE("Cook.EncodeBc7");
@@ -122,7 +98,7 @@ TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
     {
         bc7enc_compress_block_params_init_linear_weights(&Params);
     }
-    Params.m_uber_level = 0;
+    Params.m_uber_level = FCookedFile::Bc7Level;
 
     FImage Encoded{.Width = Image.Width, .Height = Image.Height, .MipCount = Image.MipCount, .bSrgb = Image.bSrgb, .Format = EImageFormat::Bc7, .Pixels = {}};
     Encoded.Pixels.SetNum(static_cast<int32>(FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, EImageFormat::Bc7)));
@@ -164,9 +140,26 @@ TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
 FString FCook::Describe(const FReport& Report)
 {
     const FString Name = FPath::GetFileName(Report.SourcePath);
-    if (Report.bWasCooked)
+    if (Report.bUpToDate)
     {
-        return FString::Format("{}: already cooked ({:.0f} ms)", Name, Report.Milliseconds);
+        return FString::Format("{}: up to date ({:.0f} ms)", Name, Report.Milliseconds);
     }
     return FString::Format("{}: {:.2f} MB cooked to {:.2f} MB in {:.0f} ms", Name, static_cast<double>(Report.SourceBytes) / 1048576.0, static_cast<double>(Report.CookedBytes) / 1048576.0, Report.Milliseconds);
+}
+
+bool FCook::IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key)
+{
+    // Both files must read back whole, so a damaged one is cooked again rather than missed by every load
+    const TResult<TArray<uint8>> MeshBytes = FFileSystem::ReadBinaryFile(MeshPath);
+    if (MeshBytes.IsError())
+    {
+        return false;
+    }
+    const TResult<TArray<uint8>> ImageBytes = FFileSystem::ReadBinaryFile(ImagesPath);
+    if (ImageBytes.IsError())
+    {
+        return false;
+    }
+    TArray<FString> Warnings;
+    return FCookedFile::ReadMesh(MeshBytes.GetValue(), Key).IsOk() && FCookedFile::ReadImages(ImageBytes.GetValue(), Key, Warnings).IsOk();
 }
