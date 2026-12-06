@@ -59,7 +59,7 @@ TEST_CASE("Creating a project copies the template and fills in placeholders")
 
 TEST_CASE("The engine's Blank template creates a loadable project")
 {
-    const FString EngineTemplates = FPath::Normalize(FPath::Combine(FPath::GetDirectory(__FILE__), "../../../../Templates"));
+    const FString EngineTemplates = FPath::Normalize(ENGINE_TEMPLATES_DIRECTORY);
     const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(EngineTemplates);
     REQUIRE(Found.IsOk());
     const FProjectTemplate* Blank = Found->FindByPredicate([](const FProjectTemplate& Template)
