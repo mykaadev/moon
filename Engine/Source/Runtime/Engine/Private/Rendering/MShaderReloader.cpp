@@ -56,7 +56,10 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
     {
         if (Change.Change != EFileChange::Removed && Change.Path.EndsWith(".slang"))
         {
-            CompileChanged(Change.Path);
+            for (const FString& Shader : FindShadersToCompile(Change.Path))
+            {
+                StartCompile(Shader);
+            }
         }
     }
 
@@ -89,33 +92,32 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
     return Compiled;
 }
 
-void MShaderReloader::CompileChanged(FStringView Path)
+TArray<FString> MShaderReloader::FindShadersToCompile(FStringView Path)
 {
-    // A module has no entry points of its own: the shaders that import it are compiled instead
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError() || (!Text.GetValue().StartsWith("module ") && !Text.GetValue().Contains("\nmodule ")))
-    {
-        StartCompile(Path);
-        return;
-    }
+    // A file that others import is shared code with no entry points of its own: its importers are compiled instead
     const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
+    TArray<FString> Shaders;
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(Path));
-    if (Files.IsError())
+    if (Files.IsOk())
     {
-        return;
+        for (const FString& File : Files.GetValue())
+        {
+            if (!File.EndsWith(".slang"))
+            {
+                continue;
+            }
+            const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+            if (Text.IsOk() && Text.GetValue().Contains(Import))
+            {
+                Shaders.Add(File);
+            }
+        }
     }
-    for (const FString& File : Files.GetValue())
+    if (Shaders.IsEmpty())
     {
-        if (!File.EndsWith(".slang"))
-        {
-            continue;
-        }
-        const TResult<FString> Importer = FFileSystem::ReadTextFile(File);
-        if (Importer.IsOk() && Importer.GetValue().Contains(Import))
-        {
-            StartCompile(File);
-        }
+        Shaders.Add(FString(Path));
     }
+    return Shaders;
 }
 
 void MShaderReloader::StartCompile(FStringView Path)

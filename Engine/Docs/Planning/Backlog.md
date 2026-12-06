@@ -106,6 +106,8 @@
 | The orthographic camera's cascades are cut by twice the distance along the view, a guess at what a top-down view needs | `FShadowCascades::Build`, `Mesh.slang` | cascades fitted to the visible box of an orthographic view |
 | The false-color ramp is written twice: in C++ for the legend and in the tonemapper | `FRenderViews`, `Tonemap.slang` | one table the shader reads from a buffer |
 | The tonemap's four ways of showing the image are numbered twice, in C++ and in the shader, with nothing checking they agree (the debug modes have a test) | `MVulkanScene`, `Tonemap.slang` | one shared numbering, or a test as the debug modes have |
+| Wireframe draws every edge, front and back, since nothing fills depth first | `MVulkanScene` wire pipeline | a depth-only fill before the lines, or lines tested against the lit depth |
+| `Render.VisibleInstances` has no test of its own; only the frozen-culling picture shows culling at work | `MVulkanScene::ReadFinished` | a headless engine test that draws a scene with known kept and culled meshes and reads the counter |
 | The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `MVulkanScene::ReadFinished` | an averaged area, and a probe per request |
 | Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `MVulkanScene::RecordBloom` | a per-level radius, set from the camera |
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |

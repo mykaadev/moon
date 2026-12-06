@@ -38,6 +38,9 @@ public: // Functions
     /** Starts compiling the shaders whose files changed, and gives those that compiled since the last call. A failed compile logs the compiler's message */
     [[nodiscard]] TArray<FCompiled> Update();
 
+    /** The shaders to compile when the file Path changes: the files of its folder that import it, or Path itself when none does */
+    [[nodiscard]] static TArray<FString> FindShadersToCompile(FStringView Path);
+
 private: // Types
     /** A compile that runs */
     struct FCompile
@@ -58,9 +61,6 @@ private: // Types
 private:
     /** Constructor */
     MShaderReloader(TUniquePtr<class MFileWatcher> InWatcher, FStringView InCompiler);
-
-    /** Starts compiling the changed file Path, or, when it is a module, every shader in its folder that imports it */
-    void CompileChanged(FStringView Path);
 
     /** Starts compiling the file Path, replacing a compile of it that still runs */
     void StartCompile(FStringView Path);

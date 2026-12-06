@@ -185,7 +185,7 @@ struct FCullConstants final
     uint32 Count;
     uint32 BatchCount;
 
-    /** Where the instances the camera sees are counted */
+    /** Where the instances the camera sees are counted; zero for no count */
     VkDeviceAddress CameraVisible;
 };
 
@@ -505,13 +505,16 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             Cascade.MinRadius = FShadowCascades::GetMinCasterRadius(Cascades[Index]);
         }
         vmaFlushAllocation(Device.GetAllocator(), State.CullViews[Slot]->Allocation, 0, VK_WHOLE_SIZE);
-        // The camera's count starts at zero, and the CPU reads it once the frame is done
-        FVulkanBuffer& Counted = *State.VisibleCounts[Slot];
-        *static_cast<uint32*>(Counted.Mapped) = 0;
-        vmaFlushAllocation(Device.GetAllocator(), Counted.Allocation, 0, VK_WHOLE_SIZE);
-        State.bCounted[Slot] = true;
-        const FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = &Counted, .Use = EGpuUse::ShaderWrite}};
-        FVulkanBarriers::Use(Commands, Frame, Culled);
+        // The camera's count starts at zero in GPU memory
+        FVulkanBuffer* Counter = State.VisibleCounter.Get();
+        if (Counter != nullptr)
+        {
+            const FGpuAccess Cleared[] = {{.Buffer = Counter, .Use = EGpuUse::TransferWrite}};
+            FVulkanBarriers::Use(Commands, Frame, Cleared);
+            vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(uint32), 0);
+        }
+        FGpuAccess Culled[] = {{.Buffer = State.DrawCommands[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = State.Visible[Slot].Get(), .Use = EGpuUse::ShaderWrite}, {.Buffer = Counter, .Use = EGpuUse::ShaderWrite}};
+        FVulkanBarriers::Use(Commands, Frame, TArrayView<const FGpuAccess>(Culled, Counter != nullptr ? 3 : 2));
         const FCullConstants Cull{
             .Instances = State.Instances[Slot]->Address,
             .Commands = State.DrawCommands[Slot]->Address,
@@ -519,13 +522,23 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
             .Views = State.CullViews[Slot]->Address,
             .Count = static_cast<uint32>(Scene.Meshes.Num()),
             .BatchCount = static_cast<uint32>(Batches.Num()),
-            .CameraVisible = Counted.Address,
+            .CameraVisible = Counter != nullptr ? Counter->Address : 0,
         };
         BindPipeline(Commands, CullPipeline);
         PushConstants(Commands, &Cull, sizeof(Cull));
         vkCmdDispatch(Commands, (Cull.Count + 63) / 64, static_cast<uint32>(1 + DrawnCount), 1);
-        const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
-        FVulkanBarriers::Use(Commands, Frame, Read);
+        // Four bytes copied out, for the CPU to read once the frame is done
+        if (Counter != nullptr)
+        {
+            FVulkanBuffer& Counted = *State.VisibleCounts[Slot];
+            const FGpuAccess Copied[] = {{.Buffer = Counter, .Use = EGpuUse::TransferRead}, {.Buffer = &Counted, .Use = EGpuUse::TransferWrite}};
+            FVulkanBarriers::Use(Commands, Frame, Copied);
+            const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(uint32)};
+            vkCmdCopyBuffer(Commands, Counter->Buffer, Counted.Buffer, 1, &Region);
+            const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
+            FVulkanBarriers::Use(Commands, Frame, Read);
+            State.bCounted[Slot] = true;
+        }
         Frames.EndZone(Commands);
         if (DrawnCount > 0)
         {
@@ -1045,6 +1058,7 @@ void MVulkanScene::ReleaseView(FViewState& State)
         Device.ReleaseLater(MoveTemp(State.VisibleCounts[Slot]));
         Device.ReleaseLater(MoveTemp(State.Shapes[Slot]));
     }
+    Device.ReleaseLater(MoveTemp(State.VisibleCounter));
     Device.ReleaseLater(MoveTemp(State.CachedMap));
 }
 
@@ -1222,7 +1236,7 @@ TResult<void> MVulkanScene::CreatePipelines()
     Pipelines[ProbePipeline] = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
     Pipelines[MeshDebugPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Label = "Meshes in a view mode"};
     Pipelines[MeshWirePipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .bWire = true, .Label = "Meshes' edges"};
-    Pipelines[MeshComplexityPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Blend = EBlend::Add, .Label = "Meshes' layers"};
+    Pipelines[MeshComplexityPipeline] = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug", .Input = EVertexInput::Mesh, .Color = LightFormat, .Depth = DepthFormat, .Blend = EBlend::Add, .bDepthTest = false, .Label = "Meshes' layers"};
     Pipelines[ShapesPipeline] = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain", .Color = MVulkanFrames::ColorFormat, .Blend = EBlend::Over, .Label = "Shapes"};
 
     // Each shader file built into the program makes its pipelines as a reload would
@@ -1314,7 +1328,7 @@ TResult<VkPipeline> MVulkanScene::CreatePipeline(const FPipeline& Pipeline, TArr
         const VkPipelineMultisampleStateCreateInfo Multisample{.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO, .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
         // Nearer is larger: depth is reversed
-        const bool bDepth = Pipeline.Depth != VK_FORMAT_UNDEFINED;
+        const bool bDepth = Pipeline.Depth != VK_FORMAT_UNDEFINED && Pipeline.bDepthTest;
         const VkPipelineDepthStencilStateCreateInfo DepthState{.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO, .depthTestEnable = bDepth, .depthWriteEnable = bDepth, .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL};
         VkPipelineColorBlendAttachmentState Blending{.blendEnable = Pipeline.Blend != EBlend::None, .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT};
         if (Pipeline.Blend != EBlend::None)
@@ -1378,13 +1392,23 @@ MVulkanScene::FViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial
         TResult<TUniquePtr<FVulkanBuffer>> Constants = Device.CreateBuffer(sizeof(FSceneConstants), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Scene constants");
         TResult<TUniquePtr<FVulkanBuffer>> CullViews = Device.CreateBuffer(sizeof(FCullView) * MaxViews, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Culling views");
         TResult<TUniquePtr<FVulkanBuffer>> Probe = Device.CreateReadBackBuffer(sizeof(FProbeResult), "Light probe");
-        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(uint32), "Visible instances count");
-        ENGINE_CHECKF(Constants.IsOk() && CullViews.IsOk() && Probe.IsOk() && Counted.IsOk(), "Cannot create the buffers of a 3D view.");
+        ENGINE_CHECKF(Constants.IsOk() && CullViews.IsOk() && Probe.IsOk(), "Cannot create the buffers of a 3D view.");
         State.Constants[Slot] = Constants.StealValue();
         State.CullViews[Slot] = CullViews.StealValue();
         State.ProbeResults[Slot] = Probe.StealValue();
+    }
+#if !ENGINE_BUILD_SHIPPING
+    // The count of what the camera sees, for Insights; Shipping counts nothing
+    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Visible instances counter");
+    ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
+    State.VisibleCounter = Counter.StealValue();
+    for (int32 Slot = 0; Slot < 2; ++Slot)
+    {
+        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(uint32), "Visible instances count");
+        ENGINE_CHECKF(Counted.IsOk(), "{}", Counted.GetError().Message);
         State.VisibleCounts[Slot] = Counted.StealValue();
     }
+#endif
     return State;
 }
 

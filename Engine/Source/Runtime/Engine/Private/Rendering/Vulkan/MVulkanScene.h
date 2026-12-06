@@ -75,7 +75,10 @@ private: // Types
         /** The light last read back */
         TOptional<FLightProbe> Probe;
 
-        /** Where culling counts the instances the camera sees, one per frame in flight, and whether each frame counted */
+        /** Where culling counts the instances the camera sees, in GPU memory; none in Shipping */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounter;
+
+        /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
         TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
         bool bCounted[2] = {};
 
@@ -184,6 +187,9 @@ private: // Types
 
         /** True to draw the edges of the triangles instead of filling them */
         bool bWire = false;
+
+        /** False to draw every triangle over the depth target without testing or writing depth */
+        bool bDepthTest = true;
 
         /** Its name in GPU debuggers */
         const char* Label = "";
