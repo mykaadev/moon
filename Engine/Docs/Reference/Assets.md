@@ -83,10 +83,27 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
 | `…_LOD1` to `…_LOD7` | a simpler level of detail, kept beside the full mesh |
 | a node with no mesh and no children | a socket: a place to attach things to |
+| a node with a point or spot light (`KHR_lights_punctual`) | a lamp of the mesh, lit wherever the mesh is drawn; the node stays a socket |
 
-Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1, and the meshes under `COL_Box_Rock` are part of the collision, never drawn.
+Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1, and the meshes under `COL_Box_Rock` are part of the collision, never drawn. A collision piece keeps its corners in its node's own space, with the node it hangs on; a Collider 3D of shape `Mesh` places each piece by its node, so pieces stay where the art put them.
 
-Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+Triangles that share a level of detail and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep glTF's full metal-roughness set. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+
+| glTF | Becomes |
+| --- | --- |
+| base color factor and image | `BaseColor`, `BaseColorImage` (alpha is the coverage) |
+| metallic-roughness image | `MetalRoughImage`: green scales roughness, blue scales metalness |
+| normal image and `scale` | `NormalImage`, `NormalScale` |
+| occlusion image and `strength` | `OcclusionImage`, `OcclusionStrength` (red channel) |
+| emissive factor, strength and image | `Emissive` in nits, `EmissiveImage` |
+| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole |
+| `alphaMode: BLEND` | cut out at 0.5, with a warning: see-through surfaces are not drawn yet |
+| `doubleSided` | `bDoubleSided`; meshes made in code are always two-sided |
+| `"extras": {"Cells": [4, 2]}` | `CellColumns`, `CellRows`: the images split into 4×2 cells, one drawn per instance |
+
+A lamp keeps its candela, color and range in centimeters, and its cone angles in degrees; a point light is a cone of 180°. It shines along its node's −Z, as glTF lights do. A light with no range ends where it falls to 1 lux. The mesh's `EmissiveScale` multiplies its lamps, and 0 turns them off. A directional light is left out with a warning: a scene's sun is a directional light component.
+
+Images are numbered among the mesh's in the order materials first use them. One image used as both color and data, say a base color that is also the occlusion, is decoded twice: once display-encoded, once linear. An occlusion and a metal-roughness map in one file share one decode.
 
 The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:
 
@@ -107,12 +124,13 @@ if (Rover.IsOk())
 | `RequestMeshData(Id, true)`, `TakeImages(Id)` | the same read also decodes the images, handed over once |
 | `Data->Warnings` | what the read left out or could not do well |
 | `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never freed or read from a file |
+| `GetMeshReadCount()` | grows each time a mesh gets new data; a holder that saw the same count knows nothing has a new copy |
 | `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
 | `FMeshes::GetFullTriangles(Data)`, `GetFullMeshPoints(Data)` | the full mesh's triangles and corners, without the simpler levels |
 
 Data stays while something holds it. Loading a scene frees what nothing holds, and forgets the models that failed, so they are tried again. A reload makes a new shared copy and leaves the old one with its holders, so a holder that keeps the pointer it made something from, as physics does for hulls and height fields, knows to make it again when the pointer differs. The editor holds none: picking and the wireframe ask the loader each time, so a scene change frees what they used.
 
-What a model leaves out is logged once, as a warning: points and lines, an image without texture coordinates, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. An image that cannot be decoded, such as one stored as text inside a `.gltf` (export images as files or into a `.glb`) or one that is not found, is logged when the model is read to be drawn, and draws as white. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
+What a model leaves out is logged once, as a warning: points and lines, an image without texture coordinates, a see-through material, cells that are not two numbers from 1 to 256, a material feature the engine does not draw (`Material feature ignored: clearcoat.`, also for texture transforms and second texture coordinates), a directional light, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. An image that cannot be decoded, such as one stored as text inside a `.gltf` (export images as files or into a `.glb`) or one that is not found, is logged when the model is read to be drawn, and is left out. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
 
 ```
 Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
@@ -121,7 +139,7 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 
 ## Textures
 
-A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light; an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
+A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
 
 ## Game settings
 

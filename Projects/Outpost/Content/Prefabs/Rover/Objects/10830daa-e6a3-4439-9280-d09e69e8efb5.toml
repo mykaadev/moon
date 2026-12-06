@@ -17,5 +17,6 @@ Size = [440.0, 230.0, 60.0]
 Offset = [0.0, 0.0, 90.0]
 Density = 80.0
 Friction = 0.4
+Layer = "Vehicle"
 
 [Components.RoverController]

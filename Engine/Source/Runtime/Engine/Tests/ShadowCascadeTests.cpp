@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <bit>
 #include <cmath>
 
 // A caster at a fixed place in the world, with its own hash
@@ -356,37 +357,37 @@ TEST_CASE("While the farthest map is cached, every cascade uses the same snapped
     }
 }
 
-TEST_CASE("FShadowCascades::GetRegionArea gives the texels of the smallest run of regions that holds every changed one")
+TEST_CASE("FShadowCascades::GetRegionArea gives the texels of the smallest run of regions that holds every changed one, and those regions")
 {
     // 1000 texels across is not a multiple of 8: region edges fall on 125, 250, ... 875, and the last column reaches 1000
-    int32 Count = 0;
-    const FShadowMapArea None = FShadowCascades::GetRegionArea(0, 1000, Count);
-    CHECK(Count == 0);
+    uint64 Drawn = 0;
+    const FShadowMapArea None = FShadowCascades::GetRegionArea(0, 1000, Drawn);
+    CHECK(Drawn == 0);
     CHECK(None.Width == 0);
     CHECK(None.Height == 0);
 
-    const FShadowMapArea First = FShadowCascades::GetRegionArea(1ull, 1000, Count);
-    CHECK(Count == 1);
+    const FShadowMapArea First = FShadowCascades::GetRegionArea(1ull, 1000, Drawn);
+    CHECK(Drawn == 1ull);
     CHECK((First.Left == 0 && First.Top == 0 && First.Width == 125 && First.Height == 125));
 
     // The top-right and bottom-left corners: the whole map
-    const FShadowMapArea Corners = FShadowCascades::GetRegionArea((1ull << 7) | (1ull << 56), 1000, Count);
-    CHECK(Count == 64);
+    const FShadowMapArea Corners = FShadowCascades::GetRegionArea((1ull << 7) | (1ull << 56), 1000, Drawn);
+    CHECK(Drawn == ~0ull);
     CHECK((Corners.Left == 0 && Corners.Top == 0 && Corners.Width == 1000 && Corners.Height == 1000));
 
     // The last region alone, at the bottom-right corner, with 1001 texels: 875 to 1001
-    const FShadowMapArea Last = FShadowCascades::GetRegionArea(1ull << 63, 1001, Count);
-    CHECK(Count == 1);
+    const FShadowMapArea Last = FShadowCascades::GetRegionArea(1ull << 63, 1001, Drawn);
+    CHECK(Drawn == 1ull << 63);
     CHECK((Last.Left == 875 && Last.Top == 875 && Last.Width == 126 && Last.Height == 126));
 
     // Two regions in one row, one apart: the run of three between them
-    const FShadowMapArea Row = FShadowCascades::GetRegionArea((1ull << 10) | (1ull << 12), 2048, Count);
-    CHECK(Count == 3);
+    const FShadowMapArea Row = FShadowCascades::GetRegionArea((1ull << 10) | (1ull << 12), 2048, Drawn);
+    CHECK(Drawn == ((1ull << 10) | (1ull << 11) | (1ull << 12)));
     CHECK((Row.Left == 512 && Row.Top == 256 && Row.Width == 768 && Row.Height == 256));
 
-    int32 All = 0;
+    uint64 All = 0;
     const FShadowMapArea Whole = FShadowCascades::GetRegionArea(~0ull, 2048, All);
-    CHECK(All == FShadowCascades::RegionCount);
+    CHECK(std::popcount(All) == FShadowCascades::RegionCount);
     CHECK((Whole.Left == 0 && Whole.Top == 0 && Whole.Width == 2048 && Whole.Height == 2048));
 }
 

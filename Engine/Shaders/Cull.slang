@@ -2,20 +2,7 @@
 // that view's list of its draw, and that draw's instance count goes up by one. The first view
 // is the camera's; the others are the sun's shadow cascades, which see only shadow casters
 
-struct FInstance
-{
-    float4 World[4];
-    float4 BaseColor;
-
-    // W is 1 when it casts shadows
-    float4 Emissive;
-
-    float4 Sphere;
-    float Metallic;
-    float Roughness;
-    uint Texture;
-    uint Batch;
-};
+import Instance;
 
 // One indirect indexed draw, as the GPU reads it
 struct FDrawCommand
@@ -52,6 +39,8 @@ struct FCullConstants
     // How many instances there are, and how many draws each view has
     uint Count;
     uint BatchCount;
+    // Where the instances the camera sees are counted; null for no count
+    uint* CameraVisible;
 };
 
 [[vk::push_constant]]
@@ -69,7 +58,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     const FCullView View = Constants.Views[Thread.y];
     const FInstance Instance = Constants.Instances[Index];
     const float4 Sphere = Instance.Sphere;
-    if (View.ShadowsOnly != 0 && (Instance.Emissive.w < 0.5 || Sphere.w < View.MinRadius))
+    if (View.ShadowsOnly != 0 && ((Instance.Flags & InstanceCastsShadows) == 0 || Sphere.w < View.MinRadius))
     {
         return;
     }
@@ -84,4 +73,13 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     uint Slot;
     InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
     Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
+    // One add for each wave of threads, not one for each instance
+    if (Thread.y == 0 && Constants.CameraVisible != nullptr)
+    {
+        const uint Kept = WaveActiveCountBits(true);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(*Constants.CameraVisible, Kept);
+        }
+    }
 }

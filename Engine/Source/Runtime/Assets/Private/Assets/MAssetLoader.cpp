@@ -82,6 +82,7 @@ void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
     FMeshes::Finish(Data);
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
+    ++MeshReads;
     Entry.Images.Reset();
     Entry.Error = FString();
     Entry.Job = {};
@@ -217,9 +218,10 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         return;
     }
 
-    // The worker writes only into its own result; the entry takes it on the main thread
+    // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared and never changes
     const FString File = Path.GetValue();
-    const auto Work = [Read, File](int32, int32, int32)
+    const TSharedPtr<const FMeshData> Earlier = Entry.Data;
+    const auto Work = [Read, File, Earlier](int32, int32, int32)
     {
         if (Read->bData)
         {
@@ -233,7 +235,8 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         }
         if (Read->bImages)
         {
-            TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Read->ImageWarnings);
+            const FMeshData& Mesh = Read->bData ? Read->Data.GetValue() : *Earlier;
+            TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Mesh.Images, Read->ImageWarnings);
             if (Images.IsError())
             {
                 Read->Error = Images.GetError().Message;
@@ -268,6 +271,7 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     if (Read->Data.IsSet())
     {
         Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
+        ++MeshReads;
         for (const FString& Warning : Entry.Data->Warnings)
         {
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);

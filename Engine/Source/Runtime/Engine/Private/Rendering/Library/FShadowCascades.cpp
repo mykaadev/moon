@@ -233,10 +233,10 @@ uint64 FShadowCascades::GetChangedRegions(TArrayView<const uint64> Old, TArrayVi
     return Changed;
 }
 
-FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount)
+FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions)
 {
     // The smallest run of rows and columns that holds every region in Regions
-    OutRegionCount = 0;
+    OutRegions = 0;
     if (Regions == 0)
     {
         return {};
@@ -253,7 +253,11 @@ FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, 
         FirstRow = FMath::Min(FirstRow, Region / RegionsAcross);
         LastRow = FMath::Max(LastRow, Region / RegionsAcross);
     }
-    OutRegionCount = (LastColumn - FirstColumn + 1) * (LastRow - FirstRow + 1);
+    const uint64 Columns = ((1ull << (LastColumn - FirstColumn + 1)) - 1) << FirstColumn;
+    for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+    {
+        OutRegions |= Columns << (Row * RegionsAcross);
+    }
 
     // A region edge falls on a whole texel, rounded down, so the regions of a map whose side is not a multiple of theirs still cover it
     const auto ToTexels = [Resolution](int32 Edge)

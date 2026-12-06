@@ -80,12 +80,24 @@ private: // Types
         /** How many shapes test depth, one count per frame in flight */
         uint32 TestedShapes[2] = {};
 
-        /** Where the probe writes, one per frame in flight, and the pixel each frame asked for */
+        /** Where the probe writes, one per frame in flight */
         TUniquePtr<struct FVulkanBuffer> ProbeResults[2];
+
+        /** The pixel each frame in flight asked for; unset for none */
         TOptional<FVector2> ProbePixels[2];
+
+        /** The number each frame in flight's probe was asked for under */
+        uint32 ProbeRequests[2] = {};
 
         /** The light last read back */
         TOptional<FLightProbe> Probe;
+
+        /** Where culling counts the instances the camera sees, in GPU memory; none in Shipping */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounter;
+
+        /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
+        TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
+        bool bCounted[2] = {};
 
         /** The map of the farthest cascade, one tile, kept over frames, and the cascade it was last drawn for */
         TUniquePtr<struct FVulkanImage> CachedMap;
@@ -136,6 +148,9 @@ private: // Types
 
         /** Where the run starts in the page's indices */
         uint32 FirstIndex = 0;
+
+        /** How its instances are drawn: the masked, two-sided and mirrored bits of their meshes */
+        uint8 State = 0;
     };
 
     /** The vertices a graphics pipeline reads */
@@ -190,6 +205,12 @@ private: // Types
         /** How a graphics pipeline writes its color */
         EBlend Blend = EBlend::None;
 
+        /** True to draw the edges of the triangles instead of filling them */
+        bool bWire = false;
+
+        /** False to draw every triangle over the depth target without testing or writing depth */
+        bool bDepthTest = true;
+
         /** Its name in GPU debuggers */
         const char* Label = "";
     };
@@ -216,8 +237,8 @@ private:
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void BindPipeline(VkCommandBuffer Commands, int32 Pipeline) const;
 
-    /** Records the draws of Batches for one view, whose draws start at FirstCommand: one call per run of batches in the same page. bPositions reads the positions alone */
-    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, bool bPositions) const;
+    /** Records the draws of Batches for one view with the bound Pipeline, whose draws start at FirstCommand: one call per run of batches in the same page and state. ShadowPipeline reads the positions alone and draws every face; otherwise each run culls the faces its material hides, and in the lit scene's MeshPipeline a cut-out run binds MaskedMeshPipeline */
+    void DrawBatches(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FViewState& State, int32 Slot, TArrayView<const FBatch> Batches, int32 FirstCommand, int32 Pipeline) const;
 
     /** Writes Scene's shapes where the frame Slot's drawing reads them */
     void UploadShapes(const struct FDrawScene& Scene, FViewState& State, int32 Slot);
@@ -228,8 +249,17 @@ private:
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
 
+    /** The light from all around in View, in nits: the sky's above, and below the ground's, which sends back its albedo's share of the sun's and the sky's light */
+    static void MakeAmbient(const struct FSceneView& View, float (&OutSky)[4], float (&OutGround)[4]);
+
     /** True when Scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
+
+    /** The pipeline that draws the meshes in the view Mode */
+    [[nodiscard]] static int32 GetMeshPipeline(ESceneViewMode Mode);
+
+    /** How the tonemap shows the image in the view Mode: lit, false color, the colors as they are, or colors already in display space */
+    [[nodiscard]] static uint32 GetTonemapMode(ESceneViewMode Mode);
 
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreatePipelines();
@@ -266,7 +296,11 @@ private: // Variables
     static constexpr int32 ExposurePipeline = 6;
     static constexpr int32 ProbePipeline = 7;
     static constexpr int32 ShapesPipeline = 8;
-    static constexpr int32 PipelineCount = 9;
+    static constexpr int32 MeshDebugPipeline = 9;
+    static constexpr int32 MeshWirePipeline = 10;
+    static constexpr int32 MeshComplexityPipeline = 11;
+    static constexpr int32 MaskedMeshPipeline = 12;
+    static constexpr int32 PipelineCount = 13;
 
     /** The device */
     class MVulkanDevice& Device;

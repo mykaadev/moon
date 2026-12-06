@@ -1,0 +1,11 @@
+[Object]
+Id = "264e95a7-4272-4308-af3a-03eac946eafc"
+Name = "Mirrored Cards"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -30]
+Local.Scale = [1.0, -1.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "961dfa97-356d-4616-ad76-aafe747f3ab0"

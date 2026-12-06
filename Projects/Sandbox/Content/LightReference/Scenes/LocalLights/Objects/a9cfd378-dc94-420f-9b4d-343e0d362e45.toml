@@ -1,0 +1,12 @@
+[Object]
+Id = "a9cfd378-dc94-420f-9b4d-343e0d362e45"
+Name = "Lamp Short"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [300, -600, 100]
+
+[Components.PointLight]
+Intensity = 100.0
+Range = 80.0

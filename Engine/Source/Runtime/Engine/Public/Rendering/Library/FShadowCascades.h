@@ -15,8 +15,8 @@
 //     const FShadowCascade Key = FShadowCascades::BuildCached(View, Width / Height);
 //     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Width / Height, Key.bCached);
 //     FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascades.Last(), Center, Radius), Hash);
-//     int32 RegionCount = 0;
-//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(FShadowCascades::GetChangedRegions(LastSums, Sums), Resolution, RegionCount);
+//     uint64 Drawn = 0;
+//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(FShadowCascades::GetChangedRegions(LastSums, Sums), Resolution, Drawn);
 //     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
 class FShadowCascades final
 {
@@ -47,8 +47,8 @@ public: // Functions
     /** The regions whose sums differ between Old and New, one bit each */
     [[nodiscard]] static uint64 GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New);
 
-    /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegionCount counts the regions in it. Empty for no regions */
-    [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount);
+    /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegions gives the regions in it, one bit each. Empty for no regions */
+    [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions);
 
     /** Cascade's view projection with Area of its Resolution-texel map stretched over the whole of clip space, so culling with it keeps only the casters Area sees */
     [[nodiscard]] static FMatrix44 GetAreaViewProjection(const FShadowCascade& Cascade, const FShadowMapArea& Area, int32 Resolution);

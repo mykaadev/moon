@@ -1,0 +1,11 @@
+[Object]
+Id = "e9235a1c-1d55-4d2d-9903-1fc5cab2869a"
+Name = "Cell 7"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-150, 120, 40]
+
+[Components.StaticMesh]
+Mesh = "e1ccc2c6-183f-4402-a516-5aeaab3dddc9"
+Cell = 7

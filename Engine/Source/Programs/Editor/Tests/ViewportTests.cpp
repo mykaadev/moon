@@ -1,3 +1,4 @@
+#include "Components/Data/Components.h"
 #include "Math/FMatrix44.h"
 #include "Meshes/Library/FMeshes.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -6,6 +7,7 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
+#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
@@ -444,4 +446,21 @@ TEST_CASE("Unwrapping steps around a ring gives a whole turn, and coming back gi
 
     // Past a whole turn it keeps counting
     CHECK(FViewportGizmo::Unwrap(350.0f, 20.0f) == doctest::Approx(380.0f));
+}
+
+TEST_CASE("The view's frame marks several sky lights where they are placed, and Unlit is lit by no point or spot light")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    for (const char* const Name : {"Day", "Night"})
+    {
+        World->CreateEntity(Name).Add<FSkyLightComponent>();
+    }
+    World->RefreshTransforms();
+    MEditorViewCamera Camera;
+    const FRenderFrame Lit = FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Lit);
+    CHECK(Lit.bScene);
+    CHECK(Lit.bSeveralSkies);
+    CHECK_FALSE(Lit.bSeveralSuns);
+    CHECK(Lit.bLocalLights);
+    CHECK_FALSE(FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Unlit).bLocalLights);
 }

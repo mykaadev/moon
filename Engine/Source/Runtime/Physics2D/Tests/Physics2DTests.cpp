@@ -39,6 +39,32 @@ public: // Functions
         }
     }
 
+    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
+    {
+        // The frame open now holds the zones of earlier steps: it is closed, then dropped
+        FTrace::BeginFrame();
+        FTrace::Clear();
+        for (int32 Index = 0; Index < Steps; ++Index)
+        {
+            Step();
+            FTrace::BeginFrame();
+        }
+        double Total = 0.0;
+        FTrace::ReadFrames([Zone, &Total](TArrayView<const FTraceFrame> Frames)
+        {
+            for (const FTraceFrame& Frame : Frames)
+            {
+                for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
+                {
+                    Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
+                }
+            }
+        });
+        FTrace::Clear();
+        return Total / static_cast<double>(Steps);
+    }
+
     /** Where Entity is on the 2D plane, in centimeters */
     [[nodiscard]] static FVector2 GetPosition(MEntity Entity) { return FScenePlane{}.ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
 
@@ -224,6 +250,124 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     Ship.Destroy();
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 1);
+
+    // A body removed from the middle leaves the others as they were: the last one takes its place
+    const MEntity Probe = Test.Make("Probe", {0.0f, 500.0f});
+    Probe.Add<FBody2DComponent>({.Velocity = {0.0f, 60.0f}});
+    Test.Step();
+    Rock.Destroy();
+    Test.Step(60);
+    CHECK(Test.Physics.GetBodyCount() == 1);
+    CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
+    Probe.Edit<FBody2DComponent>().Velocity = {};
+    Test.Step();
+    CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
+}
+
+TEST_CASE("A body under a parent that gameplay moves before the physics is taken where the parent put it, in the same step")
+{
+    const FPhysicsTest Test;
+    const MEntity Cart = Test.Make("Cart", {0.0f, 0.0f});
+    const MEntity Crate = Test.Make("Crate", {0.0f, 100.0f});
+    REQUIRE(Crate.SetParent(Cart));
+    Crate.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic});
+    Crate.Add<FCollider2DComponent>({.Radius = 20.0f});
+    Test.Step();
+    CHECK(Test.Physics.GetTakenCount() == 1);
+
+    // Only the moved child is taken, and its body ends the step where the parent put it
+    Test.Step();
+    CHECK(Test.Physics.GetTakenCount() == 0);
+    Cart.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({300.0f, 0.0f});
+    Test.Step();
+    CHECK(Test.Physics.GetTakenCount() == 1);
+    CHECK(FScenePlane{}.ToPlane(Crate.ComputeWorldTransform().Location) == FVector2{300.0f, 100.0f});
+    CHECK(FPhysicsTest::GetPosition(Crate) == FVector2{0.0f, 100.0f});
+}
+
+TEST_CASE("The same scene, changed the same way, gives the same result to the bit")
+{
+    const auto Run = []()
+    {
+        FPhysicsTest Test({0.0f, -980.0f});
+        const MEntity Floor = Test.Make("Floor", {0.0f, -500.0f});
+        Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
+        Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {4000.0f, 100.0f}});
+        const MEntity Paddle = Test.Make("Paddle", {-400.0f, -400.0f});
+        Paddle.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic});
+        Paddle.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {40.0f, 80.0f}});
+        TArray<MEntity> Balls;
+        for (int32 Index = 0; Index < 60; ++Index)
+        {
+            const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index % 10) * 60.0f - 300.0f, static_cast<float>(Index / 10) * 60.0f - 300.0f});
+            Ball.Add<FBody2DComponent>();
+            Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+            Balls.Add(Ball);
+        }
+        for (int32 Step = 0; Step < 180; ++Step)
+        {
+            Paddle.Edit<FTransformComponent>().Local.Location += FScenePlane{}.FromPlane({3.0f, 0.0f});
+            if (Step == 30)
+            {
+                Balls[3].Edit<FBody2DComponent>().LinearDamping = 2.0f;
+                Balls[4].Edit<FCollider2DComponent>().Radius = 20.0f;
+                Balls[5].SetActive(false);
+                Balls[7].Destroy();
+            }
+            if (Step == 60)
+            {
+                Balls[5].SetActive(true);
+                Balls[6].Edit<FBody2DComponent>().Type = EBody2DType::Kinematic;
+            }
+            Test.Step();
+        }
+        TArray<FVector2> Positions;
+        for (const MEntity Ball : Balls)
+        {
+            Positions.Add(Ball.IsValid() ? FPhysicsTest::GetPosition(Ball) : FVector2{});
+        }
+        return Positions;
+    };
+    const TArray<FVector2> First = Run();
+    const TArray<FVector2> Second = Run();
+    REQUIRE(First.Num() == Second.Num());
+    int32 Different = 0;
+    for (int32 Index = 0; Index < First.Num(); ++Index)
+    {
+        Different += First[Index].X == Second[Index].X && First[Index].Y == Second[Index].Y ? 0 : 1;
+    }
+    CHECK(Different == 0);
+}
+
+TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs what changed, and nothing once all rests")
+{
+    // Fewer in Debug, whose checks make each entity far slower
+    const int32 Statics = ENGINE_BUILD_DEBUG ? 2000 : 20000;
+    const FPhysicsTest Test({0.0f, -980.0f});
+    const MEntity Floor = Test.Make("Floor", {0.0f, -100.0f});
+    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
+    Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {40000.0f, 100.0f}});
+    for (int32 Index = 0; Index < Statics; ++Index)
+    {
+        const MEntity Box = Test.Make("Box", {static_cast<float>(Index % 200) * 200.0f - 20000.0f, -1000.0f - static_cast<float>(Index / 200) * 200.0f});
+        Box.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {100.0f, 100.0f}});
+    }
+    for (int32 Index = 0; Index < 300; ++Index)
+    {
+        const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index) * 120.0f - 18000.0f, 100.0f});
+        Ball.Add<FBody2DComponent>();
+        Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+    }
+    const uint64 Start = FTrace::Now();
+    Test.Step();
+    const double FirstStep = static_cast<double>(FTrace::Now() - Start) / 1000000.0;
+    CHECK(Test.Physics.GetBodyCount() == Statics + 301);
+
+    const double Falling = Test.MeasureZone("Physics2D.Take", 20);
+    Test.Step(400);
+    const double Resting = Test.MeasureZone("Physics2D.Take", 60);
+    CHECK(Test.Physics.GetTakenCount() == 0);
+    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, take at rest " << Resting << " ms");
 }
 
 TEST_CASE("The physics' debug categories draw colliders from their components: a sensor is a trigger, a collider without a body is static")

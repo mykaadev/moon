@@ -1,0 +1,12 @@
+[Object]
+Id = "60c905d1-5c95-4d8a-80df-5bb882669d7c"
+Name = "Lamp Near"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [300, 600, 100]
+
+[Components.PointLight]
+Intensity = 100.0
+Range = 500.0

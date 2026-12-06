@@ -31,7 +31,9 @@ get_filename_component(ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # Compiles Slang shaders to SPIR-V while building, and embeds each in a header that Target's
-# code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv
+# code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv. Beside it,
+# "Shaders/<Name>.layout.h" lists where the shader places the fields of its structs, in the
+# array <Name>Layout. Modules a shader imports are tracked, so changing one compiles it again
 #   engine_shaders(Engine "${ENGINE_DIR}/Shaders/Sprite.slang")
 function(engine_shaders Target)
     set(OutputDirectory "${CMAKE_BINARY_DIR}/Generated/Shaders")
@@ -40,14 +42,18 @@ function(engine_shaders Target)
         get_filename_component(Name "${Source}" NAME_WE)
         set(Spirv "${OutputDirectory}/${Name}.spv")
         set(Header "${OutputDirectory}/${Name}.spv.h")
+        set(Reflection "${OutputDirectory}/${Name}.json")
+        set(Layout "${OutputDirectory}/${Name}.layout.h")
         add_custom_command(
-            OUTPUT "${Header}"
-            COMMAND "${ENGINE_SLANGC}" "${Source}" -target spirv -fvk-use-entrypoint-name -O2 -o "${Spirv}"
+            OUTPUT "${Spirv}" "${Header}" "${Layout}"
+            COMMAND "${ENGINE_SLANGC}" "${Source}" -target spirv -fvk-use-entrypoint-name -O2 -o "${Spirv}" -reflection-json "${Reflection}" -depfile "${Spirv}.d"
             COMMAND "${CMAKE_COMMAND}" -DInput=${Spirv} -DOutput=${Header} -DName=${Name}Spirv -P "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
-            DEPENDS "${Source}" "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake"
+            COMMAND "${CMAKE_COMMAND}" -DInput=${Reflection} -DOutput=${Layout} -DName=${Name}Layout -P "${ENGINE_CMAKE_DIR}/ShaderLayout.cmake"
+            DEPENDS "${Source}" "${ENGINE_CMAKE_DIR}/EmbedSpirv.cmake" "${ENGINE_CMAKE_DIR}/ShaderLayout.cmake"
+            DEPFILE "${Spirv}.d"
             COMMENT "Compiling the shader ${Name}"
             VERBATIM)
-        list(APPEND Headers "${Header}")
+        list(APPEND Headers "${Header}" "${Layout}")
     endforeach()
     target_sources(${Target} PRIVATE ${Headers})
     target_include_directories(${Target} PRIVATE "${CMAKE_BINARY_DIR}/Generated")

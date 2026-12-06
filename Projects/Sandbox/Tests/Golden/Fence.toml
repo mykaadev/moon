@@ -1,0 +1,26 @@
+# Cut-outs and culled faces at a fixed exposure of EV 11, under a 1000 nit sky over ground of color
+# #BCBCBC (50.3%) and no sun, so the ground sends back 503 nits. A rough 90% white card standing up
+# faces the horizon, which sends it (1000 + 503) / 2 = 751.5 nits, and reads (0.9 + 0.0157
+# specular) x 751.5 = 688.2 nits. The fence's slats read the same and its gaps show the black
+# background; a one-sided card facing away is culled; a two-sided one shows its back, turned to
+# face the camera. The lower row is mirrored by a negative scale and must read the same
+[Golden]
+Scene = "813cad22-06cc-4231-84a1-fe0ed9251fec"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5
+Probes = [
+    {Pixel = [436, 132], Nits = 688.2},  # one-sided, facing the camera
+    {Pixel = [350, 132], Nits = 688.2},  # a fence slat
+    {Pixel = [366, 132], Nits = 0.0},  # a gap in the fence
+    {Pixel = [290, 132], Nits = 0.0},  # one-sided, facing away
+    {Pixel = [202, 132], Nits = 688.2},  # two-sided, facing away
+    {Pixel = [202, 226], Nits = 688.2},  # mirrored: one-sided, facing the camera
+    {Pixel = [257, 226], Nits = 688.2},  # mirrored: a fence slat
+    {Pixel = [274, 226], Nits = 0.0},  # mirrored: a gap in the fence
+    {Pixel = [350, 226], Nits = 0.0},  # mirrored: one-sided, facing away
+    {Pixel = [436, 226], Nits = 688.2},  # mirrored: two-sided, facing away
+]
+ProbeTolerance = 2.0

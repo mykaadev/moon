@@ -1,0 +1,15 @@
+[Object]
+Id = "9e754e15-f948-476c-a935-302a501e2e4d"
+Name = "Spot Fading"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [-450, -600, 200]
+Local.Rotation = [0.0, 0.8660254, 0.0, 0.5]
+
+[Components.SpotLight]
+Intensity = 100.0
+Range = 400.0
+InnerConeAngle = 0.0
+OuterConeAngle = 60.0

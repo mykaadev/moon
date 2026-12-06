@@ -69,7 +69,7 @@ show colliders
 | `reset <setting>` | drops the console's value |
 | `clear` | empties the output |
 | `stat fps`, `stat unit`, `stat none` | the frame-time overlay |
-| `show <category>` | turns a debug drawing on or off, such as `colliders` |
+| `show <category>` | turns a debug drawing on or off, such as `colliders`; a [view mode](Rendering3D.md#views) such as `show unlit` replaces the one on, and `show lit` goes back |
 | `slomo <scale>` | sets `p.TimeScale` |
 | `exposure auto`, `exposure <EV>` | makes the view camera's exposure automatic, or fixes it at an exposure value from -10 to 25 (cheat) |
 | `camera [name]` | views the world through the camera with that name; alone, lists the cameras (cheat) |
@@ -101,7 +101,7 @@ Application.GetConsole().RegisterCommand({
 | `log.Level` | Info | the least important log lines written |
 | `ui.Density`, `ui.Scale` | Compact, 1 | the size of tool panels |
 | `audio.Volume`, `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | 1 | loudness, overall and per bus |
-| `debug.Show` | empty | the debug drawings that are on |
+| `debug.Show` | empty | the debug drawings that are on; the view mode is never saved |
 
 ## Project Settings
 

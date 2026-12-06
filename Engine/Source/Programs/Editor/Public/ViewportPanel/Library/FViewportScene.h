@@ -8,11 +8,11 @@
 #include "World/Data/FRenderFrame.h"
 
 // The 3D side of the editor's view: how the view sees and lights a world's meshes, which mesh a
-// line of sight meets (against each mesh's box, then its triangles), the wireframe, the box
-// around the selection, and the badges of lights and cameras with the selected camera's frustum.
-// Positions on the picture are in its pixels unless they say UI pixels
+// line of sight meets (against each mesh's box, then its triangles), the box around the
+// selection, and the badges of lights and cameras with the selected camera's frustum. Positions on
+// the picture are in its pixels unless they say UI pixels
 //
-//     const FSceneView View = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, EViewMode::Lit);
+//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
 //     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, MousePixel);
 class FViewportScene final
@@ -23,14 +23,11 @@ public: // Functions
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);
 
-    /** How the view sees World's meshes in a picture PictureSize pixels large, and lights them: the scene's lights and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Unlit shows the base colors under an even light */
-    [[nodiscard]] static FSceneView MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode);
+    /** A frame with no meshes yet, of how the view sees World in a picture PictureSize pixels large and lights it: the scene's sun and sky, marked when it has several of either, and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws; one that draws no light takes no point or spot light */
+    [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
     /** The meshes of World to draw, at their places now. bEditWorld leaves out what the editor hides, and darkens what is off */
     [[nodiscard]] static TArray<FRenderMesh> GatherMeshes(class MEditor& Editor, MWorld& World, bool bEditWorld);
-
-    /** The edges of the triangles of Meshes, as lines on the current pane's picture; a mesh with many triangles shows its box */
-    [[nodiscard]] static TArray<FGridLine> GetWireframe(const FViewportData& Data, class MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color);
 
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
@@ -40,6 +37,9 @@ public: // Functions
 
     /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+
+    /** The picture of the badge that marks Entity's light, the first it has of sun, sky, point and spot; unset without a light */
+    [[nodiscard]] static TOptional<EBadgePicture> GetLightBadge(MEntity Entity);
 
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);

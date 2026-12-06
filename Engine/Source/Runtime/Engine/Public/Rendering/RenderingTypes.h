@@ -2,7 +2,9 @@
 
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
+#include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
 #include "Math/FVector.h"
 
@@ -25,8 +27,38 @@ enum class ESceneViewMode : uint8
     /** The lit scene, exposed and tonemapped */
     Lit,
 
+    /** Each surface in its base color, without light */
+    Unlit,
+
+    /** The light alone, on surfaces of middle gray */
+    Lighting,
+
+    /** The edges of the triangles only */
+    Wireframe,
+
+    /** How many layers of surface each pixel drew, from dark red through yellow to white */
+    Complexity,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
+
+    /** Each GPU draw in a color of its own, so the meshes and sprites that draw together share one */
+    Draws,
+
+    /** Each placed mesh in a color of its own */
+    Instances,
+
+    /** The mip level each pixel's texture reads, from full size through smaller and smaller */
+    MipLevels,
+
+    /** Which of the sun's shadow cascades holds each pixel */
+    ShadowCascades,
+
+    /** Which regions of the kept shadow cascade were drawn again this frame */
+    ShadowRegions,
+
+    /** The meshes that moved this step in red, over the others in gray */
+    Moved,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -49,6 +81,9 @@ struct FLightProbe final
 
     /** The view's exposure value at ISO 100 */
     float ViewEv100 = 0.0f;
+
+    /** The number RequestLightProbe returned when this reading was asked for */
+    uint32 Request = 0;
 };
 
 // Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
@@ -108,6 +143,9 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
+    /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
+    FLinearColor GroundAlbedo;
+
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};
 
@@ -122,4 +160,48 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    TOptional<FMatrix44> CullViewProjection;
+
+    /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
+    FVector CullEyeOffset;
+};
+
+// What frozen culling keeps of the view it froze
+struct FFrozenCulling final
+{
+    /** World to clip space, relative to the frozen eye */
+    FMatrix44 ViewProjection;
+
+    /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
+    FDoubleVector Eye;
+
+    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    FVector Corners[8];
+
+    /** The serial number of the world it froze in */
+    uint64 World = 0;
+};
+
+// A point or spot light as it is drawn this frame, in the world
+struct FRenderLight final
+{
+    /** Where it is, in centimeters */
+    FVector Position;
+
+    /** The direction it shines along, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its brightness along its axis in candela, times its color */
+    FLinearColor Intensity;
+
+    /** How far it reaches, in centimeters; a light reaching 0 gives no light */
+    float Range = 0.0f;
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+
+    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    float CosOuter = -2.0f;
 };

@@ -151,8 +151,11 @@ private:
     /** Creates the layout of the pipeline that draws every pass */
     TResult<void> CreatePipelineLayout();
 
-    /** Creates the pipeline that draws every pass, with the shader Spirv */
-    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv);
+    /** Creates the pipeline that draws every pass, with the shader Spirv; with bLayers, the one that adds each layer's color instead */
+    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers);
+
+    /** Creates both sprite pipelines from the shader Spirv, in place of the ones there were */
+    TResult<void> CreatePipelines(TArrayView<const uint32> Spirv);
 
     /** Makes Buffer hold at least Bytes, mapped at Data, with Access from the CPU */
     void Reserve(VkBuffer& Buffer, VmaAllocation& Memory, void*& Data, VkDeviceSize& Capacity, VkDeviceSize Bytes, VkBufferUsageFlags Usage, VmaAllocationCreateFlags Access);
@@ -197,6 +200,9 @@ private: // Variables
     /** The sprite pipeline */
     VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
     VkPipeline Pipeline = VK_NULL_HANDLE;
+
+    /** The sprite pipeline that adds each layer's color, for the view of how many layers each pixel drew */
+    VkPipeline LayersPipeline = VK_NULL_HANDLE;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

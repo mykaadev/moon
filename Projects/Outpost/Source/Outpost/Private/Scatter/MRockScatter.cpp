@@ -248,7 +248,7 @@ int32 MRockScatter::Scatter(MWorld& World, MEntity Source, int32 Count, TArrayVi
         Mesh.Add<FStaticMeshComponent>().Mesh = Kind->Mesh;
         if (Kind->bCollides)
         {
-            Mesh.Add<FCollider3DComponent>({.Shape = ECollider3DShape::ConvexHull, .Mesh = Kind->Mesh, .Friction = 0.9f});
+            Mesh.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Friction = 0.9f});
         }
         Mesh.SetParent(Source);
         ++Placed;

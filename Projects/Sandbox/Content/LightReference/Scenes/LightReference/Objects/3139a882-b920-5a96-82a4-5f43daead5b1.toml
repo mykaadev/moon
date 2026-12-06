@@ -9,3 +9,4 @@ Local.Location = [0.0, 0.0, 1000]
 
 [Components.SkyLight]
 Luminance = 5000.0
+GroundColor = "#7C796FFF"

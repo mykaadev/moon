@@ -47,6 +47,28 @@ TEST_CASE("FGoldenImages::Parse refuses a test without a scene, or with an unkno
     CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nFrame = 10\n", "Typo.toml").IsError());
 }
 
+TEST_CASE("FGoldenImages::Parse reads probes, and refuses one outside the picture")
+{
+    const TResult<FGoldenImage> Golden = FGoldenImages::Parse(R"([Golden]
+Scene = "6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913"
+Width = 320
+Height = 200
+Probes = [{Pixel = [10, 20], Nits = 915.5}, {Pixel = [300, 190], Nits = 0.0}]
+ProbeTolerance = 1.5
+)",
+        "Tests/Golden/Cards.toml");
+    REQUIRE(Golden.IsOk());
+    REQUIRE(Golden->Probes.Num() == 2);
+    CHECK(Golden->Probes[0].Pixel.X == 10.0f);
+    CHECK(Golden->Probes[0].Pixel.Y == 20.0f);
+    CHECK(Golden->Probes[0].Nits == doctest::Approx(915.5f));
+    CHECK(Golden->Probes[1].Nits == 0.0f);
+    CHECK(Golden->ProbeTolerance == doctest::Approx(1.5f));
+
+    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nWidth = 320\nHeight = 200\nProbes = [{Pixel = [320, 0], Nits = 1.0}]\n", "Outside.toml").IsError());
+    CHECK(FGoldenImages::Parse("[Golden]\nScene = \"6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913\"\nProbes = [{Pixel = [1, 1]}]\n", "NoNits.toml").IsError());
+}
+
 TEST_CASE("FGoldenImages::Compare counts only the pixels past the tolerance")
 {
     const FImage Reference = MakeImage(10, 10, 100, 100, 100);

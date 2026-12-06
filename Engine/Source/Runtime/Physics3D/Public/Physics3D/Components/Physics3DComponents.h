@@ -4,9 +4,12 @@
 #include "CoreMinimal.h"
 #include "Physics3D/Physics3DTypes.h"
 #include "Reflection/PropertyMarkers.h"
+#include "World/FEntityRef.h"
 #include "World/TBehaviorEvent.h"
 
-// What happens to an entity's 3D body, for behaviors to bind to. Never saved
+// What happens to an entity's 3D body, for behaviors to bind to. Only a body with these
+// events reports what it touches; the others touch without a word, which keeps large scenes
+// cheap. Never saved
 struct FBody3DEvents final
 {
     /** Fires after the physics step in which the body began to touch another, or a body went into it as a sensor, or it went into a sensor */
@@ -85,12 +88,12 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box | HeightField"))
     FVector Size{100.0f, 100.0f, 100.0f};
 
-    /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes */
-    MPROPERTY(EditAnywhere, Units("cm"))
+    /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes; a mesh's collision sits where its art is */
+    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == Sphere | Box | Capsule | HeightField"))
     FVector Offset{};
 
-    /** The mesh whose points make a convex hull, an asset id */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == ConvexHull"))
+    /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
+    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
     FAssetId Mesh{};
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
@@ -112,6 +115,10 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     /** How much speed a bounce keeps: 0 stops dead, 1 keeps it all. Of two shapes, the bouncier wins */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
     float Restitution = 0.0f;
+
+    /** The layer the shape is on, a name such as "Vehicle": casts and overlaps can leave layers out */
+    MPROPERTY(EditAnywhere, Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
+    FString Layer{"Default"};
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
@@ -168,4 +175,50 @@ struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
 
     /** True when every value is the same */
     [[nodiscard]] bool operator==(const FWheel3DComponent& Other) const = default;
+};
+
+// Joins the entity's Body 3D to another body where the entity is: Fixed holds the two together,
+// Hinge lets them turn about Axis, between limits, and a motor can turn it. Without Other, it
+// holds on to the parent's body, or else to the world where the entity is. Gameplay sets
+// MotorSpeed and MaxMotorTorque to drive a hinge; any other change makes the joint again
+struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
+{
+    /** How the joint holds the two bodies */
+    MPROPERTY(EditAnywhere)
+    EJoint3DType Type = EJoint3DType::Hinge;
+
+    /** The entity whose body the joint holds on to; empty for the parent's body, or the world */
+    MPROPERTY(EditAnywhere, Tooltip("Empty for the parent's body, or the world when the parent has none"))
+    FEntityRef Other{};
+
+    /** The axis a hinge turns about, through the entity, along its forward, right and up axes */
+    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"), Tooltip("Along the entity's forward (X), right (Y) and up (Z) axes"))
+    FVector Axis = FVector::Up();
+
+    /** True for a hinge that turns only between LowerAngle and UpperAngle */
+    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"))
+    bool bLimited = false;
+
+    /** How far a limited hinge turns back from where it was placed, in degrees */
+    MPROPERTY(EditAnywhere, ClampMin(-178.0f), ClampMax(0.0f), Units("\xC2\xB0"), EditCondition("bLimited"))
+    float LowerAngle = -45.0f;
+
+    /** How far a limited hinge turns on from where it was placed, in degrees */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(178.0f), Units("\xC2\xB0"), EditCondition("bLimited"))
+    float UpperAngle = 45.0f;
+
+    /** How fast the motor turns the entity's body on the hinge, in degrees per second; about an Axis of Up, a positive speed turns forward toward right */
+    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"), Tooltip("In degrees per second; about an Axis of Up, positive turns forward toward right. Gameplay sets it to drive the hinge"))
+    float MotorSpeed = 0.0f;
+
+    /** The most the motor can push to reach its speed, in newton meters; 0 lets the hinge turn freely. With a speed of 0 it holds */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("Type == Hinge"), Tooltip("In newton meters; 0 lets the hinge turn freely. With a motor speed of 0, it holds"))
+    float MaxMotorTorque = 0.0f;
+
+    /** True when the two bodies still touch each other */
+    MPROPERTY(EditAnywhere, Tooltip("The joined bodies touch each other too"))
+    bool bCollideConnected = false;
+
+    /** True when every value is the same */
+    [[nodiscard]] bool operator==(const FJoint3DComponent& Other) const = default;
 };

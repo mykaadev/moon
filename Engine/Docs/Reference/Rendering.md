@@ -24,7 +24,7 @@ Sprite.DrawOrder = 10;                 // higher draws on top
 
 Sprites with the same draw order draw in a fixed order. In **World Settings → Rendering**, *Sprite Sort* can also put sprites lower on the screen on top, as in a top-down role-playing game.
 
-Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform.
+Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform; the entities under it jump with it, and the physics sets its body there instead of sweeping it.
 
 ## Flipbooks
 
@@ -89,13 +89,27 @@ if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
 
 `Line3D` and `Point3D` draw in a 3D scene, seen through its camera, some pixels wide; they hide behind its surfaces unless `bOnTop` is true. When the frame has a 3D scene, as in the editor, lines, circles and boxes become 3D lines on the scene's plane, drawn on top; without one they are drawn in 2D. Lines, circles, boxes, points and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
 
-The editor's viewport draws the scene **Unlit** (as the game does) or as **Wireframe** (each sprite's outline).
+Sprites draw as they are in the view modes of the scene's meshes; in **Wireframe** the editor's viewport draws each sprite's outline. **Complexity** (`show complexity`) counts the layers each pixel drew, meshes, sprites and the game's own 2D drawing alike, on black: each layer adds the same dark red, so one layer is dark red, four red, eight orange, sixteen yellow and sixty-four white. The legend shows the counts. Meshes count every layer, hidden or not, with no depth test, so the picture is the same each frame whatever the draw order. Debug shapes draw over it as usual. **Draws** (`show draws`) gives each GPU draw a color of its own, so sprites that batch together share one.
 
 ## On the GPU
 
 Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3. Each frame, the renderer gathers every sprite, shape and line into a few batches, draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one. Each image and buffer remembers how it was last used, and the next pass that uses it waits for that use alone, so passes that do not depend on each other overlap on the GPU.
 
 Shaders are written in Slang and live in `Engine/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
+
+Shared code goes in a module, a `.slang` file with no entry points, that shaders `import`. `Lighting.slang` holds the scene's lighting: a shader fills an `FSurface` and calls `ShadeSurface`. Saving a module compiles every shader beside it that imports it.
+
+```slang
+import Lighting;
+
+FSurface Surface;
+Surface.Position = Input.WorldPosition;
+Surface.Normal = Normal;
+// ...base color, metallic, roughness, occlusion, emissive
+return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+```
+
+The C++ structs that fill GPU memory are checked against the shaders while building: a field at a different offset than the shader's, or a field one side lacks, stops the build at a `static_assert`. Fields named `Unused…` are padding and are skipped.
 
 Start a program with `-Validation` to have the Vulkan validation layer check every GPU call and write what it finds to the log; Debug builds always do. The layer comes with the Vulkan SDK, or the `vulkan-validation-layers` package on Linux.
 
