@@ -1,6 +1,8 @@
 #include "Assets/MAssetLoader.h"
 
+#include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Images/Library/FImageFile.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
@@ -28,6 +30,12 @@ struct FMeshRead final
 
     /** True when it decodes the images */
     bool bImages = false;
+
+    /** True when its model can be cooked, so cooked data was looked for */
+    bool bLookedForCooked = false;
+
+    /** True when everything it read came from cooked data */
+    bool bFromCooked = false;
 };
 
 MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs)
@@ -176,6 +184,8 @@ void MAssetLoader::ReleaseUnused()
 
 void MAssetLoader::Update()
 {
+    ENGINE_TRACE_COUNTER("Assets.DerivedHits", DerivedHits);
+    ENGINE_TRACE_COUNTER("Assets.DerivedMisses", DerivedMisses);
     for (auto& [Id, Entry] : Meshes)
     {
         if (Entry.Read.IsValid() && MJobSystem::IsDone(Entry.Job))
@@ -219,9 +229,14 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
 
     // The worker writes only into its own result; the entry takes it on the main thread
     const FString File = Path.GetValue();
-    const auto Work = [Read, File](int32, int32, int32)
+    const FString Cooked = FCookedFile::CanCook(File) ? FCookedFile::GetDirectory(Registry.GetContentDirectory()) : FString();
+    const auto Work = [Read, File, Cooked](int32, int32, int32)
     {
-        if (Read->bData)
+        if (!Cooked.IsEmpty())
+        {
+            ReadCooked(*Read, File, Cooked);
+        }
+        if (Read->bData && !Read->Data.IsSet())
         {
             TResult<FMeshData> Data = FGltfFile::Load(File);
             if (Data.IsError())
@@ -231,7 +246,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
             }
             Read->Data = Data.StealValue();
         }
-        if (Read->bImages)
+        if (Read->bImages && !Read->Images.IsSet())
         {
             TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Read->ImageWarnings);
             if (Images.IsError())
@@ -253,10 +268,50 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
     }
 }
 
+void MAssetLoader::ReadCooked(FMeshRead& Read, FStringView File, FStringView Directory)
+{
+    ENGINE_TRACE_SCOPE("Assets.ReadDerived");
+    const TResult<uint64> Key = FCookedFile::ReadKey(File);
+    if (Key.IsError())
+    {
+        return;
+    }
+    Read.bLookedForCooked = true;
+    Read.bFromCooked = true;
+
+    // A missing or bad file leaves its part to be read from the source
+    if (Read.bData)
+    {
+        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "mesh"));
+        TResult<FMeshData> Data = Bytes.IsOk() ? FCookedFile::ReadMesh(Bytes.GetValue(), Key.GetValue()) : TResult<FMeshData>(Bytes.GetError());
+        if (Data.IsOk())
+        {
+            Read.Data = Data.StealValue();
+        }
+        Read.bFromCooked = Data.IsOk();
+    }
+    if (Read.bImages)
+    {
+        TArray<FString> Warnings;
+        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "images"));
+        TResult<TArray<FImage>> Images = Bytes.IsOk() ? FCookedFile::ReadImages(Bytes.GetValue(), Key.GetValue(), Warnings) : TResult<TArray<FImage>>(Bytes.GetError());
+        if (Images.IsOk())
+        {
+            Read.Images = Images.StealValue();
+            Read.ImageWarnings = MoveTemp(Warnings);
+        }
+        Read.bFromCooked = Read.bFromCooked && Images.IsOk();
+    }
+}
+
 void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
 {
     const TSharedPtr<FMeshRead> Read = MoveTemp(Entry.Read);
     Entry.Job = {};
+    if (Read->bLookedForCooked)
+    {
+        ++(Read->bFromCooked ? DerivedHits : DerivedMisses);
+    }
     if (!Read->Error.IsEmpty())
     {
         // A reload that fails keeps the data read before

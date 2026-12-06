@@ -8,9 +8,11 @@
 // stored so that a load copies them back instead of importing again. A file starts with what it
 // holds and the key it was cooked for; reading checks both and every length, and fails on any
 // mismatch, so a bad or stale file is never taken. The key hashes the source and its .meta, the
-// layout of every stored type and ImportVersion, so a change to any of them makes a new key
+// layout of every stored type and ImportVersion, so a change to any of them makes a new key.
+// Files are named by their key, so a folder of them can be shared and never goes stale
 //
-//     const uint64 Key = FCookedFile::GetKey(GlbBytes, MetaBytes);
+//     const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
+//     const FString Path = FCookedFile::GetPath(FCookedFile::GetDirectory("Content"), Key, "mesh");
 //     FFileSystem::WriteBinaryFile(Path, FCookedFile::WriteMesh(Data, Key));
 //     TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key);
 class FCookedFile final
@@ -24,6 +26,18 @@ public: // Functions
 
     /** The key of the data cooked from Source, a model's file, with Meta, its .meta file's bytes (empty when it has none) */
     [[nodiscard]] static uint64 GetKey(TArrayView<const uint8> Source, TArrayView<const uint8> Meta);
+
+    /** The key of the model at SourcePath, read with its .meta file; fails when the model cannot be read */
+    [[nodiscard]] static TResult<uint64> ReadKey(FStringView SourcePath);
+
+    /** True for a model that can be cooked: a .glb, which holds all its data in one file */
+    [[nodiscard]] static bool CanCook(FStringView SourcePath);
+
+    /** The folder cooked data goes to for the content in ContentDirectory: MOON_DERIVED_DATA when it is set, else Intermediate/DerivedData beside the content folder */
+    [[nodiscard]] static FString GetDirectory(FStringView ContentDirectory);
+
+    /** The file in Directory of the data cooked for Key, with Extension "mesh" or "images", such as 6d/6da38a889844922e.mesh */
+    [[nodiscard]] static FString GetPath(FStringView Directory, uint64 Key, FStringView Extension);
 
     /** A hash of the names, types and places of the members of every type the files store, so a changed type gives other keys */
     [[nodiscard]] static uint64 GetLayoutHash();

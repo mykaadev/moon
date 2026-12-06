@@ -86,6 +86,14 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build the game and start i
 
 Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache is used when installed, and so is a fast linker: mold, else lld outside Shipping builds. Static libraries are thin: they list their object files rather than copying them. Touching one Outpost file and building only the game takes under a second with lld, against about six with the default linker.
 
+Building never cooks content. To make a project load faster, cook it once, and again after changing models; an unchanged model is skipped:
+
+```sh
+Projects/Outpost/Binaries/Development/OutpostCLI asset.cook   # 4.4 s cold for Outpost, 0.03 s warm
+```
+
+Cooked files go to `<Project>/Intermediate/DerivedData/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_DERIVED_DATA` to a folder to share them between worktrees; files are named by a hash of their source, so sharing never serves stale data.
+
 ## Third-party libraries
 
 Every library is pinned in `Engine/ThirdParty/ThirdParty.cmake` by version and SHA256, and given a short name. A small library is fetched as single files, never its whole repository:

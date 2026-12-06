@@ -151,17 +151,28 @@ An image is stored as `Rgba8` (4 bytes a pixel) or `Bc7` (16 bytes for each bloc
 FImages::GetByteCount(1024, 1024, 1, EImageFormat::Bc7); // 1 MB; RGBA8 takes 4 MB
 ```
 
-Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages::MakeMips`, `FImageFile::SavePng` and golden-image comparisons, takes only `Rgba8` and returns an error for blocks.
+Cooked models bring their images as `Bc7` (see Cooking); images read from a source stay `Rgba8`. Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages::MakeMips`, `FImageFile::SavePng` and golden-image comparisons, takes only `Rgba8` and returns an error for blocks.
 
 `show textures` lists the textures in GPU memory, largest first, with their format, size, sizes held and megabytes, under a total for each format. `Render.TextureMemory` counts their megabytes.
 
-## Cooked files
+## Cooking
 
-A mesh's data and its images can be stored as they come out of reading the model, so a load copies them back instead of reading the glTF, decoding images and making mips, tangents and the tree of boxes again. Each goes in a file of its own, `.mesh` and `.images`, so a load that needs no images never reads them:
+Cooking reads each `.glb` model once, as a load would, compresses its images into BC7 blocks, and stores the result where loads look first:
+
+```
+> asset.cook                       # every model of the project; asset.cook --asset=Rover.glb for one
+Cooked 21 of 21 models, 30.23 MB to 48.84 MB, in 4.4 s
+> asset.cook
+Cooked 0 of 21 models, 0.00 MB to 0.00 MB, in 0.0 s
+```
+
+Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.DerivedHits` and `Assets.DerivedMisses` count the reads, and the `Assets.ReadDerived` zone times them.
+
+Cooked files go to `Intermediate/DerivedData/` beside `Content`, or to the folder `MOON_DERIVED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. Base color images are cooked as BC7: perceptual for sRGB colors, uber level 0, with their smaller sizes made first, in RGBA, then compressed.
 
 ```cpp
-const uint64 Key = FCookedFile::GetKey(GlbBytes, MetaBytes);
-FFileSystem::WriteBinaryFile(Path, FCookedFile::WriteMesh(Data, Key));
+const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
+const FString File = FCookedFile::GetPath(FCookedFile::GetDirectory(ContentDirectory), Key, "mesh");
 TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
 ```
 

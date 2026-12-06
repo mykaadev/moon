@@ -2,6 +2,9 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | Cooked data is named by a content hash (the model, its `.meta`, the layout of every stored type, `ImportVersion`); only `asset.cook` writes it, and every configuration looks it up the same way, falling back to the source | no manifest or stale files; a game runs whether cooked or not; builds and checks never spend time encoding |
+| 2026-12-06 | Cooking lives in the authoring tools, as a command, not a program of its own | the encoders never ship in a game; the CLI and the editor console share it with no new flag or build step |
+| 2026-12-06 | Images are compressed by the role their material reads them in: base color as BC7 sRGB today | each role gets the format that fits it (BC5 for normals with the full material) |
 | 2026-12-06 | BC texture compression is a required GPU feature, like anisotropic filtering: a GPU without it is refused at start | every desktop GPU has it; one path, with no fallback that decodes blocks to RGBA8 and goes untested |
 | 2026-12-06 | A mesh part is a filter on a Static Mesh's sections: an entity that names a `PART_` piece draws only it, at its own transform times the part's inverse rest place, and a nested part is a child entity | moving pieces need no skeleton, no owner link and nothing new in the world: the transform tree, shadows, culling and change tracking treat a part entity as any mesh |
 | 2026-12-06 | `PART_` is for a piece a model has once; a piece repeated, such as the rover's six wheels, stays a model of its own | copies of one model share an instance list and a load; six parts of one model would be six lists |

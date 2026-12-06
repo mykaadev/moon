@@ -1,9 +1,12 @@
 #include "Commands/Library/FAssetCommands.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FCook.h"
+#include "Assets/Library/FCookedFile.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Scenes/MSceneDocument.h"
 #include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"
@@ -75,11 +78,22 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
             return Delete(Arguments, Context);
         },
     });
+    Commands.Register({
+        .Id = "asset.cook",
+        .Title = "Cook Assets",
+        .Category = "Asset",
+        .Description = "Cooks one model, or every model of the project: reads each .glb as loading would and compresses its images, so loads read the result instead. Models already cooked as they are now are skipped.",
+        .Inputs = {{.Name = "asset", .Type = "asset id or path", .Description = "The model's id, or its path in Content; left out, every model"}},
+        .Run = [Context](const MCommandArguments& Arguments)
+        {
+            return Cook(Arguments, Context);
+        },
+    });
 }
 
 void FAssetCommands::Unregister(MCommands& Commands)
 {
-    for (const FStringView Id : {"asset.import", "asset.rename", "asset.duplicate", "asset.move", "asset.delete"})
+    for (const FStringView Id : {"asset.import", "asset.rename", "asset.duplicate", "asset.move", "asset.delete", "asset.cook"})
     {
         Commands.Unregister(Id);
     }
@@ -608,4 +622,50 @@ TResult<FCommandResult> FAssetCommands::Delete(const MCommandArguments& Argument
     }
     const FString Broken = References.IsEmpty() ? FString() : FString::Format(" {} {} now point at nothing.", References.Num(), References.Num() == 1 ? "reference" : "references");
     return FCommandResult{.Message = FString::Format("Deleted {}: its files are in Saved/Deleted.{}", Path, Broken)};
+}
+
+TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
+{
+    if (Context.Assets == nullptr)
+    {
+        return MakeError("There is no project, so there is nothing to cook.");
+    }
+    MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
+    TArray<FCook::FReport> Reports;
+    if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
+    {
+        const TResult<FAssetEntry> Entry = FindAsset(*Asset, *Context.Assets);
+        if (Entry.IsError())
+        {
+            return Entry.GetError();
+        }
+        if (Entry.GetValue().Type != EAssetType::Mesh || !FCookedFile::CanCook(Entry.GetValue().SourcePath))
+        {
+            return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
+        }
+        TResult<FCook::FReport> Report = FCook::CookModel(Entry.GetValue().SourcePath, FCookedFile::GetDirectory(Context.Assets->GetContentDirectory()), Jobs);
+        if (Report.IsError())
+        {
+            return Report.GetError();
+        }
+        return FCommandResult{.Message = FCook::Describe(Report.GetValue())};
+    }
+    TResult<TArray<FCook::FReport>> Cooked = FCook::CookProject(*Context.Assets, Jobs);
+    if (Cooked.IsError())
+    {
+        return Cooked.GetError();
+    }
+    int32 Skipped = 0;
+    int64 SourceBytes = 0;
+    int64 CookedBytes = 0;
+    double Milliseconds = 0.0;
+    for (const FCook::FReport& Report : Cooked.GetValue())
+    {
+        Skipped += Report.bWasCooked ? 1 : 0;
+        SourceBytes += Report.bWasCooked ? 0 : Report.SourceBytes;
+        CookedBytes += Report.CookedBytes;
+        Milliseconds += Report.Milliseconds;
+    }
+    return FCommandResult{.Message = FString::Format("Cooked {} of {} models, {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked.GetValue().Num() - Skipped, Cooked.GetValue().Num(), static_cast<double>(SourceBytes) / 1048576.0,
+                                                     static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0)};
 }

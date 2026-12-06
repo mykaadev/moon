@@ -1,7 +1,10 @@
 #include "Assets/Library/FCookedFile.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Templates/TypeHash.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <meta>
 #include <type_traits>
@@ -280,6 +283,46 @@ uint64 FCookedFile::GetKey(TArrayView<const uint8> Source, TArrayView<const uint
     Key = HashCombine(Key, HashBytes(Meta));
     Key = HashCombine(Key, GetLayoutHash());
     return HashCombine(Key, ImportVersion);
+}
+
+TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath)
+{
+    const TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath);
+    if (Source.IsError())
+    {
+        return Source.GetError();
+    }
+    const FString MetaPath = FString::Format("{}.meta", SourcePath);
+    TArray<uint8> Meta;
+    if (FFileSystem::IsFile(MetaPath))
+    {
+        TResult<TArray<uint8>> Read = FFileSystem::ReadBinaryFile(MetaPath);
+        if (Read.IsError())
+        {
+            return Read.GetError();
+        }
+        Meta = Read.StealValue();
+    }
+    return GetKey(Source.GetValue(), Meta);
+}
+
+bool FCookedFile::CanCook(FStringView SourcePath)
+{
+    return SourcePath.EndsWith(".glb", ECaseSensitivity::Insensitive);
+}
+
+FString FCookedFile::GetDirectory(FStringView ContentDirectory)
+{
+    if (const char* const Shared = std::getenv("MOON_DERIVED_DATA"); Shared != nullptr && Shared[0] != '\0')
+    {
+        return FPath::Normalize(Shared);
+    }
+    return FPath::Combine(FPath::GetDirectory(FPath::Normalize(ContentDirectory)), "Intermediate/DerivedData");
+}
+
+FString FCookedFile::GetPath(FStringView Directory, uint64 Key, FStringView Extension)
+{
+    return FPath::Combine(Directory, FString::Format("{:02x}/{:016x}.{}", Key >> 56, Key, Extension));
 }
 
 uint64 FCookedFile::GetLayoutHash()

@@ -1,5 +1,7 @@
 #include "AssetsTestHelpers.h"
 #include "Assets/Library/FCookedFile.h"
+#include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Templates/TypeHash.h"
 
@@ -160,4 +162,78 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     const FString Message = FString::Format("The cooked pebble's hash is 0x{:016X}", Hash);
     INFO(Message);
     CHECK(Hash == Golden);
+}
+
+TEST_CASE("Cooked files are named by their key in the cooked data folder, and only .glb models are cooked")
+{
+    CHECK(FCookedFile::GetPath("Cache", 0x6DA38A889844922Eull, "mesh") == FPath::Combine("Cache", "6d/6da38a889844922e.mesh"));
+    CHECK(FCookedFile::GetPath("Cache", 0x0Aull, "images") == FPath::Combine("Cache", "00/000000000000000a.images"));
+    CHECK(FCookedFile::CanCook("Content/Rover.GLB"));
+    CHECK_FALSE(FCookedFile::CanCook("Content/Rock.gltf"));
+    CHECK_FALSE(FCookedFile::GetDirectory("Project/Content").IsEmpty());
+}
+
+TEST_CASE("The loader reads a model's cooked data when it matches the model, and its source when it does not")
+{
+    // A content folder with the pebble, and cooked data of it marked by a warning of its own
+    static constexpr uint8 Pebble[] = {
+#embed "Data/Pebble.glb"
+    };
+    const MTemporaryDirectory Project;
+    const FString Content = FPath::Combine(Project.GetPath(), "Content");
+    const FString Model = FPath::Combine(Content, "Pebble.glb");
+    const FAssetId Id = FAssetId::New();
+    REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
+    REQUIRE(FFileSystem::WriteBinaryFile(Model, Pebble).IsOk());
+    Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Id));
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content).StealValue();
+    const TResult<FMeshData> Source = FGltfFile::Load(Model);
+    REQUIRE(Source.IsOk());
+    FMeshData Marked = Source.GetValue();
+    Marked.Warnings.Add("Read from the cooked data.");
+    const uint64 Key = FCookedFile::ReadKey(Model).GetValue();
+    const FString Directory = FCookedFile::GetDirectory(Content);
+    const FString MeshFile = FCookedFile::GetPath(Directory, Key, "mesh");
+    const TArray<uint8> Cooked = FCookedFile::WriteMesh(Marked, Key);
+    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(MeshFile)).IsOk());
+    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
+
+    // A read of the data alone needs no .images file
+    {
+        MAssetLoader Loader(*Registry, nullptr);
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
+        REQUIRE(Data.IsOk());
+        CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetDerivedHits() == 1);
+    }
+
+    // Images that were not cooked come from the source; the data still comes from the cooked file
+    {
+        MAssetLoader Loader(*Registry, nullptr);
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id, true);
+        REQUIRE(Data.IsOk());
+        CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetDerivedMisses() == 1);
+        CHECK(Loader.TakeImages(Id).IsSet());
+    }
+
+    // A damaged file, or a changed model, falls back to the source
+    const TArray<uint8> Damaged = {1, 2, 3};
+    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Damaged).IsOk());
+    {
+        MAssetLoader Loader(*Registry, nullptr);
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
+        REQUIRE(Data.IsOk());
+        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetDerivedMisses() == 1);
+    }
+    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
+    Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n", Id));
+    {
+        MAssetLoader Loader(*Registry, nullptr);
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
+        REQUIRE(Data.IsOk());
+        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetDerivedMisses() == 1);
+    }
 }

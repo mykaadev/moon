@@ -9,7 +9,8 @@
 
 // Reads the CPU data of meshes and height maps once each, on worker threads, and shares it
 // between everything that uses it: drawing, physics and tools. Data stays in the loader until
-// ReleaseUnused finds that nothing else holds it. Main thread only
+// ReleaseUnused finds that nothing else holds it. A .glb whose data was cooked is read from
+// the cooked files that match it as it is now, and from its source when there are none. Main thread only
 //
 //     MAssetLoader& Loader = Application.GetAssets().GetLoader();
 //     TResult<TSharedPtr<const FMeshData>> Rover = Loader.LoadMeshData(RoverId);
@@ -59,6 +60,12 @@ public: // Functions
     /** True while a worker reads the mesh Id */
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
 
+    /** How many reads took everything they wanted from cooked data */
+    [[nodiscard]] int32 GetDerivedHits() const { return DerivedHits; }
+
+    /** How many reads of a model that can be cooked found no cooked data for some of what they wanted, so read the source */
+    [[nodiscard]] int32 GetDerivedMisses() const { return DerivedMisses; }
+
 private:
     /** A mesh that was asked for: its data, or why it failed, and a read that may be running */
     struct FMeshEntry final
@@ -98,6 +105,9 @@ private:
     /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages; reads it now when there are no workers or its file is unknown */
     void StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages);
 
+    /** Fills what Read wants from the data cooked for File in Directory, when it is there and matches File as it is now; the rest stays unset */
+    static void ReadCooked(struct FMeshRead& Read, FStringView File, FStringView Directory);
+
     /** Takes the finished read of Entry, the mesh Id, and logs what it found */
     void FinishRead(FAssetId Id, FMeshEntry& Entry);
 
@@ -113,4 +123,10 @@ private: // Variables
 
     /** The height maps asked for, by asset */
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
+
+    /** How many reads took everything from cooked data */
+    int32 DerivedHits = 0;
+
+    /** How many reads of a model that can be cooked read some of it from its source */
+    int32 DerivedMisses = 0;
 };
