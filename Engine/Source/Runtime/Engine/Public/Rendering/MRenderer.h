@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
@@ -27,17 +28,38 @@ public: // Functions
     /** The textures made from images that are still loaded, largest first */
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
-    /** A mesh of Data, its materials reading Images by index; both may have been read on another thread. Name names it in error messages. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, FStringView Name);
+    /** A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture, given an id and true for display-encoded color; Data and Images may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data, TArrayView<const struct FImage> Images, const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name);
 
-    /** Starts a 3D scene in what is drawn into now, seen and lit as View says. Meshes drawn after it go into it; it is drawn under the 2D drawing of the same target, and ends with it */
-    void StartScene(const struct FSceneView& View);
+    /** Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance scene InstanceScene. Lights drawn after it go into it; it is drawn under the 2D drawing of the same target, its shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its shapes */
+    void StartScene(const struct FSceneView& View, int32 InstanceScene);
 
-    /** Draws Mesh into the scene, moved by Transform, its base color times Tint and the light it gives off times EmissiveScale; with bCastShadows it also casts the sun's shadows. Part -1 draws its body; a part among its own draws only that piece, its rest place moved to Transform */
-    void DrawMesh(const class MStaticMesh& Mesh, const FTransform& Transform, FColor Tint = FColor::White(), bool bCastShadows = true, float EmissiveScale = 1.0f, int32 Part = -1);
+    /** A new instance scene: meshes the renderer keeps from frame to frame, each in a numbered slot, so only what changes is sent again. Returns its number, for StartScene */
+    [[nodiscard]] int32 CreateInstanceScene();
 
-    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later */
-    void RequestLightProbe(FVector2 Pixel);
+    /** Lets go of the instance scene Scene and of its meshes, once this frame is drawn */
+    void ReleaseInstanceScene(int32 Scene);
+
+    /** Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of what was there. Mesh is the loaded mesh that Instance's asset names; the asset is not read */
+    void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh, const struct FRenderMesh& Instance);
+
+    /** Empties the slot Slot of the instance scene Scene; an empty slot stays empty */
+    void RemoveInstance(int32 Scene, int32 Slot);
+
+    /** Empties every slot of the instance scene Scene, in place: the GPU's copy is sent the emptied slots like any change */
+    void ResetInstances(int32 Scene);
+
+    /** World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with it draws */
+    [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
+
+    /** The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with perspective they grow with depth, without they are the same at every depth */
+    [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
+
+    /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
+    void DrawLight(const struct FRenderLight& Light);
+
+    /** Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn it; GetLightProbe has it a frame or two later. Returns the number the reading carries, or 0 without a scene */
+    uint32 RequestLightProbe(FVector2 Pixel);
 
     /** The light last read back from the scene drawn into Target, or into the window when Target is null; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
@@ -50,6 +72,12 @@ public: // Functions
 
     /** A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** Texture on a square of Size pixels at At in the 3D scene started last, tinted by Tint, the same size at any distance; with DepthTest Tested it hides behind the scene's surfaces */
+    void DrawPoint3D(const class MTexture& Texture, const FVector& At, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** True when a 3D scene was started in what is drawn into now, so 3D lines and points can be drawn */
+    [[nodiscard]] bool HasScene() const;
 
     /** Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye, tinted by Tint; with DepthTest Tested it hides behind the scene's surfaces */
     void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(), EDepthTest DepthTest = EDepthTest::Tested);
@@ -99,12 +127,13 @@ public: // Functions
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
+    /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts lit */
+    void SetViewMode(ESceneViewMode Mode);
+
 private:
     // The application creates the renderer, drives its frames and draws ImGui with it
     friend class MApplication;
 
-    /** Gives Mesh the parts of Data: each one's key, its rest place undone, and the box around its full detail */
-    static void AddParts(class MStaticMesh& Mesh, const struct FMeshData& Data);
 
     /** The window flags the renderer needs */
     [[nodiscard]] static uint64 GetWindowFlags();
@@ -120,6 +149,12 @@ private:
 
     /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
     void SetShadowCache(bool bEnabled);
+
+    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
+    void SetOcclusionCulling(bool bEnabled);
+
+    /** Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws; 0 draws only full meshes */
+    void SetLodError(float Pixels);
 
     /** Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are then relative to its top-left corner */
     void SetViewport(FVector2 Position, FVector2 Size);
@@ -160,6 +195,9 @@ private:
     /** The batch that the next indices join */
     struct FDrawBatch& GetBatch();
 
+    /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
+    [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;
+
     /** Starts drawing into the current target; Clear fills it first */
     void OpenPass(TOptional<FColor> Clear);
 
@@ -185,6 +223,15 @@ private: // Variables
     /** What the frame draws */
     TUniquePtr<struct FDrawList> DrawList;
 
+    /** The instance scenes, by number; null for a released one */
+    TArray<TUniquePtr<class MInstanceScene>> InstanceScenes;
+
+    /** The instance scenes released this frame, kept until it is drawn */
+    TArray<TUniquePtr<class MInstanceScene>> ReleasedScenes;
+
+    /** The number the next instance scene is given; no two scenes share one */
+    uint64 NextSceneSerial = 1;
+
     /** Plain white, for shapes */
     TUniquePtr<class MTexture> White;
 
@@ -204,8 +251,17 @@ private: // Variables
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
+    /** True when the camera skips meshes hidden behind others */
+    bool bOcclusionCulling = true;
+
+    /** The most pixels a simpler level of detail may stray from the full mesh on screen */
+    float LodError = 1.0f;
+
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();
+
+    /** How the 2D drawing shows */
+    ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
     /** The camera that world-space drawing uses */
     FCameraView Camera;
@@ -215,6 +271,24 @@ private: // Variables
 
     /** The meshes drawn in the last frame */
     int32 MeshDraws = 0;
+
+    /** The 3D lines, points and billboards drawn in the last frame */
+    int32 ShapeDraws = 0;
+
+    /** The 3D scenes of the last frame with nothing to light, which skipped the light chain */
+    int32 EmptyScenes = 0;
+
+    /** The meshes drawn in the last frame with cut-out materials */
+    int32 MaskedDraws = 0;
+
+    /** The point and spot lights drawn in the last frame */
+    int32 VisibleLights = 0;
+
+    /** The point and spot lights left out in the last frame because their view had too many */
+    int32 DroppedLights = 0;
+
+    /** The light probes asked for so far; the last one's number */
+    uint32 ProbeRequests = 0;
 
     /** When the last frame started, on the trace clock, and the seconds since the one before */
     uint64 FrameStart = 0;

@@ -37,6 +37,19 @@ FQuat FBox3D::FromQuat(b3Quat Rotation)
     return {Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s};
 }
 
+b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
+{
+    // Half way between up and the axis; straight down turns half a turn about forward
+    const FVector Direction = Axis.IsNearlyZero() ? FVector::Up() : Axis.GetSafeNormal();
+    const float Dot = FVector::DotProduct(FVector::Up(), Direction);
+    if (Dot < -0.9999f)
+    {
+        return ToQuat(FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi));
+    }
+    const FVector Cross = FVector::CrossProduct(FVector::Up(), Direction);
+    return ToQuat({Cross.X, Cross.Y, Cross.Z, 1.0f + Dot});
+}
+
 b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
 {
     return {FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y), FMath::DegreesToRadians(DegreesPerSecond.Z)};
@@ -45,6 +58,59 @@ b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
 FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
 {
     return {FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y), FMath::RadiansToDegrees(RadiansPerSecond.z)};
+}
+
+FCollider3DComponent FBox3D::GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale)
+{
+    if (Collider.Shape == ECollider3DShape::Mesh)
+    {
+        return Collider;
+    }
+    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+    FCollider3DComponent Scaled = Collider;
+    Scaled.Offset = {Collider.Offset.X * Scale.X, Collider.Offset.Y * Scale.Y, Collider.Offset.Z * Scale.Z};
+    switch (Collider.Shape)
+    {
+        case ECollider3DShape::Sphere:
+            Scaled.Radius = Collider.Radius * FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
+            break;
+        case ECollider3DShape::Box:
+            Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z * Size.Z};
+            break;
+        case ECollider3DShape::Capsule:
+            Scaled.Radius = Collider.Radius * FMath::Min(Size.X, Size.Y);
+            Scaled.Height = Collider.Height * Size.Z;
+            break;
+        case ECollider3DShape::HeightField:
+            Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
+            Scaled.HeightRange = Collider.HeightRange * Size.Z;
+            break;
+        case ECollider3DShape::Mesh:
+            break;
+    }
+    return Scaled;
+}
+
+bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
+{
+    switch (Collider.Shape)
+    {
+        case ECollider3DShape::Sphere:
+            return IsUneven(Scale);
+        case ECollider3DShape::Capsule:
+            return IsUneven({Scale.X, Scale.Y, Scale.X});
+        case ECollider3DShape::Box:
+        case ECollider3DShape::Mesh:
+        case ECollider3DShape::HeightField:
+            return false;
+    }
+    return false;
+}
+
+bool FBox3D::IsUneven(const FVector& Scale)
+{
+    const FVector Size{FMath::Abs(Scale.X), FMath::Abs(Scale.Y), FMath::Abs(Scale.Z)};
+    return FMath::Max(FMath::Max(Size.X, Size.Y), Size.Z) > FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z) * 1.01f;
 }
 
 b3WorldTransform FBox3D::GetBodyPlacement(const double (&Origin)[3], const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider)
@@ -78,6 +144,19 @@ b3BodyType FBox3D::GetType(const TOptional<FBody3DComponent>& Settings, const TO
     return b3_staticBody;
 }
 
+TArray<b3ShapeId> FBox3D::GetShapes(b3BodyId Id)
+{
+    TArray<b3ShapeId> Shapes;
+    Shapes.SetNum(b3Body_GetShapeCount(Id));
+    b3Body_GetShapes(Id, Shapes.GetData(), Shapes.Num());
+    return Shapes;
+}
+
+float FBox3D::GetHeight(const FGrayImage& Map, int32 Row, int32 Column, const FVector2& Range)
+{
+    return Range.X + (Range.Y - Range.X) * static_cast<float>(Map.Pixels[Row * Map.Width + Column]) / 65535.0f;
+}
+
 void* FBox3D::ToUserData(uint32 Number)
 {
     return reinterpret_cast<void*>(static_cast<uintptr_t>(Number));
@@ -106,6 +185,13 @@ float FBox3D::OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fract
         Cast.Fraction = Fraction;
     }
     return Cast.Fraction;
+}
+
+b3QueryFilter FBox3D::GetQueryFilter(uint64 Layers)
+{
+    b3QueryFilter Filter = b3DefaultQueryFilter();
+    Filter.maskBits = Layers;
+    return Filter;
 }
 
 bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)

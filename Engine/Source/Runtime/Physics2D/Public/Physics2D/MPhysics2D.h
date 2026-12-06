@@ -8,8 +8,8 @@
 
 // The 2D physics of a world. Each entity with a Body 2D or a Collider 2D, and a transform,
 // has a body, which moves and collides once each fixed step, in the Physics tick group.
-// Before the step, the physics takes what gameplay changed since the last one: a transform
-// moves the body there at once, and a velocity steers it. After the step, it writes where each
+// Before the step, the physics takes the entities that gameplay changed since the last one: a
+// transform moves the body there at once, and a velocity steers it. After the step, it writes where each
 // moving body ended up, and how fast it goes, back into the entity. Bodies lie on the scene's
 // 2D plane, top-down or side
 //
@@ -55,6 +55,9 @@ public: // Functions
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 
+    /** How many entities with a body, or that had one, the last step took because their transform, body or collider changed; 0 for a world at rest */
+    [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
+
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
 
@@ -80,14 +83,17 @@ private: // Types
         FTransform Transform;
         FVector2 Velocity;
         float AngularVelocity = 0.0f;
-
-        /** True when the entity still wants the body this step */
-        bool bWanted = false;
     };
 
 private:
-    /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed */
+    /** Makes, changes and removes the bodies of the entities that changed, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
+
+    /** Makes, makes again or removes Entity's body to follow its components, then passes on its new transform and velocities */
+    void TakeEntity(MEntity Entity);
+
+    /** Destroys the body at Index in Bodies; the last body takes its place */
+    void RemoveBody(int32 Index);
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
     void MakeBody(FBody& Body, const FTransform& WorldTransform);
@@ -113,6 +119,9 @@ private:
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
 
+    /** True when Entity should have a body: it is there, switched on, with a transform and a Body 2D or a Collider 2D */
+    [[nodiscard]] static bool WantsBody(MEntity Entity);
+
     /** True when A and B make the same body: everything but the velocities is the same */
     [[nodiscard]] static bool HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B);
 
@@ -126,8 +135,14 @@ private: // Variables
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
 
-    /** The bodies, in the order they were made, which keeps every step the same for the same history */
+    /** The bodies; the last one takes the place of a removed one, which keeps every step the same for the same history */
     TArray<FBody> Bodies;
+
+    /** The world's change list of the entities whose transform, body or collider changed, started at the first update; none before */
+    int32 Changes = IndexNone;
+
+    /** How many entities with a body, or that had one, the last take took */
+    int32 TakenCount = 0;
 
     /** Where each entity's body is in Bodies, by the entity's number */
     TMap<uint32, int32> BodyIndices;

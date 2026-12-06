@@ -1,6 +1,9 @@
 #include "Rendering/UI/STextureOverlay.h"
 
+#include "Debug/MDebugDraw.h"
 #include "Images/Library/FImages.h"
+#include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderer.h"
 #include "UI/Widgets/SUIPainter.h"
 
 // The size of the text, in points
@@ -16,8 +19,13 @@ static constexpr int32 NameWidth = 32;
 // Bytes in a megabyte
 static constexpr double Megabyte = 1024.0 * 1024.0;
 
-void STextureOverlay::Draw(const SUIPainter& Painter, FUIFont Font, TArrayView<const FResidentTexture> Textures)
+void STextureOverlay::DrawIfShown(const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, const MRenderer& Renderer)
 {
+    if (!Debug.IsShown(FRenderViews::TexturesCategory))
+    {
+        return;
+    }
+    const TArray<FResidentTexture> Textures = Renderer.GetResidentTextures();
     const TArray<FString> Lines = GetLines(Textures);
     FVector2 TextSize{};
     for (const FString& Line : Lines)

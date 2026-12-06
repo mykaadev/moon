@@ -1,0 +1,11 @@
+# Every material image at once, at a fixed exposure of EV 9, under a 3000 lux sun 15 degrees up and
+# a 100 nit sky: four crates of one mesh, told apart only by the cell each instance picks, with
+# cut-out grilles leaning on them. A picture check only, with no probes: the probe scenes check
+# each image on its own
+[Golden]
+Scene = "62e339e4-9f7b-48c7-8ccc-56bf84d947a9"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -10,6 +10,8 @@
 #include <mikktspace.h>
 
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 // Centimeters in one of glTF's meters
 static constexpr float CentimetersPerMeter = 100.0f;
@@ -18,7 +20,6 @@ static constexpr float CentimetersPerMeter = 100.0f;
 static constexpr float LumensPerWatt = 683.0f;
 
 // The most levels of detail a model may have beside the full mesh
-static constexpr int32 MostLods = 7;
 
 // The start of the name of a node that moves on its own
 static constexpr FStringView PartPrefix = "PART_";
@@ -57,6 +58,16 @@ struct FGltfImport final
     /** The triangles of each primitive, in the order of the nodes */
     TArray<FRun> Runs{};
 
+    // Where a part's node is in the file, which its corners are moved back by
+    struct FPartSpace final
+    {
+        /** The node's world matrix inverted, in the file's axes and meters, by columns */
+        float Inverse[16] = {};
+    };
+
+    /** One per part, in the order of the mesh's parts */
+    TArray<FPartSpace> PartSpaces{};
+
     /** For each corner, 1 when the file gives its tangent */
     TArray<uint8> FileTangents{};
 
@@ -94,13 +105,22 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
         return MakeError("The glTF model '{}': {}", FilePath, Result.GetError().Message);
     }
 
-    // Levels of detail count up from 1 without a gap
+    // Levels of detail count up from 1 without a gap; with one missing, the levels above it move down to close it
     for (int32 Lod = 1; (Import.LodMask >> Lod) != 0; ++Lod)
     {
         if ((Import.LodMask & (1u << Lod)) == 0)
         {
             Import.Mesh.Warnings.AddUnique(FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
         }
+    }
+    for (FGltfImport::FRun& Run : Import.Runs)
+    {
+        int32 Present = 0;
+        for (int32 Below = 0; Below < Run.Lod; ++Below)
+        {
+            Present += static_cast<int32>((Import.LodMask >> Below) & 1u);
+        }
+        Run.Lod = Present;
     }
 
     AddSections(Import);
@@ -109,14 +129,14 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
         MakeTangents(Import);
     }
     FMeshes::Finish(Import.Mesh);
-    if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty())
+    if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty() && Import.Mesh.Parts.IsEmpty())
     {
         return MakeError("The glTF model '{}' has no triangles.", FilePath);
     }
     return MoveTemp(Import.Mesh);
 }
 
-TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FString>& OutWarnings)
+TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, const TArray<FMeshImage>& MeshImages, TArray<FString>& OutWarnings)
 {
     ENGINE_TRACE_SCOPE("Gltf.LoadImages");
     TResult<cgltf_data*> Opened = Open(FilePath);
@@ -125,38 +145,26 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(FStringView FilePath, TArray<FStri
         return Opened.GetError();
     }
     const cgltf_data& Data = *Opened.GetValue();
-
-    // Only base color images are drawn, so only they are decoded
-    TArray<uint8> BaseColors;
-    BaseColors.SetNum(static_cast<int32>(Data.images_count));
-    for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
-    {
-        const cgltf_material& Material = Data.materials[Index];
-        const cgltf_texture* const Texture = Material.has_pbr_metallic_roughness ? Material.pbr_metallic_roughness.base_color_texture.texture : nullptr;
-        if (Texture != nullptr && Texture->image != nullptr)
-        {
-            BaseColors[static_cast<int32>(cgltf_image_index(&Data, Texture->image))] = 1;
-        }
-    }
-
     const FString Directory = FPath::GetDirectory(FilePath);
     TArray<FImage> Images;
-    Images.SetNum(BaseColors.Num());
+    Images.SetNum(MeshImages.Num());
     for (int32 Index = 0; Index < Images.Num(); ++Index)
     {
-        if (BaseColors[Index] == 0)
+        const int32 FileImage = MeshImages[Index].FileImage;
+        if (FileImage < 0 || static_cast<cgltf_size>(FileImage) >= Data.images_count)
         {
+            OutWarnings.AddUnique(FString::Format("The image {} is not in the file, so it is left out.", FileImage));
             continue;
         }
-        TResult<FImage> Decoded = ReadImage(Data.images[Index], Directory);
+        TResult<FImage> Decoded = ReadImage(Data.images[FileImage], Directory);
         if (Decoded.IsError())
         {
-            const FString Name = Data.images[Index].name != nullptr ? FString(Data.images[Index].name) : FString::Format("image {}", Index);
-            OutWarnings.Add(FString::Format("The {} cannot be read, so it draws as white: {}", Name, Decoded.GetError().Message));
+            const FString Name = Data.images[FileImage].name != nullptr ? FString(Data.images[FileImage].name) : FString::Format("image {}", FileImage);
+            OutWarnings.AddUnique(FString::Format("The {} cannot be read, so it is left out: {}", Name, Decoded.GetError().Message));
             continue;
         }
         Images[Index] = Decoded.StealValue();
-        Images[Index].bSrgb = true;
+        Images[Index].bSrgb = MeshImages[Index].bSrgb;
         if (const TResult<void> Made = FImages::MakeMips(Images[Index]); Made.IsError())
         {
             OutWarnings.Add(FString::Format("The smaller sizes of image {} cannot be made: {}", Index, Made.GetError().Message));
@@ -189,6 +197,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
     for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
     {
         const cgltf_material& Source = Data.materials[Index];
+        const FString Name = Source.name != nullptr ? FString(Source.name) : FString::Format("{}", Index);
         FMeshMaterial Material;
         if (Source.has_pbr_metallic_roughness)
         {
@@ -196,15 +205,62 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
             Material.BaseColor = {Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
             Material.Metallic = Pbr.metallic_factor;
             Material.Roughness = Pbr.roughness_factor;
-            if (Pbr.base_color_texture.texture != nullptr && Pbr.base_color_texture.texture->image != nullptr)
-            {
-                Material.BaseColorImage = static_cast<int32>(cgltf_image_index(&Data, Pbr.base_color_texture.texture->image));
-            }
+            Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, Name);
+            Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, Name);
         }
-        Material.bNormalImage = Source.normal_texture.texture != nullptr;
-        Import.bTangents = Import.bTangents || Material.bNormalImage;
+        Material.NormalImage = AddImage(Import, Source.normal_texture, false, Name);
+        Material.NormalScale = Source.normal_texture.scale;
+        Material.OcclusionImage = AddImage(Import, Source.occlusion_texture, false, Name);
+        Material.OcclusionStrength = Source.occlusion_texture.scale;
+        Material.EmissiveImage = AddImage(Import, Source.emissive_texture, true, Name);
+        Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
         const float Strength = (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
         Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength, Source.emissive_factor[2] * Strength, 0.0f};
+        Material.bDoubleSided = Source.double_sided != 0;
+        if (Source.alpha_mode == cgltf_alpha_mode_mask)
+        {
+            Material.AlphaCutoff = Source.alpha_cutoff;
+        }
+        else if (Source.alpha_mode == cgltf_alpha_mode_blend)
+        {
+            // See-through surfaces are not drawn yet; cutting out at half coverage keeps their shape
+            Material.AlphaCutoff = 0.5f;
+            Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' is see-through, which draws as cut out where its coverage is below half.", Name));
+        }
+        if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
+        {
+            Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has Cells that are not two whole numbers from 1 to 256, so they are ignored.", Name));
+        }
+
+        // Features the engine does not draw, each named once
+        struct FFeature final
+        {
+            /** True when the material uses it */
+            bool bUsed = false;
+
+            /** Its name in warnings */
+            const char* Name = nullptr;
+        };
+        const FFeature Ignored[] = {
+            {Source.has_pbr_specular_glossiness != 0, "specular-glossiness"},
+            {Source.has_clearcoat != 0, "clearcoat"},
+            {Source.has_transmission != 0, "transmission"},
+            {Source.has_volume != 0, "volume"},
+            {Source.has_specular != 0, "specular"},
+            {Source.has_sheen != 0, "sheen"},
+            {Source.has_iridescence != 0, "iridescence"},
+            {Source.has_diffuse_transmission != 0, "diffuse transmission"},
+            {Source.has_anisotropy != 0, "anisotropy"},
+            {Source.has_dispersion != 0, "dispersion"},
+            {Source.unlit != 0, "unlit"},
+        };
+        for (const FFeature& Feature : Ignored)
+        {
+            if (Feature.bUsed)
+            {
+                Import.Mesh.Warnings.AddUnique(FString::Format("Material feature ignored: {}.", Feature.Name));
+            }
+        }
         Import.Mesh.Materials.Add(Material);
     }
 
@@ -220,13 +276,15 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     // A node's own name gives its role; without one it keeps the role of the node above it
     const TOptional<EMeshCollisionShape> OwnCollision = GetCollisionShape(Name);
     const TOptional<EMeshCollisionShape> Collision = OwnCollision.IsSet() ? OwnCollision : ParentCollision;
-    const int32 OwnLod = GetLod(Name);
+    const int32 OwnLod = FMeshes::GetLod(Name);
     const int32 Lod = OwnLod > 0 ? OwnLod : ParentLod;
     float Local[16];
     cgltf_node_transform_local(&Node, Local);
     Import.Mesh.Nodes.Add({.Name = Name, .Parent = Parent, .Transform = ToEngineTransform(Local), .bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet()});
 
     // A part is known by its name without the level of detail, so its simpler levels join it
+    float World[16];
+    cgltf_node_transform_world(&Node, World);
     int32 Part = ParentPart;
     if (!Collision.IsSet() && Name.StartsWith(PartPrefix, ECaseSensitivity::Insensitive))
     {
@@ -234,13 +292,23 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         if (Part < 0)
         {
             Part = Import.Mesh.Parts.Num();
-            Import.Mesh.Parts.Add(Index);
+            Import.Mesh.Parts.Add({.Node = Index, .Parent = ParentPart});
+            InvertAffine(World, Import.PartSpaces.Emplace().Inverse);
         }
     }
 
+    // A part's corners lie in its own space, so an entity that draws it places it
+    float Placed[16];
+    if (Part >= 0)
+    {
+        Multiply(Import.PartSpaces[Part].Inverse, World, Placed);
+    }
+    else
+    {
+        std::memcpy(Placed, World, sizeof(Placed));
+    }
+
     // A node turned under an uneven scale is sheared, which a place, a rotation and a scale cannot hold
-    float World[16];
-    cgltf_node_transform_world(&Node, World);
     const FVector Columns[3] = {{World[0], World[1], World[2]}, {World[4], World[5], World[6]}, {World[8], World[9], World[10]}};
     for (int32 First = 0; First < 3; ++First)
     {
@@ -253,12 +321,16 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         }
     }
 
+    if (Node.light != nullptr && !Collision.IsSet())
+    {
+        AddLight(Import, *Node.light, World, Lod, Name);
+    }
     if (Collision.IsSet())
     {
         // A part moves apart from the mesh, so a shape under it would stand still where the part left
         if (Part >= 0)
         {
-            Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' is under the part '{}', so it is left out: shapes under a part do not move with it yet.", Name, Import.Mesh.Nodes[Import.Mesh.Parts[Part]].Name));
+            Import.Mesh.Warnings.AddUnique(FString::Format("The collision node '{}' is under the part '{}', so it is left out: shapes under a part do not move with it yet.", Name, Import.Mesh.Nodes[Import.Mesh.Parts[Part].Node].Name));
         }
         // An empty node that only groups others gives no shape of its own
         else if (Node.mesh != nullptr || Node.children_count == 0)
@@ -275,7 +347,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         }
         for (cgltf_size Primitive = 0; Primitive < Node.mesh->primitives_count; ++Primitive)
         {
-            if (const TResult<void> Added = AddPrimitive(Import, Node.mesh->primitives[Primitive], World, Lod, Part, Name); Added.IsError())
+            if (const TResult<void> Added = AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Lod, Part, Name); Added.IsError())
             {
                 return Added;
             }
@@ -289,6 +361,33 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
         }
     }
     return {};
+}
+
+void FGltfFile::AddLight(FGltfImport& Import, const cgltf_light& Light, const float (&World)[16], int32 Lod, FStringView Name)
+{
+    if (Light.type != cgltf_light_type_point && Light.type != cgltf_light_type_spot)
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' holds a directional light, which is left out; a scene's sun is a directional light component.", Name));
+        return;
+    }
+    if (Lod > 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' holds a light under a level of detail, which is left out; the full mesh's lights shine at every distance.", Name));
+        return;
+    }
+
+    // A light shines along its node's -Z; a range of 0 means none was given
+    const FVector Axis = ToEngine(-World[8], -World[9], -World[10], 1.0f);
+    const float Length = Axis.Length();
+    const bool bSpot = Light.type == cgltf_light_type_spot;
+    const float Outer = bSpot ? FMath::RadiansToDegrees(Light.spot_outer_cone_angle) : 180.0f;
+    Import.Mesh.Lights.Add({.Position = ToEngine(World[12], World[13], World[14], CentimetersPerMeter),
+        .Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward(),
+        .Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f},
+        .Intensity = FMath::Max(Light.intensity, 0.0f),
+        .Range = FMath::Max(Light.range, 0.0f) * CentimetersPerMeter,
+        .InnerConeAngle = bSpot ? FMath::Min(FMath::RadiansToDegrees(Light.spot_inner_cone_angle), Outer) : 0.0f,
+        .OuterConeAngle = Outer});
 }
 
 TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const float (&World)[16], int32 Lod, int32 Part, FStringView Name)
@@ -329,7 +428,9 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
         return {};
     }
     const int32 Material = Primitive.material != nullptr ? static_cast<int32>(cgltf_material_index(Import.Data, Primitive.material)) : Mesh.Materials.Num() - 1;
-    if (Coordinates == nullptr && (Mesh.Materials[Material].BaseColorImage >= 0 || Mesh.Materials[Material].bNormalImage))
+    const FMeshMaterial& Painted = Mesh.Materials[Material];
+    const bool bImages = Painted.BaseColorImage >= 0 || Painted.MetalRoughImage >= 0 || Painted.NormalImage >= 0 || Painted.OcclusionImage >= 0 || Painted.EmissiveImage >= 0;
+    if (Coordinates == nullptr && bImages)
     {
         Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' has a material with images but no texture coordinates; it draws without them.", Name));
     }
@@ -477,8 +578,7 @@ void FGltfFile::AddSections(FGltfImport& Import)
         return Left.Part != Right.Part ? Left.Part < Right.Part : Left.Material < Right.Material;
     });
 
-    // The corners move into the same order, so the full mesh's corners come first and the
-    // renderer can leave the simpler levels' corners out
+    // The corners move into the same order, so the full mesh's corners come first
     TArray<FMeshVertex> Vertices;
     TArray<FMeshTangent> Tangents;
     TArray<uint8> FileTangents;
@@ -602,6 +702,104 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
     }
 }
 
+int32 FGltfFile::AddImage(FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, FStringView Name)
+{
+    if (View.texture == nullptr)
+    {
+        return -1;
+    }
+    if (View.texture->image == nullptr)
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has an image that is neither PNG nor JPEG, which is left out.", Name));
+        return -1;
+    }
+    if (View.texcoord != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: second texture coordinates."));
+    }
+    if (View.has_transform != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
+    }
+    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image)), .bSrgb = bSrgb});
+}
+
+bool FGltfFile::ReadCells(const char* Extras, FMeshMaterial& Material)
+{
+    const auto SkipSpaces = [](const char* Text)
+    {
+        while (*Text == ' ' || *Text == '\t' || *Text == '\n' || *Text == '\r')
+        {
+            ++Text;
+        }
+        return Text;
+    };
+
+    // The extras are a JSON object; only its own key "Cells" counts, not the same text in a string value or a nested object
+    const char* At = nullptr;
+    int32 Depth = 0;
+    for (const char* Scan = Extras; *Scan != '\0' && At == nullptr; ++Scan)
+    {
+        if (*Scan == '{' || *Scan == '[')
+        {
+            ++Depth;
+        }
+        else if (*Scan == '}' || *Scan == ']')
+        {
+            --Depth;
+        }
+        else if (*Scan == '"')
+        {
+            const char* const Start = Scan + 1;
+            for (Scan = Start; *Scan != '"'; ++Scan)
+            {
+                if (*Scan == '\0')
+                {
+                    return true;
+                }
+                if (*Scan == '\\' && Scan[1] != '\0')
+                {
+                    ++Scan;
+                }
+            }
+            const char* const After = SkipSpaces(Scan + 1);
+            if (Depth == 1 && Scan - Start == 5 && std::strncmp(Start, "Cells", 5) == 0 && *After == ':')
+            {
+                At = After + 1;
+            }
+        }
+    }
+    if (At == nullptr)
+    {
+        return true;
+    }
+
+    // Its value is [Columns, Rows]
+    long Counts[2] = {0, 0};
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        At = SkipSpaces(At);
+        if (*At++ != (Index == 0 ? '[' : ','))
+        {
+            return false;
+        }
+        char* End = nullptr;
+        Counts[Index] = std::strtol(At, &End, 10);
+        if (End == At || Counts[Index] < 1 || Counts[Index] > 256)
+        {
+            return false;
+        }
+        At = End;
+    }
+    if (*SkipSpaces(At) != ']')
+    {
+        return false;
+    }
+    Material.CellColumns = static_cast<int32>(Counts[0]);
+    Material.CellRows = static_cast<int32>(Counts[1]);
+    return true;
+}
+
 TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Directory)
 {
     if (Image.buffer_view != nullptr)
@@ -651,16 +849,46 @@ TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
     return {};
 }
 
-int32 FGltfFile::GetLod(FStringView Name)
+void FGltfFile::InvertAffine(const float (&Matrix)[16], float (&Out)[16])
 {
-    for (int32 Lod = 1; Lod <= MostLods; ++Lod)
+    // The turn and scale by their cofactors over the determinant, then the place moved back by them; columns of four
+    const auto At = [&Matrix](int32 Row, int32 Column) { return Matrix[Column * 4 + Row]; };
+    const float Cofactors[3][3] = {
+        {At(1, 1) * At(2, 2) - At(1, 2) * At(2, 1), At(1, 2) * At(2, 0) - At(1, 0) * At(2, 2), At(1, 0) * At(2, 1) - At(1, 1) * At(2, 0)},
+        {At(0, 2) * At(2, 1) - At(0, 1) * At(2, 2), At(0, 0) * At(2, 2) - At(0, 2) * At(2, 0), At(0, 1) * At(2, 0) - At(0, 0) * At(2, 1)},
+        {At(0, 1) * At(1, 2) - At(0, 2) * At(1, 1), At(0, 2) * At(1, 0) - At(0, 0) * At(1, 2), At(0, 0) * At(1, 1) - At(0, 1) * At(1, 0)},
+    };
+    const float Determinant = At(0, 0) * Cofactors[0][0] + At(0, 1) * Cofactors[0][1] + At(0, 2) * Cofactors[0][2];
+    const float Scale = FMath::Abs(Determinant) > 1.0e-20f ? 1.0f / Determinant : 0.0f;
+    for (int32 Row = 0; Row < 3; ++Row)
     {
-        if (Name.EndsWith(FString::Format("_LOD{}", Lod), ECaseSensitivity::Insensitive))
+        for (int32 Column = 0; Column < 3; ++Column)
         {
-            return Lod;
+            Out[Column * 4 + Row] = Cofactors[Column][Row] * Scale;
+        }
+        Out[Row * 4 + 3] = 0.0f;
+    }
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        Out[12 + Row] = -(Out[Row] * Matrix[12] + Out[4 + Row] * Matrix[13] + Out[8 + Row] * Matrix[14]);
+    }
+    Out[15] = 1.0f;
+}
+
+void FGltfFile::Multiply(const float (&Left)[16], const float (&Right)[16], float (&Out)[16])
+{
+    for (int32 Column = 0; Column < 4; ++Column)
+    {
+        for (int32 Row = 0; Row < 4; ++Row)
+        {
+            float Sum = 0.0f;
+            for (int32 Inner = 0; Inner < 4; ++Inner)
+            {
+                Sum += Left[Inner * 4 + Row] * Right[Column * 4 + Inner];
+            }
+            Out[Column * 4 + Row] = Sum;
         }
     }
-    return 0;
 }
 
 FTransform FGltfFile::ToEngineTransform(const float (&Matrix)[16])

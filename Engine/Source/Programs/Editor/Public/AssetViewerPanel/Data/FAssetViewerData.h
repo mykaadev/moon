@@ -1,0 +1,36 @@
+#pragma once
+
+#include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
+#include "Debug/DebugTypes.h"
+#include "ViewportPanel/Data/FViewportData.h"
+#include "World/MWorld.h"
+
+// The Asset Viewer's state: the one source of truth for the tool. Its library writes it; its
+// panel reads it to draw
+struct FAssetViewerData final
+{
+    /** The mesh asset shown; invalid before one is opened */
+    FAssetId Asset{};
+
+    /** A world with only the asset's mesh, at the origin */
+    TUniquePtr<MWorld> Preview;
+
+    /** The viewer's camera, picture size and navigation */
+    FViewportData View{};
+
+    /** True while the grid is drawn on the ground */
+    bool bShowGrid = true;
+
+    /** True while the box around the mesh is drawn */
+    bool bShowBounds = false;
+
+    /** True while each socket is marked with a point, its axes and its name */
+    bool bShowSockets = true;
+
+    /** True once the view was fitted to the mesh, after it loaded */
+    bool bFramed = false;
+
+    /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
+    TArray<FDebugShape> Shapes{};
+};

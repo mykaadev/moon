@@ -56,6 +56,9 @@ public: // Functions
     /** Counts Count regions of cached shadow maps drawn in the frame */
     void CountShadowRegions(int32 Count) { ShadowRegionsDrawn += Count; }
 
+    /** Counts Count moving shadow casters drawn over cached shadow maps in the frame */
+    void CountMovingCasters(int32 Count) { ShadowMovingCasters += Count; }
+
     /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
 
@@ -151,8 +154,11 @@ private:
     /** Creates the layout of the pipeline that draws every pass */
     TResult<void> CreatePipelineLayout();
 
-    /** Creates the pipeline that draws every pass, with the shader Spirv */
-    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv);
+    /** Creates the pipeline that draws every pass, with the shader Spirv; with bLayers, the one that adds each layer's color instead */
+    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers);
+
+    /** Creates both sprite pipelines from the shader Spirv, in place of the ones there were */
+    TResult<void> CreatePipelines(TArrayView<const uint32> Spirv);
 
     /** Makes Buffer hold at least Bytes, mapped at Data, with Access from the CPU */
     void Reserve(VkBuffer& Buffer, VmaAllocation& Memory, void*& Data, VkDeviceSize& Capacity, VkDeviceSize Bytes, VkBufferUsageFlags Usage, VmaAllocationCreateFlags Access);
@@ -198,6 +204,9 @@ private: // Variables
     VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
     VkPipeline Pipeline = VK_NULL_HANDLE;
 
+    /** The sprite pipeline that adds each layer's color, for the view of how many layers each pixel drew */
+    VkPipeline LayersPipeline = VK_NULL_HANDLE;
+
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;
 
@@ -210,4 +219,7 @@ private: // Variables
 
     /** Regions of cached shadow maps drawn this frame */
     int32 ShadowRegionsDrawn = 0;
+
+    /** Moving shadow casters drawn over cached shadow maps this frame */
+    int32 ShadowMovingCasters = 0;
 };

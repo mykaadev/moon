@@ -34,13 +34,13 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     {
         const FStringView Name(Key.str().data(), static_cast<int32>(Key.str().size()));
         bool bKnown = false;
-        for (const FStringView Candidate : {"Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent"})
+        for (const FStringView Candidate : {"Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent", "Probes", "ProbeTolerance"})
         {
             bKnown = bKnown || Candidate == Name;
         }
         if (!bKnown)
         {
-            return MakeError("'{}' has the unknown key '{}'. A golden-image test takes Scene, Frames, Width, Height, Exec, Tolerance and MaxDifferentPercent.", FilePath, Name);
+            return MakeError("'{}' has the unknown key '{}'. A golden-image test takes Scene, Frames, Width, Height, Exec, Tolerance, MaxDifferentPercent, Probes and ProbeTolerance.", FilePath, Name);
         }
     }
 
@@ -68,6 +68,23 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     Golden.Tolerance = static_cast<int32>(Tolerance);
     Golden.MaxDifferentPercent = static_cast<float>((*Table)["MaxDifferentPercent"].value_or(static_cast<double>(Golden.MaxDifferentPercent)));
     Golden.Exec = FString((*Table)["Exec"].value_or(std::string()).c_str());
+    Golden.ProbeTolerance = static_cast<float>((*Table)["ProbeTolerance"].value_or(static_cast<double>(Golden.ProbeTolerance)));
+    if (const toml::array* const Probes = (*Table)["Probes"].as_array())
+    {
+        for (const toml::node& Node : *Probes)
+        {
+            const toml::table* const Probe = Node.as_table();
+            const toml::array* const Pixel = Probe != nullptr ? (*Probe)["Pixel"].as_array() : nullptr;
+            const std::optional<double> Nits = Probe != nullptr ? (*Probe)["Nits"].value<double>() : std::optional<double>();
+            const std::optional<int64> X = Pixel != nullptr && Pixel->size() == 2 ? (*Pixel)[0].value<int64>() : std::optional<int64>();
+            const std::optional<int64> Y = Pixel != nullptr && Pixel->size() == 2 ? (*Pixel)[1].value<int64>() : std::optional<int64>();
+            if (!X || !Y || !Nits || *X < 0 || *Y < 0 || *X >= Width || *Y >= Height || *Nits < 0.0)
+            {
+                return MakeError("'{}': each probe is {{Pixel = [X, Y], Nits = N}}, with the pixel inside the picture and N at least 0.", FilePath);
+            }
+            Golden.Probes.Add({.Pixel = {static_cast<float>(*X), static_cast<float>(*Y)}, .Nits = static_cast<float>(*Nits)});
+        }
+    }
     return Golden;
 }
 

@@ -18,6 +18,8 @@
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Profiling/MTraceScope.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
@@ -31,8 +33,10 @@
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/FScenePlane.h"
 
-// The view modes, as the command and the bar name them
-static constexpr FStringView ViewModeNames[] = {"Lit", "Unlit", "Wireframe"};
+#include <cmath>
+
+// The view modes the bar offers, in its order
+static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
 
 // The tools, with their commands and keys
 struct FViewportToolInfo
@@ -58,6 +62,10 @@ static constexpr FStringView ShowNames[] = {"Grid", "Sprites", "Icons", "CameraF
 
 // How many things the viewport can show or hide
 static constexpr int32 ShowCount = static_cast<int32>(sizeof(ShowNames) / sizeof(ShowNames[0]));
+
+// How many lines of the finer grid lie on each side of the eye's foot in perspective, and the most steps any grid level takes
+static constexpr int32 GridLinesEachSide = 40;
+static constexpr int64 MaxGridSteps = 2000;
 
 // The shown things' labels
 static constexpr FStringView ShowLabels[] = {"Grid", "Sprites", "Icons", "Camera frames", "Bounds"};
@@ -111,19 +119,15 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         .Id = "view.mode",
         .Title = "View Mode",
         .Category = "Viewport",
-        .Description = "Chooses how the viewport draws the scene: Lit, Unlit or Wireframe.",
-        .Inputs = {{.Name = "mode", .Type = "Lit | Unlit | Wireframe", .bRequired = true}},
-        .Run = [&Data](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        .Description = "Chooses how every view draws the scene: any view mode of the Show menu, such as lit, unlit or wireframe.",
+        .Inputs = {{.Name = "mode", .Type = "lit | unlit | wireframe | ...", .bRequired = true}},
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
         {
-            for (int32 Index = 0; Index < 3; ++Index)
+            if (!SetMode(Editor, *Arguments.Find("mode")))
             {
-                if (Arguments.Find("mode")->Equals(ViewModeNames[Index], ECaseSensitivity::Insensitive))
-                {
-                    Data.Mode = static_cast<EViewMode>(Index);
-                    return FCommandResult{};
-                }
+                return MakeError("There is no view mode '{}': the Show menu lists them.", *Arguments.Find("mode"));
             }
-            return MakeError("There is no view mode '{}': use Lit, Unlit or Wireframe.", *Arguments.Find("mode"));
+            return FCommandResult{};
         },
     });
     RegisterViewCommand(Data, Editor, {
@@ -368,9 +372,17 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // The gizmo takes the mouse first, then the view's navigation
+    // The gizmo takes the mouse first, then the view's navigation, which waits while the game's camera shows the world
     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-    FViewportNavigation::Navigate(Data, Editor, Input);
+    if (bViewingGame)
+    {
+        FViewportNavigation::StopNavigating(Data, Editor);
+        Data.bFlew = false;
+    }
+    else
+    {
+        FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
+    }
 
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
     const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic() && !bViewingGame;
@@ -418,7 +430,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssets().GetRegistry());
-        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        const MDebugDraw* const Debug = GetDebug(Editor);
         Strip.Prefab = {
             .Path = Active.GetReference(),
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
@@ -481,7 +493,9 @@ void FViewport::SelectPane(FViewportData& Data, int32 Index)
     {
         return;
     }
-    Data.Panes[FMath::Clamp(Data.CurrentPane, 0, Data.Panes.Num() - 1)] = {.View = Data.View, .PictureSize = Data.PictureSize};
+    FViewportPane& Current = Data.Panes[FMath::Clamp(Data.CurrentPane, 0, Data.Panes.Num() - 1)];
+    Current.View = Data.View;
+    Current.PictureSize = Data.PictureSize;
     Data.CurrentPane = Index;
     Data.View = Data.Panes[Index].View;
     Data.PictureSize = Data.Panes[Index].PictureSize;
@@ -555,7 +569,7 @@ void FViewport::BrowseToPrefab(MEditor& Editor)
 
 void FViewport::ToggleCollision(MEditor& Editor)
 {
-    if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+    if (MDebugDraw* const Debug = GetDebug(Editor))
     {
         // Still colliders, moving bodies and triggers together
         const bool bShow = !IsCollisionShown(*Debug);
@@ -636,6 +650,45 @@ void FViewport::ToggleSnap(FViewportData& Data, int32 Snap)
     bSnap = !bSnap;
 }
 
+FStringView FViewport::GetMode(MEditor& Editor)
+{
+    const MDebugDraw* const Debug = GetDebug(Editor);
+    return Debug != nullptr ? Debug->GetMode() : FStringView();
+}
+
+bool FViewport::SetMode(MEditor& Editor, FStringView Mode)
+{
+    MDebugDraw* const Debug = GetDebug(Editor);
+    const FDebugCategory* const Category = Debug != nullptr ? Debug->FindCategory(Mode) : nullptr;
+    if (Category == nullptr || !Category->bMode)
+    {
+        return false;
+    }
+    Debug->SetShown(Category->Name, true);
+    return true;
+}
+
+MDebugDraw* FViewport::GetDebug(MEditor& Editor)
+{
+    return Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+}
+
+TArray<const FDebugCategory*> FViewport::GetBarModes(MEditor& Editor)
+{
+    TArray<const FDebugCategory*> Modes;
+    if (const MDebugDraw* const Debug = GetDebug(Editor))
+    {
+        for (const FStringView Name : BarModes)
+        {
+            if (const FDebugCategory* const Category = Debug->FindCategory(Name); Category != nullptr && Category->bMode)
+            {
+                Modes.Add(Category);
+            }
+        }
+    }
+    return Modes;
+}
+
 TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
@@ -644,24 +697,32 @@ TArray<FMenuItem> FViewport::BuildShowMenu(const FViewportData& Data, MEditor& E
     {
         Items.Add(FMenus::Action(ShowLabels[Index], static_cast<int32>(EViewportAction::ToggleShow), GetShown(Flags, Index), true, ShowNames[Index]));
     }
-
-    // The debug drawing, by group; the same switches as the console's show, kept in debug.Show
-    if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
-    {
-        FString Group;
-        for (const FDebugCategory& Category : Debug->GetCategories())
-        {
-            if (Category.Group != Group)
-            {
-                Group = Category.Group;
-                Items.Add(FMenus::Header(Group));
-            }
-            FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), Debug->IsShown(Category.Name), true, Category.Name);
-            Item.Tooltip = FString::Format("show {}", Category.Name);
-            Items.Add(MoveTemp(Item));
-        }
-    }
+    AddDebugItems(Items, Editor);
     return Items;
+}
+
+void FViewport::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
+{
+    const MDebugDraw* const Debug = GetDebug(Editor);
+    if (Debug == nullptr)
+    {
+        return;
+    }
+
+    // The view modes, then the debug drawing, by group: a mode is chosen, the rest switch, the same as the console's show
+    FString Group;
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.Group != Group)
+        {
+            Group = Category.Group;
+            Items.Add(FMenus::Header(Group));
+        }
+        const EViewportAction Action = Category.bMode ? EViewportAction::SetMode : EViewportAction::ToggleDebug;
+        FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(Action), Debug->IsShown(Category.Name), true, Category.Name);
+        Item.Tooltip = FString::Format("show {}", Category.Name);
+        Items.Add(MoveTemp(Item));
+    }
 }
 
 FString FViewport::DescribeDrop(const FViewportData& Data, MEditor& Editor, FStringView Payload)
@@ -682,7 +743,7 @@ void FViewport::Drop(FViewportData& Data, MEditor& Editor, FStringView Payload, 
     if (const FAssetEntry* const Entry = FAssetPlacement::FindDragged(Editor, Payload); Entry != nullptr && !Editor.IsViewingGame())
     {
         const FAssetEntry Dropped = *Entry;
-        FAssetPlacement::Place(Editor, Dropped, FViewportScene::FindPlacePoint(Data, Editor, Mouse * Data.Density));
+        FAssetPlacement::Place(Editor, Dropped, FViewportScene::FindPlacePoint(Data, Editor, Editor.GetShownWorld(), Mouse * Data.Density));
     }
 }
 
@@ -711,6 +772,11 @@ TArray<FMenuItem> FViewport::BuildContextMenu(const FViewportData& Data, MEditor
     Items.Add(FMenus::Lines(Editor, "entity.create", "Directional Light", Sun));
     const FString Sky[] = {FString::Format("entity.create --name=Sky --location={}", At), FString("component.add --component=SkyLight")};
     Items.Add(FMenus::Lines(Editor, "entity.create", "Sky Light", Sky));
+    const FString Lamp[] = {FString::Format("entity.create --name=Lamp --location={}", At), FString("component.add --component=PointLight")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Point Light", Lamp));
+    const FString Spot[] = {FString::Format("entity.create --name=Spot --location={}", At), FString("component.add --component=SpotLight"),
+        FString("property.set --path=Transform.Local.Rotation --value=[0, 0.7071, 0, 0.7071]")};
+    Items.Add(FMenus::Lines(Editor, "entity.create", "Spot Light", Spot));
     Items.Add(FMenus::SubmenuEnd());
     Items.Add(FMenus::SubmenuBegin("Prefab"));
     FMenus::AddPrefabs(Items, Editor, FString::Format("--location={}", At));
@@ -821,11 +887,15 @@ FMenus::FRunResult FViewport::RunMenuItem(FViewportData& Data, MEditor& Editor, 
         SaveShown(Data, Editor);
         break;
     case EViewportAction::ToggleDebug:
-        if (MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
+        if (MDebugDraw* const Debug = GetDebug(Editor))
         {
+            // The debug drawing that is on lasts between runs
             Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
         }
+        break;
+    case EViewportAction::SetMode:
+        (void)SetMode(Editor, Item.Value);
         break;
     case EViewportAction::SetView:
         for (const EEditorView View : ViewportViews)
@@ -862,7 +932,7 @@ TArray<FSpriteQuad> FViewport::GatherSprites(FViewportData& Data, MEditor& Edito
 
 TArray<FSpriteQuad> FViewport::GatherDropPreview(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
-    if (!Data.DropPreview.IsValid() || Data.DropPreviewPane != Data.CurrentPane)
+    if (!Data.DropPreview.IsValid())
     {
         return {};
     }
@@ -897,7 +967,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.LastPreviewPixel = Pixel;
         Data.LastPreviewPose = Data.View.GetPose();
         Data.DropPreviewPane = Data.CurrentPane;
-        Data.PreviewPoint = FViewportScene::FindPlacePoint(Data, Editor, Pixel);
+        Data.PreviewPoint = FViewportScene::FindPlacePoint(Data, Editor, Editor.GetShownWorld(), Pixel);
     }
 
     // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts
@@ -987,61 +1057,83 @@ TArray<FSpriteQuad> FViewport::GatherWorldSprites(FViewportData& Data, MEditor& 
     return Quads;
 }
 
-TArray<FGridLine> FViewport::GetGridLines(const FViewportData& Data, FColor LineColor)
+TArray<FDebugShape> FViewport::GetGridLines(const FViewportData& Data, const FScenePlane& Plane, FColor LineColor)
 {
-    TArray<FGridLine> Lines;
-    const MEditorViewCamera& View = Data.View;
-    const FEditorViewPose& Pose = View.GetPose();
-    const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
+    TArray<FDebugShape> Lines;
+    const FEditorViewPose& Pose = Data.View.GetPose();
+    float Fade = 0.0f;
     if (Pose.IsOrthographic())
     {
-        // Lines along the picture's right and up, a meter apart, or ten when meters would be too close
-        const float Spacing = Pose.PixelsPerCentimeter * 100.0f >= 12.0f ? 100.0f : 1000.0f;
+        // The view's own plane at the far end of what it sees, so everything draws over it, spaced by how much of the world the picture shows
         const FVector Right = Pose.GetRight();
         const FVector Up = Pose.GetUp();
-        const float CenterRight = FVector::DotProduct(Pose.Target, Right);
-        const float CenterUp = FVector::DotProduct(Pose.Target, Up);
-        const float HalfWidth = PictureSize.X * 0.5f / Pose.PixelsPerCentimeter;
-        const float HalfHeight = PictureSize.Y * 0.5f / Pose.PixelsPerCentimeter;
-        const auto AxisColor = [](const FVector& Direction)
-        {
-            const FVector Magnitude{FMath::Abs(Direction.X), FMath::Abs(Direction.Y), FMath::Abs(Direction.Z)};
-            const int32 Index = Magnitude.X >= Magnitude.Y && Magnitude.X >= Magnitude.Z ? 0 : (Magnitude.Y >= Magnitude.Z ? 1 : 2);
-            return FViewportGizmo::GetAxisColor(Index).WithAlpha(150);
-        };
-        for (float Value = FMath::Floor((CenterRight - HalfWidth) / Spacing) * Spacing; Value <= CenterRight + HalfWidth; Value += Spacing)
-        {
-            const float X = PictureSize.X * 0.5f + (Value - CenterRight) * Pose.PixelsPerCentimeter;
-            Lines.Add({.From = {X, 0.0f}, .To = {X, PictureSize.Y}, .Color = FMath::Abs(Value) < 0.5f ? AxisColor(Up) : LineColor});
-        }
-        for (float Value = FMath::Floor((CenterUp - HalfHeight) / Spacing) * Spacing; Value <= CenterUp + HalfHeight; Value += Spacing)
-        {
-            const float Y = PictureSize.Y * 0.5f - (Value - CenterUp) * Pose.PixelsPerCentimeter;
-            Lines.Add({.From = {0.0f, Y}, .To = {PictureSize.X, Y}, .Color = FMath::Abs(Value) < 0.5f ? AxisColor(Right) : LineColor});
-        }
+        const float PerCentimeter = FMath::Max(Pose.PixelsPerCentimeter, 1.0e-6f);
+        const FVector2 Half{Data.PictureSize.X * 0.5f / PerCentimeter, Data.PictureSize.Y * 0.5f / PerCentimeter};
+        const FVector2 Center{FVector::DotProduct(Pose.Target, Right), FVector::DotProduct(Pose.Target, Up)};
+        const FVector Origin = Pose.GetEye() + Pose.GetForward() * (FCameraView::OrthographicDepth * 0.99f) - Right * Center.X - Up * Center.Y;
+        const float Spacing = GetGridSpacing(Half.Y, Fade);
+        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
+        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing * 10.0f, false, LineColor, Data.Density);
         return Lines;
     }
 
-    // The ground around the target, in perspective: lines a meter apart, or ten or a hundred from farther away, the axes in their colors
-    const float Spacing = Pose.Distance < 3000.0f ? 100.0f : (Pose.Distance < 30000.0f ? 1000.0f : 10000.0f);
-    const float Extent = Spacing * 30.0f;
-    const float BaseX = FMath::Round(Pose.Target.X / Spacing) * Spacing;
-    const float BaseY = FMath::Round(Pose.Target.Y / Spacing) * Spacing;
-    const FCameraView Camera = View.GetCameraView();
-    for (float Offset = -Extent; Offset <= Extent; Offset += Spacing)
+    // In perspective, the scene's plane around the eye's foot, spaced by the eye's height above it
+    const FVector Eye = Pose.GetEye();
+    const FVector Origin = Plane.FromPlane(FVector2::Zero(), 0.0f);
+    const FVector AxisX = Plane.FromPlane({1.0f, 0.0f}, 0.0f) - Origin;
+    const FVector AxisY = Plane.FromPlane({0.0f, 1.0f}, 0.0f) - Origin;
+    const FVector2 Foot = Plane.ToPlane(Eye);
+    const float Spacing = GetGridSpacing(FMath::Abs(Plane.GetDepth(Eye)), Fade);
+    const float Reach = Spacing * static_cast<float>(GridLinesEachSide);
+    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach, Reach}, Spacing, true, LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
+    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach * 10.0f, Reach * 10.0f}, Spacing * 10.0f, false, LineColor, Data.Density);
+    return Lines;
+}
+
+float FViewport::GetGridSpacing(float Height, float& OutFade)
+{
+    // A tenth of the power of ten at or below the height; it fades out as the height nears the next power
+    const float Level = std::log10(FMath::Max(Height, 10.0f));
+    const float Whole = FMath::Floor(Level);
+    OutFade = 1.0f - (Level - Whole);
+    return std::pow(10.0f, Whole - 1.0f);
+}
+
+void FViewport::AddGridLevel(TArray<FDebugShape>& Lines, const FVector& Origin, const FVector& AxisX, const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color, float Thickness)
+{
+    if (Color.A == 0 || Spacing <= 0.0f)
     {
-        FVector2 From;
-        FVector2 To;
-        if (FViewportScene::ProjectLine(Camera, PictureSize, {BaseX - Extent, BaseY + Offset, 0.0f}, {BaseX + Extent, BaseY + Offset, 0.0f}, From, To))
+        return;
+    }
+    for (int32 Axis = 0; Axis < 2; ++Axis)
+    {
+        // Lines where one coordinate is a whole step, running along the other; a line through the origin takes its axis's color
+        const FVector Across = Axis == 0 ? AxisX : AxisY;
+        const FVector Along = Axis == 0 ? AxisY : AxisX;
+        const float Middle = Axis == 0 ? Center.X : Center.Y;
+        const float Width = Axis == 0 ? Reach.X : Reach.Y;
+        const float OtherMiddle = Axis == 0 ? Center.Y : Center.X;
+        const float OtherWidth = Axis == 0 ? Reach.Y : Reach.X;
+        const int64 First = static_cast<int64>(FMath::Floor((Middle - Width) / Spacing));
+        const int64 Last = FMath::Min(static_cast<int64>(FMath::Floor((Middle + Width) / Spacing)) + 1, First + MaxGridSteps);
+        for (int64 Step = First; Step <= Last; ++Step)
         {
-            Lines.Add({.From = From, .To = To, .Color = FMath::Abs(BaseY + Offset) < 0.5f ? FViewportGizmo::GetAxisColor(0).WithAlpha(150) : LineColor});
-        }
-        if (FViewportScene::ProjectLine(Camera, PictureSize, {BaseX + Offset, BaseY - Extent, 0.0f}, {BaseX + Offset, BaseY + Extent, 0.0f}, From, To))
-        {
-            Lines.Add({.From = From, .To = To, .Color = FMath::Abs(BaseX + Offset) < 0.5f ? FViewportGizmo::GetAxisColor(1).WithAlpha(150) : LineColor});
+            if (bSkipTenths && Step % 10 == 0)
+            {
+                continue;
+            }
+            const FVector Base = Origin + Across * (static_cast<float>(Step) * Spacing);
+            const FColor LineColor = Step == 0 ? GetAxisLineColor(Along) : Color;
+            Lines.Add({.Kind = EDebugShape::Line3D, .From = Base + Along * (OtherMiddle - OtherWidth), .To = Base + Along * (OtherMiddle + OtherWidth), .Thickness = Thickness, .Color = LineColor});
         }
     }
-    return Lines;
+}
+
+FColor FViewport::GetAxisLineColor(const FVector& Direction)
+{
+    const FVector Size{FMath::Abs(Direction.X), FMath::Abs(Direction.Y), FMath::Abs(Direction.Z)};
+    const int32 Index = Size.X >= Size.Y && Size.X >= Size.Z ? 0 : (Size.Y >= Size.Z ? 1 : 2);
+    return FViewportGizmo::GetAxisColor(Index).WithAlpha(150);
 }
 
 FColor FViewport::GetBackground(MEditor& Editor, FColor Base)
@@ -1063,47 +1155,103 @@ bool FViewport::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVe
     return true;
 }
 
-FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
+FViewportOverlayView FViewport::GetMarks(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
 {
-    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-    FViewportOverlayView Overlay;
+    ENGINE_TRACE_SCOPE("Editor.Marks");
     MWorld& World = Editor.GetShownWorld();
-
-    // The colliders whose debug drawing is on, as the game would show them
-    if (const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>())
-    {
-        TArray<FDebugShape> Shapes;
-        FPhysics2DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
-        FPhysics3DDebug::AddColliderShapes(*Debug, World, 1.0f, Shapes);
-        for (const FDebugShape& Shape : Debug->GetShapes())
-        {
-            Shapes.Add(Shape);
-        }
-        for (const FDebugShape& Shape : Shapes)
-        {
-            if (Shape.Kind == EDebugShape::Text)
-            {
-                // Words just right of their point, as the overlay writes from the top-left
-                const FCameraPoint At = ToCanvas(Data, Shape.From);
-                if (At.Depth > 0.0f)
-                {
-                    Overlay.Texts.Add({.Position = At.Screen, .Text = Shape.Text, .Color = Shape.Color});
-                }
-                continue;
-            }
-            AddShape(Overlay.Lines, Data, Plane, Shape);
-        }
-    }
+    FViewportOverlayView Marks;
 
     // A prefab's origin: where an instance's place is, which the prefab's root sits on
     if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
     {
-        const FVector2 Origin = ToCanvas(Data, FVector{}).Screen;
-        Overlay.Markers.Add({.Position = Origin, .Color = Accent});
-        Overlay.Texts.Add({.Position = Origin + FVector2{9.0f * Data.Density, 2.0f * Data.Density}, .Text = "pivot", .Color = Faint});
+        Marks.Markers.Add({.Location = FVector{}, .bSelected = true, .bOnTop = true, .Color = Accent});
     }
 
-    // Camera frames, dashed, with the camera's name and the size it shows
+    // A badge on every light and camera, and a dot on what shows nothing else; whether the editor
+    // hides it is asked only of what is marked
+    const MEntity Primary = Editor.GetSelection();
+    if (Data.bShowIcons)
+    {
+        World.Each<FTransformComponent>(
+            [&](MEntity Entity, const FTransformComponent& Transform)
+            {
+                const TOptional<EBadgePicture> Badge = FViewportScene::GetBadge(Entity);
+                if ((!Badge.IsSet() && !FViewportScene::NeedsDot(Entity)) || Editor.IsHiddenInEditor(Entity))
+                {
+                    return;
+                }
+                const bool bSelected = Editor.IsSelected(Entity);
+                const FColor Color = bSelected ? Accent : (Badge.IsSet() ? FColor::White() : Faint);
+                Marks.Markers.Add({.Location = Transform.World.Location, .Badge = Badge, .bSelected = bSelected, .bSeeThrough = Badge.IsSet() && Entity == Primary, .Color = Color});
+            });
+    }
+
+    // The selected sprites' bounds
+    if (Data.bShowBounds)
+    {
+        const FScenePlane Plane = FScenePlane::Of(World);
+        for (const MEntity Entity : Editor.GetSelectedEntities())
+        {
+            const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
+            const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
+            if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
+            {
+                continue;
+            }
+            const FVector& Location = Transform->World.Location;
+            const FVector2 Center = Plane.ToPlane(Location);
+            const float Angle = Plane.ToPlaneAngle(Transform->World.Rotation);
+            const float SpriteDepth = Plane.GetDepth(Location);
+            const FVector2 U = FVector2::FromAngle(Angle) * (Sprite->Size.X * Transform->World.Scale.X * 0.5f);
+            const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
+            const FVector2 Corners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
+            for (int32 Index = 0; Index < 4; ++Index)
+            {
+                Marks.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Corners[Index], SpriteDepth), .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth), .Thickness = 1.5f * Data.Density, .bOnTop = true, .Color = Accent});
+            }
+        }
+    }
+    return Marks;
+}
+
+FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor)
+{
+    ENGINE_TRACE_SCOPE("Editor.Overlay");
+    MWorld& World = Editor.GetShownWorld();
+    const FScenePlane Plane = FScenePlane::Of(World);
+    FViewportOverlayView Overlay;
+
+    // In the flat views the frames are always seen; in perspective the scene hides them
+    const bool bOnTop = Data.View.GetPose().IsOrthographic();
+    if (Data.bShowGrid)
+    {
+        Overlay.Lines = GetGridLines(Data, Plane, GridColor);
+    }
+
+    // The debug drawing's words, just right of their point; its lines and the colliders the renderer draws
+    if (const MDebugDraw* const Debug = GetDebug(Editor))
+    {
+        for (const FDebugShape& Shape : Debug->GetShapes())
+        {
+            if (Shape.Kind != EDebugShape::Text)
+            {
+                continue;
+            }
+            const FCameraPoint At = ToCanvas(Data, Shape.From);
+            if (At.Depth > 0.0f)
+            {
+                Overlay.Texts.Add({.Position = At.Screen, .Text = Shape.Text, .Color = Shape.Color});
+            }
+        }
+    }
+
+    // The prefab's pivot says what it is
+    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
+    {
+        Overlay.Texts.Add({.Position = ToCanvas(Data, FVector{}).Screen + FVector2{9.0f * Data.Density, 2.0f * Data.Density}, .Text = "pivot", .Color = Faint});
+    }
+
+    // Camera frames on the plane, with the camera's name and the size it shows
     if (Data.bShowCameraFrames)
     {
         World.Each<FCameraComponent, FTransformComponent>(
@@ -1117,68 +1265,14 @@ FViewportOverlayView FViewport::GetOverlay(const FViewportData& Data, MEditor& E
                 const float HalfHeight = Camera.ViewSize * 0.5f;
                 const float HalfWidth = HalfHeight * 16.0f / 9.0f;
                 const FVector2 Center = Plane.ToPlane(Transform.World.Location);
-                FVector2 Corners[4];
+                const float CameraDepth = Plane.GetDepth(Transform.World.Location);
                 const FVector2 Offsets[] = {{-HalfWidth, HalfHeight}, {HalfWidth, HalfHeight}, {HalfWidth, -HalfHeight}, {-HalfWidth, -HalfHeight}};
-                for (int32 Index = 0; Index < 4; ++Index)
-                {
-                    Corners[Index] = ToCanvas(Data, Plane.FromPlane(Center + Offsets[Index], 0.0f)).Screen;
-                }
                 const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
                 for (int32 Index = 0; Index < 4; ++Index)
                 {
-                    Overlay.Lines.Add({.From = Corners[Index], .To = Corners[(Index + 1) % 4], .Color = Color, .Width = 1.0f, .bDashed = true});
+                    Overlay.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth), .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth), .Thickness = Data.Density, .bOnTop = bOnTop, .Color = Color});
                 }
-                Overlay.Texts.Add({.Position = Corners[0], .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f), .Color = Color});
-            });
-    }
-
-    // A marker on every entity, the selected ones larger, with their bounds: a light shows as a badge, and a camera as a
-    // camera in the orthographic views and a badge in perspective, where an entity with a mesh shows only the mesh
-    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
-    if (Data.bShowIcons || Data.bShowBounds)
-    {
-        World.Each<FTransformComponent>(
-            [&](MEntity Entity, const FTransformComponent& Transform)
-            {
-                const bool bSelected = Editor.IsSelected(Entity);
-                const FCameraPoint Point = ToCanvas(Data, Transform.World.Location);
-                if (Point.Depth <= 0.0f || Editor.IsHiddenInEditor(Entity))
-                {
-                    return;
-                }
-                if (Data.bShowIcons)
-                {
-                    FOverlayMarker Marker{.Position = Point.Screen, .bSelected = bSelected, .Color = bSelected ? Accent : Faint};
-                    if (Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>())
-                    {
-                        Marker.Icon = EMarkerIcon::Badge;
-                        Marker.Picture = Entity.Has<FDirectionalLightComponent>() ? EBadgePicture::Sun : EBadgePicture::Sky;
-                    }
-                    else if (Entity.Has<FCameraComponent>())
-                    {
-                        Marker.Icon = bPerspective ? EMarkerIcon::Badge : EMarkerIcon::Camera;
-                        Marker.Picture = EBadgePicture::Camera;
-                    }
-                    if (Marker.Icon != EMarkerIcon::Dot || !bPerspective || !Entity.Has<FStaticMeshComponent>())
-                    {
-                        Overlay.Markers.Add(Marker);
-                    }
-                }
-                const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
-                if (Data.bShowBounds && bSelected && Sprite != nullptr)
-                {
-                    const FVector2 Center = Plane.ToPlane(Transform.World.Location);
-                    const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
-                    const FVector2 U = FVector2::FromAngle(Angle) * (Sprite->Size.X * Transform.World.Scale.X * 0.5f);
-                    const FVector2 V = FVector2::FromAngle(Angle - FMath::Pi * 0.5f) * (Sprite->Size.Y * Transform.World.Scale.Y * 0.5f);
-                    const FVector2 Corners[] = {Center - U - V, Center + U - V, Center + U + V, Center - U + V};
-                    for (int32 Index = 0; Index < 4; ++Index)
-                    {
-                        const FVector2 From = ToCanvas(Data, Plane.FromPlane(Corners[Index], Plane.GetDepth(Transform.World.Location))).Screen;
-                        const FVector2 To = ToCanvas(Data, Plane.FromPlane(Corners[(Index + 1) % 4], Plane.GetDepth(Transform.World.Location))).Screen;
-                        Overlay.Lines.Add({.From = From, .To = To, .Color = Accent, .Width = 1.5f});
-                    }
-                }
+                Overlay.Texts.Add({.Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen, .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f), .Color = Color});
             });
     }
 
@@ -1324,59 +1418,4 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
             }
         });
     return Best;
-}
-
-void FViewport::AddShape(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FScenePlane& Plane, const FDebugShape& Shape)
-{
-    TArray<FVector> Points;
-    const FVector2 Center = Plane.ToPlane(Shape.From);
-    switch (Shape.Kind)
-    {
-    case EDebugShape::Line:
-    case EDebugShape::Line3D:
-        Points = {Shape.From, Shape.To};
-        break;
-    case EDebugShape::Point3D:
-    {
-        // A small square around the point, on the canvas
-        const FCameraPoint At = ToCanvas(Data, Shape.From);
-        if (At.Depth > 0.0f)
-        {
-            const float Half = Shape.Thickness * 0.5f;
-            const FVector2 Corners[] = {At.Screen + FVector2{-Half, -Half}, At.Screen + FVector2{Half, -Half}, At.Screen + FVector2{Half, Half}, At.Screen + FVector2{-Half, Half}};
-            for (int32 Index = 0; Index < 4; ++Index)
-            {
-                Lines.Add({.From = Corners[Index], .To = Corners[(Index + 1) % 4], .Color = Shape.Color, .Width = 1.0f});
-            }
-        }
-        break;
-    }
-    case EDebugShape::Circle:
-        for (int32 Index = 0; Index <= 32; ++Index)
-        {
-            Points.Add(Plane.FromPlane(Center + FVector2::FromAngle(2.0f * FMath::Pi * static_cast<float>(Index) / 32.0f) * Shape.Radius, Plane.GetDepth(Shape.From)));
-        }
-        break;
-    case EDebugShape::Box:
-    {
-        const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-        for (const FVector2 Corner : {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across, Center + Along + Across})
-        {
-            Points.Add(Plane.FromPlane(Corner, Plane.GetDepth(Shape.From)));
-        }
-        break;
-    }
-    case EDebugShape::Text:
-        break;
-    }
-    for (int32 Index = 1; Index < Points.Num(); ++Index)
-    {
-        const FCameraPoint From = ToCanvas(Data, Points[Index - 1]);
-        const FCameraPoint To = ToCanvas(Data, Points[Index]);
-        if (From.Depth > 0.0f && To.Depth > 0.0f)
-        {
-            Lines.Add({.From = From.Screen, .To = To.Screen, .Color = Shape.Color, .Width = 1.0f});
-        }
-    }
 }

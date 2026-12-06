@@ -13,6 +13,11 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
     World.Each<FNameComponent>(
         [&](MEntity Entity, const FNameComponent&)
         {
+            // Made by a system and never saved, so nothing the author could fix
+            if (Entity.Has<FGeneratedComponent>())
+            {
+                return;
+            }
             for (const FComponentPart& Part : Types.GetParts(Entity))
             {
                 FindInProperties(Entity, *Part.Type->Struct, Part.Object, Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName, Assets, Problems);

@@ -1,0 +1,15 @@
+[Object]
+Id = "82bd566d-d904-4d08-bbef-5cecf1388633"
+Name = "Spot Down"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [-300, 600, 100]
+Local.Rotation = [0.0, 0.7071068, 0.0, 0.7071068]
+
+[Components.SpotLight]
+Intensity = 100.0
+Range = 500.0
+InnerConeAngle = 20.0
+OuterConeAngle = 30.0

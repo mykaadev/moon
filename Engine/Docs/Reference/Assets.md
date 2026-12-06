@@ -81,11 +81,12 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | Node name | Becomes |
 | --- | --- |
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
-| `…_LOD1` to `…_LOD7` | a simpler level of detail, kept beside the full mesh |
+| `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Rendering in 3D](Rendering3D.md#levels-of-detail)) |
 | `PART_…` | a part: a piece that moves on its own, such as a turning dish |
 | a node with no mesh and no children | a socket: a place to attach things to |
+| a node with a point or spot light (`KHR_lights_punctual`) | a lamp of the mesh, lit wherever the mesh is drawn; the node stays a socket |
 
-Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1, and the meshes under `COL_Box_Rock` are part of the collision, never drawn.
+Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1 (a missing level is warned about, and the levels above it move down to close the gap), and the meshes under `COL_Box_Rock` are part of the collision, never drawn. A collision piece keeps its corners in its node's own space, with the node it hangs on; a Collider 3D of shape `Mesh` places each piece by its node, so pieces stay where the art put them.
 
 ### Parts
 
@@ -97,18 +98,34 @@ Comms Dish      Static Mesh: CommsDish.glb             the base and the mast
    └─ Dish      Static Mesh: CommsDish.glb, PART_Dish  tilts on the mount
 ```
 
-The part draws at its entity's transform, so moving the entity moves the piece. A part's origin is the point it turns about: put the node's origin there in the modeling tool. At the place the model gives it, the part sits where it is in the model. `mesh.addparts` gives a body's entity one child per part at that place, with `Mesh` and `Part` set; in the Details panel, `Part` lists the mesh's parts.
+A part's corners are stored in its node's own space, so it draws at its entity's transform and moving the entity moves the piece. A part's origin is the point it turns about: put the node's origin there in the modeling tool. At the place the model gives it, the part sits where it is in the model. `mesh.addparts` gives a body's entity one child per part at that place, with `Mesh` and `Part` set; in the Details panel, `Part` lists the mesh's parts.
 
 - A part under a part is a child of that part's entity, as the dish is of the mount.
 - A part's name has no level-of-detail ending: `PART_Dish_LOD1` is level 1 of `PART_Dish`.
 - `FMeshes::FindPart(Data, Name)` finds a part, without regard to case.
 - A model placed alone draws only its body; the import line in the Content Browser lists its parts.
-- Collision under a part is left out, with a warning: give the moving piece's entity a collider of its own.
+- Collision under a part is left out, with a warning, and the body's box, triangles and hull leave its parts out: give the moving piece's entity a collider of its own.
 - A part is for a piece the model has once. A piece repeated, such as six wheels, is a model of its own, so its copies draw together.
 
-The `parts` view (`show parts`) boxes each drawn part in a color of its own, a name the mesh has no part for in red, and a part that nothing draws in orange where it rests. `Render.MeshParts` counts the parts drawn.
+The `parts` view (`show parts`) boxes each drawn part in a color of its own, a name the mesh has no part for in red, and a part that no entity under its body draws in orange where it rests.
 
-Triangles that share a level of detail, a part and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep their base color, metalness, roughness, emission and base color image, PNG or JPEG. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+Triangles that share a level of detail, a part and a material share one draw. A mirrored node (a negative scale) still faces the right way: its triangles are turned around. Materials keep glTF's full metal-roughness set. When a material has a normal map, every corner gets a tangent: the file's own, or one made the way modeling tools make them, so a baked normal map matches.
+
+| glTF | Becomes |
+| --- | --- |
+| base color factor and image | `BaseColor`, `BaseColorImage` (alpha is the coverage) |
+| metallic-roughness image | `MetalRoughImage`: green scales roughness, blue scales metalness |
+| normal image and `scale` | `NormalImage`, `NormalScale` |
+| occlusion image and `strength` | `OcclusionImage`, `OcclusionStrength` (red channel) |
+| emissive factor, strength and image | `Emissive` in nits, `EmissiveImage` |
+| `alphaMode: MASK` and `alphaCutoff` | `AlphaCutoff`; 0 means drawn whole |
+| `alphaMode: BLEND` | cut out at 0.5, with a warning: see-through surfaces are not drawn yet |
+| `doubleSided` | `bDoubleSided`; meshes made in code are always two-sided |
+| `"extras": {"Cells": [4, 2]}` | `CellColumns`, `CellRows`: the images split into 4×2 cells, one drawn per instance |
+
+A lamp keeps its candela, color and range in centimeters, and its cone angles in degrees; a point light is a cone of 180°. It shines along its node's −Z, as glTF lights do. A light with no range ends where it falls to 1 lux. The mesh's `EmissiveScale` multiplies its lamps, and 0 turns them off. A directional light is left out with a warning: a scene's sun is a directional light component.
+
+Images are numbered among the mesh's in the order materials first use them. One image used as both color and data, say a base color that is also the occlusion, is decoded twice: once display-encoded, once linear. An occlusion and a metal-roughness map in one file share one decode.
 
 The game reads a model's data once and shares it. The renderer, the physics and the editor all use the same copy:
 
@@ -128,13 +145,15 @@ if (Rover.IsOk())
 | `RequestMeshData(Id)`, `FindMeshData(Id)` | starts a read on a worker; the data once it is done, else null |
 | `RequestMeshData(Id, true)`, `TakeImages(Id)` | the same read also decodes the images, handed over once |
 | `Data->Warnings` | what the read left out or could not do well |
-| `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never freed or read from a file |
+| `AddMeshData(Id, Data)`, `AddHeightMap(Id, Image)` | data made in code; it is never read from a file, and a mesh made in code draws without images. A height map's `Holes` mark cells with no ground |
+| `Acquire(Id)`, `Release(Id)`, `TakeRemoved()` | counts the holders of data made in code, so worlds that make the same data share it; the last `Release` forgets it, and the drawn mesh made from it is freed once the frames in flight are done |
+| `GetMeshReadCount()` | grows each time a mesh gets new data; a holder that saw the same count knows nothing has a new copy |
 | `FMeshes::Raycast(Data, Start, Direction, MaxDistance)` | how far along the line the nearest triangle is |
 | `FMeshes::GetFullTriangles(Data)`, `GetFullMeshPoints(Data)` | the full mesh's triangles and corners, without the simpler levels |
 
 Data stays while something holds it. Loading a scene frees what nothing holds, and forgets the models that failed, so they are tried again. A reload makes a new shared copy and leaves the old one with its holders, so a holder that keeps the pointer it made something from, as physics does for hulls and height fields, knows to make it again when the pointer differs. The editor holds none: picking and the wireframe ask the loader each time, so a scene change frees what they used.
 
-What a model leaves out is logged once, as a warning: points and lines, an image without texture coordinates, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. An image that cannot be decoded, such as one stored as text inside a `.gltf` (export images as files or into a `.glb`) or one that is not found, is logged when the model is read to be drawn, and draws as white. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
+What a model leaves out is logged once, as a warning: points and lines, an image without texture coordinates, a see-through material, cells that are not two numbers from 1 to 256, a material feature the engine does not draw (`Material feature ignored: clearcoat.`, also for texture transforms and second texture coordinates), a directional light, a mirrored node, a node turned under uneven scale, a missing level of detail, a collision node without triangles. An image that cannot be decoded, such as one stored as text inside a `.gltf` (export images as files or into a `.glb`) or one that is not found, is logged when the model is read to be drawn, and is left out. The Content Browser shows a model's numbers under its name, and its warnings in the tooltip of the second line:
 
 ```
 Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
@@ -143,7 +162,9 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 
 ## Textures
 
-A model's base color images become sRGB textures with every smaller size, down to 1×1, made by averaging in linear light; an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
+A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
+
+A material made in code names its images as assets instead, such as a terrain's layers: each is decoded on a worker with its smaller sizes, as sRGB when it holds color and linear otherwise, shared by every mesh that names it, and its mesh draws once its images are there.
 
 An image is stored as `Rgba8` (4 bytes a pixel) or `Bc7` (16 bytes for each block of 4×4 pixels, a quarter of the size, read by the GPU as it is):
 
@@ -166,9 +187,9 @@ Cooked 21 of 21 models, 30.23 MB to 48.84 MB, in 4.4 s
 Cooked 0 of 21 models, 0.00 MB to 0.00 MB, in 0.0 s
 ```
 
-Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.DerivedHits` and `Assets.DerivedMisses` count the reads, and the `Assets.ReadDerived` zone times them.
+Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.CookedHits` and `Assets.CookedMisses` count the reads, and the `Assets.ReadCooked` zone times them.
 
-Cooked files go to `Intermediate/DerivedData/` beside `Content`, or to the folder `MOON_DERIVED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. Base color images are cooked as BC7: perceptual for sRGB colors, uber level 0, with their smaller sizes made first, in RGBA, then compressed.
+Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. Base color images are cooked as BC7: perceptual for sRGB colors, uber level 0, with their smaller sizes made first, in RGBA, then compressed.
 
 ```cpp
 const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();

@@ -81,16 +81,97 @@ struct FMeshRange final
     /** The page's records of the space it takes */
     VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
+
+    /** Its first material's slot in the material buffer */
+    uint32 FirstMaterial = 0;
+
+    /** The material buffer's record of its slots; null without materials */
+    VmaVirtualAllocation Materials = VK_NULL_HANDLE;
 };
 
-// One page of mesh memory: every mesh in it draws from the same three buffers, so one call draws many
+// How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
+struct FGpuMaterial final
+{
+    /** Linear base color and opacity */
+    float BaseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** The light the surface gives off itself, in nits */
+    float Emissive[3] = {};
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** 0 for non-metals, 1 for metals */
+    float Metallic = 0.0f;
+
+    /** 0 for a mirror, 1 for chalk */
+    float Roughness = 0.5f;
+
+    /** How strongly the normal image tilts the surface */
+    float NormalScale = 1.0f;
+
+    /** How much of the occlusion image applies */
+    float OcclusionStrength = 1.0f;
+
+    /** The base color image's place among all textures; 0 for none, which reads as plain white */
+    uint32 BaseColorTexture = 0;
+
+    /** The normal image's place among all textures; 0 for none */
+    uint32 NormalTexture = 0;
+
+    /** The metal (blue) and roughness (green) image's place among all textures; 0 for none */
+    uint32 MetalRoughTexture = 0;
+
+    /** The occlusion image's place among all textures; 0 for none */
+    uint32 OcclusionTexture = 0;
+
+    /** The emissive image's place among all textures; 0 for none */
+    uint32 EmissiveTexture = 0;
+
+    /** How many cells across the images are split into */
+    uint32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
+    uint32 CellRows = 1;
+
+    /** For a layer, how many times its images repeat across the texture coordinates */
+    float Tiling = 1.0f;
+
+    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material */
+    uint32 LayerCount = 0;
+
+    /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
+    uint32 LayerWeightsTexture = 0;
+
+    /** Pads the material to 96 bytes */
+    uint32 Unused[2] = {};
+};
+static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");
+
+// What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
+struct FMeshAttributes final
+{
+    /** The direction the surface faces */
+    FVector Normal{};
+
+    /** The direction in which the texture's U grows; zero for a mesh without tangents */
+    FVector Tangent{};
+
+    /** 1 or -1: which way the texture's V runs from the normal and the tangent; zero without tangents */
+    float TangentSign = 0.0f;
+
+    /** The point of the texture */
+    FVector2 TextureCoordinate{};
+};
+
+// One page of mesh memory: every mesh in it draws from the same buffers, so one call draws many
 struct FMeshPage final
 {
-    /** Whole vertices, for lit drawing */
-    TUniquePtr<FVulkanBuffer> Vertices;
-
-    /** The vertices' positions alone, for drawing depth */
+    /** The vertices' positions, which every pass reads */
     TUniquePtr<FVulkanBuffer> Positions;
+
+    /** The rest of each vertex, which only lit drawing reads */
+    TUniquePtr<FVulkanBuffer> Attributes;
 
     /** Indices, each counted from its mesh's first vertex */
     TUniquePtr<FVulkanBuffer> Indices;
@@ -166,23 +247,29 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Places a mesh's Vertices and Indices in a mesh page with room, made when none has, with the positions alone beside them. Waits for the GPU. Only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const uint32> Indices);
+    /** Places a mesh's Vertices, with their Tangents when it has them (empty otherwise), and its Indices in a mesh page with room, made when none has, and its Materials side by side in the material buffer. Fails when the material buffer is full. Waits for the GPU. Only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials = {});
 
-    /** Gives Range's space back once the frames that may use it have finished */
+    /** Gives Range's space and material slots back once the frames that may use them have finished */
     void ReleaseLater(const FMeshRange& Range);
 
     /** The mesh page Index */
     [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
+
+    /** The buffer every placed mesh's materials lie in, which the mesh shader reads by slot */
+    [[nodiscard]] const FVulkanBuffer& GetMaterialBuffer() const { return *MaterialBuffer; }
+
+    /** The bytes of the material buffer that placed meshes take */
+    [[nodiscard]] uint64 GetMaterialBytes() const;
+
+    /** How many materials the material buffer holds */
+    static constexpr uint32 MaxMaterials = 16384;
 
     /** Copies Source's pixels or blocks into every size of Image, largest first, leaves it ready for shaders, and counts it among the resident textures as TextureName. Waits for the GPU */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source, FStringView TextureName);
 
     /** The textures UploadImage filled that are not destroyed yet, by image serial */
     [[nodiscard]] const TMap<uint64, FResidentTexture>& GetResidentTextures() const { return ResidentTextures; }
-
-    /** The bytes of the resident textures together */
-    [[nodiscard]] int64 GetResidentBytes() const { return ResidentBytes; }
 
     /** The GPU format of images stored as Format, read as sRGB when bSrgb */
     [[nodiscard]] static VkFormat GetTextureFormat(EImageFormat Format, bool bSrgb);
@@ -342,9 +429,8 @@ private: // Variables
     /** The serial the next image gets */
     uint64 NextImageSerial = 1;
 
-    /** The textures UploadImage filled that are not destroyed yet, by image serial, and their bytes together */
+    /** The textures UploadImage filled that are not destroyed yet, by image serial */
     TMap<uint64, FResidentTexture> ResidentTextures;
-    int64 ResidentBytes = 0;
 
     /** Commands for SubmitNow */
     VkCommandPool ImmediatePool = VK_NULL_HANDLE;
@@ -360,4 +446,8 @@ private: // Variables
 
     /** The serial the next placed mesh gets */
     uint32 NextMeshSerial = 1;
+
+    /** Every placed mesh's materials, and which of its slots are taken */
+    TUniquePtr<FVulkanBuffer> MaterialBuffer;
+    VmaVirtualBlock MaterialSpace = VK_NULL_HANDLE;
 };

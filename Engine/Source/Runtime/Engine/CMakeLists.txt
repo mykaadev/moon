@@ -1,5 +1,5 @@
 engine_module(Engine
-    PUBLIC_DEPS   Core Assets World Physics2D Physics3D UI ImGui
+    PUBLIC_DEPS   Core Assets World Physics2D Physics3D Terrain UI ImGui
     PRIVATE_DEPS  SDL3 stb_vorbis toml++ Vulkan
 )
 engine_shaders(Engine
@@ -8,6 +8,7 @@ engine_shaders(Engine
     "${ENGINE_DIR}/Shaders/Tonemap.slang"
     "${ENGINE_DIR}/Shaders/Exposure.slang"
     "${ENGINE_DIR}/Shaders/Cull.slang"
+    "${ENGINE_DIR}/Shaders/Hzb.slang"
     "${ENGINE_DIR}/Shaders/Shadow.slang"
     "${ENGINE_DIR}/Shaders/Bloom.slang"
     "${ENGINE_DIR}/Shaders/Probe.slang"

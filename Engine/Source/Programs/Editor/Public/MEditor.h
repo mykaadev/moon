@@ -119,6 +119,9 @@ public: // Functions
     /** Hides Entity in the editor's viewport, or shows it again. The game still shows it, and nothing is saved */
     void ToggleHiddenInEditor(MEntity Entity);
 
+    /** How many times what the editor hides changed, so views that keep what they draw know to look again */
+    [[nodiscard]] uint32 GetHiddenChanges() const { return HiddenChanges; }
+
     /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
     TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
 
@@ -208,6 +211,9 @@ public: // Functions
 
     /** Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S and D; call it each frame the keys belong to something else */
     void HoldShortcuts();
+
+    /** Holds back the command whose keys are Shortcut for this frame and the next, such as F while the mouse is over a panel that reads F itself; call it each frame */
+    void HoldShortcut(FStringView Shortcut);
 
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
@@ -312,6 +318,9 @@ private: // Variables
     /** The numbers of the entities hidden in the editor's viewport */
     TArray<uint32> HiddenInEditor;
 
+    /** How many times HiddenInEditor changed */
+    uint32 HiddenChanges = 0;
+
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;
 
@@ -326,6 +335,9 @@ private: // Variables
 
     /** The Content Browser panel */
     TUniquePtr<class SContentBrowserPanel> ContentBrowser;
+
+    /** The Asset Viewer panel */
+    TUniquePtr<class SAssetViewerPanel> AssetViewer;
 
     /** The History panel */
     TUniquePtr<class SHistoryPanel> History;
@@ -370,6 +382,12 @@ private: // Variables
 
     /** The last frame that held back the keys of the commands; unset when none has */
     TOptional<uint64> ShortcutsHeldFrame;
+
+    /** The keys of the one command held back, or empty */
+    FString HeldShortcut;
+
+    /** The last frame that held back the command of HeldShortcut; unset when none has */
+    TOptional<uint64> ShortcutHeldFrame;
 
     /** The latest build */
     TUniquePtr<class MProjectBuildTask> Build;

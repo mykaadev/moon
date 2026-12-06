@@ -1,0 +1,11 @@
+[Object]
+Id = "ff878d83-c4a4-4e74-8702-7af1b2a9aec4"
+Name = "Wedge Turned"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 70, 0.0]
+Local.Rotation = [0.0, 0.160182, 0.0, 0.987087]
+
+[Components.StaticMesh]
+Mesh = "6fb41ad3-34d8-4317-9b67-940f375d22cb"

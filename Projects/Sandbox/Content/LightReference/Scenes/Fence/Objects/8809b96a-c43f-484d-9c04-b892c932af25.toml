@@ -1,0 +1,10 @@
+[Object]
+Id = "8809b96a-c43f-484d-9c04-b892c932af25"
+Name = "Cards"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 30]
+
+[Components.StaticMesh]
+Mesh = "961dfa97-356d-4616-ad76-aafe747f3ab0"

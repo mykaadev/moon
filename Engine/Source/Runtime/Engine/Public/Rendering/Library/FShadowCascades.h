@@ -9,15 +9,20 @@
 // keeps its size as the eye turns, and it moves in whole texels of the world, so shadow edges
 // stay still as the eye moves. With perspective and two or more cascades, the farthest box can
 // hold a sphere around the eye instead and move only in whole cells, so its map can be kept
-// over frames. Its map is cut into regions; a sum of the casters' hashes in each region tells
-// which regions to draw again:
+// over frames. Its map is cut into regions, and only the regions under casters that came, went
+// or changed are drawn again. A cascade drawn each frame culls its casters by the planes around
+// its slice of the view swept toward the sun:
 //
 //     const FShadowCascade Key = FShadowCascades::BuildCached(View, Width / Height);
 //     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, Width / Height, Key.bCached);
-//     FShadowCascades::AddToRegions(Sums, FShadowCascades::GetRegions(Cascades.Last(), Center, Radius), Hash);
-//     int32 RegionCount = 0;
-//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(FShadowCascades::GetChangedRegions(LastSums, Sums), Resolution, RegionCount);
+//     const uint64 Changed = FShadowCascades::GetRegions(Cascades.Last(), ChangedCenter, ChangedRadius);
+//     uint64 Drawn = 0;
+//     const FShadowMapArea Area = FShadowCascades::GetRegionArea(Changed, Resolution, Drawn);
 //     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
+//     FVector Corners[8];
+//     FShadowCascades::GetCasterSlice(View, Width / Height, Cascades, 0, Corners);
+//     float Planes[12][4];
+//     const int32 PlaneCount = FShadowCascades::GetCasterPlanes(Corners, -Sun, Margin, Planes);
 class FShadowCascades final
 {
 public: // Functions
@@ -41,17 +46,20 @@ public: // Functions
     /** The regions of Cascade's map that a sphere of Radius centimeters around EyeRelativeCenter covers, grown by a texel: bit Row * RegionsAcross + Column, from the map's top-left. 0 when it misses the map */
     [[nodiscard]] static uint64 GetRegions(const FShadowCascade& Cascade, const FVector& EyeRelativeCenter, float Radius);
 
-    /** Adds Hash into the sum of each of Regions, wrapping around, so the sums do not depend on the order casters come in */
-    static void AddToRegions(TArrayView<uint64> Sums, uint64 Regions, uint64 Hash);
-
-    /** The regions whose sums differ between Old and New, one bit each */
-    [[nodiscard]] static uint64 GetChangedRegions(TArrayView<const uint64> Old, TArrayView<const uint64> New);
-
-    /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegionCount counts the regions in it. Empty for no regions */
-    [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, int32& OutRegionCount);
+    /** The smallest rectangle of a Resolution-texel map, along region edges, that holds every region in Regions; OutRegions gives the regions in it, one bit each. Empty for no regions */
+    [[nodiscard]] static FShadowMapArea GetRegionArea(uint64 Regions, int32 Resolution, uint64& OutRegions);
 
     /** Cascade's view projection with Area of its Resolution-texel map stretched over the whole of clip space, so culling with it keeps only the casters Area sees */
     [[nodiscard]] static FMatrix44 GetAreaViewProjection(const FShadowCascade& Cascade, const FShadowMapArea& Area, int32 Resolution);
+
+    /** The eight corners, relative to the eye, of the part of View seen with Aspect from Near to Far centimeters along its axis: bit 0 of the index is right, bit 1 up, bit 2 far. Only for a view with perspective */
+    static void GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8]);
+
+    /** The corners, as GetSliceCorners gives them, of the part of View seen with Aspect that cascade Index of Cascades shades: its own part and the one before it, which blends into it */
+    static void GetCasterSlice(const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index, FVector (&OutCorners)[8]);
+
+    /** The planes, facing in, around everything that can shade the slice Corners from a sun lying TowardSun: the slice's faces turned from the sun, and one plane along the light through each edge of its outline, each moved out by Margin centimeters. Returns how many, at most the 12 OutPlanes holds */
+    [[nodiscard]] static int32 GetCasterPlanes(const FVector (&Corners)[8], const FVector& TowardSun, float Margin, float (&OutPlanes)[12][4]);
 
     /** The radius, in centimeters, below which a caster's bounding sphere covers less than a texel of Cascade's map, so it is not drawn */
     [[nodiscard]] static float GetMinCasterRadius(const FShadowCascade& Cascade) { return 0.5f * Cascade.TexelSize; }

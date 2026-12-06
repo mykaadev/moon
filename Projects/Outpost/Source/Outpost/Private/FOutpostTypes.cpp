@@ -8,7 +8,6 @@
 #include "Rover/Components/FAutopilotRouteComponent.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
-#include "Scatter/MRockScatter.h"
 #include "Setup/Data/FOutpostGameSettings.h"
 
 void FOutpostTypes::Register(MComponentRegistry& Types)
@@ -21,5 +20,4 @@ void FOutpostTypes::Register(MComponentRegistry& Types)
     Types.Register<MChaseCamera>();
     Types.Register<MDeliveryBay>();
     Types.Register<MDishSweep>();
-    MRockScatter::RegisterModule(Types);
 }

@@ -33,20 +33,32 @@ public: // Functions
     /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made; it is never released or read from a file */
+    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made unless it has them; it has no images, so TakeImages hands an empty list each time; it is never read from a file, and only Release forgets it */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FGrayImage>> LoadHeightMap(FAssetId Id);
 
-    /** Makes Image, made in code, the height map Id; it is never released or read from a file */
+    /** Makes Image, made in code, the height map Id; it is never read from a file, and only Release forgets it */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
+
+    /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this way */
+    void Acquire(FAssetId Id);
+
+    /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists it. Shared copies stay with whoever holds them */
+    void Release(FAssetId Id);
+
+    /** The ids that Release forgot since the last call, handed over once, so what was made from them can go too */
+    [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
     /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded are empty. Unset while they are being read, and when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
     /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
     void Reload(FAssetId Id, bool bWithImages = false);
+
+    /** How many times a mesh got new data, read or made in code; a holder that saw the same count knows no mesh has a new copy */
+    [[nodiscard]] uint32 GetMeshReadCount() const { return MeshReads; }
 
     /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
     void ReleaseUnused();
@@ -61,10 +73,10 @@ public: // Functions
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
 
     /** How many reads took everything they wanted from cooked data */
-    [[nodiscard]] int32 GetDerivedHits() const { return DerivedHits; }
+    [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }
 
     /** How many reads of a model that can be cooked found no cooked data for some of what they wanted, so read the source */
-    [[nodiscard]] int32 GetDerivedMisses() const { return DerivedMisses; }
+    [[nodiscard]] int32 GetCookedMisses() const { return CookedMisses; }
 
 private:
     /** A mesh that was asked for: its data, or why it failed, and a read that may be running */
@@ -125,8 +137,17 @@ private: // Variables
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
 
     /** How many reads took everything from cooked data */
-    int32 DerivedHits = 0;
+    int32 CookedHits = 0;
 
     /** How many reads of a model that can be cooked read some of it from its source */
-    int32 DerivedMisses = 0;
+    int32 CookedMisses = 0;
+
+    /** How many holders each acquired id has */
+    TMap<FAssetId, int32> Holders;
+
+    /** The ids made in code that were removed, until they are taken */
+    TArray<FAssetId> Removed;
+
+    /** How many times a mesh got new data */
+    uint32 MeshReads = 0;
 };

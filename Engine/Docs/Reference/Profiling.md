@@ -40,11 +40,11 @@ void MRockField::Spawn()
 
 Names are string literals, written `Area.What`. Zones nest: a zone inside another shows under it in the timeline, and its time counts as the parent's inclusive time but not its exclusive time. Shipping builds compile both macros out.
 
-The engine's own zones include `Update`, `World.Update`, `Render`, `UI` and `Present`. Inside a frame's drawing, `Render.WaitForGpu` is the wait for the GPU to finish the frame two before, `Render.Record` writes the GPU's commands, `Render.Instances` lays out a 3D scene's meshes, and `Render.Acquire`, `Render.Submit` and `Render.QueuePresent` hand the frame to the GPU and the window.
+The engine's own zones include `Update`, `World.Update`, `Render`, `UI` and `Present`. Inside a frame's drawing, `Render.WaitForGpu` is the wait for the GPU to finish the frame two before, `Render.Record` writes the GPU's commands, `Render.Upload` copies a 3D scene's changed meshes to the GPU, `Render.Draws` lays out its draws, and `Render.Acquire`, `Render.Submit` and `Render.QueuePresent` hand the frame to the GPU and the window.
 
-Its counters include `Application.FixedSteps`, `World.Entities`, `Render.GpuDraws` (every draw the GPU runs: sprites, meshes per view and cascade, bloom passes, tonemaps), `Render.CascadesDrawn` (shadow cascades drawn this frame), `Render.ShadowRegionsDrawn` (regions of the far cascades' kept maps drawn again, 64 to a map, summed over the views; 0 while nothing under them changes), `Render.Meshes`, `Render.Sprites` and `Render.SpriteBatches`.
+Its counters include `Application.FixedSteps`, `World.Entities`, `Render.GpuDraws` (every draw the GPU runs: sprites, meshes per view and cascade, bloom passes, tonemaps), `Render.CascadesDrawn` (shadow cascades drawn this frame), `Render.ShadowRegionsDrawn` (regions of the far cascades' kept maps drawn again, 64 to a map, summed over the views; 0 while no still caster under them changes), `Render.ShadowMovingCasters` (casters moving lately, drawn over the kept maps each frame, summed over the views), `Render.Meshes` (the runs of triangles of the placed meshes, one per material and level of detail, summed over the views), `Render.Scenes.Empty` (3D scenes with no meshes, which skip lighting), `Render.InstancesUploaded` (kept meshes sent to the renderer this frame: what changed, what moves, what stopped), `Render.Triangles` and `Render.ShadowTriangles` (the triangles culling let through for the cameras and for the shadow cascades, read back two frames late), `Render.ShadowDraws` (the shadow cascades' draws that had a copy, also two frames late), `Render.Occluded` (runs of meshes in a camera's view, not drawn as seen last frame, that occlusion culling hid, also two frames late), `Render.Sprites` and `Render.SpriteBatches`.
 
-The GPU track nests the 3D work under `GPU.Scene`: `GPU.Culling`, `GPU.Shadows` with one zone per cascade (`GPU.Shadows.0` to `GPU.Shadows.3`), `GPU.Meshes`, `GPU.Exposure` and `GPU.Bloom`, then `GPU.Tonemap` in the target's drawing. A frame times at most 256 GPU zones; past that the log warns once and the rest are left out.
+The GPU track nests the 3D work under `GPU.Scene`: `GPU.Culling`, `GPU.Shadows` with one zone per cascade (`GPU.Shadows.0` to `GPU.Shadows.3`) and `GPU.Shadows.Copy` (the kept far map copied into the shared one), `GPU.Meshes` with `GPU.Meshes.Occlusion` (the depth pyramid and the second culling pass) between its two passes, `GPU.Exposure` and `GPU.Bloom`, then `GPU.Tonemap` in the target's drawing. A frame times at most 256 GPU zones; past that the log warns once and the rest are left out.
 
 ## Saving and sharing
 
@@ -73,7 +73,7 @@ Every frame moves the game on by exactly one fixed step, so each machine plays t
 
 The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
 
-Every game's tests include a one-second benchmark.
+Every game's tests include a one-second benchmark. The Sandbox fills its light reference scene for renderer measurements: `-Crates=N` places N crates and pillars in a 400 m grid ahead of the camera, `-Spheres=N` N copies of the ten-sphere mesh among them.
 
 ## Reading a frame
 

@@ -8,38 +8,39 @@
 #include "World/Data/FRenderFrame.h"
 
 // The 3D side of the editor's view: how the view sees and lights a world's meshes, which mesh a
-// line of sight meets (against each mesh's box, then its triangles), the wireframe, the box
-// around the selection, and the badges of lights and cameras with the selected camera's frustum.
-// Positions on the picture are in its pixels unless they say UI pixels
+// line of sight meets (against each mesh's box, then its triangles), the box around the
+// selection, and the badges of lights and cameras with the selected camera's frustum, as lines and
+// markers in the world. Positions on the picture are in its pixels unless they say UI pixels
 //
-//     const FSceneView View = FViewportScene::MakeSceneView(World, Data.View, Data.PictureSize, EViewMode::Lit);
+//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
-//     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, MousePixel);
+//     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, World, MousePixel);
 class FViewportScene final
 {
 public: // Functions
     FViewportScene() = delete;
 
+
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);
 
-    /** How the view sees World's meshes in a picture PictureSize pixels large, and lights them: the scene's lights and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Unlit shows the base colors under an even light */
-    [[nodiscard]] static FSceneView MakeSceneView(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, EViewMode Mode);
-
-    /** The meshes of World to draw, at their places now. bEditWorld leaves out what the editor hides, and darkens what is off */
-    [[nodiscard]] static TArray<FRenderMesh> GatherMeshes(class MEditor& Editor, MWorld& World, bool bEditWorld);
-
-    /** The edges of the triangles of Meshes, as lines on the current pane's picture; a mesh with many triangles shows its box */
-    [[nodiscard]] static TArray<FGridLine> GetWireframe(const FViewportData& Data, class MEditor& Editor, TArrayView<const FRenderMesh> Meshes, FColor Color);
+    /** A frame with no meshes yet, of how the view sees World in a picture PictureSize pixels large and lights it: the scene's sun and sky, marked when it has several of either, and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws; one that draws no light takes no point or spot light */
+    [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
-    /** The nearest visible mesh of the shown world that Ray meets, leaving out the entities Ignored and everything under them; unset when it meets none */
-    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(class MEditor& Editor, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
+    /** The nearest visible mesh of World that Ray meets, leaving out the entities Ignored and everything under them; unset when it meets none. In the shown world, what the editor hides is left out too */
+    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
 
-    /** Where something placed at Pixel lands: on the mesh under it, else on the ground, else on the plane through the view's target */
-    [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+    /** Where something placed at Pixel in World lands: on the mesh under it, else on the ground, else on the plane through the view's target */
+    [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
+
+    /** The picture of the badge that marks Entity: its light's, the first it has of sun, sky, point and spot, else its camera's; unset for neither */
+    [[nodiscard]] static TOptional<EBadgePicture> GetBadge(MEntity Entity);
+
+    /** True when Entity shows nothing of its own in the scene, no mesh, sprite or badge, so a dot marks it */
+    [[nodiscard]] static bool NeedsDot(MEntity Entity);
 
     /** The light or camera badge under Pixel in the perspective view, the nearest; an invalid entity when none */
     [[nodiscard]] static MEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
@@ -53,28 +54,28 @@ public: // Functions
     /** The box around World's entities with meshes; a mesh not loaded yet counts as a meter around its place. False when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
 
-    /** Adds to Lines what the selection shows in the current pane: a camera's frustum, a sun's direction and a mesh's box, in UI pixels */
-    static void AddSelectionLines(TArray<FOverlayLine>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
+    /** Adds to Lines what the shown selection draws in the current pane: a camera's frustum, a sun's direction and a mesh's box */
+    static void AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
-    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles inside that box when it is given; unset when it misses */
+    /** Adds to Lines what Entities draw when selected, in Accent; FindMeshBounds gives an entity's mesh box in its own space, false for none. In perspective the scene hides them and Primary's lines are drawn again faintly on top; in the flat views they are on top. Past 256 entities, one box around them all is drawn instead */
+    static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
+
+    /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
     [[nodiscard]] static TOptional<float> IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles);
+
+    /** Color as the main selection shows through what hides it in perspective: faint */
+    [[nodiscard]] static FColor GetSeeThrough(FColor Color);
 
     /** The box in the world around the box from Min to Max placed at Transform */
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
 
-    /** The line from From to To on the picture, the part behind the eye cut off; false when all of it is behind */
-    [[nodiscard]] static bool ProjectLine(const FCameraView& Camera, FVector2 PictureSize, const FVector& From, const FVector& To, FVector2& OutFrom, FVector2& OutTo);
-
 private:
-    /** Where an entity at World that shows Component places Mesh's space, and the box it draws there: the whole mesh at World, or its part at World times the part's inverse rest place. False for a part the mesh lacks */
-    [[nodiscard]] static bool PlaceMesh(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, const FTransform& World, FTransform& OutPlaced, FVector& OutMin, FVector& OutMax);
+    /** The box, in its own space, of what an entity that shows Component draws of Mesh: the body, or the part it names. False for a part the mesh lacks */
+    [[nodiscard]] static bool GetMeshBox(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax);
 
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
-    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, in UI pixels */
-    static void AddBox(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color);
-
-    /** Adds the line from From to To to Lines, in UI pixels, the part behind the eye cut off */
-    static void AddLine(TArray<FOverlayLine>& Lines, const FViewportData& Data, const FVector& From, const FVector& To, FColor Color, float Width);
+    /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, Thickness pixels wide, on top of the scene when bOnTop */
+    static void AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, float Thickness, bool bOnTop);
 };

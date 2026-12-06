@@ -30,28 +30,6 @@ struct FRenderSprite final
     FVector2 RegionSize{};
 };
 
-// One mesh to draw, as it is this frame
-struct FRenderMesh final
-{
-    /** The mesh */
-    FAssetId Mesh{};
-
-    /** Where it is, in the world */
-    FTransform Transform;
-
-    /** Multiplies its base color */
-    FColor Tint = FColor::White();
-
-    /** True when it casts shadows from the sun */
-    bool bCastShadows = true;
-
-    /** Multiplies the light it gives off */
-    float EmissiveScale = 1.0f;
-
-    /** 0 to draw the mesh's body; else the key of the one part it draws, from the part's name */
-    uint64 PartKey = 0;
-};
-
 // The camera a frame is seen through
 struct FRenderCamera final
 {
@@ -79,8 +57,11 @@ struct FRenderFrame final
     /** How the 3D part is seen and lit: the camera's eye, lens and exposure, the sun and the sky */
     FSceneView Scene;
 
-    /** The visible meshes */
-    TArray<FRenderMesh> Meshes;
+    /** How far the frame is between the last step and the next, from 0 to 1, which places what moves */
+    float Alpha = 1.0f;
+
+    /** The point and spot lights of active entities; the lights inside meshes are added as the meshes draw */
+    TArray<FRenderLight> Lights;
 
     /** The visible sprites, lowest draw order first */
     TArray<FRenderSprite> Sprites;
@@ -88,12 +69,21 @@ struct FRenderFrame final
     /** The debug shapes: the colliders whose categories are on, then the step's shapes */
     TArray<FDebugShape> DebugShapes;
 
-    /** True when the frame draws a 3D scene: it has meshes, 3D debug shapes, or a camera with perspective */
+    /** True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with perspective */
     bool bScene = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
     bool bSeveralSuns = false;
 
-    /** True to draw the boxes around mesh parts over the scene, while their debug category is on */
-    bool bShowParts = false;
+    /** True when more than one sky light is active, of which only the brightest lights the scene */
+    bool bSeveralSkies = false;
+
+    /** True when the reach of each point and spot light is drawn over the scene */
+    bool bLightRanges = false;
+
+    /** True when the boxes around mesh parts are drawn over the scene */
+    bool bPartBoxes = false;
+
+    /** False when no point or spot light lights the scene, the lamps inside meshes included, as in a view without lighting */
+    bool bLocalLights = true;
 };

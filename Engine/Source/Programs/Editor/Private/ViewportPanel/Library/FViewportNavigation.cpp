@@ -4,7 +4,9 @@
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Scenes/MSceneDocument.h"
+#include "Input/MInput.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
@@ -21,23 +23,19 @@ static constexpr float FastFlight = 3.0f;
 // The fewest frames a second the view's moves assume, so a stall does not throw the view far
 static constexpr float SlowestFrameRate = 30.0f;
 
-void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
+void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
 {
     const FVector2 Delta = Input.Delta * Data.Density;
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // Not while the game's camera shows. Orthographic: the right or middle button pans, the wheel zooms toward the mouse
-    if (Editor.IsViewingGame() || Data.View.GetPose().IsOrthographic())
+    // Orthographic: the right or middle button pans, the wheel zooms toward the mouse
+    if (Data.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
         {
             StopNavigating(Data, Editor);
         }
         Data.bFlew = false;
-        if (Editor.IsViewingGame())
-        {
-            return;
-        }
         if (Input.bDraggingRight || Input.bDraggingMiddle)
         {
             Data.View.Pan(Delta, Data.PictureSize);
@@ -56,8 +54,10 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     {
         if (!Data.bFlying)
         {
+            // Every view starts a flight at the speed last kept, so a change in one reaches the others
             Data.bFlying = true;
             Data.bFlew = false;
+            Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
         }
         const auto Axis = [](FStringView Positive, FStringView Negative)
         {
@@ -90,7 +90,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     const bool bOrbiting = Input.bDraggingLeft && (Data.bOrbiting || (Input.bAlt && !bGizmoHeld));
     if (bOrbiting && !Data.bOrbiting)
     {
-        Data.OrbitPivot = FViewportScene::FindPlacePoint(Data, Editor, Mouse);
+        Data.OrbitPivot = FViewportScene::FindPlacePoint(Data, Editor, World, Mouse);
     }
     Data.bOrbiting = bOrbiting;
     if (Data.bOrbiting)
@@ -105,6 +105,36 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, const F
     {
         Data.View.Zoom(Input.Wheel, Mouse, Data.PictureSize);
     }
+}
+
+FViewportInput FViewportNavigation::ReadInput(const SUICanvas& Canvas, MEditor& Editor)
+{
+    const MInput& Devices = Editor.GetApplication().GetInput();
+    return {
+        .Mouse = Canvas.GetMousePosition(),
+        .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
+        .Wheel = Canvas.GetWheel(),
+        .bClicked = Canvas.WasClicked(),
+        .bRightClicked = Canvas.WasRightClicked(),
+        .bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left),
+        .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
+        .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
+        .bCtrl = SUI::IsCtrlDown(),
+        .bAlt = SUI::IsAltDown(),
+    };
+}
+
+void FViewportNavigation::HoldMouse(const FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
+{
+    if (WantsMouseCapture(Data, Input))
+    {
+        Editor.GetApplication().GetInput().CaptureMouse();
+    }
+}
+
+bool FViewportNavigation::WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input)
+{
+    return !Data.View.GetPose().IsOrthographic() && (Data.bFlying || Data.bOrbiting || Input.bDraggingMiddle);
 }
 
 void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
@@ -321,4 +351,11 @@ FString FViewportNavigation::GetMoveHint(const FViewportData& Data)
         return FString::Format("WASD QE: fly \xC2\xB7 {:.1f} m/s \xC2\xB7 wheel: speed", Data.FlySpeed / 100.0f);
     }
     return FString("right drag + WASD: fly \xC2\xB7 Alt drag: orbit \xC2\xB7 wheel: zoom");
+}
+
+float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)
+{
+    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSettings().FindSetting("editor.FlySpeed");
+    const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>{};
+    return ClampFlySpeed(Speed.IsSet() ? static_cast<float>(Speed.GetValue()) : Current);
 }

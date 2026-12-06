@@ -106,8 +106,8 @@ TEST_SUITE("Cook")
         MAssetLoader Loader(*Test.Registry, nullptr);
         const TResult<TSharedPtr<const FMeshData>> Loaded = Loader.LoadMeshData(Test.Id, true);
         REQUIRE(Loaded.IsOk());
-        CHECK(Loader.GetDerivedHits() == 1);
-        CHECK(Loader.GetDerivedMisses() == 0);
+        CHECK(Loader.GetCookedHits() == 1);
+        CHECK(Loader.GetCookedMisses() == 0);
         const TResult<FMeshData> Source = FGltfFile::Load(Test.Model);
         REQUIRE(Source.IsOk());
         CHECK(FCookedFile::WriteMesh(**Loaded, 1) == FCookedFile::WriteMesh(Source.GetValue(), 1));
@@ -122,7 +122,7 @@ TEST_SUITE("Cook")
         Test.WriteMeta("# changed\n");
         MAssetLoader Changed(*Test.Registry, nullptr);
         REQUIRE(Changed.LoadMeshData(Test.Id).IsOk());
-        CHECK(Changed.GetDerivedMisses() == 1);
+        CHECK(Changed.GetCookedMisses() == 1);
         CHECK_FALSE(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bWasCooked);
     }
 

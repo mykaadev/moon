@@ -22,9 +22,14 @@ void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
 {
-    if (FindCategory(Category.Name) == nullptr)
+    if (FindCategory(Category.Name) != nullptr)
     {
-        Categories.Add(Category);
+        return;
+    }
+    Categories.Add(Category);
+    if (Category.bMode && Mode.IsEmpty())
+    {
+        Mode = Category.Name.ToLower();
     }
 }
 
@@ -42,6 +47,10 @@ const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
+    if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
+    {
+        return true;
+    }
     for (const FString& On : Shown)
     {
         if (On.Equals(Name, ECaseSensitivity::Insensitive))
@@ -54,6 +63,27 @@ bool MDebugDraw::IsShown(FStringView Name) const
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)
 {
+    const FDebugCategory* const Found = FindCategory(Name);
+    if (Found != nullptr && Found->bMode)
+    {
+        if (bShown)
+        {
+            Mode = Found->Name.ToLower();
+        }
+        else if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            // Back to the first mode, the view as it normally looks
+            for (const FDebugCategory& Category : Categories)
+            {
+                if (Category.bMode)
+                {
+                    Mode = Category.Name.ToLower();
+                    break;
+                }
+            }
+        }
+        return;
+    }
     for (int32 Index = 0; Index < Shown.Num(); ++Index)
     {
         if (Shown[Index].Equals(Name, ECaseSensitivity::Insensitive))
@@ -84,7 +114,8 @@ void MDebugDraw::SetShownList(FStringView List)
     for (const FString& Name : FString(List).Split(",", true))
     {
         const FString Trimmed(Name.View().TrimStartAndEnd());
-        if (!Trimmed.IsEmpty())
+        const FDebugCategory* const Found = FindCategory(Trimmed);
+        if (!Trimmed.IsEmpty() && (Found == nullptr || !Found->bMode))
         {
             SetShown(Trimmed, true);
         }

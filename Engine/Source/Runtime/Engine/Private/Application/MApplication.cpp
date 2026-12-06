@@ -22,15 +22,18 @@
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Terrain/MScatter.h"
+#include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/Library/FGoldenImages.h"
+#include "Rendering/MGoldenProbes.h"
 #include "Images/Library/FImageFile.h"
-#include "Rendering/Library/FLightDebug.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
-#include "Rendering/UI/SLightOverlay.h"
 #include "Rendering/UI/STextureOverlay.h"
+#include "Rendering/UI/SViewOverlay.h"
 #include "SaveGame/MSaveGames.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
@@ -171,6 +174,8 @@ void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
 {
     MPhysics2D::RegisterComponents(Types);
     MPhysics3D::RegisterComponents(Types);
+    MTerrain::RegisterComponents(Types);
+    MScatter::RegisterComponents(Types);
     MFlipbooks::RegisterComponents(Types);
     Types.Register<MFreeCamera>();
 }
@@ -180,11 +185,12 @@ void MApplication::RegisterEngineSubsystems()
     MDebugDraw* Debug = nullptr;
 #if !ENGINE_BUILD_SHIPPING
     Debug = Session.GetSubsystem<MDebugDraw>();
-    FLightDebug::AddCategories(*Debug);
-    MWorldRenderer::AddCategories(*Debug);
+    FRenderViews::AddViews(*Debug);
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MScatter::RegisterSubsystem(ComponentTypes, Settings);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);
@@ -205,6 +211,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
     }
+    // Held mouse motion gets the system's mouse speed, so it moves as far as the free cursor would
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
@@ -225,6 +233,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Renderer = NewRenderer.StealValue();
     Application->Renderer->SetShadowCache(Application->ShadowCacheSetting.Get());
+    Application->Renderer->SetOcclusionCulling(Application->OcclusionCullingSetting.Get());
+    Application->Renderer->SetLodError(Application->LodErrorSetting.Get());
 
     Application->Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     TResult<TUniquePtr<MAssetManager>> NewAssets = MAssetManager::Create(Desc.ContentDirectory, *Application->Renderer, *Application->Jobs);
@@ -258,7 +268,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
-    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets);
+    Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets, *Application->Renderer);
 
     if (Desc.GameSettings.IsValid())
     {
@@ -339,6 +349,30 @@ TResult<void> MApplication::InitializeSettings()
                                                      },
                                                  },
         true);
+    OcclusionCullingSetting = Settings.Register<bool>({
+                                                          .Name = "r.OcclusionCulling",
+                                                          .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass",
+                                                          .OnChanged = [this]()
+                                                          {
+                                                              if (Renderer.IsValid())
+                                                              {
+                                                                  Renderer->SetOcclusionCulling(OcclusionCullingSetting.Get());
+                                                              }
+                                                          },
+                                                      },
+        true);
+    LodErrorSetting = Settings.Register<float>({
+                                                   .Name = "r.LodError",
+                                                   .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes",
+                                                   .OnChanged = [this]()
+                                                   {
+                                                       if (Renderer.IsValid())
+                                                       {
+                                                           Renderer->SetLodError(LodErrorSetting.Get());
+                                                       }
+                                                   },
+                                               },
+        1.0f);
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
     {
@@ -416,8 +450,8 @@ TResult<void> MApplication::InitializeSettings()
 #if !ENGINE_BUILD_SHIPPING
     Console.RegisterCommand({
         .Name = "show",
-        .Arguments = "[category | all | none]",
-        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts; alone, list them",
+        .Arguments = "[category | mode | all | none]",
+        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
         .Run = [this](MConsole& Target, TArrayView<const FString> Arguments)
         {
             MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
@@ -427,23 +461,37 @@ TResult<void> MApplication::InitializeSettings()
             }
             if (Arguments.IsEmpty())
             {
+                const FStringView Mode = Debug->GetMode();
                 for (const FDebugCategory& Category : Debug->GetCategories())
                 {
-                    Target.Print(FString::Format("{} {} ({}, {})", Debug->IsShown(Category.Name) ? "on " : "off", Category.Name, Category.Label, Category.Group));
+                    const bool bOn = Category.bMode ? Category.Name.Equals(Mode, ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name);
+                    Target.Print(FString::Format("{} {} ({}, {}){}", bOn ? "on " : "off", Category.Name, Category.Label, Category.Group, Category.bMode ? " [mode]" : ""));
                 }
                 return;
             }
+
+            // A mode is chosen, never switched off: choosing another, or lit, leaves it. All and none leave the mode as it is
             const FString& Name = Arguments[0];
+            const FDebugCategory* const Found = Debug->FindCategory(Name);
             if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
             {
                 for (const FDebugCategory& Category : Debug->GetCategories())
                 {
-                    Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                    if (!Category.bMode)
+                    {
+                        Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
+                    }
                 }
             }
-            else if (Debug->FindCategory(Name) == nullptr)
+            else if (Found == nullptr)
             {
                 Target.Print(FString::Format("No debug drawing is named '{}'. 'show' lists them.", Name), EConsoleTone::Error);
+                return;
+            }
+            else if (Found->bMode)
+            {
+                Debug->SetShown(Name, true);
+                Target.Print(FString::Format("View mode = {}", Debug->GetMode()), EConsoleTone::Success);
                 return;
             }
             else
@@ -587,6 +635,10 @@ int32 MApplication::Run(MApplicationClient& Client)
     if (Desc.Golden.IsSet())
     {
         StartCommands.Append(Desc.Golden->Exec.Split(";", true));
+        if (!Desc.Golden->Probes.IsEmpty())
+        {
+            GoldenProbes = MakeUnique<MGoldenProbes>(Desc.Golden.GetValue());
+        }
     }
     if (const TOptional<FString> Commands = Desc.CommandLine.GetValue("Exec"))
     {
@@ -610,6 +662,8 @@ int32 MApplication::Run(MApplicationClient& Client)
             PollEvents();
             ApplyScriptedClicks();
         }
+        // After the events, so switching the mouse mode drops no motion this frame has already read
+        UpdateMouseCapture();
 
         // Closing the window asks the client first, which may keep running to ask about unsaved work
         if (bCloseRequested)
@@ -694,20 +748,36 @@ int32 MApplication::Run(MApplicationClient& Client)
                 const FVector2 GameSize = SUI::GetCentralSize();
                 Renderer->SetViewport({GamePosition.X * PixelScale.x, GamePosition.Y * PixelScale.y}, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y});
                 // The world's frame as plain data, then drawing reads only that
-                const FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Session.GetSubsystem<MDebugDraw>());
+                const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+                FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
+                FRenderViews::FreezeCulling(Debug, *GameWorld, {GameSize.X * PixelScale.x, GameSize.Y * PixelScale.y}, Frame.Scene, FrozenCulling);
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
-                WorldRenderer->ApplyCamera(Frame, *Renderer);
-                WorldRenderer->DrawMeshes(Frame, *Renderer);
+                Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
+                WorldRenderer->ApplyCamera(Frame);
+                WorldRenderer->DrawMeshes(*GameWorld, Frame);
+                FRenderViews::DrawFrozenCulling(FrozenCulling, *GameWorld, *Renderer);
+
+                // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual
+                Renderer->SetViewMode(Frame.Scene.ViewMode);
                 Client.OnRenderBackground(*Renderer);
-                WorldRenderer->DrawSprites(Frame, *Renderer);
-                WorldRenderer->DrawDebug(Frame, *Renderer);
+                WorldRenderer->DrawSprites(Frame);
                 Client.OnRender(*Renderer);
+                Renderer->SetViewMode(ESceneViewMode::Lit);
+                WorldRenderer->DrawDebug(Frame);
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
                 MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
-                DrawLightTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
                 Client.OnDrawUI(Painter, View);
+
+                // The view's legend and probe over the game's own UI, so its hints never hide them
+                DrawViewTools(Painter, GamePosition, {PixelScale.x, PixelScale.y});
+
+                // A golden run's own probes, asked after the view's, so theirs are the ones read
+                if (GoldenProbes.IsValid())
+                {
+                    GoldenProbes->Read(*Renderer);
+                }
             }
             else
             {
@@ -746,7 +816,21 @@ int32 MApplication::Run(MApplicationClient& Client)
         {
             FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", static_cast<double>(SDL_GetTicksNS() - CaptureWaitStartNanoseconds) / 1e9);
         }
-        if (bLastFrame && Desc.CapturesLastFrame())
+        if (bLastFrame && GoldenProbes.IsValid())
+        {
+            // The picture is captured once; then the probes are read, each a frame or two after it is asked for
+            if (!GoldenProbes->HasStarted())
+            {
+                CaptureLastFrame();
+            }
+            const EGoldenProbes Probes = GoldenProbes->Update(FrameCount);
+            bLastFrame = Probes != EGoldenProbes::Reading;
+            if (Probes == EGoldenProbes::Failed)
+            {
+                RequestExit(1);
+            }
+        }
+        else if (bLastFrame && Desc.CapturesLastFrame())
         {
             CaptureLastFrame();
         }
@@ -847,7 +931,7 @@ void MApplication::CaptureLastFrame()
     RequestExit(1);
 }
 
-void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, FVector2 PixelScale)
+void MApplication::DrawViewTools(const SUIPainter& Painter, FVector2 Position, FVector2 PixelScale)
 {
 #if !ENGINE_BUILD_SHIPPING
     const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
@@ -856,28 +940,29 @@ void MApplication::DrawLightTools(const SUIPainter& Painter, FVector2 Position, 
         return;
     }
     const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
-    if (Debug->IsShown(FLightDebug::ExposureCategory))
+    if (const FDebugCategory* const Mode = Debug->FindCategory(Debug->GetMode()))
     {
-        SLightOverlay::DrawLegend(Painter, Font);
+        SViewOverlay::DrawLegend(Painter, Font, *Mode);
     }
-    if (Debug->IsShown(MWorldRenderer::TexturesCategory))
-    {
-        const TArray<FResidentTexture> Textures = Renderer->GetResidentTextures();
-        STextureOverlay::Draw(Painter, Font, Textures);
-    }
+    STextureOverlay::DrawIfShown(Painter, Font, *Debug, *Renderer);
 
-    // The probe reads the pixel under the mouse; its reading comes back a frame or two later
-    if (Debug->IsShown(FLightDebug::ProbeCategory))
+    // The probe reads the pixel under the mouse, in the modes that keep the scene's light; its reading comes back a frame or two later
+    if (Debug->IsShown(FRenderViews::ProbeCategory))
     {
         const ImVec2 Mouse = ImGui::GetIO().MousePos;
         const FVector2 Local{Mouse.x - Position.X, Mouse.y - Position.Y};
         const FVector2 Size = Painter.GetSize();
         if (Local.X >= 0.0f && Local.Y >= 0.0f && Local.X < Size.X && Local.Y < Size.Y)
         {
+            if (!FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug->GetMode())))
+            {
+                SViewOverlay::DrawProbe(Painter, Font, Local, {});
+                return;
+            }
             Renderer->RequestLightProbe({Local.X * PixelScale.X, Local.Y * PixelScale.Y});
             if (const TOptional<FLightProbe> Probe = Renderer->GetLightProbe(); Probe.IsSet())
             {
-                SLightOverlay::DrawProbe(Painter, Font, Local, Probe.GetValue());
+                SViewOverlay::DrawProbe(Painter, Font, Local, Probe);
             }
         }
     }
@@ -1001,7 +1086,11 @@ void MApplication::PollEvents()
     SDL_Event Event;
     while (SDL_PollEvent(&Event))
     {
-        ImGui_ImplSDL3_ProcessEvent(&Event);
+        // While the mouse is held its cursor stands still for the UI, so a drag stays on what it began on
+        if (!bMouseRelative || Event.type != SDL_EVENT_MOUSE_MOTION)
+        {
+            ImGui_ImplSDL3_ProcessEvent(&Event);
+        }
 
         switch (Event.type)
         {
@@ -1018,6 +1107,10 @@ void MApplication::PollEvents()
             {
                 Input->OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
             }
+            break;
+
+        case SDL_EVENT_MOUSE_MOTION:
+            Input->OnMouseMotion({Event.motion.xrel, Event.motion.yrel});
             break;
 
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -1056,6 +1149,31 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
         return Set.GetError();
     }
     return Input->AddActions(Set.GetValue());
+}
+
+void MApplication::UpdateMouseCapture()
+{
+    const bool bCapture = Input->IsMouseCaptured();
+    if (bCapture == bMouseRelative || Window == nullptr)
+    {
+        return;
+    }
+
+    // While the mouse is held, moving the cursor only stores where it is; the platform layer puts the cursor there as the
+    // hold ends, so the stored place must be set before letting go
+    if (bCapture)
+    {
+        SDL_GetMouseState(&MouseCapturePlace.X, &MouseCapturePlace.Y);
+    }
+    else
+    {
+        SDL_WarpMouseInWindow(Window, MouseCapturePlace.X, MouseCapturePlace.Y);
+    }
+    if (!SDL_SetWindowRelativeMouseMode(Window, bCapture))
+    {
+        FLog::Verbose(LogApplication, "The window cannot hold the mouse: {}", SDL_GetError());
+    }
+    bMouseRelative = bCapture;
 }
 
 bool MApplication::IsToolKey(uint32 Scancode) const

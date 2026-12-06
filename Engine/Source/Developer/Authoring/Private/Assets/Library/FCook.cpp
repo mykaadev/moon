@@ -18,17 +18,15 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     ENGINE_TRACE_SCOPE("Cook.Model");
     const uint64 Start = FTrace::Now();
     FReport Report{.SourcePath = FString(SourcePath)};
-    const TResult<uint64> Key = FCookedFile::ReadKey(SourcePath);
+    TArray<uint8> Source;
+    const TResult<uint64> Key = FCookedFile::ReadKey(SourcePath, &Source);
     if (Key.IsError())
     {
         return Key.GetError();
     }
+    Report.SourceBytes = Source.Num();
     const FString MeshPath = FCookedFile::GetPath(Directory, Key.GetValue(), "mesh");
     const FString ImagesPath = FCookedFile::GetPath(Directory, Key.GetValue(), "images");
-    if (const TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath); Source.IsOk())
-    {
-        Report.SourceBytes = Source.GetValue().Num();
-    }
     if (FFileSystem::IsFile(MeshPath) && FFileSystem::IsFile(ImagesPath))
     {
         Report.bWasCooked = true;
@@ -43,7 +41,7 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
         return Data.GetError();
     }
     TArray<FString> Warnings;
-    TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Warnings);
+    TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Data.GetValue().Images, Warnings);
     if (Images.IsError())
     {
         return Images.GetError();

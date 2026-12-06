@@ -33,40 +33,9 @@ struct FDrawBatch final
 
     /** How many indices it has: three per triangle */
     uint32 IndexCount = 0;
-};
 
-// One run of a mesh's triangles, placed in the world
-struct FDrawMesh final
-{
-    /** The mesh page that holds the mesh, and where the mesh's vertices start in it */
-    int32 Page = 0;
-    int32 VertexOffset = 0;
-
-    /** The run's indices, where they start in the page */
-    uint32 FirstIndex = 0;
-    uint32 IndexCount = 0;
-
-    /** Mesh to world space, relative to the eye */
-    FMatrix44 World;
-
-    /** The sphere around the mesh, in its own space */
-    FVector BoundsCenter;
-    float BoundsRadius = 0.0f;
-
-    /** How its surface looks */
-    FLinearColor BaseColor;
-    FLinearColor Emissive;
-    float Metallic = 0.0f;
-    float Roughness = 0.5f;
-
-    /** Its base color texture's place among all textures; 0 is plain white */
-    uint32 Texture = 0;
-
-    /** Which mesh run this is and where it is in the world, from the exact bits of its world transform, so it does not change when only the eye moves */
-    uint64 ShadowHash = 0;
-
-    /** True when it casts shadows from the sun */
-    bool bCastShadows = true;
+    /** True to add each triangle's color, by its alpha, instead of drawing over, so overlapping layers add up */
+    bool bLayers = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it
@@ -96,6 +65,29 @@ struct FDrawShape final
 };
 static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
 
+// A point or spot light, as the mesh shader reads it
+struct FDrawLight final
+{
+    /** Where it is relative to the eye, in centimeters */
+    float Position[3] = {};
+
+    /** How far it reaches, in centimeters */
+    float Range = 0.0f;
+
+    /** The direction it shines along */
+    float Direction[3] = {1.0f, 0.0f, 0.0f};
+
+    /** The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point light */
+    float CosOuter = -2.0f;
+
+    /** Its brightness along its axis in candela, times its color */
+    float Intensity[3] = {};
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+};
+static_assert(sizeof(FDrawLight) == 48, "The mesh shader reads 48 bytes per light");
+
 // A 3D scene drawn under the 2D drawing of a pass
 struct FDrawScene final
 {
@@ -115,14 +107,26 @@ struct FDrawScene final
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
-    /** The meshes */
-    TArray<FDrawMesh> Meshes;
+    /** True when the camera skips meshes hidden behind what it saw last frame; views without perspective never do */
+    bool bOcclusionCulling = true;
+
+    /** The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes */
+    float LodError = 1.0f;
+
+    /** The meshes, kept from frame to frame */
+    class MInstanceScene* Instances = nullptr;
+
+    /** The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget */
+    TArray<FDrawLight> Lights;
 
     /** The lines, points and billboards over the scene */
     TArray<FDrawShape> Shapes;
 
     /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
     TOptional<FVector2> ProbePixel;
+
+    /** The number the reading at ProbePixel carries back */
+    uint32 ProbeRequest = 0;
 };
 
 // Drawing into one target, in order

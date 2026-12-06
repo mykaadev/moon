@@ -38,6 +38,7 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
+#include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Components/Data/Components.h"
 #include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -76,6 +77,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Outliner = MakeUnique<SOutlinerPanel>(*this);
     Details = MakeUnique<SDetailsPanel>(*this);
     ContentBrowser = MakeUnique<SContentBrowserPanel>(*this);
+    AssetViewer = MakeUnique<SAssetViewerPanel>(*this);
     History = MakeUnique<SHistoryPanel>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
@@ -87,6 +89,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Outliner->Start();
     Details->Start();
     ContentBrowser->Start();
+    AssetViewer->Start();
     History->Start();
     CommandsPanel->Start();
     ProblemsPanel->Start();
@@ -155,6 +158,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 void MEditor::OnRender(MRenderer& Renderer)
 {
     Viewport->Render(Renderer);
+    AssetViewer->Render(Renderer);
 }
 
 bool MEditor::OnCloseRequested(MApplication&)
@@ -195,6 +199,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     CommandsPanel->Stop();
     History->Stop();
     ContentBrowser->Stop();
+    AssetViewer->Stop();
     Details->Stop();
     Outliner->Stop();
     Viewport->Stop();
@@ -207,6 +212,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Palette.Reset();
     History.Reset();
     ContentBrowser.Reset();
+    AssetViewer.Reset();
     Details.Reset();
     Outliner.Reset();
     Viewport.Reset();
@@ -608,6 +614,7 @@ bool MEditor::IsHiddenInEditor(MEntity Entity) const
 
 void MEditor::ToggleHiddenInEditor(MEntity Entity)
 {
+    ++HiddenChanges;
     const int32 Found = HiddenInEditor.Find(Entity.GetNumber());
     if (Found >= 0)
     {
@@ -1482,6 +1489,12 @@ void MEditor::HoldShortcuts()
     ShortcutsHeldFrame = Application->GetFrameCount();
 }
 
+void MEditor::HoldShortcut(FStringView Shortcut)
+{
+    HeldShortcut = FString(Shortcut);
+    ShortcutHeldFrame = Application->GetFrameCount();
+}
+
 void MEditor::RunShortcuts()
 {
     // While something held the keys this frame or the last, they run nothing
@@ -1492,9 +1505,10 @@ void MEditor::RunShortcuts()
 
     // While the game has the keyboard, only the play controls listen, so Esc still stops it
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
+    const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut) || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
         {
             continue;
         }

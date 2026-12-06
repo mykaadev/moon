@@ -92,7 +92,7 @@ Building never cooks content. To make a project load faster, cook it once, and a
 Projects/Outpost/Binaries/Development/OutpostCLI asset.cook   # 4.4 s cold for Outpost, 0.03 s warm
 ```
 
-Cooked files go to `<Project>/Intermediate/DerivedData/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_DERIVED_DATA` to a folder to share them between worktrees; files are named by a hash of their source, so sharing never serves stale data.
+Cooked files go to `<Project>/Intermediate/Cooked/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_COOKED_DATA` to a folder to share them between worktrees; files are named by a hash of their source, so sharing never serves stale data.
 
 ## Third-party libraries
 
@@ -125,7 +125,7 @@ The engine is built on these:
 | `mikktspace` | MikkTSpace, two files | tangents for normal maps | zlib |
 | `doctest` | doctest | tests | MIT |
 
-Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`.
+Shaders are written in Slang, in `Engine/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`; its code includes `Shaders/<Name>.spv.h` for the SPIR-V and `Shaders/<Name>.layout.h` for where the shader places each struct field, read from the compiler's reflection. Files that hold only shared code (such as `Lighting.slang` or `module Instance;`) are not listed: they are imported, the compiler's dependency file tracks them, so changing one rebuilds the shaders that use it, and while a program runs, saving one reloads the shaders that import it.
 
 Modules then list `toml++` in their dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
 

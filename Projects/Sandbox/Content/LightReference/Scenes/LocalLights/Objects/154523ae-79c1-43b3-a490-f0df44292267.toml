@@ -1,0 +1,10 @@
+[Object]
+Id = "154523ae-79c1-43b3-a490-f0df44292267"
+Name = "Card Near"
+Format = 1
+
+[Components.Transform]
+Local.Location = [300, 600, 0.0]
+
+[Components.StaticMesh]
+Mesh = "379a8fd8-7c66-4394-86e7-ddd38d4c0a36"

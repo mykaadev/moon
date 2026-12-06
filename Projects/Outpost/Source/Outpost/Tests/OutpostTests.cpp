@@ -8,23 +8,27 @@
 #include "FOutpostTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Library/FPhysics3DContentCheck.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
-#include "Scatter/Components/ScatterComponents.h"
 #include "Scenes/Library/FScene.h"
 #include "Setup/Library/FOutpostSetup.h"
+#include "Terrain/Components/TerrainComponents.h"
+#include "Terrain/MScatter.h"
+#include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
 // The expected numbers come from the tuning table in Docs/GameDesign.md
 
-// A world with the project's prefabs and 3D physics, which the test steps as
+// A world with the project's prefabs, terrain and 3D physics, which the test steps as
 // the application steps the game's. It gets either flat ground or the Outpost scene
 class FOutpostTest final
 {
@@ -33,6 +37,8 @@ public: // Functions
     FOutpostTest()
     {
         MPhysics3D::RegisterComponents(Types);
+        MTerrain::RegisterComponents(Types);
+        MScatter::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
         REQUIRE(Created.IsOk());
@@ -46,7 +52,14 @@ public: // Functions
         CHECK(Unknown.IsEmpty());
 
         World = MWorld::Create();
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
         World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, Loader.Get());
+    }
+
+    /** Adds the scatters' subsystem, which places the rocks as the world starts */
+    void AddScatter()
+    {
+        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
     }
 
     /** Adds the delivery job, which counts the cargo from the first step */
@@ -122,6 +135,17 @@ public: // Functions
         }
     }
 
+    /** How many shapes the bodies of Entity and the entities under it have */
+    [[nodiscard]] static int32 CountShapesUnder(const MPhysics3D& Physics, MEntity Entity)
+    {
+        int32 Shapes = Physics.GetShapeCount(Entity);
+        for (const MEntity Child : Entity.GetChildren())
+        {
+            Shapes += CountShapesUnder(Physics, Child);
+        }
+        return Shapes;
+    }
+
     /** The project's content folder, beside the test's binaries */
     [[nodiscard]] static FString ContentDirectory()
     {
@@ -154,12 +178,13 @@ public: // Variables
     static constexpr float StepTime = 1.0f / 60.0f;
 };
 
-// True when Entity or an entity under it has a collider
+// True when Entity or an entity under it has a solid collider; a sensor does not count
 static bool HasColliderUnder(MEntity Entity)
 {
     for (const MEntity Child : Entity.GetChildren())
     {
-        if (Child.Has<FCollider3DComponent>() || HasColliderUnder(Child))
+        const FCollider3DComponent* Collider = Child.Find<FCollider3DComponent>();
+        if ((Collider != nullptr && !Collider->bSensor) || HasColliderUnder(Child))
         {
             return true;
         }
@@ -251,17 +276,20 @@ TEST_CASE("Crates pushed into the hangar bay count as delivered, once; crates al
     CHECK(Test.Delivery->GetElapsedTime() == doctest::Approx(Finished));
 }
 
-TEST_CASE("Every structure of the Outpost scene collides, with one set of colliders")
+TEST_CASE("Every structure of the Outpost scene collides, with one set of colliders, and its scatters place about 21,000 rocks")
 {
     FOutpostTest Test;
+    Test.AddScatter();
     Test.LoadOutpostScene();
 
-    // A mesh collides by a collider of its own, or by colliders on entities under it, never both
+    // A mesh collides by a collider of its own, or by solid colliders on entities under it, never both;
+    // the terrain's chunks are made by the engine and collide through the terrain's height field
+    Test.Step(FOutpostTest::StepTime);
     int32 Structures = 0;
     Test.World->Each<FStaticMeshComponent>([&Structures](MEntity Entity, const FStaticMeshComponent& Mesh)
         {
         // A moving part of a mesh is drawn on its own; the entity of the mesh's body collides
-        if (Entity.GetName() == "Earth" || !Mesh.Part.IsEmpty())
+        if (Entity.GetName() == "Earth" || Entity.Has<FGeneratedComponent>() || !Mesh.Part.IsEmpty())
         {
             return;
         }
@@ -272,6 +300,57 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
         CHECK_FALSE((bOwn && bUnder));
         ++Structures; });
     CHECK(Structures >= 30);
+
+    // Every collider gets its shapes, the terrain's height field too, so no mesh or height map failed, and every structure has some
+    const MPhysics3D* Physics = Test.World->GetSubsystem<MPhysics3D>();
+    REQUIRE(Physics != nullptr);
+    Test.World->Each<FCollider3DComponent>([Physics](MEntity Entity, const FCollider3DComponent&)
+        {
+        INFO(Entity.GetName());
+        CHECK(Physics->GetShapeCount(Entity) > 0); });
+    int32 Fields = 0;
+    Test.World->Each<FCollider3DComponent>([&Fields](MEntity, const FCollider3DComponent& Collider)
+        { Fields += Collider.Shape == ECollider3DShape::HeightField ? 1 : 0; });
+    CHECK(Fields == 1);
+    Test.World->Each<FStaticMeshComponent>([Physics](MEntity Entity, const FStaticMeshComponent& Mesh)
+        {
+        if (Entity.GetName() != "Earth" && !Entity.Has<FGeneratedComponent>() && Mesh.Part.IsEmpty())
+        {
+            INFO(Entity.GetName());
+            CHECK(FOutpostTest::CountShapesUnder(*Physics, Entity) > 0);
+        } });
+
+    // The scatters' rocks, every one with a mesh of the content; the boulders collide, so their hulls were checked above
+    int32 Rocks = 0;
+    Test.World->Each<FScatterComponent>([&Test](MEntity, const FScatterComponent& Scatter)
+        {
+        for (const FScatterMesh& Kind : Scatter.Meshes)
+        {
+            INFO(Kind.Mesh.ToString().GetCStr());
+            CHECK(Test.Assets->Find(Kind.Mesh) != nullptr);
+        } });
+    Test.World->Each<FScatterComponent>([&Rocks](MEntity Scatter, const FScatterComponent&)
+        {
+        for (const MEntity Child : Scatter.GetChildren())
+        {
+            Rocks += Child.Has<FGeneratedComponent>() ? 1 : 0;
+        } });
+    MESSAGE("The scatters placed ", Rocks, " rocks");
+    CHECK(static_cast<float>(Rocks) == doctest::Approx(21000.0f).epsilon(0.15));
+}
+
+TEST_CASE("Every mesh and height map of the Outpost content works in the physics")
+{
+    MComponentRegistry Types;
+    MPhysics3D::RegisterComponents(Types);
+    FOutpostTypes::Register(Types);
+    MJobSystem Jobs(3);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), Types, &Jobs);
+    INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
+    REQUIRE(Checked.IsOk());
+
+    // The meshes
+    CHECK(Checked.GetValue() > 1);
 }
 
 TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the comms dish sweeps its parts")
@@ -340,6 +419,9 @@ TEST_CASE("The autopilot drives its whole route round the Outpost scene")
     const TArray<FVector> Route = FOutpostSetup::ReadRoute(*Test.World);
     REQUIRE(Route.Num() >= 3);
     MEntity Rover = Test.PlaceRover(FOutpostSetup::FindStart(*Test.World, Test.Settings));
+
+    // It settles on its wheels on the terrain's height field, at the height the start's ground gives
+    CHECK(Rover.ComputeWorldTransform().Location.Z == doctest::Approx(8.6626f).epsilon(0.00002));
     MRoverAutopilot& Autopilot = Rover.AddBehavior<MRoverAutopilot>();
     Autopilot.FollowRoute(Route, false);
 
@@ -386,76 +468,4 @@ TEST_CASE("Reset puts an overturned rover back on its wheels")
     {
         CHECK(FMath::Abs(Wheel.ComputeWorldTransform().Location.Z - 41.0f) < 10.0f);
     }
-}
-
-// A slab of ground with a rock scatter on it, in a world of the registry Types
-class FScatterTestWorld final
-{
-public: // Functions
-    /** Fills World with the ground and a scatter of Count rocks */
-    static MEntity Fill(MWorld& World, int32 Count)
-    {
-        const MEntity Ground = World.CreateEntity("Ground");
-        Ground.SetId(FEntityId::New());
-        Ground.Add<FTransformComponent>().Local.Location = {0.0f, 0.0f, -50.0f};
-        Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 100.0f}});
-        const MEntity Scatter = World.CreateEntity("Scatter");
-        Scatter.Add<FTransformComponent>();
-        FRockScatterComponent& Settings = Scatter.Add<FRockScatterComponent>();
-        Settings.Ground.Id = Ground.GetId();
-        Settings.Area = {4000.0f, 4000.0f};
-        Settings.Count = Count;
-        Settings.Meshes.SetNum(2);
-        Settings.Meshes[0].Mesh = FAssetId::New();
-        Settings.Meshes[1].Mesh = FAssetId::New();
-        Settings.Meshes[1].Weight = 3.0f;
-        return Scatter;
-    }
-
-    /** The local transforms of Scatter's generated children, in order */
-    [[nodiscard]] static TArray<FTransform> GetRocks(MEntity Scatter)
-    {
-        TArray<FTransform> Rocks;
-        for (const MEntity Child : Scatter.GetChildren())
-        {
-            if (Child.Has<FGeneratedComponent>())
-            {
-                Rocks.Add(Child.Get<FTransformComponent>().Local);
-            }
-        }
-        return Rocks;
-    }
-};
-
-TEST_CASE("A rock scatter places the same rocks in an editor's world as in a game's, and again when it changes")
-{
-    TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(FOutpostTest::ContentDirectory()).StealValue();
-    MAssetLoader Loader(*Assets, nullptr);
-    MComponentRegistry Types;
-    MPhysics3D::RegisterComponents(Types);
-    MPhysics3D::RegisterSubsystem(Types, nullptr, &Loader, nullptr);
-    FOutpostTypes::Register(Types);
-
-    TUniquePtr<MWorld> Game = MWorld::Create(&Types);
-    const MEntity Played = FScatterTestWorld::Fill(*Game, 60);
-    for (int32 Step = 0; Step < 2; ++Step)
-    {
-        Game->FixedUpdate(1.0f / 60.0f);
-    }
-    TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit);
-    const MEntity Shown = FScatterTestWorld::Fill(*Edited, 60);
-    Edited->EditUpdate(1.0f / 60.0f);
-
-    const TArray<FTransform> PlayedRocks = FScatterTestWorld::GetRocks(Played);
-    CHECK(PlayedRocks.Num() > 30);
-    CHECK(FScatterTestWorld::GetRocks(Shown) == PlayedRocks);
-
-    // An edit places them again; nothing changed, nothing moves
-    const TArray<MEntity> Before = Shown.GetChildren();
-    Edited->EditUpdate(1.0f / 60.0f);
-    CHECK(Shown.GetChildren() == Before);
-    Shown.Edit<FRockScatterComponent>().Count = 10;
-    Edited->EditUpdate(1.0f / 60.0f);
-    CHECK(FScatterTestWorld::GetRocks(Shown).Num() <= 10);
-    CHECK_FALSE(Before[0].IsValid());
 }

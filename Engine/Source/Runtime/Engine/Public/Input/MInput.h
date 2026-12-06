@@ -37,6 +37,15 @@ public: // Functions
     /** True only in the frame the mouse button went down */
     [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
 
+    /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
+    [[nodiscard]] FVector2 GetMouseMotion() const { return MouseMotion; }
+
+    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask in every frame it should stay held, from a per-frame update rather than a fixed step; a frame without the request lets it go */
+    void CaptureMouse() { bCaptureAsked = true; }
+
+    /** True while the mouse is held, from the frame after the request */
+    [[nodiscard]] bool IsMouseCaptured() const { return bMouseCaptured; }
+
     /** Adds the contexts and actions of an .input file. Fails when a context name is taken or an action changes type */
     TResult<void> AddActions(const FInputActionSet& Set);
 
@@ -95,8 +104,14 @@ private:
     // The application owns the frame loop and is the only writer of the device state
     friend class MApplication;
 
-    /** Remembers this frame's state as the previous frame's */
+    // The input tests drive the frame steps the application runs
+    friend struct FInputFrameTest;
+
+    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked */
     void BeginFrame();
+
+    /** Adds Motion to this frame's mouse motion */
+    void OnMouseMotion(FVector2 Motion);
 
     /** Records that the key with the platform Scancode went down or up */
     void OnKeyEvent(uint32 Scancode, bool bIsDown);
@@ -113,7 +128,7 @@ private:
     /** Closes the gamepad. The application calls it before it shuts the platform layer down */
     void CloseGamepad();
 
-    /** Marks every key and button as up */
+    /** Marks every key and button as up, and lets the mouse go */
     void ReleaseAll();
 
     /** Reads the gamepad, then evaluates the actions. DeltaTime is the real time since the last frame, in seconds */
@@ -149,4 +164,13 @@ private: // Variables
 
     /** True while the actions are muted */
     bool bActionsMuted = false;
+
+    /** The mouse's motion in this frame */
+    FVector2 MouseMotion{};
+
+    /** True when this frame asked to hold the mouse */
+    bool bCaptureAsked = false;
+
+    /** True while the mouse is held */
+    bool bMouseCaptured = false;
 };

@@ -1,0 +1,10 @@
+[Object]
+Id = "4b753815-baf0-4366-a8f6-15bceb3d9249"
+Name = "Spheres"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-100, 0.0, 100]
+
+[Components.StaticMesh]
+Mesh = "390ec611-16b8-4696-b89f-7b9aad4795dd"

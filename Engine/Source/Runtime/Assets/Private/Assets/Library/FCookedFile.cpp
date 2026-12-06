@@ -285,9 +285,9 @@ uint64 FCookedFile::GetKey(TArrayView<const uint8> Source, TArrayView<const uint
     return HashCombine(Key, ImportVersion);
 }
 
-TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath)
+TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath, TArray<uint8>* OutSource)
 {
-    const TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath);
+    TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath);
     if (Source.IsError())
     {
         return Source.GetError();
@@ -303,7 +303,12 @@ TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath)
         }
         Meta = Read.StealValue();
     }
-    return GetKey(Source.GetValue(), Meta);
+    const uint64 Key = GetKey(Source.GetValue(), Meta);
+    if (OutSource != nullptr)
+    {
+        *OutSource = Source.StealValue();
+    }
+    return Key;
 }
 
 bool FCookedFile::CanCook(FStringView SourcePath)
@@ -313,11 +318,11 @@ bool FCookedFile::CanCook(FStringView SourcePath)
 
 FString FCookedFile::GetDirectory(FStringView ContentDirectory)
 {
-    if (const char* const Shared = std::getenv("MOON_DERIVED_DATA"); Shared != nullptr && Shared[0] != '\0')
+    if (const char* const Shared = std::getenv("MOON_COOKED_DATA"); Shared != nullptr && Shared[0] != '\0')
     {
         return FPath::Normalize(Shared);
     }
-    return FPath::Combine(FPath::GetDirectory(FPath::Normalize(ContentDirectory)), "Intermediate/DerivedData");
+    return FPath::Combine(FPath::GetDirectory(FPath::Normalize(ContentDirectory)), "Intermediate/Cooked");
 }
 
 FString FCookedFile::GetPath(FStringView Directory, uint64 Key, FStringView Extension)

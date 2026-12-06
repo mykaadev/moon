@@ -44,9 +44,6 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Gives the rock scatter the total count from -Rocks=N on the command line, when it is given */
-    void ReadRockCount(class MApplication& Application);
-
     /** Reads the settings, the actions and the HUD, and turns the scene into a place to drive */
     TResult<void> SetUp(class MApplication& Application);
 

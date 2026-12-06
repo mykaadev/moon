@@ -32,8 +32,8 @@ public: // Functions
     /** True when nothing is bound */
     [[nodiscard]] bool IsEmpty() const { return Bindings.IsEmpty(); }
 
-    /** Runs the bound functions of the behaviors of World that are on and whose entities are active, in the order they were bound */
-    void Broadcast(const MWorld& World, ArgumentTypes... Arguments)
+    /** Runs the bound functions of the behaviors of World that are on and whose entities are active, in the order they were bound; firing is not a change to the component that holds the event */
+    void Broadcast(const MWorld& World, ArgumentTypes... Arguments) const
     {
         Bindings.RemoveAll([&World](const FBinding& Binding) { return World.FindBehavior(Binding.Serial) == nullptr; });
         const TArray<FBinding> Calls = Bindings;
@@ -59,6 +59,6 @@ private: // Types
     };
 
 private: // Variables
-    /** The bindings, in the order they were added */
-    TArray<FBinding> Bindings;
+    /** The bindings, in the order they were added; a broadcast drops those of gone behaviors */
+    mutable TArray<FBinding> Bindings;
 };

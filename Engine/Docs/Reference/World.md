@@ -76,7 +76,7 @@ for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }                  
 
 A subsystem starts its lists once, in its first update; a list lives as long as the world and every change pays for it, so a behavior never starts one. A list starts with every entity that has one of the types, then holds each entity that changed since the last `TakeChanges`, once, in the order it first changed. A listed entity may be destroyed by now, or have lost the component. Switching an entity off or moving it under another lists it and everything under it. A tool that wrote components as text calls `Entity.MarkChanged()`. Components change on the main thread only; Debug builds check it.
 
-World transforms follow: after the `PostPhysics` group, the world recomputes only the transforms that changed, with everything under them, and the next step restarts the blending of only what moved. A tool that changes a world outside its step calls `World.RefreshTransforms()`. `World.FindStaleTransform()` gives an entity whose transform was written without telling the world; tests check it, and Debug builds stop on one after each update. Insights shows the update as `World.Transforms` and the count of changed transforms as `World.TransformsChanged`. The world's own transform list is not open to `TakeChanges`. Moving the world's origin lists nothing: each system shifts its own copies when told.
+World transforms follow: after the `PrePhysics` group, so the physics sees where gameplay put things, and again after the `PostPhysics` group, the world recomputes only the transforms that changed, with everything under them, and the next step restarts the blending of only what moved. Until then the transform's `bMoved` is true, children of a moved parent included, and `show moved` colors those meshes red. A tool that changes a world outside its step calls `World.RefreshTransforms()`. An edit world keeps its moves marked until its next `EditUpdate`, so the view shows what a drag moves. `World.FindStaleTransform()` gives an entity whose transform was written without telling the world; tests check it, and Debug builds stop on one after each update. Insights shows the update as `World.Transforms` and the count of changed transforms as `World.TransformsChanged`. The world's own transform list is not open to `TakeChanges`. Moving the world's origin lists nothing: each system shifts its own copies when told.
 
 ## A subsystem
 
@@ -102,11 +102,28 @@ Types.RegisterSubsystem<MSpawner>({
 
 The subsystem is made when the first Spawner is added to the world, so a 2D scene has no 3D physics. Until then `GetSubsystem<MSpawner>()` is null, so look it up where it is used rather than keeping it from `OnSetup`. One made in the middle of a step, by a component added there, starts before the next tick group runs. A registered subsystem is only ever made this way: `AddSubsystem` refuses a type the world's types register. Registered subsystems run in the order they were registered within their group, before any added with `AddSubsystem`. Register subsystems before making a world with those types; a world made earlier never makes them, which is why a game's types are registered through `FApplicationDesc::RegisterComponents` before the application makes its first world. Each engine module offers a `RegisterComponents(Types)` for tools and a `RegisterSubsystem(Types, ...)` that takes the services it needs. Every game world has `MTweens` and `MSoundPlayer`; `MPhysics2D`, `MPhysics3D` and `MFlipbooks` come with their components.
 
+A subsystem draws its own overlay by overriding `AddDebugShapes`; the game's frame and the editor's viewport gather the shapes of every subsystem:
+
+```cpp
+void MSpawner::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+{
+    if (Debug.IsShown(SpawnPointsCategory))
+    {
+        for (const FVector& Point : Points) { Out.Add({.Kind = EDebugShape::Point3D, .From = Point, .Color = FColor::Green()}); }
+    }
+}
+```
+
 ## In the editor
 
-The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a rock scatter places its rocks, and places them again when its settings, a keep-out area or its ground change.
+The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a scatter places its meshes, and places again those whose cell changed when its settings, an area or its terrain change.
 
 What such a subsystem makes carries an `FGeneratedComponent`, usually as a child of its source. Tools leave it alone: it is not saved, listed in the Outliner, selected (a click selects its source), undone, copied or duplicated. The 3D physics of an Edit world leaves generated entities out, so the scatter's rays meet the same ground as in a game.
+
+```cpp
+const MEntity Chunk = FGeneratedChildren::FindOrMake(Terrain, 7, "Ground Chunk 7"); // by its Key
+FGeneratedChildren::DestroyAll(Terrain);                                              // the source went away
+```
 
 A subsystem's numbers can live in the scene: register an `MSTRUCT` with `Types.RegisterSceneSettings<FSpawnerSettings>()`, edit it in the editor's **World Settings**, and read it with `FScene::GetSettings<FSpawnerSettings>(World)`.
 

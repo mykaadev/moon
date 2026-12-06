@@ -2,8 +2,19 @@
 
 #include "CoreMinimal.h"
 
+// One color of a view's legend and what it means, such as green for "0" stops from middle gray
+struct FDebugLegendEntry final
+{
+    /** The swatch's color */
+    FColor Color = FColor::White();
+
+    /** What the color means, such as "+2" or "4 layers" */
+    FString Label;
+};
+
 // A kind of debug drawing that people switch on and off, such as the colliders, or a game's AI
-// paths
+// paths. A mode is a whole way of drawing the view, such as unlit or wireframe: one mode is on
+// at a time, and choosing one switches the others off
 struct FDebugCategory final
 {
     /** The name that the console and the setting debug.Show use, such as "colliders" or "ai.paths" */
@@ -17,6 +28,12 @@ struct FDebugCategory final
 
     /** The color its shapes are drawn in */
     FColor Color = FColor::White();
+
+    /** True for a mode: switching it on switches the other modes off, and it is never saved */
+    bool bMode = false;
+
+    /** The colors its view draws and what each means, shown under its label while it is on; empty for none */
+    TArray<FDebugLegendEntry> Legend{};
 };
 
 // The kinds of debug shape

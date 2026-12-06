@@ -1,28 +1,44 @@
 #include "World/MWorldRenderer.h"
 
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetManager.h"
 #include "Assets/MAssetRegistry.h"
+#include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Rendering/FCameraView.h"
+#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
-#include "World/Data/FRenderFrame.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIPainter.h"
+#include "World/Data/FRenderFrame.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/Library/FSpriteBatches.h"
+#include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
-MWorldRenderer::MWorldRenderer(MAssetManager& InAssets)
+MWorldRenderer::MWorldRenderer(MAssetManager& InAssets, MRenderer& InRenderer)
     : Assets(InAssets)
+    , Renderer(InRenderer)
+    , InstanceScene(InRenderer.CreateInstanceScene())
 {
 }
 
-MWorldRenderer::~MWorldRenderer() = default;
+MWorldRenderer::~MWorldRenderer()
+{
+    Renderer.ReleaseInstanceScene(InstanceScene);
+}
 
-void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive)
+{
+    Tracker.SetEditRules(MoveTemp(IsHidden), bDimInactive);
+}
+
+void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame)
 {
     if (!Frame.Camera.bValid)
     {
@@ -31,111 +47,136 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
     Renderer.SetCamera(FRenderFrames::GetPlaneView(Frame, Renderer.GetOutputSize()));
 }
 
-void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld* Overlay)
 {
-    if (Frame.bSeveralSuns && !bSeveralSuns)
-    {
-        FLog::Warning(LogWorldRenderer, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
-    }
-    bSeveralSuns = Frame.bSeveralSuns;
+    WarnOnRise(Frame.bSeveralSuns, bSeveralSuns, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
+    WarnOnRise(Frame.bSeveralSkies, bSeveralSkies, "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
     if (!Frame.bScene)
     {
         return;
     }
-    Renderer.StartScene(Frame.Scene);
-    int32 PartCount = 0;
-    for (const FRenderMesh& Entry : Frame.Meshes)
+    // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A
+    // moved origin moves every place the renderer keeps, and no change list hears of it
+    if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
     {
-        // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
-        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
-        if (!Mesh.IsValid())
-        {
-            Assets.RequestMesh(Entry.Mesh);
-            continue;
-        }
-
-        // A part name the mesh lacks draws nothing, and is warned about once
-        const int32 Part = Entry.PartKey != 0 ? Mesh->FindPart(Entry.PartKey) : -1;
-        if (Entry.PartKey != 0 && Part < 0)
-        {
-            const uint64 Missing = HashCombine(Entry.Mesh.GetTypeHash(), Entry.PartKey);
-            if (!MissingParts.Contains(Missing))
-            {
-                MissingParts.Add(Missing);
-                const FAssetEntry* const Asset = Assets.GetRegistry().Find(Entry.Mesh);
-                FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.", Asset != nullptr ? Asset->SourcePath : Entry.Mesh.ToString());
-            }
-            continue;
-        }
-        PartCount += Part >= 0 ? 1 : 0;
-        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Part);
+        MeshReloads = Assets.GetMeshReloads();
+        Origin = World.GetOrigin();
+        Tracker.Reset();
     }
-    ENGINE_TRACE_COUNTER("Render.MeshParts", PartCount);
-    if (Frame.bShowParts)
+    TArray<FRenderMesh> Sets;
+    TArray<int32> Removed;
+    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed, Overlay))
     {
-        DrawPartBoxes(Frame, Renderer);
+        Renderer.ResetInstances(InstanceScene);
+        Pending.Clear();
+        Lit.Clear();
+    }
+    for (const int32 Slot : Removed)
+    {
+        Renderer.RemoveInstance(InstanceScene, Slot);
+        Pending.Remove(Slot);
+        Lit.Remove(Slot);
+    }
+    for (const FRenderMesh& Mesh : Sets)
+    {
+        SendMesh(Mesh);
+    }
+
+    // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
+    TArray<int32> Loaded;
+    for (const auto& [Slot, Mesh] : Pending)
+    {
+        if (Assets.FindMesh(Mesh.Mesh).IsValid())
+        {
+            Loaded.Add(Slot);
+        }
+    }
+    for (const int32 Slot : Loaded)
+    {
+        const FRenderMesh Mesh = Pending.FindChecked(Slot);
+        SendMesh(Mesh);
+    }
+    ENGINE_TRACE_COUNTER("Render.InstancesUploaded", Sets.Num() + Loaded.Num());
+
+    Renderer.StartScene(Frame.Scene, InstanceScene);
+    TArray<FRenderLight> Lights = Frame.Lights;
+    for (const auto& [Slot, Mesh] : Lit)
+    {
+        if (const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh))
+        {
+            FRenderFrames::AddMeshLights(Found->GetLights(), Mesh, Lights);
+        }
+    }
+    for (const FRenderLight& Light : Lights)
+    {
+        if (Frame.bLocalLights)
+        {
+            Renderer.DrawLight(Light);
+        }
+        if (Frame.bLightRanges)
+        {
+            FRenderViews::DrawLightRange(Renderer, Light);
+        }
+    }
+    if (Frame.bPartBoxes)
+    {
+        DrawPartBoxes(World);
     }
 }
 
-void MWorldRenderer::AddCategories(MDebugDraw& Debug)
-{
-    Debug.AddCategory({.Name = FString(PartsCategory), .Label = "Mesh Parts", .Group = "Meshes", .Color = FColor::FromHex(0x86A9F4)});
-    Debug.AddCategory({.Name = FString(TexturesCategory), .Label = "Resident Textures", .Group = "Textures", .Color = FColor::FromHex(0xC2A6F4)});
-}
-
-void MWorldRenderer::DrawPartBoxes(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawPartBoxes(MWorld& World)
 {
     // A part an entity draws, in a color of its own between green and violet, so it never looks
-    // like a warning; a name the mesh lacks, in red around the whole mesh
-    static constexpr FColor Missing{230, 72, 72, 255};
-    static constexpr FColor Undrawn{240, 160, 60, 255};
-    TArray<uint64> Drawn;
-    for (const FRenderMesh& Entry : Frame.Meshes)
+    // like a warning; a name its mesh lacks, in red around the whole mesh; a part that no entity
+    // under its body draws, in orange where it rests on that body
+    World.Each<FStaticMeshComponent, FTransformComponent>([this](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
-        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
-        if (!Mesh.IsValid() || Entry.PartKey == 0)
+        const TSharedPtr<const FMeshData> Data = Mesh.bVisible && Entity.IsActive() ? Assets.GetLoader().FindMeshData(Mesh.Mesh) : nullptr;
+        if (!Data.IsValid() || Data->Parts.IsEmpty())
         {
-            continue;
+            return;
         }
-        const int32 Part = Mesh->FindPart(Entry.PartKey);
-        const FMatrix44 Placed = FMatrix44::FromTransform(Entry.Transform);
-        if (Part < 0)
+        if (!Mesh.Part.IsEmpty())
         {
-            DrawBox(Renderer, Placed, Mesh->GetBoundsMin(), Mesh->GetBoundsMax(), Missing);
-            continue;
+            const int32 Part = FMeshes::FindPart(*Data, Mesh.Part);
+            const FMeshPart* const Piece = Data->Parts.IsValidIndex(Part) ? &Data->Parts[Part] : nullptr;
+            const uint64 Key = FMeshes::GetPartKey(Mesh.Part);
+            DrawBox(Transform.World, Piece != nullptr ? Piece->BoundsMin : Data->BoundsMin, Piece != nullptr ? Piece->BoundsMax : Data->BoundsMax,
+                Piece != nullptr ? FColor::FromHsv(static_cast<float>(100 + Key % 180), 0.6f, 1.0f) : FRenderViews::MissingPartColor);
+            return;
         }
-        const TArrayView<const MStaticMesh::FPart> Parts = Mesh->GetParts();
-        const MStaticMesh::FPart& Piece = Parts[Part];
-        DrawBox(Renderer, Placed * Piece.RestInverse, Piece.BoundsMin, Piece.BoundsMax, FColor::FromHsv(static_cast<float>(100 + Entry.PartKey % 180), 0.6f, 1.0f));
-        Drawn.AddUnique(HashCombine(Entry.Mesh.GetTypeHash(), Entry.PartKey));
-    }
 
-    // A part that no entity draws shows where it rests on each body of its mesh
-    for (const FRenderMesh& Entry : Frame.Meshes)
-    {
-        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
-        if (!Mesh.IsValid() || Entry.PartKey != 0)
+        // The parts the entities under this body draw
+        TSet<uint64> Drawn;
+        TArray<MEntity> Under = Entity.GetChildren();
+        while (!Under.IsEmpty())
         {
-            continue;
-        }
-        const FMatrix44 Placed = FMatrix44::FromTransform(Entry.Transform);
-        for (const MStaticMesh::FPart& Piece : Mesh->GetParts())
-        {
-            if (!Drawn.Contains(HashCombine(Entry.Mesh.GetTypeHash(), Piece.Key)))
+            const MEntity Child = Under.Pop();
+            const FStaticMeshComponent* const ChildMesh = Child.Find<FStaticMeshComponent>();
+            if (ChildMesh != nullptr && ChildMesh->Mesh == Mesh.Mesh && !ChildMesh->Part.IsEmpty())
             {
-                DrawBox(Renderer, Placed, Piece.BoundsMin, Piece.BoundsMax, Undrawn);
+                Drawn.Add(FMeshes::GetPartKey(ChildMesh->Part));
+            }
+            Under.Append(Child.GetChildren());
+        }
+        for (const FMeshPart& Piece : Data->Parts)
+        {
+            if (Data->Nodes.IsValidIndex(Piece.Node) && !Drawn.Contains(FMeshes::GetPartKey(Data->Nodes[Piece.Node].Name)))
+            {
+                const FTransform Rest = FMeshes::GetNodeTransform(*Data, Piece.Node) * Transform.World;
+                DrawBox(Rest, Piece.BoundsMin, Piece.BoundsMax, FRenderViews::UndrawnPartColor);
             }
         }
-    }
+    });
 }
 
-void MWorldRenderer::DrawBox(MRenderer& Renderer, const FMatrix44& World, const FVector& Min, const FVector& Max, FColor Color)
+void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color)
 {
     // Corner N takes X from Max when bit 0 is set, Y when bit 1 is, Z when bit 2 is; each edge joins two corners one bit apart
     FVector Corners[8];
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
-        Corners[Corner] = World.TransformPoint({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+        Corners[Corner] = World.TransformPosition({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
     }
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
@@ -149,7 +190,47 @@ void MWorldRenderer::DrawBox(MRenderer& Renderer, const FMatrix44& World, const 
     }
 }
 
-void MWorldRenderer::DrawSprites(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
+{
+    const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
+    if (!Found.IsValid())
+    {
+        Assets.RequestMesh(Mesh.Mesh);
+        Renderer.RemoveInstance(InstanceScene, Mesh.Slot);
+        Pending.Add(Mesh.Slot, Mesh);
+        Lit.Remove(Mesh.Slot);
+        return;
+    }
+    if (Mesh.PartKey != 0 && Found->FindPart(Mesh.PartKey) == IndexNone && !MissingParts.Contains(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey)))
+    {
+        MissingParts.Add(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey));
+        const FAssetEntry* const Asset = Assets.GetRegistry().Find(Mesh.Mesh);
+        FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.", Asset != nullptr ? Asset->SourcePath : Mesh.Mesh.ToString());
+    }
+    Renderer.SetInstance(InstanceScene, Found, Mesh);
+    Pending.Remove(Mesh.Slot);
+
+    // A mesh's lamps shine from its body
+    if (Found->GetLights().IsEmpty() || Mesh.PartKey != 0)
+    {
+        Lit.Remove(Mesh.Slot);
+    }
+    else
+    {
+        Lit.Add(Mesh.Slot, Mesh);
+    }
+}
+
+void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, const char* Message)
+{
+    if (bNow && !bBefore)
+    {
+        FLog::Warning(LogWorldRenderer, "{}", Message);
+    }
+    bBefore = bNow;
+}
+
+void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
     // Each run of sprites that share a texture is one call: their triangles, with their tints and regions in the corners
     const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
@@ -187,7 +268,7 @@ const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
     return nullptr;
 }
 
-void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawDebug(const FRenderFrame& Frame)
 {
     for (const FDebugShape& Shape : Frame.DebugShapes)
     {
@@ -197,36 +278,98 @@ void MWorldRenderer::DrawDebug(const FRenderFrame& Frame, MRenderer& Renderer)
 
 void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
-    const FVector2 Center = Plane.ToPlane(Shape.From);
     switch (Shape.Kind)
     {
-        case EDebugShape::Line:
-            Renderer.DrawWorldLine(Center, Plane.ToPlane(Shape.To), Shape.Color);
-            break;
-        case EDebugShape::Circle:
-            Renderer.DrawWorldCircle(Center, Shape.Radius, Shape.Color);
-            break;
-        case EDebugShape::Box:
+    case EDebugShape::Line:
+    case EDebugShape::Circle:
+    case EDebugShape::Box:
+    {
+        // In a 3D scene they are 3D lines on the plane, over the scene
+        if (Renderer.HasScene())
         {
-            // The corners, turned with the box's facing: X along it, Y across
-            const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-            const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-            const FVector2 Corners[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
-            for (int32 Index = 0; Index < 4; ++Index)
+            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
+            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
             {
-                Renderer.DrawWorldLine(Corners[Index], Corners[(Index + 1) % 4], Shape.Color);
+                Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, 1.0f, EDepthTest::OnTop);
             }
             break;
         }
-        case EDebugShape::Line3D:
-            Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-            break;
-        case EDebugShape::Point3D:
-            Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-            break;
-        case EDebugShape::Text:
-            break;
+
+        // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
+        if (Shape.Kind == EDebugShape::Line)
+        {
+            Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
+        }
+        else if (Shape.Kind == EDebugShape::Circle)
+        {
+            Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
+        }
+        else
+        {
+            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
+            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
+            {
+                Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color);
+            }
+        }
+        break;
     }
+    case EDebugShape::Line3D:
+        Renderer.DrawLine3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        break;
+    case EDebugShape::Point3D:
+        Renderer.DrawPoint3D(Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        break;
+    case EDebugShape::Text:
+        break;
+    }
+}
+
+TArray<FVector> MWorldRenderer::GetPlaneSegments(const FScenePlane& Plane, const FDebugShape& Shape)
+{
+    static constexpr int32 CircleSegments = 32;
+    const FVector2 Center = Plane.ToPlane(Shape.From);
+    const float Depth = Plane.GetDepth(Shape.From);
+    TArray<FVector2> Corners;
+    switch (Shape.Kind)
+    {
+    case EDebugShape::Line:
+        Corners = {Center, Plane.ToPlane(Shape.To)};
+        break;
+    case EDebugShape::Circle:
+        for (int32 Index = 0; Index < CircleSegments; ++Index)
+        {
+            const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(CircleSegments);
+            const float NextAngle = 2.0f * FMath::Pi * static_cast<float>(Index + 1) / static_cast<float>(CircleSegments);
+            Corners.Add(Center + FVector2::FromAngle(Angle) * Shape.Radius);
+            Corners.Add(Center + FVector2::FromAngle(NextAngle) * Shape.Radius);
+        }
+        break;
+    case EDebugShape::Box:
+    {
+        // The corners, turned with the box's facing: X along it, Y across
+        const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
+        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+        const FVector2 Box[] = {Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            Corners.Add(Box[Index]);
+            Corners.Add(Box[(Index + 1) % 4]);
+        }
+        break;
+    }
+    case EDebugShape::Line3D:
+    case EDebugShape::Point3D:
+    case EDebugShape::Text:
+        break;
+    }
+    TArray<FVector> Points;
+    Points.Reserve(Corners.Num());
+    for (const FVector2 Corner : Corners)
+    {
+        Points.Add(Plane.FromPlane(Corner, Depth));
+    }
+    return Points;
 }
 
 void MWorldRenderer::DrawDebugTexts(TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUIPainter& Painter, FUIFont Font)

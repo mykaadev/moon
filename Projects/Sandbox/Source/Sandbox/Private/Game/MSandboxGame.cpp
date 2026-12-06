@@ -1,6 +1,7 @@
 #include "Game/MSandboxGame.h"
 
 #include "Assets/FAssetId.h"
+#include "Components/Data/Components.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
@@ -16,6 +17,7 @@ void MSandboxGame::OnStart(MApplication& Application)
     bSceneMode = Application.GetWorld().FindViewCamera().IsValid();
     if (bSceneMode)
     {
+        PlaceStressMeshes(Application);
         FLog::Info(LogSandbox, "The camera's Free Camera flies it, and Escape quits.");
         return;
     }
@@ -49,6 +51,14 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
 {
     if (bSceneMode)
     {
+        // Each moving mesh bobs a meter up and down, out of step with its neighbors; they are spread evenly over the field
+        MovingSeconds += FixedDeltaTime;
+        const int64 Moving = FMath::Min<int64>(MovingMeshes, StressMeshes.Num());
+        const int64 Stride = Moving > 0 ? StressMeshes.Num() / Moving : 1;
+        for (int64 Index = 0; Index < Moving; ++Index)
+        {
+            StressMeshes[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
+        }
         return;
     }
     const MInput& Input = Application.GetInput();
@@ -93,6 +103,19 @@ void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     }
     if (bSceneMode)
     {
+        // Churned meshes leave and come back as new entities, which take other slots in the renderer
+        if (ChurnedMeshes > 0 && ChurnFrames > 0 && !StressMeshes.IsEmpty())
+        {
+            --ChurnFrames;
+            MWorld& World = Application.GetWorld();
+            for (int64 Churned = 0; Churned < ChurnedMeshes; ++Churned)
+            {
+                const int64 Index = (ChurnCursor * 7919) % StressMeshes.Num();
+                ++ChurnCursor;
+                StressMeshes[Index].Destroy();
+                StressMeshes[Index] = PlaceStressMesh(World, Index, StressMeshes.Num(), StressSpheres);
+            }
+        }
         return;
     }
     if (Input.WasKeyPressed(EKey::Space))
@@ -123,6 +146,45 @@ void MSandboxGame::OnShutdown(MApplication& Application)
 #else
     (void)Application;
 #endif
+}
+
+void MSandboxGame::PlaceStressMeshes(MApplication& Application)
+{
+    const MCommandLine& CommandLine = Application.GetCommandLine();
+    const int64 Crates = FMath::Clamp<int64>(CommandLine.GetInt("Crates").Get(0), 0, 1000000);
+    StressSpheres = FMath::Clamp<int64>(CommandLine.GetInt("Spheres").Get(0), 0, 1000000);
+    MovingMeshes = FMath::Clamp<int64>(CommandLine.GetInt("Moving").Get(0), 0, 1000000);
+    ChurnedMeshes = FMath::Clamp<int64>(CommandLine.GetInt("Churn").Get(0), 0, 1000000);
+    const int64 Total = Crates + StressSpheres;
+    MWorld& World = Application.GetWorld();
+    for (int64 Index = 0; Index < Total; ++Index)
+    {
+        StressMeshes.Add(PlaceStressMesh(World, Index, Total, StressSpheres));
+    }
+    // A crate stretched into a wall between the camera and the field
+    if (CommandLine.HasFlag("Wall"))
+    {
+        MEntity Wall = World.CreateEntity("Wall");
+        Wall.Add<FTransformComponent>().Local = {.Location = {-400.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity(), .Scale = {0.2f, 20.0f, 12.0f}};
+        Wall.Add<FStaticMeshComponent>({.Mesh = FAssetId::Parse(CrateMeshId).GetValue()});
+    }
+    if (Total > 0)
+    {
+        FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres; {} move, {} churn.", Crates, StressSpheres, FMath::Min(MovingMeshes, Total), FMath::Min(ChurnedMeshes, Total));
+    }
+}
+
+MEntity MSandboxGame::PlaceStressMesh(MWorld& World, int64 Index, int64 Total, int64 Spheres) const
+{
+    // A square grid ahead of the camera, the spheres spread evenly through it
+    const int64 Side = static_cast<int64>(FMath::Ceil(FMath::Sqrt(static_cast<float>(Total))));
+    const float Spacing = StressArea / static_cast<float>(Side);
+    const bool bSphere = (Index * Spheres) / Total != ((Index + 1) * Spheres) / Total;
+    const FStringView MeshId = bSphere ? SpheresMeshId : (Index % 2 == 0 ? CrateMeshId : PillarMeshId);
+    MEntity Placed = World.CreateEntity("Stress");
+    Placed.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index / Side) * Spacing, (static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f) * Spacing, 0.0f};
+    Placed.Add<FStaticMeshComponent>({.Mesh = FAssetId::Parse(MeshId).GetValue()});
+    return Placed;
 }
 
 #if !ENGINE_BUILD_SHIPPING

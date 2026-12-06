@@ -15,10 +15,6 @@ public: // Functions
     /** Turns the mount and tilts the dish */
     void OnUpdate(float DeltaTime) override;
 
-private:
-    /** The child of Parent that draws the part Part, or none */
-    [[nodiscard]] static MEntity FindPartChild(MEntity Parent, FStringView Part);
-
 private: // Variables
     /** How far the mount turns each way, in degrees */
     MPROPERTY(EditAnywhere, Category("Pan"), ClampMin(0.0f), ClampMax(180.0f), Units("\xC2\xB0"))
@@ -44,6 +40,7 @@ private: // Variables
     FQuat MountRest = FQuat::Identity();
     FQuat DishRest = FQuat::Identity();
 
-    /** The seconds since the sweep started */
-    float Time = 0.0f;
+    /** How far through its sweep the mount is, and the dish through its nod, from 0 to 1 */
+    float PanPhase = 0.0f;
+    float TiltPhase = 0.0f;
 };

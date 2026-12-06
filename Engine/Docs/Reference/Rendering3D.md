@@ -16,20 +16,81 @@ A model with moving pieces named `PART_…` draws its body on that entity; anoth
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their base color (a color and one PNG or JPEG image), metalness, roughness and emission. Base color images draw as sRGB textures with all their smaller sizes and 16× anisotropic filtering. Only the full mesh draws; its simpler levels of detail wait for level-of-detail drawing. Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+
+## Materials
+
+A material is glTF's metal-and-roughness material, each image multiplying its factor:
+
+| Image | What it gives |
+| --- | --- |
+| Base color | color, read as sRGB |
+| Normal | the surface's tilt, from red and green; **Normal Scale** sets how far it tilts |
+| Metal-roughness | roughness from green, metalness from blue |
+| Occlusion | how much light from all around reaches each point, from red; **Occlusion Strength** blends it in |
+| Emissive | the light given off, read as sRGB, times the emission and the instance's **Emissive Scale** |
+
+Occlusion only darkens the light from the sky and ground; the sun has its own shadows. A normal image keeps only its red and green, so a two-channel compressed image will read the same. A material that leaves an image out simply skips that read.
+
+A material with cells, such as a crate whose labels are numbered, splits its images into columns and rows (`"extras": {"Cells": [4, 2]}`, see [Assets](Assets.md#meshes)). The model's texture coordinates cover the first cell, at the top left; each placed mesh shows the cell its Static Mesh's **Cell** picks, counted across, then down:
+
+```cpp
+Crate.Edit<FStaticMeshComponent>().Cell = 7;  // the last of 4 x 2 labels
+```
+
+Cells share one image with no gap between them, so at a distance, where smaller mip sizes are read, a cell's edges pick up some of its neighbors' colors; the first column also takes some from the last. Leave a few pixels of plain margin around each cell's picture.
+
+A one-sided material hides its back faces; a two-sided one lights them with the normal turned around. glTF's `doubleSided` picks which, and meshes made in code are two-sided. A mesh placed with a negative scale is mirrored and still shows the same faces, and its normal images tilt the mirrored way.
+
+A **layered** material blends up to four surfaces (`FMaterialLayer`), each a color, normal and ORM (occlusion, roughness, metalness) image asset repeated `Tiling` times across the texture coordinates, weighed by the red, green, blue and alpha of a `LayerWeights` image. Its factors multiply the blend, and a `ColorMap` image tints it across the whole mesh. Meshes made in code, such as [terrain](Terrain.md#layers) chunks, use it; each layer takes the material slot after its material's. Every layer is read at every pixel. A mesh without tangents tilts its layers' normal maps along the direction the texture coordinates run across each pixel.
+
+A material with an alpha cutoff (glTF's `MASK`) is a cut-out: pixels whose base color alpha is below the cutoff are not drawn, as for a fence or leaves. Cut-outs draw after the opaque meshes with their own shader, so opaque pixels keep the GPU's early depth test. They still cast whole shadows. Insights counts them as `Render.MaskedDraws`.
 
 ## Many meshes
 
-Every placed mesh is drawn instanced: all the entities that show the same mesh, or the same part of it, are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
+Every placed mesh is drawn instanced: all the entities that show the same mesh, or the same part of it, are one instance list, whatever their transforms and tints. Meshes are stored together in large GPU pages, and each page draws all its meshes in one call. A page keeps each vertex's position apart from the rest of it (normal, tangent and texture point), so shadows read only positions. The GPU drops each instance whose bounds are outside the camera's view before drawing it, so ten thousand rocks of twenty kinds cost a draw or two, and only those in view are drawn. Nothing needs setting up for this.
 
-## Light in physical units
+The placed meshes stay in GPU memory from frame to frame. A frame sends only the meshes whose transform, mesh component, activation or parent changed, and those moving between steps, so a still scene of ten thousand crates sends nothing and its CPU cost does not grow with the crates. Watch it with `show uploaded` and the `Render.InstancesUploaded` counter. A tool's preview is a small world of its own, drawn into the same scene: `WorldRenderer.DrawMeshes(World, Frame, &Preview)` keeps its meshes in slots beside the world's.
+
+Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
+
+### Light in physical units
 
 | Component | Its light | Typical values |
 | --- | --- | --- |
 | **Directional Light** | lux, along the entity's forward axis | sun at noon 100000, overcast 10000, full moon 0.3 |
-| **Sky Light** | nits, the same from every direction | clear day 5000, dusk 50, starlight 0.001 |
+| **Sky Light** | nits, from the sky above; its **Ground Color** sends light back from below | clear day 5000, dusk 50, starlight 0.001 |
+| **Point Light** | candela, all around; **Range** in cm | candle 1, 60 W bulb 70, street lamp 2000 |
+| **Spot Light** | candela, along the entity's forward axis inside its cones | flashlight 500, stage spot 20000 |
 
-A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20.
+A glTF emission strength of 1 gives off 683 nits. A Static Mesh's **Emissive Scale** multiplies what its glowing materials give off, for one placed copy: a floodlight lens gives off hundreds of thousands of nits, far more than sunlit white paint (about 28000 nits under a low sun), so a lamp that must read as a light in daylight gets a scale of 10 to 20. The scale leaves the lamps inside the mesh at their own candela; a scale of 0 turns them off.
+
+## Sky light
+
+A scene has one **Sky Light**. It lights every surface from all around: its **Luminance** and **Color** from the sky above, and from below the ground, which sends back its **Ground Color**'s share of the sun's and the sky's light. A surface facing up sees the sky, one facing down the ground, a wall half of each:
+
+| Facing | Light it receives, in nits |
+| --- | --- |
+| up | sky |
+| down | ground = ground color × (sun lux × sin(sun's height) / π + sky) |
+| sideways | (sky + ground) / 2 |
+
+On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
+
+The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
+
+## Point and spot lights
+
+A **Point Light** shines all around; a **Spot Light** along the entity's forward axis, fully inside its **Inner Cone Angle** and fading out to its **Outer Cone Angle**, both measured from the axis. Their **Intensity** is in candela: a surface 1 m from a 100 cd bulb, facing it, gets 100 lux, and a quarter of that at 2 m.
+
+| Range | Where the light ends |
+| --- | --- |
+| 0 | where it falls to 1 lux: √cd meters, 10 m for 100 cd |
+| set | at that many cm; it fades out over the last part, as (1 − (d/r)⁴)² |
+
+A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
+
+Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh and scaled by its **Emissive Scale**; at 0 they are off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
 ## Exposure and tonemapping
 
@@ -63,13 +124,17 @@ A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows b
 
 A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
 
+With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade's moving casters are culled the same way; its still casters, and views without perspective, keep every caster in the cascade's box.
+
 ### The far cascade is kept
 
-With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its map is kept from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a mesh that casts into it comes, goes or moves, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its still casters are kept in a map from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a still mesh that casts into it comes, goes or changes, where it was and where it is, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+
+A mesh placed somewhere else (or showing another cell) within 8 frames of its last move is moving lately. It leaves the kept map, which draws again where it was, and is drawn every frame over a copy of that map instead. Once it stays put for 8 frames it joins the kept map where it stopped. A rover driving through a still forest costs the forest nothing.
 
 While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
 
-The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again. A kept map unused for about two seconds gives its memory back.
+The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again, and `Render.ShadowMovingCasters` how many casters are drawn over them. A kept map unused for about two seconds gives its memory back.
 
 ## Bloom
 
@@ -83,21 +148,25 @@ Tools draw marks into a 3D scene through the renderer, after the scene is starte
 Renderer.DrawLine3D(From, To, FColor::Red(), 2.0f);                       // 2 pixels wide, hidden behind surfaces
 Renderer.DrawPoint3D(Target, FColor::Green(), 8.0f, EDepthTest::OnTop);   // an 8-pixel square, always seen
 Renderer.DrawBillboard(LampIcon, LampLocation, 50.0f);                    // 50 cm across, facing the camera
+Renderer.DrawPoint3D(LampIcon, LampLocation, 24.0f);                      // the icon 24 pixels across at any distance
 ```
 
-`EDepthTest::Tested`, the default, hides a mark behind the scene's surfaces; `EDepthTest::OnTop` shows it through them, for handles that must stay reachable. Lines and points keep their size in pixels at any distance; billboards are sized in centimeters, so they shrink with distance. Marks are drawn in display colors over the lit scene, under the sprites and the UI. A camera with perspective shows a 3D scene even before it has meshes, so marks and exposure work in an empty scene.
+`EDepthTest::Tested`, the default, hides a mark behind the scene's surfaces; `EDepthTest::OnTop` shows it through them, for handles that must stay reachable. Lines and points keep their size in pixels at any distance; billboards are sized in centimeters, so they shrink with distance. Marks are drawn in display colors. Tested marks go over the lit scene and under the sprites; marks on top go last, over the sprites too, still under the UI. `Render.Shapes` in Insights counts the marks of a frame.
+
+A camera with perspective shows a 3D scene even before it has meshes, so marks work in an empty scene. A scene with no meshes has nothing to light: it skips shadows, light, exposure and bloom, keeps the target's own background, and only draws its marks. Its exposure holds still until meshes come back; in Insights, its `GPU.Meshes` and `GPU.Exposure` scopes are absent.
 
 ## Testing light
 
-Two debug views check light against numbers. Both are in the viewport's **Show** menu under **Light**, and the console's `show` switches them:
+Three debug views check light. The false color is a [view mode](#views), in the viewport's **Show** menu under **View Mode**; the probe and the light ranges are under **Light**. The console's `show` switches them all:
 
 - `show exposure` draws each surface in false color by its stops from middle gray, with a legend. Green is middle gray; blues are darker, yellows, oranges and reds brighter, white is clipped.
-- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame later, `Renderer.GetLightProbe()`.
+- `show lights` draws the reach of each point and spot light.
+- `show probe` reads the light under the mouse: its luminance in nits, its EV, and its stops from middle gray at the current exposure. Code reads the same with `Renderer.RequestLightProbe(Pixel)` and, a frame or two later, `Renderer.GetLightProbe()`; the reading's `Request` is the number the request returned, so an older reading is never taken for it.
 - `exposure auto` makes the view camera's exposure automatic, and `exposure 15` fixes it at an exposure value, to compare the two. It is a cheat, not in Shipping builds.
 
 To walk up to what you measure, give a camera a **Free Camera**. While it runs it flies the camera from the game's input: the game's `.input` file declares a `FreeCamera` context with the actions `FreeCameraMove` (Axis2D), `FreeCameraLift` (Axis1D), `FreeCameraLook` (Axis2D) and `FreeCameraFast`. Only the viewed camera flies, and without input it is left exactly where it is ([Input](Input.md#a-free-camera)). Outpost's photo mode is a Free Camera switched on and off.
 
-The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`.
+The Sandbox project's **LightReference** scene is a reference to test with: an 18% gray, a 90% white and a 4% black card, metal and plastic spheres from smooth to rough, a 1 m crate, a lamp, a polished metal panel turned to throw the sun at the camera, and pillars far out on four kilometers of ground, under a 100000 lux sun and a 5000 nit sky over ground of the terrain's color. Its camera is fixed at EV 15, a sunny day, and has a Free Camera, flown with the controls in the project's `Sandbox.input`. The **SkyLight** scene beside it checks the sky light: 90% white cards facing up, down and to the side, read by probes, and smooth and rough spheres reflecting the horizon. The **MaterialProbes** scene checks materials with probes: a white wedge squashed to half its height reads the same as one turned to the same slope; cards take their roughness, metalness and occlusion from an image; two copies of one card show cells 0 and 7. The **NormalMap** scene lights a flat card tilted 45° by its normal image beside a wedge's 45° slope, under a sun 10° up: both read the same, and a mirrored copy of the card tilts away from the sun. The **Fence** scene checks cut-outs and faces: a fence's slats read as a plain card and its gaps show the background, a one-sided card facing away vanishes, a two-sided one shows its back, and a mirrored copy of the row reads the same. The **MaterialSample** scene shows every material image at once: four crates of one mesh, told apart only by the cell each picks, with planks from the normal image, darker grooves from the occlusion image, a metal rim, a glowing strip and a cut-out grille. Its mesh also holds a glTF spot light, which throws a pool of light on the ground before each crate. The **LocalLights** scene checks point and spot lights with probes, with no sun and no sky: 100 cd lamps 1 m and 2 m over 90% white cards, a lamp whose range ends above its card, spots pointing down and sideways, a spot coming in at 60° that gives half the light it gives from above, and a card halfway through a spot's fade.
 
 A **golden-image test** draws a scene offscreen and compares the frame with a stored picture. Put `<Test>.toml` and `<Test>.png` in a project's `Tests/Golden/` folder:
 
@@ -110,9 +179,60 @@ Height = 360
 Exec = "show exposure"     # console commands at the start
 Tolerance = 6              # how far a channel may be off, out of 255
 MaxDifferentPercent = 0.5  # the share of pixels that may be off
+Probes = [{Pixel = [320, 180], Nits = 915.7}]   # pixels whose light is checked, in nits
+ProbeTolerance = 2.0       # how far a probe may be off, in percent
 ```
 
-`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console.
+`Build.sh --test` runs each one. A failure writes `<Test>.actual.png` and `<Test>.difference.png`, with the differing pixels in red, into the build's `Golden` folder; to accept a new look, copy the actual picture over the stored one. Use a fixed exposure in these scenes, so the result does not depend on how fast the exposure adapts. A test with `Exec` runs in Debug and Development builds only, as Shipping builds have no console. Probes are read one by one after the picture, each a frame or two after it is asked for, and the run fails if one is off; they check light against a number worked out by hand, where a picture only checks that nothing changed.
+
+## Views
+
+A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner.
+
+The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exposure show what it does:
+
+- `show draws`: each GPU draw in a color of its own. Meshes on the same mesh pages share one draw, and sprites too.
+- `show instances`: each placed mesh in a color of its own, picked by its entity, so it keeps its color while others come and go.
+- `show mips`: the mip level the sampler reads, anisotropic filtering included, red for full size through purple for the eighth and smaller; gray has no texture.
+- `show cascades`: the shadow cascade each pixel's shadow reads, edge margins included, red for the nearest; gray is past the shadows.
+- `show shadow.regions`: the kept far cascade's regions, green where kept and red where drawn again this frame; blue cascades draw every frame; casters moving lately, drawn over the kept map, are yellow.
+- `show moved`: the meshes that moved in the last step in red, the others in gray.
+- `show lod`: the level of detail each mesh draws, red for the full mesh, then orange, yellow, green and on for each simpler level.
+- `show uploaded`: the meshes sent to the GPU this frame in orange, the meshes kept there in gray. A still scene is all gray.
+- `show occlusion`: the meshes drawn because the camera saw them last frame in blue, those the second occlusion test found in orange. A still camera is all blue; turning it shows the new side orange for one frame.
+
+Sprites draw as usual in the mesh-only modes: instances, mips, moved, lod, uploaded, occlusion and the two shadow views.
+
+`show shadow.volumes` draws, in the cascade colors, the slice of the view each cascade drawn every frame takes its casters from, and the kept far cascade's when it has moving casters, with a line from each corner toward the sun. The renderer draws them from the very cascades it culls with, so the view shows what was culled. Seen from the camera, the slices lie along the picture's edges; the lines toward the sun show the swept part. The `Render.ShadowDraws` counter gives the cascade draws that had a copy, two frames late.
+
+`show culling.freeze` keeps culling where the eye is now and draws that frustum in cyan. Fly out with a Free Camera to see what the camera keeps: meshes outside the frozen frustum stop drawing. `show culling.freeze` again lets go. Each editor pane freezes its own view. The `Render.VisibleInstances` counter in Insights gives the instances the cameras saw after culling, two frames late, outside Shipping; with one view, `Render.Meshes` minus it is what culling and the level-of-detail choice left out.
+
+### Adding a view
+
+An overlay is a category and the shapes drawn to it; a module adds it when it registers:
+
+```cpp
+Debug.AddCategory({.Name = "ai.paths", .Label = "Paths", .Group = "Gameplay", .Color = FColor::FromHex(0x7DCB9A)});
+Debug.Line3D("ai.paths", From, To);
+```
+
+Overlays come from any module. Modes come from the renderer: a mode that colors meshes is an `ESceneViewMode` value, the same number in the debug shader, and a case for its colors:
+
+```slang
+// DebugViews.slang: numbered as ESceneViewMode
+public static const uint DebugMoved = 11;
+case DebugMoved:
+    return (Pixel.bMoved ? Ramp[0].rgb : Gray) * Pixel.Shade;
+```
+
+```cpp
+// FRenderViews.cpp: its name, label, and the ramp and legend it draws with
+{.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
+```
+
+The renderer's switches then pick its pipeline and how the tonemap shows it; the compiler names a mode they miss, and a test checks the shader's numbers. Modes draw through the debug entry point in pipelines of their own, so the lit pipeline never changes and a view costs nothing while it is off. Saving `DebugViews.slang` reloads every shader that imports it.
+
+The brightness probe reads only the modes that keep the scene's light (lit, lighting, exposure); in the others it says so.
 
 ## Next
 

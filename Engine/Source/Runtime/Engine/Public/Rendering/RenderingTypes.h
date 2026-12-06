@@ -1,10 +1,14 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 #include "Images/ImagesTypes.h"
+#include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
+#include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
+#include "Math/FTransform.h"
 #include "Math/FVector.h"
 
 // A corner of a triangle that MRenderer::DrawTriangles draws
@@ -26,8 +30,47 @@ enum class ESceneViewMode : uint8
     /** The lit scene, exposed and tonemapped */
     Lit,
 
+    /** Each surface in its base color, without light */
+    Unlit,
+
+    /** The light alone, on surfaces of middle gray */
+    Lighting,
+
+    /** The edges of the triangles only */
+    Wireframe,
+
+    /** How many layers of surface each pixel drew, from dark red through yellow to white */
+    Complexity,
+
     /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
     ExposureFalseColor,
+
+    /** Each GPU draw in a color of its own, so the meshes and sprites that draw together share one */
+    Draws,
+
+    /** Each placed mesh in a color of its own */
+    Instances,
+
+    /** The mip level each pixel's texture reads, from full size through smaller and smaller */
+    MipLevels,
+
+    /** Which of the sun's shadow cascades holds each pixel */
+    ShadowCascades,
+
+    /** Which regions of the kept shadow cascade were drawn again this frame */
+    ShadowRegions,
+
+    /** The meshes that moved this step in red, over the others in gray */
+    Moved,
+
+    /** The level of detail each mesh draws, from the full mesh through simpler and simpler */
+    Lod,
+
+    /** The meshes sent to the GPU this frame in orange, over the others in gray */
+    Uploaded,
+
+    /** The meshes drawn because the camera saw them last frame, and those occlusion culling's second test found */
+    Occlusion,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -50,6 +93,9 @@ struct FLightProbe final
 
     /** The view's exposure value at ISO 100 */
     float ViewEv100 = 0.0f;
+
+    /** The number RequestLightProbe returned when this reading was asked for */
+    uint32 Request = 0;
 };
 
 // Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
@@ -109,6 +155,9 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
+    /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
+    FLinearColor GroundAlbedo;
+
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};
 
@@ -123,6 +172,87 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+    /** True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its corners toward the sun */
+    bool bCascadeVolumes = false;
+
+    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    TOptional<FMatrix44> CullViewProjection;
+
+    /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
+    FVector CullEyeOffset;
+};
+
+// What frozen culling keeps of the view it froze
+struct FFrozenCulling final
+{
+    /** World to clip space, relative to the frozen eye */
+    FMatrix44 ViewProjection;
+
+    /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
+    FDoubleVector Eye;
+
+    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    FVector Corners[8];
+
+    /** The serial number of the world it froze in */
+    uint64 World = 0;
+};
+
+// A point or spot light as it is drawn this frame, in the world
+struct FRenderLight final
+{
+    /** Where it is, in centimeters */
+    FVector Position;
+
+    /** The direction it shines along, for a spot light */
+    FVector Direction{1.0f, 0.0f, 0.0f};
+
+    /** Its brightness along its axis in candela, times its color */
+    FLinearColor Intensity;
+
+    /** How far it reaches, in centimeters; a light reaching 0 gives no light */
+    float Range = 0.0f;
+
+    /** The cosine of the angle from its axis inside which it shines fully */
+    float CosInner = -1.0f;
+
+    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    float CosOuter = -2.0f;
+};
+
+// One mesh to draw and how it looks, as it is this frame
+struct FRenderMesh final
+{
+    /** The mesh */
+    FAssetId Mesh{};
+
+    /** Where it is, in the world */
+    FTransform Transform;
+
+    /** Multiplies its base color */
+    FColor Tint = FColor::White();
+
+    /** True when it casts shadows from the sun */
+    bool bCastShadows = true;
+
+    /** Multiplies the light it gives off */
+    float EmissiveScale = 1.0f;
+
+    /** Which cell of its numbered images it shows */
+    int32 Cell = 0;
+
+    /** True when it moved this step */
+    bool bMoved = false;
+
+    /** The number of the entity it draws, which colors it in the Instances view */
+    uint32 Id = 0;
+
+    /** The instance slot it fills in the renderer, the same from frame to frame while its entity draws */
+    int32 Slot = IndexNone;
+
+    /** 0 to draw the mesh's body; else the key of the one part it draws, from the part's name */
+    uint64 PartKey = 0;
 };
 
 // A texture loaded into GPU memory from an image, as the textures view lists it
@@ -142,6 +272,6 @@ struct FResidentTexture final
     int32 Height = 0;
     int32 MipCount = 1;
 
-    /** The bytes of all its sizes */
+    /** The GPU memory all its sizes take, in bytes */
     int64 Bytes = 0;
 };

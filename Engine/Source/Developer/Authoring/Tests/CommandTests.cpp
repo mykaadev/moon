@@ -561,7 +561,7 @@ TEST_CASE("mesh.addparts gives a mesh's entity a child for each part, at its res
     Antenna.Nodes = {{.Name = "Base"}, {.Name = "PART_Mount", .Transform = {{0.0f, 0.0f, 100.0f}, FQuat::Identity(), FVector::One()}},
         {.Name = "Bolt", .Parent = 1, .Transform = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}},
         {.Name = "PART_Dish", .Parent = 2, .Transform = {{0.0f, 0.0f, 50.0f}, FQuat::Identity(), FVector::One()}}};
-    Antenna.Parts = {1, 3};
+    Antenna.Parts = {{.Node = 1}, {.Node = 3, .Parent = 0}};
     const FAssetId AntennaId = FAssetId::New();
     Meshes.AddMeshData(AntennaId, MoveTemp(Antenna));
 

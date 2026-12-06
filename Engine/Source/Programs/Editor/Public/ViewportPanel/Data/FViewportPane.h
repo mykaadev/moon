@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "ViewportPanel/MEditorViewCamera.h"
+#include "ViewportPanel/ViewportPanelTypes.h"
 
 // One pane of a split viewport: its own camera, and the size of its picture
 struct FViewportPane final

@@ -19,10 +19,11 @@ public: // Functions
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
         Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
-        Data.Materials = {{FLinearColor(0.5f, 0.25f, 1.0f, 1.0f), 1.0f, 0.2f, FLinearColor(2.0f, 0.0f, 0.0f, 0.0f), 0, true}, {}};
+        Data.Materials = {{.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f), .Metallic = 1.0f, .Roughness = 0.2f, .Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f), .BaseColorImage = 0, .NormalImage = 2, .Layers = {{}}, .ColorMap = FAssetId::New()}, {}};
         Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false}, {"Socket", 1, FTransform{}, true}};
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
-        Data.Parts = {1};
+        Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
+        Data.Lights = {{.Position = FVector(0.0f, 0.0f, 50.0f), .Intensity = 400.0f, .OuterConeAngle = 30.0f}};
         Data.Collision = {{EMeshCollisionShape::Capsule, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
         Data.BoundsMin = FVector(-1.0f, 0.0f, 0.0f);
         Data.BoundsMax = FVector(1.0f, 2.0f, 3.0f);
@@ -60,7 +61,11 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(Copy.Vertices[0].TextureCoordinate.Y == 0.75f);
     CHECK(Copy.Tangents[0].Sign == -1.0f);
     CHECK(Copy.Sections[1].Part == 0);
-    CHECK(Copy.Materials[0].bNormalImage);
+    CHECK(Copy.Materials[0].NormalImage == 2);
+    CHECK(Copy.Materials[0].Layers.Num() == 1);
+    CHECK(Copy.Materials[0].ColorMap == Data.Materials[0].ColorMap);
+    CHECK(Copy.Lights[0].OuterConeAngle == 30.0f);
+    CHECK(Copy.Parts[0].BoundsMax.Z == 3.0f);
     CHECK(Copy.Materials[0].Emissive.R == 2.0f);
     CHECK(Copy.Nodes[1].Name == "PART_Dish");
     CHECK(Copy.Nodes[1].Transform.Location.Z == 100.0f);
@@ -140,24 +145,23 @@ TEST_CASE("The cook key changes with any byte of the source or its .meta")
     OtherMeta[2] = '2';
     CHECK(FCookedFile::GetKey(Source, OtherMeta) != Key);
     CHECK(FCookedFile::GetKey(Source, {}) != Key);
-    CHECK(FCookedFile::GetLayoutHash() != 0);
 }
 
 TEST_CASE("A model cooks to the same bytes as before, so a change to reading models raises the import version")
 {
-    // A smooth sphere with a normal map and its own tangents. When reading models changes on
-    // purpose, raise FCookedFile::ImportVersion and set Golden to the new hash
+    // A smooth sphere with a normal map and its own tangents, written with key 0 so only what the
+    // import makes counts; a changed stored type gives new keys by itself. When reading models
+    // changes on purpose, raise FCookedFile::ImportVersion and set Golden to the new hash
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x6DA38A889844922Eull;
+    static constexpr uint64 Golden = 0x01BC6CB1F63959B7ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());
     const TResult<FMeshData> Data = FGltfFile::Load(Path);
     REQUIRE(Data.IsOk());
-    const uint64 Key = FCookedFile::GetKey(Pebble, {});
-    const TArray<uint8> Cooked = FCookedFile::WriteMesh(Data.GetValue(), Key);
+    const TArray<uint8> Cooked = FCookedFile::WriteMesh(Data.GetValue(), 0);
     const uint64 Hash = HashBytes(Cooked);
     const FString Message = FString::Format("The cooked pebble's hash is 0x{:016X}", Hash);
     INFO(Message);
@@ -204,7 +208,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
         REQUIRE(Data.IsOk());
         CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetDerivedHits() == 1);
+        CHECK(Loader.GetCookedHits() == 1);
     }
 
     // Images that were not cooked come from the source; the data still comes from the cooked file
@@ -213,7 +217,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id, true);
         REQUIRE(Data.IsOk());
         CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetDerivedMisses() == 1);
+        CHECK(Loader.GetCookedMisses() == 1);
         CHECK(Loader.TakeImages(Id).IsSet());
     }
 
@@ -225,7 +229,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetDerivedMisses() == 1);
+        CHECK(Loader.GetCookedMisses() == 1);
     }
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
     Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n", Id));
@@ -234,6 +238,6 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetDerivedMisses() == 1);
+        CHECK(Loader.GetCookedMisses() == 1);
     }
 }

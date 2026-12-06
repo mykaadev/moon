@@ -87,32 +87,3 @@ TEST_CASE("The view planes keep what the camera sees and drop what is behind it 
     CHECK(IsInside({1000.0f, 1100.0f, 0.0f}, 200.0f));
     CHECK_FALSE(IsInside({5.0f, 0.0f, 0.0f}, 1.0f));
 }
-
-TEST_CASE("The inverse of a transform's matrix undoes it, and a part at rest draws where its mesh does")
-{
-    // A part that rests turned, shrunk and moved inside its mesh
-    FTransform Rest;
-    Rest.Location = {40.0f, -10.0f, 120.0f};
-    Rest.Rotation = FQuat::FromAxisAngle(FVector{0.3f, 1.0f, 0.2f}.GetSafeNormal(), 0.7f);
-    Rest.Scale = {0.5f, 2.0f, 1.5f};
-    const FVector Point{3.0f, -4.0f, 7.0f};
-    const FVector Back = FMatrix44::FromInverseTransform(Rest).TransformPoint(FMatrix44::FromTransform(Rest).TransformPoint(Point));
-    CHECK(Back.X == doctest::Approx(Point.X).epsilon(1.0e-4));
-    CHECK(Back.Y == doctest::Approx(Point.Y).epsilon(1.0e-4));
-    CHECK(Back.Z == doctest::Approx(Point.Z).epsilon(1.0e-4));
-
-    // An entity at the part's rest place in a placed mesh draws the part's corners exactly where the mesh would
-    FTransform Mesh;
-    Mesh.Location = {1000.0f, 250.0f, -30.0f};
-    Mesh.Rotation = FQuat::FromAxisAngle({0.0f, 0.0f, 1.0f}, 1.2f);
-    Mesh.Scale = {2.0f, 2.0f, 2.0f};
-    FTransform EvenRest = Rest;
-    EvenRest.Scale = {1.5f, 1.5f, 1.5f};
-    const FTransform PartAtRest = EvenRest * Mesh;
-    const FVector Corner{12.0f, 5.0f, -8.0f};
-    const FVector AsPart = (FMatrix44::FromTransform(PartAtRest) * FMatrix44::FromInverseTransform(EvenRest)).TransformPoint(Corner);
-    const FVector AsMesh = FMatrix44::FromTransform(Mesh).TransformPoint(Corner);
-    CHECK(AsPart.X == doctest::Approx(AsMesh.X).epsilon(1.0e-4));
-    CHECK(AsPart.Y == doctest::Approx(AsMesh.Y).epsilon(1.0e-4));
-    CHECK(AsPart.Z == doctest::Approx(AsMesh.Z).epsilon(1.0e-4));
-}

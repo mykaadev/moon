@@ -31,11 +31,8 @@ struct FMeshRead final
     /** True when it decodes the images */
     bool bImages = false;
 
-    /** True when its model can be cooked, so cooked data was looked for */
-    bool bLookedForCooked = false;
-
-    /** True when everything it read came from cooked data */
-    bool bFromCooked = false;
+    /** Set when cooked data was looked for: true when everything it read came from it */
+    TOptional<bool> bCookedHit;
 };
 
 MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs)
@@ -87,9 +84,14 @@ TResult<TSharedPtr<const FMeshData>> MAssetLoader::LoadMeshData(FAssetId Id, boo
 
 void MAssetLoader::AddMeshData(FAssetId Id, FMeshData Data)
 {
-    FMeshes::Finish(Data);
+    // A mesh built on a worker may come with its tree made there
+    if (Data.BvhTriangles.IsEmpty())
+    {
+        FMeshes::Finish(Data);
+    }
     FMeshEntry& Entry = Meshes.FindOrAdd(Id);
     Entry.Data = MakeShared<FMeshData>(MoveTemp(Data));
+    ++MeshReads;
     Entry.Images.Reset();
     Entry.Error = FString();
     Entry.Job = {};
@@ -126,9 +128,54 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     Entry.bMadeInCode = true;
 }
 
+void MAssetLoader::Acquire(FAssetId Id)
+{
+    if (Id.IsValid())
+    {
+        ++Holders.FindOrAdd(Id);
+    }
+}
+
+void MAssetLoader::Release(FAssetId Id)
+{
+    int32* const Count = Holders.Find(Id);
+    if (Count == nullptr || --*Count > 0)
+    {
+        return;
+    }
+    Holders.Remove(Id);
+    const FMeshEntry* const Mesh = Meshes.Find(Id);
+    const FHeightMapEntry* const HeightMap = HeightMaps.Find(Id);
+    if ((Mesh == nullptr || !Mesh->bMadeInCode) && (HeightMap == nullptr || !HeightMap->bMadeInCode))
+    {
+        return;
+    }
+    if (Mesh != nullptr && Mesh->bMadeInCode)
+    {
+        Meshes.Remove(Id);
+    }
+    if (HeightMap != nullptr && HeightMap->bMadeInCode)
+    {
+        HeightMaps.Remove(Id);
+    }
+    Removed.AddUnique(Id);
+}
+
+TArray<FAssetId> MAssetLoader::TakeRemoved()
+{
+    TArray<FAssetId> Taken = MoveTemp(Removed);
+    Removed.Clear();
+    return Taken;
+}
+
 TOptional<TArray<FImage>> MAssetLoader::TakeImages(FAssetId Id)
 {
     FMeshEntry* const Entry = Meshes.Find(Id);
+    if (Entry != nullptr && Entry->bMadeInCode)
+    {
+        // A mesh made in code draws without images, each time it is asked for
+        return TArray<FImage>();
+    }
     if (Entry == nullptr || !Entry->Images.IsSet())
     {
         return {};
@@ -184,8 +231,8 @@ void MAssetLoader::ReleaseUnused()
 
 void MAssetLoader::Update()
 {
-    ENGINE_TRACE_COUNTER("Assets.DerivedHits", DerivedHits);
-    ENGINE_TRACE_COUNTER("Assets.DerivedMisses", DerivedMisses);
+    ENGINE_TRACE_COUNTER("Assets.CookedHits", CookedHits);
+    ENGINE_TRACE_COUNTER("Assets.CookedMisses", CookedMisses);
     for (auto& [Id, Entry] : Meshes)
     {
         if (Entry.Read.IsValid() && MJobSystem::IsDone(Entry.Job))
@@ -227,10 +274,11 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         return;
     }
 
-    // The worker writes only into its own result; the entry takes it on the main thread
+    // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared and never changes
     const FString File = Path.GetValue();
     const FString Cooked = FCookedFile::CanCook(File) ? FCookedFile::GetDirectory(Registry.GetContentDirectory()) : FString();
-    const auto Work = [Read, File, Cooked](int32, int32, int32)
+    const TSharedPtr<const FMeshData> Earlier = Entry.Data;
+    const auto Work = [Read, File, Cooked, Earlier](int32, int32, int32)
     {
         if (!Cooked.IsEmpty())
         {
@@ -248,7 +296,8 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         }
         if (Read->bImages && !Read->Images.IsSet())
         {
-            TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Read->ImageWarnings);
+            const FMeshData& Mesh = Read->bData ? Read->Data.GetValue() : *Earlier;
+            TResult<TArray<FImage>> Images = FGltfFile::LoadImages(File, Mesh.Images, Read->ImageWarnings);
             if (Images.IsError())
             {
                 Read->Error = Images.GetError().Message;
@@ -270,47 +319,46 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
 
 void MAssetLoader::ReadCooked(FMeshRead& Read, FStringView File, FStringView Directory)
 {
-    ENGINE_TRACE_SCOPE("Assets.ReadDerived");
+    ENGINE_TRACE_SCOPE("Assets.ReadCooked");
     const TResult<uint64> Key = FCookedFile::ReadKey(File);
     if (Key.IsError())
     {
         return;
     }
-    Read.bLookedForCooked = true;
-    Read.bFromCooked = true;
 
     // A missing or bad file leaves its part to be read from the source
     if (Read.bData)
     {
-        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "mesh"));
-        TResult<FMeshData> Data = Bytes.IsOk() ? FCookedFile::ReadMesh(Bytes.GetValue(), Key.GetValue()) : TResult<FMeshData>(Bytes.GetError());
-        if (Data.IsOk())
+        if (const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "mesh")); Bytes.IsOk())
         {
-            Read.Data = Data.StealValue();
+            if (TResult<FMeshData> Data = FCookedFile::ReadMesh(Bytes.GetValue(), Key.GetValue()); Data.IsOk())
+            {
+                Read.Data = Data.StealValue();
+            }
         }
-        Read.bFromCooked = Data.IsOk();
     }
     if (Read.bImages)
     {
-        TArray<FString> Warnings;
-        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "images"));
-        TResult<TArray<FImage>> Images = Bytes.IsOk() ? FCookedFile::ReadImages(Bytes.GetValue(), Key.GetValue(), Warnings) : TResult<TArray<FImage>>(Bytes.GetError());
-        if (Images.IsOk())
+        if (const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key.GetValue(), "images")); Bytes.IsOk())
         {
-            Read.Images = Images.StealValue();
-            Read.ImageWarnings = MoveTemp(Warnings);
+            TArray<FString> Warnings;
+            if (TResult<TArray<FImage>> Images = FCookedFile::ReadImages(Bytes.GetValue(), Key.GetValue(), Warnings); Images.IsOk())
+            {
+                Read.Images = Images.StealValue();
+                Read.ImageWarnings = MoveTemp(Warnings);
+            }
         }
-        Read.bFromCooked = Read.bFromCooked && Images.IsOk();
     }
+    Read.bCookedHit = (!Read.bData || Read.Data.IsSet()) && (!Read.bImages || Read.Images.IsSet());
 }
 
 void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
 {
     const TSharedPtr<FMeshRead> Read = MoveTemp(Entry.Read);
     Entry.Job = {};
-    if (Read->bLookedForCooked)
+    if (Read->bCookedHit.IsSet())
     {
-        ++(Read->bFromCooked ? DerivedHits : DerivedMisses);
+        ++(Read->bCookedHit.GetValue() ? CookedHits : CookedMisses);
     }
     if (!Read->Error.IsEmpty())
     {
@@ -323,6 +371,7 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
     if (Read->Data.IsSet())
     {
         Entry.Data = MakeShared<FMeshData>(MoveTemp(Read->Data.GetValue()));
+        ++MeshReads;
         for (const FString& Warning : Entry.Data->Warnings)
         {
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);

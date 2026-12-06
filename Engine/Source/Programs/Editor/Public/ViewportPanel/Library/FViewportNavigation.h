@@ -9,15 +9,24 @@
 // only and never changes the world. Positions on the picture are in UI pixels unless they say
 // pixels
 //
-//     FViewportNavigation::Navigate(Data, Editor, Input);
+//     FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
 //     FViewportNavigation::FocusSelection(Data, Editor);
 class FViewportNavigation final
 {
 public: // Functions
     FViewportNavigation() = delete;
 
-    /** Moves the view by what the mouse and the keys did in a frame, not while the game's camera shows. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse */
-    static void Navigate(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
+    /** Moves the view by what the mouse and the keys did in a frame. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse. World is the world the view shows, whose meshes an orbit turns around */
+    static void Navigate(FViewportData& Data, class MEditor& Editor, MWorld& World, const FViewportInput& Input);
+
+    /** The mouse and the keys of a frame over Canvas, a picture of the world. While the mouse is held its cursor stands still, so the motion tells how far it moved */
+    [[nodiscard]] static FViewportInput ReadInput(const class SUICanvas& Canvas, class MEditor& Editor);
+
+    /** Holds the mouse in the next frame while the view's navigation wants it */
+    static void HoldMouse(const FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
+
+    /** True when the view's navigation should hold the mouse, hidden and in place: while flying, orbiting or panning in perspective. Panning a flat view keeps the cursor, which follows the world under it */
+    [[nodiscard]] static bool WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input);
 
     /** Ends a flight or an orbit, and keeps a fly speed that the wheel changed in the user's settings */
     static void StopNavigating(FViewportData& Data, class MEditor& Editor);
@@ -57,4 +66,8 @@ public: // Functions
 
     /** How to move in the view; while flying, the speed */
     [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
+
+private: // Functions
+    /** The fly speed the user keeps in the settings, within its limits, or Current when there is none */
+    [[nodiscard]] static float ReadSavedFlySpeed(class MEditor& Editor, float Current);
 };

@@ -128,19 +128,19 @@ public: // Functions
         int32 Added = 0;
         for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
         {
-            const int32 ParentPart = FindParentPart(Data, Index);
-            const MEntity Parent = ParentPart != IndexNone ? PartEntities[ParentPart] : Owner;
-            PartEntities[Index] = FindPartChild(Parent, Names[Index]);
+            const int32 ParentPart = Data.Parts[Index].Parent;
+            const MEntity Parent = PartEntities.IsValidIndex(ParentPart) ? PartEntities[ParentPart] : Owner;
+            PartEntities[Index] = Parent.FindPartChild(Names[Index]);
             if (PartEntities[Index].IsValid())
             {
                 continue;
             }
-            const FTransform Rest = FMeshes::GetNodeTransform(Data, Data.Parts[Index]);
+            const FTransform Rest = FMeshes::GetNodeTransform(Data, Data.Parts[Index].Node);
             const FStringView Short = Names[Index].StartsWith("PART_", ECaseSensitivity::Insensitive) ? FStringView(Names[Index]).Mid(5) : FStringView(Names[Index]);
             const MEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Short));
             GetTransactions().Created(Entity);
             Entity.SetId(FEntityId::New());
-            Entity.Add<FTransformComponent>({.Local = ParentPart != IndexNone ? Rest.GetRelativeTo(FMeshes::GetNodeTransform(Data, Data.Parts[ParentPart])) : Rest});
+            Entity.Add<FTransformComponent>({.Local = Data.Parts.IsValidIndex(ParentPart) ? Rest.GetRelativeTo(FMeshes::GetNodeTransform(Data, Data.Parts[ParentPart].Node)) : Rest});
             FStaticMeshComponent Piece = Template;
             Piece.Part = Names[Index];
             Entity.Add<FStaticMeshComponent>(MoveTemp(Piece));
@@ -155,33 +155,6 @@ public: // Functions
             return FCommandResult{.Message = FString::Format("'{}' has an entity for each of its {} parts already.", Owner.GetName(), Data.Parts.Num()), .Entity = Owner};
         }
         return FCommandResult{.Message = FString::Format("Added {} part entities under '{}'.", Added, Owner.GetName()), .Entity = Owner};
-    }
-
-    /** The part that part Index of Data hangs from: the nearest part above its node, or IndexNone for the body */
-    [[nodiscard]] static int32 FindParentPart(const FMeshData& Data, int32 Index)
-    {
-        for (int32 Node = Data.Nodes[Data.Parts[Index]].Parent; Data.Nodes.IsValidIndex(Node); Node = Data.Nodes[Node].Parent)
-        {
-            if (const int32 Part = Data.Parts.Find(Node); Part != IndexNone)
-            {
-                return Part;
-            }
-        }
-        return IndexNone;
-    }
-
-    /** The child of Parent that draws the part Name, or none */
-    [[nodiscard]] static MEntity FindPartChild(MEntity Parent, FStringView Name)
-    {
-        for (const MEntity Child : Parent.GetChildren())
-        {
-            const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>();
-            if (Mesh != nullptr && Mesh->Part.Equals(Name, ECaseSensitivity::Insensitive))
-            {
-                return Child;
-            }
-        }
-        return MEntity();
     }
 
     /** entity.rename */

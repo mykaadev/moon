@@ -18,8 +18,8 @@
 class FCookedFile final
 {
 public: // Constants
-    /** Raised by hand whenever reading a source makes other data than before, so that earlier cooks no longer match */
-    static constexpr uint32 ImportVersion = 1;
+    /** Raised by hand whenever reading a source, making an image's smaller sizes or encoding its blocks gives other data than before, so that earlier cooks no longer match */
+    static constexpr uint32 ImportVersion = 2;
 
 public: // Functions
     FCookedFile() = delete;
@@ -27,20 +27,17 @@ public: // Functions
     /** The key of the data cooked from Source, a model's file, with Meta, its .meta file's bytes (empty when it has none) */
     [[nodiscard]] static uint64 GetKey(TArrayView<const uint8> Source, TArrayView<const uint8> Meta);
 
-    /** The key of the model at SourcePath, read with its .meta file; fails when the model cannot be read */
-    [[nodiscard]] static TResult<uint64> ReadKey(FStringView SourcePath);
+    /** The key of the model at SourcePath, read with its .meta file; OutSource, when given, receives the model's bytes. Fails when the model cannot be read */
+    [[nodiscard]] static TResult<uint64> ReadKey(FStringView SourcePath, TArray<uint8>* OutSource = nullptr);
 
     /** True for a model that can be cooked: a .glb, which holds all its data in one file */
     [[nodiscard]] static bool CanCook(FStringView SourcePath);
 
-    /** The folder cooked data goes to for the content in ContentDirectory: MOON_DERIVED_DATA when it is set, else Intermediate/DerivedData beside the content folder */
+    /** The folder cooked data goes to for the content in ContentDirectory: MOON_COOKED_DATA when it is set, else Intermediate/Cooked beside the content folder */
     [[nodiscard]] static FString GetDirectory(FStringView ContentDirectory);
 
     /** The file in Directory of the data cooked for Key, with Extension "mesh" or "images", such as 6d/6da38a889844922e.mesh */
     [[nodiscard]] static FString GetPath(FStringView Directory, uint64 Key, FStringView Extension);
-
-    /** A hash of the names, types and places of the members of every type the files store, so a changed type gives other keys */
-    [[nodiscard]] static uint64 GetLayoutHash();
 
     /** The bytes of a .mesh file holding Data, cooked for Key */
     [[nodiscard]] static TArray<uint8> WriteMesh(const FMeshData& Data, uint64 Key);
@@ -59,6 +56,9 @@ private: // Types
     struct FReader;
 
 private: // Functions
+    /** A hash of the names, types and places of the members of every type the files store, so a changed type gives other keys */
+    [[nodiscard]] static uint64 GetLayoutHash();
+
     /** Starts Bytes with Tag, what the file holds, and Key */
     static void WriteHeader(TArray<uint8>& Bytes, uint64 Tag, uint64 Key);
 

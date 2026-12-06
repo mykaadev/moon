@@ -13,6 +13,6 @@ Local.Scale = [0.75, 0.75, 0.7]
 Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
 
 [Components.Collider3D]
-Shape = "ConvexHull"
+Shape = "Mesh"
 Mesh = "f256abee-6782-4fcc-9404-10eaddb24792"
 Friction = 0.9

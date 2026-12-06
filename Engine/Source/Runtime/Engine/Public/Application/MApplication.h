@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
+#include "Rendering/RenderingTypes.h"
 #include "Console/MConsole.h"
 #include "Settings/MSettings.h"
 #include "Components/MComponentRegistry.h"
@@ -188,6 +189,9 @@ private:
     /** Sends platform events to ImGui and to the input state */
     void PollEvents();
 
+    /** Hides the cursor and reads only its motion while the input holds the mouse; puts the cursor back where it was when the input lets it go */
+    void UpdateMouseCapture();
+
     /** Gives the UI the scripted clicks of this frame */
     void ApplyScriptedClicks();
 
@@ -203,8 +207,8 @@ private:
     /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
     void CaptureLastFrame();
 
-    /** Draws the light tools that are shown over the game: the false-color legend, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
-    void DrawLightTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
+    /** Draws the view tools that are shown over the game: the legend of the view mode, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
+    void DrawViewTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
 
     /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
     TResult<void> InitializeImGui();
@@ -237,6 +241,12 @@ private: // Variables
     /** r.ShadowCache: keep the farthest shadow cascade over frames */
     TSetting<bool> ShadowCacheSetting;
 
+    /** r.OcclusionCulling: skip meshes hidden behind what the camera saw last frame */
+    TSetting<bool> OcclusionCullingSetting;
+
+    /** r.LodError: the most pixels a simpler level of detail may stray from the full mesh on screen */
+    TSetting<float> LodErrorSetting;
+
     /** p.FixedStepRate: fixed steps per second, read at start */
     TSetting<float> FixedStepRateSetting;
 
@@ -251,6 +261,9 @@ private: // Variables
 
     /** Where the game is asked to start its player, or unset */
     TOptional<FVector> PlayStart;
+
+    /** The view the game's camera culls by while culling is frozen, or unset */
+    TOptional<FFrozenCulling> FrozenCulling;
 
     /** audio.Volume: how loud every sound plays, from 0 to 1 */
     TSetting<float> VolumeSetting;
@@ -275,6 +288,12 @@ private: // Variables
 
     /** The input devices and actions, a subsystem of the session */
     MInput* Input = nullptr;
+
+    /** True while the window reads the mouse's motion only, with the cursor hidden */
+    bool bMouseRelative = false;
+
+    /** Where the cursor was in the window when the mouse was taken, to put it back there */
+    FVector2 MouseCapturePlace{};
 
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;
@@ -334,6 +353,9 @@ private: // Variables
 
     /** Frames completed since Run started */
     uint64 FrameCount = 0;
+
+    /** Reads the golden-image test's probes after its picture; null without probes */
+    TUniquePtr<class MGoldenProbes> GoldenProbes;
 
     /** When Run started, in nanoseconds of the platform's clock */
     uint64 RunStartNanoseconds = 0;

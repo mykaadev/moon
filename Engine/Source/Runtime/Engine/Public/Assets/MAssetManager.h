@@ -45,6 +45,9 @@ public: // Functions
     /** The mesh Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
+    /** How many loaded meshes were replaced by a new reading of their changed files, so whoever keeps meshes knows to find them again */
+    [[nodiscard]] uint32 GetMeshReloads() const { return MeshReloads; }
+
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const;
 
@@ -73,6 +76,19 @@ private:
     // The application creates the asset manager after the renderer and destroys it before
     friend class MApplication;
 
+    /** What a decoded image becomes */
+    enum class ETextureUse : uint8
+    {
+        /** A texture on its own, such as a sprite's */
+        Sprite,
+
+        /** An image a mesh's material names, with its smaller sizes, holding display-encoded color */
+        MeshColor,
+
+        /** An image a mesh's material names, with its smaller sizes, holding linear values */
+        MeshLinear,
+    };
+
     /** A texture that a worker is decoding: the job, and what it hands back */
     struct FPendingTexture final
     {
@@ -87,7 +103,13 @@ private:
 
         /** True when the texture is loaded already and takes the new image in place */
         bool bReload = false;
+
+        /** What the image becomes */
+        ETextureUse Use = ETextureUse::Sprite;
     };
+
+    /** Turns the images that workers decoded into textures */
+    void FinishTextures();
 
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
@@ -95,8 +117,14 @@ private:
     /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
     [[nodiscard]] FString GetDisplayName(FAssetId Id) const;
 
-    /** Decodes the texture Id from its file on a worker; with bReload, the texture that is loaded takes the new image */
-    void StartDecode(FAssetId Id, FStringView Path, bool bReload);
+    /** Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones still to come */
+    TArray<FAssetId> RequestMeshTextures(const struct FMeshData& Data);
+
+    /** The image asset Id as a mesh's materials read it, display-encoded with bSrgb, when it is loaded, else null */
+    [[nodiscard]] TSharedPtr<class MTexture> FindMeshTexture(FAssetId Id, bool bSrgb) const;
+
+    /** Decodes the texture Id from its file on a worker, for Use; with bReload, the texture that is loaded takes the new image */
+    void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 
     /** Reloads or forgets the assets whose files changed */
     void ApplyChanges();
@@ -133,6 +161,10 @@ private: // Variables
     /** Loaded textures, by asset */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
 
+    /** Image assets that meshes' materials name, with their smaller sizes, as display-encoded color and as linear values, kept while the manager lives */
+    TMap<FAssetId, TSharedPtr<class MTexture>> ColorMeshTextures;
+    TMap<FAssetId, TSharedPtr<class MTexture>> LinearMeshTextures;
+
     /** Loaded meshes, by asset, kept while the manager lives */
     TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;
 
@@ -153,4 +185,7 @@ private: // Variables
 
     /** The files that changed in this frame */
     TArray<struct FFileChange> ChangedFiles;
+
+    /** How many loaded meshes were replaced by a new reading */
+    uint32 MeshReloads = 0;
 };

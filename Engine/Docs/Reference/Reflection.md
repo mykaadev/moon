@@ -98,15 +98,15 @@ A list of values is an array. A list of structs is an array of tables after the 
 [Components.AutopilotRoute]
 Points = [[900.0, 1650.0, 0.0], [1400.0, 300.0, 0.0]]
 
-[Components.RockScatter]
-Count = 12000
+[Components.Scatter]
+Density = 0.066
 
-[[Components.RockScatter.Meshes]]
+[[Components.Scatter.Meshes]]
 Mesh = "e8e303ff-9508-4098-acde-cece667a157c"
 Weight = 4.0
 ```
 
-A list in a file replaces the whole list; a missing one keeps the default. A prefab instance that changes one element saves the whole list. A key the type does not have, such as a misspelled `Wieght`, is skipped with a warning that names the object and the key. In commands an element has its index: `property.set --path=RockScatter.Meshes[1].Weight --value=2`.
+A list in a file replaces the whole list; a missing one keeps the default. A prefab instance that changes one element saves the whole list. A key the type does not have, such as a misspelled `Wieght`, is skipped with a warning that names the object and the key. In commands an element has its index: `property.set --path=Scatter.Meshes[1].Weight --value=2`.
 
 ## Components and behaviors in tools
 

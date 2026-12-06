@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Debug/DebugTypes.h"
+#include "Rendering/RenderingTypes.h"
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 
@@ -66,14 +68,6 @@ enum class EViewportTool : uint8
     Move,
     Rotate,
     Scale,
-};
-
-// How the viewport draws the scene
-enum class EViewMode : uint8
-{
-    Lit,       // meshes lit by the scene's lights, as the game shows them
-    Unlit,     // the base colors, under an even light
-    Wireframe, // edges only
 };
 
 // A part of the gizmo
@@ -204,24 +198,6 @@ struct FSpriteQuad final
     bool bBehind = false;
 };
 
-// A line of the grid on the picture, in its pixels
-struct FGridLine final
-{
-    FVector2 From{};
-    FVector2 To{};
-    FColor Color{};
-};
-
-// A line over the picture, in UI pixels
-struct FOverlayLine final
-{
-    FVector2 From{};
-    FVector2 To{};
-    FColor Color{};
-    float Width = 1.0f;
-    bool bDashed = false;
-};
-
 // A text over the picture
 struct FOverlayText final
 {
@@ -230,29 +206,37 @@ struct FOverlayText final
     FColor Color{};
 };
 
-// How an entity's marker looks
-enum class EMarkerIcon : uint8
-{
-    Dot,    // a circle
-    Camera, // a camera's outline, in the orthographic views
-    Badge,  // a round badge with a picture inside, for cameras in perspective and for lights
-};
-
 // What a badge shows
 enum class EBadgePicture : uint8
 {
     Camera, // a camera
     Sun,    // a directional light
     Sky,    // a sky light
+    Point,  // a point light
+    Spot,   // a spot light
+    Count,  // how many pictures there are
 };
 
-// An entity's marker, larger when selected
+// An entity's marker in the scene, a fixed size in pixels at any distance. In perspective the
+// scene's surfaces hide it, unless it is on top; in the flat views it is always seen
 struct FOverlayMarker final
 {
-    FVector2 Position{};
-    EMarkerIcon Icon = EMarkerIcon::Dot;
-    EBadgePicture Picture = EBadgePicture::Camera;
+    /** Where it is in the world */
+    FVector Location{};
+
+    /** The picture of its round badge, for cameras and lights; unset for a small square dot, for an entity that shows nothing else */
+    TOptional<EBadgePicture> Badge{};
+
+    /** True when its entity is selected, which draws a dot larger */
     bool bSelected = false;
+
+    /** True when the scene never hides it */
+    bool bOnTop = false;
+
+    /** True when it shows faintly through what hides it in perspective, as the main selection's does */
+    bool bSeeThrough = false;
+
+    /** A dot's color, or what a badge's picture is multiplied by */
     FColor Color{};
 };
 
@@ -288,12 +272,19 @@ struct FGizmoView final
     TArray<FGizmoShape> Shapes{};
 };
 
-// Everything drawn over the picture while editing
+// Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
 struct FViewportOverlayView final
 {
-    TArray<FOverlayLine> Lines{};
+    /** Lines in the scene: 3D lines, their width in pixels */
+    TArray<FDebugShape> Lines{};
+
+    /** Words on the canvas */
     TArray<FOverlayText> Texts{};
+
+    /** Badges and dots in the scene */
     TArray<FOverlayMarker> Markers{};
+
+    /** The gizmo of the tool on the selection */
     FGizmoView Gizmo{};
 };
 
@@ -394,6 +385,7 @@ enum class EViewportAction : uint8
     SetLayout,    // Value: 1, 2 or 4
     ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,  // Value: the debug category
+    SetMode,      // Value: the view mode
     SetView,      // Value: the view's number
     SetPlaneView, // Looks at the scene's 2D plane
     TypeGroupFolder,

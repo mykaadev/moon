@@ -43,6 +43,9 @@ public: // Functions
     /** What the world is for: a game's world, or a tool's edit world */
     [[nodiscard]] EWorldKind GetKind() const { return Kind; }
 
+    /** A number no other world made in this run has, which tells a new world from one gone before it */
+    [[nodiscard]] uint64 GetSerial() const { return WorldSerial; }
+
     /** Makes an entity with a name, for people and for Find */
     MEntity CreateEntity(FStringView Name);
 
@@ -85,7 +88,18 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
-    /** Brings the world transforms of what changed up to date now, and restarts the blending of what moved: for tools that change a world outside its step, such as an editor */
+    /** True when an entity has a ComponentType */
+    template <typename ComponentType>
+    [[nodiscard]] bool HasAny() const
+    {
+        const auto* const Storage = Registry.storage<ComponentType>();
+        return Storage != nullptr && !Storage->empty();
+    }
+
+    /** The numbers (MEntity::GetNumber) of the entities whose world transform moved since the blending last restarted, each once: in a Game world those that moved in the last step, in an Edit world those that tools moved since its last update */
+    [[nodiscard]] TArrayView<const uint32> GetMovedNumbers() const { return MovedHandles; }
+
+    /** Brings the world transforms of what changed up to date now, and in a Game world restarts the blending of what moved: for tools that change a world outside its step, such as an editor. An Edit world keeps what moved marked until its next EditUpdate */
     void RefreshTransforms();
 
     /** The first entity whose world transform differs from what its local transforms give, or an invalid entity when every one is current. Right after a transform update, a stale one was written without Edit or MarkChanged; tests check this, and so do Debug builds after each update */
@@ -132,6 +146,9 @@ public: // Functions
 
     /** Moves the world's origin by Offset: every entity without a parent moves by -Offset, so nothing moves in the universe; subsystems and behaviors hear of it. Not inside Each */
     void ShiftOrigin(const FVector& Offset);
+
+    /** Adds to Out the overlay shapes that Debug shows from each subsystem of this world and of its session */
+    void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
 
 private:
     // Handles reach the storage
@@ -249,8 +266,8 @@ private:
     /** Sets the blending start of each transform that moved since the last call to where it is now */
     void SettleMovedTransforms();
 
-    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Late group */
-    void UpdateWorldTransforms();
+    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Physics group and before the Late group; bCheckStale makes a debug build look for a transform changed without a mark, which only the last pass of a step needs */
+    void UpdateWorldTransforms(bool bCheckStale = true);
 
     /** Empties the change list List, including the world's own, and returns what it held */
     [[nodiscard]] TArray<MEntity> TakeList(int32 List);
@@ -284,6 +301,12 @@ private: // Types
     };
 
 private: // Variables
+    /** The serial number the next world gets */
+    static TAtomic<uint64> NextSerial;
+
+    /** This world's serial number */
+    uint64 WorldSerial = NextSerial.FetchAdd(1) + 1;
+
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;
 

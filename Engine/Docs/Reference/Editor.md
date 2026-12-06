@@ -18,12 +18,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 | Panel | Shows |
 | --- | --- |
-| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, **Lit**, **Unlit** or **Wireframe**, **Show** for the grid and debug drawings, up to four panes |
+| **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
 | **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
+| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -48,13 +49,23 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 | F | move smoothly until the selection fills the view |
 | End | **Snap to Floor**: rest the selection on the mesh under it, or on the ground; it waits for the selection's meshes to load |
 
-The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools.
+The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools. Flying, orbiting and panning in perspective hold the mouse: the cursor hides, stays where the drag began, and comes back there on release. Panning a flat view keeps the cursor, so the world stays under it.
 
-Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the edges. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
+Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the triangles' edges, **Lighting** the light alone on gray, **Complexity** how many layers each pixel drew. The bar holds the common view modes and the **Show** menu's **View Mode** section holds them all; one mode is on for every view, game and editor alike, as the console's `show unlit` or the command `view.mode --mode=unlit` choose it, and a mode with a ramp of colors shows its legend. A mode is never saved, so the editor always opens in **Lit**. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
+
+The grid, badges, dots and selection lines are drawn in the scene, so walls hide them:
+
+| Drawn | In perspective | In the flat views |
+| --- | --- | --- |
+| grid | on the scene's plane around the eye's foot, a line every tenth of the power of ten below the eye's height (1 m from 10 m up), with the ten-times lines over it; the finer lines fade out as you rise | on the view's plane, behind everything, stepped by how much of the world the view shows |
+| badges (lights, cameras), dots (entities that show nothing else), selection lines | hidden behind meshes; the main selection shows through faintly | always on top |
+| debug drawing, colliders | as the game draws them | as the game draws them |
+
+Past 256 selected entities, one box around all of them stands for their lines. Badges are pictures made in code on the first frame the viewport draws, and again when the screen's pixel density changes. They keep the same size on screen at any distance, and a selected badge takes the accent color. The badges and dots are found once a frame and shared by every pane. The gizmo and the debug drawing's words stay on top of the picture.
 
 The gizmo has a handle along each axis, a square for each pair of axes, and the middle, which moves across the view; rotate shows a ring around each axis, and scale always follows the entity's own axes. **World** or **Local** in the bar sets the move and rotate handles' axes. A rotate drag keeps counting past half a turn, so a ring can go round several times. Snaps and undo work as in 2D: one drag is one step in the history.
 
-Double-click a mesh in the Content Browser to place it on the ground at the middle of the view, or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light or a Sky Light.
+**Place in Scene**, in a mesh's menu in the Content Browser, puts it on the ground at the middle of the view; or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).
 
 **Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
@@ -97,6 +108,19 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ```
 
 `-Session` reads commands one per line from standard input, `-Json` answers in JSON, `-Save` saves at the end, and `help` lists every command. It exits with 1 when a command fails.
+
+## The Asset Viewer
+
+```
+asset.view --asset=LightReference/Meshes/Lamp.glb
+show colliders
+```
+
+The viewer opens as a tab beside the viewport and shows the mesh in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
+
+At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
+
+**Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; a mesh without pieces shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them). Nothing here needs a physics world.
 
 ## Next
 

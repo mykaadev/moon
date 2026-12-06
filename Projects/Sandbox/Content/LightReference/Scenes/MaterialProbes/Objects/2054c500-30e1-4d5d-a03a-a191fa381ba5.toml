@@ -1,0 +1,9 @@
+[Object]
+Id = "2054c500-30e1-4d5d-a03a-a191fa381ba5"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Probes of the material under a 1000 nit sky over a 50% ground, with no sun: a 90% white wedge squashed to half its height beside one turned to the same slope at its full size; both slopes must read the same."

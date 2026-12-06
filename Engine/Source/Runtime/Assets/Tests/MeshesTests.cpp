@@ -122,12 +122,12 @@ TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses o
     CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
 
-TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left out")
+TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
 {
-    // A triangle at X = 10 for the full mesh, and one at X = 5 for a simpler level
+    // A triangle at X = 10 for the full mesh, and a smaller one at X = 5 facing it for a simpler level
     FMeshData Mesh;
     Mesh.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}}, {.Position = {10.0f, 0.0f, 5.0f}},
-        {.Position = {5.0f, -5.0f, -5.0f}}, {.Position = {5.0f, 5.0f, -5.0f}}, {.Position = {5.0f, 0.0f, 5.0f}}};
+        {.Position = {5.0f, -1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}, {.Position = {5.0f, 1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}, {.Position = {5.0f, 0.0f, 1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
     Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 1}};
     FMeshes::Finish(Mesh);
@@ -138,10 +138,42 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
+    // The simpler level lies 5 cm from the full mesh along its normals
+    REQUIRE(Mesh.LodErrors.Num() == 2);
+    CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
+    CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
+
+    // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm off it
+    FMeshData Spiked;
+    Spiked.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, -1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {30.0f, 0.0f, 0.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+    Spiked.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 2};
+    Spiked.Sections = {{.FirstIndex = 0, .IndexCount = 6}, {.FirstIndex = 6, .IndexCount = 3, .Lod = 1}};
+    FMeshes::Finish(Spiked);
+    REQUIRE(Spiked.LodErrors.Num() == 2);
+    CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
+
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
     Unfinished.BvhNodes.Clear();
     CHECK_FALSE(FMeshes::Raycast(Unfinished, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 100.0f).IsSet());
+}
+
+TEST_CASE("A level of detail without triangles leaves no gap: the levels after it draw one level sooner")
+{
+    // Levels 0 and 2 have a triangle each; level 1 has one run of no triangles and one past the indices
+    FMeshData Mesh;
+    Mesh.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {1.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 1.0f, 0.0f}}};
+    Mesh.Indices = {0, 1, 2, 0, 1, 2};
+    Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 0, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 6, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 2}};
+    CHECK(FMeshes::HasTriangles(Mesh, Mesh.Sections[0]));
+    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[1]));
+    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[2]));
+    const TArray<int32> Levels = FMeshes::GetDrawnLevels(Mesh);
+    REQUIRE(Levels.Num() == 2);
+    CHECK(Levels.Find(0) == 0);
+    CHECK(Levels.Find(2) == 1);
+    CHECK(Levels.Find(1) == IndexNone);
 }
 
 TEST_CASE("A node's place adds up the places of the nodes above it")

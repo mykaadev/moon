@@ -13,6 +13,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MTexture.h"
@@ -41,6 +42,13 @@ static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Pre
 class FContentBrowserSteps final
 {
 public: // Functions
+    /** Opens the asset Entry in the Asset Viewer, through asset.view; a failure is the note */
+    [[nodiscard]] static FMenus::FRunResult ViewAsset(MEditor& Editor, const FAssetEntry& Entry)
+    {
+        const TResult<FCommandResult> Result = Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
+        return Result.IsError() ? FMenus::FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FMenus::FRunResult{};
+    }
+
     /** Opens the prefab Entry in a tab of its own, through prefab.edit */
     static void EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
     {
@@ -148,12 +156,12 @@ public: // Functions
         Data.bInfoPending = false;
         if (Entry != nullptr && Entry->Type == EAssetType::Mesh)
         {
-            DescribeMesh(Data, Editor, Entry->Id);
+            ReadMeshInfo(Data, Editor, Entry->Id);
         }
     }
 
     /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
-    static void DescribeMesh(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
+    static void ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
     {
         MAssetLoader& Loader = Editor.GetApplication().GetAssets().GetLoader();
         Loader.RequestMeshData(Id);
@@ -165,60 +173,11 @@ public: // Functions
             return;
         }
 
-        // The full mesh: its triangles and draws, the images its materials show, and its nodes
-        int32 Triangles = 0;
-        int32 Draws = 0;
-        int32 Lods = 1;
-        for (const FMeshSection& Section : Mesh->Sections)
-        {
-            Triangles += Section.Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
-            Draws += Section.Lod == 0 ? 1 : 0;
-            Lods = FMath::Max(Lods, Section.Lod + 1);
-        }
-        TArray<int32> Images;
-        for (const FMeshMaterial& Material : Mesh->Materials)
-        {
-            if (Material.BaseColorImage >= 0)
-            {
-                Images.AddUnique(Material.BaseColorImage);
-            }
-        }
-        int32 Sockets = 0;
-        for (const FMeshNode& Node : Mesh->Nodes)
-        {
-            Sockets += Node.bSocket ? 1 : 0;
-        }
-        Data.Info = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
-            Draws, Draws == 1 ? "draw" : "draws", Images.Num(), Images.Num() == 1 ? "image" : "images", Mesh->Nodes.Num(), Mesh->Nodes.Num() == 1 ? "node" : "nodes",
-            Sockets, Sockets == 1 ? "socket" : "sockets");
-
-        // Then only what it has of collision, simpler levels and warnings
-        const TArray<FString>& Warnings = Mesh->Warnings;
-        TArray<FString> More;
-        if (!Mesh->Collision.IsEmpty())
-        {
-            More.Add(FString::Format("{} collision {}", Mesh->Collision.Num(), Mesh->Collision.Num() == 1 ? "shape" : "shapes"));
-        }
-        if (Lods > 1)
-        {
-            More.Add(FString::Format("{} LODs", Lods));
-        }
-        if (!Mesh->Parts.IsEmpty())
-        {
-            // Parts draw only on entities whose mesh component names them, so the list says which they are
-            TArray<FString> Names;
-            for (const int32 Node : Mesh->Parts)
-            {
-                Names.Add(Mesh->Nodes.IsValidIndex(Node) ? Mesh->Nodes[Node].Name : FString());
-            }
-            More.Add(FString::Format("{} {} ({}), drawn only by entities that name them", Names.Num(), Names.Num() == 1 ? "part" : "parts", FString::Join(Names, ", ")));
-        }
-        if (!Warnings.IsEmpty())
-        {
-            More.Add(FString::Format("{} {}", Warnings.Num(), Warnings.Num() == 1 ? "warning" : "warnings"));
-        }
-        Data.InfoMore = FString::Join(More, " \xC2\xB7 ");
-        for (const FString& Warning : Warnings)
+        // The counts on the first line, then what it has of collision, simpler levels and warnings
+        const TArray<FString> Lines = FContentBrowser::DescribeMesh(*Mesh);
+        Data.Info = Lines[0];
+        Data.InfoMore = Lines[1];
+        for (const FString& Warning : Mesh->Warnings)
         {
             Data.InfoWarnings += Data.InfoWarnings.IsEmpty() ? Warning : FString::Format("\n{}", Warning);
         }
@@ -588,6 +547,68 @@ void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
     Data.Selected = Id;
 }
 
+TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
+{
+    // The full mesh: its triangles and draws, the images its materials show, and its nodes; and each level's triangles
+    int32 Draws = 0;
+    TArray<int32> LodTriangles;
+    LodTriangles.Add(0);
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        while (LodTriangles.Num() <= Section.Lod)
+        {
+            LodTriangles.Add(0);
+        }
+        LodTriangles[Section.Lod] += static_cast<int32>(Section.IndexCount / 3);
+        Draws += Section.Lod == 0 ? 1 : 0;
+    }
+    const int32 Triangles = LodTriangles[0];
+    TArray<int32> Images;
+    for (const FMeshMaterial& Material : Mesh.Materials)
+    {
+        for (const int32 Image : {Material.BaseColorImage, Material.MetalRoughImage, Material.NormalImage, Material.OcclusionImage, Material.EmissiveImage})
+        {
+            if (Image >= 0)
+            {
+                Images.AddUnique(Image);
+            }
+        }
+    }
+    int32 Sockets = 0;
+    for (const FMeshNode& Node : Mesh.Nodes)
+    {
+        Sockets += Node.bSocket ? 1 : 0;
+    }
+    const FString Counts = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", FContentBrowserSteps::GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
+        Draws, Draws == 1 ? "draw" : "draws", Images.Num(), Images.Num() == 1 ? "image" : "images", Mesh.Nodes.Num(), Mesh.Nodes.Num() == 1 ? "node" : "nodes",
+        Sockets, Sockets == 1 ? "socket" : "sockets");
+
+    // Then how a body collides on it, and only what it has of simpler levels and warnings
+    TArray<FString> More;
+    More.Add(Mesh.Collision.IsEmpty() ? FString("collides on its triangles, or a hull when moving")
+                                      : FString::Format("{} collision {}", Mesh.Collision.Num(), Mesh.Collision.Num() == 1 ? "shape" : "shapes"));
+    if (LodTriangles.Num() > 1)
+    {
+        TArray<FString> Levels;
+        for (const int32 Count : LodTriangles)
+        {
+            Levels.Add(FContentBrowserSteps::GroupDigits(Count));
+        }
+        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
+    }
+    if (!Mesh.Parts.IsEmpty())
+    {
+        // Parts draw only on entities whose mesh component names them, so the list says which they are
+        const TArray<FString> Names = FMeshes::GetPartNames(Mesh);
+        More.Add(FString::Format("{} {} ({}), drawn only by entities that name them", Names.Num(), Names.Num() == 1 ? "part" : "parts", FString::Join(Names, ", ")));
+    }
+    if (!Mesh.Warnings.IsEmpty())
+    {
+        More.Add(FString::Format("{} {}", Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings"));
+    }
+    return {Counts, FString::Join(More, " \xC2\xB7 ")};
+}
+
 FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
     const FAssetEntry* const Found = Editor.GetApplication().GetAssets().GetRegistry().Find(Id);
@@ -596,7 +617,11 @@ FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Edi
         return {};
     }
     const FAssetEntry Entry = *Found;
-    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook || Entry.Type == EAssetType::Mesh)
+    if (Entry.Type == EAssetType::Mesh)
+    {
+        return FContentBrowserSteps::ViewAsset(Editor, Entry);
+    }
+    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
     {
         FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
     }
@@ -635,6 +660,12 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetScene().GetSceneFile());
         Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit && !bOpen, false,
             bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place"));
+    }
+    else if (Entry->Type == EAssetType::Mesh)
+    {
+        Items.Add(FContentBrowserSteps::Action("View Mesh", EContentAction::ViewAsset, true, false, "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
+        Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit, false, "Places the mesh in the middle of the view"));
+        Items.Add(FContentBrowserSteps::Action("Open in Default App", EContentAction::OpenInApp));
     }
     else if (Entry->Type == EAssetType::Sound)
     {
@@ -690,8 +721,15 @@ FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEdit
         FContentBrowserSteps::EditPrefab(Editor, Entry);
         break;
     case EContentAction::PlaceInScene:
+        if (Entry.Type == EAssetType::Mesh)
+        {
+            FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
+            break;
+        }
         (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
+    case EContentAction::ViewAsset:
+        return FContentBrowserSteps::ViewAsset(Editor, Entry);
     case EContentAction::PlaySound:
         return FContentBrowserSteps::PlaySound(Data, Editor, Entry);
     case EContentAction::OpenInApp:

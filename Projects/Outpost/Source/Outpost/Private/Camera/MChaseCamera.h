@@ -61,6 +61,10 @@ private: // Variables
     MPROPERTY(EditAnywhere, Category("Collision"), ClampMin(0.0f))
     float CastStartHeight = 280.0f;
 
+    /** The collider layer the cast passes through, so the vehicle and its wheels never push the eye in */
+    MPROPERTY(EditAnywhere, Category("Collision"))
+    FString PassedLayer{"Vehicle"};
+
     /** The vehicle it follows */
     MEntity Target{};
 

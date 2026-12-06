@@ -132,6 +132,14 @@ FStringView MInput::GetKeyName(EKey Key)
 void MInput::BeginFrame()
 {
     Previous = Current;
+    MouseMotion = {};
+    bMouseCaptured = bCaptureAsked;
+    bCaptureAsked = false;
+}
+
+void MInput::OnMouseMotion(FVector2 Motion)
+{
+    MouseMotion += Motion;
 }
 
 void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
@@ -208,6 +216,8 @@ void MInput::ReleaseAll()
 {
     Current.Keys.Fill(false);
     Current.MouseButtons.Fill(false);
+    bMouseCaptured = false;
+    bCaptureAsked = false;
 }
 
 void MInput::UpdateActions(float DeltaTime)

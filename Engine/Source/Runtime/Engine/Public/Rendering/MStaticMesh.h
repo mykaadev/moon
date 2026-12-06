@@ -2,8 +2,7 @@
 
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
-#include "Math/FLinearColor.h"
-#include "Math/FMatrix44.h"
+#include "Meshes/MeshesTypes.h"
 
 // A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material, and
 // the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
@@ -20,19 +19,8 @@ public: // Types
         /** The number that names it in a frame */
         uint64 Key = 0;
 
-        /** Its name, such as PART_Dish */
-        FString Name{};
-
-        /** Where the part sits in the mesh's space at rest */
-        FTransform Rest{};
-
-        /** Moves a point from the mesh's space into the part's own, as the part sits at rest */
-        FMatrix44 RestInverse = FMatrix44::Identity();
-
-        /** The corner of the box around its full detail with the smallest coordinates, in the mesh's space */
+        /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
         FVector BoundsMin{};
-
-        /** The corner of the box around its full detail with the largest coordinates, in the mesh's space */
         FVector BoundsMax{};
     };
 
@@ -49,8 +37,14 @@ public: // Functions
     /** The corner of the box around the mesh with the largest coordinates, in centimeters */
     [[nodiscard]] FVector GetBoundsMax() const { return BoundsMax; }
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
+
+    /** How many levels of detail it has, the full mesh included */
+    [[nodiscard]] int32 GetLodCount() const { return LodCount; }
+
+    /** The lamps inside it, in its own space */
+    [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
 
     /** Its parts, each after the part it hangs from */
     [[nodiscard]] TArrayView<const FPart> GetParts() const { return Parts; }
@@ -58,36 +52,38 @@ public: // Functions
     /** The part whose key is Key among its parts, or -1 */
     [[nodiscard]] int32 FindPart(uint64 Key) const;
 
+public: // Variables
+    /** The most levels of detail a mesh draws, the full mesh included */
+    static constexpr int32 MostLods = 8;
+
 private: // Types
-    /** A run of triangles and how its surface looks */
+    /** A run of triangles and the material it is drawn with */
     struct FSection final
     {
         /** Its indices */
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** Linear base color */
-        FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
+        /** Its material's slot in the GPU's material buffer */
+        uint32 Material = 0;
 
-        /** Light it gives off, in nits */
-        FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
+        /** Its level of detail: 0 for the full mesh */
+        int32 Lod = 0;
 
-        /** 0 for non-metals, 1 for metals */
-        float Metallic = 0.0f;
+        /** True when its material cuts out pixels below an alpha cutoff */
+        bool bMasked = false;
 
-        /** 0 for a mirror, 1 for chalk */
-        float Roughness = 0.5f;
-
-        /** The base color texture among the mesh's, or -1 */
-        int32 Texture = -1;
+        /** True when its material shows both sides of each triangle */
+        bool bTwoSided = true;
 
         /** The part it belongs to among the mesh's, or -1 for the body */
         int32 Part = -1;
     };
 
 private:
-    // The renderer creates meshes and draws them
+    // The renderer creates meshes; its scenes place their runs
     friend class MRenderer;
+    friend class MInstanceScene;
 
     /** An empty mesh */
     explicit MStaticMesh(class MVulkanDevice& InDevice);
@@ -105,6 +101,12 @@ private: // Variables
     /** The textures of its materials */
     TArray<TUniquePtr<class MTexture>> Textures;
 
+    /** The image assets its materials name, shared with other meshes */
+    TArray<TSharedPtr<class MTexture>> AssetTextures;
+
+    /** The lamps inside it */
+    TArray<FMeshLight> Lights;
+
     /** The pieces that move on their own */
     TArray<FPart> Parts;
 
@@ -112,8 +114,14 @@ private: // Variables
     FVector BoundsMin;
     FVector BoundsMax;
 
-    /** How many triangles it has */
+    /** How many triangles its full detail has */
     int32 TriangleCount = 0;
+
+    /** How many levels of detail it has */
+    int32 LodCount = 1;
+
+    /** How far each level of detail strays from the full mesh at most, in centimeters of its own space, by level; the full mesh's is 0 */
+    TArray<float> LodErrors;
 };
 
 // A reference to a mesh holds a Mesh asset

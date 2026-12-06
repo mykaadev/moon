@@ -69,7 +69,7 @@ show colliders
 | `reset <setting>` | drops the console's value |
 | `clear` | empties the output |
 | `stat fps`, `stat unit`, `stat none` | the frame-time overlay |
-| `show <category>` | turns a debug drawing on or off, such as `colliders` |
+| `show <category>` | turns a debug drawing on or off, such as `colliders`; a [view mode](Rendering3D.md#views) such as `show unlit` replaces the one on, and `show lit` goes back |
 | `slomo <scale>` | sets `p.TimeScale` |
 | `exposure auto`, `exposure <EV>` | makes the view camera's exposure automatic, or fixes it at an exposure value from -10 to 25 (cheat) |
 | `camera [name]` | views the world through the camera with that name; alone, lists the cameras (cheat) |
@@ -95,13 +95,15 @@ Application.GetConsole().RegisterCommand({
 | --- | --- | --- |
 | `r.VSync` | true | waits for the display between frames |
 | `r.ShadowCache` | true | keeps the farthest shadow cascade over frames, drawing again only where its casters changed |
+| `r.OcclusionCulling` | true | skips meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass |
+| `r.LodError` | 1 | the most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes |
 | `p.FixedStepRate` | 60 | fixed steps per second (read-only) |
 | `p.MaxStepsPerFrame` | 5 | the most fixed steps one frame runs to catch up |
 | `p.TimeScale` | 1 | game speed; 0 pauses (cheat) |
 | `log.Level` | Info | the least important log lines written |
 | `ui.Density`, `ui.Scale` | Compact, 1 | the size of tool panels |
 | `audio.Volume`, `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | 1 | loudness, overall and per bus |
-| `debug.Show` | empty | the debug drawings that are on |
+| `debug.Show` | empty | the debug drawings that are on; the view mode is never saved |
 
 ## Project Settings
 

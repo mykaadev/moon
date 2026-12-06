@@ -67,6 +67,9 @@ public: // Functions
     /** The first child of this entity named Name, in the world's order, or an invalid handle */
     [[nodiscard]] MEntity FindChild(FStringView Name) const;
 
+    /** The first child of this entity whose mesh draws the part Part, such as PART_Dish, matched without regard to case, or an invalid handle */
+    [[nodiscard]] MEntity FindPartChild(FStringView Part) const;
+
     /** Its world transform now, from its own and its parents' local transforms, without waiting for the world's update; identity without a transform */
     [[nodiscard]] FTransform ComputeWorldTransform() const;
 
