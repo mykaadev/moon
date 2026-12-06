@@ -15,18 +15,18 @@
 // reuses it, and a change gives a new id that nothing can mistake for the old data
 //
 //     MTerrain::RegisterComponents(Types);                       // the application does these
-//     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader());
+//     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);
 //
 // A game makes the ground once, as it starts. An editor makes it again whenever a terrain, or a
 // Hole area under it, changes; the old chunks draw until the new ones are built
 class MTerrain final : public MSubsystem
 {
 public: // Functions
-    /** Registers the terrain's and the areas' components with Types, so scenes save them and Details edits them */
+    /** Registers the terrain's, the areas' and the scatters' components with Types, so scenes save them and Details edits them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs, or at once when null, and keeps its data in InLoader */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader);
+    /** Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs, or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when it is given */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader, class MDebugDraw* InDebug);
 
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
@@ -40,9 +40,21 @@ public: // Functions
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     //~ End MSubsystem
 
+    /** Adds the outlines of every area over each terrain, on its ground, when Debug shows the areas overlay */
+    void AddAreaShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
+
+    /** A hash of Values, continuing Seed */
+    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const float> Values);
+
+    /** A hash of Bytes, continuing Seed */
+    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const uint8> Bytes);
+
 public: // Variables
     /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */
     static constexpr uint64 ColliderKey = ~uint64{0};
+
+    /** The overlay that outlines the areas: Clear areas with their falloff, and holes */
+    static constexpr FStringView AreasCategory = "areas";
 
 private:
     // What the workers build for one terrain, and when they finished
@@ -132,12 +144,6 @@ private:
 
     /** A hash of what Terrain's material is made from */
     [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
-
-    /** A hash of Values, continuing Seed */
-    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const float> Values);
-
-    /** A hash of Bytes, continuing Seed */
-    [[nodiscard]] static uint64 Hash(uint64 Seed, TArrayView<const uint8> Bytes);
 
     /** An asset id worked out from Hash, never the empty id */
     [[nodiscard]] static FAssetId MakeId(uint64 Hash);

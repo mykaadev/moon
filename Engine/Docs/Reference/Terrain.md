@@ -64,6 +64,41 @@ CaveMouth.SetParent(Ground);
 
 Holes have the cells' square edges; put a rim mesh over them. A chunk with a hole keeps its full level of detail.
 
+`show areas` outlines every area on the ground: a Clear area's edge, where its falloff ends, and holes.
+
+## Scatter
+
+A **Scatter** places meshes, such as rocks, over the terrain under its entity, the same every run for the same seed:
+
+```cpp
+FScatterComponent& Rocks = Field.Add<FScatterComponent>({.Size = {49000.0f, 49000.0f}, .Density = 0.066f, .Seed = 7});
+Rocks.Rules.Add({.Kind = EScatterRule::Slope, .Range = {0.0f, 38.0f}, .Factor = {1.0f, 3.0f}});    // none above 38°, 3x on the steepest
+Rocks.Rules.Add({.Kind = EScatterRule::Noise, .Range = {0.0f, 1.0f}, .Factor = {0.4f, 1.0f}, .NoiseSize = 3000.0f}); // clumps
+Rocks.Meshes.Add({.Mesh = Rock01, .Weight = 3.0f, .MinScale = 1.0f, .MaxScale = 3.0f, .Sink = 2.0f});
+```
+
+| Field | Means |
+| --- | --- |
+| `Size` | the rectangle around the entity that gets meshes, in cm |
+| `Falloff` | the outer part of the rectangle where meshes thin out to none, as a fraction of its half size; above 0 rounds it |
+| `Density` | meshes per square meter before the rules and areas |
+| `Seed` | the same seed places the same meshes |
+| `Rules` | each multiplies the density: inside `Range` by a factor from `Factor.X` to `Factor.Y`, outside it by 0 |
+| `Meshes` | the kinds placed, by `Weight`; `Sink` sets them into the ground, `bCollides` gives each a hull collider |
+| `SizeBias`, `GroundAlignment`, `MaxTilt`, `ShapeVariation` | how sizes spread, how far meshes lean with the slope and at random, how much each axis of their scale varies |
+
+A rule measures the ground's `Slope` in degrees, or a smooth random `Noise` from 0 to 1 that changes over `NoiseSize`. Every Clear area multiplies every scatter's density too: 0 inside it, rising to 1 over its falloff. Hole cells get no meshes.
+
+The terrain's space is cut into square cells that each hold one mesh at the scatter's highest density. Each cell draws its own random numbers from the seed and its place, and keeps a mesh as often as the density there allows. So moving the terrain and the scatter together changes nothing, and a change in one place only moves the meshes near it.
+
+The meshes are generated children with their cell as `Key`. A game places them as it starts, before the first physics step. An editor places them again when a scatter, its terrain or an area changes, and only makes, changes or destroys the meshes whose cell did. The setting `scatter.Density` multiplies every scatter's density, such as `-scatter.Density=5` for five times as many rocks.
+
+| Counter | Shows |
+| --- | --- |
+| `Scatter.Candidates` | the cells the last scatter tried |
+| `Scatter.Placed` | the meshes it placed |
+| `Scatter.Touched` | the meshes the last placing made, changed or destroyed |
+
 ## Data made from content
 
 Every chunk mesh and holed collider image gets an asset id worked out from what it is made from: the image's pixels, the settings, and the chunk's own holes. A second world with the same terrain, such as the game started from the editor, uses the same data without building it again, and a change gives new ids, so only the chunks it reaches are built again. Data no terrain uses anymore is removed from the loader, and its drawn meshes freed.

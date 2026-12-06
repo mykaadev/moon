@@ -59,6 +59,38 @@ float FAreas::GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Po
     return Factor;
 }
 
+TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Grow, float Spacing)
+{
+    // Half a circle around each end, turned away from the other end; the straight sides join them
+    const float Radius = FMath::Max(Area.Radius + Grow, 0.0f);
+    const FVector2 Along = Area.End - Area.Start;
+    const float Length = Along.Length();
+    const FVector2 Forward = Length > FMath::SmallNumber ? Along / Length : FVector2{1.0f, 0.0f};
+    const FVector2 Side{-Forward.Y, Forward.X};
+    const int32 Steps = FMath::Clamp(static_cast<int32>(FMath::Pi * Radius / FMath::Max(Spacing, 1.0f)) + 1, 4, 256);
+    const int32 SideSteps = FMath::Max(static_cast<int32>(Length / FMath::Max(Spacing, 1.0f)), 1);
+    TArray<FVector2> Points;
+    for (const bool bEnd : {true, false})
+    {
+        const FVector2 Center = bEnd ? Area.End : Area.Start;
+        const float Turn = bEnd ? -0.5f * FMath::Pi : 0.5f * FMath::Pi;
+        for (int32 Step = 0; Step <= Steps; ++Step)
+        {
+            const float Angle = Turn + FMath::Pi * static_cast<float>(Step) / static_cast<float>(Steps);
+            Points.Add(Center + (Forward * FMath::Cos(Angle) + Side * FMath::Sin(Angle)) * Radius);
+        }
+
+        // The straight side back to the other end, with no corner repeated
+        const FVector2 From = Points.Last();
+        const FVector2 To = From - Forward * (bEnd ? Length : -Length);
+        for (int32 Step = 1; Step < SideSteps && Length > FMath::SmallNumber; ++Step)
+        {
+            Points.Add(From + (To - From) * (static_cast<float>(Step) / static_cast<float>(SideSteps)));
+        }
+    }
+    return Points;
+}
+
 FAreaCapsule FAreas::MakeCapsule(MEntity Entity, const FAreaComponent& Area, const FTransform& Space)
 {
     const FTransform Local = Entity.ComputeWorldTransform().GetRelativeTo(Space);

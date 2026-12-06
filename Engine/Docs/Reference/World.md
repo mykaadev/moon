@@ -104,7 +104,7 @@ The subsystem is made when the first Spawner is added to the world, so a 2D scen
 
 ## In the editor
 
-The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a rock scatter places its rocks, and places them again when its settings, a keep-out area or its ground change.
+The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a scatter places its meshes, and places again those whose cell changed when its settings, an area or its terrain change.
 
 What such a subsystem makes carries an `FGeneratedComponent`, usually as a child of its source. Tools leave it alone: it is not saved, listed in the Outliner, selected (a click selects its source), undone, copied or duplicated. The 3D physics of an Edit world leaves generated entities out, so the scatter's rays meet the same ground as in a game.
 

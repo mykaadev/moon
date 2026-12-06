@@ -8,6 +8,6 @@ Folder = "Ground"
 Local.Location = [500.0, 1000.0, 0.0]
 Local.Rotation = [0.0000000, -0.0000000, 0.3583679, 0.9335804]
 
-[Components.ScatterKeepOut]
+[Components.Area]
 Radius = 300.0
 Length = 17000.0

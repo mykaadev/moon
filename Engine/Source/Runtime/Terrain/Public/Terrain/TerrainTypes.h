@@ -24,3 +24,26 @@ struct FAreaCapsule final
     /** How far past its edge a scatter thins back to its full density, in centimeters; 0 for a sharp edge */
     float Falloff = 0.0f;
 };
+
+// What a scatter rule measures at each place
+enum class EScatterRule : uint8
+{
+    Slope, // How steep the ground is, in degrees from flat
+    Noise, // A smooth random value from 0 to 1 that changes over the rule's NoiseSize, for clumps with bare ground between
+};
+
+// One mesh a scatter places: which of its kinds, and where, in the terrain's space
+struct FScatterPoint final
+{
+    /** The cell it came from, the same for the same place whatever else changes */
+    uint64 Key = 0;
+
+    /** Which of the scatter's meshes it is, by place in its list */
+    int32 Mesh = 0;
+
+    /** Where it stands, how it is turned and how large it is, in the terrain's space */
+    FTransform Transform{};
+
+    /** True when key, kind and transform all match Other's */
+    [[nodiscard]] constexpr bool operator==(const FScatterPoint& Other) const = default;
+};

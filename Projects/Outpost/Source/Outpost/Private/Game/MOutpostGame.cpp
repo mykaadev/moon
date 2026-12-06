@@ -17,7 +17,6 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
-#include "Scatter/MRockScatter.h"
 #include "Setup/Library/FOutpostSetup.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -35,7 +34,6 @@ MOutpostGame::~MOutpostGame() = default;
 void MOutpostGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    ReadRockCount(Application);
     PlayerInput = &Application.GetInput();
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
@@ -64,22 +62,6 @@ void MOutpostGame::OnStart(MApplication& Application)
     }
 #endif
     FLog::Info(LogOutpost, "Started. Push the crates into the hangar bay; Escape quits.");
-}
-
-void MOutpostGame::ReadRockCount(MApplication& Application)
-{
-    const TOptional<int64> Rocks = Application.GetCommandLine().GetInt("Rocks");
-    MRockScatter* const Scatter = GameWorld->GetSubsystem<MRockScatter>();
-    if (!Rocks.IsSet() || Scatter == nullptr)
-    {
-        return;
-    }
-    if (Rocks.GetValue() < 0 || Rocks.GetValue() > 10000000)
-    {
-        FLog::Error(LogOutpost, "-Rocks needs a whole number from 0 to 10000000, for example -Rocks=50000. The scenes' counts stay.");
-        return;
-    }
-    Scatter->SetTotalCount(static_cast<int32>(Rocks.GetValue()));
 }
 
 TResult<void> MOutpostGame::SetUp(MApplication& Application)

@@ -34,7 +34,7 @@ How each part works. Look things up; no order.
 | meshes, glTF, lights in lux and nits, exposure, tonemapping | [Rendering in 3D](Reference/Rendering3D.md) |
 | bodies, colliders, collision, triggers (sensors), gravity | [2D Physics](Reference/Physics2D.md) |
 | 3D bodies, colliders, height fields, wheels, raycasts, large worlds | [3D Physics](Reference/Physics3D.md) |
-| terrain, height maps, chunks, holes, areas | [Terrain](Reference/Terrain.md) |
+| terrain, height maps, chunks, holes, areas, scatter | [Terrain](Reference/Terrain.md) |
 | actions, keys, mouse, gamepad, rebinding in data | [Input](Reference/Input.md) |
 | sounds, music, volume | [Audio](Reference/Audio.md) |
 | HUD, menus, screens, buttons | [Game UI](Reference/GameUI.md) |

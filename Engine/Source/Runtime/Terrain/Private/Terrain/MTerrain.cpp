@@ -3,6 +3,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Components/Physics3DComponents.h"
@@ -18,14 +19,34 @@
 
 static constexpr FLogCategory LogTerrain{"Terrain"};
 
+/** The colors of the areas overlay: a Clear area's edge, where its falloff ends, and a hole's edge */
+static constexpr FColor ClearColor = FColor::FromHex(0xE6B061);
+static constexpr FColor FalloffColor = FColor::FromHex(0x8A7047);
+static constexpr FColor HoleColor = FColor::FromHex(0xEE5A5A);
+
+/** How far apart the areas overlay's outline points are, and how far above the ground they float, in centimeters */
+static constexpr float AreaLineSpacing = 150.0f;
+static constexpr float AreaLineLift = 25.0f;
+
 void MTerrain::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FTerrainComponent>();
     Types.Register<FAreaComponent>();
+    Types.Register<FScatterComponent>();
 }
 
-void MTerrain::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader)
+void MTerrain::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
 {
+    if (InDebug != nullptr)
+    {
+        InDebug->AddCategory({
+            .Name = FString(AreasCategory),
+            .Label = "Areas",
+            .Group = "Terrain",
+            .Color = ClearColor,
+            .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"}, {.Color = HoleColor, .Label = "Hole"}},
+        });
+    }
     Types.RegisterSubsystem<MTerrain>({
         .Group = ETickGroup::PrePhysics,
         .UsedWith = {&FReflection::GetStruct<FTerrainComponent>()},
@@ -72,6 +93,49 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
     FinishBuilds();
     Refresh(World);
     FinishBuilds();
+}
+
+void MTerrain::AddAreaShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+{
+    if (!Debug.IsShown(AreasCategory))
+    {
+        return;
+    }
+    for (const FMade& Made : Terrains)
+    {
+        if (!Made.Terrain.IsValid() || !Made.Heights.IsValid() || !Made.Terrain.Has<FTerrainComponent>())
+        {
+            continue;
+        }
+
+        // Each outline follows the ground, a little above it so the surface does not hide it
+        const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
+        const FTransform Space = Made.Terrain.ComputeWorldTransform();
+        const auto AddOutline = [&Out, &Made, &Terrain, &Space](const FAreaCapsule& Area, float Grow, FColor Color, float Thickness)
+        {
+            const TArray<FVector2> Points = FAreas::GetOutline(Area, Grow, AreaLineSpacing);
+            for (int32 Index = 0; Index < Points.Num(); ++Index)
+            {
+                const FVector2 From = Points[Index];
+                const FVector2 To = Points[(Index + 1) % Points.Num()];
+                const float FromHeight = FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, From) + AreaLineLift;
+                const float ToHeight = FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, To) + AreaLineLift;
+                Out.Add({.Kind = EDebugShape::Line3D, .From = Space.TransformPosition({From.X, From.Y, FromHeight}), .To = Space.TransformPosition({To.X, To.Y, ToHeight}), .Thickness = Thickness, .Color = Color});
+            }
+        };
+        for (const FAreaCapsule& Area : FAreas::Gather(Made.Terrain, EAreaUse::Clear))
+        {
+            AddOutline(Area, 0.0f, ClearColor, 2.0f);
+            if (Area.Falloff > 0.0f)
+            {
+                AddOutline(Area, Area.Falloff, FalloffColor, 1.0f);
+            }
+        }
+        for (const FAreaCapsule& Area : FAreas::Gather(Made.Terrain, EAreaUse::Hole))
+        {
+            AddOutline(Area, 0.0f, HoleColor, 3.0f);
+        }
+    }
 }
 
 void MTerrain::Refresh(MWorld& World)

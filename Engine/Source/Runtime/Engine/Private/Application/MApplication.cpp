@@ -22,6 +22,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
@@ -186,7 +187,8 @@ void MApplication::RegisterEngineSubsystems()
 #endif
     MPhysics2D::RegisterSubsystem(ComponentTypes, Jobs.Get(), Debug);
     MPhysics3D::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
-    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader());
+    MTerrain::RegisterSubsystem(ComponentTypes, Jobs.Get(), &Assets->GetLoader(), Debug);
+    MScatter::RegisterSubsystem(ComponentTypes, &Assets->GetLoader(), Settings);
     MFlipbooks::RegisterSubsystem(ComponentTypes, *Assets);
     MTweens::RegisterSubsystem(ComponentTypes);
     MSoundPlayer::RegisterSubsystem(ComponentTypes, *Audio, *Assets);

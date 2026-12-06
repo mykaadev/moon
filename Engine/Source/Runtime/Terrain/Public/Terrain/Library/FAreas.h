@@ -23,6 +23,9 @@ public: // Functions
     /** How much of a scatter's density Areas leave at Point: 0 inside any of them, rising to 1 over each one's Falloff, multiplied together */
     [[nodiscard]] static float GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Point);
 
+    /** The closed outline of Area grown by Grow centimeters, as points no more than Spacing apart, going around once; the first point is not repeated */
+    [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Grow, float Spacing);
+
 private:
     /** Area of Entity as a capsule in the space of the world transform Space */
     [[nodiscard]] static FAreaCapsule MakeCapsule(MEntity Entity, const struct FAreaComponent& Area, const FTransform& Space);
