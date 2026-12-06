@@ -36,8 +36,9 @@ public: // Functions
 
     /**
      * Adds to Out the collision the mesh Mesh gives, placed at Where, with no physics: the edges
-     * of each of the art's pieces in Color, at their nodes; without pieces, the edges of the full
-     * mesh's triangles, dimmer, as a static body collides on them. A mesh of many triangles
+     * of each of the art's pieces in Color, at their nodes; for the body and each part without
+     * pieces of their own, the edges of their full triangles, dimmer, as a static body collides
+     * on them, each part's at its node in the rest pose. A mesh of many triangles
      * shows only an even share of them. A dynamic body's hull is not shown: physics builds it
      */
     static void AddMeshDataCollision(const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);

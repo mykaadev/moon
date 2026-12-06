@@ -211,11 +211,11 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
         }
         if (Source.has_pbr_metallic_roughness)
         {
-            // A cut-out's base color image keeps its coverage at every size: its alpha is cut where, times the color's own alpha, it falls below the cutoff
             const cgltf_pbr_metallic_roughness& Pbr = Source.pbr_metallic_roughness;
             Material.BaseColor = {Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
             Material.Metallic = Pbr.metallic_factor;
             Material.Roughness = Pbr.roughness_factor;
+            // The image's own cutoff, as the base color's alpha scales the image's
             const float ImageCutoff = Material.AlphaCutoff > 0.0f && Material.BaseColor.A > 0.0f ? FMath::Min(Material.AlphaCutoff / Material.BaseColor.A, 1.0f) : 0.0f;
             Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, ImageCutoff, Name);
             Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, 0.0f, Name);

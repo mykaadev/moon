@@ -239,6 +239,9 @@ private: // Types
         static constexpr uint8 HullPart = 2;
         static constexpr uint8 TrianglesPart = 4;
 
+        /** The value of Part when the mesh has no part of the key's name */
+        static constexpr int32 MissingPart = -2;
+
         FAssetCollision() = default;
 
         /** Takes Other's hulls and triangles, leaving it none */
@@ -254,7 +257,7 @@ private: // Types
         /** The mesh asset and the part */
         FMeshKey Key;
 
-        /** The part among the mesh's, or -1 for the body or a part the mesh does not have; set when it is built */
+        /** The part among the mesh's, -1 for the body, or MissingPart; set when it is built */
         int32 Part = -1;
 
         /** The copy of the mesh it was made from, held so it stays loaded; a new copy from the loader makes it again */
@@ -412,8 +415,8 @@ private: // Functions
     /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh; with the part the Static Mesh draws when it is the same mesh */
     [[nodiscard]] static FMeshKey GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider);
 
-    /** Logs that the asset Id cannot be used for Entity's collider, and Why, a full sentence; once for each asset */
-    void ReportAsset(FAssetId Id, MEntity Entity, FStringView Why);
+    /** Logs that the asset or part Key cannot be used for Entity's collider, and Why, a full sentence; once for each asset and part */
+    void ReportAsset(FMeshKey Key, MEntity Entity, FStringView Why);
 
     /** The bit of the layer named Layer for a collider: a name seen for the first time gets the next free bit, and past the last bit shares Default's */
     uint64 AddLayer(FStringView Layer);
@@ -500,6 +503,6 @@ private: // Variables
     /** How many meshes the loader had read at the last look for new copies */
     uint32 SeenMeshReads = 0;
 
-    /** The assets that could not be used, each reported once until a new copy of it arrives */
-    TArray<FAssetId> FailedAssets;
+    /** The assets and parts that could not be used, each reported once until a new copy of the asset arrives */
+    TArray<FMeshKey> FailedAssets;
 };

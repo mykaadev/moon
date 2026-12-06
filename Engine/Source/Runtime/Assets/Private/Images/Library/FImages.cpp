@@ -165,35 +165,24 @@ TResult<void> FImages::MakeMips(FImage& Image, float Cutoff)
 
 void FImages::KeepCoverage(FImage& Image, float Cutoff)
 {
-    // A pixel is kept when its stored alpha reaches Kept, the smallest stored value at or above the cutoff
+    // A pixel is kept when its stored alpha reaches Kept, the smallest stored value at or above the cutoff; an image
+    // the full size keeps all of or none of stays as it is
     const int32 Kept = FMath::Clamp(static_cast<int32>(FMath::Ceil(Cutoff * 255.0f - 1.0e-3f)), 1, 255);
-    int32 Start = 0;
-    double Coverage = 0.0;
-    for (int32 Level = 0; Level < Image.MipCount; ++Level)
+    int32 Reaching[256];
+    const int32 FullPixels = Image.Width * Image.Height;
+    CountReaching(Image.Pixels.GetData(), FullPixels, Reaching);
+    if (Reaching[Kept] == 0 || Reaching[Kept] == FullPixels)
+    {
+        return;
+    }
+    const double Coverage = static_cast<double>(Reaching[Kept]) / FullPixels;
+    int32 Start = FullPixels * 4;
+    for (int32 Level = 1; Level < Image.MipCount; ++Level)
     {
         const int32 Pixels = FMath::Max(Image.Width >> Level, 1) * FMath::Max(Image.Height >> Level, 1);
         uint8* const Data = Image.Pixels.GetData() + Start;
         Start += Pixels * 4;
-
-        // How many pixels hold each alpha, and from it how many reach each value
-        int32 Reaching[257] = {};
-        for (int32 Pixel = 0; Pixel < Pixels; ++Pixel)
-        {
-            ++Reaching[Data[Pixel * 4 + 3]];
-        }
-        for (int32 Value = 254; Value >= 0; --Value)
-        {
-            Reaching[Value] += Reaching[Value + 1];
-        }
-        if (Level == 0)
-        {
-            Coverage = static_cast<double>(Reaching[Kept]) / Pixels;
-            if (Reaching[Kept] == 0 || Reaching[Kept] == Pixels)
-            {
-                return;
-            }
-            continue;
-        }
+        CountReaching(Data, Pixels, Reaching);
 
         // The threshold whose share of pixels is nearest the full size's becomes the cutoff: alpha is scaled by Kept over it,
         // and pixels on either side stay on their side after rounding
@@ -219,5 +208,22 @@ void FImages::KeepCoverage(FImage& Image, float Cutoff)
             const int32 Scaled = static_cast<int32>(static_cast<float>(Alpha) * Scale + 0.5f);
             Alpha = static_cast<uint8>(Alpha >= Threshold ? FMath::Clamp(Scaled, Kept, 255) : FMath::Min(Scaled, Kept - 1));
         }
+    }
+}
+
+void FImages::CountReaching(const uint8* Data, int32 Pixels, int32 (&Reaching)[256])
+{
+    // How many pixels hold each alpha, then summed from the top down
+    for (int32& Count : Reaching)
+    {
+        Count = 0;
+    }
+    for (int32 Pixel = 0; Pixel < Pixels; ++Pixel)
+    {
+        ++Reaching[Data[Pixel * 4 + 3]];
+    }
+    for (int32 Value = 254; Value >= 0; --Value)
+    {
+        Reaching[Value] += Reaching[Value + 1];
     }
 }

@@ -120,7 +120,7 @@ The viewer opens as a tab beside the viewport and shows the mesh in a world of i
 
 At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
 
-**Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; a mesh without pieces shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them). Nothing here needs a physics world.
+**Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; the body, and each part, without pieces of its own shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them); a part's sit at its node. Nothing here needs a physics world.
 
 ## Next
 

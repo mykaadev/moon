@@ -5,14 +5,14 @@
 
 void MCellSwitch::OnUpdate(float DeltaTime)
 {
-    if (bSwitched)
+    // The cell switches on the update that passes AfterSeconds, and nothing happens after
+    if (Elapsed > AfterSeconds)
     {
         return;
     }
     Elapsed += DeltaTime;
-    if (Elapsed >= AfterSeconds && GetEntity().Has<FStaticMeshComponent>())
+    if (Elapsed > AfterSeconds && GetEntity().Has<FStaticMeshComponent>())
     {
         GetEntity().Edit<FStaticMeshComponent>().Cell = Cell;
-        bSwitched = true;
     }
 }

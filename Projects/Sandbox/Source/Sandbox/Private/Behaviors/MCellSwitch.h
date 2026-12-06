@@ -20,9 +20,6 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("s"))
     float AfterSeconds = 1.0f;
 
-    /** The seconds since the start, until the switch */
+    /** The seconds since the start, until just past the switch */
     float Elapsed = 0.0f;
-
-    /** True once the cell has been switched */
-    bool bSwitched = false;
 };
