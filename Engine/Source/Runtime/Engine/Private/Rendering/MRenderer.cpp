@@ -1,6 +1,7 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Data/FInstanceScene.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FLightCulling.h"
 #include "Images/Data/FImage.h"
@@ -97,6 +98,7 @@ MRenderer::MRenderer(SDL_Window& InWindow)
 
 MRenderer::~MRenderer()
 {
+    InstanceScenes.Clear();
     ShaderReloader.Reset();
     Frames.Reset();
     Swapchain.Reset();
@@ -232,7 +234,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     return Mesh;
 }
 
-void MRenderer::StartScene(const FSceneView& View)
+void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
 {
     FVector2 Position;
     FVector2 Size;
@@ -259,6 +261,71 @@ void MRenderer::StartScene(const FSceneView& View)
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
+
+    // The kept meshes join the scene's draws like meshes drawn for this frame only
+    if (InstanceScene == IndexNone)
+    {
+        return;
+    }
+    const FInstanceScene& Kept = *InstanceScenes[InstanceScene];
+    for (int32 Slot = 0; Slot < Kept.Meshes.Num(); ++Slot)
+    {
+        if (const MStaticMesh* const Mesh = Kept.Meshes[Slot].Get())
+        {
+            const FRenderMesh& Instance = Kept.Instances[Slot];
+            DrawMesh(*Mesh, Instance.Transform, Instance.Tint, Instance.bCastShadows, Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id);
+        }
+    }
+}
+
+int32 MRenderer::CreateInstanceScene()
+{
+    for (int32 Index = 0; Index < InstanceScenes.Num(); ++Index)
+    {
+        if (!InstanceScenes[Index].IsValid())
+        {
+            InstanceScenes[Index] = MakeUnique<FInstanceScene>();
+            return Index;
+        }
+    }
+    InstanceScenes.Add(MakeUnique<FInstanceScene>());
+    return InstanceScenes.Num() - 1;
+}
+
+void MRenderer::ReleaseInstanceScene(int32 Scene)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    InstanceScenes[Scene].Reset();
+}
+
+void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
+    FInstanceScene& Kept = *InstanceScenes[Scene];
+    if (Instance.Slot >= Kept.Meshes.Num())
+    {
+        Kept.Meshes.SetNum(Instance.Slot + 1);
+        Kept.Instances.SetNum(Instance.Slot + 1);
+    }
+    Kept.Meshes[Instance.Slot] = Mesh;
+    Kept.Instances[Instance.Slot] = Instance;
+}
+
+void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    FInstanceScene& Kept = *InstanceScenes[Scene];
+    if (Kept.Meshes.IsValidIndex(Slot))
+    {
+        Kept.Meshes[Slot].Reset();
+    }
+}
+
+void MRenderer::ResetInstances(int32 Scene)
+{
+    ENGINE_CHECKF(InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
+    InstanceScenes[Scene] = MakeUnique<FInstanceScene>();
 }
 
 FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)

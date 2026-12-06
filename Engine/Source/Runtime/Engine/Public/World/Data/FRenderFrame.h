@@ -30,33 +30,6 @@ struct FRenderSprite final
     FVector2 RegionSize{};
 };
 
-// One mesh to draw, as it is this frame
-struct FRenderMesh final
-{
-    /** The mesh */
-    FAssetId Mesh{};
-
-    /** Where it is, in the world */
-    FTransform Transform;
-
-    /** Multiplies its base color */
-    FColor Tint = FColor::White();
-
-    /** True when it casts shadows from the sun */
-    bool bCastShadows = true;
-
-    /** Multiplies the light it gives off */
-    float EmissiveScale = 1.0f;
-
-    /** Which cell of its numbered images it shows */
-    int32 Cell = 0;
-    /** True when it moved this step */
-    bool bMoved = false;
-
-    /** The number of the entity it draws, which colors it in the Instances view */
-    uint32 Id = 0;
-};
-
 // The camera a frame is seen through
 struct FRenderCamera final
 {
@@ -84,8 +57,8 @@ struct FRenderFrame final
     /** How the 3D part is seen and lit: the camera's eye, lens and exposure, the sun and the sky */
     FSceneView Scene;
 
-    /** The visible meshes */
-    TArray<FRenderMesh> Meshes;
+    /** How far the frame is between the last step and the next, from 0 to 1, which places what moves */
+    float Alpha = 1.0f;
 
     /** The point and spot lights of active entities; the lights inside meshes are added as the meshes draw */
     TArray<FRenderLight> Lights;
@@ -96,7 +69,7 @@ struct FRenderFrame final
     /** The debug shapes: the colliders whose categories are on, then the step's shapes */
     TArray<FDebugShape> DebugShapes;
 
-    /** True when the frame draws a 3D scene: it has meshes, 3D debug shapes, or a camera with perspective */
+    /** True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with perspective */
     bool bScene = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */

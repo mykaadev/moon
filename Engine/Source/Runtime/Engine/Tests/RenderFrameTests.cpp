@@ -2,6 +2,7 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
+#include "World/MMeshTracker.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -43,7 +44,6 @@ TEST_CASE("A camera with perspective shows a 3D scene before any mesh is placed"
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     World->RefreshTransforms();
     const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
-    CHECK(Frame.Meshes.IsEmpty());
     CHECK(Frame.bScene);
 }
 
@@ -225,7 +225,7 @@ TEST_CASE("The Draws and Instances views give each value a lasting color of its 
     }
 }
 
-TEST_CASE("Each mesh of a frame carries its entity's number, so the Instances view keeps its color while others come and go")
+TEST_CASE("Each kept mesh carries its entity's number, so the Instances view keeps its color while others come and go")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
@@ -236,19 +236,26 @@ TEST_CASE("Each mesh of a frame carries its entity's number, so the Instances vi
     Second.Add<FTransformComponent>();
     Second.Add<FStaticMeshComponent>({.Mesh = FAssetId::New()});
     World->FixedUpdate(1.0f / 60.0f);
-    const FRenderFrame Before = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(Before.Meshes.Num() == 2);
+    MMeshTracker Tracker;
+    TArray<FRenderMesh> Before;
+    TArray<int32> Removed;
+    (void)Tracker.Gather(*World, 1.0f, Before, Removed);
+    REQUIRE(Before.Num() == 2);
+    CHECK((Before[0].Id == Second.GetNumber() || Before[1].Id == Second.GetNumber()));
+    CHECK(Before[0].Id != Before[1].Id);
 
     World->DestroyEntity(First);
     World->FixedUpdate(1.0f / 60.0f);
-    const FRenderFrame After = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(After.Meshes.Num() == 1);
-    CHECK(After.Meshes[0].Id == Second.GetNumber());
-    CHECK((Before.Meshes[0].Id == Second.GetNumber() || Before.Meshes[1].Id == Second.GetNumber()));
-    CHECK(Before.Meshes[0].Id != Before.Meshes[1].Id);
+    World->FixedUpdate(1.0f / 60.0f);
+    TArray<FRenderMesh> After;
+    (void)Tracker.Gather(*World, 1.0f, After, Removed);
+    CHECK(Removed.Num() == 1);
+    CHECK(Tracker.GetCount() == 1);
+    REQUIRE(After.Num() == 1);
+    CHECK(After[0].Id == Second.GetNumber());
 }
 
-TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved view shows in its ramp's first color")
+TEST_CASE("Kept meshes are marked when they moved in the last step, which the Moved view shows in its ramp's first color")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
@@ -263,10 +270,13 @@ TEST_CASE("A frame marks the meshes that moved in the last step, which the Moved
     Mover.Edit<FTransformComponent>().Local.Location = {0.0f, 0.0f, 3.0f};
     World->FixedUpdate(1.0f / 60.0f);
 
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
-    REQUIRE(Frame.Meshes.Num() == 2);
+    MMeshTracker Tracker;
+    TArray<FRenderMesh> Meshes;
+    TArray<int32> Removed;
+    (void)Tracker.Gather(*World, 1.0f, Meshes, Removed);
+    REQUIRE(Meshes.Num() == 2);
     int32 MovedCount = 0;
-    for (const FRenderMesh& Mesh : Frame.Meshes)
+    for (const FRenderMesh& Mesh : Meshes)
     {
         MovedCount += Mesh.bMoved ? 1 : 0;
         CHECK(Mesh.bMoved == (Mesh.Transform.Location.Z == 3.0f));

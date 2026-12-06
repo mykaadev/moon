@@ -28,10 +28,7 @@ static constexpr float DefaultSkyNits = 5000.0f;
 
 bool FViewportScene::HasMeshes(MWorld& World)
 {
-    bool bFound = false;
-    World.Each<FStaticMeshComponent>([&bFound](MEntity, const FStaticMeshComponent&)
-        { bFound = true; });
-    return bFound;
+    return World.Count<FStaticMeshComponent>() > 0;
 }
 
 FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
@@ -83,12 +80,12 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     return Frame;
 }
 
-TArray<FRenderMesh> FViewportScene::GatherMeshes(MEditor& Editor, MWorld& World, bool bEditWorld)
+TArray<FRenderMesh> FViewportScene::GatherMeshes(MWorld& World)
 {
     TArray<FRenderMesh> Meshes;
-    World.Each<FStaticMeshComponent, FTransformComponent>([&Meshes, &Editor, bEditWorld](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    World.Each<FStaticMeshComponent, FTransformComponent>([&Meshes](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
         {
-        if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+        if (!Mesh.bVisible || !Mesh.Mesh.IsValid())
         {
             return;
         }

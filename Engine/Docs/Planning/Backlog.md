@@ -31,6 +31,9 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| Kept meshes are turned back into draws for this frame each time a scene starts, so the renderer still groups and copies every mesh every frame | `MRenderer::StartScene` | the instances kept on the GPU and changed in place (R.21, next step) |
+| Hiding or showing an entity in the editor, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::ResetMeshes`, `SViewportPanel::RenderMeshes` | sending only the entities under the hidden one, and those showing the reloaded mesh |
+| Waiting for a mesh to load is not covered by a test, as it needs an asset manager and a GPU | `MWorldRenderer::SendMesh` | a test renderer without a GPU |
 | Levels of detail switch at once, at one rule's sizes for every mesh | `MStaticMesh::ChooseLod`, `Cull.slang` | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |
 | The Cascade Volumes view draws the slices of the live view, which from the camera lie along the picture's edges; it does not follow frozen culling | `FRenderViews::DrawCascadeVolumes` | cascade culling that follows a frozen view, so one can fly out and look at the volumes |
 | Empty draws between busy ones in a run of draws are still issued; only the run's tail is cut | `Cull.slang`, `MVulkanScene::DrawBatches` | busy draws packed to the front of each run, once batches live on the GPU (R.21) |

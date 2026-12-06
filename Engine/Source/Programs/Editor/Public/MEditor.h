@@ -119,6 +119,9 @@ public: // Functions
     /** Hides Entity in the editor's viewport, or shows it again. The game still shows it, and nothing is saved */
     void ToggleHiddenInEditor(MEntity Entity);
 
+    /** How many times what the editor hides changed, so views that keep what they draw know to look again */
+    [[nodiscard]] uint32 GetHiddenChanges() const { return HiddenChanges; }
+
     /** Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The result, or nothing after a failure */
     TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
 
@@ -311,6 +314,9 @@ private: // Variables
 
     /** The numbers of the entities hidden in the editor's viewport */
     TArray<uint32> HiddenInEditor;
+
+    /** How many times HiddenInEditor changed */
+    uint32 HiddenChanges = 0;
 
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;

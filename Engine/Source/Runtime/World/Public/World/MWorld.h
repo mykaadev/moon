@@ -88,6 +88,17 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
+    /** The number of entities that have a ComponentType */
+    template <typename ComponentType>
+    [[nodiscard]] int32 Count() const
+    {
+        const auto* const Storage = Registry.storage<ComponentType>();
+        return Storage != nullptr ? static_cast<int32>(Storage->size()) : 0;
+    }
+
+    /** The numbers (MEntity::GetNumber) of the entities whose world transform moved since the blending last restarted, each once: in a Game world those that moved in the last step, in an Edit world those that tools moved since its last update */
+    [[nodiscard]] TArrayView<const uint32> GetMovedNumbers() const { return MovedHandles; }
+
     /** Brings the world transforms of what changed up to date now, and in a Game world restarts the blending of what moved: for tools that change a world outside its step, such as an editor. An Edit world keeps what moved marked until its next EditUpdate */
     void RefreshTransforms();
 

@@ -12,6 +12,7 @@
 #include "UI/Widgets/SUIPainter.h"
 #include "World/Library/FRenderFrames.h"
 #include "World/Library/FSpriteBatches.h"
+#include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
@@ -20,7 +21,23 @@ MWorldRenderer::MWorldRenderer(MAssetManager& InAssets)
 {
 }
 
-MWorldRenderer::~MWorldRenderer() = default;
+MWorldRenderer::~MWorldRenderer()
+{
+    if (InstanceRenderer != nullptr)
+    {
+        InstanceRenderer->ReleaseInstanceScene(InstanceScene);
+    }
+}
+
+void MWorldRenderer::SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive)
+{
+    Tracker.SetEditRules(MoveTemp(IsHidden), bDimInactive);
+}
+
+void MWorldRenderer::ResetMeshes()
+{
+    Tracker.Reset();
+}
 
 void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
 {
@@ -31,7 +48,7 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame, MRenderer& Renderer)
     Renderer.SetCamera(FRenderFrames::GetPlaneView(Frame, Renderer.GetOutputSize()));
 }
 
-void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
+void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MRenderer& Renderer)
 {
     WarnOnRise(Frame.bSeveralSuns, bSeveralSuns, "The scene has several directional lights; only the brightest lights it. Turn the others off or remove them.");
     WarnOnRise(Frame.bSeveralSkies, bSeveralSkies, "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
@@ -39,19 +56,61 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
     {
         return;
     }
-    Renderer.StartScene(Frame.Scene);
-    TArray<FRenderLight> Lights = Frame.Lights;
-    for (const FRenderMesh& Entry : Frame.Meshes)
+    if (InstanceRenderer == nullptr)
     {
-        // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
-        const TSharedPtr<MStaticMesh> Mesh = Assets.FindMesh(Entry.Mesh);
-        if (!Mesh.IsValid())
+        InstanceRenderer = &Renderer;
+        InstanceScene = Renderer.CreateInstanceScene();
+    }
+
+    // A mesh read again from its changed file is a new mesh, which every entity showing it takes
+    if (Assets.GetMeshReloads() != MeshReloads)
+    {
+        MeshReloads = Assets.GetMeshReloads();
+        Tracker.Reset();
+    }
+    TArray<FRenderMesh> Sets;
+    TArray<int32> Removed;
+    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed))
+    {
+        Renderer.ResetInstances(InstanceScene);
+        Pending.Clear();
+        Lit.Clear();
+    }
+    for (const int32 Slot : Removed)
+    {
+        Renderer.RemoveInstance(InstanceScene, Slot);
+        Pending.Remove(Slot);
+        Lit.Remove(Slot);
+    }
+    for (const FRenderMesh& Mesh : Sets)
+    {
+        SendMesh(Mesh, Renderer);
+    }
+
+    // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
+    TArray<int32> Loaded;
+    for (const auto& [Slot, Mesh] : Pending)
+    {
+        if (Assets.FindMesh(Mesh.Mesh).IsValid())
         {
-            Assets.RequestMesh(Entry.Mesh);
-            continue;
+            Loaded.Add(Slot);
         }
-        Renderer.DrawMesh(*Mesh, Entry.Transform, Entry.Tint, Entry.bCastShadows, Entry.EmissiveScale, Entry.Cell, Entry.bMoved, Entry.Id);
-        FRenderFrames::AddMeshLights(Mesh->GetLights(), Entry, Lights);
+    }
+    for (const int32 Slot : Loaded)
+    {
+        const FRenderMesh Mesh = Pending.FindChecked(Slot);
+        SendMesh(Mesh, Renderer);
+    }
+    ENGINE_TRACE_COUNTER("Render.InstancesUploaded", Sets.Num() + Loaded.Num());
+
+    Renderer.StartScene(Frame.Scene, InstanceScene);
+    TArray<FRenderLight> Lights = Frame.Lights;
+    for (const auto& [Slot, Mesh] : Lit)
+    {
+        if (const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh))
+        {
+            FRenderFrames::AddMeshLights(Found->GetLights(), Mesh, Lights);
+        }
     }
     for (const FRenderLight& Light : Lights)
     {
@@ -67,6 +126,29 @@ void MWorldRenderer::DrawMeshes(const FRenderFrame& Frame, MRenderer& Renderer)
     if (Frame.bCascadeVolumes)
     {
         FRenderViews::DrawCascadeVolumes(Renderer, Frame.Scene);
+    }
+}
+
+void MWorldRenderer::SendMesh(const FRenderMesh& Mesh, MRenderer& Renderer)
+{
+    const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
+    if (!Found.IsValid())
+    {
+        Assets.RequestMesh(Mesh.Mesh);
+        Renderer.RemoveInstance(InstanceScene, Mesh.Slot);
+        Pending.Add(Mesh.Slot, Mesh);
+        Lit.Remove(Mesh.Slot);
+        return;
+    }
+    Renderer.SetInstance(InstanceScene, Found, Mesh);
+    Pending.Remove(Mesh.Slot);
+    if (Found->GetLights().IsEmpty())
+    {
+        Lit.Remove(Mesh.Slot);
+    }
+    else
+    {
+        Lit.Add(Mesh.Slot, Mesh);
     }
 }
 

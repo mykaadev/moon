@@ -96,6 +96,12 @@ private: // Variables
     /** Finds the sprites' textures, and draws the game while it plays */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
+    /** Draws the shown world's meshes as the editor sees them: what it hides left out, what is off darkened */
+    TUniquePtr<class MWorldRenderer> EditRenderer;
+
+    /** What the editor hid, and whether it played, when EditRenderer last drew: a change sends every mesh again */
+    uint64 EditRules = 0;
+
     /** The picture of each pane, which the world is drawn into */
     TArray<TUniquePtr<class MTexture>> Pictures;
 

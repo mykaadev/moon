@@ -730,7 +730,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
                 Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
                 WorldRenderer->ApplyCamera(Frame, *Renderer);
-                WorldRenderer->DrawMeshes(Frame, *Renderer);
+                WorldRenderer->DrawMeshes(*GameWorld, Frame, *Renderer);
                 FRenderViews::DrawFrozenCulling(FrozenCulling, *GameWorld, *Renderer);
 
                 // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual

@@ -2,6 +2,10 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-06 | The renderer keeps each world's meshes from frame to frame in numbered slots, filled from the world's change lists (transform, mesh, activation, parent) plus whatever moves between steps; a free slot is given again at once and holes are never closed up | drawing costs what changed, not what exists; a slot number never moves, so whatever the GPU keeps of it can be changed in place |
+| 2026-12-06 | The renderer's own copy of the kept meshes changes at once with each call and is what anything the GPU keeps is rebuilt from | the GPU's copy can be released, regrown or rebuilt at any time without losing a change |
+| 2026-12-06 | Moving meshes are placed between their steps on the CPU and sent again each frame; one that stops is sent once more where it came to rest | one blend, the same as the sprites'; at 80 bytes a moving mesh it stays cheap until tens of thousands move |
+| 2026-12-06 | Following a world's meshes is a class of its own, `MMeshTracker`, which the world renderer owns | tests follow a world without a GPU or an asset manager |
 | 2026-12-06 | With perspective, a pixel reads a shadow cascade only up to its split distance; each cascade drawn every frame culls its casters against its slice of the view and the slice before it, swept toward the sun, in 12 planes or fewer; the kept far cascade keeps its box with the sun's side open | casters behind or beside the view are never drawn, and the kept map does not depend on where the camera looks |
 | 2026-12-06 | The GPU must offer indirect-count draws (`drawIndirectCount`); culling writes how far each run of draws issues | a cascade that sees nothing of a page issues no draws, with no read-back; every desktop Vulkan 1.3 driver offers it |
 | 2026-12-06 | One level-of-detail rule for every mesh: level n is drawn below half the screen size of level n-1, starting at 0.25 of the view's height, shifted by `r.LodBias` | art only has to name its levels; per-mesh sizes wait until a mesh needs them |

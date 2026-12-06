@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 #include "Math/FDoubleVector.h"
 #include "Math/FLinearColor.h"
 #include "Math/FMatrix44.h"
 #include "Math/FQuat.h"
+#include "Math/FTransform.h"
 #include "Math/FVector.h"
 
 // A corner of a triangle that MRenderer::DrawTriangles draws
@@ -207,4 +209,35 @@ struct FRenderLight final
 
     /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
     float CosOuter = -2.0f;
+};
+
+// One mesh to draw and how it looks, as it is this frame
+struct FRenderMesh final
+{
+    /** The mesh */
+    FAssetId Mesh{};
+
+    /** Where it is, in the world */
+    FTransform Transform;
+
+    /** Multiplies its base color */
+    FColor Tint = FColor::White();
+
+    /** True when it casts shadows from the sun */
+    bool bCastShadows = true;
+
+    /** Multiplies the light it gives off */
+    float EmissiveScale = 1.0f;
+
+    /** Which cell of its numbered images it shows */
+    int32 Cell = 0;
+
+    /** True when it moved this step */
+    bool bMoved = false;
+
+    /** The number of the entity it draws, which colors it in the Instances view */
+    uint32 Id = 0;
+
+    /** The instance slot it fills in the renderer, the same from frame to frame while its entity draws */
+    int32 Slot = IndexNone;
 };
