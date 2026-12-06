@@ -70,7 +70,23 @@ Shaders reach every texture by its number in one table of 4096, and every buffer
 
 ## 2D
 
-Sprites, the game's own 2D drawing and debug lines become triangles in one vertex list per frame. A **batch** is a run of those triangles drawn into the same part of the same target; a texture change does not split it, so a frame of sprites is usually one draw per pass (`Render.Sprites`, `Render.SpriteBatches`). `show draws` colors each batch; `show complexity` draws each triangle added over the last.
+Sprites, the game's own 2D drawing and debug lines become triangles in one vertex list per frame. Each vertex carries its position in pixels, its texture coordinate, its color and its texture's number, so the texture travels with the triangle:
+
+```text
+FRenderFrames::Build       sprites sorted: draw order, then height (if the scene asks), then texture
+MWorldRenderer::DrawSprites   runs of one texture → two triangles a sprite     Render.Sprites, Render.SpriteBatches
+MRenderer::DrawTriangles   appended to the frame's vertex and index lists
+GetBatch                   same target, same viewport, indices that follow on → the same batch
+GPU                        one indexed draw per batch, the texture read by number
+```
+
+A **batch** (`FDrawBatch`) is a run of indices drawn into the same part of the same target. A new texture does not start one, so `Render.SpriteBatches`, the runs of one texture, can be many while the GPU still draws the frame's sprites in one draw per pass. Sorting by texture within a draw order keeps those runs few anyway. A batch ends when the target or viewport changes, or when the view mode switches between adding layers and drawing over.
+
+| Gives | Costs |
+| --- | --- |
+| thousands of sprites in one draw, whatever their textures | the whole vertex list is written by the CPU each frame; sprites never live on the GPU between frames |
+
+- **See it:** `show draws` gives each batch one color, so sprites drawn together share it; `show complexity` adds each sprite's color, times its texture's coverage, over the last ([Inside the Views](Views.md#the-debug-pipelines)).
 
 ## Meshes on the GPU
 
@@ -272,4 +288,4 @@ Nothing moved in the universe, so no change list hears of it; each system moves 
 
 ## Next
 
-[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Inside Light and Exposure](Light.md) shows how light becomes a picture. [Inside the Shadows](Shadows.md) shows how the shadow cascades are drawn and kept. [Performance](Performance.md) lists every technique with its numbers.
+[Rendering in 3D](Rendering3D.md) covers the settings: lights, exposure, shadows and views. [Inside Light and Exposure](Light.md) shows how light becomes a picture. [Inside the Shadows](Shadows.md) shows how the shadow cascades are drawn and kept. [Inside the Views](Views.md) shows how the view modes draw. [Performance](Performance.md) lists every technique with its numbers.

@@ -123,16 +123,16 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 
 ## Seeing them
 
-Each technique has a view that shows it at work, in the viewport's **Show** menu and as a `show` command in a game ([Views](Rendering3D.md#views)), and an Insights counter where a number helps:
+Each technique has a view that shows it at work, in the viewport's **Show** menu and as a `show` command in a game ([Views](Rendering3D.md#views); [how they work](Views.md), [every mode's colors](Views.md#every-mode)), and an Insights counter where a number helps:
 
 | Technique | View | Counter |
 | --- | --- | --- |
 | Mesh pages, multi-draws, indirect draws | `show draws`, `show instances` | `Render.GpuDraws`, `Render.Meshes`, the `Render.Draws` zone |
 | Instances kept on the GPU | `show uploaded` | `Render.InstancesUploaded` (0 for a still scene), the `Render.Upload` zone |
 | Culling on the GPU | `show culling.freeze` | `Render.VisibleInstances`; with one view, `Render.Meshes` minus it is what culling and the level-of-detail choice left out |
-| Cascades | `show cascades` | `Render.CascadesDrawn`, the `GPU.Shadows.0` to `GPU.Shadows.3` zones |
-| Casters culled per cascade, draw counts | `show shadow.volumes` draws each slice and lines from its corners toward the sun | `Render.ShadowDraws` (cascade draws with a copy) and `Render.ShadowTriangles`, read back two frames late |
-| The kept far cascade, still and moving apart | `show shadow.regions`, with casters moving lately in yellow | `Render.ShadowRegionsDrawn`, 0 while no still caster changes; `Render.ShadowMovingCasters`; the `GPU.Shadows.Copy` zone; `r.ShadowCache false` draws every cascade every frame, to compare |
+| Cascades | `show cascades` ([colors](Views.md#every-mode)) | `Render.CascadesDrawn`, the `GPU.Shadows.0` to `GPU.Shadows.3` zones |
+| Casters culled per cascade, draw counts | `show shadow.volumes` draws each slice and lines from its corners toward the sun ([overlays](Views.md#the-renderers-overlays)) | `Render.ShadowDraws` (cascade draws with a copy) and `Render.ShadowTriangles`, read back two frames late |
+| The kept far cascade, still and moving apart | `show shadow.regions`, with casters moving lately in yellow ([colors](Views.md#every-mode)) | `Render.ShadowRegionsDrawn`, 0 while no still caster changes; `Render.ShadowMovingCasters`; the `GPU.Shadows.Copy` zone; `r.ShadowCache false` draws every cascade every frame, to compare |
 | Mipmaps | `show mips` | none |
 | Block-compressed images, texture memory | `show textures` lists the textures in GPU memory, largest first, with format, size and memory, cooked images as BC7 | `Render.TextureMemory`, the megabytes the textures made from images take on the GPU |
 | Cooked data | `show textures` for the images it gave | `Assets.CookedHits` and `Assets.CookedMisses`, the reads served by cooked files and those that went to the source; the `Assets.ReadCooked` zone |
@@ -140,7 +140,7 @@ Each technique has a view that shows it at work, in the viewport's **Show** menu
 | Occlusion culling | `show occlusion`: drawn because it was seen last frame in blue, found by the second test in orange | `Render.Occluded`, read back two frames late; the `GPU.Meshes.Occlusion` zone; `r.OcclusionCulling false` to compare |
 | Levels of detail | `show lod`, with an orthographic camera to see a terrain's whole spread | `Render.Triangles` and `Render.ShadowTriangles`, read back two frames late; `r.LodError 0` draws full meshes, to compare |
 | Change lists and world transforms | `show moved` | `World.TransformsChanged`, the `World.Transforms` zone; Debug builds check the last update of each step against a full one |
-| Overdraw | `show complexity` | none |
+| Overdraw | `show complexity` ([how it adds up](Views.md#how-the-tonemapper-shows-each-mode)) | none |
 | The sky light | `show probe` on surfaces facing up, down and sideways | none; the Sandbox's SkyLight golden-image test checks them in nits |
 | Material images | `show probe` on a surface, `show mips` for the base color image | none; the Sandbox's MaterialProbes and NormalMap golden-image tests check roughness, metalness and occlusion images, cells and normal images in nits |
 | Cut-outs and culled faces | none yet (R.51) | `Render.MaskedDraws`; the Sandbox's Fence golden-image test checks a fence's slats and gaps, a culled one-sided card, a two-sided back and a mirrored row in nits |
@@ -157,8 +157,8 @@ The views themselves:
 
 | Technique | What it buys | The catch |
 | --- | --- | --- |
-| **Views in pipelines of their own.** A view mode draws meshes through the mesh shader's debug entry point, never through the lit one | views cost nothing while they are off: Outpost's benchmark frame took 5.90 and 6.18 ms before them and 6.00 ms twice after (median, 30 seconds a run), within the noise of a shared machine | three more mesh pipelines and a second sprite pipeline are built at start |
-| **Wireframe on the GPU.** The meshes draw again as lines, filled by the GPU, tested only against each other | no CPU walk over the triangles: 3,000 frames of the Sandbox editor took 1.84 s against 1.78 s Lit, where the old CPU lines took 2.24 s against 1.81 s | the lines' width and look vary between GPUs; the device must offer non-solid fill; with no filled depth first, back edges show through every surface |
+| **Views in pipelines of their own.** A view mode draws meshes through the mesh shader's debug entry point, never through the lit one ([how it works](Views.md#the-debug-pipelines)) | views cost nothing while they are off: Outpost's benchmark frame took 5.90 and 6.18 ms before them and 6.00 ms twice after (median, 30 seconds a run), within the noise of a shared machine | three more mesh pipelines and a second sprite pipeline are built at start |
+| **Wireframe on the GPU.** The meshes draw again as lines, filled by the GPU, tested only against each other ([how it works](Views.md#the-debug-pipelines)) | no CPU walk over the triangles: 3,000 frames of the Sandbox editor took 1.84 s against 1.78 s Lit, where the old CPU lines took 2.24 s against 1.81 s | the lines' width and look vary between GPUs; the device must offer non-solid fill; with no filled depth first, back edges show through every surface |
 | **Counting what the camera sees.** Each wave of culling threads adds its kept instances to a counter in GPU memory with one atomic add; four bytes are copied out after culling and read two frames late ([how it works](Renderer.md#culling-on-the-gpu)) | the number culling dropped, with no wait on the GPU and no atomic across the bus per instance: Outpost's benchmark frame took 6.67 and 6.40 ms with one add per instance into read-back memory, and 6.25 and 6.11 ms after (average, 30 seconds a run); with 10,000 more crates, 20.26 and 20.38 ms against 20.22 and 20.54 ms, within the noise of a shared machine | one add per wave and a small copy each frame; the GPU must offer wave ballots; Shipping makes no counter and culling skips the count |
 
 ## Next

@@ -25,6 +25,7 @@
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
+| Two Performance rows read differently from the code: the exposure row says it reads "a small image" and "follows a frame late", where it reads 1,024 points of the full light image and applies the result the same frame; the sky-light row says "a change along each axis", where only the up axis changes | the rendering docs pass may add links to Performance rows but not change them | the owner to approve the new wording, then the two rows changed |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
 
 ## Shortcuts to evaluate
@@ -259,3 +260,4 @@
 | A terrain has one weights image for its four layers | `FTerrainComponent::LayerWeights` | more layers, with a second weights image |
 | The scatter's falloff is a fraction of its half size and rounds the area, while an area's falloff is in centimeters | `FScatterComponent::Falloff` | one falloff in centimeters, with a round or square shape (R.63) |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |
+| Sprites become triangles on the CPU and the whole 2D vertex list is sent each frame, even when nothing moved; `Render.SpriteBatches` counts runs of one texture, not the GPU draws, which can be fewer | `MWorldRenderer::DrawSprites`, `MRenderer::DrawTriangles` | sprites kept on the GPU and sent on change, as placed meshes are, once a sprite-heavy scene measures the need; a counter of GPU batches |

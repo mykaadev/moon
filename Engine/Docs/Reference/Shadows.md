@@ -122,6 +122,8 @@ A caster whose bounding sphere is narrower than one texel of a cascade (`GetMinC
 
 A shadow map needs where each vertex is, nothing else. Each [mesh page](Renderer.md#mesh-pages) keeps positions in one buffer (12 bytes a vertex) and everything else in a second (36 bytes); the shadow passes of opaque casters bind the first alone, and draw every face, whatever the material's sides. Batches are sorted by page first, so a page's shadow draws take one or two calls, not one per way of drawing.
 
+Cut-out casters, whose material has an alpha cutoff, need more: their holes must let light through, so they draw with a shadow pipeline of their own that binds both streams and drops pixels below the cutoff by the base color's alpha. They sort last in their page, so a page's shadow draws are at most two runs, opaque then cut-out (`Render.MaskedShadowDraws` counts the cut-out ones).
+
 | Gives | Costs |
 | --- | --- |
 | shadow passes read 12 bytes a vertex instead of 48; tangents for normal maps cost lit drawing only | lit drawing binds two buffers |

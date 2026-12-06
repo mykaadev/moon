@@ -185,7 +185,7 @@ ProbeTolerance = 2.0       # how far a probe may be off, in percent
 
 ## Views
 
-A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner.
+A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner. [Inside the Views](Views.md) shows how a mode replaces the picture and lists every mode's colors.
 
 The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exposure show what it does:
 
