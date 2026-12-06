@@ -99,6 +99,7 @@ MRenderer::MRenderer(SDL_Window& InWindow)
 MRenderer::~MRenderer()
 {
     InstanceScenes.Clear();
+    ReleasedScenes.Clear();
     ShaderReloader.Reset();
     Frames.Reset();
     Swapchain.Reset();
