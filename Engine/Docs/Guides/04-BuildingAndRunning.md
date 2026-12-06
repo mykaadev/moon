@@ -68,12 +68,18 @@ engine_module(MyGameUI
 )
 ```
 
-Put headers other modules may include in `Public/`, and the rest, with at least one `.cpp` file, in `Private/`. Then list it in the project's `CMakeLists.txt`:
+Put headers other modules may include in `Public/`, and the rest, with at least one `.cpp` file, in `Private/`. That is all: the next build finds the folder and links the module into the game, the editor and the CLI.
 
-```cmake
-engine_project(MyGame
-    MODULES  MyGame MyGameUI
-)
+When the module has components, behaviors or subsystems, register them in `Private/MMyGameUIModule.cpp`; the program calls it for you, after the modules it depends on:
+
+```cpp
+class MMyGameUIModule final : public MModule
+{
+public: // Functions
+    void RegisterTypes(MComponentRegistry& Types) override { Types.Register<FMenuComponent>(); }
+};
+
+IMPLEMENT_MODULE(MMyGameUIModule)
 ```
 
 `PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Engine`, `Physics2D`) or libraries.

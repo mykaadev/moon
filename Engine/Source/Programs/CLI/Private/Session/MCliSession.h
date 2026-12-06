@@ -32,7 +32,7 @@ public: // Functions
     MCliSession& operator=(const MCliSession&) = delete;
 
     /** Finds the assets, makes the registries, registers the components and the commands */
-    TResult<void> Start(FRegisterComponentsFunction RegisterComponents);
+    TResult<void> Start();
 
     /** Opens the scene Reference, or the startup scene StartupScene when it is empty, or a new scene when there is neither */
     TResult<void> OpenScene(FStringView Reference, FAssetId StartupScene);

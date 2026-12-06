@@ -10,9 +10,14 @@
 #       SMOKE_TEST_ARGUMENTS, a test runs the program with those arguments and an
 #       invisible window
 #
-#   engine_project(Name MODULES ... ENGINE ...)
-#       A game project: adds its gameplay modules from Source/<Module> and builds the
-#       game executable <Name> from the engine's game program plus those modules
+#   engine_project(Name ENGINE ...)
+#       A game project: adds every folder Source/<Module> that holds a CMakeLists.txt as a
+#       gameplay module, and builds the game executable <Name> from the engine's game
+#       program plus those modules. ENGINE names extra engine modules to link
+#
+# A module with startup code has a Private/M<Name>Module.cpp. Each executable
+# gets a generated list of the modules it links, in dependency order, which the program
+# registers and starts
 #
 #   engine_register_dependency(ShortName Target)
 #       Gives a third-party CMake target a short name for dependency lists
@@ -170,7 +175,7 @@ function(_engine_write_module_lists)
         foreach(Module IN LISTS Ordered)
             if(Module IN_LIST StartupModules)
                 string(APPEND Declarations "TUniquePtr<MModule> CreateModule${Module}();\n")
-                string(APPEND Calls "    Modules.Add(CreateModule${Module}());\n")
+                string(APPEND Calls "    Modules.Add(CreateModule${Module}());\n    Modules.Last()->Name = \"${Module}\";\n")
             endif()
         endforeach()
         set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Modules/MModule.h\"\n\n${Declarations}\nTArray<TUniquePtr<MModule>> MModule::CreateLinked()\n{\n    TArray<TUniquePtr<MModule>> Modules;\n${Calls}    return Modules;\n}\n")
@@ -318,18 +323,25 @@ function(engine_program Name)
 endfunction()
 
 function(engine_project Name)
-    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "MODULES;ENGINE")
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "ENGINE")
     if(Arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
-            "engine_project(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. Expected MODULES or ENGINE.")
-    endif()
-    if(NOT Arg_MODULES)
-        message(FATAL_ERROR "engine_project(${Name}): list at least one gameplay module after MODULES.")
+            "engine_project(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. Expected ENGINE.")
     endif()
 
-    foreach(Module IN LISTS Arg_MODULES)
-        add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/Source/${Module}")
+    # Every folder of Source/ that holds a CMakeLists.txt is a gameplay module of the project
+    get_property(EngineModules GLOBAL PROPERTY ENGINE_MODULES)
+    list(LENGTH EngineModules EngineModuleCount)
+    file(GLOB ModuleFiles CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/*/CMakeLists.txt")
+    foreach(ModuleFile IN LISTS ModuleFiles)
+        cmake_path(GET ModuleFile PARENT_PATH ModuleDirectory)
+        add_subdirectory("${ModuleDirectory}")
     endforeach()
+    get_property(AllModules GLOBAL PROPERTY ENGINE_MODULES)
+    list(SUBLIST AllModules ${EngineModuleCount} -1 ProjectModules)
+    if(NOT ProjectModules)
+        message(FATAL_ERROR "engine_project(${Name}): no module found. Add a folder Source/<Module> with a CMakeLists.txt that calls engine_module.")
+    endif()
 
     set(ENGINE_PROJECT_NAME "${Name}")
     set(MainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}GameMain.cpp")
@@ -339,13 +351,34 @@ function(engine_project Name)
     # executable file itself is named after the project
     add_executable(${Name}Game "${MainFile}")
     set_target_properties(${Name}Game PROPERTIES OUTPUT_NAME "${Name}")
-    _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${Arg_MODULES} ${Arg_ENGINE})
+    _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${ProjectModules} ${Arg_ENGINE})
     target_link_libraries(${Name}Game PRIVATE EngineSettings ${GameTargets})
     _engine_add_module_list(${Name}Game)
     _engine_ship_notices(${Name}Game)
 
     # Smoke test: start the game with an invisible window and quit after a few frames
     _engine_add_test(${Name}Game.Smoke COMMAND ${Name}Game -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+
+    # Modules test: the game starts each of the project's modules that has startup code, though
+    # nothing but its folder names it. The log lists the started modules in dependency order
+    set_property(GLOBAL PROPERTY ENGINE_MODULE_ORDER "")
+    set_property(GLOBAL PROPERTY ENGINE_MODULE_VISITED "")
+    foreach(Module IN LISTS ProjectModules)
+        _engine_order_module(${Module})
+    endforeach()
+    get_property(OrderedModules GLOBAL PROPERTY ENGINE_MODULE_ORDER)
+    get_property(StartupModules GLOBAL PROPERTY ENGINE_STARTUP_MODULES)
+    set(ModulesPattern "")
+    foreach(Module IN LISTS OrderedModules)
+        if(Module IN_LIST ProjectModules AND Module IN_LIST StartupModules)
+            string(APPEND ModulesPattern "[ ,]${Module}[,.]")
+        endif()
+    endforeach()
+    if(ModulesPattern)
+        string(REPLACE "][ ,]" "].*[ ,]" ModulesPattern "${ModulesPattern}")
+        _engine_add_test(${Name}Game.Modules COMMAND ${Name}Game -ExitAfterFrames=1 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+        set_tests_properties(${Name}Game.Modules PROPERTIES PASS_REGULAR_EXPRESSION "Started the modules:.*${ModulesPattern}")
+    endif()
 
     # Benchmark smoke test: a short benchmark that writes its report into the build folder
     _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 -NoCooked "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
@@ -371,7 +404,7 @@ function(engine_project Name)
         set(EditorMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}EditorMain.cpp")
         configure_file("${ENGINE_CMAKE_DIR}/Templates/EditorMain.cpp.in" "${EditorMainFile}" @ONLY)
         add_executable(${Name}Editor "${EditorMainFile}")
-        _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${Arg_MODULES} ${Arg_ENGINE})
+        _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${ProjectModules} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
     _engine_add_module_list(${Name}Editor)
         _engine_ship_notices(${Name}Editor)
@@ -381,7 +414,7 @@ function(engine_project Name)
         set(CliMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}CliMain.cpp")
         configure_file("${ENGINE_CMAKE_DIR}/Templates/CliMain.cpp.in" "${CliMainFile}" @ONLY)
         add_executable(${Name}CLI "${CliMainFile}")
-        _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${Arg_MODULES} ${Arg_ENGINE})
+        _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${ProjectModules} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
     _engine_add_module_list(${Name}CLI)
         _engine_ship_notices(${Name}CLI)

@@ -13,7 +13,7 @@
 // The types a game registers, in the order they were registered: more than components. It holds
 // the component and behavior types that tools can show, edit and save, the subsystems a scene
 // makes, and the structs of settings that data files hold. The application owns one; the world's
-// own components are in it from the start, and a game registers its own in its RegisterComponents:
+// own components are in it from the start, and each module registers its own in its RegisterTypes:
 //
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();

@@ -34,6 +34,13 @@ public: // Functions
 
     /** Stops the module, after the last world has ended and before the application's services go */
     virtual void Shutdown() {}
+
+    /** The module's name, as its engine_module line gives it */
+    [[nodiscard]] const FString& GetName() const { return Name; }
+
+private: // Variables
+    /** The module's name, which CreateLinked sets */
+    FString Name;
 };
 
 // The name of the function that makes the module Name. The build calls it ENGINE_MODULE_NAME

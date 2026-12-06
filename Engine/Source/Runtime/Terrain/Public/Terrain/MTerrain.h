@@ -16,7 +16,7 @@
 // reuses it, and a change gives a new id that nothing can mistake for the old data. Each world
 // holds the ids it uses in the loader, and the data goes when the last one lets go
 //
-//     MTerrain::RegisterComponents(Types);                       // the application does these
+//     MTerrain::RegisterComponents(Types);                       // the module does these at startup
 //     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);
 //
 // A game makes the ground once, as it starts. An editor makes it again whenever a terrain, or a

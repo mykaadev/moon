@@ -18,7 +18,7 @@
 // precision, so bodies stay exact far from the origin; ShiftOrigin moves the engine's origin
 // under them
 //
-//     MPhysics3D::RegisterComponents(Types);                  // the application does these
+//     MPhysics3D::RegisterComponents(Types);                  // the module does these at startup
 //     MPhysics3D::RegisterSubsystem(Types, &Jobs, &Loader, &Debug);
 //
 //     // In a behavior

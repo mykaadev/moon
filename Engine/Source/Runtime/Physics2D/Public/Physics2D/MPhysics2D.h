@@ -13,7 +13,7 @@
 // moving body ended up, and how fast it goes, back into the entity. Bodies lie on the scene's
 // 2D plane, top-down or side
 //
-//     MPhysics2D::RegisterComponents(Types);                  // the application does these
+//     MPhysics2D::RegisterComponents(Types);                  // the module does these at startup
 //     MPhysics2D::RegisterSubsystem(Types, &Jobs, &Debug);
 //
 //     // In a PostPhysics behavior

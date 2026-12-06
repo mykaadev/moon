@@ -4,5 +4,5 @@
 
 int main(int ArgumentCount, char** Arguments)
 {
-    return RunCliProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &RegisterGameComponents);
+    return RunCliProgram(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@");
 }

@@ -104,9 +104,6 @@ public: // Variables
     /** The data file of the game's settings, which ReadGameSettings reads. Invalid when there is none */
     FAssetId GameSettings;
 
-    /** Registers the game's components and subsystems before the application makes its first world. Null when the game has none */
-    FRegisterComponentsFunction RegisterComponents = nullptr;
-
     /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
     FAssetId StartupScene;
 

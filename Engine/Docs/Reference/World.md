@@ -30,7 +30,7 @@ public:
 };
 ```
 
-Register it once with `Types.Register<MDrift>()` in your game's `RegisterComponents`. Then it shows in the **Behaviors** part of the editor's **Add** menu, its `Velocity` is edited in Details, and it is saved in scenes and prefabs. An entity can hold two of one type; the second is `Drift-2` in files.
+Register it once with `Types.Register<MDrift>()` in your module's `RegisterTypes`. Then it shows in the **Behaviors** part of the editor's **Add** menu, its `Velocity` is edited in Details, and it is saved in scenes and prefabs. An entity can hold two of one type; the second is `Drift-2` in files.
 
 In code:
 
@@ -100,7 +100,7 @@ Types.RegisterSubsystem<MSpawner>({
 });
 ```
 
-The subsystem is made when the first Spawner is added to the world, so a 2D scene has no 3D physics. Until then `GetSubsystem<MSpawner>()` is null, so look it up where it is used rather than keeping it from `OnSetup`. One made in the middle of a step, by a component added there, starts before the next tick group runs. A registered subsystem is only ever made this way: `AddSubsystem` refuses a type the world's types register. Registered subsystems run in the order they were registered within their group, before any added with `AddSubsystem`. Register subsystems before making a world with those types; a world made earlier never makes them, which is why a game's types are registered through `FApplicationDesc::RegisterComponents` before the application makes its first world. Each engine module offers a `RegisterComponents(Types)` for tools and a `RegisterSubsystem(Types, ...)` that takes the services it needs. Every game world has `MTweens` and `MSoundPlayer`; `MPhysics2D`, `MPhysics3D` and `MFlipbooks` come with their components.
+The subsystem is made when the first Spawner is added to the world, so a 2D scene has no 3D physics. Until then `GetSubsystem<MSpawner>()` is null, so look it up where it is used rather than keeping it from `OnSetup`. One made in the middle of a step, by a component added there, starts before the next tick group runs. A registered subsystem is only ever made this way: `AddSubsystem` refuses a type the world's types register. Registered subsystems run in the order they were registered within their group, before any added with `AddSubsystem`. Register subsystems before making a world with those types; a world made earlier never makes them, which is why every module registers its types and starts, in dependency order, before the application makes its first world. Each module's startup class registers its types in `RegisterTypes` and its subsystems in `Startup`, from the services in `FModuleContext`; see [Build System](BuildSystem.md). Every game world has `MTweens` and `MSoundPlayer`; `MPhysics2D`, `MPhysics3D` and `MFlipbooks` come with their components.
 
 A subsystem draws its own overlay by overriding `AddDebugShapes`; the game's frame and the editor's viewport gather the shapes of every subsystem:
 

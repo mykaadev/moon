@@ -11,7 +11,7 @@
 // never saved, so a scene holds a few settings instead of thousands of rocks. Each mesh keeps the
 // key of the cell it came from, and placing again only touches the cells whose mesh changed
 //
-//     MScatter::RegisterComponents(Types);                          // the application does these
+//     MScatter::RegisterComponents(Types);                          // the module does these at startup
 //     MScatter::RegisterSubsystem(Types, Settings);
 //
 // It places on the ground the terrain's subsystem made, holes included, so it runs after it. A

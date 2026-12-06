@@ -2,9 +2,6 @@
 
 #include "CoreMinimal.h"
 
-/** A function that registers the game's components, so tools and scenes know them */
-using FRegisterComponentsFunction = void (*)(class MComponentRegistry& Types);
-
 // How Debug and Development builds show the developer tools: the panels (Stats, Output Log,
 // Insights, Console Variables, Input) and the console
 enum class EDeveloperTools : uint8

@@ -110,7 +110,7 @@ A list in a file replaces the whole list; a missing one keeps the default. A pre
 
 ## Components and behaviors in tools
 
-A type the editor should offer is registered once, in the game's `RegisterComponents`:
+A type the editor should offer is registered once, in its module's `RegisterTypes`:
 
 ```cpp
 Types.Register<FHealthComponent>();

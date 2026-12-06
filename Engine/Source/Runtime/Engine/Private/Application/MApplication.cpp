@@ -166,7 +166,7 @@ TResult<void> FApplicationDesc::ApplyCommandLine(const MCommandLine& InCommandLi
     return {};
 }
 
-void MApplication::RegisterEngineComponents(MComponentRegistry& Types)
+void MApplication::RegisterModuleTypes(MComponentRegistry& Types)
 {
     for (const TUniquePtr<MModule>& Module : MModule::CreateLinked())
     {
@@ -192,10 +192,13 @@ void MApplication::StartModules()
         .Audio = *Audio,
         .Debug = Debug,
     };
+    TArray<FString> Names;
     for (const TUniquePtr<MModule>& Module : Modules)
     {
         Module->Startup(Context);
+        Names.Add(Module->GetName());
     }
+    FLog::Info(LogApplication, "Started the modules: {}.", FString::Join(Names, ", "));
 }
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
@@ -268,11 +271,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     Debug.SetShownList(Application->DebugShowSetting.Get());
 #endif
 
-    // The game's types are known before the first world and before any scene loads
-    if (Desc.RegisterComponents != nullptr)
-    {
-        Desc.RegisterComponents(Application->ComponentTypes);
-    }
     Application->Prefabs = MakeUnique<MPrefabLibrary>(Application->Assets->GetRegistry(), Application->ComponentTypes);
     Application->ResetWorld();
     Application->WorldRenderer = MakeUnique<MWorldRenderer>(*Application->Assets, *Application->Renderer);

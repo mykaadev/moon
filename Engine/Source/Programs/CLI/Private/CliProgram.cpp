@@ -21,7 +21,7 @@
 
 static constexpr FLogCategory LogCli{"CLI"};
 
-int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FRegisterComponentsFunction RegisterComponentsFunction)
+int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
 {
     const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
 
@@ -39,7 +39,7 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, 
     const FString ProjectFile = FPath::Combine(FPath::GetDirectory(FPath::Normalize(Desc->ContentDirectory)), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 
     MCliSession Session(Desc->ContentDirectory, ProjectFile, CommandLine.HasFlag("Json"));
-    if (const TResult<void> Started = Session.Start(RegisterComponentsFunction); Started.IsError())
+    if (const TResult<void> Started = Session.Start(); Started.IsError())
     {
         FLog::Error(LogCli, "{}", Started.GetError().Message);
         return 1;

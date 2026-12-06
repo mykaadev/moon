@@ -215,7 +215,7 @@ struct MSTRUCT(DisplayName("Ship Game Settings")) FShipGameSettings final
     float TopSpeed = 900.0f;
 };
 
-Types.RegisterStruct<FShipGameSettings>();                                                        // in RegisterComponents
+Types.RegisterStruct<FShipGameSettings>();                                                        // in RegisterTypes
 const TResult<FShipGameSettings> Settings = Application.ReadGameSettings<FShipGameSettings>();   // in OnStart
 ```
 

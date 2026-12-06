@@ -22,7 +22,7 @@ public: // Functions
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
     /** Registers the components, behaviors and scene settings of every module linked into the program, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
-    static void RegisterEngineComponents(class MComponentRegistry& Types);
+    static void RegisterModuleTypes(class MComponentRegistry& Types);
 
     /** Releases the world and its renderer, the modules, the audio, ImGui, the assets, the renderer, the window and the platform layer, in that order */
     ~MApplication();

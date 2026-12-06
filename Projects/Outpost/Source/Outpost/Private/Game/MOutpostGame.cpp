@@ -7,7 +7,6 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Delivery/MCargoDelivery.h"
-#include "FOutpostTypes.h"
 #include "Game/GameTypes.h"
 #include "Hud/Data/FOutpostHudState.h"
 #include "Hud/UI/SOutpostHud.h"
@@ -21,11 +20,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIPainter.h"
-
-void MOutpostGame::RegisterComponents(MComponentRegistry& Types)
-{
-    FOutpostTypes::Register(Types);
-}
 
 MOutpostGame::MOutpostGame() = default;
 
