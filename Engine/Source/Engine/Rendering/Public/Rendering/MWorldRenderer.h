@@ -85,6 +85,15 @@ private: // Functions
      */
     void DrawPartBoxes(class MWorld& World);
 
+    /**
+     * Brings the kept instances up to World's changes, seen at Alpha between steps with Overlay's entities over them,
+     * and sends the meshes that finished loading
+     */
+    void UpdateInstances(class MWorld& World, float Alpha, class MWorld* Overlay);
+
+    /** Draws Frame's lights and those of the meshes that carry lights, and their ranges when Frame shows them */
+    void DrawLights(const struct FRenderFrame& Frame);
+
     /** Draws the edges of the box from Min to Max, moved by World, over the scene */
     void DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color);
 

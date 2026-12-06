@@ -57,6 +57,17 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     {
         return;
     }
+    UpdateInstances(World, Frame.Alpha, Overlay);
+    Renderer.StartScene(Frame.Scene, InstanceScene);
+    DrawLights(Frame);
+    if (Frame.bPartBoxes)
+    {
+        DrawPartBoxes(World);
+    }
+}
+
+void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay)
+{
     // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A
     // moved origin moves every place the renderer keeps, and no change list hears of it
     if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
@@ -67,7 +78,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     }
     TArray<FRenderMesh> Sets;
     TArray<int32> Removed;
-    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed, Overlay))
+    if (Tracker.Gather(World, Alpha, Sets, Removed, Overlay))
     {
         Renderer.ResetInstances(InstanceScene);
         Pending.Clear();
@@ -99,8 +110,10 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
         SendMesh(Mesh);
     }
     ENGINE_TRACE_COUNTER("Render.InstancesUploaded", Sets.Num() + Loaded.Num());
+}
 
-    Renderer.StartScene(Frame.Scene, InstanceScene);
+void MWorldRenderer::DrawLights(const FRenderFrame& Frame)
+{
     TArray<FRenderLight> Lights = Frame.Lights;
     for (const auto& [Slot, Mesh] : Lit)
     {
@@ -119,10 +132,6 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
         {
             FRenderViews::DrawLightRange(Renderer, Light);
         }
-    }
-    if (Frame.bPartBoxes)
-    {
-        DrawPartBoxes(World);
     }
 }
 

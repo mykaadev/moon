@@ -50,6 +50,9 @@ private: // Functions
      */
     void Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved);
 
+    /** A free slot, or a new one, now kept for the entity Key */
+    int32 TakeSlot(uint64 Key);
+
     /** The key of the entity numbered Number, of the overlay when bOverlay */
     [[nodiscard]] static uint64 GetKey(uint32 Number, bool bOverlay);
 

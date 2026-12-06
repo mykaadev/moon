@@ -106,8 +106,15 @@ private:
     /** Turns the images that workers decoded into textures */
     void FinishTextures();
 
+    /** Keeps Texture, decoded for Pending: as a mesh texture, as the new image of a reloaded one, or as a texture */
+    void KeepTexture(const FPendingTexture& Pending, TUniquePtr<class MTexture> Texture);
+
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
+
+    /** A mesh of the asset Id from Data and its embedded Images, its materials reading the loaded image assets */
+    [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> MakeMesh(
+        FAssetId Id, const struct FMeshData& Data, TArrayView<const struct FImage> Images) const;
 
     /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
     [[nodiscard]] FString GetDisplayName(FAssetId Id) const;

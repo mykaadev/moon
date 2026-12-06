@@ -137,20 +137,7 @@ void MMeshTracker::Consider(
         return;
     }
 
-    int32 Slot = Found != nullptr ? *Found : IndexNone;
-    if (Slot == IndexNone)
-    {
-        if (!FreeSlots.IsEmpty())
-        {
-            Slot = FreeSlots.Pop();
-        }
-        else
-        {
-            Slot = SentIn.Num();
-            SentIn.Add(0);
-        }
-        Slots.Add(Key, Slot);
-    }
+    const int32 Slot = Found != nullptr ? *Found : TakeSlot(Key);
     SentIn[Slot] = Gathers;
 
     // An entity that is off shows darkly, so it can still be found, and gives off no light
@@ -174,4 +161,19 @@ void MMeshTracker::Consider(
         .Slot = Slot,
         .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
     });
+}
+
+int32 MMeshTracker::TakeSlot(uint64 Key)
+{
+    int32 Slot = SentIn.Num();
+    if (!FreeSlots.IsEmpty())
+    {
+        Slot = FreeSlots.Pop();
+    }
+    else
+    {
+        SentIn.Add(0);
+    }
+    Slots.Add(Key, Slot);
+    return Slot;
 }
