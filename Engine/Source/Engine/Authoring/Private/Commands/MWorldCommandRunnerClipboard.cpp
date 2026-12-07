@@ -1,4 +1,4 @@
-#include "Commands/Library/MWorldCommandRunner.h"
+#include "Commands/MWorldCommandRunner.h"
 
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"

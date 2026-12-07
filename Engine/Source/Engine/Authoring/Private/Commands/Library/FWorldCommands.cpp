@@ -1,6 +1,6 @@
 #include "Commands/Library/FWorldCommands.h"
 
-#include "Commands/Library/MWorldCommandRunner.h"
+#include "Commands/MWorldCommandRunner.h"
 #include "Components/MComponentRegistry.h"
 
 /** The id of every command the world registers */

@@ -49,6 +49,7 @@ private:
      *  1, is the full size's */
     static void KeepCoverage(FImage& Image, float Cutoff);
 
-    /** Fills Reaching with how many of the Pixels pixels at Data, four bytes each, have an alpha at or above each value */
+    /** Fills Reaching with how many of the Pixels pixels at Data, four bytes each, have an alpha at or above each
+     *  value */
     static void CountReaching(const uint8* Data, int32 Pixels, int32 (&Reaching)[256]);
 };

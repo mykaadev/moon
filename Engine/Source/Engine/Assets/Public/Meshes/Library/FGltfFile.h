@@ -73,7 +73,8 @@ private:
     /** The image Image of the file, decoded; Directory holds the model, for an image in a file of its own */
     [[nodiscard]] static TResult<FImage> ReadImage(const struct cgltf_image& Image, FStringView Directory);
 
-    /** Adds Node under the mesh's node Parent, then its children; the Parent arguments are the roles of the node above */
+    /** Adds Node under the mesh's node Parent, then its children; the Parent arguments are the roles of the node
+     *  above */
     static TResult<void> AddNode(struct FGltfImport& Import, const struct cgltf_node& Node, int32 Parent,
         int32 ParentLod, int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision);
 
@@ -130,7 +131,8 @@ private:
     /** The shape a node called Name stands for, when it is a collision node */
     [[nodiscard]] static TOptional<EMeshCollisionShape> GetCollisionShape(FStringView Name);
 
-    /** A node's matrix from glTF's axes, in meters, to the engine's, in centimeters, as a place, a rotation and a scale */
+    /** A node's matrix from glTF's axes, in meters, to the engine's, in centimeters, as a place, a rotation and a
+     *  scale */
     [[nodiscard]] static FTransform ToEngineTransform(const FMatrix44& Matrix);
 
     /** A point or direction from glTF's axes to the engine's, multiplied by Scale */

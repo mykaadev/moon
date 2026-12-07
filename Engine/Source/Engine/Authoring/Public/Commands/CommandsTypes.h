@@ -113,13 +113,15 @@ struct FWorldCommandContext final
     /** The entity that commands use when --entity is left out, such as the selected one */
     TFunction<MEntity()> GetSelection{};
 
-    /** The entities that commands which take --entities use when it is left out, such as every selected one. Null: the one GetSelection gives */
+    /** The entities that commands which take --entities use when it is left out, such as every selected one. Null: the
+     *  one GetSelection gives */
     TFunction<TArray<MEntity>()> GetSelectedEntities{};
 
     /** Told about the entity that a command made, or an invalid one after a deletion */
     TFunction<void(MEntity)> Select{};
 
-    /** Told about the entities that a command made together, such as copies of each selected entity, the last one primary. Null: Select with the last one */
+    /** Told about the entities that a command made together, such as copies of each selected entity, the last one
+     *  primary. Null: Select with the last one */
     TFunction<void(TArrayView<const MEntity>)> SelectMany{};
 
     /** Where entity.create puts an entity when --location is left out */
@@ -138,13 +140,15 @@ struct FPropertyTarget final
     /** The component's type */
     const struct FComponentType* Component = nullptr;
 
-    /** The struct that holds the property: the component, or a struct inside it; null when the property is an element of a list */
+    /** The struct that holds the property: the component, or a struct inside it; null when the property is an element
+     *  of a list */
     const struct FStructInfo* Owner = nullptr;
 
     /** The property */
     const struct FPropertyInfo* Property = nullptr;
 
-    /** The instance of Owner in the entity's component, or the element of a list, whose address the element's property gives as it is */
+    /** The instance of Owner in the entity's component, or the element of a list, whose address the element's property
+     *  gives as it is */
     void* Object = nullptr;
 };
 

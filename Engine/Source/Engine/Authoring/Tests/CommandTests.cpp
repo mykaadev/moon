@@ -1,11 +1,11 @@
-#include "Commands/Library/FWorldCommands.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
@@ -22,13 +22,13 @@ public: // Functions
             {
                 .Types = &Types,
                 .CanEdit = [this]()
-                { return bCanEdit; },
+        { return bCanEdit; },
                 .GetSelection = [this]()
-                { return Selection; },
+        { return Selection; },
                 .GetSelectedEntities = [this]()
-                { return SelectedEntities; },
+        { return SelectedEntities; },
                 .Select = [this](MEntity Entity)
-                { Selection = Entity; },
+        { Selection = Entity; },
             });
     }
 

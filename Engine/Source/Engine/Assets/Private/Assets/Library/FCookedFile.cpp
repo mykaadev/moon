@@ -4,10 +4,10 @@
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImages.h"
 #include "Misc/Library/FHash.h"
+#include "Misc/Library/FMemory.h"
+#include "Misc/Library/FSystem.h"
 #include "Templates/TypeHash.h"
 
-#include <cstdlib>
-#include <cstring>
 #include <meta>
 #include <type_traits>
 
@@ -38,7 +38,7 @@ struct FCookedFile::FReader final
         }
         if (Count > 0)
         {
-            std::memcpy(To, Bytes.GetData() + Offset, static_cast<std::size_t>(Count));
+            FMemory::Copy(To, Bytes.GetData() + Offset, static_cast<size_t>(Count));
         }
         Offset += Count;
         return true;
@@ -56,14 +56,14 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     {
         const int32 Start = Bytes.Num();
         Bytes.SetNum(Start + static_cast<int32>(sizeof(Type)));
-        std::memcpy(Bytes.GetData() + Start, &Value, sizeof(Type));
+        FMemory::Copy(Bytes.GetData() + Start, &Value, sizeof(Type));
     }
     else if constexpr (std::is_same_v<Type, FString>)
     {
         Write(Bytes, Value.Len());
         const int32 Start = Bytes.Num();
         Bytes.SetNum(Start + Value.Len());
-        std::memcpy(Bytes.GetData() + Start, Value.GetCStr(), static_cast<std::size_t>(Value.Len()));
+        FMemory::Copy(Bytes.GetData() + Start, Value.GetCStr(), static_cast<size_t>(Value.Len()));
     }
     else if constexpr (IsList<Type>())
     {
@@ -76,7 +76,7 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
             Bytes.SetNum(Start + Size);
             if (Size > 0)
             {
-                std::memcpy(Bytes.GetData() + Start, Value.GetData(), static_cast<std::size_t>(Size));
+                FMemory::Copy(Bytes.GetData() + Start, Value.GetData(), static_cast<size_t>(Size));
             }
         }
         else
@@ -210,7 +210,7 @@ consteval bool FCookedFile::IsBlock()
             return false;
         }
         bool bNumbers = true;
-        std::size_t Size = 0;
+        size_t Size = 0;
         template for (constexpr std::meta::info Member : std::define_static_array(
                           std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
@@ -334,7 +334,7 @@ bool FCookedFile::CanCook(FStringView SourcePath)
 
 FString FCookedFile::GetDirectory(FStringView ContentDirectory)
 {
-    if (const char* const Shared = std::getenv("MOON_COOKED_DATA"); Shared != nullptr && Shared[0] != '\0')
+    if (const FString Shared = FSystem::GetEnvironmentValue("MOON_COOKED_DATA"); !Shared.IsEmpty())
     {
         return FPath::Normalize(Shared);
     }
@@ -413,7 +413,7 @@ void FCookedFile::WriteHeader(TArray<uint8>& Bytes, uint64 Tag, uint64 Key)
 void FCookedFile::SealHeader(TArray<uint8>& Bytes)
 {
     const uint64 Sum = FHash::Bytes(0, TArrayView<const uint8>(Bytes.GetData() + HeaderSize, Bytes.Num() - HeaderSize));
-    std::memcpy(Bytes.GetData() + HeaderSize - sizeof(Sum), &Sum, sizeof(Sum));
+    FMemory::Copy(Bytes.GetData() + HeaderSize - sizeof(Sum), &Sum, sizeof(Sum));
 }
 
 TResult<void> FCookedFile::ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, FStringView Kind)

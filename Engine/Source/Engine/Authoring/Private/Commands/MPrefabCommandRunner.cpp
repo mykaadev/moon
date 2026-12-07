@@ -1,4 +1,4 @@
-#include "Commands/Library/MPrefabCommandRunner.h"
+#include "Commands/MPrefabCommandRunner.h"
 
 #include "Commands/Library/FWorldCommands.h"
 #include "Prefabs/MPrefabLibrary.h"

@@ -1,16 +1,16 @@
-#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "SceneEditing/MSceneDocument.h"
-#include "Commands/Library/FPrefabCommands.h"
-#include "Transactions/MTransactions.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
-#include "Scenes/Library/FScene.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Commands/Library/FWorldCommands.h"
+#include "SceneEditing/MSceneDocument.h"
+#include "Scenes/Library/FScene.h"
+#include "Transactions/MTransactions.h"
 
 #include "World/FEntityRef.h"
 
@@ -38,15 +38,17 @@ public: // Functions
         Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
         Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs.Get());
         FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return *Scene; }, .OnSceneAdded = [this]()
-            { REQUIRE(Registry->Rescan().IsOk()); }});
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        { return *Scene; },
+                                               .OnSceneAdded = [this]()
+        { REQUIRE(Registry->Rescan().IsOk()); }});
         FPrefabCommands::Register(Commands,
             {
                 .Prefabs = Prefabs.Get(),
                 .Assets = Registry.Get(),
                 .Types = &Types,
                 .OnChanged = [this]()
-                { REQUIRE(Registry->Rescan().IsOk()); },
+        { REQUIRE(Registry->Rescan().IsOk()); },
             });
     }
 

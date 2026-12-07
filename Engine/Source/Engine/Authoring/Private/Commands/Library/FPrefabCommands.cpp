@@ -1,6 +1,6 @@
 #include "Commands/Library/FPrefabCommands.h"
 
-#include "Commands/Library/MPrefabCommandRunner.h"
+#include "Commands/MPrefabCommandRunner.h"
 #include "Prefabs/MPrefabLibrary.h"
 
 /** The id of every command the prefabs register */

@@ -10,7 +10,8 @@
 // the files as they are
 //
 //     MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
-//     TResult<FCook::FReport> Cooked = FCook::CookModel("Content/Rover.glb", FCookedFile::GetDirectory("Content"), Jobs);
+//     TResult<FCook::FReport> Cooked =
+//         FCook::CookModel("Content/Rover.glb", FCookedFile::GetDirectory("Content"), Jobs);
 class FCook final
 {
 public: // Types
@@ -36,10 +37,13 @@ public: // Types
 public: // Functions
     FCook() = delete;
 
-    /** Cooks the model at SourcePath into Directory, encoding on Jobs' workers; fails when it cannot be read or written */
-    [[nodiscard]] static TResult<FReport> CookModel(FStringView SourcePath, FStringView Directory, class MJobSystem& Jobs);
+    /** Cooks the model at SourcePath into Directory, encoding on Jobs' workers; fails when it cannot be read or
+     *  written */
+    [[nodiscard]] static TResult<FReport> CookModel(
+        FStringView SourcePath, FStringView Directory, class MJobSystem& Jobs);
 
-    /** Image, RGBA with any smaller sizes, as BC7 blocks: perceptual for sRGB colors, plain for data; fails for an image already in blocks */
+    /** Image, RGBA with any smaller sizes, as BC7 blocks: perceptual for sRGB colors, plain for data; fails for an
+     *  image already in blocks */
     [[nodiscard]] static TResult<FImage> EncodeBc7(const FImage& Image, class MJobSystem& Jobs);
 
     /** One line about Report, for people: its name, sizes, whether it was up to date and its time */

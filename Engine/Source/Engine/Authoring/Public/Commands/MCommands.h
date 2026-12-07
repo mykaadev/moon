@@ -11,7 +11,8 @@
 // which it then joins
 //
 //     Commands.Register({.Id = "entity.rename", .Title = "Rename Entity", ..., .Run = ...});
-//     TResult<FCommandResult> Result = Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
+//     TResult<FCommandResult> Result =
+//         Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
 class MCommands final
 {
 public: // Functions
@@ -27,7 +28,8 @@ public: // Functions
     /** Removes the command with Id, when there is one */
     void Unregister(FStringView Id);
 
-    /** Gives the command Id the keys Shortcut, such as "Ctrl D", or none when empty. False when there is no such command */
+    /** Gives the command Id the keys Shortcut, such as "Ctrl D", or none when empty. False when there is no such
+     *  command */
     bool SetShortcut(FStringView Id, FStringView Shortcut);
 
     /** The command with Id, or null */
@@ -39,7 +41,8 @@ public: // Functions
     /** True when the command with Id exists and can run now */
     [[nodiscard]] bool CanRun(FStringView Id) const;
 
-    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a transaction from Source */
+    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a transaction from
+     *  Source */
     TResult<FCommandResult> Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source);
 
     /** Runs a typed line, such as "entity.create --name=Rock" */
@@ -48,7 +51,8 @@ public: // Functions
     /** The undo history */
     [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
 
-    /** Points the commands at InTransactions and its world from now on, such as when a tool makes another open document the active one */
+    /** Points the commands at InTransactions and its world from now on, such as when a tool makes another open document
+     *  the active one */
     void SetTransactions(MTransactions& InTransactions) { Transactions = &InTransactions; }
 
     /** The latest runs, the oldest first, at most MaxRecentRuns */
@@ -63,11 +67,23 @@ public: // Functions
     /** A command's Run that calls Method on Runner, which every copy of the Run shares */
     template <typename RunnerType>
     [[nodiscard]] static TFunction<TResult<FCommandResult>(const MCommandArguments&)> Bind(
-        const TSharedPtr<RunnerType>& Runner, TResult<FCommandResult> (RunnerType::*Method)(const MCommandArguments&) const)
+        const TSharedPtr<RunnerType>& Runner,
+        TResult<FCommandResult> (RunnerType::*Method)(const MCommandArguments&) const)
     {
         return [Runner, Method](const MCommandArguments& Arguments)
         {
             return (Runner.Get()->*Method)(Arguments);
+        };
+    }
+
+    /** A command's Run that calls Function with a copy of Context */
+    template <typename ContextType>
+    [[nodiscard]] static TFunction<TResult<FCommandResult>(const MCommandArguments&)> Bind(
+        TResult<FCommandResult> (*Function)(const MCommandArguments&, const ContextType&), const ContextType& Context)
+    {
+        return [Function, Context](const MCommandArguments& Arguments)
+        {
+            return Function(Arguments, Context);
         };
     }
 

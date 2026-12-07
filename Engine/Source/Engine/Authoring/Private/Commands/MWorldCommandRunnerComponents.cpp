@@ -1,4 +1,4 @@
-#include "Commands/Library/MWorldCommandRunner.h"
+#include "Commands/MWorldCommandRunner.h"
 
 #include "Assets/MAssetLoader.h"
 #include "Commands/Library/FWorldCommands.h"

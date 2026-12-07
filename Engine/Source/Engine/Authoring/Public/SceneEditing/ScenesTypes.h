@@ -25,7 +25,8 @@ struct FSceneCommandContext final
     /** Runs after scene.saveAs made a new scene asset. May be null */
     TFunction<void()> OnSceneAdded{};
 
-    /** Opens a prefab, such as Prefabs/Ship, as a tool shows it, such as in a tab of its own. Null: prefab.edit opens it in the scene document */
+    /** Opens a prefab, such as Prefabs/Ship, as a tool shows it, such as in a tab of its own. Null: prefab.edit opens
+     *  it in the scene document */
     TFunction<TResult<int32>(FStringView)> OpenPrefab{};
 };
 

@@ -1,9 +1,9 @@
 #include "Transactions/MTransactions.h"
 
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Profiling/Library/FTrace.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
 
 static constexpr FLogCategory LogTransactions{"Transactions"};
 
@@ -21,7 +21,8 @@ void MTransactions::Begin(FStringView Title, EChangeSource Source)
 {
     if (Depth == 0)
     {
-        Open = FRecord{.Info = {.Title = FString(Title), .Source = Source, .Time = static_cast<double>(FTrace::Now()) * 1.0e-9}};
+        const double Seconds = static_cast<double>(FTrace::Now()) * 1.0e-9;
+        Open = FRecord{.Info = {.Title = FString(Title), .Source = Source, .Time = Seconds}};
     }
     ++Depth;
 }
@@ -148,12 +149,15 @@ void MTransactions::Clear()
 
 MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
 {
-    ENGINE_CHECKF(!Entity.Has<FGeneratedComponent>(), "'{}' was made by a subsystem or tool, which makes it again; an undo step keeps what made it instead.", Entity.GetName());
+    ENGINE_CHECKF(!Entity.Has<FGeneratedComponent>(),
+        "'{}' was made by a subsystem or tool, which makes it again; an undo step keeps what made it instead.",
+        Entity.GetName());
     if (!Entity.GetId().IsValid())
     {
         Entity.SetId(FEntityId::New());
     }
-    FEntityState State{.bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
+    FEntityState State{
+        .bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
         State.Prefab = Link->Prefab;
@@ -171,7 +175,8 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
     }
     for (const FComponentPart& Part : Types.GetParts(Entity))
     {
-        State.Components.Add({.Struct = Part.Type->Struct, .Key = Part.Key, .Text = FPropertyText::Write(*Part.Type->Struct, Part.Object)});
+        const FString Text = FPropertyText::Write(*Part.Type->Struct, Part.Object);
+        State.Components.Add({.Struct = Part.Type->Struct, .Key = Part.Key, .Text = Text});
     }
     return State;
 }
@@ -231,9 +236,11 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
                     FReflection::ResetToDefault(*Component.Struct, Property, Part->Object);
                 }
             }
-            if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text); Read.IsError())
+            if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text);
+                Read.IsError())
             {
-                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name, Component.Struct->DisplayName, Read.GetError().Message);
+                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name,
+                    Component.Struct->DisplayName, Read.GetError().Message);
             }
         }
         Entity.MarkChanged();
@@ -270,7 +277,8 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
             }
             else
             {
-                Entity.Add<FPrefabLinkComponent>({.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot});
+                Entity.Add<FPrefabLinkComponent>(
+                    {.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot});
             }
         }
         else if (Entity.Has<FPrefabLinkComponent>())

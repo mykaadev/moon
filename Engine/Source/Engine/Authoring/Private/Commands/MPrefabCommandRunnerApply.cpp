@@ -1,4 +1,4 @@
-#include "Commands/Library/MPrefabCommandRunner.h"
+#include "Commands/MPrefabCommandRunner.h"
 
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -245,9 +245,15 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
     }
     const int32 Nested = Members.Num() - Plain;
     const FStringView PlainNoun = Plain == 1 ? "entity" : "entities";
-    return FCommandResult{.Message = Nested == 0
-            ? FString::Format("Unpacked '{}': its {} {} no longer follow the prefab.", Root.GetName(), Plain, PlainNoun)
-            : FString::Format("Unpacked '{}': {} {} no longer follow the prefab; {} stay part of the instances it held.",
-                  Root.GetName(), Plain, PlainNoun, Nested),
+    if (Nested == 0)
+    {
+        return FCommandResult{.Message = FString::Format("Unpacked '{}': its {} {} no longer follow the prefab.",
+                                  Root.GetName(), Plain, PlainNoun),
+            .Entity = Root};
+    }
+    return FCommandResult{
+        .Message = FString::Format(
+            "Unpacked '{}': {} {} no longer follow the prefab; {} stay part of the instances it held.", Root.GetName(),
+            Plain, PlainNoun, Nested),
         .Entity = Root};
 }

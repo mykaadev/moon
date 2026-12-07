@@ -18,7 +18,8 @@
 class MAssetLoader final
 {
 public: // Functions
-    /** A loader of the assets InRegistry knows. With InJobs, reads run on its workers; without, on the calling thread */
+    /** A loader of the assets InRegistry knows. With InJobs, reads run on its workers; without, on the calling
+     *  thread */
     MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs);
 
     MAssetLoader(const MAssetLoader&) = delete;
@@ -46,7 +47,8 @@ public: // Functions
     /** Makes Image, made in code, the height map Id; it is never read from a file, and only Release forgets it */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
 
-    /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this way */
+    /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this
+     *  way */
     void Acquire(FAssetId Id);
 
     /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists

@@ -1,14 +1,14 @@
-#include "Commands/Library/FAssetCommands.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/MAssetRegistry.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
-#include "Components/MComponentRegistry.h"
-#include "Commands/Library/FWorldCommands.h"
 
 #include <doctest/doctest.h>
 
@@ -25,8 +25,10 @@ public: // Functions
         REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
         Rescan();
         FWorldCommands::Register(Commands, {.Types = &Types});
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return Scene; }, .OnSceneAdded = [this]()
-            { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); }});
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        { return Scene; },
+                                               .OnSceneAdded = [this]()
+        { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); }});
         FAssetCommands::Register(Commands, GetContext());
 
         // The scene Arena: a ship whose sprite is the picture; then a new scene, so Arena is not the open one
@@ -47,7 +49,7 @@ public: // Functions
     [[nodiscard]] FAssetCommandContext GetContext()
     {
         return {.Assets = Registry.Get(), .Scene = &Scene, .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = [this]()
-            { Rescan(); }};
+        { Rescan(); }};
     }
 
     /** Runs Line and checks that it worked */
