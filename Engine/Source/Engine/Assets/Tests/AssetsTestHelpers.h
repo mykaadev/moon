@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Meshes/Library/FGltfFile.h"
 
 #include <doctest/doctest.h>
 
@@ -27,10 +28,7 @@ public: // Functions
     }
 
     /** Deletes the directory and its contents */
-    ~MTemporaryDirectory()
-    {
-        (void)FFileSystem::DeleteDirectoryRecursively(Path);
-    }
+    ~MTemporaryDirectory() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
 
     MTemporaryDirectory(const MTemporaryDirectory&) = delete;
     MTemporaryDirectory& operator=(const MTemporaryDirectory&) = delete;
@@ -65,21 +63,27 @@ public: // Functions
     {
         static constexpr FStringView Types[] = {"SCALAR", "VEC2", "VEC3", "VEC4"};
         const int32 Count = static_cast<int32>(Values.size()) / Components;
-        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Values.begin()), static_cast<int32>(Values.size() * sizeof(float))), 5126, Count, Types[Components - 1]);
+        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Values.begin()),
+                       static_cast<int32>(Values.size() * sizeof(float))),
+            5126, Count, Types[Components - 1]);
     }
 
     /** Adds Indices, three to a triangle, and returns their accessor */
     int32 AddIndices(std::initializer_list<uint16> Indices)
     {
-        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Indices.begin()), static_cast<int32>(Indices.size() * sizeof(uint16))), 5123, static_cast<int32>(Indices.size()), "SCALAR");
+        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Indices.begin()),
+                       static_cast<int32>(Indices.size() * sizeof(uint16))),
+            5123, static_cast<int32>(Indices.size()), "SCALAR");
     }
 
-    /** Writes Name.gltf and Name.bin into Directory, with Json between the asset's version and the data, and returns the .gltf's path */
+    /** Writes Name.gltf and Name.bin into Directory, with Json between the asset's version and the data, and returns
+     *  the .gltf's path */
     FString Save(FStringView Directory, FStringView Name, FStringView Json) const
     {
         const FString Binary = FString::Format("{}.bin", Name);
         REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Directory, Binary), Bytes).IsOk());
-        const FString Text = FString::Format(R"({{"asset": {{"version": "2.0"}}, {}, "buffers": [{{"byteLength": {}, "uri": "{}"}}], "bufferViews": [{}], "accessors": [{}]}})",
+        const FString Text = FString::Format(
+            R"({{"asset": {{"version": "2.0"}}, {}, "buffers": [{{"byteLength": {}, "uri": "{}"}}], "bufferViews": [{}], "accessors": [{}]}})",
             Json, Bytes.Num(), Binary, FString::Join(Views, ", "), FString::Join(Accessors, ", "));
         const FString Path = FPath::Combine(Directory, FString::Format("{}.gltf", Name));
         REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
@@ -95,7 +99,8 @@ private:
             Bytes.Add(0);
         }
         Views.Add(FString::Format(R"({{"buffer": 0, "byteOffset": {}, "byteLength": {}}})", Bytes.Num(), Data.Num()));
-        Accessors.Add(FString::Format(R"({{"bufferView": {}, "componentType": {}, "count": {}, "type": "{}"}})", Views.Num() - 1, Component, Count, Type));
+        Accessors.Add(FString::Format(R"({{"bufferView": {}, "componentType": {}, "count": {}, "type": "{}"}})",
+            Views.Num() - 1, Component, Count, Type));
         for (const uint8 Byte : Data)
         {
             Bytes.Add(Byte);
@@ -112,4 +117,70 @@ private: // Variables
 
     /** The accessors of the views, as JSON */
     TArray<FString> Accessors;
+};
+
+// Models the tests share, written into a temporary directory
+class FMeshImportTest final
+{
+public: // Functions
+    FMeshImportTest() = delete;
+
+    /** A model of one triangle with the corners (1, 0, 0), (0, 1, 0) and (0, 0, 1) in glTF's meters, facing (1, 1, 1),
+     *  under the nodes of Nodes; its mesh is 0 */
+    [[nodiscard]] static FString SaveTriangle(const MTemporaryDirectory& Directory, FStringView Nodes)
+    {
+        MGltfTestModel Model;
+        const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+        const int32 Normals = Model.AddFloats(
+            {0.57735f, 0.57735f, 0.57735f, 0.57735f, 0.57735f, 0.57735f, 0.57735f, 0.57735f, 0.57735f}, 3);
+        return Model.Save(Directory.GetPath(), "Triangle",
+            FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{}],
+            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "NORMAL": {}}}}}]}}])",
+                Nodes, Positions, Normals));
+    }
+
+    /** A model of a square from (0, 0, 0) to (1, 1, 0) in glTF's meters, facing +Z, with U along +X and V down, and a
+     *  material with a normal map; with bTangent, the file gives each corner the tangent (1, 0, 0, 1), as the image's
+     *  top lies along the normal crossed with +X. Node is the JSON of its one node, which shows mesh 0 */
+    [[nodiscard]] static FString SaveSquare(const MTemporaryDirectory& Directory, FStringView Node, bool bTangent)
+    {
+        MGltfTestModel Model;
+        const int32 Positions = Model.AddFloats({0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0}, 3);
+        const int32 Normals = Model.AddFloats({0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}, 3);
+        const int32 Coordinates = Model.AddFloats({0, 1, 1, 1, 1, 0, 0, 0}, 2);
+        const int32 Tangents = Model.AddFloats({1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1}, 4);
+        const int32 Indices = Model.AddIndices({0, 1, 2, 0, 2, 3});
+        const FString Attributes = bTangent ? FString::Format(R"(, "TANGENT": {})", Tangents) : FString();
+        return Model.Save(Directory.GetPath(), "Square",
+            FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{}],
+            "images": [{{"uri": "Bumps.png"}}], "textures": [{{"source": 0}}], "materials": [{{"normalTexture": {{"index": 0}}}}],
+            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "NORMAL": {}, "TEXCOORD_0": {}{}}}, "indices": {}, "material": 0}}]}}])",
+                Node, Positions, Normals, Coordinates, Attributes, Indices));
+    }
+
+    /** Reads the model at Path, and requires that it can be */
+    [[nodiscard]] static FMeshData Load(FStringView Path)
+    {
+        TResult<FMeshData> Loaded = FGltfFile::Load(Path);
+        REQUIRE(Loaded.IsOk());
+        return Loaded.StealValue();
+    }
+
+    /** True when the front of each triangle of Mesh, its corners turning clockwise seen from the front, faces the way
+     *  its first corner's normal does */
+    [[nodiscard]] static bool FacesItsNormals(const FMeshData& Mesh)
+    {
+        for (int32 Index = 0; Index + 2 < Mesh.Indices.Num(); Index += 3)
+        {
+            const FMeshVertex& A = Mesh.Vertices[static_cast<int32>(Mesh.Indices[Index])];
+            const FMeshVertex& B = Mesh.Vertices[static_cast<int32>(Mesh.Indices[Index + 1])];
+            const FMeshVertex& C = Mesh.Vertices[static_cast<int32>(Mesh.Indices[Index + 2])];
+            if (FVector::DotProduct(FVector::CrossProduct(C.Position - A.Position, B.Position - A.Position), A.Normal)
+                <= 0.0f)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 };

@@ -142,6 +142,12 @@ public: // Functions
         Elements.insert(Elements.end(), Other.Elements.begin(), Other.Elements.end());
     }
 
+    /** Adds the Count elements that start at Items at the end */
+    void Append(const ElementType* Items, int32 Count)
+    {
+        Elements.insert(Elements.end(), Items, Items + Count);
+    }
+
     /** Moves every element of Other to the end, and leaves Other empty */
     void Append(TArray&& Other)
     {
@@ -260,6 +266,13 @@ public: // Functions
     void StableSort(LessType Less)
     {
         std::stable_sort(Elements.begin(), Elements.end(), Less);
+    }
+
+    /** Reorders the elements from First up to End so the one at Nth is the one a sort by Less puts there, with no later one before it */
+    template <typename LessType>
+    void SelectNth(int32 First, int32 Nth, int32 End, LessType Less)
+    {
+        std::nth_element(Elements.begin() + First, Elements.begin() + Nth, Elements.begin() + End, Less);
     }
 
     /** True when both arrays hold equal elements in the same order. Exists only for elements that can be compared */

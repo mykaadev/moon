@@ -1,31 +1,52 @@
 #include "Assets/Library/FAssetTypes.h"
 
+// An asset type with its name in .meta files and the extensions of its source files
+struct FAssetTypeInfo final
+{
+    /** The type */
+    EAssetType Type = EAssetType::Data;
+
+    /** Its name */
+    FStringView Name;
+
+    /** The extensions of its source files, without the dot; the second may be empty */
+    FStringView Extensions[2];
+};
+
+// Every asset type, in the order of the enum
+static constexpr FAssetTypeInfo AssetTypes[] = {
+    {EAssetType::Texture, "Texture", {"png", ""}},
+    {EAssetType::Font, "Font", {"ttf", ""}},
+    {EAssetType::Data, "Data", {"toml", ""}},
+    {EAssetType::InputActions, "InputActions", {"input", ""}},
+    {EAssetType::Scene, "Scene", {"scene", ""}},
+    {EAssetType::Prefab, "Prefab", {"prefab", ""}},
+    {EAssetType::Sound, "Sound", {"wav", "ogg"}},
+    {EAssetType::Widget, "Widget", {"widget", ""}},
+    {EAssetType::Style, "Style", {"style", ""}},
+    {EAssetType::Flipbook, "Flipbook", {"flipbook", ""}},
+    {EAssetType::Mesh, "Mesh", {"gltf", "glb"}},
+};
+
 FStringView FAssetTypes::GetName(EAssetType Type)
 {
-    switch (Type)
+    for (const FAssetTypeInfo& Info : AssetTypes)
     {
-    case EAssetType::Texture:      return "Texture";
-    case EAssetType::Font:         return "Font";
-    case EAssetType::Data:         return "Data";
-    case EAssetType::InputActions: return "InputActions";
-    case EAssetType::Scene:        return "Scene";
-    case EAssetType::Prefab:       return "Prefab";
-    case EAssetType::Sound:        return "Sound";
-    case EAssetType::Widget:       return "Widget";
-    case EAssetType::Style:        return "Style";
-    case EAssetType::Flipbook:     return "Flipbook";
-    case EAssetType::Mesh:         return "Mesh";
+        if (Info.Type == Type)
+        {
+            return Info.Name;
+        }
     }
     return "";
 }
 
 TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 {
-    for (const EAssetType Type : {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions, EAssetType::Scene, EAssetType::Prefab, EAssetType::Sound, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook, EAssetType::Mesh})
+    for (const FAssetTypeInfo& Info : AssetTypes)
     {
-        if (Name.Equals(GetName(Type), ECaseSensitivity::Insensitive))
+        if (Name.Equals(Info.Name, ECaseSensitivity::Insensitive))
         {
-            return Type;
+            return Info.Type;
         }
     }
     return {};
@@ -33,49 +54,15 @@ TOptional<EAssetType> FAssetTypes::FromName(FStringView Name)
 
 TOptional<EAssetType> FAssetTypes::FromFileExtension(FStringView Extension)
 {
-    if (Extension.Equals("png", ECaseSensitivity::Insensitive))
+    for (const FAssetTypeInfo& Info : AssetTypes)
     {
-        return EAssetType::Texture;
-    }
-    if (Extension.Equals("ttf", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Font;
-    }
-    if (Extension.Equals("toml", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Data;
-    }
-    if (Extension.Equals("input", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::InputActions;
-    }
-    if (Extension.Equals("scene", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Scene;
-    }
-    if (Extension.Equals("prefab", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Prefab;
-    }
-    if (Extension.Equals("wav", ECaseSensitivity::Insensitive) || Extension.Equals("ogg", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Sound;
-    }
-    if (Extension.Equals("widget", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Widget;
-    }
-    if (Extension.Equals("style", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Style;
-    }
-    if (Extension.Equals("flipbook", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Flipbook;
-    }
-    if (Extension.Equals("gltf", ECaseSensitivity::Insensitive) || Extension.Equals("glb", ECaseSensitivity::Insensitive))
-    {
-        return EAssetType::Mesh;
+        for (const FStringView Known : Info.Extensions)
+        {
+            if (!Known.IsEmpty() && Extension.Equals(Known, ECaseSensitivity::Insensitive))
+            {
+                return Info.Type;
+            }
+        }
     }
     return {};
 }

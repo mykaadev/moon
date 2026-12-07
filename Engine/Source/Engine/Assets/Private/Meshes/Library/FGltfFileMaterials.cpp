@@ -1,0 +1,246 @@
+#include "Meshes/Library/FGltfFile.h"
+
+#include "FileSystem/Library/FPath.h"
+#include "Images/Library/FImageFile.h"
+#include "Meshes/Library/FGltfImport.h"
+#include "Strings/Library/FChar.h"
+
+#include <cgltf.h>
+
+// glTF gives emission in watts per square meter per steradian; lumens per watt at the eye's peak
+static constexpr float LumensPerWatt = 683.0f;
+
+void FGltfFile::AddMaterials(FGltfImport& Import)
+{
+    const cgltf_data& Data = *Import.Data;
+    for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
+    {
+        const cgltf_material& Source = Data.materials[Index];
+        const FString Name = Source.name != nullptr ? FString(Source.name) : FString::Format("{}", Index);
+        Import.Mesh.Materials.Add(ReadMaterial(Import, Source, Name));
+    }
+    Import.Mesh.Materials.Add(FMeshMaterial());
+}
+
+FMeshMaterial FGltfFile::ReadMaterial(FGltfImport& Import, const cgltf_material& Source, FStringView Name)
+{
+    FMeshMaterial Material;
+    if (Source.alpha_mode == cgltf_alpha_mode_mask)
+    {
+        Material.AlphaCutoff = Source.alpha_cutoff;
+    }
+    else if (Source.alpha_mode == cgltf_alpha_mode_blend)
+    {
+        // See-through surfaces are not drawn yet; cutting out at half coverage keeps their shape
+        Material.AlphaCutoff = 0.5f;
+        Import.Mesh.Warnings.AddUnique(FString::Format(
+            "The material '{}' is see-through, which draws as cut out where its coverage is below half.", Name));
+    }
+    if (Source.has_pbr_metallic_roughness)
+    {
+        const cgltf_pbr_metallic_roughness& Pbr = Source.pbr_metallic_roughness;
+        Material.BaseColor = {
+            Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
+        Material.Metallic = Pbr.metallic_factor;
+        Material.Roughness = Pbr.roughness_factor;
+
+        // The image's own cutoff, as the base color's alpha scales the image's
+        const bool bCutOut = Material.AlphaCutoff > 0.0f && Material.BaseColor.A > 0.0f;
+        const float ImageCutoff = bCutOut ? FMath::Min(Material.AlphaCutoff / Material.BaseColor.A, 1.0f) : 0.0f;
+        Material.BaseColorImage = AddImage(Import, Pbr.base_color_texture, true, ImageCutoff, Name);
+        Material.MetalRoughImage = AddImage(Import, Pbr.metallic_roughness_texture, false, 0.0f, Name);
+    }
+    Material.NormalImage = AddImage(Import, Source.normal_texture, false, 0.0f, Name);
+    Material.NormalScale = Source.normal_texture.scale;
+    Material.OcclusionImage = AddImage(Import, Source.occlusion_texture, false, 0.0f, Name);
+    Material.OcclusionStrength = Source.occlusion_texture.scale;
+    Material.EmissiveImage = AddImage(Import, Source.emissive_texture, true, 0.0f, Name);
+    Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
+    const float Strength =
+        (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
+    Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength,
+        Source.emissive_factor[2] * Strength, 0.0f};
+    Material.bDoubleSided = Source.double_sided != 0;
+    if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format(
+            "The material '{}' has Cells that are not two whole numbers from 1 to 256, so they are ignored.", Name));
+    }
+    WarnIgnoredFeatures(Import, Source);
+    return Material;
+}
+
+void FGltfFile::WarnIgnoredFeatures(FGltfImport& Import, const cgltf_material& Source)
+{
+    // A feature the engine does not draw
+    struct FFeature final
+    {
+        /** True when the material uses it */
+        bool bUsed = false;
+
+        /** Its name in warnings */
+        FStringView Name;
+    };
+    const FFeature Features[] = {
+        {Source.has_pbr_specular_glossiness != 0, "specular-glossiness"},
+        {Source.has_clearcoat != 0, "clearcoat"},
+        {Source.has_transmission != 0, "transmission"},
+        {Source.has_volume != 0, "volume"},
+        {Source.has_specular != 0, "specular"},
+        {Source.has_sheen != 0, "sheen"},
+        {Source.has_iridescence != 0, "iridescence"},
+        {Source.has_diffuse_transmission != 0, "diffuse transmission"},
+        {Source.has_anisotropy != 0, "anisotropy"},
+        {Source.has_dispersion != 0, "dispersion"},
+        {Source.unlit != 0, "unlit"},
+    };
+    for (const FFeature& Feature : Features)
+    {
+        if (Feature.bUsed)
+        {
+            Import.Mesh.Warnings.AddUnique(FString::Format("Material feature ignored: {}.", Feature.Name));
+        }
+    }
+}
+
+int32 FGltfFile::AddImage(
+    FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, float Cutoff, FStringView Name)
+{
+    if (View.texture == nullptr)
+    {
+        return -1;
+    }
+    if (View.texture->image == nullptr)
+    {
+        Import.Mesh.Warnings.AddUnique(
+            FString::Format("The material '{}' has an image that is neither PNG nor JPEG, which is left out.", Name));
+        return -1;
+    }
+    if (View.texcoord != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: second texture coordinates."));
+    }
+    if (View.has_transform != 0)
+    {
+        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
+    }
+    const int32 FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image));
+    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = FileImage, .bSrgb = bSrgb, .Cutoff = Cutoff});
+}
+
+bool FGltfFile::ReadCells(FStringView Extras, FMeshMaterial& Material)
+{
+    const int32 Value = FindTopKey(Extras, "Cells");
+    if (Value < 0)
+    {
+        return true;
+    }
+
+    // Its value is [Columns, Rows]
+    FStringView Rest = Extras.RightChop(Value);
+    int32 Counts[2] = {};
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        Rest = SkipSpaces(Rest);
+        if (Rest.IsEmpty() || Rest[0] != (Index == 0 ? '[' : ','))
+        {
+            return false;
+        }
+        Rest = SkipSpaces(Rest.RightChop(1));
+        int32 Digits = 0;
+        while (Digits < Rest.Len() && FChar::IsDigit(Rest[Digits]))
+        {
+            ++Digits;
+        }
+        const TOptional<int64> Count = Rest.Left(Digits).ToInt64();
+        if (!Count.IsSet() || Count.GetValue() < 1 || Count.GetValue() > 256)
+        {
+            return false;
+        }
+        Counts[Index] = static_cast<int32>(Count.GetValue());
+        Rest = Rest.RightChop(Digits);
+    }
+    Rest = SkipSpaces(Rest);
+    if (Rest.IsEmpty() || Rest[0] != ']')
+    {
+        return false;
+    }
+    Material.CellColumns = Counts[0];
+    Material.CellRows = Counts[1];
+    return true;
+}
+
+int32 FGltfFile::FindTopKey(FStringView Json, FStringView Key)
+{
+    // Only the object's own key counts, not the same text in a string value or a nested object
+    int32 Depth = 0;
+    for (int32 At = 0; At < Json.Len(); ++At)
+    {
+        const char Character = Json[At];
+        if (Character == '{' || Character == '[')
+        {
+            ++Depth;
+        }
+        else if (Character == '}' || Character == ']')
+        {
+            --Depth;
+        }
+        else if (Character == '"')
+        {
+            const int32 Start = At + 1;
+            for (At = Start; At < Json.Len() && Json[At] != '"'; ++At)
+            {
+                At += Json[At] == '\\' ? 1 : 0;
+            }
+            if (At >= Json.Len())
+            {
+                return -1;
+            }
+            const FStringView After = SkipSpaces(Json.RightChop(At + 1));
+            if (Depth == 1 && Json.Mid(Start, At - Start) == Key && !After.IsEmpty() && After[0] == ':')
+            {
+                return Json.Len() - After.Len() + 1;
+            }
+        }
+    }
+    return -1;
+}
+
+FStringView FGltfFile::SkipSpaces(FStringView Text)
+{
+    int32 Count = 0;
+    while (Count < Text.Len() && FChar::IsWhitespace(Text[Count]))
+    {
+        ++Count;
+    }
+    return Text.RightChop(Count);
+}
+
+TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Directory)
+{
+    if (Image.buffer_view != nullptr)
+    {
+        const uint8* const Bytes = static_cast<const uint8*>(cgltf_buffer_view_data(Image.buffer_view));
+        if (Bytes == nullptr)
+        {
+            return MakeError("its data is missing.");
+        }
+        const FStringView Name = Image.name != nullptr ? FStringView(Image.name) : FStringView("image");
+        return FImageFile::Decode(TArrayView<const uint8>(Bytes, static_cast<int32>(Image.buffer_view->size)), Name);
+    }
+    if (Image.uri == nullptr || FStringView(Image.uri).StartsWith("data:"))
+    {
+        return MakeError("it is stored as text inside the model, which is not read. Export images as separate files or "
+                         "into a .glb.");
+    }
+
+    // The file name may have escaped characters, such as %20 for a space
+    TArray<char> FileName;
+    for (const char Character : FStringView(Image.uri))
+    {
+        FileName.Add(Character);
+    }
+    FileName.Add('\0');
+    cgltf_decode_uri(FileName.GetData());
+    return FImageFile::Load(FPath::Combine(Directory, FStringView(FileName.GetData())));
+}

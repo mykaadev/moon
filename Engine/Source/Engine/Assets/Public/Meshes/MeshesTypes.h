@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
 #include "Reflection/PropertyMarkers.h"
 
@@ -24,7 +24,8 @@ struct FMeshTangent final
     /** The direction in which the texture's U grows, along the surface */
     FVector Direction{};
 
-    /** 1 or -1: the direction toward the top of the image, where V shrinks, is Sign times the cross product of the normal and Direction */
+    /** 1 or -1: the direction toward the top of the image, where V shrinks, is Sign times the cross product of the
+     *  normal and Direction */
     float Sign = 1.0f;
 };
 
@@ -37,7 +38,8 @@ struct FMeshImage final
     /** True when it holds display-encoded color, false for linear values */
     bool bSrgb = false;
 
-    /** For a cut-out's base color, the alpha below which pixels are cut out, whose share its smaller sizes keep; 0 for any other image */
+    /** For a cut-out's base color, the alpha below which pixels are cut out, whose share its smaller sizes keep; 0 for
+     *  any other image */
     float Cutoff = 0.0f;
 
     /** True when both name the same image decoded the same way */
@@ -58,8 +60,10 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
     MPROPERTY(EditAnywhere, AssetType("Texture"))
     FAssetId Normal{};
 
-    /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough, unoccluded non-metal */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), DisplayName("ORM"), Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
+    /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough,
+     *  unoccluded non-metal */
+    MPROPERTY(EditAnywhere, AssetType("Texture"), DisplayName("ORM"),
+        Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
     FAssetId Orm{};
 
     /** How many times the images repeat across the mesh's texture coordinates */
@@ -118,13 +122,16 @@ struct FMeshMaterial final
     /** How many cells down the images are split into */
     int32 CellRows = 1;
 
-    /** Up to MaxLayers surfaces blended by LayerWeights; with any, they give the color, roughness, metalness, occlusion and normal, which the values above multiply */
+    /** Up to MaxLayers surfaces blended by LayerWeights; with any, they give the color, roughness, metalness, occlusion
+     *  and normal, which the values above multiply */
     TArray<FMaterialLayer> Layers{};
 
-    /** The image asset whose red, green, blue and alpha weigh the layers in order across the mesh's texture coordinates; empty weighs them equally */
+    /** The image asset whose red, green, blue and alpha weigh the layers in order across the mesh's texture
+     *  coordinates; empty weighs them equally */
     FAssetId LayerWeights{};
 
-    /** A display-encoded image asset that multiplies the base color across the mesh's texture coordinates, in place of BaseColorImage; empty for none */
+    /** A display-encoded image asset that multiplies the base color across the mesh's texture coordinates, in place of
+     *  BaseColorImage; empty for none */
     FAssetId ColorMap{};
 
     /** The most layers a material blends */
@@ -237,7 +244,8 @@ struct FMeshBvhNode final
     /** The corners of the box, in the mesh's space */
     FVector Min{};
 
-    /** With Count above 0, the first of its triangles among the tree's; otherwise its first child, followed by the second */
+    /** With Count above 0, the first of its triangles among the tree's; otherwise its first child, followed by the
+     *  second */
     int32 FirstOrChild = 0;
 
     /** The other corner of the box */

@@ -134,4 +134,7 @@ public: // Variables
 
     /** The default tolerance for "nearly equal" comparisons of game values */
     static constexpr float Tolerance = 1.0e-4f;
+
+    /** The largest finite float, a start for a smallest-value search */
+    static constexpr float MaxFloat = 3.402823466e+38f;
 };

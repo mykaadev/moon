@@ -20,9 +20,11 @@ public: // Functions
     /** Decodes a PNG or JPEG file held in memory into 8-bit RGBA; Name names it in errors */
     [[nodiscard]] static TResult<FImage> Decode(TArrayView<const uint8> Bytes, FStringView Name);
 
-    /** Decodes the PNG or JPEG file at FilePath into gray with 16 bits a pixel, such as a height map; an 8-bit or color image is turned to gray and widened */
+    /** Decodes the PNG or JPEG file at FilePath into gray with 16 bits a pixel, such as a height map; an 8-bit or color
+     *  image is turned to gray and widened */
     [[nodiscard]] static TResult<FGrayImage> LoadGray(FStringView FilePath);
 
-    /** Writes the full size of Image to FilePath as a PNG file, replacing what is there; fails for an image that is not Rgba8 */
+    /** Writes the full size of Image to FilePath as a PNG file, replacing what is there; fails for an image that is not
+     *  Rgba8 */
     static TResult<void> SavePng(FStringView FilePath, const FImage& Image);
 };

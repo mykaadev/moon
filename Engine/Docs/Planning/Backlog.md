@@ -25,6 +25,7 @@
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
+| `FLT_MAX` stays in four files outside Assets (SUICanvas, SUIPainter, MInstanceScene, MPhysics3D) | `FMath::MaxFloat` came with the Assets cleanup | each module's cleanup uses `FMath::MaxFloat` |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
 
 ## Shortcuts to evaluate

@@ -26,6 +26,7 @@ struct FGrayImage final
     /** True when the cell whose top left pixel is at Column and Row is a hole; false for a cell outside the image */
     [[nodiscard]] bool IsHole(int32 Column, int32 Row) const
     {
-        return HasHoles() && Column >= 0 && Row >= 0 && Column < Width - 1 && Row < Height - 1 && Holes[Row * (Width - 1) + Column] != 0;
+        return HasHoles() && Column >= 0 && Row >= 0 && Column < Width - 1 && Row < Height - 1
+            && Holes[Row * (Width - 1) + Column] != 0;
     }
 };

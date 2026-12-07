@@ -96,8 +96,11 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else
     {
-        static_assert(std::is_class_v<Type> && std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty(), "Cooked files store numbers, enums, strings, lists and structs without bases");
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        static_assert(
+            std::is_class_v<Type> && std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty(),
+            "Cooked files store numbers, enums, strings, lists and structs without bases");
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             Write(Bytes, Value.[:Member:]);
         }
@@ -176,7 +179,8 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
     else
     {
         bool bRead = true;
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             bRead = bRead && Read(Reader, Value.[:Member:]);
         }
@@ -207,7 +211,8 @@ consteval bool FCookedFile::IsBlock()
         }
         bool bNumbers = true;
         std::size_t Size = 0;
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             using MemberType = typename[:std::meta::type_of(Member):];
             bNumbers = bNumbers && IsBlock<MemberType>();
@@ -224,7 +229,8 @@ consteval bool FCookedFile::IsBlock()
 template <typename Type>
 consteval bool FCookedFile::IsList()
 {
-    return std::meta::has_template_arguments(std::meta::dealias(^^Type)) && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TArray;
+    return std::meta::has_template_arguments(std::meta::dealias(^^Type))
+        && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TArray;
 }
 
 template <typename Type>
@@ -242,7 +248,8 @@ consteval uint64 FCookedFile::HashLayout()
     else if constexpr (std::is_enum_v<Type>)
     {
         uint64 Hash = HashCombine(HashName("enum"), sizeof(Type));
-        template for (constexpr std::meta::info Enumerator : std::define_static_array(std::meta::enumerators_of(^^Type)))
+        template for (constexpr std::meta::info Enumerator :
+            std::define_static_array(std::meta::enumerators_of(^^Type)))
         {
             Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Enumerator))));
             Hash = HashCombine(Hash, static_cast<uint64>([:Enumerator:]));
@@ -251,7 +258,9 @@ consteval uint64 FCookedFile::HashLayout()
     }
     else if constexpr (std::is_arithmetic_v<Type>)
     {
-        return HashCombine(sizeof(Type), (std::is_floating_point_v<Type> ? 2u : 0u) + (std::is_signed_v<Type> ? 1u : 0u) + (std::is_same_v<Type, bool> ? 4u : 0u));
+        return HashCombine(sizeof(Type),
+            (std::is_floating_point_v<Type> ? 2u : 0u) + (std::is_signed_v<Type> ? 1u : 0u)
+                + (std::is_same_v<Type, bool> ? 4u : 0u));
     }
     else if constexpr (std::is_array_v<Type>)
     {
@@ -260,7 +269,8 @@ consteval uint64 FCookedFile::HashLayout()
     else
     {
         uint64 Hash = HashCombine(HashName(std::define_static_string(std::meta::identifier_of(^^Type))), sizeof(Type));
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             using MemberType = typename[:std::meta::type_of(Member):];
             Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Member))));
@@ -421,7 +431,9 @@ TResult<void> FCookedFile::ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, F
     }
 
     // A file of the right length can still hold a changed byte; the sum over the rest finds it
-    if (!Read(Reader, FileSum) || FileSum != FHash::Bytes(0, TArrayView<const uint8>(Reader.Bytes.GetData() + Reader.Offset, Reader.GetLeft())))
+    if (!Read(Reader, FileSum)
+        || FileSum
+            != FHash::Bytes(0, TArrayView<const uint8>(Reader.Bytes.GetData() + Reader.Offset, Reader.GetLeft())))
     {
         return MakeError("The cooked {} are damaged.", Kind);
     }
@@ -440,7 +452,8 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
     }
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (static_cast<uint64>(Section.FirstIndex) + Section.IndexCount > static_cast<uint64>(Data.Indices.Num()) || Section.Part < -1 || Section.Part >= Data.Parts.Num())
+        if (static_cast<uint64>(Section.FirstIndex) + Section.IndexCount > static_cast<uint64>(Data.Indices.Num())
+            || Section.Part < -1 || Section.Part >= Data.Parts.Num())
         {
             return false;
         }
@@ -490,7 +503,11 @@ bool FCookedFile::IsWhole(const TArray<FImage>& Images)
 {
     for (const FImage& Image : Images)
     {
-        if (Image.Width < 0 || Image.Height < 0 || (Image.Width > 0 && (Image.MipCount < 1 || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))))
+        if (Image.Width < 0 || Image.Height < 0
+            || (Image.Width > 0
+                && (Image.MipCount < 1
+                    || Image.Pixels.Num()
+                        != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))))
         {
             return false;
         }

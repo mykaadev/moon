@@ -91,7 +91,9 @@ TEST_CASE("A cut-out's smaller sizes keep the share of pixels its cutoff keeps")
     }
     REQUIRE(FImages::MakeMips(Solid, 0.5f).IsOk());
     REQUIRE(Solid.MipCount == 3);
-    CHECK(Solid.Pixels.ContainsByPredicate([](uint8 Byte) { return Byte != 255; }) == false);
+    CHECK(Solid.Pixels.ContainsByPredicate([](uint8 Byte)
+    { return Byte != 255; })
+        == false);
 }
 
 TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored otherwise")
@@ -131,7 +133,10 @@ TEST_CASE("Averaging an sRGB value with itself gives the same value back")
     for (int32 Value = 0; Value < 256; ++Value)
     {
         const uint8 Stored = static_cast<uint8>(Value);
-        FImage Image{.Width = 2, .Height = 1, .bSrgb = true, .Pixels = {Stored, Stored, Stored, 255, Stored, Stored, Stored, 255}};
+        FImage Image{.Width = 2,
+            .Height = 1,
+            .bSrgb = true,
+            .Pixels = {Stored, Stored, Stored, 255, Stored, Stored, Stored, 255}};
         REQUIRE(FImages::MakeMips(Image).IsOk());
         CHECK(Image.Pixels[8] == Stored);
     }
@@ -165,4 +170,3 @@ TEST_CASE("A 16-bit gray PNG keeps its 16 bits, and a PNG saves and loads again"
     const uint8 Junk[] = {1, 2, 3, 4};
     CHECK(FImageFile::Decode(Junk, "Junk").IsError());
 }
-

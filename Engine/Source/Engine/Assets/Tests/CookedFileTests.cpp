@@ -1,7 +1,7 @@
-#include "AssetsTestHelpers.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "AssetsTestHelpers.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FHash.h"
 
@@ -15,16 +15,27 @@ public: // Functions
     [[nodiscard]] static FMeshData MakeMesh()
     {
         FMeshData Data;
-        Data.Vertices = {{FVector(1.0f, 2.0f, 3.0f), FVector(0.0f, 0.0f, 1.0f), FVector2(0.25f, 0.75f)}, {FVector(-1.0f, 0.5f, 0.0f), FVector(0.0f, 1.0f, 0.0f), FVector2(1.0f, 0.0f)}, {}};
+        Data.Vertices = {{FVector(1.0f, 2.0f, 3.0f), FVector(0.0f, 0.0f, 1.0f), FVector2(0.25f, 0.75f)},
+            {FVector(-1.0f, 0.5f, 0.0f), FVector(0.0f, 1.0f, 0.0f), FVector2(1.0f, 0.0f)}, {}};
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
         Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
-        Data.Materials = {{.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f), .Metallic = 1.0f, .Roughness = 0.2f, .Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f), .BaseColorImage = 0, .NormalImage = 2, .Layers = {{}}, .ColorMap = FAssetId::New()}, {}};
-        Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false}, {"Socket", 1, FTransform{}, true}};
+        Data.Materials = {{.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f),
+                              .Metallic = 1.0f,
+                              .Roughness = 0.2f,
+                              .Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f),
+                              .BaseColorImage = 0,
+                              .NormalImage = 2,
+                              .Layers = {{}},
+                              .ColorMap = FAssetId::New()},
+            {}};
+        Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false},
+            {"Socket", 1, FTransform{}, true}};
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
         Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
         Data.Lights = {{.Position = FVector(0.0f, 0.0f, 50.0f), .Intensity = 400.0f, .OuterConeAngle = 30.0f}};
-        Data.Collision = {{EMeshCollisionShape::Capsule, 0, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
+        Data.Collision = {
+            {EMeshCollisionShape::Capsule, 0, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
         Data.BoundsMin = FVector(-1.0f, 0.0f, 0.0f);
         Data.BoundsMax = FVector(1.0f, 2.0f, 3.0f);
         Data.BvhNodes = {{FVector(-1.0f, 0.0f, 0.0f), 0, FVector(1.0f, 2.0f, 3.0f), 1}};
@@ -40,7 +51,8 @@ public: // Functions
         Images.SetNum(3);
         Images[0] = FImage{.Width = 2, .Height = 2, .MipCount = 2, .bSrgb = false, .Pixels = {}};
         Images[0].Pixels.SetNum(20);
-        Images[2] = FImage{.Width = 8, .Height = 4, .MipCount = 1, .bSrgb = true, .Format = EImageFormat::Bc7, .Pixels = {}};
+        Images[2] =
+            FImage{.Width = 8, .Height = 4, .MipCount = 1, .bSrgb = true, .Format = EImageFormat::Bc7, .Pixels = {}};
         Images[2].Pixels.SetNum(32);
         for (int32 Index = 0; Index < 32; ++Index)
         {
@@ -198,7 +210,8 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
 
 TEST_CASE("Cooked files are named by their key in the cooked data folder, and only .glb models are cooked")
 {
-    CHECK(FCookedFile::GetPath("Cache", 0x6DA38A889844922Eull, "mesh") == FPath::Combine("Cache", "6d/6da38a889844922e.mesh"));
+    CHECK(FCookedFile::GetPath("Cache", 0x6DA38A889844922Eull, "mesh")
+        == FPath::Combine("Cache", "6d/6da38a889844922e.mesh"));
     CHECK(FCookedFile::GetPath("Cache", 0x0Aull, "images") == FPath::Combine("Cache", "00/000000000000000a.images"));
     CHECK(FCookedFile::CanCook("Content/Rover.GLB"));
     CHECK_FALSE(FCookedFile::CanCook("Content/Rock.gltf"));
@@ -260,7 +273,8 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK(Loader.GetCookedMisses() == 1);
     }
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
-    Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n", Id));
+    Project.WriteFile(
+        "Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n", Id));
     {
         MAssetLoader Loader(*Registry, nullptr);
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);

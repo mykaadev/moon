@@ -17,8 +17,10 @@ public: // Functions
     /** How many sizes an image of Width by Height pixels has, halving down to 1x1 */
     [[nodiscard]] static int32 GetMipCount(int32 Width, int32 Height);
 
-    /** How many bytes an image of Width by Height pixels holds with its first MipCount sizes, stored as Format; a block format gives even a 1x1 size a whole block */
-    [[nodiscard]] static int64 GetByteCount(int32 Width, int32 Height, int32 MipCount, EImageFormat Format = EImageFormat::Rgba8);
+    /** How many bytes an image of Width by Height pixels holds with its first MipCount sizes, stored as Format; a block
+     *  format gives even a 1x1 size a whole block */
+    [[nodiscard]] static int64 GetByteCount(
+        int32 Width, int32 Height, int32 MipCount, EImageFormat Format = EImageFormat::Rgba8);
 
     /** The name of Format, such as "BC7" */
     [[nodiscard]] static FStringView GetFormatName(EImageFormat Format);
@@ -35,7 +37,16 @@ public: // Functions
     static TResult<void> MakeMips(FImage& Image, float Cutoff = 0.0f);
 
 private:
-    /** Scales the alpha of each of Image's smaller sizes so that the share of its pixels at or above Cutoff, from 0 to 1, is the full size's */
+    /** Adds the size half of the Width by Height one at SourceStart in Image's pixels, averaged as the image's color
+     *  space asks */
+    static void AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 Height, const struct FSrgbTable& Srgb);
+
+    /** Fills the source pixels and their weights for each of NextSize pixels from a side of Size, three per pixel, and
+     *  gives how many of them count */
+    static int32 MakeTaps(int32 Size, int32 NextSize, TArray<int32>& OutFrom, TArray<float>& OutWeight);
+
+    /** Scales the alpha of each of Image's smaller sizes so that the share of its pixels at or above Cutoff, from 0 to
+     *  1, is the full size's */
     static void KeepCoverage(FImage& Image, float Cutoff);
 
     /** Fills Reaching with how many of the Pixels pixels at Data, four bytes each, have an alpha at or above each value */

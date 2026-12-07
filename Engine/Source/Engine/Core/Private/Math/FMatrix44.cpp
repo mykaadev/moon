@@ -120,3 +120,29 @@ FVector FMatrix44::TransformPoint(const FVector& Point) const
     const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
     return {Out[0] / W, Out[1] / W, Out[2] / W};
 }
+
+FMatrix44 FMatrix44::GetAffineInverse() const
+{
+    // The turn and scale by their cofactors over the determinant, then the location moved back by them
+    const float Cofactors[3][3] = {
+        {M[1][1] * M[2][2] - M[2][1] * M[1][2], M[2][1] * M[0][2] - M[0][1] * M[2][2], M[0][1] * M[1][2] - M[1][1] * M[0][2]},
+        {M[2][0] * M[1][2] - M[1][0] * M[2][2], M[0][0] * M[2][2] - M[2][0] * M[0][2], M[1][0] * M[0][2] - M[0][0] * M[1][2]},
+        {M[1][0] * M[2][1] - M[2][0] * M[1][1], M[2][0] * M[0][1] - M[0][0] * M[2][1], M[0][0] * M[1][1] - M[1][0] * M[0][1]},
+    };
+    const float Determinant = M[0][0] * Cofactors[0][0] + M[1][0] * Cofactors[0][1] + M[2][0] * Cofactors[0][2];
+    const float Scale = FMath::Abs(Determinant) > 1.0e-20f ? 1.0f / Determinant : 0.0f;
+    FMatrix44 Result;
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        for (int32 Column = 0; Column < 3; ++Column)
+        {
+            Result.M[Column][Row] = Cofactors[Column][Row] * Scale;
+        }
+    }
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        Result.M[3][Row] = -(Result.M[0][Row] * M[3][0] + Result.M[1][Row] * M[3][1] + Result.M[2][Row] * M[3][2]);
+    }
+    Result.M[3][3] = 1.0f;
+    return Result;
+}

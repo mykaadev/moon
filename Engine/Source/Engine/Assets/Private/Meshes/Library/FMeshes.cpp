@@ -2,9 +2,6 @@
 
 #include "Profiling/MTraceScope.h"
 
-#include <algorithm>
-#include <cfloat>
-
 // The most triangles a leaf of the tree of boxes holds
 static constexpr int32 MostLeafTriangles = 4;
 
@@ -14,33 +11,37 @@ static constexpr int32 MostSimplerLods = 7;
 // The most corners of one level of detail that its error estimate measures; larger levels measure every so many corners
 static constexpr int32 MostErrorSamples = 4096;
 
-// Room for the boxes a raycast still has to visit: halving at each level keeps the tree below 32 levels, and the walk holds at most one box more than the depth
+// Room for the boxes a raycast still has to visit: halving at each level keeps the tree below 32 levels, and the walk
+// holds at most one box more than the depth
 static constexpr int32 MostTreeDepth = 64;
 
 void FMeshes::Finish(FMeshData& Data)
 {
     ENGINE_TRACE_SCOPE("Meshes.Finish");
-    const TArray<int32> Triangles = GetFullTriangles(Data);
     Data.BvhNodes.Clear();
-    Data.BvhTriangles = Triangles;
-    if (Triangles.IsEmpty())
+    Data.BvhTriangles = GetFullTriangles(Data);
+    if (Data.BvhTriangles.IsEmpty())
     {
         Data.BoundsMin = FVector::Zero();
         Data.BoundsMax = FVector::Zero();
         FinishParts(Data);
         return;
     }
+    BuildBvh(Data);
+    Data.BoundsMin = Data.BvhNodes[0].Min;
+    Data.BoundsMax = Data.BvhNodes[0].Max;
+    FinishParts(Data);
+    EstimateLodErrors(Data);
+}
 
-    // The box and the middle of each triangle
-    const auto Corner = [&Data](int32 Triangle, int32 Index)
-    {
-        return Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3 + Index])].Position;
-    };
+void FMeshes::BuildBvh(FMeshData& Data)
+{
     TArray<FVector> Centers;
     Centers.SetNum(Data.Indices.Num() / 3);
-    for (const int32 Triangle : Triangles)
+    for (const int32 Triangle : Data.BvhTriangles)
     {
-        Centers[Triangle] = (Corner(Triangle, 0) + Corner(Triangle, 1) + Corner(Triangle, 2)) / 3.0f;
+        Centers[Triangle] =
+            (GetCorner(Data, Triangle, 0) + GetCorner(Data, Triangle, 1) + GetCorner(Data, Triangle, 2)) / 3.0f;
     }
 
     // Each box splits its triangles in half at the middle one along its longest side, until a few are left
@@ -57,29 +58,11 @@ void FMeshes::Finish(FMeshData& Data)
     };
     TArray<FPending> Pending;
     Data.BvhNodes.Add(FMeshBvhNode());
-    Pending.Add({.Node = 0, .Begin = 0, .End = Triangles.Num()});
+    Pending.Add({.Node = 0, .Begin = 0, .End = Data.BvhTriangles.Num()});
     while (!Pending.IsEmpty())
     {
         const FPending Next = Pending.Pop();
-        FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
-        FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
-        FVector CenterMin = Min;
-        FVector CenterMax = Max;
-        for (int32 Index = Next.Begin; Index < Next.End; ++Index)
-        {
-            const int32 Triangle = Data.BvhTriangles[Index];
-            for (int32 Point = 0; Point < 3; ++Point)
-            {
-                const FVector Position = Corner(Triangle, Point);
-                Min = FVector::Min(Min, Position);
-                Max = FVector::Max(Max, Position);
-            }
-            const FVector& Center = Centers[Triangle];
-            CenterMin = FVector::Min(CenterMin, Center);
-            CenterMax = FVector::Max(CenterMax, Center);
-        }
-        Data.BvhNodes[Next.Node].Min = Min;
-        Data.BvhNodes[Next.Node].Max = Max;
+        const int32 Axis = FitBvhNode(Data, Centers, Next.Node, Next.Begin, Next.End);
         const int32 Count = Next.End - Next.Begin;
         if (Count <= MostLeafTriangles)
         {
@@ -87,14 +70,10 @@ void FMeshes::Finish(FMeshData& Data)
             Data.BvhNodes[Next.Node].Count = Count;
             continue;
         }
-        const FVector Extent = CenterMax - CenterMin;
-        const int32 Axis = Extent.X >= Extent.Y && Extent.X >= Extent.Z ? 0 : (Extent.Y >= Extent.Z ? 1 : 2);
         const int32 Middle = Next.Begin + Count / 2;
-        int32* const First = Data.BvhTriangles.GetData();
-        std::nth_element(First + Next.Begin, First + Middle, First + Next.End, [&Centers, Axis](int32 Left, int32 Right)
-        {
-            return Centers[Left][Axis] < Centers[Right][Axis];
-        });
+        Data.BvhTriangles.SelectNth(Next.Begin, Middle, Next.End,
+            [&Centers, Axis](int32 Left, int32 Right)
+        { return Centers[Left][Axis] < Centers[Right][Axis]; });
         const int32 Child = Data.BvhNodes.Num();
         Data.BvhNodes.Add(FMeshBvhNode());
         Data.BvhNodes.Add(FMeshBvhNode());
@@ -103,18 +82,43 @@ void FMeshes::Finish(FMeshData& Data)
         Pending.Add({.Node = Child, .Begin = Next.Begin, .End = Middle});
         Pending.Add({.Node = Child + 1, .Begin = Middle, .End = Next.End});
     }
-    Data.BoundsMin = Data.BvhNodes[0].Min;
-    Data.BoundsMax = Data.BvhNodes[0].Max;
-    FinishParts(Data);
-    EstimateLodErrors(Data);
+}
+
+int32 FMeshes::FitBvhNode(FMeshData& Data, const TArray<FVector>& Centers, int32 Node, int32 Begin, int32 End)
+{
+    FVector Min{FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat};
+    FVector Max = -Min;
+    FVector CenterMin = Min;
+    FVector CenterMax = Max;
+    for (int32 Index = Begin; Index < End; ++Index)
+    {
+        const int32 Triangle = Data.BvhTriangles[Index];
+        for (int32 Point = 0; Point < 3; ++Point)
+        {
+            const FVector Position = GetCorner(Data, Triangle, Point);
+            Min = FVector::Min(Min, Position);
+            Max = FVector::Max(Max, Position);
+        }
+        CenterMin = FVector::Min(CenterMin, Centers[Triangle]);
+        CenterMax = FVector::Max(CenterMax, Centers[Triangle]);
+    }
+    Data.BvhNodes[Node].Min = Min;
+    Data.BvhNodes[Node].Max = Max;
+    const FVector Extent = CenterMax - CenterMin;
+    return Extent.X >= Extent.Y && Extent.X >= Extent.Z ? 0 : (Extent.Y >= Extent.Z ? 1 : 2);
+}
+
+const FVector& FMeshes::GetCorner(const FMeshData& Data, int32 Triangle, int32 Corner)
+{
+    return Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3 + Corner])].Position;
 }
 
 void FMeshes::FinishParts(FMeshData& Data)
 {
     for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
     {
-        FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
-        FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+        FVector Min{FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat};
+        FVector Max = -Min;
         for (const FVector& Point : GetFullMeshPoints(Data, Index))
         {
             Min = FVector::Min(Min, Point);
@@ -137,7 +141,8 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         return;
     }
 
-    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops; a corner whose
+    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops; a corner
+    // whose
     // normal meets no surface either way tells nothing, and a level where none meets counts as off by the whole mesh
     const float Reach = FMath::Max((Data.BoundsMax - Data.BoundsMin).Length(), 1.0f);
     Data.LodErrors.Clear();
@@ -159,7 +164,9 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         Finish(Simpler);
         const TOptional<float> Out = MeasureCorners(Data, Level, Data, Reach);
         const TOptional<float> In = MeasureCorners(Data, 0, Simpler, Reach);
-        Data.LodErrors[Level] = Out.IsSet() || In.IsSet() ? FMath::Max(Out.IsSet() ? Out.GetValue() : 0.0f, In.IsSet() ? In.GetValue() : 0.0f) : Reach;
+        Data.LodErrors[Level] = Out.IsSet() || In.IsSet()
+            ? FMath::Max(Out.IsSet() ? Out.GetValue() : 0.0f, In.IsSet() ? In.GetValue() : 0.0f)
+            : Reach;
     }
 }
 
@@ -173,7 +180,9 @@ TOptional<float> FMeshes::MeasureCorners(const FMeshData& Data, int32 Level, con
             continue;
         }
         const int32 Stride = FMath::Max(static_cast<int32>(Section.IndexCount) / MostErrorSamples, 1);
-        for (uint32 Index = Section.FirstIndex; Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(Data.Indices.Num()); Index += static_cast<uint32>(Stride))
+        for (uint32 Index = Section.FirstIndex;
+            Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(Data.Indices.Num());
+            Index += static_cast<uint32>(Stride))
         {
             const int32 Corner = static_cast<int32>(Data.Indices[Index]);
             if (!Data.Vertices.IsValidIndex(Corner))
@@ -181,7 +190,8 @@ TOptional<float> FMeshes::MeasureCorners(const FMeshData& Data, int32 Level, con
                 continue;
             }
             const FMeshVertex& Vertex = Data.Vertices[Corner];
-            const FVector Normal = Vertex.Normal.LengthSquared() > 0.0f ? Vertex.Normal.GetSafeNormal() : FVector{0.0f, 0.0f, 1.0f};
+            const FVector Normal =
+                Vertex.Normal.LengthSquared() > 0.0f ? Vertex.Normal.GetSafeNormal() : FVector{0.0f, 0.0f, 1.0f};
             const TOptional<float> Out = Raycast(Onto, Vertex.Position, Normal, Reach);
             const TOptional<float> In = Raycast(Onto, Vertex.Position, -Normal, Reach);
             if (!Out.IsSet() && !In.IsSet())
@@ -195,7 +205,8 @@ TOptional<float> FMeshes::MeasureCorners(const FMeshData& Data, int32 Level, con
     return Error;
 }
 
-TOptional<float> FMeshes::Raycast(const FMeshData& Data, const FVector& Start, const FVector& Direction, float MaxDistance)
+TOptional<float> FMeshes::Raycast(
+    const FMeshData& Data, const FVector& Start, const FVector& Direction, float MaxDistance)
 {
     if (Data.BvhNodes.IsEmpty())
     {
@@ -223,10 +234,11 @@ TOptional<float> FMeshes::Raycast(const FMeshData& Data, const FVector& Start, c
         for (int32 Index = Node.FirstOrChild; Index < Node.FirstOrChild + Node.Count; ++Index)
         {
             const int32 Triangle = Data.BvhTriangles[Index];
-            const FVector& A = Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3])].Position;
-            const FVector& B = Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3 + 1])].Position;
-            const FVector& C = Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3 + 2])].Position;
-            if (const TOptional<float> Distance = IntersectTriangle(Start, Direction, A, B, C); Distance.IsSet() && Distance.GetValue() < Best)
+            const FVector& A = GetCorner(Data, Triangle, 0);
+            const FVector& B = GetCorner(Data, Triangle, 1);
+            const FVector& C = GetCorner(Data, Triangle, 2);
+            if (const TOptional<float> Distance = IntersectTriangle(Start, Direction, A, B, C);
+                Distance.IsSet() && Distance.GetValue() < Best)
             {
                 Best = Distance.GetValue();
                 bHit = true;
@@ -243,9 +255,7 @@ TOptional<float> FMeshes::Raycast(const FMeshData& Data, const FVector& Start, c
 int32 FMeshes::FindNode(const FMeshData& Data, FStringView Name)
 {
     return Data.Nodes.IndexOfByPredicate([Name](const FMeshNode& Node)
-    {
-        return Node.Name == Name;
-    });
+    { return Node.Name == Name; });
 }
 
 int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
@@ -253,7 +263,8 @@ int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
     const FStringView Base = GetBaseName(Name);
     return Data.Parts.IndexOfByPredicate([&Data, Base](const FMeshPart& Part)
     {
-        return Data.Nodes.IsValidIndex(Part.Node) && GetBaseName(Data.Nodes[Part.Node].Name).Equals(Base, ECaseSensitivity::Insensitive);
+        return Data.Nodes.IsValidIndex(Part.Node)
+            && GetBaseName(Data.Nodes[Part.Node].Name).Equals(Base, ECaseSensitivity::Insensitive);
     });
 }
 
@@ -277,7 +288,8 @@ uint64 FMeshes::GetPartKey(FStringView Name)
     for (int32 Index = 0; Index < Base.Len(); ++Index)
     {
         const char Character = Base[Index];
-        Key = (Key ^ static_cast<uint8>(Character >= 'A' && Character <= 'Z' ? Character - 'A' + 'a' : Character)) * Prime;
+        Key = (Key ^ static_cast<uint8>(Character >= 'A' && Character <= 'Z' ? Character - 'A' + 'a' : Character))
+            * Prime;
     }
     return Key != 0 ? Key : 1;
 }
@@ -287,7 +299,8 @@ int32 FMeshes::GetLod(FStringView Name)
     // _LOD1 to _LOD7: five characters at the end
     static constexpr int32 EndingLength = 5;
     const char Digit = Name.Len() >= EndingLength ? Name[Name.Len() - 1] : '\0';
-    if (Digit >= '1' && Digit <= '0' + MostSimplerLods && Name.Mid(Name.Len() - EndingLength, 4).Equals("_LOD", ECaseSensitivity::Insensitive))
+    if (Digit >= '1' && Digit <= '0' + MostSimplerLods
+        && Name.Mid(Name.Len() - EndingLength, 4).Equals("_LOD", ECaseSensitivity::Insensitive))
     {
         return Digit - '0';
     }
@@ -353,7 +366,8 @@ TArray<int32> FMeshes::GetFullTriangles(const FMeshData& Data, int32 Part)
         {
             continue;
         }
-        const int32 Last = FMath::Min(static_cast<int32>((Section.FirstIndex + Section.IndexCount) / 3), Data.Indices.Num() / 3);
+        const int32 Last =
+            FMath::Min(static_cast<int32>((Section.FirstIndex + Section.IndexCount) / 3), Data.Indices.Num() / 3);
         for (int32 Triangle = static_cast<int32>(Section.FirstIndex / 3); Triangle < Last; ++Triangle)
         {
             if (IsValid(Triangle))
@@ -384,7 +398,8 @@ TArray<int32> FMeshes::GetDrawnLevels(const FMeshData& Data)
     return Levels;
 }
 
-TOptional<float> FMeshes::IntersectTriangle(const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C)
+TOptional<float> FMeshes::IntersectTriangle(
+    const FVector& Start, const FVector& Direction, const FVector& A, const FVector& B, const FVector& C)
 {
     // The point in the triangle's own coordinates, U along AB and V along AC
     const FVector First = B - A;
@@ -416,7 +431,8 @@ TOptional<float> FMeshes::IntersectTriangle(const FVector& Start, const FVector&
     return Distance;
 }
 
-TOptional<float> FMeshes::IntersectBox(const FVector& Start, const FVector& InverseDirection, const FVector& Min, const FVector& Max, float MaxDistance)
+TOptional<float> FMeshes::IntersectBox(
+    const FVector& Start, const FVector& InverseDirection, const FVector& Min, const FVector& Max, float MaxDistance)
 {
     float Enter = 0.0f;
     float Leave = MaxDistance;
@@ -426,7 +442,7 @@ TOptional<float> FMeshes::IntersectBox(const FVector& Start, const FVector& Inve
         float Far = (Max[Axis] - Start[Axis]) * InverseDirection[Axis];
         if (Near > Far)
         {
-            std::swap(Near, Far);
+            Swap(Near, Far);
         }
         Enter = FMath::Max(Enter, Near);
         Leave = FMath::Min(Leave, Far);
@@ -442,7 +458,7 @@ FVector FMeshes::GetInverse(const FVector& Direction)
 {
     const auto Inverse = [](float Value)
     {
-        return Value != 0.0f ? 1.0f / Value : (Value >= 0.0f ? FLT_MAX : -FLT_MAX);
+        return Value != 0.0f ? 1.0f / Value : (Value >= 0.0f ? FMath::MaxFloat : -FMath::MaxFloat);
     };
     return {Inverse(Direction.X), Inverse(Direction.Y), Inverse(Direction.Z)};
 }

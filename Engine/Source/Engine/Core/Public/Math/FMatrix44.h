@@ -42,6 +42,12 @@ public: // Functions
     /** Point moved by the matrix, before the divide: X, Y, Z and W */
     void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
 
+    /** The inverse of a matrix that only turns, scales and moves; all zeros but the last for one that flattens space */
+    [[nodiscard]] FMatrix44 GetAffineInverse() const;
+
+    /** The first three entries of the column Column: an axis, or the location for 3 */
+    [[nodiscard]] FVector GetColumn(int32 Column) const { return {M[Column][0], M[Column][1], M[Column][2]}; }
+
     /** The six planes of what this view projection sees, facing in, as normal and distance: a point is inside when Normal · Point + Distance >= 0 for all */
     void GetViewPlanes(float (&OutPlanes)[6][4]) const;
 

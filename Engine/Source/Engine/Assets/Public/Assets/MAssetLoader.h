@@ -24,16 +24,20 @@ public: // Functions
     MAssetLoader(const MAssetLoader&) = delete;
     MAssetLoader& operator=(const MAssetLoader&) = delete;
 
-    /** Starts reading the mesh Id on a worker, unless it is read, being read or failed; with bWithImages, the same read also decodes the images it draws with, unless they wait to be taken. FindMeshData has the data once it is done, and TakeImages the images */
+    /** Starts reading the mesh Id on a worker, unless it is read, being read or failed; with bWithImages, the same read
+     *  also decodes the images it draws with, unless they wait to be taken. FindMeshData has the data once it is done,
+     *  and TakeImages the images */
     void RequestMeshData(FAssetId Id, bool bWithImages = false);
 
     /** The mesh Id when it is read, else null */
     [[nodiscard]] TSharedPtr<const FMeshData> FindMeshData(FAssetId Id) const;
 
-    /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
+    /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with
+     *  bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made unless it has them; it has no images, so TakeImages hands an empty list each time; it is never read from a file, and only Release forgets it */
+    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made unless it has them; it has no images,
+     *  so TakeImages hands an empty list each time; it is never read from a file, and only Release forgets it */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
@@ -45,22 +49,28 @@ public: // Functions
     /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this way */
     void Acquire(FAssetId Id);
 
-    /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists it. Shared copies stay with whoever holds them */
+    /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists
+     *  it. Shared copies stay with whoever holds them */
     void Release(FAssetId Id);
 
     /** The ids that Release forgot since the last call, handed over once, so what was made from them can go too */
     [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
-    /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded are empty. Unset while they are being read, and when the read failed */
+    /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded
+     *  are empty. Unset while they are being read, and when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
-    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
+    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old
+     *  data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it
+     *  made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
     void Reload(FAssetId Id, bool bWithImages = false);
 
-    /** How many times a mesh got new data, read or made in code; a holder that saw the same count knows no mesh has a new copy */
+    /** How many times a mesh got new data, read or made in code; a holder that saw the same count knows no mesh has a
+     *  new copy */
     [[nodiscard]] uint32 GetMeshReadCount() const { return MeshReads; }
 
-    /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so they are tried again */
+    /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so
+     *  they are tried again */
     void ReleaseUnused();
 
     /** Takes the reads that workers finished and logs their warnings and failures, once each. Call it once per frame */
@@ -78,7 +88,8 @@ public: // Functions
     /** How many reads took everything they wanted from cooked data */
     [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }
 
-    /** How many reads of a model that can be cooked found no cooked data for some of what they wanted, so read the source */
+    /** How many reads of a model that can be cooked found no cooked data for some of what they wanted, so read the
+     *  source */
     [[nodiscard]] int32 GetCookedMisses() const { return CookedMisses; }
 
 private:
@@ -117,10 +128,17 @@ private:
         bool bMadeInCode = false;
     };
 
-    /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages; reads it now when there are no workers or its file is unknown */
+    /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages;
+     *  reads it now when there are no workers or its file is unknown */
     void StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages);
 
-    /** Fills what Read wants from the data cooked for File in Directory, when it is there and matches File as it is now; the rest stays unset */
+    /** Fills Read from the data cooked in CookedDirectory, when given, then from the source File; Earlier is the mesh
+     *  read before, for a read of images only */
+    static void ReadOnWorker(
+        struct FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier);
+
+    /** Fills what Read wants from the data cooked for File in Directory, when it is there and matches File as it is
+     *  now; the rest stays unset */
     static void ReadCooked(struct FMeshRead& Read, FStringView File, FStringView Directory);
 
     /** Takes the finished read of Entry, the mesh Id, and logs what it found */
