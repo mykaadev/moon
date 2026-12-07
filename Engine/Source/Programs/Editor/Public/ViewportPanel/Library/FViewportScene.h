@@ -69,11 +69,46 @@ public: // Functions
     static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
 
 private:
+    /** A mesh whose box a line of sight meets, kept to test its triangles */
+    struct FMeshCandidate final
+    {
+        /** The entity, its mesh asset, where it is and its box in its own space */
+        MEntity Entity;
+        FAssetId Mesh;
+        FTransform Transform;
+        FVector BoundsMin;
+        FVector BoundsMax;
+
+        /** True when it draws one part of its mesh, whose triangles the mesh's tree of boxes does not hold */
+        bool bPart = false;
+
+        /** How far along the line it meets the box */
+        float BoxDistance = 0.0f;
+    };
+
+    /** The visible meshes of World whose boxes Ray meets, leaving out Ignored and everything under them, and in the shown world what the editor hides */
+    [[nodiscard]] static TArray<FMeshCandidate> GatherMeshCandidates(class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
+
+    /** True when Entity is one of Roots or under one of them */
+    [[nodiscard]] static bool IsUnderAny(MEntity Entity, TArrayView<const MEntity> Roots);
+
     /** The box, in its own space, of what an entity that shows Component draws of Mesh: the body, or the part it names. False for a part the mesh lacks */
     [[nodiscard]] static bool GetMeshBox(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax);
 
     /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
+
+    /** Adds to Lines one box around all of Entities: their mesh boxes, else a meter around their places, in the look of Style */
+    static void AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, const FDebugShape& Style, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
+
+    /** Adds to Lines the frustum of the perspective camera Lens placed at World, its far frame a fixed size on the picture; Density is the thin lines' width */
+    static void AddFrustum(TArray<FDebugShape>& Lines, const FTransform& World, const struct FCameraComponent& Lens, float WorldPerPixel, float Density, const FDebugShape& Style);
+
+    /** Adds to Lines an arrow from World the way a sun placed there shines */
+    static void AddSunArrow(TArray<FDebugShape>& Lines, const FTransform& World, float WorldPerPixel, const FDebugShape& Style);
+
+    /** Adds to Lines a line from From to To, Thickness pixels wide, in the look of Style */
+    static void AddLine(TArray<FDebugShape>& Lines, const FDebugShape& Style, const FVector& From, const FVector& To, float Thickness);
 
     /** Adds the twelve edges of the box from Min to Max placed at Transform to Lines, Thickness pixels wide, on top of the scene when bOnTop */
     static void AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, float Thickness, bool bOnTop);

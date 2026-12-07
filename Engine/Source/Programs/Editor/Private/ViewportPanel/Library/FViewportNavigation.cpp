@@ -50,33 +50,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
     const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
     if (Input.bDraggingRight && (Data.bFlying || !bGizmoHeld))
     {
-        if (!Data.bFlying)
-        {
-            // Every view starts a flight at the speed last kept, so a change in one reaches the others
-            Data.bFlying = true;
-            Data.bFlew = false;
-            Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
-        }
-        const auto Axis = [](FStringView Positive, FStringView Negative)
-        {
-            return (SUI::IsKeyDown(Positive) ? 1.0f : 0.0f) - (SUI::IsKeyDown(Negative) ? 1.0f : 0.0f);
-        };
-        const FVector Move{Axis("W", "S"), Axis("D", "A"), Axis("E", "Q")};
-        if (Move.LengthSquared() > 0.0f)
-        {
-            const float Speed = Data.FlySpeed * (SUI::IsShiftDown() ? FastFlight : 1.0f);
-            Data.View.Fly(Move.GetSafeNormal() * (Speed * GetFrameSeconds(Editor)));
-            Data.bFlew = true;
-        }
-        if (Delta.X != 0.0f || Delta.Y != 0.0f)
-        {
-            Data.View.Look(Delta);
-        }
-        if (Input.Wheel != 0.0f)
-        {
-            ChangeFlySpeed(Data, Input.Wheel);
-            Data.bFlew = true;
-        }
+        Fly(Data, Editor, Delta, Input.Wheel);
         return;
     }
     if (Data.bFlying)
@@ -102,6 +76,37 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
     if (Input.Wheel != 0.0f)
     {
         Data.View.Zoom(Input.Wheel, Mouse, Data.PictureSize);
+    }
+}
+
+void FViewportNavigation::Fly(FViewportData& Data, MEditor& Editor, FVector2 Delta, float Wheel)
+{
+    if (!Data.bFlying)
+    {
+        // Every view starts a flight at the speed last kept, so a change in one reaches the others
+        Data.bFlying = true;
+        Data.bFlew = false;
+        Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
+    }
+    const auto Axis = [](FStringView Positive, FStringView Negative)
+    {
+        return (SUI::IsKeyDown(Positive) ? 1.0f : 0.0f) - (SUI::IsKeyDown(Negative) ? 1.0f : 0.0f);
+    };
+    const FVector Move{Axis("W", "S"), Axis("D", "A"), Axis("E", "Q")};
+    if (Move.LengthSquared() > 0.0f)
+    {
+        const float Speed = Data.FlySpeed * (SUI::IsShiftDown() ? FastFlight : 1.0f);
+        Data.View.Fly(Move.GetSafeNormal() * (Speed * GetFrameSeconds(Editor)));
+        Data.bFlew = true;
+    }
+    if (Delta.X != 0.0f || Delta.Y != 0.0f)
+    {
+        Data.View.Look(Delta);
+    }
+    if (Wheel != 0.0f)
+    {
+        ChangeFlySpeed(Data, Wheel);
+        Data.bFlew = true;
     }
 }
 

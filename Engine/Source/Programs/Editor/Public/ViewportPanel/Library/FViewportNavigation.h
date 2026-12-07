@@ -68,6 +68,9 @@ public: // Functions
     [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
 
 private: // Functions
+    /** Flies the perspective view while the right button is held: WASD, E and Q move it, Delta in pixels looks around, the wheel's Wheel notches change the speed */
+    static void Fly(FViewportData& Data, class MEditor& Editor, FVector2 Delta, float Wheel);
+
     /** The fly speed the user keeps in the settings, within its limits, or Current when there is none */
     [[nodiscard]] static float ReadSavedFlySpeed(class MEditor& Editor, float Current);
 };

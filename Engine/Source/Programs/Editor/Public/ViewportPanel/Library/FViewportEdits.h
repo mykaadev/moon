@@ -41,6 +41,24 @@ public: // Functions
     [[nodiscard]] static TOptional<float> PickFloor(TArrayView<const float> Hits, float MinZ);
 
 private:
+    /** Lights the gizmo handle under the mouse, and starts a drag of the selected Entity when it is pressed */
+    static void HoverGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, MEntity Entity, const struct FTransformComponent& Transform);
+
+    /** Ends the gizmo's drag, closing its undo step when one is open */
+    static void EndDrag(FViewportData& Data, class MEditor& Editor);
+
+    /** The dragged entity's world transform for a move to Mouse, in pixels of the picture, snapped */
+    [[nodiscard]] static FTransform GetDragMove(const FViewportData& Data, FVector2 Mouse);
+
+    /** The dragged entity's world transform for a turn of a ring to Mouse, snapped; keeps the turned angle in the drag */
+    [[nodiscard]] static FTransform GetDragRotation(FViewportData& Data, FVector2 Mouse);
+
+    /** The dragged entity's local scale for a stretch to Mouse, snapped */
+    [[nodiscard]] static FVector GetDragScale(const FViewportData& Data, FVector2 Mouse);
+
+    /** How far the drag moved across the plane through its start that faces Across; unset when the eye looks along the plane */
+    [[nodiscard]] static TOptional<FVector> GetPlaneMove(const FViewportData& Data, const FVector& Across, FVector2 Mouse);
+
     /** Opens the undo step Title, keeping how Entities and their children were */
     static void BeginEdit(class MEditor& Editor, FStringView Title, TArrayView<const MEntity> Entities);
 

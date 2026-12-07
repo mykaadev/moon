@@ -26,42 +26,12 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     if (!bUsable)
     {
         // A drag cut short, by Play or a lost selection, still closes its undo step
-        if (Drag.bTransaction)
-        {
-            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
-            EndEdit(Editor, Dragged);
-        }
-        Drag = {};
-        Data.Hovered = EGizmoPart::None;
+        EndDrag(Data, Editor);
         return false;
     }
-    const FCameraView Camera = Data.View.GetCameraView();
-    const FVector2 Mouse = Input.Mouse * Data.Density;
-
-    // The handle under the mouse lights up, and a press on it starts a drag; Alt and a press orbit in perspective
     if (Drag.Part == EGizmoPart::None)
     {
-        const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform->World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
-        const TArray<FGizmoShape> Shapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, EGizmoPart::None);
-        const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic();
-        const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.PictureSize.X && Mouse.Y <= Data.PictureSize.Y;
-        Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle ? EGizmoPart::None : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
-        if (Input.bClicked && Data.Hovered != EGizmoPart::None)
-        {
-            Drag = {.Part = Data.Hovered, .Entities = {{Entity, Transform->World}}, .Start = Mouse, .StartLocal = Transform->Local, .Frame = Frame};
-
-            // A move carries the other selected entities along; one whose parent is selected too moves with its parent
-            if (Data.Tool == EViewportTool::Move)
-            {
-                for (const MEntity Other : GetSelectionRoots(Editor))
-                {
-                    if (Other != Entity)
-                    {
-                        Drag.Entities.Add({Other, Other.Get<FTransformComponent>().World});
-                    }
-                }
-            }
-        }
+        HoverGizmo(Data, Editor, Input, Entity, *Transform);
     }
     if (Drag.Part == EGizmoPart::None)
     {
@@ -71,19 +41,13 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     // The drag ends when the button comes up
     if (!Input.bDraggingLeft || Drag.Entities[0].Entity != Entity)
     {
-        if (Drag.bTransaction)
-        {
-            const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
-            EndEdit(Editor, Dragged);
-        }
-        Drag = {};
-        Data.Hovered = EGizmoPart::None;
+        EndDrag(Data, Editor);
         return true;
     }
 
     // The first move opens the undo step, while the transform is still as it was
-    const FVector2 Moved = Mouse - Drag.Start;
-    if (!Drag.bTransaction && Moved.Length() < Data.Density)
+    const FVector2 Mouse = Input.Mouse * Data.Density;
+    if (!Drag.bTransaction && (Mouse - Drag.Start).Length() < Data.Density)
     {
         return true;
     }
@@ -96,124 +60,184 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         Drag.bTransaction = true;
     }
 
-    // The new world transform, from the drag along the handle as it was when the drag started, snapped
-    const FGizmoFrame& Frame = Drag.Frame;
-    const FTransform& StartWorld = Drag.Entities[0].StartWorld;
-    const FVector Start = StartWorld.Location;
-    const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
-    FTransform World = StartWorld;
-    if (Data.Tool == EViewportTool::Move)
+    // Scale writes the local scale; move and rotate the world place, the others a move carries going by the same distance, each under its own parent
+    if (Data.Tool == EViewportTool::Scale)
     {
-        FVector Offset = FVector::Zero();
-        FVector Across = FVector::Zero();
-        if (FViewportGizmo::IsAxis(Drag.Part))
-        {
-            const FVector& Axis = Frame.Axes[AxisIndex];
-            Offset = Axis * (FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start));
-        }
-        else
-        {
-            // A square moves across its plane; the middle across the plane that faces the eye
-            Across = FViewportGizmo::IsPlane(Drag.Part) ? Frame.Axes[AxisIndex] : Camera.Forward;
-            const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Drag.Start);
-            const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
-            if (From.IsSet() && To.IsSet())
-            {
-                Offset = To.GetValue() - From.GetValue();
-            }
-        }
-        World.Location = Start + Offset;
-
-        // Snapping: along the world's axes the place lands on the snap's grid; along the selection's own, the distance moved is a whole number of steps
-        if (Data.bSnapLocation)
-        {
-            if (Data.Space == EGizmoSpace::World)
-            {
-                for (int32 Index = 0; Index < 3; ++Index)
-                {
-                    const bool bMoves = FViewportGizmo::IsAxis(Drag.Part) ? Index == AxisIndex : FMath::Abs((&Across.X)[Index]) < 0.99f;
-                    if (bMoves)
-                    {
-                        (&World.Location.X)[Index] = FViewportGizmo::Snap((&World.Location.X)[Index], FViewportGizmo::SnapLocation);
-                    }
-                }
-            }
-            else
-            {
-                FVector Snapped = Start;
-                for (int32 Index = 0; Index < 3; ++Index)
-                {
-                    Snapped += Frame.Axes[Index] * FViewportGizmo::Snap(FVector::DotProduct(Offset, Frame.Axes[Index]), FViewportGizmo::SnapLocation);
-                }
-                World.Location = Snapped;
-            }
-        }
-    }
-    else if (Data.Tool == EViewportTool::Rotate && FViewportGizmo::IsRing(Drag.Part))
-    {
-        // The angle from the start, followed across the half turn, so several turns add up
-        const FVector& Axis = Frame.Axes[AxisIndex];
-        Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees, FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(Camera, Data.PictureSize, Start, Axis, Drag.Start, Mouse)));
-        const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
-        World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * StartWorld.Rotation).GetNormalized();
-    }
-    else if (Data.Tool == EViewportTool::Scale)
-    {
-        // Scale follows the selection's own axes: a handle stretches one, a square the two along it, the middle all three
-        FVector Scale = Drag.StartLocal.Scale;
-        const float Length = FMath::Max(Frame.Length, 1.0e-3f);
-        if (Drag.Part == EGizmoPart::Center)
-        {
-            const float Factor = FMath::Max(1.0f - Moved.Y / (100.0f * Data.Density), 0.01f);
-            Scale = Drag.StartLocal.Scale * Factor;
-        }
-        else if (FViewportGizmo::IsAxis(Drag.Part))
-        {
-            const FVector& Axis = Frame.Axes[AxisIndex];
-            const float Stretch = FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start);
-            (&Scale.X)[AxisIndex] = (&Drag.StartLocal.Scale.X)[AxisIndex] * FMath::Max(1.0f + Stretch / Length, 0.01f);
-        }
-        else if (FViewportGizmo::IsPlane(Drag.Part))
-        {
-            const FVector& Across = Frame.Axes[AxisIndex];
-            const FVector Diagonal = (Frame.Axes[(AxisIndex + 1) % 3] + Frame.Axes[(AxisIndex + 2) % 3]).GetSafeNormal();
-            const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Drag.Start);
-            const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
-            if (From.IsSet() && To.IsSet())
-            {
-                const float Factor = FMath::Max(1.0f + FVector::DotProduct(To.GetValue() - From.GetValue(), Diagonal) / Length, 0.01f);
-                for (const int32 Index : {(AxisIndex + 1) % 3, (AxisIndex + 2) % 3})
-                {
-                    (&Scale.X)[Index] = (&Drag.StartLocal.Scale.X)[Index] * Factor;
-                }
-            }
-        }
-        if (Data.bSnapScale)
-        {
-            for (int32 Index = 0; Index < 3; ++Index)
-            {
-                (&Scale.X)[Index] = FMath::Max(FViewportGizmo::Snap((&Scale.X)[Index], FViewportGizmo::SnapScale), FViewportGizmo::SnapScale);
-            }
-        }
-        Transform->Local.Scale = Scale;
+        Transform->Local.Scale = GetDragScale(Data, Mouse);
         Transform->bTeleport = true;
-        Editor.GetShownWorld().RefreshTransforms();
-        return true;
     }
-
-    // The live preview writes the transforms at once; the undo step closes when the button comes up.
-    // The others move by the same distance in the world, each under its own parent
-    SetWorldPlace(Entity, World.Location, World.Rotation);
-    const FVector Distance = World.Location - Start;
-    for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
+    else
     {
-        if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
+        const FVector Start = Drag.Entities[0].StartWorld.Location;
+        const FTransform World = Data.Tool == EViewportTool::Move ? GetDragMove(Data, Mouse) : GetDragRotation(Data, Mouse);
+        SetWorldPlace(Entity, World.Location, World.Rotation);
+        for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
         {
-            SetWorldPlace(Other.Entity, Other.StartWorld.Location + Distance);
+            if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
+            {
+                SetWorldPlace(Other.Entity, Other.StartWorld.Location + World.Location - Start);
+            }
         }
     }
     Editor.GetShownWorld().RefreshTransforms();
     return true;
+}
+
+void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, MEntity Entity, const FTransformComponent& Transform)
+{
+    // The handle under the mouse lights up, and a press on it starts a drag; Alt and a press orbit in perspective
+    const FCameraView Camera = Data.View.GetCameraView();
+    const FVector2 Mouse = Input.Mouse * Data.Density;
+    const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform.World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
+    const TArray<FGizmoShape> Shapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, EGizmoPart::None);
+    const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic();
+    const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.PictureSize.X && Mouse.Y <= Data.PictureSize.Y;
+    Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle ? EGizmoPart::None : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
+    if (!Input.bClicked || Data.Hovered == EGizmoPart::None)
+    {
+        return;
+    }
+    Data.Drag = {.Part = Data.Hovered, .Entities = {{Entity, Transform.World}}, .Start = Mouse, .StartLocal = Transform.Local, .Frame = Frame};
+
+    // A move carries the other selected entities along; one whose parent is selected too moves with its parent
+    if (Data.Tool == EViewportTool::Move)
+    {
+        for (const MEntity Other : GetSelectionRoots(Editor))
+        {
+            if (Other != Entity)
+            {
+                Data.Drag.Entities.Add({Other, Other.Get<FTransformComponent>().World});
+            }
+        }
+    }
+}
+
+void FViewportEdits::EndDrag(FViewportData& Data, MEditor& Editor)
+{
+    if (Data.Drag.bTransaction)
+    {
+        const TArray<MEntity> Dragged = GetDraggedEntities(Data.Drag);
+        EndEdit(Editor, Dragged);
+    }
+    Data.Drag = {};
+    Data.Hovered = EGizmoPart::None;
+}
+
+FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse)
+{
+    // Along the handle as it was when the drag started; a square moves across its plane, the middle across the plane that faces the eye
+    const FGizmoDrag& Drag = Data.Drag;
+    const FCameraView Camera = Data.View.GetCameraView();
+    const FVector Start = Drag.Entities[0].StartWorld.Location;
+    const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
+    const bool bAxis = FViewportGizmo::IsAxis(Drag.Part);
+    const FVector Across = bAxis ? FVector::Zero() : (FViewportGizmo::IsPlane(Drag.Part) ? Drag.Frame.Axes[AxisIndex] : Camera.Forward);
+    FVector Offset = FVector::Zero();
+    if (bAxis)
+    {
+        const FVector& Axis = Drag.Frame.Axes[AxisIndex];
+        Offset = Axis * (FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start));
+    }
+    else if (const TOptional<FVector> Moved = GetPlaneMove(Data, Across, Mouse))
+    {
+        Offset = Moved.GetValue();
+    }
+    FTransform World = Drag.Entities[0].StartWorld;
+    World.Location = Start + Offset;
+    if (!Data.bSnapLocation)
+    {
+        return World;
+    }
+
+    // Along the world's axes the place lands on the snap's grid; along the selection's own, the distance moved is a whole number of steps
+    if (Data.Space == EGizmoSpace::World)
+    {
+        for (int32 Index = 0; Index < 3; ++Index)
+        {
+            if (bAxis ? Index == AxisIndex : FMath::Abs(Across[Index]) < 0.99f)
+            {
+                World.Location[Index] = FViewportGizmo::Snap(World.Location[Index], FViewportGizmo::SnapLocation);
+            }
+        }
+        return World;
+    }
+    World.Location = Start;
+    for (const FVector& Axis : Drag.Frame.Axes)
+    {
+        World.Location += Axis * FViewportGizmo::Snap(FVector::DotProduct(Offset, Axis), FViewportGizmo::SnapLocation);
+    }
+    return World;
+}
+
+FTransform FViewportEdits::GetDragRotation(FViewportData& Data, FVector2 Mouse)
+{
+    // The angle from the start, followed across the half turn, so several turns add up
+    FGizmoDrag& Drag = Data.Drag;
+    FTransform World = Drag.Entities[0].StartWorld;
+    if (!FViewportGizmo::IsRing(Drag.Part))
+    {
+        return World;
+    }
+    const FVector& Axis = Drag.Frame.Axes[FViewportGizmo::GetAxisIndex(Drag.Part)];
+    Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees, FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(Data.View.GetCameraView(), Data.PictureSize, World.Location, Axis, Drag.Start, Mouse)));
+    const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
+    World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * World.Rotation).GetNormalized();
+    return World;
+}
+
+FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
+{
+    // Along the selection's own axes: a handle stretches one, a square the two along it, the middle all three
+    const FGizmoDrag& Drag = Data.Drag;
+    const FCameraView Camera = Data.View.GetCameraView();
+    const FVector Start = Drag.Entities[0].StartWorld.Location;
+    const FVector& StartScale = Drag.StartLocal.Scale;
+    const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
+    const float Length = FMath::Max(Drag.Frame.Length, 1.0e-3f);
+    FVector Scale = StartScale;
+    if (Drag.Part == EGizmoPart::Center)
+    {
+        Scale = StartScale * FMath::Max(1.0f - (Mouse.Y - Drag.Start.Y) / (100.0f * Data.Density), 0.01f);
+    }
+    else if (FViewportGizmo::IsAxis(Drag.Part))
+    {
+        const FVector& Axis = Drag.Frame.Axes[AxisIndex];
+        const float Stretch = FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse) - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start);
+        Scale[AxisIndex] = StartScale[AxisIndex] * FMath::Max(1.0f + Stretch / Length, 0.01f);
+    }
+    else if (FViewportGizmo::IsPlane(Drag.Part))
+    {
+        const FVector Diagonal = (Drag.Frame.Axes[(AxisIndex + 1) % 3] + Drag.Frame.Axes[(AxisIndex + 2) % 3]).GetSafeNormal();
+        if (const TOptional<FVector> Moved = GetPlaneMove(Data, Drag.Frame.Axes[AxisIndex], Mouse))
+        {
+            const float Factor = FMath::Max(1.0f + FVector::DotProduct(Moved.GetValue(), Diagonal) / Length, 0.01f);
+            for (const int32 Index : {(AxisIndex + 1) % 3, (AxisIndex + 2) % 3})
+            {
+                Scale[Index] = StartScale[Index] * Factor;
+            }
+        }
+    }
+    if (Data.bSnapScale)
+    {
+        for (int32 Index = 0; Index < 3; ++Index)
+        {
+            Scale[Index] = FMath::Max(FViewportGizmo::Snap(Scale[Index], FViewportGizmo::SnapScale), FViewportGizmo::SnapScale);
+        }
+    }
+    return Scale;
+}
+
+TOptional<FVector> FViewportEdits::GetPlaneMove(const FViewportData& Data, const FVector& Across, FVector2 Mouse)
+{
+    const FCameraView Camera = Data.View.GetCameraView();
+    const FVector Start = Data.Drag.Entities[0].StartWorld.Location;
+    const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Data.Drag.Start);
+    const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
+    if (!From.IsSet() || !To.IsSet())
+    {
+        return {};
+    }
+    return To.GetValue() - From.GetValue();
 }
 
 TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
