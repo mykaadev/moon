@@ -67,3 +67,13 @@ TEST_CASE("InverseTransformPosition undoes TransformPosition")
     CHECK(Transform.InverseTransformPosition({100.0f, 20.0f, 0.0f}).Equals({10.0f, 0.0f, 0.0f}));
     CHECK(Transform.InverseTransformPosition(Transform.TransformPosition({3.0f, -4.0f, 5.0f})).Equals({3.0f, -4.0f, 5.0f}));
 }
+
+TEST_CASE("A box moved by a transform is wrapped by the box of its turned corners")
+{
+    const FTransform Transform{{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}};
+    FVector Min;
+    FVector Max;
+    Transform.TransformBox({-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
+    CHECK(Min.Equals({80.0f, -10.0f, 0.0f}, 0.01f));
+    CHECK(Max.Equals({120.0f, 10.0f, 5.0f}, 0.01f));
+}

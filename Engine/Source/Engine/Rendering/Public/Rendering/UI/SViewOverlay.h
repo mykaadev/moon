@@ -17,9 +17,10 @@ public: // Functions
 
     /**
      * Draws every view tool that Debug shows over Painter's area: the mode's legend, the textures view, and the probe's
-     * reading under the mouse, which asks Renderer for it. PixelScale is the view's pixels per point
+     * reading under the mouse. PixelScale is the view's pixels per point. Without Picture the probe is asked of Renderer
+     * at once; with it, the probe reads Picture, and the pixel its next frame must ask for is returned
      */
-    static void Draw(const class SUIPainter& Painter, FUIFont Font, const class MDebugDraw& Debug, class MRenderer& Renderer, FVector2 PixelScale);
+    static TOptional<FVector2> Draw(const class SUIPainter& Painter, FUIFont Font, const class MDebugDraw& Debug, class MRenderer& Renderer, FVector2 PixelScale, const class MTexture* Picture = nullptr);
 
     /**
      * Draws Mode's legend along the bottom of Painter's area: its label, then a swatch and its meaning for each color;

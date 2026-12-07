@@ -4,12 +4,9 @@
 #include "GameProgram.h"
 
 /**
- * The entry point of a project's editor executable, <Project>Editor: starts the modules it
- * links, then opens the editor, which edits a scene and plays the game that CreateGameFunction
- * makes inside its viewport. Returns the process exit code.
- *
- * It finds its project as a game does, and takes the same options: -Project, -Verbose,
- * -ExitAfterFrames, -Screenshot, -Layout and -ShowPanels. -Scene=Scenes/Arena opens that scene
- * instead of the project's startup scene; -Play starts the game at once.
+ * Runs a project's editor, <Project>Editor: finds the project as a game does and takes the same
+ * options (-Project, -Verbose, -ExitAfterFrames, -Screenshot, -Layout, -ShowPanels), opens its
+ * startup scene (or -Scene=...) to edit, and plays the game CreateGameFunction makes in the
+ * viewport (-Play starts it at once). Returns the process exit code
  */
 int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);

@@ -2,10 +2,8 @@
 
 #include "CoreMinimal.h"
 
-// The editor's status bar: what the editor does (Ready, Playing, Paused, Building with its
-// progress, Build failed), the scene and its entities, the editor's own configuration and
-// compiler, and the branch of the project's repository. It only draws what the FMainWindow
-// library describes
+// The editor's status bar: what the editor does, the scene and its entities, the editor's build
+// and the project's branch
 class SEditorStatusBar final
 {
 public: // Functions

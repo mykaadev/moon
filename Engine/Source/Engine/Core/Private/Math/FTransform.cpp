@@ -28,6 +28,18 @@ FVector FTransform::InverseTransformPosition(const FVector& Position) const
     return FTransformMath::Divide(Rotation.Inverse().RotateVector(Position - Location), Scale);
 }
 
+void FTransform::TransformBox(const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax) const
+{
+    OutMin = TransformPosition(Min);
+    OutMax = OutMin;
+    for (int32 Corner = 1; Corner < 8; ++Corner)
+    {
+        const FVector Point = TransformPosition({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+        OutMin = FVector::Min(OutMin, Point);
+        OutMax = FVector::Max(OutMax, Point);
+    }
+}
+
 FTransform FTransform::operator*(const FTransform& Parent) const
 {
     FTransform Result;

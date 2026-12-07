@@ -96,14 +96,31 @@ enum class EGizmoSpace : uint8
 // What the mouse does over the picture in a frame, in UI pixels of the picture
 struct FViewportInput final
 {
+    /** Where the mouse is */
     FVector2 Mouse{};
+
+    /** How far the mouse moved this frame */
     FVector2 Delta{};
+
+    /** The wheel's turn this frame */
     float Wheel = 0.0f;
+
+    /** True when the left button clicked */
     bool bClicked = false;
+
+    /** True when the right button clicked */
     bool bRightClicked = false;
+
+    /** True while the left button drags */
     bool bDraggingLeft = false;
+
+    /** True while the right button drags */
     bool bDraggingRight = false;
+
+    /** True while the middle button drags */
     bool bDraggingMiddle = false;
+
+    /** True while Ctrl is held */
     bool bCtrl = false;
 
     /** True while Alt is held: a left drag orbits */
@@ -161,7 +178,10 @@ struct FGizmoDrag final
 // A line of sight into the world: where it starts, and its direction, of length 1
 struct FViewRay final
 {
+    /** Where the line starts */
     FVector Start{};
+
+    /** Its direction, of length 1 */
     FVector Direction{1.0f, 0.0f, 0.0f};
 };
 
@@ -181,28 +201,44 @@ struct FMeshHit final
 // A sprite to draw: its corners on the picture, and how far it is
 struct FSpriteQuad final
 {
+    /** The sprite's entity */
     MEntity Entity{};
+
+    /** The sprite's texture */
     const class MTexture* Texture = nullptr;
 
-    /** The corners on the picture, in the order of the texture's corners: top-left, top-right, bottom-right, bottom-left */
+    /** The corners on the picture: top-left, top-right, bottom-right, bottom-left */
     FVector2 Corners[4]{};
+
+    /** The color the texture is multiplied by */
     FColor Tint = FColor::White();
 
-    /** The texture's coordinates at the top-left and the bottom-right corner, from 0 to 1: a sprite's region */
+    /** The texture's coordinates at the top-left corner, from 0 to 1 */
     FVector2 TexelMin{0.0f, 0.0f};
+
+    /** The texture's coordinates at the bottom-right corner, from 0 to 1 */
     FVector2 TexelMax{1.0f, 1.0f};
 
-    /** How far from the camera, for sorting, the draw order, and true when a corner is behind the camera */
+    /** How far from the camera, for sorting */
     float Depth = 0.0f;
+
+    /** The sprite's draw order */
     int32 DrawOrder = 0;
+
+    /** True when a corner is behind the camera */
     bool bBehind = false;
 };
 
 // A text over the picture
 struct FOverlayText final
 {
+    /** Where it starts on the picture */
     FVector2 Position{};
+
+    /** The words */
     FString Text{};
+
+    /** Their color */
     FColor Color{};
 };
 
@@ -262,16 +298,6 @@ struct FGizmoShape final
     bool bClosed = false;
 };
 
-// The gizmo of the tool on the selection
-struct FGizmoView final
-{
-    bool bVisible = false;
-    EViewportTool Tool = EViewportTool::Move;
-
-    /** Its shapes, drawn in order */
-    TArray<FGizmoShape> Shapes{};
-};
-
 // Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
 struct FViewportOverlayView final
 {
@@ -284,24 +310,36 @@ struct FViewportOverlayView final
     /** Badges and dots in the scene */
     TArray<FOverlayMarker> Markers{};
 
-    /** The gizmo of the tool on the selection */
-    FGizmoView Gizmo{};
+    /** The shapes of the tool's gizmo on the selection, drawn in order; empty when it does not show */
+    TArray<FGizmoShape> GizmoShapes{};
 };
 
 // What the picture shows while the game plays
 struct FPlayOverlayView final
 {
+    /** The line across the top */
     FString Banner{};
+
+    /** Numbers shown under the banner, one line each */
     TArray<FString> Stats{};
 };
 
 // A ball of the navigation gizmo: its axis as the view sees it, its color and label, and the view it picks
 struct FNavigationBall final
 {
+    /** Its axis as the view sees it, from the gizmo's middle */
     FVector2 Offset{};
+
+    /** The axis's color: 0 for X, 1 for Y, 2 for Z */
     int32 Color = 0;
+
+    /** True for the positive end of the axis */
     bool bPositive = true;
+
+    /** The axis's letter */
     FString Label{};
+
+    /** The view a click picks */
     EEditorView View = EEditorView::Top;
 };
 
@@ -365,9 +403,16 @@ struct FSceneStripView final
 // A tool's button
 struct FViewportToolView final
 {
+    /** The tool */
     EViewportTool Tool = EViewportTool::Move;
+
+    /** Its icon */
     EUIIcon Icon = EUIIcon::Move;
+
+    /** True for the tool in use */
     bool bChosen = false;
+
+    /** What it does */
     FString Tooltip{};
 };
 
@@ -382,13 +427,8 @@ enum class EViewportLayout : uint8
 // The viewport's own menu actions
 enum class EViewportAction : uint8
 {
-    SetLayout,    // Value: 1, 2 or 4
-    ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
-    ToggleDebug,  // Value: the debug category
-    SetMode,      // Value: the view mode
-    SetView,      // Value: the view's number
-    SetPlaneView, // Looks at the scene's 2D plane
-    TypeGroupFolder,
-    GroupIntoFolder,
+    ToggleShow,      // Value: Grid, Sprites, Icons, CameraFrames or Bounds
+    ToggleDebug,     // Value: the debug category
+    TypeGroupFolder, // The folder name typed in the Group field
+    GroupIntoFolder, // Moves the selection into the typed folder
 };
-

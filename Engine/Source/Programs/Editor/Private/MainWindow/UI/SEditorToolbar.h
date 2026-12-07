@@ -1,11 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MainWindow/MainWindowTypes.h"
 
-// The editor's menu bar, as the Main board draws it: Moon and the project, the menus, the play
-// controls in the middle, and at the end the command palette, the agent's chip, Insights, the
-// build configuration, Save, Build & Run and the layout; and the dialogs of a failed build and
-// About. It only draws; the FMainWindow library builds what it shows and does what it asks
+// The editor's menu bar: Moon and the project, the menus, the play controls in the middle, the
+// palette, Insights, configuration, Save, Build & Run and layout at the end; and its dialogs
 class SEditorToolbar final
 {
 public: // Functions
@@ -19,17 +18,29 @@ private:
     /** Draws the menus */
     void DrawMenus();
 
+    /** Draws the main window's menu Menu under Label */
+    void DrawLibraryMenu(FStringView Label, EMainMenu Menu);
+
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<struct FMenuItem>& Items);
 
     /** Draws Play, Step and Stop, in the middle of what EndWidth leaves */
     void DrawPlayControls(float EndWidth);
 
+    /** Draws the end of the bar, EndWidth pixels wide, with a palette button PaletteWidth wide */
+    void DrawBarEnd(const FToolbarView& Bar, float EndWidth, float PaletteWidth);
+
     /** Draws the field-like button that opens the command palette, Width pixels wide */
     void DrawPaletteButton(float Width);
 
-    /** Draws the dialogs of a failed build and About */
+    /** Opens a dialog the library asked for, and draws the dialogs */
     void DrawDialogs();
+
+    /** Draws the failed build's dialog: its first errors and the way to the whole output */
+    void DrawBuildFailedDialog();
+
+    /** Draws About: the program, its build and its folders */
+    void DrawAboutDialog();
 
 private: // Variables
     /** The editor */

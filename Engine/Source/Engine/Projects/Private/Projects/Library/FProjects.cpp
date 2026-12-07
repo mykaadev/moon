@@ -5,6 +5,35 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
+// The start of a .git/HEAD that names a branch
+static constexpr FStringView BranchPrefix = "ref: refs/heads/";
+
+FString FProjects::FindSourceBranch(FStringView Directory)
+{
+    FString Folder(Directory);
+    for (int32 Depth = 0; Depth < 16 && !Folder.IsEmpty(); ++Depth)
+    {
+        const FString Head = FPath::Combine(Folder, ".git/HEAD");
+        if (FFileSystem::IsFile(Head))
+        {
+            const TResult<FString> Text = FFileSystem::ReadTextFile(Head);
+            if (Text.IsError())
+            {
+                return FString();
+            }
+            const FString Line = Text->TrimStartAndEnd();
+            return Line.StartsWith(BranchPrefix) ? Line.Mid(BranchPrefix.Len()) : Line.Left(8);
+        }
+        const FString Parent = FPath::GetDirectory(Folder);
+        if (Parent == Folder)
+        {
+            break;
+        }
+        Folder = Parent;
+    }
+    return FString();
+}
+
 TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 {
     const TResult<FTomlNode> Root = FTomlNode::ReadFile(FilePath);

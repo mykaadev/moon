@@ -91,6 +91,9 @@ private:
     [[nodiscard]] float GetFocalPerHeight() const;
 
 public: // Variables
+    /** Every view, in menu order */
+    static constexpr EEditorView Views[] = {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left};
+
     /** The vertical field of view a view starts with, in degrees: a focal length of 0.9 picture heights */
     static constexpr float DefaultFieldOfView = 58.109208f;
 

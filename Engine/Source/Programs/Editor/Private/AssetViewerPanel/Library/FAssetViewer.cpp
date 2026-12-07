@@ -2,7 +2,6 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
-#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
@@ -12,10 +11,13 @@
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Rendering/MRenderAssets.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
@@ -36,16 +38,15 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         .Description = "Opens a mesh in the Asset Viewer, on its own: its collision, sockets and box, and what its file holds.",
         .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true, .Description = "The asset's id, or its path in Content such as Meshes/Rover.glb"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
-        {
-            const FString* const Asset = Arguments.Find("asset");
-            return Open(Data, Editor, Asset != nullptr ? FStringView(*Asset) : FStringView());
-        },
+    {
+        const FString* const Asset = Arguments.Find("asset");
+        return Open(Data, Editor, Asset != nullptr ? FStringView(*Asset) : FStringView());
+    },
     });
 }
 
-void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
+void FAssetViewer::Stop(FAssetViewerData& Data)
 {
-    Editor.GetCommands().Unregister("asset.view");
     Data.Preview.Reset();
 }
 
@@ -93,7 +94,7 @@ void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 
         Data.bFramed = FrameMesh(Data, Editor, false);
     }
     const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
-    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    const MDebugDraw* const Debug = Editor.GetDebugDraw();
     Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.bShowSockets, Data.bShowBounds) : TArray<FDebugShape>();
 }
 
@@ -169,11 +170,11 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
 {
     // The edit world's light, so the mesh looks as it will in the scene
-    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetScene().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
+    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetActiveFile().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {
-        Frame.DebugShapes.Append(FViewport::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), GridColor));
+        Frame.DebugShapes.Append(FViewportDrawing::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), GridColor));
     }
     return Frame;
 }
@@ -187,7 +188,7 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
         FMenus::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
         FMenus::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
     };
-    FViewport::AddDebugItems(Items, Editor);
+    FViewportMenus::AddDebugItems(Items, Editor);
     return Items;
 }
 
@@ -203,7 +204,7 @@ FMenus::FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Ed
         }
         return {};
     }
-    return FViewport::RunMenuItem(Data.View, Editor, Item, Choice);
+    return FViewportMenus::RunMenuItem(Data.View, Editor, Item, Choice);
 }
 
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)

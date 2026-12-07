@@ -21,6 +21,9 @@ public: // Functions
     /** Position moved from the space this transform is relative to into this transform's space: the inverse of TransformPosition */
     [[nodiscard]] FVector InverseTransformPosition(const FVector& Position) const;
 
+    /** The box around the box from Min to Max moved from this transform's space, given in OutMin and OutMax */
+    void TransformBox(const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax) const;
+
     /** This transform, relative to Parent, made relative to Parent's own space: a child's local transform times its parent's world transform gives its world transform */
     [[nodiscard]] FTransform operator*(const FTransform& Parent) const;
 

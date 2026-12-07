@@ -179,6 +179,9 @@ public: // Functions
     /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
 
+    /** Makes Texture a render target Size pixels large, made again only when its size changed; false when it cannot be made */
+    [[nodiscard]] bool FitRenderTarget(TUniquePtr<class MTexture>& Texture, FVector2 Size);
+
     /**
      * Draws into Target, or into the window again when it is null. Positions and the output size are then the target's
      */

@@ -61,11 +61,11 @@ void SDetailsPanel::Notify(const FMenus::FRunResult& Result)
 
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const FMenuChoice Choice = SMenuList::Draw(Items);
-    if (Choice.IsSet())
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        Notify(FDetails::RunMenuItem(Data, Editor, Items[Choice.Index]));
-    }
+        return FDetails::RunMenuItem(Data, Editor, Item);
+    };
+    SMenuList::DrawAndRun(Items, Run);
 }
 
 void SDetailsPanel::Draw()

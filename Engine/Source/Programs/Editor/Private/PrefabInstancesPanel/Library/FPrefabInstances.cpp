@@ -25,7 +25,7 @@ public: // Functions
     /** The prefab the panel shows: the active tab's, or the selected instance's; none when there is neither */
     [[nodiscard]] static FAssetId FindPrefab(MEditor& Editor)
     {
-        const MSceneDocument& Active = Editor.GetScene();
+        const MSceneDocument& Active = Editor.GetActiveFile();
         const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
         if (Active.IsPrefab())
         {

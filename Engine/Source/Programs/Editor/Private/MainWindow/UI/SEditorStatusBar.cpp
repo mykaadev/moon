@@ -1,5 +1,5 @@
-#include "UI/Library/FUIStyles.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
+#include "UI/Library/FUIStyles.h"
 
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
