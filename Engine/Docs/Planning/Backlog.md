@@ -26,6 +26,7 @@
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
+| Seven files outside Core still end a lambda with `} });` from an older formatter setting (MScatter, MTerrain, FAreas, MFlipbooks, FProjectSettings, FViewportScene, OutpostTests) | the formatter no longer makes it, but formatting again does not undo it | each module's cleanup puts the closing braces on their own lines by hand |
 
 ## Shortcuts to evaluate
 
