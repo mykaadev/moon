@@ -883,11 +883,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     }
 
     // Without a build, the same program starts again
-#if defined(_WIN32)
-    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FString::Format("{}Editor.exe", ProjectName));
-#else
-    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FString::Format("{}Editor", ProjectName));
-#endif
+    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FPlatformPaths::GetExecutableFileName(FString::Format("{}Editor", ProjectName)));
     FProcessDesc Program;
     Program.Arguments = {Executable, "-RestoreSession"};
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());

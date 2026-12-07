@@ -57,7 +57,7 @@ public: // Functions
     /** The build configuration */
     [[nodiscard]] const FString& GetConfiguration() const { return Configuration; }
 
-private:
+private: // Functions
     /** Constructor */
     MProjectBuildTask();
 
@@ -66,6 +66,9 @@ private:
 
     /** Starts the built game or editor of the project */
     void LaunchTarget();
+
+    /** Ends the task in NewState, with NewStatus as the status, the log's last line and a log message */
+    void Finish(EBuildState NewState, FStringView NewStatus);
 
 private: // Variables
     /** Log size beyond which the oldest output is dropped, in bytes */

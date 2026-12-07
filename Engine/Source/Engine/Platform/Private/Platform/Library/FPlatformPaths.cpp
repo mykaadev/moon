@@ -33,3 +33,12 @@ FStringView FPlatformPaths::GetPlatformName()
 {
     return SDL_GetPlatform();
 }
+
+FString FPlatformPaths::GetExecutableFileName(FStringView BaseName)
+{
+#if defined(_WIN32)
+    return FString::Format("{}.exe", BaseName);
+#else
+    return FString(BaseName);
+#endif
+}

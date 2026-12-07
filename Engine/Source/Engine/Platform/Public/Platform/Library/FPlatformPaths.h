@@ -20,4 +20,7 @@ public: // Functions
 
     /** The name of the operating system, such as "Linux" or "Windows" */
     [[nodiscard]] static FStringView GetPlatformName();
+
+    /** The file name of the program BaseName on this system, such as "Game.exe" on Windows and "Game" elsewhere */
+    [[nodiscard]] static FString GetExecutableFileName(FStringView BaseName);
 };

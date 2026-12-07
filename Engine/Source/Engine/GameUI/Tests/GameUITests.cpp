@@ -26,7 +26,8 @@ Parent = "Panel"
 Anchor = "Center"
 Text = "SCORE {Score}"
 Visible = "!Paused"
-)", "Hud.widget");
+)",
+        "Hud.widget");
     REQUIRE(Tree.IsOk());
     REQUIRE(Tree->Nodes.Num() == 2);
     CHECK(Tree->Styles.IsValid());

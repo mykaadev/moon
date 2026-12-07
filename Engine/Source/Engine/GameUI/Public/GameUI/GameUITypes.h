@@ -41,8 +41,10 @@ enum class EWidgetAlign : uint8
 // Where a widget was laid out on the screen
 struct FWidgetRect final
 {
-    /** Its top left corner and its size, in pixels */
+    /** Its top left corner, in pixels */
     FVector2 Position{};
+
+    /** Its size, in pixels */
     FVector2 Size{};
 
     /** True when it and every widget it sits in are shown */

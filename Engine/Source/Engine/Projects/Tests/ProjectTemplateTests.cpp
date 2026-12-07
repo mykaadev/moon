@@ -1,5 +1,5 @@
-#include "Projects/Library/FProjects.h"
 #include "Projects/Data/FProjectTemplate.h"
+#include "Projects/Library/FProjects.h"
 #include "ProjectsTestHelpers.h"
 
 /** Writes a small template into Root/Templates/Tiny and returns the Templates folder */
@@ -63,7 +63,7 @@ TEST_CASE("The engine's Blank template creates a loadable project")
     const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(EngineTemplates);
     REQUIRE(Found.IsOk());
     const FProjectTemplate* Blank = Found->FindByPredicate([](const FProjectTemplate& Template)
-        { return Template.Name == "Blank"; });
+    { return Template.Name == "Blank"; });
     REQUIRE(Blank != nullptr);
 
     const MTemporaryDirectory Temporary;

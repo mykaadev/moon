@@ -35,7 +35,10 @@ public: // Functions
      */
     [[nodiscard]] static TResult<FString> CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory);
 
-private:
+private: // Functions
+    /** Reads the asset id under Key into OutId; fails when it is there but is not an asset id */
+    [[nodiscard]] static TResult<void> ReadAssetId(const class FTomlNode& Project, FStringView Key, FStringView FilePath, FAssetId& OutId);
+
     /** Copies Template's files into ProjectDirectory and fills in the placeholders */
     static TResult<void> CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory);
 

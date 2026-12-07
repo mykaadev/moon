@@ -30,9 +30,4 @@ public: // Functions
 
     /** The styles of a .style file's Text */
     [[nodiscard]] static TResult<FWidgetStyleSet> ParseStyles(FStringView Text, FStringView FileName);
-
-    /** The name of an anchor, kind or alignment, as files write it */
-    [[nodiscard]] static FStringView GetName(EWidgetAnchor Anchor);
-    [[nodiscard]] static FStringView GetName(EWidgetKind Kind);
-    [[nodiscard]] static FStringView GetName(EWidgetAlign Align);
 };

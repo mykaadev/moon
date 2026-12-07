@@ -1,166 +1,191 @@
 #include "GameUI/Library/FWidgetFile.h"
 
-#include <toml.hpp>
+#include "Reflection/Library/FReflection.h"
+#include "Toml/FTomlNode.h"
 
-#include <optional>
-#include <string>
-
-// Reads the parts of the files
+// Reads the values of one widget or style table into its fields, keeping a field as it is when
+// its key is missing
 class FWidgetFileReader final
 {
 public: // Functions
     FWidgetFileReader() = delete;
 
-    /** The text of Table's Key, or Default */
-    [[nodiscard]] static FString ReadString(const toml::table& Table, const char* Key, FStringView Default = {})
+    /** The text of Table's Key, or empty */
+    [[nodiscard]] static FString ReadString(const FTomlNode& Table, FStringView Key)
     {
-        const std::optional<std::string> Read = Table[Key].value<std::string>();
-        return Read ? FString(FStringView(Read->c_str())) : FString(Default);
+        return Table[Key].GetString().Get(FString());
     }
 
-    /** Two numbers of Table's Key, such as Offset = [24, 48], or zero */
-    [[nodiscard]] static TResult<FVector2> ReadPair(const toml::table& Table, const char* Key, FStringView Where)
+    /** The asset id of Table's Key into OutId, when it is one */
+    static void ReadAssetId(const FTomlNode& Table, FStringView Key, FAssetId& OutId)
     {
-        const toml::array* const Array = Table[Key].as_array();
-        if (Array == nullptr)
+        if (const TOptional<FAssetId> Id = FAssetId::Parse(ReadString(Table, Key)))
         {
-            return FVector2{};
+            OutId = Id.GetValue();
         }
-        if (Array->size() != 2 || !(*Array)[0].is_number() || !(*Array)[1].is_number())
+    }
+
+    /** Two numbers of Table's Key, such as Offset = [24, 48] */
+    [[nodiscard]] static TResult<void> ReadPair(const FTomlNode& Table, FStringView Key, FStringView Where, FVector2& OutPair)
+    {
+        const FTomlNode Value = Table[Key];
+        if (!Value.IsArray())
+        {
+            return {};
+        }
+        const TArray<FTomlNode> Items = Value.GetItems();
+        if (Items.Num() != 2 || !Items[0].GetNumber().IsSet() || !Items[1].GetNumber().IsSet())
         {
             return MakeError("{}: {} takes two numbers, such as {} = [24, 48].", Where, Key, Key);
         }
-        return FVector2{static_cast<float>((*Array)[0].value_or(0.0)), static_cast<float>((*Array)[1].value_or(0.0))};
+        OutPair = FVector2{static_cast<float>(Items[0].GetNumber().GetValue()), static_cast<float>(Items[1].GetNumber().GetValue())};
+        return {};
     }
 
-    /** The value of an enum by its name, or an error that lists the names */
-    template <typename EnumType, int32 Count>
-    [[nodiscard]] static TResult<EnumType> ReadEnum(const toml::table& Table, const char* Key, EnumType Default, FStringView Where)
+    /** The value of an enum by its name, whatever its case; an error lists the names */
+    template <typename EnumType>
+    [[nodiscard]] static TResult<void> ReadEnum(const FTomlNode& Table, FStringView Key, FStringView Where, EnumType& OutValue)
     {
-        const std::optional<std::string> Read = Table[Key].value<std::string>();
-        if (!Read)
+        const TOptional<FString> Text = Table[Key].GetString();
+        if (!Text.IsSet())
         {
-            return Default;
+            return {};
         }
-        TArray<FString> Names;
-        for (int32 Value = 0; Value < Count; ++Value)
+        const FEnumInfo& Enum = FReflection::GetEnum<EnumType>();
+        for (int32 Index = 0; Index < Enum.Names.Num(); ++Index)
         {
-            const FStringView Name = FWidgetFile::GetName(static_cast<EnumType>(Value));
-            if (Name.Equals(FStringView(Read->c_str()), ECaseSensitivity::Insensitive))
+            if (Enum.Names[Index].Equals(Text.GetValue(), ECaseSensitivity::Insensitive))
             {
-                return static_cast<EnumType>(Value);
+                OutValue = static_cast<EnumType>(Enum.Values[Index]);
+                return {};
             }
-            Names.Add(FString(Name));
         }
-        return MakeError("{}: '{}' is not a {}. Use {}.", Where, *Read, Key, FString::Join(Names, ", "));
+        return MakeError("{}: '{}' is not a {}. Use {}.", Where, Text.GetValue(), Key, FString::Join(Enum.Names, ", "));
     }
 
-    /** A color of Table's Key in "#RRGGBBAA", or Default */
-    [[nodiscard]] static TResult<FColor> ReadColor(const toml::table& Table, const char* Key, FColor Default, FStringView Where)
+    /** A color of Table's Key in "#RRGGBBAA" */
+    [[nodiscard]] static TResult<void> ReadColor(const FTomlNode& Table, FStringView Key, FStringView Where, FColor& OutColor)
     {
-        const std::optional<std::string> Read = Table[Key].value<std::string>();
-        if (!Read)
+        const TOptional<FString> Text = Table[Key].GetString();
+        if (!Text.IsSet())
         {
-            return Default;
+            return {};
         }
-        const TOptional<FColor> Color = FColor::FromText(FStringView(Read->c_str()));
+        const TOptional<FColor> Color = FColor::FromText(Text.GetValue());
         if (!Color.IsSet())
         {
-            return MakeError("{}: {} must be a color such as \"#E4E7ECFF\", not '{}'.", Where, Key, *Read);
+            return MakeError("{}: {} must be a color such as \"#E4E7ECFF\", not '{}'.", Where, Key, Text.GetValue());
         }
-        return Color.GetValue();
+        OutColor = Color.GetValue();
+        return {};
     }
 
-    /** The parsed document of Text, or why it is not TOML */
-    [[nodiscard]] static TResult<toml::table> Parse(FStringView Text, FStringView FileName)
+    /** The first error among Reads, or nothing */
+    template <int32 Count>
+    [[nodiscard]] static TResult<void> FirstError(const TResult<void> (&Reads)[Count])
     {
-        toml::parse_result Parsed = toml::parse(FString(Text).ToStdString(), FString(FileName).ToStdString());
-        if (!Parsed)
+        for (const TResult<void>& Read : Reads)
         {
-            return MakeError("{}: line {} is not valid TOML: {}.", FileName, Parsed.error().source().begin.line, Parsed.error().description());
+            if (Read.IsError())
+            {
+                return Read.GetError();
+            }
         }
-        return MoveTemp(Parsed).table();
+        return {};
     }
-};
 
-TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName)
-{
-    TResult<toml::table> Root = FWidgetFileReader::Parse(Text, FileName);
-    if (Root.IsError())
+    /** The index of the widget named ParentName among Nodes, the last one when names repeat */
+    [[nodiscard]] static int32 FindParent(const TArray<FWidgetNode>& Nodes, FStringView ParentName)
     {
-        return Root.GetError();
+        for (int32 Index = Nodes.Num() - 1; Index >= 0; --Index)
+        {
+            if (Nodes[Index].Name == ParentName)
+            {
+                return Index;
+            }
+        }
+        return -1;
     }
-    FWidgetTree Tree;
-    if (const toml::table* const Header = (*Root)["Widget"].as_table())
-    {
-        if (const TOptional<FAssetId> Styles = FAssetId::Parse(FWidgetFileReader::ReadString(*Header, "Styles")))
-        {
-            Tree.Styles = Styles.GetValue();
-        }
-        if (const double Height = (*Header)["Height"].value_or(0.0); Height > 0.0)
-        {
-            Tree.Height = static_cast<float>(Height);
-        }
-    }
-    const toml::array* const Nodes = (*Root)["Node"].as_array();
-    if (Nodes == nullptr)
-    {
-        return Tree;
-    }
-    for (const toml::node& Item : *Nodes)
-    {
-        const toml::table* const Table = Item.as_table();
-        if (Table == nullptr)
-        {
-            return MakeError("{}: each [[Node]] must be a table.", FileName);
-        }
-        FWidgetNode Node;
-        Node.Name = FWidgetFileReader::ReadString(*Table, "Name");
-        const FString Where = FString::Format("{}: the widget '{}'", FileName, Node.Name);
-        if (Node.Name.IsEmpty())
-        {
-            return MakeError("{}: widget {} has no Name.", FileName, Tree.Nodes.Num() + 1);
-        }
 
-        // The parent comes before
-        const FString ParentName = FWidgetFileReader::ReadString(*Table, "Parent");
+    /** One [[Node]] table into Node, whose Name is already read; Tree holds the widgets before it */
+    [[nodiscard]] static TResult<void> ReadNode(const FTomlNode& Table, const FWidgetTree& Tree, FStringView Where, FWidgetNode& Node)
+    {
+        const FString ParentName = ReadString(Table, "Parent");
         if (!ParentName.IsEmpty())
         {
-            for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
-            {
-                Node.Parent = Tree.Nodes[Index].Name == ParentName ? Index : Node.Parent;
-            }
+            Node.Parent = FindParent(Tree.Nodes, ParentName);
             if (Node.Parent < 0)
             {
                 return MakeError("{} names the parent '{}', which no widget before it has.", Where, ParentName);
             }
         }
-        const TResult<EWidgetKind> Kind = FWidgetFileReader::ReadEnum<EWidgetKind, 5>(*Table, "Kind", EWidgetKind::Panel, Where);
-        const TResult<EWidgetAnchor> Anchor = FWidgetFileReader::ReadEnum<EWidgetAnchor, 10>(*Table, "Anchor", EWidgetAnchor::TopLeft, Where);
-        const TResult<EWidgetAlign> Align = FWidgetFileReader::ReadEnum<EWidgetAlign, 3>(*Table, "Align", EWidgetAlign::Left, Where);
-        const TResult<FVector2> Offset = FWidgetFileReader::ReadPair(*Table, "Offset", Where);
-        const TResult<FVector2> Size = FWidgetFileReader::ReadPair(*Table, "Size", Where);
-        for (const FError* const Error : {Kind.IsError() ? &Kind.GetError() : nullptr, Anchor.IsError() ? &Anchor.GetError() : nullptr, Align.IsError() ? &Align.GetError() : nullptr, Offset.IsError() ? &Offset.GetError() : nullptr, Size.IsError() ? &Size.GetError() : nullptr})
+        const TResult<void> Reads[] = {
+            ReadEnum(Table, "Kind", Where, Node.Kind),
+            ReadEnum(Table, "Anchor", Where, Node.Anchor),
+            ReadEnum(Table, "Align", Where, Node.Align),
+            ReadPair(Table, "Offset", Where, Node.Offset),
+            ReadPair(Table, "Size", Where, Node.Size),
+        };
+        if (const TResult<void> Read = FirstError(Reads); Read.IsError())
         {
-            if (Error != nullptr)
-            {
-                return *Error;
-            }
+            return Read;
         }
-        Node.Kind = Kind.GetValue();
-        Node.Anchor = Anchor.GetValue();
-        Node.Align = Align.GetValue();
-        Node.Offset = Offset.GetValue();
-        Node.Size = Size.GetValue();
-        Node.Style = FWidgetFileReader::ReadString(*Table, "Style");
-        Node.Text = FWidgetFileReader::ReadString(*Table, "Text");
-        Node.Value = FWidgetFileReader::ReadString(*Table, "Value");
-        Node.Visible = FWidgetFileReader::ReadString(*Table, "Visible");
-        Node.Color = FWidgetFileReader::ReadString(*Table, "Color");
-        Node.Follow = FWidgetFileReader::ReadString(*Table, "Follow");
-        if (const TOptional<FAssetId> Image = FAssetId::Parse(FWidgetFileReader::ReadString(*Table, "Image")))
+        Node.Style = ReadString(Table, "Style");
+        Node.Text = ReadString(Table, "Text");
+        Node.Value = ReadString(Table, "Value");
+        Node.Visible = ReadString(Table, "Visible");
+        Node.Color = ReadString(Table, "Color");
+        Node.Follow = ReadString(Table, "Follow");
+        ReadAssetId(Table, "Image", Node.Image);
+        return {};
+    }
+
+    /** One [[Style]] table into Style, whose Name is already read */
+    [[nodiscard]] static TResult<void> ReadStyle(const FTomlNode& Table, FStringView Where, FWidgetStyle& Style)
+    {
+        ReadAssetId(Table, "Font", Style.Font);
+        Style.FontSize = Table["FontSize"].GetFloat().Get(Style.FontSize);
+        const TResult<void> Reads[] = {
+            ReadColor(Table, "Color", Where, Style.Color),
+            ReadColor(Table, "Background", Where, Style.Background),
+            ReadColor(Table, "Fill", Where, Style.Fill),
+            ReadColor(Table, "FocusBackground", Where, Style.FocusBackground),
+            ReadColor(Table, "FocusColor", Where, Style.FocusColor),
+        };
+        return FirstError(Reads);
+    }
+};
+
+TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName)
+{
+    const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
+    if (Root.IsError())
+    {
+        return Root.GetError();
+    }
+    FWidgetTree Tree;
+    const FTomlNode Header = Root.GetValue()["Widget"];
+    FWidgetFileReader::ReadAssetId(Header, "Styles", Tree.Styles);
+    if (const float Height = Header["Height"].GetFloat().Get(0.0f); Height > 0.0f)
+    {
+        Tree.Height = Height;
+    }
+    for (const FTomlNode& Table : Root.GetValue()["Node"].GetItems())
+    {
+        if (!Table.IsTable())
         {
-            Node.Image = Image.GetValue();
+            return MakeError("{}: each [[Node]] must be a table.", FileName);
+        }
+        FWidgetNode Node;
+        Node.Name = FWidgetFileReader::ReadString(Table, "Name");
+        if (Node.Name.IsEmpty())
+        {
+            return MakeError("{}: widget {} has no Name.", FileName, Tree.Nodes.Num() + 1);
+        }
+        const FString Where = FString::Format("{}: the widget '{}'", FileName, Node.Name);
+        if (const TResult<void> Read = FWidgetFileReader::ReadNode(Table, Tree, Where, Node); Read.IsError())
+        {
+            return Read.GetError();
         }
         Tree.Nodes.Add(MoveTemp(Node));
     }
@@ -169,70 +194,30 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
 
 TResult<FWidgetStyleSet> FWidgetFile::ParseStyles(FStringView Text, FStringView FileName)
 {
-    TResult<toml::table> Root = FWidgetFileReader::Parse(Text, FileName);
+    const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
     if (Root.IsError())
     {
         return Root.GetError();
     }
     FWidgetStyleSet Set;
-    const toml::array* const Styles = (*Root)["Style"].as_array();
-    for (const toml::node& Item : Styles != nullptr ? *Styles : toml::array())
+    for (const FTomlNode& Table : Root.GetValue()["Style"].GetItems())
     {
-        const toml::table* const Table = Item.as_table();
-        if (Table == nullptr)
+        if (!Table.IsTable())
         {
             return MakeError("{}: each [[Style]] must be a table.", FileName);
         }
         FWidgetStyle Style;
-        Style.Name = FWidgetFileReader::ReadString(*Table, "Name");
-        const FString Where = FString::Format("{}: the style '{}'", FileName, Style.Name);
+        Style.Name = FWidgetFileReader::ReadString(Table, "Name");
         if (Style.Name.IsEmpty())
         {
             return MakeError("{}: style {} has no Name.", FileName, Set.Styles.Num() + 1);
         }
-        if (const TOptional<FAssetId> Font = FAssetId::Parse(FWidgetFileReader::ReadString(*Table, "Font")))
+        const FString Where = FString::Format("{}: the style '{}'", FileName, Style.Name);
+        if (const TResult<void> Read = FWidgetFileReader::ReadStyle(Table, Where, Style); Read.IsError())
         {
-            Style.Font = Font.GetValue();
+            return Read.GetError();
         }
-        Style.FontSize = static_cast<float>((*Table)["FontSize"].value_or(static_cast<double>(Style.FontSize)));
-        const TResult<FColor> Colors[] = {
-            FWidgetFileReader::ReadColor(*Table, "Color", Style.Color, Where),
-            FWidgetFileReader::ReadColor(*Table, "Background", Style.Background, Where),
-            FWidgetFileReader::ReadColor(*Table, "Fill", Style.Fill, Where),
-            FWidgetFileReader::ReadColor(*Table, "FocusBackground", Style.FocusBackground, Where),
-            FWidgetFileReader::ReadColor(*Table, "FocusColor", Style.FocusColor, Where),
-        };
-        for (const TResult<FColor>& Color : Colors)
-        {
-            if (Color.IsError())
-            {
-                return Color.GetError();
-            }
-        }
-        Style.Color = Colors[0].GetValue();
-        Style.Background = Colors[1].GetValue();
-        Style.Fill = Colors[2].GetValue();
-        Style.FocusBackground = Colors[3].GetValue();
-        Style.FocusColor = Colors[4].GetValue();
         Set.Styles.Add(MoveTemp(Style));
     }
     return Set;
-}
-
-FStringView FWidgetFile::GetName(EWidgetAnchor Anchor)
-{
-    static constexpr FStringView Names[] = {"TopLeft", "Top", "TopRight", "Left", "Center", "Right", "BottomLeft", "Bottom", "BottomRight", "Fill"};
-    return Names[FMath::Clamp(static_cast<int32>(Anchor), 0, 9)];
-}
-
-FStringView FWidgetFile::GetName(EWidgetKind Kind)
-{
-    static constexpr FStringView Names[] = {"Panel", "Text", "Bar", "Image", "Button"};
-    return Names[FMath::Clamp(static_cast<int32>(Kind), 0, 4)];
-}
-
-FStringView FWidgetFile::GetName(EWidgetAlign Align)
-{
-    static constexpr FStringView Names[] = {"Left", "Center", "Right"};
-    return Names[FMath::Clamp(static_cast<int32>(Align), 0, 2)];
 }

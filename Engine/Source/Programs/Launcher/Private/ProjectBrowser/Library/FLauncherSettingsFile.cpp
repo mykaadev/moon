@@ -1,13 +1,9 @@
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
-#include "Toml/Library/FTomlWriter.h"
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-
-#include <toml.hpp>
-
-#include <optional>
-#include <string>
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
 static constexpr FLogCategory LogLauncherSettings{"Launcher"};
 
@@ -19,44 +15,30 @@ FLauncherSettings FLauncherSettingsFile::Load(FStringView FilePath)
         return Settings;
     }
 
-    const TResult<FString> Text = FFileSystem::ReadTextFile(FilePath);
-    if (Text.IsError())
+    const TResult<FTomlNode> Root = FTomlNode::ReadFile(FilePath);
+    if (Root.IsError())
     {
-        FLog::Warning(LogLauncherSettings, "{}", Text.GetError().Message);
+        FLog::Warning(LogLauncherSettings, "Ignoring the launcher settings: {}", Root.GetError().Message);
         return Settings;
     }
 
-    const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), FString(FilePath).ToStdString());
-    if (!Parsed)
+    for (const FTomlNode& Entry : Root.GetValue()["RecentProjects"].GetItems())
     {
-        FLog::Warning(LogLauncherSettings, "Ignoring '{}', because line {} is not valid: {}.", FilePath,
-            Parsed.error().source().begin.line, Parsed.error().description());
-        return Settings;
-    }
-
-    const toml::table& Root = Parsed.table();
-    if (const toml::array* const Recent = Root["RecentProjects"].as_array())
-    {
-        for (const toml::node& Entry : *Recent)
+        if (const TOptional<FString> Path = Entry.GetString())
         {
-            if (const std::optional<std::string> Path = Entry.value<std::string>())
-            {
-                Settings.RecentProjects.Add(FString(*Path));
-            }
+            Settings.RecentProjects.Add(Path.GetValue());
         }
     }
-    if (const toml::table* const Opened = Root["OpenedTimes"].as_table())
+    const FTomlNode Opened = Root.GetValue()["OpenedTimes"];
+    for (const FString& Path : Opened.GetKeys())
     {
-        for (const auto& [Path, Seconds] : *Opened)
+        if (const TOptional<int64> Seconds = Opened[Path].GetInteger())
         {
-            if (const std::optional<int64_t> Value = Seconds.value<int64_t>())
-            {
-                Settings.OpenedTimes.Add(FString(std::string(Path.str())), static_cast<int64>(*Value));
-            }
+            Settings.OpenedTimes.Add(Path, Seconds.GetValue());
         }
     }
-    Settings.LastNewProjectFolder = FString(Root["LastNewProjectFolder"].value_or(std::string()));
-    Settings.BuildConfiguration = FString(Root["BuildConfiguration"].value_or(std::string("Development")));
+    Settings.LastNewProjectFolder = Root.GetValue()["LastNewProjectFolder"].GetString().Get(FString());
+    Settings.BuildConfiguration = Root.GetValue()["BuildConfiguration"].GetString().Get(Settings.BuildConfiguration);
     return Settings;
 }
 

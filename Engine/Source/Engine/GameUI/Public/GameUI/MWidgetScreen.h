@@ -57,12 +57,24 @@ public: // Functions
     /** Points per unit of the screen on a picture of PictureHeight points */
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
 
-private:
+private: // Functions
     /** A screen of WidgetId in Assets, not loaded yet */
     MWidgetScreen(class MRenderAssets& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
 
-    /** Reads the files and loads the fonts */
+    /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
     TResult<void> Reload();
+
+    /** Reads the .style asset StylesId into OutStyles, with its file in OutStyleFile; nothing when StylesId is invalid */
+    [[nodiscard]] TResult<void> ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutStyles, FString& OutStyleFile) const;
+
+    /** The font of each style of StyleSet that names one, by the style's name */
+    [[nodiscard]] TResult<TMap<FString, FUIFont>> LoadFonts(const FWidgetStyleSet& StyleSet) const;
+
+    /** Draws the shown widget at Index of the tree, laid out at Scale points per unit */
+    void DrawWidget(class SUIPainter& Painter, int32 Index, const FWidgetBindings& Bindings, float Scale);
+
+    /** Draws Text in Rect, aligned as Node says */
+    void DrawText(class SUIPainter& Painter, const FWidgetNode& Node, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color) const;
 
     /** The style Name, or a plain one */
     [[nodiscard]] const FWidgetStyle& FindStyle(FStringView Name) const;
@@ -80,8 +92,10 @@ private: // Variables
     /** The .widget asset */
     FAssetId WidgetId;
 
-    /** The widgets and the styles */
+    /** The widgets */
     FWidgetTree Tree;
+
+    /** The styles the widgets name */
     FWidgetStyleSet Styles;
 
     /** The font of each style, by the style's name */
@@ -96,7 +110,9 @@ private: // Variables
     /** The focused button, by its place in the tree; -1 for none */
     int32 Focused = -1;
 
-    /** The source files, to notice when they change */
+    /** The .widget source file, to notice when it changes */
     FString WidgetFile;
+
+    /** The .style source file, to notice when it changes; empty for none */
     FString StyleFile;
 };

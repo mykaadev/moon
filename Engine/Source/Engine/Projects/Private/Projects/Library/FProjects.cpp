@@ -1,82 +1,54 @@
 #include "Projects/Library/FProjects.h"
-#include "Toml/Library/FTomlWriter.h"
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-
-#include <toml.hpp>
-
-#include <optional>
-#include <string>
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
 TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(FilePath);
-    if (Text.IsError())
+    const TResult<FTomlNode> Root = FTomlNode::ReadFile(FilePath);
+    if (Root.IsError())
     {
-        return Text.GetError();
+        return Root.GetError();
     }
 
-    const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), FString(FilePath).ToStdString());
-    if (!Parsed)
-    {
-        const toml::parse_error& Error = Parsed.error();
-        return MakeError("{}:{}: {}.", FilePath, Error.source().begin.line, Error.description());
-    }
-
-    const toml::node_view<const toml::node> Project = Parsed.table()["Project"];
-    if (!Project.is_table())
+    const FTomlNode Project = Root.GetValue()["Project"];
+    if (!Project.IsTable())
     {
         return MakeError("'{}' has no [Project] section. Add one with at least a Name.", FilePath);
     }
 
-    FProjectDescriptor Descriptor;
-
-    const std::optional<std::string> Name = Project["Name"].value<std::string>();
-    if (!Name.has_value())
+    const TOptional<FString> Name = Project["Name"].GetString();
+    if (!Name.IsSet())
     {
         return MakeError("'{}' has no Name in its [Project] section. Add the project name.", FilePath);
     }
-    Descriptor.Name = FString(*Name);
 
-    if (const std::optional<std::string> IdText = Project["Id"].value<std::string>())
+    FProjectDescriptor Descriptor;
+    Descriptor.Name = Name.GetValue();
+    Descriptor.Version = Project["Version"].GetString().Get(Descriptor.Version);
+    Descriptor.Description = Project["Description"].GetString().Get(FString());
+
+    if (const TOptional<FString> IdText = Project["Id"].GetString())
     {
-        const TOptional<FGuid> Id = FGuid::Parse(FStringView(IdText->c_str()));
+        const TOptional<FGuid> Id = FGuid::Parse(IdText.GetValue());
         if (!Id.IsSet())
         {
-            return MakeError("'{}': the Id '{}' is not a valid GUID.", FilePath, *IdText);
+            return MakeError("'{}': the Id '{}' is not a valid GUID.", FilePath, IdText.GetValue());
         }
         Descriptor.Id = Id.GetValue();
     }
 
-    if (const std::optional<std::string> Version = Project["Version"].value<std::string>())
+    const TResult<void> GameSettings = ReadAssetId(Project, "GameSettings", FilePath, Descriptor.GameSettings);
+    if (GameSettings.IsError())
     {
-        Descriptor.Version = FString(*Version);
+        return GameSettings.GetError();
     }
-
-    if (const std::optional<std::string> Description = Project["Description"].value<std::string>())
+    const TResult<void> StartupScene = ReadAssetId(Project, "StartupScene", FilePath, Descriptor.StartupScene);
+    if (StartupScene.IsError())
     {
-        Descriptor.Description = FString(*Description);
-    }
-
-    if (const std::optional<std::string> GameSettings = Project["GameSettings"].value<std::string>())
-    {
-        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(GameSettings->c_str()));
-        if (!Id.IsSet())
-        {
-            return MakeError("'{}': the GameSettings '{}' is not an asset id.", FilePath, *GameSettings);
-        }
-        Descriptor.GameSettings = Id.GetValue();
-    }
-
-    if (const std::optional<std::string> StartupScene = Project["StartupScene"].value<std::string>())
-    {
-        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(StartupScene->c_str()));
-        if (!Id.IsSet())
-        {
-            return MakeError("'{}': the StartupScene '{}' is not an asset id.", FilePath, *StartupScene);
-        }
-        Descriptor.StartupScene = Id.GetValue();
+        return StartupScene.GetError();
     }
 
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
@@ -92,6 +64,22 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
     }
 
     return Descriptor;
+}
+
+TResult<void> FProjects::ReadAssetId(const FTomlNode& Project, FStringView Key, FStringView FilePath, FAssetId& OutId)
+{
+    const TOptional<FString> Text = Project[Key].GetString();
+    if (!Text.IsSet())
+    {
+        return {};
+    }
+    const TOptional<FAssetId> Id = FAssetId::Parse(Text.GetValue());
+    if (!Id.IsSet())
+    {
+        return MakeError("'{}': the {} '{}' is not an asset id.", FilePath, Key, Text.GetValue());
+    }
+    OutId = Id.GetValue();
+    return {};
 }
 
 TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FStringView FilePath)
@@ -142,12 +130,9 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     // Build target names that the engine already uses: its modules, its programs and the
     // libraries it registers, since a project's gameplay module takes the project's name
     static constexpr FStringView ReservedNames[] = {
-        "Core", "Assets", "World", "Physics2D", "Physics3D", "UI", "Engine", "Projects",
-        "Authoring", "ProjectBuild",
-        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights",
-        "EngineSettings",
-        "SDL3", "ImGui", "EnTT", "Box2D", "Box3D", "stb_vorbis", "stb_image", "doctest", "doctest_main",
-    };
+        "Core", "Platform", "Input", "Audio", "Assets", "World", "Physics2D", "Physics3D", "Rendering", "Terrain", "UI", "GameUI", "Application", "Engine", "Projects", "Authoring", "ProjectBuild",
+        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights", "EngineSettings",
+        "SDL3", "ImGui", "EnTT", "Box2D", "Box3D", "stb_vorbis", "stb_image", "doctest", "doctest_main"};
     for (const FStringView Reserved : ReservedNames)
     {
         if (Name.Equals(Reserved, ECaseSensitivity::Insensitive))
@@ -176,28 +161,22 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
             continue;
         }
 
-        const TResult<FString> Text = FFileSystem::ReadTextFile(DescriptionPath);
-        if (Text.IsError())
+        const TResult<FTomlNode> Root = FTomlNode::ReadFile(DescriptionPath);
+        if (Root.IsError())
         {
-            return Text.GetError();
+            return Root.GetError();
         }
 
-        const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), DescriptionPath.ToStdString());
-        if (!Parsed)
-        {
-            return MakeError("{}:{}: {}.", DescriptionPath, Parsed.error().source().begin.line, Parsed.error().description());
-        }
-
-        const toml::node_view<const toml::node> Section = Parsed.table()["Template"];
+        const FTomlNode Section = Root.GetValue()["Template"];
         FProjectTemplate Template;
         Template.Directory = Directory;
-        Template.Name = FString(Section["Name"].value_or(std::string(FPath::GetFileName(Directory).ToStdString())));
-        Template.Description = FString(Section["Description"].value_or(std::string()));
+        Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
+        Template.Description = Section["Description"].GetString().Get(FString());
         Templates.Add(MoveTemp(Template));
     }
 
     Templates.Sort([](const FProjectTemplate& A, const FProjectTemplate& B)
-        { return A.Name < B.Name; });
+    { return A.Name < B.Name; });
     return Templates;
 }
 

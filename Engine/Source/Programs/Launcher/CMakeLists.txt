@@ -4,7 +4,7 @@ if(NOT PROJECT_IS_TOP_LEVEL)
 endif()
 
 engine_program(Launcher
-    DEPS                  Application Projects Authoring ProjectBuild toml++
+    DEPS                  Application Projects Authoring ProjectBuild
     SMOKE_TEST_ARGUMENTS  -ExitAfterFrames=10 -NoSettings
 )
 
