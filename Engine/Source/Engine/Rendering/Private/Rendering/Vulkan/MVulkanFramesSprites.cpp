@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 
@@ -58,26 +59,6 @@ TResult<void> MVulkanFrames::CreatePipelineLayout()
 
 TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers)
 {
-    const VkDevice Handle = Device.GetDevice();
-    const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-        .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32),
-        .pCode = Spirv.GetData()};
-    VkShaderModule Module = VK_NULL_HANDLE;
-    if (vkCreateShaderModule(Handle, &ModuleInfo, nullptr, &Module) != VK_SUCCESS)
-    {
-        return MakeError("Cannot load the sprite shader.");
-    }
-
-    const VkPipelineShaderStageCreateInfo Stages[] = {
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_VERTEX_BIT,
-            .module = Module,
-            .pName = "VertexMain"},
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .module = Module,
-            .pName = bLayers ? "FragmentLayers" : "FragmentMain"},
-    };
     const VkVertexInputBindingDescription Binding{
         .binding = 0, .stride = sizeof(FDrawVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
     const VkVertexInputAttributeDescription Attributes[] = {
@@ -89,73 +70,30 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
         {.location = 2, .binding = 0, .format = VK_FORMAT_R8G8B8A8_UNORM, .offset = offsetof(FDrawVertex, Color)},
         {.location = 3, .binding = 0, .format = VK_FORMAT_R32_UINT, .offset = offsetof(FDrawVertex, Texture)},
     };
-    const VkPipelineVertexInputStateCreateInfo VertexInput{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-        .vertexBindingDescriptionCount = 1,
-        .pVertexBindingDescriptions = &Binding,
-        .vertexAttributeDescriptionCount = 4,
-        .pVertexAttributeDescriptions = Attributes,
-    };
-    const VkPipelineInputAssemblyStateCreateInfo Assembly{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-        .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST};
-    const VkPipelineViewportStateCreateInfo Viewport{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO, .viewportCount = 1, .scissorCount = 1};
-    const VkPipelineRasterizationStateCreateInfo Rasterization{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-        .polygonMode = VK_POLYGON_MODE_FILL,
-        .cullMode = VK_CULL_MODE_NONE,
-        .lineWidth = 1.0f};
-    const VkPipelineMultisampleStateCreateInfo Multisample{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-        .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
     // Over what is there, by the source's alpha; or added to it, by the source's alpha
-    const VkPipelineColorBlendAttachmentState Blend{
-        .blendEnable = VK_TRUE,
-        .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
-        .dstColorBlendFactor = bLayers ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-        .colorBlendOp = VK_BLEND_OP_ADD,
-        .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
-        .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-        .alphaBlendOp = VK_BLEND_OP_ADD,
-        .colorWriteMask =
-            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+    const FGraphicsPipelineDesc Desc{
+        .Spirv = Spirv,
+        .Vertex = "VertexMain",
+        .Fragment = bLayers ? "FragmentLayers" : "FragmentMain",
+        .Bindings = TArrayView<const VkVertexInputBindingDescription>(&Binding, 1),
+        .Attributes = Attributes,
+        .Blend =
+            {
+                .blendEnable = VK_TRUE,
+                .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
+                .dstColorBlendFactor = bLayers ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                .colorBlendOp = VK_BLEND_OP_ADD,
+                .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
+                .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
+                .alphaBlendOp = VK_BLEND_OP_ADD,
+                .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
+                    | VK_COLOR_COMPONENT_A_BIT,
+            },
+        .Color = ColorFormat,
+        .Layout = PipelineLayout,
     };
-    const VkPipelineColorBlendStateCreateInfo BlendState{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
-        .attachmentCount = 1,
-        .pAttachments = &Blend};
-    const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-    const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-        .dynamicStateCount = 2,
-        .pDynamicStates = DynamicStates};
-    const VkPipelineRenderingCreateInfo RenderingInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-        .colorAttachmentCount = 1,
-        .pColorAttachmentFormats = &ColorFormat};
-    const VkGraphicsPipelineCreateInfo PipelineInfo{
-        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-        .pNext = &RenderingInfo,
-        .stageCount = 2,
-        .pStages = Stages,
-        .pVertexInputState = &VertexInput,
-        .pInputAssemblyState = &Assembly,
-        .pViewportState = &Viewport,
-        .pRasterizationState = &Rasterization,
-        .pMultisampleState = &Multisample,
-        .pColorBlendState = &BlendState,
-        .pDynamicState = &Dynamic,
-        .layout = PipelineLayout,
-    };
-    VkPipeline Created = VK_NULL_HANDLE;
-    const VkResult Result = vkCreateGraphicsPipelines(Handle, VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
-    vkDestroyShaderModule(Handle, Module, nullptr);
-    if (Result != VK_SUCCESS)
-    {
-        return MakeError("Cannot create the sprite pipeline: Vulkan error {}.", static_cast<int32>(Result));
-    }
-    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Created), bLayers ? "Sprites' layers" : "Sprites");
-    return Created;
+    return FVulkanPipelines::CreateGraphics(Device, Desc, bLayers ? "Sprites' layers" : "Sprites");
 }
 
 void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List)

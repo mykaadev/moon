@@ -3,6 +3,7 @@
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
@@ -255,59 +256,16 @@ TResult<void> MVulkanScenePipelines::CreateAll()
 TResult<VkPipeline> MVulkanScenePipelines::CreatePipeline(
     const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const
 {
-    const VkDevice Handle = Device.GetDevice();
-    const VkShaderModuleCreateInfo ModuleInfo{
-        .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
-        .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32),
-        .pCode = Spirv.GetData(),
-    };
-    VkShaderModule Module = VK_NULL_HANDLE;
-    if (vkCreateShaderModule(Handle, &ModuleInfo, nullptr, &Module) != VK_SUCCESS)
-    {
-        return MakeError("Cannot load the shader of the pipeline '{}'.", Pipeline.Label);
-    }
-    VkPipeline Created = VK_NULL_HANDLE;
-    VkResult Result = VK_SUCCESS;
     if (Pipeline.Compute != nullptr)
     {
-        const VkComputePipelineCreateInfo PipelineInfo{
-            .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
-            .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                .stage = VK_SHADER_STAGE_COMPUTE_BIT,
-                .module = Module,
-                .pName = Pipeline.Compute},
-            .layout = Layout,
-        };
-        Result = vkCreateComputePipelines(Handle, VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
+        return FVulkanPipelines::CreateCompute(Device, Spirv, Pipeline.Compute, Layout, Pipeline.Label);
     }
-    else
-    {
-        Result = CreateGraphicsPipeline(Pipeline, Module, Created);
-    }
-    vkDestroyShaderModule(Handle, Module, nullptr);
-    if (Result != VK_SUCCESS)
-    {
-        return MakeError(
-            "Cannot create the pipeline '{}': Vulkan error {}.", Pipeline.Label, static_cast<int32>(Result));
-    }
-    Device.SetName(VK_OBJECT_TYPE_PIPELINE, reinterpret_cast<uint64>(Created), Pipeline.Label);
-    return Created;
+    return CreateGraphicsPipeline(Pipeline, Spirv);
 }
 
-VkResult MVulkanScenePipelines::CreateGraphicsPipeline(
-    const FPipeline& Pipeline, VkShaderModule Module, VkPipeline& OutPipeline) const
+TResult<VkPipeline> MVulkanScenePipelines::CreateGraphicsPipeline(
+    const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const
 {
-    const VkPipelineShaderStageCreateInfo Stages[] = {
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_VERTEX_BIT,
-            .module = Module,
-            .pName = Pipeline.Vertex},
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .module = Module,
-            .pName = Pipeline.Fragment},
-    };
-
     // A mesh's vertex: the position from the stream of positions, then normal, texture point and
     // tangent from the stream beside it; depth reads the positions alone
     const VkVertexInputBindingDescription Bindings[] = {
@@ -334,41 +292,8 @@ VkResult MVulkanScenePipelines::CreateGraphicsPipeline(
     static_assert(offsetof(FMeshAttributes, TangentSign) == offsetof(FMeshAttributes, Tangent) + sizeof(FVector),
         "The tangent and its sign are read as one float4");
     const bool bMesh = Pipeline.Input == EVertexInput::Mesh;
-    const bool bPosition = Pipeline.Input == EVertexInput::Position;
-    const VkPipelineVertexInputStateCreateInfo VertexInput{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-        .vertexBindingDescriptionCount = bMesh ? 2u : (bPosition ? 1u : 0u),
-        .pVertexBindingDescriptions = Bindings,
-        .vertexAttributeDescriptionCount = bMesh ? 4u : (bPosition ? 1u : 0u),
-        .pVertexAttributeDescriptions = Attributes,
-    };
-    const VkPipelineInputAssemblyStateCreateInfo Assembly{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-        .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST};
-    const VkPipelineViewportStateCreateInfo ViewportState{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO, .viewportCount = 1, .scissorCount = 1};
-
-    // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the
-    // engine's axes mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise
-    const VkPipelineRasterizationStateCreateInfo Rasterization{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-        .polygonMode = Pipeline.bWire ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL,
-        .cullMode = VK_CULL_MODE_NONE,
-        .frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE,
-        .lineWidth = 1.0f,
-    };
-    const VkPipelineMultisampleStateCreateInfo Multisample{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-        .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
-
-    // Nearer is larger: depth is reversed
-    const bool bDepth = Pipeline.Depth != VK_FORMAT_UNDEFINED && Pipeline.bDepthTest;
-    const VkPipelineDepthStencilStateCreateInfo DepthState{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-        .depthTestEnable = bDepth,
-        .depthWriteEnable = bDepth,
-        .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL,
-    };
+    const int32 Streams = bMesh ? 2 : (Pipeline.Input == EVertexInput::Position ? 1 : 0);
+    const int32 Inputs = bMesh ? 4 : Streams;
 
     // Premultiplied over keeps what is there by one minus alpha; added keeps all of it
     const bool bBlend = Pipeline.Blend != EBlend::None;
@@ -385,38 +310,23 @@ VkResult MVulkanScenePipelines::CreateGraphicsPipeline(
         .colorWriteMask =
             VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
-    const bool bColor = Pipeline.Color != VK_FORMAT_UNDEFINED;
-    const VkPipelineColorBlendStateCreateInfo BlendState{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
-        .attachmentCount = bColor ? 1u : 0u,
-        .pAttachments = &Blending};
 
+    // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the
+    // engine's axes mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise.
     // Lit meshes set which faces they cull, and which way front faces wind, per run of draws
-    const VkDynamicState DynamicStates[] = {
-        VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE};
-    const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
-        .dynamicStateCount = bMesh ? 4u : 2u,
-        .pDynamicStates = DynamicStates};
-    const VkPipelineRenderingCreateInfo RenderingInfo{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-        .colorAttachmentCount = bColor ? 1u : 0u,
-        .pColorAttachmentFormats = &Pipeline.Color,
-        .depthAttachmentFormat = Pipeline.Depth,
+    const FGraphicsPipelineDesc Desc{
+        .Spirv = Spirv,
+        .Vertex = Pipeline.Vertex,
+        .Fragment = Pipeline.Fragment,
+        .Bindings = TArrayView<const VkVertexInputBindingDescription>(Bindings, Streams),
+        .Attributes = TArrayView<const VkVertexInputAttributeDescription>(Attributes, Inputs),
+        .Blend = Blending,
+        .Color = Pipeline.Color,
+        .Depth = Pipeline.Depth,
+        .bDepthTest = Pipeline.Depth != VK_FORMAT_UNDEFINED && Pipeline.bDepthTest,
+        .bWire = Pipeline.bWire,
+        .bDynamicFaces = bMesh,
+        .Layout = Layout,
     };
-    const VkGraphicsPipelineCreateInfo PipelineInfo{
-        .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-        .pNext = &RenderingInfo,
-        .stageCount = Pipeline.Fragment != nullptr ? 2u : 1u,
-        .pStages = Stages,
-        .pVertexInputState = &VertexInput,
-        .pInputAssemblyState = &Assembly,
-        .pViewportState = &ViewportState,
-        .pRasterizationState = &Rasterization,
-        .pMultisampleState = &Multisample,
-        .pDepthStencilState = &DepthState,
-        .pColorBlendState = &BlendState,
-        .pDynamicState = &Dynamic,
-        .layout = Layout,
-    };
-    return vkCreateGraphicsPipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &OutPipeline);
+    return FVulkanPipelines::CreateGraphics(Device, Desc, Pipeline.Label);
 }

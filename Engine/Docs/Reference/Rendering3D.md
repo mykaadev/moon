@@ -258,7 +258,7 @@ FVulkanPostProcess::RecordBloom(Pass);
 | `FVulkanPostProcess` | exposure, the light probe, bloom, the tonemap | Exposure False Color view |
 | `FVulkanShapes` | 3D lines, points and billboards | the shapes themselves |
 
-Below the scene, `MVulkanDevice` is split by job: `MVulkanDeviceStartup.cpp` picks the GPU and makes the device, `MVulkanDeviceMemory.cpp` makes buffers, images and the texture array, `MVulkanDeviceMeshes.cpp` places meshes in the shared pages. `MVulkanFrames` records each frame and sends it; `MVulkanFramesSprites.cpp` draws the 2D batches of each pass.
+Below the scene, `MVulkanDevice` is split by job: `MVulkanDeviceStartup.cpp` picks the GPU and makes the device, `MVulkanDeviceMemory.cpp` makes buffers, images and the texture array, `MVulkanDeviceMeshes.cpp` places meshes in the shared pages. `MVulkanFrames` records each frame and sends it; `MVulkanFramesSprites.cpp` draws the 2D batches of each pass. Both make their pipelines through `FVulkanPipelines`, which holds the settings every graphics pipeline shares, so each caller only says its vertex streams, blending and targets.
 
 `MVulkanScenePipelines` owns every pipeline, and `VulkanShaderTypes.h` holds the structs the shaders read, each checked against its shader at compile time.
 

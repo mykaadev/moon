@@ -148,9 +148,9 @@ private: // Functions
     /** The pipeline that Pipeline describes, from the shader Spirv */
     [[nodiscard]] TResult<VkPipeline> CreatePipeline(const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const;
 
-    /** The graphics pipeline that Pipeline describes, from the shader Module */
-    [[nodiscard]] VkResult CreateGraphicsPipeline(
-        const FPipeline& Pipeline, VkShaderModule Module, VkPipeline& OutPipeline) const;
+    /** The graphics pipeline that Pipeline describes, from the shader Spirv */
+    [[nodiscard]] TResult<VkPipeline> CreateGraphicsPipeline(
+        const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const;
 
     /** How Pipeline is described */
     [[nodiscard]] FPipeline& Get(EScenePipeline Pipeline) { return Pipelines[static_cast<int32>(Pipeline)]; }
