@@ -64,6 +64,17 @@ public: // Functions
     /** Joins Parts with Separator between each pair */
     [[nodiscard]] static FString Join(TArrayView<const FString> Parts, FStringView Separator);
 
+    /**
+     * Count with its digits grouped by threes, and the word that fits it
+     *
+     *     FString::FormatCount(12480, "triangle", "triangles") == "12,480 triangles"
+     *     FString::FormatCount(1, "draw", "draws") == "1 draw"
+     */
+    [[nodiscard]] static FString FormatCount(int64 Count, FStringView Singular, FStringView Plural);
+
+    /** Count with its digits grouped by threes, such as "-12,480" */
+    [[nodiscard]] static FString GroupDigits(int64 Count);
+
     /** Length in bytes */
     [[nodiscard]] int32 Len() const { return static_cast<int32>(Data.size()); }
 

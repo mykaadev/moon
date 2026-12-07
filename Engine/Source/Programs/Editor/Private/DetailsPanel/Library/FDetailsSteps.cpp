@@ -4,6 +4,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Common/Library/FEditorText.h"
 #include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -281,7 +282,7 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
     {
         DefaultText = "None";
     }
-    DefaultText = Shorten(DefaultText);
+    DefaultText = FEditorText::Shorten(DefaultText);
     const FString ResetLabel = DefaultText.IsEmpty() ? FString("Reset to Default") : FString::Format("Reset to Default ({})", DefaultText);
     if (Target.Owner == nullptr || FReflection::IsDefault(*Target.Owner, Property, Target.Object))
     {
@@ -299,7 +300,7 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
         Items.Add(FMenus::Unavailable("Paste Value", Property.bEditable ? FStringView("The clipboard is empty") : FStringView("The property is read-only")));
         return;
     }
-    Items.Add(FMenus::Command(Editor, "property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard), FString::Format("Paste Value ({})", Shorten(Clipboard))));
+    Items.Add(FMenus::Command(Editor, "property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard), FString::Format("Paste Value ({})", FEditorText::Shorten(Clipboard))));
 }
 
 void FDetailsSteps::AddSourceItems(TArray<FMenuItem>& Items, const FPropertyInfo& Property)
@@ -330,9 +331,4 @@ FMenuItem FDetailsSteps::GetPrefabItem(const FDetailsData& Data, MEditor& Editor
 TResult<FPropertyTarget> FDetailsSteps::FindContext(const FDetailsData& Data, MEditor& Editor)
 {
     return FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Data.ContextEntity, Data.ContextPath);
-}
-
-FString FDetailsSteps::Shorten(FStringView Text)
-{
-    return Text.Len() > 24 ? FString::Format("{}\xE2\x80\xA6", Text.Left(24)) : FString(Text);
 }

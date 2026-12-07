@@ -53,7 +53,4 @@ public: // Functions
 
     /** The entity the property menu is about, its property, and the prefab's value of it */
     [[nodiscard]] static TResult<FPropertyTarget> FindContext(const FDetailsData& Data, class MEditor& Editor);
-
-    /** Text cut to 24 characters, with an ellipsis */
-    [[nodiscard]] static FString Shorten(FStringView Text);
 };

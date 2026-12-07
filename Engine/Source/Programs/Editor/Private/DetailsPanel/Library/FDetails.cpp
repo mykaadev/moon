@@ -297,7 +297,7 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
     }
     return {
         .Name = Data.FolderName,
-        .CountLine = FString::Format("Folder \xC2\xB7 {} {}", Count, Count == 1 ? "entity" : "entities"),
+        .CountLine = FString::Format("Folder \xC2\xB7 {}", FString::FormatCount(Count, "entity", "entities")),
         .bCanRename = !Data.FolderName.IsEmpty() && Data.FolderName != Folder && !Editor.IsPlaying(),
     };
 }

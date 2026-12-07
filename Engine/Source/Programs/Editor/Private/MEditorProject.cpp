@@ -370,7 +370,7 @@ void MEditor::RestoreSession(const FEditorSession& Session)
     const TArray<MEntity> Entities = FindByIds(GetShownWorld(), Ids);
     SelectMany(Entities);
     Viewport->ReadViews(Session.Views);
-    FLog::Info(LogEditor, "Restored the session: {}, {} {} open, {} selected.", Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene, Documents.Num(), Documents.Num() == 1 ? "tab" : "tabs", Entities.Num());
+    FLog::Info(LogEditor, "Restored the session: {}, {} open, {} selected.", Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene, FString::FormatCount(Documents.Num(), "tab", "tabs"), Entities.Num());
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()

@@ -60,6 +60,27 @@ FString FString::Join(TArrayView<const FString> Parts, FStringView Separator)
     return Result;
 }
 
+FString FString::FormatCount(int64 Count, FStringView Singular, FStringView Plural)
+{
+    return Format("{} {}", GroupDigits(Count), Count == 1 ? Singular : Plural);
+}
+
+FString FString::GroupDigits(int64 Count)
+{
+    const FString Digits = Format("{}", Count);
+    const int32 First = Count < 0 ? 1 : 0;
+    FString Grouped(Digits.Left(First));
+    for (int32 Index = First; Index < Digits.Len(); ++Index)
+    {
+        if (Index > First && (Digits.Len() - Index) % 3 == 0)
+        {
+            Grouped += ',';
+        }
+        Grouped += Digits[Index];
+    }
+    return Grouped;
+}
+
 FString FString::ToUpper() const
 {
     FString Result = *this;

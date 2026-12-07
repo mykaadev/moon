@@ -148,7 +148,7 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetActiveFile().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(), FString::FormatCount(Unsaved, "object", "objects")) : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
@@ -183,7 +183,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
 
     // The scene and its entities; its settings object is not one of the entities people placed
     const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetActiveFile().GetSettings().IsValid() ? 1 : 0);
-    View.Scene = FString::Format("{} \xC2\xB7 {} {}", Editor.GetActiveFile().GetName(), Entities, Entities == 1 ? "entity" : "entities");
+    View.Scene = FString::Format("{} \xC2\xB7 {}", Editor.GetActiveFile().GetName(), FString::FormatCount(Entities, "entity", "entities"));
     View.BuildText = GetBuildText();
 
     // The branch is found once
@@ -240,7 +240,7 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 {
     const TArray<FString>& Errors = Editor.GetBuildErrors();
     FBuildFailedView View;
-    View.Summary = FString::Format("Build & Run stopped: {} {} in {} ({}). Play in the editor still runs the game this editor was built with.", Errors.Num(), Errors.Num() == 1 ? "error" : "errors", Editor.GetProjectName(),
+    View.Summary = FString::Format("Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(),
         Editor.GetBuildConfiguration());
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
     {

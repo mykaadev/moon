@@ -548,7 +548,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         Found.Add(*Entity);
     }
     SelectMany(Found);
-    Console.Print(FString::Format("Selected {} {}.", Found.Num(), Found.Num() == 1 ? "entity" : "entities"));
+    Console.Print(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
 }
 
 void MEditor::RegisterShortcutSettings()

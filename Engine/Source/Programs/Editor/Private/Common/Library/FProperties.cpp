@@ -183,7 +183,7 @@ public: // Functions
         const int32 Count = List.GetNum(Row.Value);
         Row.Kind = EPropertyRow::List;
         Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
-        Row.Text = FString::Format("{} {}", Count, Count == 1 ? "item" : "items");
+        Row.Text = FString::FormatCount(Count, "item", "items");
         Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list") : FStringView("Back to the default list"));
         const FString ListPath = Row.Path;
         const FString ListId = Row.Id;

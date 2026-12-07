@@ -83,7 +83,4 @@ public: // Functions
 
     /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
     static void ReadMeshInfo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
-
-    /** Count with a comma between each group of three digits, such as "12,480" */
-    [[nodiscard]] static FString GroupDigits(int32 Count);
 };

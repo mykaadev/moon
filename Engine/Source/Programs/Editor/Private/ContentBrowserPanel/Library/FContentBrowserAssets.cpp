@@ -8,71 +8,8 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
-#include "Meshes/Library/FMeshes.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
-
-TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
-{
-    // The full mesh: its triangles and draws, the images its materials show, and its nodes; and each level's triangles
-    int32 Draws = 0;
-    TArray<int32> LodTriangles;
-    LodTriangles.Add(0);
-    for (const FMeshSection& Section : Mesh.Sections)
-    {
-        while (LodTriangles.Num() <= Section.Lod)
-        {
-            LodTriangles.Add(0);
-        }
-        LodTriangles[Section.Lod] += static_cast<int32>(Section.IndexCount / 3);
-        Draws += Section.Lod == 0 ? 1 : 0;
-    }
-    const int32 Triangles = LodTriangles[0];
-    TArray<int32> Images;
-    for (const FMeshMaterial& Material : Mesh.Materials)
-    {
-        for (const int32 Image : {Material.BaseColorImage, Material.MetalRoughImage, Material.NormalImage, Material.OcclusionImage, Material.EmissiveImage})
-        {
-            if (Image >= 0)
-            {
-                Images.AddUnique(Image);
-            }
-        }
-    }
-    int32 Sockets = 0;
-    for (const FMeshNode& Node : Mesh.Nodes)
-    {
-        Sockets += Node.bSocket ? 1 : 0;
-    }
-    const FString Counts = FString::Format("{} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {} \xC2\xB7 {} {}", FContentBrowserSteps::GroupDigits(Triangles), Triangles == 1 ? "triangle" : "triangles",
-        Draws, Draws == 1 ? "draw" : "draws", Images.Num(), Images.Num() == 1 ? "image" : "images", Mesh.Nodes.Num(), Mesh.Nodes.Num() == 1 ? "node" : "nodes",
-        Sockets, Sockets == 1 ? "socket" : "sockets");
-
-    // Then how a body collides on it, and only what it has of simpler levels and warnings
-    TArray<FString> More;
-    More.Add(Mesh.Collision.IsEmpty() ? FString("collides on its triangles, or a hull when moving")
-                                      : FString::Format("{} collision {}", Mesh.Collision.Num(), Mesh.Collision.Num() == 1 ? "shape" : "shapes"));
-    if (LodTriangles.Num() > 1)
-    {
-        TArray<FString> Levels;
-        for (const int32 Count : LodTriangles)
-        {
-            Levels.Add(FContentBrowserSteps::GroupDigits(Count));
-        }
-        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
-    }
-    if (!Mesh.Parts.IsEmpty())
-    {
-        // Parts draw only on entities whose mesh component names them, so the list says which they are
-        const TArray<FString> Names = FMeshes::GetPartNames(Mesh);
-        More.Add(FString::Format("{} {} ({}), drawn only by entities that name them", Names.Num(), Names.Num() == 1 ? "part" : "parts", FString::Join(Names, ", ")));
-    }
-    if (!Mesh.Warnings.IsEmpty())
-    {
-        More.Add(FString::Format("{} {}", Mesh.Warnings.Num(), Mesh.Warnings.Num() == 1 ? "warning" : "warnings"));
-    }
-    return {Counts, FString::Join(More, " \xC2\xB7 ")};
-}
 
 FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
@@ -238,7 +175,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     // The delete's question: what will break
     View.bConfirmingDelete = Data.bConfirmingDelete;
     View.bDeleteBreaks = !Data.References.IsEmpty();
-    View.DeleteTitle = View.bDeleteBreaks ? FString::Format("{} {} will break", Data.References.Num(), Data.References.Num() == 1 ? "reference" : "references") : FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath));
+    View.DeleteTitle = View.bDeleteBreaks ? FString::Format("{} will break", FString::FormatCount(Data.References.Num(), "reference", "references")) : FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath));
     View.DeleteText = View.bDeleteBreaks ? FString("They keep pointing at this id and show up in Problems until you fix them. The files go to the project's Saved/Deleted folder, from where they can be put back.")
                                          : FString("Nothing uses it. Its files go to the project's Saved/Deleted folder.");
     View.DeleteButton = View.bDeleteBreaks ? FString("Delete Anyway") : FString("Delete");

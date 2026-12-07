@@ -302,7 +302,7 @@ TArray<FOutlinerScene> FOutliner::GetScenes(MEditor& Editor)
 
 FString FOutliner::DescribeScenes(TArrayView<const FOutlinerScene> Scenes)
 {
-    return FString::Format("{} {} in Content/Scenes", Scenes.Num(), Scenes.Num() == 1 ? "scene" : "scenes");
+    return FString::Format("{} in Content/Scenes", FString::FormatCount(Scenes.Num(), "scene", "scenes"));
 }
 
 FStringView FOutliner::GetScenesNote(MEditor& Editor)

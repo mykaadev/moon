@@ -149,7 +149,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
         FPrefabInstanceView Instance{
             .Name = FString(Root.GetName()),
             .Scene = SceneName,
-            .Overrides = Overrides.IsEmpty() ? FString("none") : FString::Format("{} {}", Overrides.Num(), Overrides.Num() == 1 ? "override" : "overrides"),
+            .Overrides = Overrides.IsEmpty() ? FString("none") : FString::FormatCount(Overrides.Num(), "override", "overrides"),
             .bOverridden = !Overrides.IsEmpty(),
             .Status = FString(Overrides.IsEmpty() ? FStringView("follows the prefab") : FStringView("follows the prefab where it did not override")),
             .bInOpenScene = true,
@@ -175,7 +175,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     for (const FPrefabSceneCount& Scene : Data.OtherScenes)
     {
         View.Instances.Add({
-            .Name = FString::Format("{} {}", Scene.Count, Scene.Count == 1 ? "instance" : "instances"),
+            .Name = FString::FormatCount(Scene.Count, "instance", "instances"),
             .Scene = Scene.Scene,
             .Overrides = "\xE2\x80\x94",
             .Status = "not open: open the scene to see its overrides",
@@ -183,7 +183,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
         Count += Scene.Count;
     }
     const int32 Scenes = (Roots.IsEmpty() ? 0 : 1) + Data.OtherScenes.Num();
-    View.Summary = FString::Format("{} in {} {} \xC2\xB7 overrides are kept per instance", Count, Scenes, Scenes == 1 ? "scene" : "scenes");
+    View.Summary = FString::Format("{} in {} \xC2\xB7 overrides are kept per instance", Count, FString::FormatCount(Scenes, "scene", "scenes"));
     return View;
 }
 

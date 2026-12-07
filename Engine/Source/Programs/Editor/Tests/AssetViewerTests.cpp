@@ -1,6 +1,6 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
-#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -58,7 +58,7 @@ public: // Functions
 TEST_CASE("A mesh's two lines say what its file holds, then how a body collides on it without collision shapes")
 {
     const FMeshData Pebble = FAssetViewerTest::LoadPebble();
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Pebble);
+    const TArray<FString> Lines = FEditorText::DescribeMesh(Pebble);
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "100 triangles \xC2\xB7 1 draw \xC2\xB7 1 image \xC2\xB7 1 node \xC2\xB7 0 sockets");
     CHECK(Lines[1] == "collides on its triangles, or a hull when moving");
@@ -69,7 +69,7 @@ TEST_CASE("The Content Browser's second mesh line counts collision shapes, each 
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
     Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}}});
     Mesh.Warnings = {"One.", "Two."};
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Mesh);
+    const TArray<FString> Lines = FEditorText::DescribeMesh(Mesh);
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "2 triangles \xC2\xB7 1 draw \xC2\xB7 0 images \xC2\xB7 2 nodes \xC2\xB7 1 socket");
     CHECK(Lines[1] == "1 collision shape \xC2\xB7 2 LODs: 2 / 1 triangles \xC2\xB7 2 warnings");

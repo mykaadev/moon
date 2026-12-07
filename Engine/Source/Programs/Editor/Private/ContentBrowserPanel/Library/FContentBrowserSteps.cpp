@@ -7,6 +7,7 @@
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Common/Library/FEditorText.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
@@ -97,7 +98,7 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
-        return Entry.Type == EAssetType::Prefab ? FString::Format("{} {}", Count, Count == 1 ? "entity" : "entities") : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
+        return Entry.Type == EAssetType::Prefab ? FString::FormatCount(Count, "entity", "entities") : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
     }
     return FString();
@@ -139,28 +140,13 @@ void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Edit
     }
 
     // The counts on the first line, then what it has of collision, simpler levels and warnings
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(*Mesh);
+    const TArray<FString> Lines = FEditorText::DescribeMesh(*Mesh);
     Data.Info = Lines[0];
     Data.InfoMore = Lines[1];
     for (const FString& Warning : Mesh->Warnings)
     {
         Data.InfoWarnings += Data.InfoWarnings.IsEmpty() ? Warning : FString::Format("\n{}", Warning);
     }
-}
-
-FString FContentBrowserSteps::GroupDigits(int32 Count)
-{
-    const FString Digits = FString::Format("{}", Count);
-    FString Grouped;
-    for (int32 Index = 0; Index < Digits.Len(); ++Index)
-    {
-        if (Index > 0 && (Digits.Len() - Index) % 3 == 0)
-        {
-            Grouped += ",";
-        }
-        Grouped += Digits[Index];
-    }
-    return Grouped;
 }
 
 void FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments)

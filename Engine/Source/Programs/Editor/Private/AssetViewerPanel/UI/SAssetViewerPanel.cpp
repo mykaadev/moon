@@ -2,8 +2,8 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Common/Library/FEditorText.h"
 #include "Common/UI/SMenuList.h"
-#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -96,7 +96,7 @@ void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
     if (Mesh != nullptr && !Mesh->Warnings.IsEmpty())
     {
         SUI::SameLine();
-        const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
+        const FString Warnings = FString::FormatCount(Mesh->Warnings.Num(), "warning", "warnings");
         if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
         {
             bShowWarnings = !bShowWarnings;
@@ -145,7 +145,7 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     const SUIFontScope Font(EUIFont::MonoSmall);
     const float LineHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
     FVector2 At{SUI::Scaled(8.0f), SUI::Scaled(6.0f)};
-    for (const FString& Line : FContentBrowser::DescribeMesh(Mesh))
+    for (const FString& Line : FEditorText::DescribeMesh(Mesh))
     {
         Canvas.Text(At, Line, Colors.Text);
         At.Y += LineHeight;
