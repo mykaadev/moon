@@ -11,6 +11,9 @@ static constexpr FStringView TypeNames[] = {"Bool", "Axis1D", "Axis2D"};
 /** The trigger names as files write them, in the order of EInputTrigger */
 static constexpr FStringView TriggerNames[] = {"Held", "Pressed", "Released", "Hold"};
 
+static_assert(GetArrayCount(TypeNames) == static_cast<int32>(EInputValueType::Count), "Every type needs a file name.");
+static_assert(GetArrayCount(TriggerNames) == static_cast<int32>(EInputTrigger::Count), "Every trigger needs a file name.");
+
 TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
 {
     const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::InputActions);
@@ -79,7 +82,12 @@ TResult<FInputContextDesc> FInputActionFile::ReadContext(
 
     FInputContextDesc Context;
     Context.Name = FString(Name);
-    Context.Priority = static_cast<int32>(Table["Priority"].GetInteger().Get(0));
+    const FTomlNode Priority = Table["Priority"];
+    if (Priority.IsValid() && !Priority.GetInt32())
+    {
+        return MakeError("{}: Priority is a whole number, such as Priority = 10.", Path);
+    }
+    Context.Priority = Priority.GetInt32().Get(0);
     Context.Description = Table["Description"].GetString().Get(FString());
     const FTomlNode Actions = Table["Actions"];
     for (const FString& ActionName : Actions.GetKeys())
@@ -118,13 +126,18 @@ TResult<FInputActionDesc> FInputActionFile::ReadAction(const FTomlNode& Table, F
     FInputActionDesc Action;
     Action.Name = FString(Name);
     const FString Type = Table["Type"].GetString().Get(FString("Bool"));
-    const int32 TypeIndex = FindName(TypeNames, Type);
+    const int32 TypeIndex = FInputSource::FindName(TypeNames, Type);
     if (TypeIndex == IndexNone)
     {
         return MakeError("{}: '{}' is not an action type. Use Bool, Axis1D or Axis2D.", Path, Type);
     }
     Action.Type = static_cast<EInputValueType>(TypeIndex);
-    Action.bConsume = Table["Consume"].GetBool().Get(false);
+    const FTomlNode Consume = Table["Consume"];
+    if (Consume.IsValid() && !Consume.GetBool())
+    {
+        return MakeError("{}: Consume is true or false.", Path);
+    }
+    Action.bConsume = Consume.GetBool().Get(false);
     Action.Description = Table["Description"].GetString().Get(FString());
 
     for (const FTomlNode& Binding : Table["Bindings"].GetItems())
@@ -173,7 +186,7 @@ TResult<FInputBinding> FInputActionFile::ReadBinding(const FTomlNode& Table, con
     }
 
     const FString Trigger = Table["Trigger"].GetString().Get(FString("Held"));
-    const int32 TriggerIndex = FindName(TriggerNames, Trigger);
+    const int32 TriggerIndex = FInputSource::FindName(TriggerNames, Trigger);
     if (TriggerIndex == IndexNone)
     {
         return MakeError("{}: '{}' is not a trigger. Use Held, Pressed, Released or Hold.", Path, Trigger);
@@ -185,7 +198,12 @@ TResult<FInputBinding> FInputActionFile::ReadBinding(const FTomlNode& Table, con
         return MakeError("{}: the Hold trigger of {} needs HoldSeconds above 0, such as HoldSeconds = 0.2.", Path, *InputName);
     }
 
-    Binding.bNegate = Table["Negate"].GetBool().Get(false);
+    const FTomlNode Negate = Table["Negate"];
+    if (Negate.IsValid() && !Negate.GetBool())
+    {
+        return MakeError("{}: Negate of {} is true or false.", Path, *InputName);
+    }
+    Binding.bNegate = Negate.GetBool().Get(false);
     const FString Axis = Table["Axis"].GetString().Get(FString("X"));
     if (Axis != "X" && Axis != "Y")
     {
@@ -204,27 +222,10 @@ TOptional<FString> FInputActionFile::FindUnknownKey(const FTomlNode& Table, TArr
 {
     for (const FString& Key : Table.GetKeys())
     {
-        bool bAllowed = false;
-        for (const FStringView Name : Allowed)
-        {
-            bAllowed = bAllowed || Name == Key.View();
-        }
-        if (!bAllowed)
+        if (!Allowed.Contains(Key.View()))
         {
             return Key;
         }
     }
     return {};
-}
-
-int32 FInputActionFile::FindName(TArrayView<const FStringView> Names, FStringView Name)
-{
-    for (int32 Index = 0; Index < Names.Num(); ++Index)
-    {
-        if (Names[Index].Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return Index;
-        }
-    }
-    return IndexNone;
 }

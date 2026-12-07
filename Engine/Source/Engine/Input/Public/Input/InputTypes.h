@@ -63,6 +63,7 @@ enum class EInputDevice : uint8
     Keyboard,
     Mouse,
     Gamepad,
+    Count, // The number of devices; not a device
 };
 
 // The kind of value an action gives
@@ -71,6 +72,7 @@ enum class EInputValueType : uint8
     Bool,   // On or off, such as Jump
     Axis1D, // -1 to 1, such as Turn
     Axis2D, // A direction with a length up to 1, such as Move; X is right, Y is forward
+    Count,  // The number of types; not a type
 };
 
 // When a binding makes its action fire
@@ -80,6 +82,7 @@ enum class EInputTrigger : uint8
     Pressed,  // In the frame the input goes down
     Released, // In the frame the input goes up
     Hold,     // While the input is down, once it has been down for HoldSeconds
+    Count,    // The number of triggers; not a trigger
 };
 
 // The axis of a 2D action that a one-axis input drives

@@ -37,7 +37,4 @@ private:
 
     /** The first key of Table that is not in Allowed, or empty when all are allowed */
     [[nodiscard]] static TOptional<FString> FindUnknownKey(const class FTomlNode& Table, TArrayView<const FStringView> Allowed);
-
-    /** The index of Name in Names, compared without regard to case, or IndexNone */
-    [[nodiscard]] static int32 FindName(TArrayView<const FStringView> Names, FStringView Name);
 };

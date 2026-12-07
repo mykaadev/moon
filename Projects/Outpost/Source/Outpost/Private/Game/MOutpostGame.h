@@ -122,6 +122,9 @@ private: // Variables
     /** The input context while the player drives */
     static constexpr FStringView DriveContext = "Drive";
 
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
+
     /** The action that quits the game */
     FInputActionId QuitAction;
 

@@ -82,18 +82,15 @@ TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
         return Added.GetError();
     }
     MInput& Input = Application.GetInput();
+    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
+    {
+        return Required.GetError();
+    }
     QuitAction = Input.FindAction("Quit");
     PhotoModeAction = Input.FindAction("PhotoMode");
     ResetAction = Input.FindAction("Reset");
-    for (const FStringView Name : {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"})
-    {
-        if (!Input.FindAction(Name).IsValid())
-        {
-            return MakeError("The input actions of Outpost need Quit, PhotoMode, Reset, Throttle, Steer and Handbrake; '{}' is missing.", Name);
-        }
-    }
-    (void)Input.ActivateContext(GameContext);
-    (void)Input.ActivateContext(DriveContext);
+    Input.ActivateContext(GameContext);
+    Input.ActivateContext(DriveContext);
     return {};
 }
 
@@ -241,7 +238,7 @@ void MOutpostGame::TogglePhotoMode(MInput& Input)
     }
     else
     {
-        (void)Input.ActivateContext(DriveContext);
+        Input.ActivateContext(DriveContext);
     }
     if (Autopilot == nullptr)
     {

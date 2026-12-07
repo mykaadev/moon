@@ -131,7 +131,7 @@ void MMoonMinerGame::AddHudMessage(FWidgetBindings& Bindings) const
     }
     else if (Run->GetRockInRange().IsSet())
     {
-        Message = FString::Format("HOLD {} TO MINE", PlayerInput->GetActionKeys(PlayerInput->FindAction("Mine")).ToUpper());
+        Message = FString::Format("HOLD {} TO MINE", PlayerInput->GetActionKeys(MineAction).ToUpper());
     }
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);

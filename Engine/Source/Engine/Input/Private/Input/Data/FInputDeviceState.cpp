@@ -9,6 +9,7 @@ FVector2 FInputDeviceState::Read(FInputSource Source) const
     case EInputDevice::Mouse:
         return {Source.Code < MouseButtonCount && MouseButtons[Source.Code] ? 1.0f : 0.0f, 0.0f};
     case EInputDevice::Gamepad:
+    case EInputDevice::Count:
         break;
     }
 

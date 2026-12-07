@@ -65,6 +65,18 @@ FInputActionId MInput::FindAction(FStringView Name) const
     return Actions.FindAction(Name);
 }
 
+TResult<void> MInput::RequireActions(TArrayView<const FStringView> Names) const
+{
+    for (const FStringView Name : Names)
+    {
+        if (!FindAction(Name).IsValid())
+        {
+            return MakeError("The input actions have no '{}'. Add it to the game's .input file.", Name);
+        }
+    }
+    return {};
+}
+
 bool MInput::ActivateContext(FStringView Name)
 {
     return Actions.ActivateContext(Name);

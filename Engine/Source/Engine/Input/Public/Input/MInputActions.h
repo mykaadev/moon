@@ -121,6 +121,16 @@ private:
         TArray<FMapping> Mappings{};
     };
 
+    /** An input that a consuming mapping read, hidden from the contexts read after it */
+    struct FConsumedInput final
+    {
+        /** The input */
+        FInputSource Source{};
+
+        /** The name of the context that consumed it */
+        FString Context;
+    };
+
     /** An action and its value */
     struct FAction final
     {
@@ -151,6 +161,9 @@ private:
 
     /** The context named Name, compared without regard to case, or null */
     [[nodiscard]] FContext* FindContext(FStringView Name);
+
+    /** The context named Name, compared without regard to case, or null */
+    [[nodiscard]] const FContext* FindContext(FStringView Name) const;
 
     /** The active contexts in the order they read their bindings: highest priority first, and of two with the same priority the newer */
     [[nodiscard]] TArray<FContext*> GetReadOrder();

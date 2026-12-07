@@ -39,6 +39,9 @@ static constexpr FStringView DeviceNames[] = {"Keyboard", "Mouse", "Gamepad"};
 /** The input names of each device, in the order of EInputDevice */
 static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, MouseButtonNames, GamepadInputNames};
 
+static_assert(GetArrayCount(DeviceNames) == static_cast<int32>(EInputDevice::Count), "Every device needs a file name.");
+static_assert(GetArrayCount(DeviceInputNames) == static_cast<int32>(EInputDevice::Count), "Every device needs input names.");
+
 bool FInputSource::Is2D() const
 {
     return Device == EInputDevice::Gamepad
@@ -70,20 +73,23 @@ TOptional<FInputSource> FInputSource::FromName(FStringView Name)
     }
     const FStringView DeviceName = Name.Left(Dot);
     const FStringView InputName = Name.RightChop(Dot + 1);
-    for (int32 Device = 0; Device < GetArrayCount(DeviceNames); ++Device)
+    const int32 Device = FindName(DeviceNames, DeviceName);
+    const int32 Index = Device == IndexNone ? IndexNone : FindName(DeviceInputNames[Device], InputName);
+    if (Index == IndexNone)
     {
-        if (!DeviceName.Equals(DeviceNames[Device], ECaseSensitivity::Insensitive))
+        return {};
+    }
+    return FInputSource{static_cast<EInputDevice>(Device), static_cast<uint8>(Index)};
+}
+
+int32 FInputSource::FindName(TArrayView<const FStringView> Names, FStringView Name)
+{
+    for (int32 Index = 0; Index < Names.Num(); ++Index)
+    {
+        if (Names[Index].Equals(Name, ECaseSensitivity::Insensitive))
         {
-            continue;
-        }
-        const TArrayView<const FStringView> Inputs = DeviceInputNames[Device];
-        for (int32 Index = 0; Index < Inputs.Num(); ++Index)
-        {
-            if (InputName.Equals(Inputs[Index], ECaseSensitivity::Insensitive))
-            {
-                return FInputSource{static_cast<EInputDevice>(Device), static_cast<uint8>(Index)};
-            }
+            return Index;
         }
     }
-    return {};
+    return IndexNone;
 }

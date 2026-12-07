@@ -2,16 +2,15 @@
 
 #include "Input/Library/FInputActionFile.h"
 
+/** The length at which an input counts as down */
+static constexpr float PressThreshold = 0.5f;
+
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 {
     // Checked first, so a failed set changes nothing
     for (const FInputContextDesc& ContextDesc : Set.Contexts)
     {
-        const bool bTaken = Contexts.ContainsByPredicate([&ContextDesc](const FContext& Context)
-        {
-            return Context.Name.Equals(ContextDesc.Name, ECaseSensitivity::Insensitive);
-        });
-        if (bTaken)
+        if (FindContext(ContextDesc.Name) != nullptr)
         {
             return MakeError("A context named '{}' already exists.", ContextDesc.Name);
         }
@@ -93,10 +92,8 @@ void MInputActions::DeactivateContext(FStringView Name)
 
 bool MInputActions::IsContextActive(FStringView Name) const
 {
-    return Contexts.ContainsByPredicate([Name](const FContext& Context)
-    {
-        return Context.bActive && Context.Name.Equals(Name, ECaseSensitivity::Insensitive);
-    });
+    const FContext* const Context = FindContext(Name);
+    return Context != nullptr && Context->bActive;
 }
 
 void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceState& Previous, float DeltaTime)
@@ -110,8 +107,7 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
     }
 
     // An input that a consuming mapping read is hidden from the contexts read after it
-    TArray<FInputSource> ConsumedSources;
-    TArray<FString> ConsumedBy;
+    TArray<FConsumedInput> Consumed;
     for (FContext* const Context : GetReadOrder())
     {
         for (FMapping& Mapping : Context->Mappings)
@@ -120,31 +116,34 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
             for (FBindingState& State : Mapping.Bindings)
             {
                 const FInputSource Source = State.Binding.Source;
-                const int32 Consumed = ConsumedSources.Find(Source);
-                if (Consumed != IndexNone && Current.Read(Source).Length() >= 0.5f && Previous.Read(Source).Length() < 0.5f)
+                const FConsumedInput* const Blocker = Consumed.FindByPredicate([Source](const FConsumedInput& Input)
+                {
+                    return Input.Source == Source;
+                });
+                const bool bPressed =
+                    Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
+                if (Blocker != nullptr && bPressed)
                 {
                     Events.Add({
                         .Action = Action.Name,
                         .Change = EInputActionChange::Blocked,
                         .Input = Source.GetName(),
-                        .BlockedBy = ConsumedBy[Consumed],
+                        .BlockedBy = Blocker->Context,
                     });
                 }
 
                 // A consumed input reads as released, so its binding stops firing
-                UpdateBinding(State, Action, Consumed == IndexNone ? ReadBinding(State.Binding, Current) : FVector2::Zero(), DeltaTime);
+                const FVector2 Raw = Blocker == nullptr ? ReadBinding(State.Binding, Current) : FVector2::Zero();
+                UpdateBinding(State, Action, Raw, DeltaTime);
             }
             if (!Mapping.bConsume)
             {
                 continue;
             }
+            // An input consumed twice keeps its first context, the one found first above
             for (const FBindingState& State : Mapping.Bindings)
             {
-                if (!ConsumedSources.Contains(State.Binding.Source))
-                {
-                    ConsumedSources.Add(State.Binding.Source);
-                    ConsumedBy.Add(Context->Name);
-                }
+                Consumed.Add({.Source = State.Binding.Source, .Context = Context->Name});
             }
         }
     }
@@ -279,6 +278,11 @@ const MInputActions::FAction& MInputActions::GetAction(FInputActionId Id) const
 
 MInputActions::FContext* MInputActions::FindContext(FStringView Name)
 {
+    return const_cast<FContext*>(static_cast<const MInputActions*>(this)->FindContext(Name));
+}
+
+const MInputActions::FContext* MInputActions::FindContext(FStringView Name) const
+{
     return Contexts.FindByPredicate([Name](const FContext& Context)
     {
         return Context.Name.Equals(Name, ECaseSensitivity::Insensitive);
@@ -305,7 +309,7 @@ TArray<MInputActions::FContext*> MInputActions::GetReadOrder()
 void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime)
 {
     const FInputBinding& Binding = State.Binding;
-    const bool bDown = Raw.Length() >= 0.5f;
+    const bool bDown = Raw.Length() >= PressThreshold;
     State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
     bool bFires = false;
     switch (Binding.Trigger)
@@ -314,6 +318,7 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
     case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
     case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
+    case EInputTrigger::Count:    break;
     }
     State.bWasDown = bDown;
     if (!bFires)
@@ -356,6 +361,8 @@ void MInputActions::FinishAction(FAction& Action)
             Action.Value = Action.Value.GetSafeNormal();
         }
         Action.bActive = Action.Value.LengthSquared() > 0.0f;
+        break;
+    case EInputValueType::Count:
         break;
     }
     if (Action.bActive && !Action.bWasActive)

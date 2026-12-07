@@ -146,18 +146,16 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
     }
 
     MInput& Input = Application.GetInput();
+    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
+    {
+        return Required.GetError();
+    }
     QuitAction = Input.FindAction("Quit");
     StartAction = Input.FindAction("Start");
     MenuUpAction = Input.FindAction("MenuUp");
     MenuDownAction = Input.FindAction("MenuDown");
-    for (const FInputActionId Action : {QuitAction, StartAction, MenuUpAction, MenuDownAction, Input.FindAction("Turn"), Input.FindAction("Thrust"), Input.FindAction("Brake"), Input.FindAction("Mine")})
-    {
-        if (!Action.IsValid())
-        {
-            return MakeError("The input actions of Moon Miner need Quit, Start, MenuUp, MenuDown, Turn, Thrust, Brake and Mine.");
-        }
-    }
-    (void)Input.ActivateContext(GameContext);
+    MineAction = Input.FindAction("Mine");
+    Input.ActivateContext(GameContext);
     return {};
 }
 
@@ -300,7 +298,7 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
     Look.ViewSize = State == EMoonMinerState::Title ? View.TitleViewSize : View.FlyingViewSize;
     const bool bPlaying = State == EMoonMinerState::Playing;
     Input.DeactivateContext(bPlaying ? MenuContext : FlightContext);
-    (void)Input.ActivateContext(bPlaying ? FlightContext : MenuContext);
+    Input.ActivateContext(bPlaying ? FlightContext : MenuContext);
 }
 
 void MMoonMinerGame::ResetRun(uint64 Seed)

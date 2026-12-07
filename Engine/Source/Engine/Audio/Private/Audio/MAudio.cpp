@@ -193,21 +193,32 @@ void MAudio::ApplyGain(const FVoice& Voice) const
     }
 }
 
-MAudio::FVoice* MAudio::FindVoice(FSoundHandle Handle)
+void MAudio::ApplyGains() const
 {
-    return Voices.FindByPredicate([Handle](const FVoice& Voice)
+    for (const FVoice& Voice : Voices)
+    {
+        ApplyGain(Voice);
+    }
+}
+
+int32 MAudio::FindVoiceIndex(FSoundHandle Handle) const
+{
+    return Voices.IndexOfByPredicate([Handle](const FVoice& Voice)
     {
         return Voice.Id == Handle.Id;
     });
 }
 
+MAudio::FVoice* MAudio::FindVoice(FSoundHandle Handle)
+{
+    const int32 Index = FindVoiceIndex(Handle);
+    return Index == IndexNone ? nullptr : &Voices[Index];
+}
+
 void MAudio::SetBusVolume(FStringView Bus, float Volume)
 {
     BusVolumes.Add(FString(Bus), FMath::Clamp(Volume, 0.0f, 1.0f));
-    for (const FVoice& Voice : Voices)
-    {
-        ApplyGain(Voice);
-    }
+    ApplyGains();
 }
 
 float MAudio::GetBusVolume(FStringView Bus) const
@@ -227,14 +238,11 @@ void MAudio::SetPosition(FSoundHandle Handle, FVector2 Position)
 
 void MAudio::Stop(FSoundHandle Handle)
 {
-    for (int32 Index = 0; Index < Voices.Num(); ++Index)
+    const int32 Index = FindVoiceIndex(Handle);
+    if (Index != IndexNone)
     {
-        if (Voices[Index].Id == Handle.Id)
-        {
-            Release(Voices[Index]);
-            Voices.RemoveAt(Index);
-            return;
-        }
+        Release(Voices[Index]);
+        Voices.RemoveAt(Index);
     }
 }
 
@@ -278,19 +286,13 @@ void MAudio::SetVolume(FSoundHandle Handle, float Volume)
 
 bool MAudio::IsPlaying(FSoundHandle Handle) const
 {
-    return Voices.ContainsByPredicate([Handle](const FVoice& Voice)
-    {
-        return Voice.Id == Handle.Id;
-    });
+    return FindVoiceIndex(Handle) != IndexNone;
 }
 
 void MAudio::SetMasterVolume(float Volume)
 {
     MasterVolume = FMath::Clamp(Volume, 0.0f, 1.0f);
-    for (const FVoice& Voice : Voices)
-    {
-        ApplyGain(Voice);
-    }
+    ApplyGains();
 }
 
 void MAudio::Update(float DeltaTime)

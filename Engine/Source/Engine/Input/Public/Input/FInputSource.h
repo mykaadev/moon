@@ -32,6 +32,9 @@ public: // Functions
     /** The input with the name Name, compared without regard to case. Empty for an unknown name */
     [[nodiscard]] static TOptional<FInputSource> FromName(FStringView Name);
 
+    /** The index of Name in Names, compared without regard to case, or IndexNone */
+    [[nodiscard]] static int32 FindName(TArrayView<const FStringView> Names, FStringView Name);
+
     /** Equal when the device and the input are */
     [[nodiscard]] constexpr bool operator==(const FInputSource& Other) const = default;
 

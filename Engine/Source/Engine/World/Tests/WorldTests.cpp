@@ -557,3 +557,22 @@ TEST_CASE("With a shift distance set, the origin follows the view camera in whol
     CHECK(World->GetOrigin() == FDoubleVector{2000.0, -1300.0, 0.0});
     CHECK(Camera.Get<FTransformComponent>().World.Location.Equals({40.0f, 40.0f, 0.0f}));
 }
+
+TEST_CASE("The view camera is the active camera of highest priority on an active entity")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MEntity Low = World->CreateEntity("Low");
+    Low.Add<FTransformComponent>();
+    Low.Add<FCameraComponent>();
+    MEntity High = World->CreateEntity("High");
+    High.Add<FTransformComponent>();
+    High.Add<FCameraComponent>().Priority = 1;
+    CHECK(World->FindViewCamera() == High);
+
+    // A camera on an entity that is off is not looked through, nor heard from
+    High.SetActive(false);
+    CHECK(World->FindViewCamera() == Low);
+    High.SetActive(true);
+    High.Edit<FCameraComponent>().bActive = false;
+    CHECK(World->FindViewCamera() == Low);
+}

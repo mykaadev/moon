@@ -144,6 +144,10 @@ private: // Variables
     /** The input context of a run: Turn, Thrust, Brake, Mine */
     static constexpr FStringView FlightContext = "Flight";
 
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {
+        "Quit", "Start", "MenuUp", "MenuDown", "Turn", "Thrust", "Brake", "Mine"};
+
     /** The id of the debug panel */
     static constexpr FStringView DebugPanelId = "MoonMiner.Run";
 
@@ -203,6 +207,9 @@ private: // Variables
 
     /** Moves down a menu */
     FInputActionId MenuDownAction;
+
+    /** Mines the rock in range, for the hint that names its keys */
+    FInputActionId MineAction;
 
     /** The seed of the next run */
     uint64 NextSeed = 1;

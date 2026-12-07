@@ -11,13 +11,11 @@ static constexpr FLogCategory LogSounds{"Sounds"};
 
 void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, const MAssetRegistry& InAssets)
 {
-    Types.RegisterSubsystem<MSoundPlayer>({
-        .Group = ETickGroup::Late,
-        .Create = [Audio = &InAudio, Assets = &InAssets]()
+    const auto Create = [Audio = &InAudio, Assets = &InAssets]()
     {
         return MakeUnique<MSoundPlayer>(*Audio, *Assets);
-    },
-    });
+    };
+    Types.RegisterSubsystem<MSoundPlayer>({.Group = ETickGroup::Late, .Create = Create});
 }
 
 MSoundPlayer::MSoundPlayer(MAudio& InAudio, const MAssetRegistry& InAssets)

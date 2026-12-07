@@ -12,7 +12,7 @@
 
 TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
 {
-    if (Path.EndsWith(".ogg") || Path.EndsWith(".OGG"))
+    if (Path.EndsWith(".ogg", ECaseSensitivity::Insensitive))
     {
         return LoadOgg(Path);
     }
