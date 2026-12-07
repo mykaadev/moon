@@ -28,6 +28,9 @@ public: // Functions
     /** A benchmark that measures MeasuredFrames frames after WarmUpFrames that it does not */
     MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames);
 
+    /** The benchmark of a run that measures Seconds of game time at StepRate fixed steps a second, after two seconds of warm-up while the assets load; null without Seconds */
+    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
+
     /** Adds Nanoseconds to Phase in the frame that runs now */
     void AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds);
 

@@ -3,31 +3,31 @@
 #include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "Rendering/MRenderAssets.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
+#include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Rendering/Data/FRenderFrame.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/MWorldRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
-#include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
-#include "Debug/MDebugDraw.h"
+#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
-#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-#include "Rendering/Data/FRenderFrame.h"
 #include "World/FScenePlane.h"
-#include "Rendering/Library/FRenderFrames.h"
-#include "Rendering/MStaticMesh.h"
-#include "Rendering/MWorldRenderer.h"
 
 // The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
 static constexpr float NavigationRadius = 45.0f;
@@ -786,10 +786,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
         const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
         FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
-        if (Debug != nullptr)
-        {
-            FPhysicsShapes::AddToFrame(*Debug, World, Alpha, Frame);
-        }
+        FPhysicsShapes::AddToFrame(Debug, World, Alpha, Frame);
         FRenderViews::FreezeCulling(Debug, World, PictureSize, Frame.Scene, Frozen);
         Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
         Renderer.SetCamera(FCameraView());
@@ -823,10 +820,13 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
-    TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
+    TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id)
+                                                        { return WorldRenderer->FindTexture(Id); })
+                                                  : TArray<FSpriteQuad>();
 
     // What a dragged asset would place, faded, over the world
-    Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }));
+    Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id)
+        { return WorldRenderer->FindTexture(Id); }));
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
     const bool bWireframe = Mode == ESceneViewMode::Wireframe;
     Renderer.SetViewMode(Mode);
@@ -867,7 +867,8 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
-    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
+    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity)
+        { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
     Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
@@ -875,7 +876,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     if (Debug != nullptr)
     {
         FRenderFrames::AddDebugShapes(*Debug, World, Frame.DebugShapes);
-        FPhysicsShapes::AddToFrame(*Debug, World, 1.0f, Frame);
+        FPhysicsShapes::AddToFrame(Debug, World, 1.0f, Frame);
     }
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Preview);
@@ -894,7 +895,8 @@ void SViewportPanel::UseMeshRules(bool bEdit)
     if (bEdit)
     {
         // While the game plays, nothing is hidden
-        WorldRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
+        WorldRenderer->SetEditRules([this](MEntity Entity)
+            { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
     }
     else
     {

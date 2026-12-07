@@ -23,6 +23,15 @@ public: // Functions
     /** Makes one of each module linked into the program that has startup code, in dependency order. The build writes it for each program */
     [[nodiscard]] static TArray<TUniquePtr<MModule>> CreateLinked();
 
+    /** Registers the types of each of Modules with Types, in their order; a tool that makes worlds without an application passes CreateLinked() */
+    static void RegisterAllTypes(const TArray<TUniquePtr<MModule>>& Modules, class MComponentRegistry& Types);
+
+    /** Starts each of Modules with Context, in their order, and logs their names */
+    static void StartupAll(const TArray<TUniquePtr<MModule>>& Modules, const struct FModuleContext& Context);
+
+    /** Shuts each of Modules down, in reverse order, and destroys them */
+    static void ShutdownAll(TArray<TUniquePtr<MModule>>& Modules);
+
     /** Destroys the module */
     virtual ~MModule() = default;
 

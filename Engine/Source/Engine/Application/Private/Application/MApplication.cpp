@@ -16,7 +16,6 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/MFlipbookLibrary.h"
-#include "Input/Library/FInputActionFile.h"
 #include "Jobs/MJobSystem.h"
 #include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
@@ -39,9 +38,8 @@
 static constexpr FLogCategory LogApplication{"Application"};
 
 #if defined(__SANITIZE_ADDRESS__)
-// Debug builds run LeakSanitizer when the program exits. Graphics drivers keep a few
-// allocations until the process ends and are unloaded first, so their stacks show as
-// "<unknown module>". Only those are ignored; leaks with known stacks are still reported
+// Graphics drivers free a few allocations only at exit and unload first, so their leaks show as
+// "<unknown module>"; only those are ignored
 extern "C" const char* __lsan_default_suppressions()
 {
     return "leak:<unknown module>\n";
@@ -55,75 +53,31 @@ extern "C" const char* __lsan_default_options()
 
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
-    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
-
     // From here on, an early return is safe: the destructor releases what exists
     TUniquePtr<MApplication> Application(new MApplication(Desc));
     if (Application->EngineSettings.FixedStepRate.Get() <= 0.0f)
     {
         return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
     }
-    TResult<void> Started = Application->StartPlatform();
-    if (Started.IsOk())
+    for (TResult<void> (MApplication::*Start)() : {&MApplication::StartPlatform, &MApplication::StartProject, &MApplication::StartUI})
     {
-        Started = Application->StartProject();
-    }
-    if (Started.IsOk())
-    {
-        Started = Application->StartUI();
-    }
-    if (Started.IsError())
-    {
-        return Started.GetError();
+        if (const TResult<void> Started = (Application.Get()->*Start)(); Started.IsError())
+        {
+            return Started.GetError();
+        }
     }
     FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
     return Application;
-}
-
-void MApplication::RegisterModuleTypes(MComponentRegistry& Types)
-{
-    for (const TUniquePtr<MModule>& Module : MModule::CreateLinked())
-    {
-        Module->RegisterTypes(Types);
-    }
 }
 
 MApplication::MApplication(const FApplicationDesc& InDesc)
     : Desc(InDesc)
 {
     Input = &Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
-    for (const TOptional<EKey>& Key : {Desc.DeveloperKey, Desc.ConsoleKey})
-    {
-        if (Key.IsSet())
-        {
-            ToolKeys.Add(Key.GetValue());
-        }
-    }
 
     // The files come first, so each setting gets its value when it registers
     FApplicationSettings::LoadFiles(Settings, Desc);
-    const TFunction<void()> OnRendererChanged = [this]()
-    {
-        if (Renderer.IsValid())
-        {
-            FApplicationSettings::ApplyToRenderer(EngineSettings, *Renderer);
-        }
-    };
-    const TFunction<void()> OnAudioChanged = [this]()
-    {
-        if (Audio.IsValid())
-        {
-            FApplicationSettings::ApplyToAudio(EngineSettings, *Audio);
-        }
-    };
-    const TFunction<void()> OnDebugShowChanged = [this]()
-    {
-        if (MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
-        {
-            Debug->SetShownList(EngineSettings.DebugShow.Get());
-        }
-    };
-    FApplicationSettings::Register(Settings, Desc, EngineSettings, OnRendererChanged, OnAudioChanged, OnDebugShowChanged);
+    FApplicationSettings::Register(Settings, Desc, EngineSettings, Renderer, Audio, Session);
     FEngineCommands::Register(*this);
 }
 
@@ -196,10 +150,7 @@ void MApplication::StartModules()
     FRenderViews::AddViews(*Debug);
 #endif
     Modules = MModule::CreateLinked();
-    for (const TUniquePtr<MModule>& Module : Modules)
-    {
-        Module->RegisterTypes(ComponentTypes);
-    }
+    MModule::RegisterAllTypes(Modules, ComponentTypes);
     const FModuleContext Context{
         .Types = ComponentTypes,
         .Session = Session,
@@ -211,13 +162,7 @@ void MApplication::StartModules()
         .Audio = *Audio,
         .Debug = Debug,
     };
-    TArray<FString> Names;
-    for (const TUniquePtr<MModule>& Module : Modules)
-    {
-        Module->Startup(Context);
-        Names.Add(Module->GetName());
-    }
-    FLog::Info(LogApplication, "Started the modules: {}.", FString::Join(Names, ", "));
+    MModule::StartupAll(Modules, Context);
     if (Debug != nullptr)
     {
         Debug->SetShownList(EngineSettings.DebugShow.Get());
@@ -233,24 +178,9 @@ TResult<void> MApplication::StartUI()
     }
     UIContext = NewUIContext.StealValue();
 
-    // Which panels are open is kept per user; automated runs start from the defaults and keep nothing
-    if (!Desc.IsAutomated())
-    {
-        const TResult<FString> LayoutFile = FApplicationSettings::GetUserFile(Desc, "Layouts");
-        if (const TResult<void> Loaded = LayoutFile.IsOk() ? UIContext->SetSettingsFile(LayoutFile.GetValue()) : TResult<void>(LayoutFile.GetError()); Loaded.IsError())
-        {
-            FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);
-        }
-    }
+    FApplicationSettings::LoadLayouts(Desc, *UIContext);
 #if !ENGINE_BUILD_SHIPPING
-    if (Desc.DeveloperTools != EDeveloperTools::None)
-    {
-        // The overlay toggles with its key and draws its menu bar; docked panels always show
-        const bool bOverlay = Desc.DeveloperTools == EDeveloperTools::Overlay;
-        DeveloperTools = MakeUnique<SDeveloperTools>(*this, bOverlay ? Desc.DeveloperKey : TOptional<EKey>(), Desc.ConsoleKey);
-        DeveloperTools->Start();
-        UIContext->SetPanelsVisible(!bOverlay);
-    }
+    DeveloperTools = SDeveloperTools::Create(*this, Desc);
 #endif
     UIContext->SetDefaultLayout(Desc.DefaultLayout);
     UIContext->ApplyCommandLine(Desc.CommandLine);
@@ -263,18 +193,10 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
-    for (int32 Index = Modules.Num() - 1; Index >= 0; --Index)
-    {
-        Modules[Index]->Shutdown();
-    }
-    Modules.Clear();
+    MModule::ShutdownAll(Modules);
     Audio.Reset();
 #if !ENGINE_BUILD_SHIPPING
-    if (DeveloperTools.IsValid())
-    {
-        DeveloperTools->Stop();
-        DeveloperTools.Reset();
-    }
+    DeveloperTools.Reset();
 #endif
     if (Renderer.IsValid() && UIContext.IsValid())
     {
@@ -290,11 +212,10 @@ MApplication::~MApplication()
 int32 MApplication::Run(MApplicationClient& Client)
 {
     StartRun(Client);
-    uint64 PreviousTime = FPlatformTime::GetNanoseconds();
-    RunStartNanoseconds = PreviousTime;
+    Clock.Start();
     while (!bExitRequested)
     {
-        RunFrame(Client, PreviousTime);
+        RunFrame(Client);
     }
     Client.OnShutdown(*this);
 
@@ -302,19 +223,14 @@ int32 MApplication::Run(MApplicationClient& Client)
     // which the program destroys before the application. An empty world takes its place until
     // the application goes
     ResetWorld();
-    FLog::Info(LogApplication, "Exiting after {} frames.", FrameCount);
+    FLog::Info(LogApplication, "Exiting after {} frames.", Clock.GetFrameCount());
     return ExitCode;
 }
 
 void MApplication::StartRun(MApplicationClient& Client)
 {
-    // A benchmark measures after two seconds of warm-up, while the assets load; the game reads it in OnStart
-    if (Desc.BenchmarkSeconds.IsSet())
-    {
-        const float Rate = EngineSettings.FixedStepRate.Get();
-        Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Desc.BenchmarkSeconds.GetValue() * Rate)), static_cast<int32>(2.0f * Rate));
-        FLog::Info(LogApplication, "Benchmark: measuring {} seconds of game time.", Desc.BenchmarkSeconds.GetValue());
-    }
+    // The game reads the benchmark in OnStart
+    Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, EngineSettings.FixedStepRate.Get());
     FrameCapture = MakeUnique<MFrameCapture>(*this, Desc);
 
     // The startup scene's entities are there when the game starts
@@ -330,16 +246,18 @@ void MApplication::StartRun(MApplicationClient& Client)
     FEngineCommands::RunStartCommands(Console, Desc);
 }
 
-void MApplication::RunFrame(MApplicationClient& Client, uint64& PreviousTime)
+void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
     const uint64 FrameStart = FPlatformTime::GetNanoseconds();
     Input->BeginFrame();
     bool bCloseRequested = false;
     {
+        // The keys of the developer tools reach the input while the UI has the keyboard
         ENGINE_TRACE_SCOPE("PollEvents");
+        const TOptional<EKey> ToolKeys[] = {Desc.DeveloperKey, Desc.ConsoleKey};
         bCloseRequested = Input->PollEvents(*UIContext, *Window, ToolKeys);
-        FScriptedClicks::Apply(Desc.ScriptedClicks, FrameCount, *UIContext);
+        FScriptedClicks::Apply(Desc.ScriptedClicks, Clock.GetFrameCount(), *UIContext);
     }
 
     // Closing the window asks the client first, which may keep running to ask about unsaved work
@@ -356,13 +274,14 @@ void MApplication::RunFrame(MApplicationClient& Client, uint64& PreviousTime)
     if (Window->IsMinimized())
     {
         FPlatformTime::Sleep(10);
-        PreviousTime = FPlatformTime::GetNanoseconds();
+        Clock.Skip();
         return;
     }
 
     // Actions follow real time, so holding a key for half a second takes half a second at any
-    // p.TimeScale; game time follows p.TimeScale, and the frame rate and the tools real time
-    const float DeltaTime = AdvanceTime(PreviousTime);
+    // p.TimeScale; game time follows p.TimeScale, and the frame rate and the tools real time.
+    // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
+    const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
     Input->UpdateActions(DeltaTime);
     const float GameDeltaTime = DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
@@ -373,16 +292,15 @@ void MApplication::RunFrame(MApplicationClient& Client, uint64& PreviousTime)
     UpdateFrame(Client, DeltaTime, GameDeltaTime);
     const uint64 RenderStart = FPlatformTime::GetNanoseconds();
     RenderFrame(Client, DeltaTime);
-    ++FrameCount;
-    const bool bLastFrame = FrameCapture->IsLastFrame();
+    Clock.EndFrame();
+    if (FrameCapture->IsLastFrame())
+    {
+        RequestExit();
+    }
     const uint64 PresentStart = FPlatformTime::GetNanoseconds();
     {
         ENGINE_TRACE_SCOPE("Present");
         Renderer->EndFrame();
-    }
-    if (bLastFrame)
-    {
-        RequestExit();
     }
     if (Benchmark.IsValid())
     {
@@ -390,31 +308,11 @@ void MApplication::RunFrame(MApplicationClient& Client, uint64& PreviousTime)
     }
 }
 
-float MApplication::AdvanceTime(uint64& PreviousTime)
-{
-    // A benchmark or a golden-image test moves the game and the drawing on by one fixed step every frame, so every machine plays the same run
-    const uint64 CurrentTime = FPlatformTime::GetNanoseconds();
-    const bool bLockedStep = Benchmark.IsValid() || Desc.Golden.IsSet();
-    const float DeltaTime = bLockedStep ? GetFixedDeltaTime() : FMath::Min(static_cast<float>(static_cast<double>(CurrentTime - PreviousTime) / 1.0e9), MaxDeltaTime);
-    PreviousTime = CurrentTime;
-    ++FrameRateFrames;
-    FrameRateTime += DeltaTime;
-    if (FrameRateTime >= FrameRateWindow)
-    {
-        FrameRate = static_cast<float>(FrameRateFrames) / FrameRateTime;
-        FrameRateFrames = 0;
-        FrameRateTime = 0.0f;
-    }
-    return DeltaTime;
-}
-
 void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
 {
     const float FixedDeltaTime = GetFixedDeltaTime();
-    FixedStepAccumulator += DeltaTime;
-
-    int32 Steps = 0;
-    while (FixedStepAccumulator >= FixedDeltaTime && Steps < FMath::Max(EngineSettings.MaxSteps.Get(), 1))
+    const int32 Steps = Clock.TakeFixedSteps(DeltaTime, FixedDeltaTime, FMath::Max(EngineSettings.MaxSteps.Get(), 1));
+    for (int32 Step = 0; Step < Steps; ++Step)
     {
         ENGINE_TRACE_SCOPE("FixedUpdate");
         Client.OnFixedUpdate(*this, FixedDeltaTime);
@@ -424,16 +322,8 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
             GameWorld->FixedUpdate(FixedDeltaTime);
             bWorldStepPending = false;
         }
-        FixedStepAccumulator -= FixedDeltaTime;
-        ++Steps;
     }
     ENGINE_TRACE_COUNTER("Application.FixedSteps", Steps);
-
-    // Too far behind: drop whole steps and keep the fraction for interpolation
-    while (FixedStepAccumulator >= FixedDeltaTime)
-    {
-        FixedStepAccumulator -= FixedDeltaTime;
-    }
 }
 
 void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, float GameDeltaTime)
@@ -487,16 +377,13 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     const FVector2 PixelScale = SUI::GetPixelScale();
     const FVector2 GamePosition = SUI::GetCentralPosition();
     const FVector2 GameSize = SUI::GetCentralSize();
-    const FVector2 GamePixels{GameSize.X * PixelScale.X, GameSize.Y * PixelScale.Y};
-    Renderer->SetViewport({GamePosition.X * PixelScale.X, GamePosition.Y * PixelScale.Y}, GamePixels);
+    const FVector2 GamePixels = GameSize * PixelScale;
+    Renderer->SetViewport(GamePosition * PixelScale, GamePixels);
 
     // The world's frame as plain data, then drawing reads only that
     const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
     FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
-    if (Debug != nullptr)
-    {
-        FPhysicsShapes::AddToFrame(*Debug, *GameWorld, GetFixedStepAlpha(), Frame);
-    }
+    FPhysicsShapes::AddToFrame(Debug, *GameWorld, GetFixedStepAlpha(), Frame);
     FRenderViews::FreezeCulling(Debug, *GameWorld, GamePixels, Frame.Scene, FrozenCulling);
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
     Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
@@ -519,12 +406,10 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     Client.OnDrawUI(Painter, View);
 
     // The view tools over the game's own UI, so its hints never hide them, then a golden run's own probes, so theirs are the ones read
-#if !ENGINE_BUILD_SHIPPING
     if (Debug != nullptr)
     {
         SViewOverlay::Draw(Painter, Font, *Debug, *Renderer, PixelScale);
     }
-#endif
     FrameCapture->ReadProbes();
 }
 
@@ -565,20 +450,9 @@ void MApplication::SetWorldRunning(bool bRunning)
 
 void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 {
-    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    if (const TResult<void> Set = FApplicationSettings::SetUserSetting(Settings, Name, Value); Set.IsError())
     {
         UIContext->Notify(EUINotify::Error, Set.GetError().Message);
-        return;
-    }
-
-    // Automated runs have no user file, and keep the change for this run only
-    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
-    {
-        return;
-    }
-    if (const TResult<void> Saved = Settings.SaveFile(ESettingLayer::User); Saved.IsError())
-    {
-        UIContext->Notify(EUINotify::Error, Saved.GetError().Message);
     }
 }
 
@@ -611,17 +485,7 @@ TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* Ou
 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
-    const TResult<FInputActionSet> Set = FInputActionFile::Load(*AssetRegistry, Id);
-    if (Set.IsError())
-    {
-        return Set.GetError();
-    }
-    return Input->AddActions(Set.GetValue());
-}
-
-double MApplication::GetRunSeconds() const
-{
-    return FPlatformTime::GetSecondsSince(RunStartNanoseconds);
+    return Input->AddActions(*AssetRegistry, Id);
 }
 
 void MApplication::RequestExit(int32 InExitCode)

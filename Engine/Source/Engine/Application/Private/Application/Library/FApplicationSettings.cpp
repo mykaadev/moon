@@ -5,12 +5,15 @@
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/MRenderer.h"
 #include "Settings/MSettings.h"
+#include "UI/MUIContext.h"
+#include "World/MSession.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -44,8 +47,29 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
     Settings.LoadCommandLine(Desc.CommandLine);
 }
 
-void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out, const TFunction<void()>& OnRendererChanged, const TFunction<void()>& OnAudioChanged, const TFunction<void()>& OnDebugShowChanged)
+void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out, const TUniquePtr<MRenderer>& Renderer, const TUniquePtr<MAudio>& Audio, MSession& Session)
 {
+    const TFunction<void()> OnRendererChanged = [&Out, &Renderer]()
+    {
+        if (Renderer.IsValid())
+        {
+            ApplyToRenderer(Out, *Renderer);
+        }
+    };
+    const TFunction<void()> OnAudioChanged = [&Out, &Audio]()
+    {
+        if (Audio.IsValid())
+        {
+            ApplyToAudio(Out, *Audio);
+        }
+    };
+    const TFunction<void()> OnDebugShowChanged = [&Out, &Session]()
+    {
+        if (MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
+        {
+            Debug->SetShownList(Out.DebugShow.Get());
+        }
+    };
     Out.VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display between frames", .OnChanged = OnRendererChanged}, Desc.bVSync);
     Out.ShadowCache = Settings.Register<bool>({.Name = "r.ShadowCache", .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed", .OnChanged = OnRendererChanged}, true);
     Out.OcclusionCulling = Settings.Register<bool>({.Name = "r.OcclusionCulling", .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass", .OnChanged = OnRendererChanged}, true);
@@ -98,6 +122,34 @@ void FApplicationSettings::ApplyToAudio(const FEngineSettings& Values, MAudio& A
     {
         Audio.SetBusVolume(MAudio::StandardBuses[Index], Values.BusVolumes[Index].Get());
     }
+}
+
+void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext& UI)
+{
+    if (Desc.IsAutomated())
+    {
+        return;
+    }
+    const TResult<FString> LayoutFile = GetUserFile(Desc, "Layouts");
+    if (const TResult<void> Loaded = LayoutFile.IsOk() ? UI.SetSettingsFile(LayoutFile.GetValue()) : TResult<void>(LayoutFile.GetError()); Loaded.IsError())
+    {
+        FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);
+    }
+}
+
+TResult<void> FApplicationSettings::SetUserSetting(MSettings& Settings, FStringView Name, FStringView Value)
+{
+    if (const TResult<void> Set = Settings.SetValue(Name, Value, ESettingLayer::User); Set.IsError())
+    {
+        return Set;
+    }
+
+    // Automated runs have no user file, and keep the change for this run only
+    if (Settings.GetFile(ESettingLayer::User).IsEmpty())
+    {
+        return {};
+    }
+    return Settings.SaveFile(ESettingLayer::User);
 }
 
 TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc, FStringView Folder)

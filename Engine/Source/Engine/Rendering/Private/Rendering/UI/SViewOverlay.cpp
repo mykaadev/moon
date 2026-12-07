@@ -34,7 +34,7 @@ void SViewOverlay::Draw(const SUIPainter& Painter, FUIFont Font, const MDebugDra
         DrawProbe(Painter, Font, Mouse, {});
         return;
     }
-    Renderer.RequestLightProbe({Mouse.X * PixelScale.X, Mouse.Y * PixelScale.Y});
+    Renderer.RequestLightProbe(Mouse * PixelScale);
     if (const TOptional<FLightProbe> Probe = Renderer.GetLightProbe(); Probe.IsSet())
     {
         DrawProbe(Painter, Font, Mouse, Probe);

@@ -1,5 +1,6 @@
 #include "Session/MCliSession.h"
 
+#include "Modules/MModule.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -22,7 +23,7 @@ TResult<void> MCliSession::Start()
     }
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    MApplication::RegisterModuleTypes(Types);
+    MModule::RegisterAllTypes(MModule::CreateLinked(), Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 
@@ -44,10 +45,13 @@ TResult<void> MCliSession::Start()
             .Types = &Types,
             .Prefabs = Prefabs.Get(),
             .Meshes = Meshes.Get(),
-            .GetSelection = [this]() { return Selection; },
+            .GetSelection = [this]()
+            { return Selection; },
             .Select = Select,
         });
-    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return *Scene; }, .OnSceneAdded = Rescan});
+    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+                                           { return *Scene; },
+                                           .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
     return {};

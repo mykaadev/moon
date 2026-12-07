@@ -1,6 +1,7 @@
 #include "Input/MInput.h"
 
 #include "Input/Data/FInputDeviceState.h"
+#include "Input/Library/FInputActionFile.h"
 #include "Platform/MWindow.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -46,6 +47,16 @@ bool MInput::WasMouseButtonPressed(EMouseButton Button) const
 TResult<void> MInput::AddActions(const FInputActionSet& Set)
 {
     return Actions.AddSet(Set);
+}
+
+TResult<void> MInput::AddActions(const MAssetRegistry& Assets, FAssetId Id)
+{
+    const TResult<FInputActionSet> Set = FInputActionFile::Load(Assets, Id);
+    if (Set.IsError())
+    {
+        return Set.GetError();
+    }
+    return Actions.AddSet(Set.GetValue());
 }
 
 void MInput::ClearActions()
@@ -142,7 +153,7 @@ void MInput::BeginFrame()
     bCaptureAsked = false;
 }
 
-bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const EKey> ToolKeys)
+bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys)
 {
     bool bCloseRequested = false;
     SDL_Event Event;
@@ -206,12 +217,12 @@ bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const EKey> 
     return bCloseRequested;
 }
 
-bool MInput::IsToolKey(uint32 Scancode, TArrayView<const EKey> ToolKeys)
+bool MInput::IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys)
 {
     const TOptional<EKey> Key = FindKey(Scancode);
-    for (const EKey ToolKey : ToolKeys)
+    for (const TOptional<EKey>& ToolKey : ToolKeys)
     {
-        if (Key == ToolKey)
+        if (ToolKey.IsSet() && Key == ToolKey.GetValue())
         {
             return true;
         }

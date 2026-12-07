@@ -17,6 +17,9 @@ static constexpr FStringView BuildName = "Development";
 static constexpr FStringView BuildName = "Shipping";
 #endif
 
+// Seconds of game time before the measured frames, while the assets load
+static constexpr float WarmUpSeconds = 2.0f;
+
 MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     : MeasuredFrames(FMath::Max(InMeasuredFrames, 1)), WarmUpFrames(FMath::Max(InWarmUpFrames, 0))
 {
@@ -24,6 +27,16 @@ MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     {
         Times.Reserve(MeasuredFrames);
     }
+}
+
+TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRate)
+{
+    if (!Seconds.IsSet())
+    {
+        return nullptr;
+    }
+    FLog::Info(LogBenchmark, "Measuring {} seconds of game time.", Seconds.GetValue());
+    return MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
 }
 
 void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)

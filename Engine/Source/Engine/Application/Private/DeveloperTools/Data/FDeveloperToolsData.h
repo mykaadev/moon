@@ -36,9 +36,6 @@ struct FDeveloperToolsData final
     /** The key that shows and hides the overlay, when it has one */
     TOptional<EKey> ToggleKey;
 
-    /** True between Start and Stop */
-    bool bStarted = false;
-
     /** The Output Log's text filter, and its level filter (0 all, 1 warnings and errors, 2 errors) */
     FString LogFilter;
     int32 LogLevelFilter = 0;

@@ -3,6 +3,7 @@
 #include "Application/ApplicationTypes.h"
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Data/FEngineSettings.h"
+#include "Application/MFrameClock.h"
 #include "Assets/FAssetId.h"
 #include "Components/MComponentRegistry.h"
 #include "Console/MConsole.h"
@@ -24,9 +25,6 @@ class MApplication final
 public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
-
-    /** Registers the components, behaviors and scene settings of every module linked into the program, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
-    static void RegisterModuleTypes(class MComponentRegistry& Types);
 
     /** Releases the world and its renderer, the modules, the audio, the UI, the assets, the renderer and the window, in that order */
     ~MApplication();
@@ -147,13 +145,13 @@ public: // Functions
     TResult<void> AddInputActions(FAssetId Id);
 
     /** Frames completed since Run started */
-    [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
+    [[nodiscard]] uint64 GetFrameCount() const { return Clock.GetFrameCount(); }
 
     /** Seconds of real time since Run started, for what moves in tools, such as an animated thumbnail */
-    [[nodiscard]] double GetRunSeconds() const;
+    [[nodiscard]] double GetRunSeconds() const { return Clock.GetRunSeconds(); }
 
     /** Frames per second, measured over the last half second; 0 until the first half second has passed */
-    [[nodiscard]] float GetFrameRate() const { return FrameRate; }
+    [[nodiscard]] float GetFrameRate() const { return Clock.GetFrameRate(); }
 
     /** The most fixed steps the application takes in one frame, to catch up after a slow one */
     [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return EngineSettings.MaxSteps.Get(); }
@@ -166,7 +164,7 @@ public: // Functions
      * to 1. Positions blended with this value move smoothly when the frame rate and the
      * fixed step rate differ
      */
-    [[nodiscard]] float GetFixedStepAlpha() const { return FixedStepAccumulator / GetFixedDeltaTime(); }
+    [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
     /** Game time for each second of real time: the setting p.TimeScale */
     [[nodiscard]] float GetTimeScale() const { return EngineSettings.TimeScale.Get(); }
@@ -202,11 +200,8 @@ private:
     /** Starts the benchmark, loads the startup scene, starts the client and runs the -Exec commands */
     void StartRun(class MApplicationClient& Client);
 
-    /** Runs one frame: the events, the fixed steps, the update, the drawing and the present. PreviousTime is when the last frame began, on the platform's clock */
-    void RunFrame(class MApplicationClient& Client, uint64& PreviousTime);
-
-    /** The real seconds since PreviousTime, which becomes now, or one fixed step while the run is locked to them; also counts the frame rate */
-    [[nodiscard]] float AdvanceTime(uint64& PreviousTime);
+    /** Runs one frame: the events, the fixed steps, the update, the drawing and the present */
+    void RunFrame(class MApplicationClient& Client);
 
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
@@ -224,9 +219,6 @@ private:
     void EndBenchmarkFrame(uint64 FrameStart, uint64 StepsStart, uint64 UpdateStart, uint64 RenderStart, uint64 PresentStart);
 
 private: // Variables
-    /** Longest frame that the client sees, in seconds. Longer pauses, such as a breakpoint, would otherwise arrive as one huge step */
-    static constexpr float MaxDeltaTime = 0.25f;
-
     /** The settings the application started with */
     FApplicationDesc Desc;
 
@@ -316,30 +308,9 @@ private: // Variables
     /** What Run returns: 0, or the first nonzero code given to RequestExit */
     int32 ExitCode = 0;
 
-    /** Frames completed since Run started */
-    uint64 FrameCount = 0;
+    /** The frame loop's time: the frames, the frame rate and the fixed steps */
+    MFrameClock Clock;
 
     /** Ends an automated run at its last frame, and saves and compares that frame */
     TUniquePtr<class MFrameCapture> FrameCapture;
-
-    /** The keys of the developer tools, which reach the input while the UI has the keyboard */
-    TArray<EKey> ToolKeys;
-
-    /** When Run started, in nanoseconds of the platform's clock */
-    uint64 RunStartNanoseconds = 0;
-
-    /** Seconds over which the frame rate is measured */
-    static constexpr float FrameRateWindow = 0.5f;
-
-    /** Frames per second, measured over the last window */
-    float FrameRate = 0.0f;
-
-    /** Frames counted in the current frame-rate window */
-    int32 FrameRateFrames = 0;
-
-    /** Seconds counted in the current frame-rate window */
-    float FrameRateTime = 0.0f;
-
-    /** Simulation time not yet covered by a fixed step, in seconds */
-    float FixedStepAccumulator = 0.0f;
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Input/Data/FInputDeviceState.h"
 #include "Input/InputTypes.h"
@@ -48,6 +49,9 @@ public: // Functions
 
     /** Adds the contexts and actions of an .input file. Fails when a context name is taken or an action changes type */
     TResult<void> AddActions(const FInputActionSet& Set);
+
+    /** Loads the .input asset Id of Assets and adds its contexts and actions */
+    TResult<void> AddActions(const class MAssetRegistry& Assets, FAssetId Id);
 
     /** Removes every context and action; ids found before turn invalid. An editor clears them when a game it plays stops */
     void ClearActions();
@@ -105,10 +109,10 @@ public: // Functions
 
     /**
      * Reads the platform's events: hands each to UI, and to the devices what the UI does not keep;
-     * ToolKeys still reach the devices while the UI has the keyboard. Then holds the mouse in
+     * the ToolKeys that are set still reach the devices while the UI has the keyboard. Then holds the mouse in
      * Window while the input holds it. Returns true when the window was asked to close
      */
-    [[nodiscard]] bool PollEvents(class MUIContext& UI, class MWindow& Window, TArrayView<const EKey> ToolKeys);
+    [[nodiscard]] bool PollEvents(class MUIContext& UI, class MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys);
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
@@ -138,8 +142,8 @@ public: // Functions
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
 
 private:
-    /** True when the key with the platform Scancode is one of ToolKeys */
-    [[nodiscard]] static bool IsToolKey(uint32 Scancode, TArrayView<const EKey> ToolKeys);
+    /** True when the key with the platform Scancode is one of the ToolKeys that are set */
+    [[nodiscard]] static bool IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys);
 
     /** The array index of Key. Checks that Key is a real key */
     [[nodiscard]] static int32 ToIndex(EKey Key);

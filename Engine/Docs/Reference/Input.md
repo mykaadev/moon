@@ -81,7 +81,7 @@ Input.ActivateContext("Flight");                  // when a run starts
 Input.DeactivateContext("Menu");
 ```
 
-`AddInputActions` reads the file with `FInputActionFile::Load(Registry, Id)`, which tools can call too. An action whose contexts are all off never fires. While the editor shows the game without giving it the controls, actions are muted.
+`AddInputActions` hands the asset to `MInput::AddActions(Registry, Id)`, which reads it with `FInputActionFile::Load`; tools can call either. An action whose contexts are all off never fires. While the editor shows the game without giving it the controls, actions are muted.
 
 ## Key hints
 
