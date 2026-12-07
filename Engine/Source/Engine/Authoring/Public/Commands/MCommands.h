@@ -1,9 +1,9 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
+#include "Commands/MCommandArguments.h"
 #include "CoreMinimal.h"
 #include "Transactions/MTransactions.h"
-#include "Commands/MCommandArguments.h"
-#include "Commands/CommandsTypes.h"
 
 // The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
 // console and tools all call Run, so they get the same checks and land in the same history.
@@ -59,6 +59,17 @@ public: // Functions
 
     /** The most runs GetRecentRuns keeps */
     static constexpr int32 MaxRecentRuns = 200;
+
+    /** A command's Run that calls Method on Runner, which every copy of the Run shares */
+    template <typename RunnerType>
+    [[nodiscard]] static TFunction<TResult<FCommandResult>(const MCommandArguments&)> Bind(
+        const TSharedPtr<RunnerType>& Runner, TResult<FCommandResult> (RunnerType::*Method)(const MCommandArguments&) const)
+    {
+        return [Runner, Method](const MCommandArguments& Arguments)
+        {
+            return (Runner.Get()->*Method)(Arguments);
+        };
+    }
 
     /** Command and its inputs as a line to type, such as "entity.create --name=<FString> [--parent=<entity>]" */
     [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);

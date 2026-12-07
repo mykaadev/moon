@@ -2,9 +2,9 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
+#include "Commands/CommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "Commands/CommandsTypes.h"
 
 // The commands that change the project's assets as files: asset.import, asset.rename,
 // asset.duplicate, asset.move, asset.delete and asset.cook, which cooks models for faster loads. Import copies a file into Content and gives it

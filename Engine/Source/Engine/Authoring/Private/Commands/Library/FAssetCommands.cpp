@@ -1,14 +1,14 @@
 #include "Commands/Library/FAssetCommands.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
 #include "AssetImport/Library/FCook.h"
-#include "Assets/Library/FCookedFile.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
+#include "Assets/Library/FCookedFile.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Components/MComponentRegistry.h"
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
 
@@ -27,9 +27,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Import(Arguments, Context);
-        },
+    {
+        return Import(Arguments, Context);
+    },
     });
     Commands.Register({
         .Id = "asset.rename",
@@ -39,9 +39,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {Asset, {.Name = "name", .Type = "FString", .bRequired = true, .Description = "The new name, without the extension"}},
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Rename(Arguments, Context);
-        },
+    {
+        return Rename(Arguments, Context);
+    },
     });
     Commands.Register({
         .Id = "asset.duplicate",
@@ -51,9 +51,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {Asset},
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Duplicate(Arguments, Context);
-        },
+    {
+        return Duplicate(Arguments, Context);
+    },
     });
     Commands.Register({
         .Id = "asset.move",
@@ -63,9 +63,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {Asset, Folder},
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Move(Arguments, Context);
-        },
+    {
+        return Move(Arguments, Context);
+    },
     });
     Commands.Register({
         .Id = "asset.delete",
@@ -76,9 +76,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .bDestructive = true,
         .CanRun = CanEdit,
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Delete(Arguments, Context);
-        },
+    {
+        return Delete(Arguments, Context);
+    },
     });
     Commands.Register({
         .Id = "asset.cook",
@@ -87,9 +87,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Description = "Cooks one model, or every model of the project: reads each .glb as loading would and compresses its images, so loads read the result instead. Models already cooked as they are now are skipped.",
         .Inputs = {{.Name = "asset", .Type = "asset id or path", .Description = "The model's id, or its path in Content; left out, every model"}},
         .Run = [Context](const MCommandArguments& Arguments)
-        {
-            return Cook(Arguments, Context);
-        },
+    {
+        return Cook(Arguments, Context);
+    },
     });
 }
 
@@ -683,7 +683,7 @@ TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments,
     }
     const int32 UpToDate = Models.Num() - Cooked - Failures.Num();
     const FString Summary = FString::Format("Cooked {} of {} models ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models.Num(), UpToDate, static_cast<double>(SourceBytes) / 1048576.0,
-                                            static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0);
+        static_cast<double>(CookedBytes) / 1048576.0, Milliseconds / 1000.0);
     if (!Failures.IsEmpty())
     {
         return MakeError("{}; {} could not be cooked: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));

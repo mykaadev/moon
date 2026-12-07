@@ -1,16 +1,16 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
-#include "Commands/CommandsTypes.h"
 
-// The commands that change the entities of a world: entity.create, entity.rename,
-// entity.delete, entity.duplicate, entity.move (to an Outliner folder), entity.setActive,
-// entity.references, folder.rename, component.add, component.remove, property.set,
-// property.reset, edit.copy, edit.paste and mesh.addparts. Copy puts entities and their children on the
-// clipboard as object text; paste makes them again with new ids. They change the world of the registry's transactions, so each one can be
-// undone. An entity is named by its name, the first one with it, or by "#" and its number
+// The commands that change the entities of a world: entity.create, entity.rename, entity.delete,
+// entity.duplicate, entity.move (to an Outliner folder), entity.setActive, entity.references, folder.rename,
+// component.add, component.remove, property.set, property.reset, edit.copy, edit.paste and mesh.addparts. Copy puts
+// entities and their children on the clipboard as object text; paste makes them again with new ids. They change the
+// world of the registry's transactions, so each one can be undone. An entity is named by its name, the first one with
+// it, or by "#" and its number
 //
 //     FWorldCommands::Register(Commands, {.Types = &Application.GetComponentTypes()});
 //     Commands.RunLine("property.set --entity=Ship --path=Sprite.Tint --value=\"#FF8000FF\"", EChangeSource::Console);
@@ -31,12 +31,19 @@ public: // Functions
     /** How commands name Entity: its name when no entity before it has the same one, "#" and its number otherwise */
     [[nodiscard]] static FString GetReference(MEntity Entity);
 
-    /** The property that Path names on Entity: a component, by its type name or its name for people, then property names, such as "Sprite.Tint" or "FTransformComponent.Local.Location" */
-    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
+    /** The property that Path names on Entity: a component, by its type name or its name for people, then property
+     *  names, such as "Sprite.Tint" or "FTransformComponent.Local.Location" */
+    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
+        const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
-    /** Base when no entity of World has that name, otherwise Base followed by the first number that makes it free, such as "Rock 2" */
+    /** Base when no entity of World has that name, otherwise Base followed by the first number that makes it free, such
+     *  as "Rock 2" */
     [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
 
     /** True when the value of Property in Value is within its ClampMin and ClampMax */
     [[nodiscard]] static bool IsWithinLimits(const FPropertyInfo& Property, const void* Value);
+
+private: // Functions
+    /** Points Target, whose property is a list called Name, at the list's element number Element */
+    [[nodiscard]] static TResult<void> EnterElement(FPropertyTarget& Target, FStringView Name, int32 Element);
 };

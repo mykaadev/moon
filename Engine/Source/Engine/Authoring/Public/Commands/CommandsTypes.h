@@ -1,7 +1,8 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/AssetsTypes.h"
+#include "CoreMinimal.h"
+#include "Transactions/TransactionsTypes.h"
 #include "World/MEntity.h"
 
 // One input that a command takes, for help, the palette and checks

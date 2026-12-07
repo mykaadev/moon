@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "Commands/CommandsTypes.h"
 
 // The commands of prefabs: prefab.create makes a prefab from an entity and the entities under
 // it, which become its first instance, and the instances among them nest in it; prefab.place
