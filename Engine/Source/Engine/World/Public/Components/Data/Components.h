@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "CoreMinimal.h"
 #include "Components/ComponentsTypes.h"
+#include "CoreMinimal.h"
 #include "World/MEntity.h"
 
 // The name of an entity, for people and for MWorld::Find. Every entity has one

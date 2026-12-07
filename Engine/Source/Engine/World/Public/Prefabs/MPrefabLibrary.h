@@ -116,6 +116,12 @@ private:
     /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
     FLoadedPrefab* Load(FAssetId Prefab);
 
+    /** Gives the entities of a scene placed as an instance a new root named Name in World, without the scene's settings */
+    static MEntity MakeSceneRoot(MWorld& World, FStringView Name, TArrayView<const MEntity> Entities);
+
+    /** The one entity among Entities, those of the prefab file Name, that has no parent */
+    [[nodiscard]] static TResult<MEntity> FindPrefabRoot(FStringView Name, TArrayView<const MEntity> Entities);
+
     /** Reads Prefab's files into Into's world, and finds its root and paths */
     TResult<void> Read(FAssetId Prefab, FLoadedPrefab& Into);
 

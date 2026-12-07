@@ -1,5 +1,5 @@
-#include "Components/MComponentRegistry.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Debug/MDebugDraw.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"

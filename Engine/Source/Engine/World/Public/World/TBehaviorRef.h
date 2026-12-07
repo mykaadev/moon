@@ -4,8 +4,6 @@
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
 
-#include <type_traits>
-
 // A reference to the behavior of BehaviorType on an entity of the same world, kept by the
 // entity's lasting id
 //
@@ -51,7 +49,7 @@ public: // Variables
 template <typename BehaviorType>
 struct TPropertyKind<TBehaviorRef<BehaviorType>>
 {
-    static_assert(std::is_standard_layout_v<TBehaviorRef<BehaviorType>>, "Tools read a behavior reference as the entity reference it starts with.");
+    static_assert(TIsStandardLayout<TBehaviorRef<BehaviorType>>, "Tools read a behavior reference as the entity reference it starts with.");
 
     static constexpr EPropertyKind Kind = EPropertyKind::EntityRef;
 

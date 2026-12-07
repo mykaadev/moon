@@ -45,56 +45,57 @@ void MTweens::OnUpdate(MWorld&, float DeltaTime)
         if (Tween.bTiedToEntity && !Tween.Entity.IsValid())
         {
             Ended.Add(Tween.Id);
-            continue;
         }
-        if (Tween.bPaused)
+        else if (Advance(Tween, DeltaTime))
         {
-            continue;
-        }
-        Tween.Elapsed += DeltaTime;
-        const float Running = Tween.Elapsed - Tween.Delay;
-        if (Running < 0.0f)
-        {
-            continue;
-        }
-
-        // Each finished pass counts; the last one ends at the end value
-        float Alpha = Tween.Duration > 0.0f ? Running / Tween.Duration : 1.0f;
-        while (Alpha >= 1.0f && (Tween.Loops < 0 || Tween.PassesDone + 1 < Tween.Loops))
-        {
-            ++Tween.PassesDone;
-            Tween.Elapsed -= Tween.Duration;
-            Alpha -= 1.0f;
-            if (Tween.Duration <= 0.0f)
-            {
-                break;
-            }
-        }
-        if (Alpha >= 1.0f)
-        {
-            Tween.Apply(GetProgress(Tween, 1.0f));
             Ended.Add(Tween.Id);
             if (Tween.OnComplete)
             {
                 Completed.Add(Tween.OnComplete);
             }
-            continue;
         }
-        Tween.Apply(GetProgress(Tween, Alpha));
     }
-    for (const uint64 Id : Ended)
-    {
-        Tweens.RemoveAll([Id](const FTween& Tween) { return Tween.Id == Id; });
-    }
+    Tweens.RemoveAll([&Ended](const FTween& Tween)
+        { return Ended.Contains(Tween.Id); });
     for (const TFunction<void()>& Function : Completed)
     {
         Function();
     }
 }
 
+bool MTweens::Advance(FTween& Tween, float DeltaTime)
+{
+    if (Tween.bPaused)
+    {
+        return false;
+    }
+    Tween.Elapsed += DeltaTime;
+    const float Running = Tween.Elapsed - Tween.Delay;
+    if (Running < 0.0f)
+    {
+        return false;
+    }
+
+    // Each finished pass counts; the last one ends at the end value
+    float Alpha = Tween.Duration > 0.0f ? Running / Tween.Duration : 1.0f;
+    while (Alpha >= 1.0f && (Tween.Loops < 0 || Tween.PassesDone + 1 < Tween.Loops))
+    {
+        ++Tween.PassesDone;
+        Tween.Elapsed -= Tween.Duration;
+        Alpha -= 1.0f;
+        if (Tween.Duration <= 0.0f)
+        {
+            break;
+        }
+    }
+    Tween.Apply(GetProgress(Tween, FMath::Min(Alpha, 1.0f)));
+    return Alpha >= 1.0f;
+}
+
 void MTweens::Cancel(FTweenHandle Handle)
 {
-    Tweens.RemoveAll([Handle](const FTween& Tween) { return Tween.Id == Handle.Id; });
+    Tweens.RemoveAll([Handle](const FTween& Tween)
+        { return Tween.Id == Handle.Id; });
 }
 
 void MTweens::Complete(FTweenHandle Handle)
@@ -129,29 +130,18 @@ void MTweens::SetPaused(FTweenHandle Handle, bool bPaused)
 
 bool MTweens::IsActive(FTweenHandle Handle) const
 {
-    for (const FTween& Tween : Tweens)
-    {
-        if (Tween.Id == Handle.Id)
-        {
-            return true;
-        }
-    }
-    return false;
+    return Tweens.ContainsByPredicate([Handle](const FTween& Tween)
+        { return Tween.Id == Handle.Id; });
 }
 
 void MTweens::CancelAll(MEntity Entity)
 {
-    Tweens.RemoveAll([Entity](const FTween& Tween) { return Tween.bTiedToEntity && Tween.Entity == Entity; });
+    Tweens.RemoveAll([Entity](const FTween& Tween)
+        { return Tween.bTiedToEntity && Tween.Entity == Entity; });
 }
 
 MTweens::FTween* MTweens::Find(uint64 Id)
 {
-    for (FTween& Tween : Tweens)
-    {
-        if (Tween.Id == Id)
-        {
-            return &Tween;
-        }
-    }
-    return nullptr;
+    return Tweens.FindByPredicate([Id](const FTween& Tween)
+        { return Tween.Id == Id; });
 }

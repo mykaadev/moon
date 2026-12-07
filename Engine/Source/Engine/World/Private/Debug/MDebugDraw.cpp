@@ -4,20 +4,12 @@
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
-    int32 Kept = 0;
-    for (int32 Index = 0; Index < Shapes.Num(); ++Index)
+    Shapes.RemoveAll([](const FDebugShape& Shape)
+        { return Shape.SecondsLeft <= 0.0f; });
+    for (FDebugShape& Shape : Shapes)
     {
-        if (Shapes[Index].SecondsLeft > 0.0f)
-        {
-            Shapes[Index].SecondsLeft -= FixedDeltaTime;
-            if (Kept != Index)
-            {
-                Shapes[Kept] = MoveTemp(Shapes[Index]);
-            }
-            ++Kept;
-        }
+        Shape.SecondsLeft -= FixedDeltaTime;
     }
-    Shapes.SetNum(Kept);
 }
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
@@ -35,30 +27,14 @@ void MDebugDraw::AddCategory(const FDebugCategory& Category)
 
 const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
-    for (const FDebugCategory& Category : Categories)
-    {
-        if (Category.Name.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return &Category;
-        }
-    }
-    return nullptr;
+    return Categories.FindByPredicate([Name](const FDebugCategory& Category)
+        { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
-    if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
-    {
-        return true;
-    }
-    for (const FString& On : Shown)
-    {
-        if (On.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return true;
-        }
-    }
-    return false;
+    return Mode.Equals(Name, ECaseSensitivity::Insensitive) || Shown.ContainsByPredicate([Name](const FString& On)
+               { return On.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)

@@ -7,7 +7,6 @@
 #include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
 
-#include <type_traits>
 #include <typeinfo>
 
 // The types a game registers, in the order they were registered: more than components. It holds
@@ -39,7 +38,7 @@ public: // Functions
         }
         if constexpr (TIsDerivedFrom<ComponentType, MBehavior>)
         {
-            static_assert(std::is_default_constructible_v<ComponentType>, "A behavior that tools add and load needs a constructor without arguments.");
+            static_assert(requires { ComponentType(); }, "A behavior that tools add and load needs a constructor without arguments.");
             Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .IsType = &IsBehaviorOf<ComponentType>, .bBehavior = true});
         }
         else
@@ -180,6 +179,9 @@ private:
     /** Points the entity references in Value, one value of Property, whose ids are in Ids at the ids they map to: inside structs and lists too; with bOnlyFind, changes nothing. True when one was found */
     static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
 
+    /** How many of Parts are of Type */
+    [[nodiscard]] static int32 CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type);
+
     /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
     [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;
 
@@ -189,7 +191,7 @@ private:
     {
         for (MBehavior* const Behavior : Entity.GetBehaviors())
         {
-            if (typeid(*Behavior) == typeid(BehaviorType))
+            if (IsBehaviorOf<BehaviorType>(*Behavior))
             {
                 return static_cast<BehaviorType*>(Behavior);
             }

@@ -40,3 +40,11 @@ constexpr void Swap(ValueType& A, ValueType& B)
 /** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a kind of class */
 template <typename DerivedType, typename BaseType>
 inline constexpr bool TIsDerivedFrom = std::is_base_of_v<BaseType, DerivedType>;
+
+/** True when ValueType is an aggregate: a struct with public members and no constructors, made with braces */
+template <typename ValueType>
+inline constexpr bool TIsAggregate = std::is_aggregate_v<ValueType>;
+
+/** True when ValueType has standard layout, so a pointer to it is a pointer to its first member */
+template <typename ValueType>
+inline constexpr bool TIsStandardLayout = std::is_standard_layout_v<ValueType>;

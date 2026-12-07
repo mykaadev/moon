@@ -1,10 +1,10 @@
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "Assets/MAssetRegistry.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "FileSystem/Library/FPath.h"
-#include "Components/MComponentRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 
 MPrefabLibrary::MPrefabLibrary(const MAssetRegistry& InAssets, const MComponentRegistry& InTypes)
@@ -86,54 +86,64 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
     }
 
     // A prefab has one root. A scene gets a new one, named after it, and leaves its settings behind
-    MEntity Root;
-    if (IsScene(Prefab))
+    Into.bScene = IsScene(Prefab);
+    const FString Name = FPath::GetBaseFileName(*File);
+    const TResult<MEntity> Root = Into.bScene ? TResult<MEntity>(MakeSceneRoot(*Into.World, Name, *Entities)) : FindPrefabRoot(Name, *Entities);
+    if (Root.IsError())
     {
-        Into.bScene = true;
-        if (const MEntity Settings = FScene::FindSettings(*Into.World); Settings.IsValid())
-        {
-            Settings.Destroy();
-        }
-        Root = Into.World->CreateEntity(FPath::GetBaseFileName(*File));
-        Root.SetId(FEntityId::New());
-        Root.Add<FTransformComponent>();
-        for (const MEntity Entity : *Entities)
-        {
-            if (Entity.IsValid() && !Entity.GetParent().IsValid())
-            {
-                Entity.SetFolder("");
-                (void)Entity.SetParent(Root);
-            }
-        }
-    }
-    else
-    {
-        for (const MEntity Entity : *Entities)
-        {
-            if (Entity.GetParent().IsValid())
-            {
-                continue;
-            }
-            if (Root.IsValid())
-            {
-                return MakeError("'{}' has two roots, '{}' and '{}': a prefab has one.", FPath::GetBaseFileName(*File), Root.GetName(), Entity.GetName());
-            }
-            Root = Entity;
-        }
-        if (!Root.IsValid())
-        {
-            return MakeError("'{}' has no objects.", FPath::GetBaseFileName(*File));
-        }
+        return Root.GetError();
     }
     for (const MEntity Entity : Into.World->GetAuthoredEntities())
     {
-        const FString Path = MakePath(Entity, Root.GetId());
+        const FString Path = MakePath(Entity, Root->GetId());
         Into.Paths.Add(Path, Entity);
         Into.PathList.Add(Path);
     }
     Into.PathList.Sort();
     Into.World->RefreshTransforms();
     return {};
+}
+
+MEntity MPrefabLibrary::MakeSceneRoot(MWorld& World, FStringView Name, TArrayView<const MEntity> Entities)
+{
+    if (const MEntity Settings = FScene::FindSettings(World); Settings.IsValid())
+    {
+        Settings.Destroy();
+    }
+    const MEntity Root = World.CreateEntity(Name);
+    Root.SetId(FEntityId::New());
+    Root.Add<FTransformComponent>();
+    for (const MEntity Entity : Entities)
+    {
+        if (Entity.IsValid() && !Entity.GetParent().IsValid())
+        {
+            Entity.SetFolder("");
+            (void)Entity.SetParent(Root);
+        }
+    }
+    return Root;
+}
+
+TResult<MEntity> MPrefabLibrary::FindPrefabRoot(FStringView Name, TArrayView<const MEntity> Entities)
+{
+    MEntity Root;
+    for (const MEntity Entity : Entities)
+    {
+        if (Entity.GetParent().IsValid())
+        {
+            continue;
+        }
+        if (Root.IsValid())
+        {
+            return MakeError("'{}' has two roots, '{}' and '{}': a prefab has one.", Name, Root.GetName(), Entity.GetName());
+        }
+        Root = Entity;
+    }
+    if (!Root.IsValid())
+    {
+        return MakeError("'{}' has no objects.", Name);
+    }
+    return Root;
 }
 
 MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::Load(FAssetId Prefab)
@@ -152,9 +162,8 @@ MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::Load(FAssetId Prefab)
     {
         Made.Problem = Done.GetError().Message;
     }
-    Loaded.Add(Prefab, MoveTemp(Made));
-    FLoadedPrefab* const Found = Loaded.Find(Prefab);
-    return Found->Problem.IsEmpty() ? Found : nullptr;
+    FLoadedPrefab& Added = Loaded.Add(Prefab, MoveTemp(Made));
+    return Added.Problem.IsEmpty() ? &Added : nullptr;
 }
 
 TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
@@ -210,7 +219,6 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
         return MakeError("{}", GetProblem(Prefab).GetValue());
     }
     const FEntityId Id = RootId.IsValid() ? RootId : FEntityId::New();
-
     if (World.FindById(Id).IsValid())
     {
         return MakeError("An entity already has the id {}.", Id.ToString());

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Components/Data/FComponentType.h"
+#include "CoreMinimal.h"
 
 // One component or behavior of an entity, with the key that names it among the entity's others
 struct FComponentPart final

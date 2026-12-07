@@ -397,7 +397,7 @@ ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
-    if constexpr (std::is_aggregate_v<ComponentType>)
+    if constexpr (TIsAggregate<ComponentType>)
     {
         return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
     }

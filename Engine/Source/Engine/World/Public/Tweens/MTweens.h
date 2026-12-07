@@ -174,6 +174,9 @@ private:
     /** The eased progress of Tween at the time's progress Alpha of its pass */
     [[nodiscard]] static float GetProgress(const FTween& Tween, float Alpha);
 
+    /** Moves Tween on by DeltaTime and shows its value. True when it reached its end */
+    [[nodiscard]] static bool Advance(FTween& Tween, float DeltaTime);
+
     /** The tween with Id, or null */
     [[nodiscard]] FTween* Find(uint64 Id);
 

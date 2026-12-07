@@ -112,4 +112,11 @@ public: // Functions
 
     /** The extension of object files, without the dot */
     static constexpr FStringView ObjectExtension = "toml";
+
+private:
+    /** Makes in Into the copy of Source with a new id, with a whole instance for an instance's root. Ids gets each copied entity's id and its copy's; OutMembers gets the entities whose values the copy takes */
+    static TResult<MEntity> MakeCopy(MEntity Source, MWorld& Into, class MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>& Ids, TArray<MEntity>& OutMembers);
+
+    /** Gives To exactly the registered parts of From with From's values, name and switch; entity references to an id in Ids point at the id it maps to */
+    static void CopyValues(MEntity From, MEntity To, const class MComponentRegistry& Types, const TMap<FEntityId, FEntityId>& Ids);
 };
