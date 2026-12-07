@@ -4,10 +4,11 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportBadges.h"
+#include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
-#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/FScenePlane.h"
@@ -265,7 +266,7 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
     const auto Grid = [&Data, LineColor](float Height)
     {
         Data.View.MoveTo({.View = EEditorView::Perspective, .Pitch = 60.0f, .Distance = Height / std::sin(FMath::DegreesToRadians(60.0f))});
-        return FViewport::GetGridLines(Data, FScenePlane{}, LineColor);
+        return FViewportDrawing::GetGridLines(Data, FScenePlane{}, LineColor);
     };
     const auto AlphaAt = [](const TArray<FDebugShape>& Lines, float Value)
     {

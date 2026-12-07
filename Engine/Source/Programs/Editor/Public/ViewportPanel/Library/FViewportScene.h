@@ -2,10 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 #include "ViewportPanel/Data/FViewportData.h"
-#include "Rendering/Data/FRenderFrame.h"
 
 // The 3D side of the editor's view: how the view sees and lights a world's meshes, which mesh a
 // line of sight meets (against each mesh's box, then its triangles), the box around the
@@ -19,7 +19,6 @@ class FViewportScene final
 {
 public: // Functions
     FViewportScene() = delete;
-
 
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);

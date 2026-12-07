@@ -2,15 +2,13 @@
 
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Input/MInput.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-
-#include <cmath>
 
 // The range of the flying speed, in centimeters per second, and how much faster one step of the wheel makes it
 static constexpr float MinimumFlySpeed = 10.0f;
@@ -152,7 +150,7 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
 
 void FViewportNavigation::ChangeFlySpeed(FViewportData& Data, float Steps)
 {
-    const float Speed = ClampFlySpeed(Data.FlySpeed * std::pow(FlySpeedStep, Steps));
+    const float Speed = ClampFlySpeed(Data.FlySpeed * FMath::Pow(FlySpeedStep, Steps));
     Data.bFlySpeedChanged = Data.bFlySpeedChanged || Speed != Data.FlySpeed;
     Data.FlySpeed = Speed;
 }
@@ -277,7 +275,9 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
     if (Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f || bLoading)
     {
         Data.WaitingLook = [&Data, &Editor, bSmooth]()
-        { FocusSelection(Data, Editor, bSmooth); };
+        {
+            FocusSelection(Data, Editor, bSmooth);
+        };
         return;
     }
     if (bFound)
@@ -326,7 +326,8 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
     }
 
     // The far balls first, so the near ones cover them
-    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall) { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
+    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall)
+    { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {

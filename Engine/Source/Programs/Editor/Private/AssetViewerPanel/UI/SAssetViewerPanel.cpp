@@ -9,14 +9,15 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/MWorldRenderer.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
-#include "Rendering/MWorldRenderer.h"
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -37,9 +38,9 @@ void SAssetViewerPanel::Start()
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 
@@ -183,7 +184,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
+    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode, SUI::GetStyle().Colors.Base));
     Renderer.SetCamera(FCameraView());

@@ -221,6 +221,9 @@ public: // Functions
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
+    /** The session's debug drawing, which also holds the view modes; null without one */
+    [[nodiscard]] class MDebugDraw* GetDebugDraw() const;
+
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
@@ -279,8 +282,6 @@ private: // Variables
 
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
-
-
 
     /** The commands */
     TUniquePtr<MCommands> Commands;

@@ -13,7 +13,10 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     // Distances to each part, in the badge's own units: the disc is 12 units across from its middle
     const auto Circle = [](FVector2 Center, float Radius)
     {
-        return [Center, Radius](FVector2 Point) { return (Point - Center).Length() - Radius; };
+        return [Center, Radius](FVector2 Point)
+        {
+            return (Point - Center).Length() - Radius;
+        };
     };
     const auto Box = [](FVector2 Min, FVector2 Max)
     {
@@ -63,7 +66,8 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     const FColor Light = FColor::FromHex(0xC5CAD3);
     const FColor Warm = FColor::FromHex(0xF2CC8F);
     PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle({0.0f, 0.0f}, 12.0f));
-    PaintBadge(Image, Light, [](FVector2 Point) { return FMath::Abs(Point.Length() - 12.0f) - 0.9f; });
+    PaintBadge(Image, Light, [](FVector2 Point)
+    { return FMath::Abs(Point.Length() - 12.0f) - 0.9f; });
     switch (Picture)
     {
     case EBadgePicture::Sun:
@@ -96,7 +100,8 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     {
         // A body with a lens in front
         const auto Body = Box({-6.0f, -3.5f}, {2.0f, 3.5f});
-        PaintBadge(Image, Light, [Body](FVector2 Point) { return FMath::Abs(Body(Point)) - 0.75f; });
+        PaintBadge(Image, Light, [Body](FVector2 Point)
+        { return FMath::Abs(Body(Point)) - 0.75f; });
         PaintBadge(Image, Light, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
         break;
     }

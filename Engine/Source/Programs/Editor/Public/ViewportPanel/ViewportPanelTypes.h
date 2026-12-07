@@ -391,4 +391,3 @@ enum class EViewportAction : uint8
     TypeGroupFolder,
     GroupIntoFolder,
 };
-

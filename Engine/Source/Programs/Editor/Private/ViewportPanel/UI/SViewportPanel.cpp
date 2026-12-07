@@ -3,32 +3,35 @@
 #include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "Rendering/MRenderAssets.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
+#include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/Library/FDebugShapes.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/MWorldRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
-#include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
-#include "Debug/MDebugDraw.h"
+#include "ViewportPanel/Library/FViewportBadges.h"
+#include "ViewportPanel/Library/FViewportCommands.h"
+#include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
-#include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-#include "Rendering/Data/FRenderFrame.h"
 #include "World/FScenePlane.h"
-#include "Rendering/Library/FRenderFrames.h"
-#include "Rendering/MStaticMesh.h"
-#include "Rendering/MWorldRenderer.h"
 
 // The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
 static constexpr float NavigationRadius = 45.0f;
@@ -62,9 +65,9 @@ void SViewportPanel::Start()
         .bCanClose = false,
         .bPassesKeys = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 
@@ -103,7 +106,7 @@ void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
     {
         return;
     }
-    const FMenus::FRunResult Result = FViewport::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
+    const FMenus::FRunResult Result = FViewportMenus::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
     if (!Result.Message.IsEmpty())
     {
         SUI::Notify(Result.Kind, Result.Message);
@@ -128,7 +131,7 @@ void SViewportPanel::Draw()
     // The marks are the same in every pane, so they are made once a frame
     const FUIColors& Colors = SUI::GetStyle().Colors;
     Overlays.SetNum(Data.Panes.Num());
-    Marks = Editor.IsViewingGame() ? FViewportOverlayView{} : FViewport::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
+    Marks = Editor.IsViewingGame() ? FViewportOverlayView{} : FViewportDrawing::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
         if (Place % Columns != 0)
@@ -152,7 +155,7 @@ void SViewportPanel::Draw()
     }
     if (SUI::BeginPopupMenu("Viewport.Context"))
     {
-        DrawMenu(FViewport::BuildContextMenu(Data, Editor));
+        DrawMenu(FViewportMenus::BuildContextMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
 }
@@ -175,7 +178,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         DrawOverlays(Canvas);
 
         // The view mode's legend
-        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        const MDebugDraw* const Debug = Editor.GetDebugDraw();
         if (const FDebugCategory* const Mode = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr)
         {
             // Above the navigation disc and the line of hints beside it
@@ -189,7 +192,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         // The game's own picture has no overlay
         Overlays[Data.CurrentPane] = {};
         SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+        const MDebugDraw* const Debug = Editor.GetDebugDraw();
         const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
         if (Debug != nullptr && Data.bPlayCameraShown)
         {
@@ -218,7 +221,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     }
 
     // The textures view: every texture on the GPU, over either picture
-    if (const MDebugDraw* const Shown = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>(); Shown != nullptr)
+    if (const MDebugDraw* const Shown = Editor.GetDebugDraw(); Shown != nullptr)
     {
         const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
         STextureOverlay::DrawIfShown(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Shown, Editor.GetApplication().GetRenderer());
@@ -232,7 +235,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     // one under the mouse says what letting go does
     if (const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType); Dragged.IsSet())
     {
-        const FString Action = FViewport::DescribeDrop(Data, Editor, Dragged.GetValue());
+        const FString Action = FViewport::DescribeDrop(Editor, Dragged.GetValue());
         const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType, true);
         if (Drop.bOver)
         {
@@ -427,7 +430,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     SUI::SameLine(12.0f);
     if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None, Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
     {
-        FViewport::ToggleCollision(Editor);
+        FViewportMenus::ToggleCollision(Editor);
     }
     SUI::Tooltip("Shows the colliders of still and moving bodies, and the triggers");
     SUI::SameLine(2.0f);
@@ -447,7 +450,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
 void SViewportPanel::DrawToolBar()
 {
     // The tools, each lit while chosen
-    for (const FViewportToolView& Tool : FViewport::GetTools(Data))
+    for (const FViewportToolView& Tool : FViewportCommands::GetTools(Data))
     {
         if (SUI::ToolButton("", Tool.Icon, Tool.bChosen ? EUITone::Accent : EUITone::Muted))
         {
@@ -494,13 +497,13 @@ void SViewportPanel::DrawToolBar()
     SUI::Tooltip("Perspective, or a view without perspective along an axis, or the scene's 2D plane");
     if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
     {
-        DrawMenu(FViewport::BuildViewMenu(Data));
+        DrawMenu(FViewportMenus::BuildViewMenu(Data));
         SUI::EndPopupMenu();
     }
 
     // At the end: the view modes, the one on highlighted when the bar has it, and the Show menu
-    const TArray<const FDebugCategory*> Modes = FViewport::GetBarModes(Editor);
-    const FStringView ModeOn = FViewport::GetMode(Editor);
+    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(Editor);
+    const FStringView ModeOn = FViewportMenus::GetMode(Editor);
     TArray<FStringView> ModeLabels;
     TArray<FString> ModeTips;
     int32 Mode = -1;
@@ -522,7 +525,7 @@ void SViewportPanel::DrawToolBar()
     SUI::AlignRight(ModesWidth + SUI::GetButtonWidth(ShowLabel) + LayoutWidth + SUI::GetItemSpacing().X * 2.0f);
     if (SUI::Segmented("Viewport.Mode", ModeLabels, Mode, ModeTipViews) && Modes.IsValidIndex(Mode))
     {
-        FViewport::SetMode(Editor, Modes[Mode]->Name);
+        FViewportMenus::SetMode(Editor, Modes[Mode]->Name);
     }
     SUI::SameLine();
     if (SUI::Button(ShowLabel, EUIButton::Ghost))
@@ -531,7 +534,7 @@ void SViewportPanel::DrawToolBar()
     }
     if (SUI::BeginPopupMenu("Viewport.Show"))
     {
-        DrawMenu(FViewport::BuildShowMenu(Data, Editor));
+        DrawMenu(FViewportMenus::BuildShowMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
     SUI::SameLine();
@@ -542,7 +545,7 @@ void SViewportPanel::DrawToolBar()
     SUI::Tooltip("Layout: one, two or four panes");
     if (SUI::BeginPopupMenu("Viewport.Layout"))
     {
-        DrawMenu(FViewport::BuildLayoutMenu(Data));
+        DrawMenu(FViewportMenus::BuildLayoutMenu(Data));
         SUI::EndPopupMenu();
     }
 }
@@ -551,7 +554,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
 {
     // An amber frame, a banner and the stats
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FPlayOverlayView Play = FViewport::GetPlayOverlay(Data, Editor);
+    const FPlayOverlayView Play = FViewportDrawing::GetPlayOverlay(Data, Editor);
     Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f}, Colors.Warning, SUI::Scaled(2.0f));
     const SUIFontScope Font(EUIFont::Small);
     const float Width = SUI::MeasureText(Play.Banner, EUIFont::Small) + SUI::Scaled(30.0f);
@@ -580,7 +583,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas)
     // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FViewportOverlayView& Overlay = Overlays[Data.CurrentPane];
-    Overlay = FViewport::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft);
+    Overlay = FViewportDrawing::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)
@@ -613,7 +616,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
     {
         FVector2 Place;
         float Radius = 0.0f;
-        if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))
+        if (FViewportDrawing::GetPlaySelection(Data, Editor, Place, Radius))
         {
             const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
             FDebugShapes::Draw(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Plane.FromPlane(Place, 0.0f), .Radius = Radius, .Color = SUI::GetStyle().Colors.Accent});
@@ -733,7 +736,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     }
     if (SUI::BeginPopupMenu(MenuId))
     {
-        DrawMenu(FViewport::BuildViewMenu(Data));
+        DrawMenu(FViewportMenus::BuildViewMenu(Data));
         SUI::EndPopupMenu();
     }
     return (Mouse - Center).Length() <= Radius || bLabelHovered;
@@ -785,7 +788,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
             World.RefreshTransforms();
         }
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
-        const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
+        const MDebugDraw* const Debug = Editor.GetDebugDraw();
         FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
         FPhysicsShapes::AddToFrame(Debug, World, Alpha, Frame);
         FRenderViews::FreezeCulling(Debug, World, PictureSize, Frame.Scene, Frozen);
@@ -816,15 +819,18 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     // The edit world as the view sees it: always a scene, with its meshes, its debug drawing and the overlay's lines and
     // markers, then the sprites in the view mode over it
     World.RefreshTransforms();
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
-    Renderer.Clear(FRenderViews::GetBackground(Mode, FViewport::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
+    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
+    Renderer.Clear(FRenderViews::GetBackground(Mode, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
-    TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewport::GatherSprites(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }) : TArray<FSpriteQuad>();
+    TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewportDrawing::GatherSprites(Data, Editor, [this](FAssetId Id)
+    { return WorldRenderer->FindTexture(Id); })
+                                                  : TArray<FSpriteQuad>();
 
     // What a dragged asset would place, faded, over the world
-    Quads.Append(FViewport::GatherDropPreview(Data, Editor, [this](FAssetId Id) { return WorldRenderer->FindTexture(Id); }));
+    Quads.Append(FViewportDrawing::GatherDropPreview(Data, Editor, [this](FAssetId Id)
+    { return WorldRenderer->FindTexture(Id); }));
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
     const bool bWireframe = Mode == ESceneViewMode::Wireframe;
     Renderer.SetViewMode(Mode);
@@ -860,12 +866,13 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();
     MWorld* const Preview = Data.DropPreview.Get();
-    const MDebugDraw* const Debug = Editor.GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    const MDebugDraw* const Debug = Editor.GetDebugDraw();
     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
     FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
-    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity) { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
+    FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity)
+    { return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity); });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
     Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
@@ -892,7 +899,8 @@ void SViewportPanel::UseMeshRules(bool bEdit)
     if (bEdit)
     {
         // While the game plays, nothing is hidden
-        WorldRenderer->SetEditRules([this](MEntity Entity) { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
+        WorldRenderer->SetEditRules([this](MEntity Entity)
+        { return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity); }, true);
     }
     else
     {

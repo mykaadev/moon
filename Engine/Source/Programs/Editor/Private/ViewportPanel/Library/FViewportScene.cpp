@@ -1,21 +1,20 @@
 #include "ViewportPanel/Library/FViewportScene.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
+#include "Assets/MAssetLoader.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
-#include "Assets/MAssetLoader.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Profiling/MTraceScope.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MStaticMesh.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
-#include "Rendering/Library/FRenderFrames.h"
 #include "World/MWorld.h"
 
 #include <cfloat>
-#include <cmath>
 
 // How near the mouse must be to a badge to take it, and how long the selection's lines are, in UI pixels
 static constexpr float BadgeReach = 12.0f;
@@ -57,7 +56,7 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;
     World.Each<FCameraComponent>([&SceneCamera](MEntity, const FCameraComponent& Camera)
-        {
+    {
         if (Camera.bActive && (SceneCamera == nullptr || Camera.Priority > SceneCamera->Priority))
         {
             SceneCamera = &Camera;
@@ -146,7 +145,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
     TArray<FCandidate> Candidates;
     const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     World.Each<FStaticMeshComponent, FTransformComponent>([&Candidates, &Editor, &Assets, &Ray, Ignored, bEditWorld](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
+    {
         if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && Editor.IsHiddenInEditor(Entity)))
         {
             return;
@@ -179,7 +178,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
             Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Min, .BoundsMax = Max, .bPart = !Mesh.Part.IsEmpty(), .BoxDistance = Distance.GetValue()});
         } });
     Candidates.Sort([](const FCandidate& Left, const FCandidate& Right)
-        { return Left.BoxDistance < Right.BoxDistance; });
+    { return Left.BoxDistance < Right.BoxDistance; });
     TOptional<FMeshHit> Best;
     float BestDistance = FLT_MAX;
     for (const FCandidate& Candidate : Candidates)
@@ -234,7 +233,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     MEntity Best;
     float BestDistance = BadgeReach * Data.Density;
     Editor.GetShownWorld().Each<FTransformComponent>([&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
-        {
+    {
         if (!GetBadge(Entity).IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
             return;
@@ -333,7 +332,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     World.Each<FStaticMeshComponent, FTransformComponent>([&OutMin, &OutMax, &Assets](MEntity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
+    {
         FVector Min = Transform.World.Location - FVector{100.0f, 100.0f, 100.0f};
         FVector Max = Transform.World.Location + FVector{100.0f, 100.0f, 100.0f};
         FVector MeshMin;
@@ -359,7 +358,7 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
         }
     }
     AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, [&Assets](MEntity Entity, FVector& OutMin, FVector& OutMax)
-        {
+    {
         const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
         const TSharedPtr<MStaticMesh> Loaded = Mesh != nullptr && Mesh->Mesh.IsValid() ? Assets.FindMesh(Mesh->Mesh) : TSharedPtr<MStaticMesh>();
         return Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, OutMin, OutMax); });
@@ -413,7 +412,7 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
         // A camera with perspective: lines from its eye to the corners of what it sees, for a 16:9 picture
         if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>(); Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
         {
-            const float HalfHeight = std::tan(FMath::DegreesToRadians(Lens->FieldOfView) * 0.5f);
+            const float HalfHeight = FMath::Tan(FMath::DegreesToRadians(Lens->FieldOfView) * 0.5f);
             const float HalfWidth = HalfHeight * 16.0f / 9.0f;
             const float Near = Lens->NearClip;
             const float Far = FMath::Max(FrustumPixels * WorldPerPixel, Near * 2.0f);
