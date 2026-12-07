@@ -160,6 +160,9 @@ private:
     /** Constructor */
     MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
 
+    /** Takes one step: starts what is new, runs each tick group with the world transforms updated before Physics and before Late, then destroys what was queued. bFixed picks the fixed step over the frame */
+    void RunStep(bool bFixed, float DeltaTime);
+
     /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
     void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
 
@@ -168,6 +171,10 @@ private:
 
     /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too; the world's new ones join the others in run order first */
     void StartNewSubsystems();
+
+    /** Runs Function(const FSubsystemEntry&) for each subsystem of the session, then each of the world's, in run order. Safe when a call adds a subsystem */
+    template <typename FunctionType>
+    void ForEachSubsystem(FunctionType&& Function) const;
 
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
@@ -280,6 +287,9 @@ private:
 
     /** Marks the components of Handle and of every entity under it */
     void MarkSubtree(uint32 Handle);
+
+    /** Where Handle sits in a change list's Listed array: its entity index without the generation */
+    [[nodiscard]] static int32 GetListIndex(uint32 Handle);
 
 #if ENGINE_BUILD_DEBUG
     /** A number for the thread that runs this call */
@@ -467,7 +477,7 @@ void MEntity::Remove() const
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
-    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
+    static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
     ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with GetSubsystem.");
     if (const FSubsystemEntry* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
@@ -488,6 +498,19 @@ SubsystemType* MWorld::GetSubsystem() const
         return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
     return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
+}
+
+template <typename FunctionType>
+void MWorld::ForEachSubsystem(FunctionType&& Function) const
+{
+    const TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
+    for (const TArray<FSubsystemEntry>* const List : Lists)
+    {
+        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        {
+            Function((*List)[Index]);
+        }
+    }
 }
 
 template <typename... ComponentTypes, typename FunctionType>
@@ -537,7 +560,7 @@ int32 MWorld::WatchChanges()
 template <typename BehaviorType, typename... ArgumentTypes>
 BehaviorType& MEntity::AddBehavior(ArgumentTypes&&... Arguments) const
 {
-    static_assert(std::is_base_of_v<MBehavior, BehaviorType>, "AddBehavior takes a class that derives from MBehavior; managers are subsystems, added with MWorld::AddSubsystem.");
+    static_assert(TIsDerivedFrom<BehaviorType, MBehavior>, "AddBehavior takes a class that derives from MBehavior; managers are subsystems, added with MWorld::AddSubsystem.");
     ENGINE_CHECKF(IsValid(), "MEntity::AddBehavior was called on an invalid entity.");
     TUniquePtr<BehaviorType> Behavior = MakeUnique<BehaviorType>(Forward<ArgumentTypes>(Arguments)...);
     BehaviorType& Result = *Behavior;

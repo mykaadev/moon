@@ -4,8 +4,6 @@
 #include "World/MBehavior.h"
 #include "World/MWorld.h"
 
-#include <type_traits>
-
 // Functions of behaviors that run when something happens, such as a touch. A binding goes on
 // its own once its behavior is gone
 //
@@ -18,15 +16,17 @@ public: // Functions
     template <typename BehaviorType>
     void Add(BehaviorType* Behavior, void (BehaviorType::*Method)(ArgumentTypes...))
     {
-        static_assert(std::is_base_of_v<MBehavior, BehaviorType>, "TBehaviorEvent binds functions of behaviors.");
-        Bindings.Add({.Serial = Behavior->GetSerial(), .Call = [Method](MBehavior& Target, ArgumentTypes... Arguments) { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
+        static_assert(TIsDerivedFrom<BehaviorType, MBehavior>, "TBehaviorEvent binds functions of behaviors.");
+        Bindings.Add({.Serial = Behavior->GetSerial(), .Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
+            { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
     }
 
     /** Removes every binding of Behavior */
     void Remove(const MBehavior& Behavior)
     {
         const uint64 Serial = Behavior.GetSerial();
-        Bindings.RemoveAll([Serial](const FBinding& Binding) { return Binding.Serial == Serial; });
+        Bindings.RemoveAll([Serial](const FBinding& Binding)
+            { return Binding.Serial == Serial; });
     }
 
     /** True when nothing is bound */
@@ -35,7 +35,8 @@ public: // Functions
     /** Runs the bound functions of the behaviors of World that are on and whose entities are active, in the order they were bound; firing is not a change to the component that holds the event */
     void Broadcast(const MWorld& World, ArgumentTypes... Arguments) const
     {
-        Bindings.RemoveAll([&World](const FBinding& Binding) { return World.FindBehavior(Binding.Serial) == nullptr; });
+        Bindings.RemoveAll([&World](const FBinding& Binding)
+            { return World.FindBehavior(Binding.Serial) == nullptr; });
         const TArray<FBinding> Calls = Bindings;
         for (const FBinding& Binding : Calls)
         {

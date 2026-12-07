@@ -36,3 +36,7 @@ constexpr void Swap(ValueType& A, ValueType& B)
     A = MoveTemp(B);
     B = MoveTemp(Temporary);
 }
+
+/** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a kind of class */
+template <typename DerivedType, typename BaseType>
+inline constexpr bool TIsDerivedFrom = std::is_base_of_v<BaseType, DerivedType>;

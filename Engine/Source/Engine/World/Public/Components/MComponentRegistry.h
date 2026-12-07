@@ -37,7 +37,7 @@ public: // Functions
         {
             return;
         }
-        if constexpr (std::is_base_of_v<MBehavior, ComponentType>)
+        if constexpr (TIsDerivedFrom<ComponentType, MBehavior>)
         {
             static_assert(std::is_default_constructible_v<ComponentType>, "A behavior that tools add and load needs a constructor without arguments.");
             Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .IsType = &IsBehaviorOf<ComponentType>, .bBehavior = true});
@@ -52,7 +52,7 @@ public: // Functions
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
-        static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "RegisterSubsystem takes a class that derives from MSubsystem.");
+        static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "RegisterSubsystem takes a class that derives from MSubsystem.");
         ENGINE_CHECKF(Type.Create, "A registered subsystem needs a Create function.");
         Type.Key = &SubsystemTypeKey<SubsystemType>;
         Type.Index = SubsystemTypes.Num();
