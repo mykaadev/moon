@@ -109,8 +109,8 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
                                   "Fallback Start.",
             Settings.PlayerStartName);
     }
-    class MPrefabLibrary& Prefabs = Application.GetPrefabs();
-    TResult<MEntity> Placed = FOutpostSetup::PlaceRover(*GameWorld, Prefabs, Settings.Rover, Start, Settings.StartLift);
+    TResult<MEntity> Placed =
+        FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
     if (Placed.IsError())
     {
         return Placed.GetError();
