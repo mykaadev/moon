@@ -5,8 +5,8 @@
 #include "Common/UI/SPropertyGrid.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -25,9 +25,9 @@ void SDetailsPanel::Start()
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
     Panels.Register({
         .Id = FString(FDetails::WorldSettingsPanelId),
@@ -38,9 +38,9 @@ void SDetailsPanel::Start()
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            DrawWorldSettings();
-        },
+    {
+        DrawWorldSettings();
+    },
     });
 }
 
@@ -155,12 +155,14 @@ void SDetailsPanel::DrawHeader()
         }
     }
     SUI::TextInFont(Header.Place, EUIFont::Small, EUITone::Faint);
-
-    // An instance's prefab, and what moves values between the two
-    if (!Header.bPrefab)
+    if (Header.bPrefab)
     {
-        return;
+        DrawPrefabBar(Header);
     }
+}
+
+void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
+{
     SUI::Tag(Header.PrefabTag, EUITone::Prefab);
     SUI::SameLine(6.0f);
     SUI::Text(Header.PrefabLabel, Header.bPrefabMissing ? EUITone::Error : EUITone::Normal);
@@ -279,39 +281,10 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
 {
     for (const FDetailsComponentView& Block : View.Components)
     {
-        // The header: fold, name, remove; a component with changed values has the changed mark at its left edge
         const SUIIdScope Scope(Block.Key);
-        SUI::Separator();
-        if (Block.bChanged)
+        if (!DrawComponentHeader(Block))
         {
-            SUI::MarkRowChanged();
-        }
-        if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
-        {
-            FDetails::ToggleFolded(Data, Block.Key);
-        }
-        SUI::SameLine(2.0f);
-        if (Block.bBehavior)
-        {
-            // A behavior's switch sits before its name
-            bool bEnabled = Block.bEnabled;
-            if (SUI::Checkbox("##Enabled", bEnabled))
-            {
-                FDetails::SetBehaviorEnabled(Data, Editor, Block, bEnabled);
-            }
-            SUI::Tooltip(Block.EnabledTooltip);
-            SUI::SameLine(2.0f);
-        }
-        SUI::Heading(Block.DisplayName);
-        if (Block.bRemovable)
-        {
-            SUI::SameLine();
-            SUI::AlignRight(SUI::GetFieldHeight());
-            if (SUI::IconButton(EUIIcon::Close, Block.RemoveTooltip))
-            {
-                FDetails::RemoveComponent(Editor, Block);
-                continue;
-            }
+            continue;
         }
         if (!Block.bFolded && SPropertyGrid::Draw(Block.Key, *Block.Struct, Block.Component, Block.Context, Block.OnBeforeEdit))
         {
@@ -345,6 +318,44 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
         }
         SUI::Tooltip("Mark a component's members with MPROPERTY and register it to show its values here.");
     }
+}
+
+bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
+{
+    // A component with changed values has the changed mark at its left edge
+    SUI::Separator();
+    if (Block.bChanged)
+    {
+        SUI::MarkRowChanged();
+    }
+    if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
+    {
+        FDetails::ToggleFolded(Data, Block.Key);
+    }
+    SUI::SameLine(2.0f);
+    if (Block.bBehavior)
+    {
+        // A behavior's switch sits before its name
+        bool bEnabled = Block.bEnabled;
+        if (SUI::Checkbox("##Enabled", bEnabled))
+        {
+            FDetails::SetBehaviorEnabled(Data, Editor, Block, bEnabled);
+        }
+        SUI::Tooltip(Block.EnabledTooltip);
+        SUI::SameLine(2.0f);
+    }
+    SUI::Heading(Block.DisplayName);
+    if (Block.bRemovable)
+    {
+        SUI::SameLine();
+        SUI::AlignRight(SUI::GetFieldHeight());
+        if (SUI::IconButton(EUIIcon::Close, Block.RemoveTooltip))
+        {
+            FDetails::RemoveComponent(Editor, Block);
+            return false;
+        }
+    }
+    return true;
 }
 
 void SDetailsPanel::DrawFolder()

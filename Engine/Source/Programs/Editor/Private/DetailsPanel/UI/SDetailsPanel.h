@@ -30,6 +30,9 @@ private:
     /** Draws the top for one entity: name, Active, id, place and prefab */
     void DrawHeader();
 
+    /** Draws an instance's prefab, and what moves values between the two */
+    void DrawPrefabBar(const FDetailsHeaderView& Header);
+
     /** Draws the search, Changed, Add and How Fields Map */
     void DrawToolBar();
 
@@ -38,6 +41,9 @@ private:
 
     /** Draws the components of View, the property menu, and the components reflection does not describe */
     void DrawComponents(const FDetailsComponentsView& View);
+
+    /** Draws a component's fold, switch, name and remove button; false when it was removed */
+    [[nodiscard]] bool DrawComponentHeader(const FDetailsComponentView& Block);
 
     /** Draws Details for several selected entities */
     void DrawMany();

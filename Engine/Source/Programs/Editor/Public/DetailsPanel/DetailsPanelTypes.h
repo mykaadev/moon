@@ -47,23 +47,52 @@ enum class EDetailsPage : uint8
 // The top of Details for one entity: its name, Active, id and place, and its prefab
 struct FDetailsHeaderView final
 {
+    /** The icon of the entity's kind */
     EUIIcon Icon = EUIIcon::Entity;
+
+    /** The entity's name */
     FString Name{};
+
+    /** True while the entity itself is switched on */
     bool bActive = true;
+
+    /** What the Active switch does */
     FString ActiveTooltip{};
+
+    /** The entity's id, or why it has none */
     FString IdText{};
+
+    /** True when the entity has an id */
     bool bHasId = false;
+
+    /** Its parent, its world and its folder */
     FString Place{};
 
-    /** For an instance: the tag, the prefab, a line when the entity is inside the instance, and what its buttons say */
+    /** True for an entity of a prefab instance */
     bool bPrefab = false;
+
+    /** PREFAB or SCENE */
     FString PrefabTag{};
+
+    /** The prefab's folder in Content */
     FString PrefabLabel{};
+
+    /** True when the prefab's asset is gone */
     bool bPrefabMissing = false;
+
+    /** The instance's root, when the entity is inside the instance */
     FString PartOf{};
+
+    /** True when the prefab's buttons can be used */
     bool bCanUsePrefab = false;
+
+    /** True when Apply shows; a scene changes where it is open */
     bool bCanApply = false;
+
+    /** What Revert does */
     FString RevertTooltip{};
+
+    /** What Unpack does */
     FString UnpackTooltip{};
 };
 
@@ -72,14 +101,32 @@ struct FDetailsComponentView final
 {
     /** Its name on the entity, such as "Sprite" or "Spinner-2" */
     FString Key{};
+
+    /** Its name for people */
     FString DisplayName{};
+
+    /** True when a value differs from its default or its prefab's */
     bool bChanged = false;
+
+    /** True while its properties are folded */
     bool bFolded = false;
+
+    /** True when its header has a remove button */
     bool bRemovable = false;
+
+    /** What the remove button says */
     FString RemoveTooltip{};
+
+    /** Its reflected struct */
     const FStructInfo* Struct = nullptr;
+
+    /** The component's memory */
     void* Component = nullptr;
+
+    /** What the property grid needs to draw it */
     FPropertyGridContext Context{};
+
+    /** Called before the grid writes a change */
     FPropertyEditFunction OnBeforeEdit{};
 
     /** True for a behavior's block, which has an on and off switch */
@@ -95,6 +142,7 @@ struct FDetailsComponentView final
 // The components of an entity, or of several, as Details lists them
 struct FDetailsComponentsView final
 {
+    /** A block for each shown component */
     TArray<FDetailsComponentView> Components{};
 
     /** What Details says when a search or a filter hides every property, or empty */
@@ -107,24 +155,39 @@ struct FDetailsComponentsView final
 // The top of Details for several entities
 struct FDetailsManyView final
 {
+    /** How many entities are selected */
     FString Title{};
+
+    /** The first names of the selected entities */
     FString Names{};
+
+    /** The delete button's label */
     FString DeleteLabel{};
 };
 
 // A selected Outliner folder
 struct FDetailsFolderView final
 {
+    /** The name being typed for the folder */
     FString Name{};
+
+    /** How many entities the folder holds */
     FString CountLine{};
+
+    /** True when the typed name can be given to the folder */
     bool bCanRename = false;
 };
 
 // The top of World Settings
 struct FWorldSettingsView final
 {
+    /** The scene's name */
     FString Heading{};
+
+    /** Where the scene is kept */
     FString Where{};
+
+    /** True while the game plays */
     bool bPlaying = false;
 
     /** The settings entity, or an invalid one when the world has none */
