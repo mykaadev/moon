@@ -2,6 +2,8 @@
 // the debug entry points of the scene's shaders
 module DebugViews;
 
+import Common;
+
 // The view modes, numbered as the engine numbers them. The lit scene and the exposure false
 // color (5) are drawn by the lit entry point, not the debug ones
 
@@ -49,11 +51,20 @@ public static const uint DebugUploaded = 13;
 public static const uint DebugOcclusion = 14;
 
 // Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
-public static const uint ShadowNone = 0;       // Past the shadows
-public static const uint ShadowEveryFrame = 1; // In a cascade drawn every frame
-public static const uint ShadowKept = 2;       // In the kept cascade, which did not draw its region this frame
-public static const uint ShadowRedrawn = 3;    // In the kept cascade, which drew its region again this frame
-public static const uint ShadowMoving = 4;     // On a shadow caster moving lately, which the kept cascade draws each frame
+// Past the shadows
+public static const uint ShadowNone = 0;
+
+// In a cascade drawn every frame
+public static const uint ShadowEveryFrame = 1;
+
+// In the kept cascade, which did not draw its region this frame
+public static const uint ShadowKept = 2;
+
+// In the kept cascade, which drew its region again this frame
+public static const uint ShadowRedrawn = 3;
+
+// On a shadow caster moving lately, which the kept cascade draws each frame
+public static const uint ShadowMoving = 4;
 
 // The cascade of a pixel that no shadow cascade holds
 public static const uint NoCascade = 4;
@@ -67,7 +78,8 @@ public struct FDebugPixel
     // The surface's linear base color, texture and tint together
     public float3 BaseColor;
 
-    // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes readable in flat colors
+    // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes
+    // readable in flat colors
     public float Shade;
 
     // Its draw among the scene's, and the lasting number of its placed mesh
@@ -105,7 +117,14 @@ public float3 HashColor(uint Value)
     Hash ^= Hash >> 16;
     Hash *= 0x7FEB352Du;
     Hash ^= Hash >> 15;
-    return float3(float((Hash >> 8) & 0xFF), float((Hash >> 16) & 0xFF), float((Hash >> 24) & 0xFF)) / 255.0 * 0.75 + 0.25;
+    const float3 Channels = float3((Hash >> 8) & 0xFF, (Hash >> 16) & 0xFF, (Hash >> 24) & 0xFF);
+    return Channels / 255.0 * 0.75 + 0.25;
+}
+
+// Pixel in the ramp's first color when bShown, else in a dim gray of its base color
+float3 Highlight(bool bShown, FDebugPixel Pixel, float4 Ramp[8])
+{
+    return (bShown ? Ramp[0].rgb : float3(sqrt(Luminance(Pixel.BaseColor)) * 0.6)) * Pixel.Shade;
 }
 
 // The color of Pixel in the view Mode, which may draw with the colors of Ramp
@@ -130,11 +149,11 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
     case DebugShadowRegions:
         return Ramp[Pixel.bMovingCaster ? ShadowMoving : Pixel.Region].rgb * Pixel.Shade;
     case DebugMoved:
-        return (Pixel.bMoved ? Ramp[0].rgb : float3(sqrt(dot(Pixel.BaseColor, float3(0.2126, 0.7152, 0.0722))) * 0.6)) * Pixel.Shade;
+        return Highlight(Pixel.bMoved, Pixel, Ramp);
     case DebugLod:
         return Ramp[min(Pixel.Lod, 7)].rgb * Pixel.Shade;
     case DebugUploaded:
-        return (Pixel.bUploaded ? Ramp[0].rgb : float3(sqrt(dot(Pixel.BaseColor, float3(0.2126, 0.7152, 0.0722))) * 0.6)) * Pixel.Shade;
+        return Highlight(Pixel.bUploaded, Pixel, Ramp);
     case DebugOcclusion:
         return Ramp[Pixel.bSecondPass ? 1 : 0].rgb * Pixel.Shade;
     default:

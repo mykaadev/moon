@@ -1,13 +1,7 @@
 // The brightness probe: reads the scene's light at one pixel and turns it back into nits, for
 // the CPU to read once the frame is done
 
-struct FExposure
-{
-    float Ev100;
-    float Exposure;
-    float Scale;
-    float Measured;
-};
+import Common;
 
 struct FProbeResult
 {
@@ -34,10 +28,6 @@ struct FProbeConstants
 
 [[vk::push_constant]]
 ConstantBuffer<FProbeConstants> Constants;
-
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
 
 [shader("compute")]
 [numthreads(1, 1, 1)]

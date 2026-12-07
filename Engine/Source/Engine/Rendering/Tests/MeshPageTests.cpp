@@ -1,5 +1,6 @@
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <doctest/doctest.h>
 

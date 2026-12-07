@@ -1,9 +1,10 @@
 #include "Debug/DebugTypes.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/MWorldRenderer.h"
+#include "Rendering/Vulkan/Library/FVulkanShapes.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "World/FScenePlane.h"
-#include "Rendering/MWorldRenderer.h"
 
 #include <doctest/doctest.h>
 
@@ -15,7 +16,7 @@ TEST_CASE("Scene shapes on top are written after the tested ones, each group in 
         Shapes.Add(FDrawShape{.Size = static_cast<float>(Shapes.Num()), .OnTop = OnTop});
     }
     FDrawShape Written[5];
-    CHECK(MVulkanScene::WriteShapes(Shapes, Written) == 3);
+    CHECK(FVulkanShapes::Write(Shapes, Written) == 3);
     const float Order[] = {1.0f, 3.0f, 4.0f, 0.0f, 2.0f};
     for (int32 Index = 0; Index < 5; ++Index)
     {

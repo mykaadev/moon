@@ -17,6 +17,7 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>

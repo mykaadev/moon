@@ -1,5 +1,8 @@
 #pragma once
 
+#include "CoreTypes.h"
+
+#include <bit>
 #include <cmath>
 
 // Stateless math helpers
@@ -100,6 +103,24 @@ public: // Functions
     [[nodiscard]] static float Exp(float Value)
     {
         return std::exp(Value);
+    }
+
+    /** Two raised to the power Value */
+    [[nodiscard]] static float Exp2(float Value)
+    {
+        return std::exp2(Value);
+    }
+
+    /** The power of two that gives Value */
+    [[nodiscard]] static float Log2(float Value)
+    {
+        return std::log2(Value);
+    }
+
+    /** How many bits of Bits are set */
+    [[nodiscard]] static constexpr int32 CountBits(uint64 Bits)
+    {
+        return std::popcount(Bits);
     }
 
     /** The largest whole number not above Value */

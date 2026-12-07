@@ -3,13 +3,7 @@
 // nothing, only the glow is added. The false-color view draws each pixel's stops from middle
 // gray instead, and the raw views show the colors they drew as they are
 
-struct FExposure
-{
-    float Ev100;
-    float Exposure;
-    float Scale;
-    float Measured;
-};
+import Common;
 
 struct FTonemapConstants
 {
@@ -45,28 +39,12 @@ static const uint ShowDisplay = 3;
 [[vk::push_constant]]
 ConstantBuffer<FTonemapConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
-struct FVertexOutput
-{
-    float4 Position : SV_Position;
-    float2 TextureCoordinate : TEXCOORD0;
-};
-
 // One triangle that covers the viewport
 [shader("vertex")]
-FVertexOutput VertexMain(uint Vertex : SV_VertexID)
+FScreenOutput VertexMain(uint Vertex : SV_VertexID)
 {
-    FVertexOutput Output;
-    const float2 Corner = float2((Vertex << 1) & 2, Vertex & 2);
-    Output.Position = float4(Corner * 2.0 - 1.0, 0.0, 1.0);
-    Output.TextureCoordinate = Corner;
-    return Output;
+    return ScreenTriangle(Vertex);
 }
-
-static const float3 LuminanceWeights = float3(0.2126, 0.7152, 0.0722);
 
 // Display encoding of a linear color
 float3 ToDisplay(float3 Color)
@@ -82,7 +60,7 @@ float3 AgX(float3 Color)
 {
     const float Inset = 0.2;
     Color = max(Color, 0.0);
-    Color = lerp(Color, float3(dot(Color, LuminanceWeights)), Inset);
+    Color = lerp(Color, float3(Luminance(Color)), Inset);
 
     const float MinimumEv = -12.47;
     const float MaximumEv = 4.03;
@@ -91,14 +69,14 @@ float3 AgX(float3 Color)
     // A sigmoid through the middle gray point: x^c / (x^c + k (1 - x)^c), with k so middle gray
     // (0.18, at 10 stops up the range) lands on its display value
     const float Contrast = 2.3;
-    const float GrayIn = (log2(0.18) - MinimumEv) / (MaximumEv - MinimumEv);
+    const float GrayIn = (log2(MiddleGray) - MinimumEv) / (MaximumEv - MinimumEv);
     const float GrayOut = 0.46;
     const float K = pow(GrayIn, Contrast) * (1.0 - GrayOut) / (GrayOut * pow(1.0 - GrayIn, Contrast));
     const float3 Rising = pow(Encoded, Contrast);
     float3 Display = Rising / (Rising + K * pow(1.0 - Encoded, Contrast));
 
     const float Outset = 0.12;
-    const float Gray = dot(Display, LuminanceWeights);
+    const float Gray = Luminance(Display);
     Display = Gray + (Display - Gray) * (1.0 + Outset);
     return saturate(Display);
 }
@@ -142,12 +120,9 @@ static const float3 FalseColors[13] = {
     float3(0xFF, 0xFF, 0xFF) / 255.0,
 };
 
-// Middle gray, as exposed scene light
-static const float MiddleGray = 0.18;
-
 // The output is premultiplied: the target keeps (1 - alpha) of what it holds, and the color is added
 [shader("fragment")]
-float4 FragmentMain(FVertexOutput Input) : SV_Target
+float4 FragmentMain(FScreenOutput Input) : SV_Target
 {
     const float4 Scene = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Input.TextureCoordinate, 0.0);
     if (Constants.ViewMode == ShowFalseColor)
@@ -156,8 +131,7 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
         {
             return float4(0.0);
         }
-        const float Luminance = dot(Scene.rgb * Constants.Exposure.Scale, LuminanceWeights);
-        const float Stops = log2(max(Luminance, 1e-10) / MiddleGray);
+        const float Stops = log2(max(Luminance(Scene.rgb * Constants.Exposure.Scale), 1e-10) / MiddleGray);
         const int Band = int(clamp(floor(Stops + 0.5), -6.0, 6.0));
         return float4(FalseColors[Band + 6], 1.0);
     }
@@ -172,7 +146,10 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     float3 Light = Scene.rgb;
     if (Constants.Bloom != 0)
     {
-        const float3 Glow = Textures[NonUniformResourceIndex(Constants.Bloom)].SampleLevel(Input.TextureCoordinate, 0.0).rgb / float(max(Constants.BloomLevels, 1u));
+        const float3 Summed = Textures[NonUniformResourceIndex(Constants.Bloom)]
+                                  .SampleLevel(Input.TextureCoordinate, 0.0)
+                                  .rgb;
+        const float3 Glow = Summed / float(max(Constants.BloomLevels, 1u));
         Light = lerp(Light, Glow, Constants.BloomIntensity);
     }
     const float3 Exposed = Light * Constants.Exposure.Scale;

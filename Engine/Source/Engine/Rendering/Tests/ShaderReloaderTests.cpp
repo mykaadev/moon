@@ -92,6 +92,24 @@ TEST_CASE("A changed shared file compiles the shaders that import it, and only t
     (void)FFileSystem::DeleteDirectoryRecursively(Directory);
 }
 
+TEST_CASE("A changed shared file compiles the shaders that reach it through another module, not that module")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-Nested-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Shared = FPath::Combine(Directory, "Shared.slang");
+    const FString Middle = FPath::Combine(Directory, "Middle.slang");
+    const FString Importer = FPath::Combine(Directory, "Glow.slang");
+    REQUIRE(FFileSystem::WriteTextFile(Shared, "float Half(float X) { return X * 0.5; }\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Middle, "import Shared;\nfloat Quarter(float X) { return Half(Half(X)); }\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Importer, FString::Format("import Shared;\nimport Middle;\n{}", GoodShader)).IsOk());
+
+    const TArray<FString> FromShared = MShaderReloader::FindShadersToCompile(Shared);
+    REQUIRE(FromShared.Num() == 1);
+    CHECK(FPath::GetBaseFileName(FromShared[0]) == "Glow");
+
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
 TEST_CASE("A changed module compiles the shaders that import it again")
 {
     if (MShaderReloader::GetEngineCompiler().IsEmpty())

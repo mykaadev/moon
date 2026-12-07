@@ -1,0 +1,66 @@
+// What several of the renderer's shaders share: the texture arrays, the view's exposure, brightness,
+// matrices given by their columns, and the triangle that covers a whole image
+module Common;
+
+// Every loaded texture, by its index, clamped at its edges
+[[vk::binding(0, 0)]]
+public Sampler2D Textures[];
+
+// Every loaded texture, by its index, repeated past its edges
+[[vk::binding(1, 0)]]
+public Sampler2D WrappedTextures[];
+
+// Every depth image, by its index, read compared with a depth
+[[vk::binding(2, 0)]]
+public Sampler2DShadow DepthMaps[];
+
+// A view's exposure, kept in GPU memory from frame to frame
+public struct FExposure
+{
+    // The exposure value it was set from
+    public float Ev100;
+
+    // Scene luminance in nits times this is what the tonemapper reads
+    public float Exposure;
+
+    // The new exposure over the one the scene was drawn with
+    public float Scale;
+
+    // 1 once measured
+    public float Measured;
+};
+
+// Middle gray: a base color, and where exposure places a scene's average brightness
+public static const float MiddleGray = 0.18;
+
+// At exposure value EV100 the brightest luminance kept is this times 2^EV100 nits
+public static const float ExposureCalibration = 1.2;
+
+// The brightness of a linear color
+public float Luminance(float3 Color)
+{
+    return dot(Color, float3(0.2126, 0.7152, 0.0722));
+}
+
+// Point moved by the matrix given by its columns
+public float4 Transform(float4 Columns[4], float4 Point)
+{
+    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
+}
+
+// A corner of the triangle that covers the image drawn into
+public struct FScreenOutput
+{
+    public float4 Position : SV_Position;
+    public float2 TextureCoordinate : TEXCOORD0;
+};
+
+// Corner Vertex, 0 to 2, of the triangle that covers the image drawn into
+public FScreenOutput ScreenTriangle(uint Vertex)
+{
+    FScreenOutput Output;
+    const float2 Corner = float2((Vertex << 1) & 2, Vertex & 2);
+    Output.Position = float4(Corner * 2.0 - 1.0, 0.0, 1.0);
+    Output.TextureCoordinate = Corner;
+    return Output;
+}

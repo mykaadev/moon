@@ -9,6 +9,7 @@
 // which is drawn and gives the depth pyramid; the second tests everything inside the view against
 // that pyramid, keeps what is seen and was not drawn yet, and writes what it saw for next frame
 
+import Common;
 import Instance;
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
@@ -40,7 +41,8 @@ struct FCullView
     // Casters with a smaller bounding radius cover less than a texel and are skipped
     float MinRadius;
 
-    // How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter away from the eye
+    // How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for
+    // each centimeter away from the eye
     float LodBase;
     float LodPerDistance;
 
@@ -105,8 +107,9 @@ struct FBatchDraw
     // Its draw, counted within a view
     uint Draw;
 
-    // How far its level strays from the full mesh at most, and how far the next simpler level does, in centimeters of the mesh's
-    // own space: a view picks it when the error it allows is at least the first and below the second
+    // How far its level strays from the full mesh at most, and how far the next simpler level does,
+    // in centimeters of the mesh's own space: a view picks it when the error it allows is at least
+    // the first and below the second
     float LodError;
     float NextLodError;
     uint Unused;
@@ -161,7 +164,9 @@ bool IsOccluded(FOcclusion* Occlusion, float4 Sphere)
     float Nearest = 0.0;
     for (uint Corner = 0; Corner < 8; ++Corner)
     {
-        const float3 Side = float3((Corner & 1) != 0 ? 1.0 : -1.0, (Corner & 2) != 0 ? 1.0 : -1.0, (Corner & 4) != 0 ? 1.0 : -1.0);
+        const float3 Side = float3((Corner & 1) != 0 ? 1.0 : -1.0,
+                                   (Corner & 2) != 0 ? 1.0 : -1.0,
+                                   (Corner & 4) != 0 ? 1.0 : -1.0);
         const float4 Clip = Transform(Occlusion.ViewProjection, float4(Center + Side * Sphere.w, 1.0));
         if (Clip.w <= 0.0 || Clip.z >= Clip.w)
         {
@@ -184,9 +189,104 @@ bool IsOccluded(FOcclusion* Occlusion, float4 Sphere)
     }
     const uint2 Low2 = First >> (Level + 1);
     const uint2 High2 = Last >> (Level + 1);
-    const float Farthest = min(min(PyramidDepth(Occlusion, Level, Low2), PyramidDepth(Occlusion, Level, uint2(High2.x, Low2.y))),
-                               min(PyramidDepth(Occlusion, Level, uint2(Low2.x, High2.y)), PyramidDepth(Occlusion, Level, High2)));
+    const float Farthest = min(min(PyramidDepth(Occlusion, Level, Low2),
+                                   PyramidDepth(Occlusion, Level, uint2(High2.x, Low2.y))),
+                               min(PyramidDepth(Occlusion, Level, uint2(Low2.x, High2.y)),
+                                   PyramidDepth(Occlusion, Level, High2)));
     return Nearest < Farthest;
+}
+
+// True when Sphere, relative to the eye, lies at least partly inside every one of View's planes
+bool IsInView(FCullView View, float4 Sphere)
+{
+    for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
+    {
+        if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// True when Batch holds the level View shows of Primitive: the simplest level whose error, grown
+// by the mesh's largest scale, the view allows at the sphere's nearest point
+bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatchDraw Batch, float4 Sphere)
+{
+    if (((Section.Lod >> 8) & 0xFFu) <= 1)
+    {
+        return true;
+    }
+    const float3 Axes = AxisLengths(Primitive);
+    const float LargestScale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+    const float Distance = max(length(Sphere.xyz) - Sphere.w, 0.0);
+    const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(LargestScale, 1e-6);
+    return !(Allowed < Batch.LodError || Allowed >= Batch.NextLodError);
+}
+
+// Occlusion culling's second pass: writes whether the camera sees Section's primitive and counts
+// what the pyramid hides. True when the section is seen and the first pass did not draw it
+bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
+{
+    const bool bOccluded = IsOccluded(Occlusion, Sphere);
+    Occlusion.Seen[Section.Primitive] = bOccluded ? 0u : 1u;
+    if (bOccluded)
+    {
+        // Counted only when the first pass did not draw it already
+        if (Constants.Counts != nullptr)
+        {
+            const uint Hidden = WaveActiveCountBits(Occlusion.LastSeen[Section.Primitive] == 0);
+            if (WaveIsFirstLane())
+            {
+                InterlockedAdd(Constants.Counts->Occluded, Hidden);
+            }
+        }
+        return false;
+    }
+    return Occlusion.LastSeen[Section.Primitive] == 0;
+}
+
+// Adds section Index to draw Draw of view ViewIndex. The first instance of a draw makes its run
+// issue at least up to it; true for that first instance
+bool AddToDraw(uint ViewIndex, uint Draw, uint Index)
+{
+    const uint Command = ViewIndex * Constants.BatchCount + Draw;
+    uint Slot;
+    InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
+    Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
+    if (Slot == 0)
+    {
+        const uint RunStart = Constants.Commands[Command].RunStart;
+        InterlockedMax(Constants.Commands[ViewIndex * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
+    }
+    return Slot == 0;
+}
+
+// Counts what a view kept: one add for each wave of threads, not one for each instance; a group
+// of threads is all in one view. bFirst is true for a draw's first instance
+void CountKept(bool bCamera, uint Command, bool bFirst)
+{
+    if (Constants.Counts == nullptr)
+    {
+        return;
+    }
+    const uint Kept = WaveActiveCountBits(true);
+    const uint Triangles = WaveActiveSum(Constants.Commands[Command].IndexCount / 3);
+    const uint Draws = WaveActiveCountBits(bFirst);
+    if (!WaveIsFirstLane())
+    {
+        return;
+    }
+    if (bCamera)
+    {
+        InterlockedAdd(Constants.Counts->VisibleInstances, Kept);
+        InterlockedAdd(Constants.Counts->Triangles, Triangles);
+    }
+    else
+    {
+        InterlockedAdd(Constants.Counts->ShadowTriangles, Triangles);
+        InterlockedAdd(Constants.Counts->ShadowDraws, Draws);
+    }
 }
 
 [shader("compute")]
@@ -211,33 +311,23 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         return;
     }
     FOcclusion* Occlusion = Constants.Occlusion;
-    for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
+    if (!IsInView(View, Sphere))
     {
-        if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
+        // Outside the camera's view it is not seen. Every section of a primitive answers the same
+        if (Constants.Pass == 2)
         {
-            // Outside the camera's view it is not seen. Every section of a primitive answers the same
-            if (Constants.Pass == 2)
-            {
-                Occlusion.Seen[Section.Primitive] = 0;
-            }
-            return;
+            Occlusion.Seen[Section.Primitive] = 0;
         }
+        return;
     }
-    // The simplest level whose error, grown by the mesh's largest scale, the view allows at the sphere's nearest point
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
-    if (((Section.Lod >> 8) & 0xFFu) > 1)
+    if (!IsLevelShown(View, Primitive, Section, Batch, Sphere))
     {
-        const float3 Axes = AxisLengths(Primitive);
-        const float LargestScale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
-        const float Distance = max(length(Sphere.xyz) - Sphere.w, 0.0);
-        const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(LargestScale, 1e-6);
-        if (Allowed < Batch.LodError || Allowed >= Batch.NextLodError)
-        {
-            return;
-        }
+        return;
     }
 
-    // The first pass draws for the camera only what it saw last frame; the second tests the rest against the depth that drew
+    // The first pass draws for the camera only what it saw last frame; the second tests the rest
+    // against the depth that drew
     uint ViewIndex = Thread.y;
     if (Constants.Pass == 1 && Thread.y == 0 && Occlusion.LastSeen[Section.Primitive] == 0)
     {
@@ -245,58 +335,12 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
     if (Constants.Pass == 2)
     {
-        const bool bOccluded = IsOccluded(Occlusion, Sphere);
-        Occlusion.Seen[Section.Primitive] = bOccluded ? 0u : 1u;
-        if (bOccluded)
-        {
-            // Counted only when the first pass did not draw it already
-            if (Constants.Counts != nullptr)
-            {
-                const uint Hidden = WaveActiveCountBits(Occlusion.LastSeen[Section.Primitive] == 0);
-                if (WaveIsFirstLane())
-                {
-                    InterlockedAdd(Constants.Counts->Occluded, Hidden);
-                }
-            }
-            return;
-        }
-        if (Occlusion.LastSeen[Section.Primitive] != 0)
+        if (!IsNewlySeen(Occlusion, Section, Sphere))
         {
             return;
         }
         ViewIndex = Occlusion.SecondView;
     }
-    const uint Draw = Batch.Draw;
-    const uint Command = ViewIndex * Constants.BatchCount + Draw;
-    uint Slot;
-    InterlockedAdd(Constants.Commands[Command].InstanceCount, 1u, Slot);
-    Constants.Visible[Constants.Commands[Command].FirstInstance + Slot] = Index;
-
-    // The first instance of a draw makes its run issue at least up to it
-    const bool bFirst = Slot == 0;
-    if (bFirst)
-    {
-        const uint RunStart = Constants.Commands[Command].RunStart;
-        InterlockedMax(Constants.Commands[ViewIndex * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
-    }
-    // One add for each wave of threads, not one for each instance; a group of threads is all in one view
-    if (Constants.Counts != nullptr)
-    {
-        const uint Kept = WaveActiveCountBits(true);
-        const uint Triangles = WaveActiveSum(Constants.Commands[Command].IndexCount / 3);
-        const uint Draws = WaveActiveCountBits(bFirst);
-        if (WaveIsFirstLane())
-        {
-            if (Thread.y == 0)
-            {
-                InterlockedAdd(Constants.Counts->VisibleInstances, Kept);
-                InterlockedAdd(Constants.Counts->Triangles, Triangles);
-            }
-            else
-            {
-                InterlockedAdd(Constants.Counts->ShadowTriangles, Triangles);
-                InterlockedAdd(Constants.Counts->ShadowDraws, Draws);
-            }
-        }
-    }
+    const bool bFirst = AddToDraw(ViewIndex, Batch.Draw, Index);
+    CountKept(Thread.y == 0, ViewIndex * Constants.BatchCount + Batch.Draw, bFirst);
 }

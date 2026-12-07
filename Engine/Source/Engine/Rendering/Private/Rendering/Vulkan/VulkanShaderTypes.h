@@ -1,0 +1,492 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FLightCulling.h"
+
+#include <volk.h>
+
+// The structs that the 3D scene's shaders read and write, field for field. The pipelines' source
+// checks at compile time that each one places its fields where its shader does
+
+/** The most cascades the sun's shadows have */
+inline constexpr int32 MaxShadowCascades = 4;
+
+/** The most views culling sees: the camera's, each cascade's, then the moving casters drawn over the kept cascade */
+inline constexpr int32 MaxCullViews = 2 + MaxShadowCascades;
+
+/** The most levels a depth pyramid has: enough for views 65536 pixels across */
+inline constexpr uint32 MaxPyramidLevels = 16;
+
+/** How the tonemap shows the scene's light, numbered as the tonemap shader reads it */
+enum class ETonemapMode : uint32
+{
+    /** Exposed and tonemapped */
+    Lit,
+
+    /** Exposed, in false colors by stops */
+    FalseColor,
+
+    /** The colors as they are */
+    Raw,
+
+    /** Colors already in display space */
+    Display,
+};
+
+// One cascade of the sun's shadow map as the mesh shader reads it
+struct FCascadeConstants final
+{
+    /** Eye-relative world space to the cascade's clip space */
+    FMatrix44 ViewProjection;
+
+    /** Where its tile lies in its map: offset, then size, as shares of the map */
+    float Tile[4];
+
+    /** Centimeters across one texel, depth per centimeter along the light, one texel as a share of the tile */
+    float TexelSize;
+    float DepthPerCentimeter;
+    float TileTexel;
+
+    /** Its map's texture index */
+    uint32 TextureIndex;
+
+    /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's
+     *  top-left, low word first */
+    uint32 RedrawnRegions[2];
+
+    /** 1 for the kept cascade, whose still casters are drawn only where they changed */
+    uint32 Kept;
+
+    /** How far along the view it reaches, in centimeters; with perspective, a point past it takes a later cascade */
+    float SplitDistance;
+};
+static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
+
+// The scene's constants as the mesh shader reads them
+struct FSceneConstants final
+{
+    /** World to clip space */
+    FMatrix44 ViewProjection;
+
+    /** The eye, then the sun's direction and the sun's light, each padded to four floats */
+    float Eye[4];
+    float SunDirection[4];
+    float SunLight[4];
+
+    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, opacity unused.
+     *  Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
+    FLinearColor AmbientSky;
+    FLinearColor AmbientGround;
+
+    /** The sun's shadow cascades, nearest first */
+    FCascadeConstants Cascades[MaxShadowCascades];
+
+    /** Which way the eye looks, and how many cascades there are */
+    FVector ViewForward;
+    uint32 CascadeCount;
+
+    /** How far shadows reach in centimeters, and the biases in texels */
+    float ShadowDistance;
+    float DepthBias;
+    float NormalBias;
+
+    /** 1 for a view without perspective */
+    uint32 Orthographic;
+
+    /** How many point and spot lights the view draws, and the view mode, numbered as ESceneViewMode */
+    uint32 LightCount;
+    uint32 ViewMode;
+    uint32 Unused[2];
+
+    /** The colors the debug entry point draws with, in display space */
+    float Ramp[8][4];
+
+    /** Those lights, nearest the eye first */
+    FDrawLight Lights[FLightCulling::MaxLights];
+};
+static_assert(sizeof(FSceneConstants) == 2304, "The mesh shader reads 2304 bytes of scene constants");
+
+// What the mesh shader gets
+struct FMeshConstants final
+{
+    /** Where the scene's constants, the exposure, the primitives, the sections and the visible lists are */
+    VkDeviceAddress Scene;
+    VkDeviceAddress Exposure;
+    VkDeviceAddress Primitives;
+    VkDeviceAddress Sections;
+    VkDeviceAddress Visible;
+
+    /** Where every mesh's materials are */
+    VkDeviceAddress Materials;
+
+    /** The eye, relative to the world's origin, and the frame's number */
+    FVector Eye;
+    uint32 Frame;
+
+    /** 2 while drawing what occlusion culling's second pass found, else 0 or 1 */
+    uint32 Pass;
+    uint32 Unused;
+};
+
+// What the shadow shader gets
+struct FShadowConstants final
+{
+    /** Eye-relative world space to the cascade's clip space */
+    FMatrix44 ViewProjection;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+    uint32 Unused;
+
+    /** Where the primitives, the sections, the visible lists and the materials are */
+    VkDeviceAddress Primitives;
+    VkDeviceAddress Sections;
+    VkDeviceAddress Visible;
+    VkDeviceAddress Materials;
+};
+
+// One view as the culling shader reads it
+struct FCullView final
+{
+    /** Its planes, pointing in */
+    float Planes[12][4];
+
+    /** Only primitives whose flags, masked by FlagMask, equal FlagMatch count */
+    uint32 FlagMask;
+
+    /** Casters with a smaller bounding radius are skipped, in centimeters */
+    float MinRadius;
+
+    /** How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter
+     *  away from the eye */
+    float LodBase;
+    float LodPerDistance;
+
+    /** How many of Planes it tests */
+    uint32 PlaneCount;
+
+    /** The flags FlagMask must leave */
+    uint32 FlagMatch;
+    uint32 Unused[2];
+};
+static_assert(sizeof(FCullView) == 224, "The culling shader reads 224 bytes per view");
+
+// One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
+struct FDrawCommand final
+{
+    /** The draw, as indirect drawing reads it */
+    uint32 IndexCount;
+    uint32 InstanceCount;
+    uint32 FirstIndex;
+    int32 VertexOffset;
+    uint32 FirstInstance;
+
+    /** The draw that starts its run, counted within its view */
+    uint32 RunStart;
+
+    /** On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance; culling
+     *  raises it from 0 */
+    uint32 DrawCount;
+    uint32 Unused;
+};
+static_assert(sizeof(FDrawCommand) == 32, "The culling shader reads 32 bytes per draw");
+
+// One batch as the culling shader reads it
+struct FBatchDraw final
+{
+    /** Its draw, counted within a view */
+    uint32 Draw;
+
+    /** How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in
+     *  centimeters of the mesh's own space */
+    float LodError;
+    float NextLodError;
+    uint32 Unused;
+};
+static_assert(sizeof(FBatchDraw) == 16, "The culling shader reads 16 bytes per batch");
+
+// What the culling shader gets
+struct FCullConstants final
+{
+    /** Where the primitives, the sections, the draws, the visible lists and the views are */
+    VkDeviceAddress Primitives;
+    VkDeviceAddress Sections;
+    VkDeviceAddress Commands;
+    VkDeviceAddress Visible;
+    VkDeviceAddress Views;
+
+    /** Where each batch's FBatchDraw is */
+    VkDeviceAddress Draws;
+
+    /** Where culling counts what it lets through, as FCullCounts; zero for no count */
+    VkDeviceAddress Counts;
+
+    /** How many section records there are, free ones too, and how many draws each view has */
+    uint32 Count;
+    uint32 BatchCount;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+
+    /** 0 culls every view once; 1 is occlusion culling's first pass, 2 its second, which culls only the camera */
+    uint32 Pass;
+
+    /** Where FOcclusion is; zero without occlusion culling */
+    VkDeviceAddress Occlusion;
+};
+
+// What the second pass of occlusion culling tests against
+struct FOcclusion final
+{
+    /** Eye-relative world space to the camera's clip space when the pyramid was drawn */
+    FMatrix44 ViewProjection;
+
+    /** The eye the pyramid was drawn from, relative to the world's origin */
+    FVector Eye;
+
+    /** How many levels the pyramid has */
+    uint32 LevelCount;
+
+    /** The size of the view, in pixels */
+    uint32 Size[2];
+
+    /** The view the second pass writes its draws into */
+    uint32 SecondView;
+    uint32 Unused;
+
+    /** Where each level starts in the pyramid, in floats */
+    uint32 LevelStarts[MaxPyramidLevels];
+
+    /** The pyramid, and by primitive whether the camera saw it last frame and where this frame's answers go */
+    VkDeviceAddress Pyramid;
+    VkDeviceAddress LastSeen;
+    VkDeviceAddress Seen;
+};
+
+// What the depth pyramid shader gets
+struct FHzbConstants final
+{
+    /** The pyramid, all its levels one after another */
+    VkDeviceAddress Pyramid;
+
+    /** The size of what is read, and of the level written */
+    uint32 SourceSize[2];
+    uint32 TargetSize[2];
+
+    /** Where the level read and the level written start in the pyramid */
+    uint32 SourceStart;
+    uint32 TargetStart;
+
+    /** The depth image read for the first level, and 1 to read it rather than the level before */
+    uint32 DepthTexture;
+    uint32 FromDepth;
+};
+
+// What culling counts, for Insights
+struct FCullCounts final
+{
+    /** The instances the camera sees */
+    uint32 VisibleInstances;
+
+    /** The triangles of what the camera sees, and of what the shadow cascades see */
+    uint32 Triangles;
+    uint32 ShadowTriangles;
+
+    /** The shadow cascades' draws that have an instance */
+    uint32 ShadowDraws;
+
+    /** The sections inside the camera's view, not drawn by the first pass, that the depth pyramid hides */
+    uint32 Occluded;
+};
+
+// What the tonemap shader gets
+struct FTonemapConstants final
+{
+    /** Where the exposure is */
+    VkDeviceAddress Exposure;
+
+    /** The scene light image's texture index */
+    uint32 Texture;
+
+    /** 0 for AgX, 1 for PBR Neutral */
+    uint32 Tonemapper;
+
+    /** The bloom image's texture index, 0 for none; how many images were added into it; the share mixed in */
+    uint32 Bloom;
+    uint32 BloomLevels;
+    float BloomIntensity;
+
+    /** How the image is shown */
+    ETonemapMode ViewMode;
+};
+
+// What the shapes shader gets
+struct FShapeConstants final
+{
+    /** Eye-relative world space to clip space */
+    FMatrix44 ViewProjection;
+
+    /** Which way is right and up for the eye, each padded to four floats */
+    float Right[4];
+    float Up[4];
+
+    /** Where the shapes are */
+    VkDeviceAddress Shapes;
+
+    /** The part of the target the scene covers, in pixels */
+    float ViewportPosition[2];
+    float ViewportSize[2];
+
+    /** The scene's depth image, and 1 for a view without perspective */
+    uint32 DepthTexture;
+    uint32 Orthographic;
+};
+static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
+
+// What the bloom shaders get
+struct FBloomConstants final
+{
+    /** A pixel of the image read, as a share of its size */
+    float SourceTexel[2];
+
+    /** The image read */
+    uint32 Source;
+
+    /** 1 for the first step down */
+    uint32 First;
+};
+
+// What the exposure shader gets
+struct FExposureConstants final
+{
+    /** Where the exposure is */
+    VkDeviceAddress Exposure;
+
+    /** The scene light image's texture index */
+    uint32 Texture;
+
+    /** Seconds since the last frame */
+    float DeltaTime;
+
+    /** The set exposure value and the compensation */
+    float ManualEv100;
+    float Compensation;
+
+    /** 1 to measure */
+    uint32 Automatic;
+
+    /** The range automatic exposure stays in, and how fast it follows */
+    float MinimumEv100;
+    float MaximumEv100;
+    float Speed;
+};
+
+// What the probe shader gets
+struct FProbeConstants final
+{
+    /** Where the exposure and the result are */
+    VkDeviceAddress Exposure;
+    VkDeviceAddress Result;
+
+    /** The scene light image's texture index, and the pixel read */
+    uint32 Texture;
+    uint32 X;
+    uint32 Y;
+    uint32 Unused;
+};
+
+// What the probe shader writes
+struct FProbeResult final
+{
+    /** The light in nits per color, and the pixel's coverage */
+    float Light[4];
+
+    /** The view's exposure value, and what scene light is multiplied by */
+    float Ev100;
+    float Exposure;
+    float Unused[2];
+};
+
+// The exposure as the shaders keep it
+struct FExposureState final
+{
+    /** The exposure value it was set from, and what scene light in nits is multiplied by for the tonemapper */
+    float Ev100;
+    float Exposure;
+
+    /** The new exposure over the one the scene was drawn with */
+    float Scale;
+
+    /** 1 once measured */
+    float Measured;
+
+    /** At exposure value EV100 the brightest luminance kept is this times 2^EV100 nits */
+    static constexpr float Calibration = 1.2f;
+
+    /** The exposure, what luminance in nits is multiplied by, at the exposure value Ev100 */
+    [[nodiscard]] static float FromEv100(float Ev100) { return 1.0f / (Calibration * FMath::Exp2(Ev100)); }
+
+    /** The exposure value that gives the exposure Exposure */
+    [[nodiscard]] static float ToEv100(float Exposure) { return FMath::Log2(1.0f / (Calibration * Exposure)); }
+};
+
+// How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
+struct FGpuMaterial final
+{
+    /** Linear base color and opacity */
+    float BaseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** The light the surface gives off itself, in nits */
+    float Emissive[3] = {};
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** 0 for non-metals, 1 for metals */
+    float Metallic = 0.0f;
+
+    /** 0 for a mirror, 1 for chalk */
+    float Roughness = 0.5f;
+
+    /** How strongly the normal image tilts the surface */
+    float NormalScale = 1.0f;
+
+    /** How much of the occlusion image applies */
+    float OcclusionStrength = 1.0f;
+
+    /** The base color image's place among all textures; 0 for none, which reads as plain white */
+    uint32 BaseColorTexture = 0;
+
+    /** The normal image's place among all textures; 0 for none */
+    uint32 NormalTexture = 0;
+
+    /** The metal (blue) and roughness (green) image's place among all textures; 0 for none */
+    uint32 MetalRoughTexture = 0;
+
+    /** The occlusion image's place among all textures; 0 for none */
+    uint32 OcclusionTexture = 0;
+
+    /** The emissive image's place among all textures; 0 for none */
+    uint32 EmissiveTexture = 0;
+
+    /** How many cells across the images are split into */
+    uint32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
+    uint32 CellRows = 1;
+
+    /** For a layer, how many times its images repeat across the texture coordinates */
+    float Tiling = 1.0f;
+
+    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain
+     *  material */
+    uint32 LayerCount = 0;
+
+    /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
+    uint32 LayerWeightsTexture = 0;
+
+    /** Pads the material to 96 bytes */
+    uint32 Unused[2] = {};
+};
+static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");
