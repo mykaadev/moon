@@ -3,11 +3,11 @@
 #include "Containers/TArray.h"
 #include "Containers/TArrayView.h"
 #include "CoreTypes.h"
+#include "Profiling/ProfilingTypes.h"
 #include "Strings/FStringView.h"
 #include "Templates/TFunction.h"
-#include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
-#include "Profiling/ProfilingTypes.h"
+#include "Threading/TAtomic.h"
 
 // Records timed zones and counters into a history of recent frames, for profilers. Like
 // the log, it is one service for the whole program, safe to use from any thread. Record

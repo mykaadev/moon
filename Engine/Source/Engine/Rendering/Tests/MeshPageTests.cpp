@@ -1,5 +1,6 @@
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <doctest/doctest.h>
 
@@ -17,8 +18,12 @@ public: // Functions
         return Created.StealValue();
     }
 
-    /** Places a mesh of VertexCount vertices and IndexCount indices in Device's pages, with MaterialCount materials; with bTangents its vertices have tangents */
-    static FMeshRange Place(MVulkanDevice& Device, int32 VertexCount, int32 IndexCount, bool bTangents = false, int32 MaterialCount = 0)
+    /**
+     * Places a mesh of VertexCount vertices and IndexCount indices in Device's pages, with MaterialCount materials;
+     * with bTangents its vertices have tangents
+     */
+    static FMeshRange Place(
+        MVulkanDevice& Device, int32 VertexCount, int32 IndexCount, bool bTangents = false, int32 MaterialCount = 0)
     {
         TArray<FMeshVertex> Vertices;
         Vertices.SetNum(VertexCount);
@@ -34,7 +39,10 @@ public: // Functions
     }
 
     /** True when the runs [FirstA, FirstA + CountA) and [FirstB, FirstB + CountB) share no element */
-    static bool AreApart(uint32 FirstA, uint32 CountA, uint32 FirstB, uint32 CountB) { return FirstA + CountA <= FirstB || FirstB + CountB <= FirstA; }
+    static bool AreApart(uint32 FirstA, uint32 CountA, uint32 FirstB, uint32 CountB)
+    {
+        return FirstA + CountA <= FirstB || FirstB + CountB <= FirstA;
+    }
 
 public: // Variables
     /** The indices a page holds, unless a mesh needs more */

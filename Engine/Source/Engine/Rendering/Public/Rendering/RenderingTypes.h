@@ -173,14 +173,32 @@ struct FSceneView final
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
-    /** True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its corners toward the sun */
+    /**
+     * True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its
+     * corners toward the sun
+     */
     bool bCascadeVolumes = false;
 
-    /** World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what it sees */
+    /**
+     * World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what
+     * it sees
+     */
     TOptional<FMatrix44> CullViewProjection;
 
     /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
     FVector CullEyeOffset;
+
+    /** World to clip space over a viewport of ViewportSize pixels, relative to the eye */
+    [[nodiscard]] FMatrix44 GetViewProjection(FVector2 ViewportSize) const;
+
+    /**
+     * The width and height shown at Depth in front of the eye, over a viewport of ViewportSize pixels: with perspective
+     * they grow with depth, without they are the same at every depth
+     */
+    [[nodiscard]] FVector2 GetShownSize(FVector2 ViewportSize, float Depth) const;
+
+    /** The tangent of half the vertical field of view, kept between 1 and 170 degrees */
+    [[nodiscard]] float GetTanHalfFieldOfView() const;
 };
 
 // What frozen culling keeps of the view it froze
@@ -192,7 +210,10 @@ struct FFrozenCulling final
     /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
     FDoubleVector Eye;
 
-    /** The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left, clockwise */
+    /**
+     * The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left,
+     * clockwise
+     */
     FVector Corners[8];
 
     /** The serial number of the world it froze in */
@@ -217,7 +238,10 @@ struct FRenderLight final
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;
 
-    /** The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between them; below -1 for a point light, which shines all around */
+    /**
+     * The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between
+     * them; below -1 for a point light, which shines all around
+     */
     float CosOuter = -2.0f;
 };
 
@@ -275,3 +299,6 @@ struct FResidentTexture final
     /** The GPU memory all its sizes take, in bytes */
     int64 Bytes = 0;
 };
+
+// Finds the texture of the image asset Id, read as display-encoded color when bSrgb is true; null when it has none
+using FFindAssetTexture = TFunction<TSharedPtr<class MTexture>(FAssetId Id, bool bSrgb)>;

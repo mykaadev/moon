@@ -97,7 +97,7 @@ Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver 
 
 Shaders are written in Slang and live in `Engine/Source/Engine/Rendering/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
 
-Shared code goes in a module, a `.slang` file with no entry points, that shaders `import`. `Lighting.slang` holds the scene's lighting: a shader fills an `FSurface` and calls `ShadeSurface`. Saving a module compiles every shader beside it that imports it.
+Shared code goes in a module, a `.slang` file with no entry points, that shaders `import`. `Common.slang` holds the texture arrays (`Textures`, `WrappedTextures`, `DepthMaps`), the view's exposure and `ExposureCalibration`, `Luminance`, `MiddleGray`, `Transform` and the screen-covering triangle; `Instance.slang` the placed meshes, sections and materials; `Lighting.slang` the scene's lighting: a shader fills an `FSurface` and calls `ShadeSurface`. Saving a module compiles every shader beside it that imports it, directly or through another module.
 
 ```slang
 import Lighting;

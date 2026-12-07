@@ -1,0 +1,67 @@
+#include "Misc/Library/FSystem.h"
+
+#include <chrono>
+#include <cstdlib>
+#include <ctime>
+#include <functional>
+#include <thread>
+
+uint64 FSystem::GetMonotonicNanoseconds()
+{
+    const std::chrono::steady_clock::duration SinceStart = std::chrono::steady_clock::now().time_since_epoch();
+    return static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(SinceStart).count());
+}
+
+int64 FSystem::GetUnixSeconds()
+{
+    const std::chrono::system_clock::duration SinceEpoch = std::chrono::system_clock::now().time_since_epoch();
+    return static_cast<int64>(std::chrono::duration_cast<std::chrono::seconds>(SinceEpoch).count());
+}
+
+FLocalTime FSystem::ToLocalTime(int64 UnixSeconds)
+{
+    const std::time_t Time = static_cast<std::time_t>(UnixSeconds);
+    std::tm Local{};
+#if defined(_WIN32)
+    localtime_s(&Local, &Time);
+#else
+    localtime_r(&Time, &Local);
+#endif
+    const std::chrono::year_month_day Date{std::chrono::year(Local.tm_year + 1900), std::chrono::month(static_cast<unsigned>(Local.tm_mon + 1)),
+        std::chrono::day(static_cast<unsigned>(Local.tm_mday))};
+    return FLocalTime{
+        .Year = Local.tm_year + 1900,
+        .Month = Local.tm_mon + 1,
+        .Day = Local.tm_mday,
+        .Hour = Local.tm_hour,
+        .Minute = Local.tm_min,
+        .DayNumber = static_cast<int64>(std::chrono::sys_days(Date).time_since_epoch().count()),
+    };
+}
+
+void FSystem::Sleep(double Seconds)
+{
+    std::this_thread::sleep_for(std::chrono::duration<double>(Seconds));
+}
+
+void FSystem::YieldThread()
+{
+    std::this_thread::yield();
+}
+
+uint64 FSystem::GetCurrentThreadId()
+{
+    return static_cast<uint64>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+}
+
+int32 FSystem::GetLogicalCoreCount()
+{
+    const unsigned Count = std::thread::hardware_concurrency();
+    return Count > 0 ? static_cast<int32>(Count) : 1;
+}
+
+FString FSystem::GetEnvironmentValue(FStringView Name)
+{
+    const char* const Value = std::getenv(FString(Name).GetCStr());
+    return FString(Value);
+}

@@ -1,6 +1,8 @@
 // Sprites, shapes and lines in 2D: each vertex carries its color and the index of its texture
 // among all the loaded ones; index 0 is plain white, for shapes
 
+import Common;
+
 struct FSpriteConstants
 {
     // Pixels to clip space: the scale, then the offset
@@ -10,10 +12,6 @@ struct FSpriteConstants
 
 [[vk::push_constant]]
 ConstantBuffer<FSpriteConstants> Constants;
-
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
 
 struct FVertexInput
 {

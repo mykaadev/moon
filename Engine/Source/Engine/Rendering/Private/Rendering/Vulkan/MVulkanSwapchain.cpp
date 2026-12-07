@@ -29,7 +29,8 @@ bool MVulkanSwapchain::Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutIm
     {
         return false;
     }
-    const VkResult Result = vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage);
+    const VkResult Result =
+        vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage);
     if (Result == VK_ERROR_OUT_OF_DATE_KHR)
     {
         bStale = true;
@@ -89,8 +90,10 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
     VkExtent2D NewExtent = Capabilities.currentExtent;
     if (NewExtent.width == UINT32_MAX)
     {
-        NewExtent.width = FMath::Clamp(Size.width, Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
-        NewExtent.height = FMath::Clamp(Size.height, Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
+        NewExtent.width =
+            FMath::Clamp(Size.width, Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
+        NewExtent.height =
+            FMath::Clamp(Size.height, Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
     }
     if (NewExtent.width == 0 || NewExtent.height == 0)
     {
@@ -102,41 +105,8 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
         return false;
     }
 
-    // 8-bit color without conversion, as every texture and color in the engine is
-    uint32 FormatCount = 0;
-    vkGetPhysicalDeviceSurfaceFormatsKHR(PhysicalDevice, Surface, &FormatCount, nullptr);
-    TArray<VkSurfaceFormatKHR> Formats;
-    Formats.SetNum(static_cast<int32>(FormatCount));
-    vkGetPhysicalDeviceSurfaceFormatsKHR(PhysicalDevice, Surface, &FormatCount, Formats.GetData());
-    VkSurfaceFormatKHR Format = Formats.IsEmpty() ? VkSurfaceFormatKHR{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR} : Formats[0];
-    for (const VkSurfaceFormatKHR& Candidate : Formats)
-    {
-        if ((Candidate.format == VK_FORMAT_B8G8R8A8_UNORM || Candidate.format == VK_FORMAT_R8G8B8A8_UNORM) && Candidate.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
-        {
-            Format = Candidate;
-            break;
-        }
-    }
-
-    // Waiting for the display shows every frame whole; without it, the fastest mode that never tears, then any
-    uint32 ModeCount = 0;
-    vkGetPhysicalDeviceSurfacePresentModesKHR(PhysicalDevice, Surface, &ModeCount, nullptr);
-    TArray<VkPresentModeKHR> Modes;
-    Modes.SetNum(static_cast<int32>(ModeCount));
-    vkGetPhysicalDeviceSurfacePresentModesKHR(PhysicalDevice, Surface, &ModeCount, Modes.GetData());
-    VkPresentModeKHR Mode = VK_PRESENT_MODE_FIFO_KHR;
-    if (!bVSync)
-    {
-        if (Modes.Contains(VK_PRESENT_MODE_MAILBOX_KHR))
-        {
-            Mode = VK_PRESENT_MODE_MAILBOX_KHR;
-        }
-        else if (Modes.Contains(VK_PRESENT_MODE_IMMEDIATE_KHR))
-        {
-            Mode = VK_PRESENT_MODE_IMMEDIATE_KHR;
-        }
-    }
-
+    const VkSurfaceFormatKHR Format = PickFormat();
+    const VkPresentModeKHR Mode = PickPresentMode();
     uint32 ImageCount = Capabilities.minImageCount + 1;
     if (Capabilities.maxImageCount > 0)
     {
@@ -176,20 +146,56 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
         return false;
     }
 
-    uint32 Count = 0;
-    vkGetSwapchainImagesKHR(Device.GetDevice(), Swapchain, &Count, nullptr);
-    Images.SetNum(static_cast<int32>(Count));
-    vkGetSwapchainImagesKHR(Device.GetDevice(), Swapchain, &Count, Images.GetData());
+    ReadImages();
+    Extent = NewExtent;
+    bStale = false;
+    return true;
+}
+
+VkSurfaceFormatKHR MVulkanSwapchain::PickFormat() const
+{
+    const TArray<VkSurfaceFormatKHR> Formats = MVulkanDevice::GetList<VkSurfaceFormatKHR>(
+        vkGetPhysicalDeviceSurfaceFormatsKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+    for (const VkSurfaceFormatKHR& Candidate : Formats)
+    {
+        if ((Candidate.format == VK_FORMAT_B8G8R8A8_UNORM || Candidate.format == VK_FORMAT_R8G8B8A8_UNORM)
+            && Candidate.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+        {
+            return Candidate;
+        }
+    }
+    const VkSurfaceFormatKHR Fallback{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
+    return Formats.IsEmpty() ? Fallback : Formats[0];
+}
+
+VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
+{
+    if (bVSync)
+    {
+        return VK_PRESENT_MODE_FIFO_KHR;
+    }
+    const TArray<VkPresentModeKHR> Modes = MVulkanDevice::GetList<VkPresentModeKHR>(
+        vkGetPhysicalDeviceSurfacePresentModesKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+    for (const VkPresentModeKHR Mode : {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR})
+    {
+        if (Modes.Contains(Mode))
+        {
+            return Mode;
+        }
+    }
+    return VK_PRESENT_MODE_FIFO_KHR;
+}
+
+void MVulkanSwapchain::ReadImages()
+{
+    Images = MVulkanDevice::GetList<VkImage>(vkGetSwapchainImagesKHR, Device.GetDevice(), Swapchain);
     const VkSemaphoreCreateInfo SemaphoreInfo{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-    for (uint32 Index = 0; Index < Count; ++Index)
+    for (int32 Index = 0; Index < Images.Num(); ++Index)
     {
         VkSemaphore Semaphore = VK_NULL_HANDLE;
         vkCreateSemaphore(Device.GetDevice(), &SemaphoreInfo, nullptr, &Semaphore);
         DoneSemaphores.Add(Semaphore);
     }
-    Extent = NewExtent;
-    bStale = false;
-    return true;
 }
 
 void MVulkanSwapchain::DestroySemaphores()

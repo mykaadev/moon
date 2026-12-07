@@ -10,6 +10,7 @@
 //     ...
 //     const float3 Luminance = ShadeSurface(Surface, Draw.Scene);
 
+import Common;
 import Instance;
 
 // One cascade of the sun's shadow map
@@ -142,10 +143,6 @@ struct FSurface
     float3 Emissive;
 };
 
-// Every depth map, by its index, read compared with a depth
-[[vk::binding(2, 0)]]
-Sampler2DShadow ShadowMaps[];
-
 // The share of a cascade's tile, at its edges, over which it blends into the next cascade
 static const float CascadeBlend = 0.08;
 
@@ -168,7 +165,8 @@ float GetShadowDistance(FSceneConstants* Scene, float3 Position)
 // Where Position, moved out along Normal by a few texels so a surface does not shadow itself,
 // lands in cascade Index: Clip in its clip space, Local in its tile from 0 to 1, Edge how far
 // inside the tile, less the texels at its edges left for the filter. False outside the tile
-bool PlaceInCascade(FSceneConstants* Scene, uint Index, float3 Position, float3 Normal, out float4 Clip, out float2 Local, out float Edge)
+bool PlaceInCascade(FSceneConstants* Scene, uint Index, float3 Position, float3 Normal,
+                    out float4 Clip, out float2 Local, out float Edge)
 {
     const FCascade Cascade = Scene.Cascades[Index];
     const float3 Moved = Position + Normal * (Scene.NormalBias * Cascade.TexelSize);
@@ -181,7 +179,8 @@ bool PlaceInCascade(FSceneConstants* Scene, uint Index, float3 Position, float3 
 // The nearest cascade Index that holds Position, whose normal is Normal, with where Position
 // lands in it; false past the shadows or outside every cascade. With perspective, a cascade
 // serves only up to its split distance, so its casters can be culled to its part of the view
-bool SelectCascade(FSceneConstants* Scene, float3 Position, float3 Normal, out uint Index, out float4 Clip, out float2 Local, out float Edge)
+bool SelectCascade(FSceneConstants* Scene, float3 Position, float3 Normal,
+                   out uint Index, out float4 Clip, out float2 Local, out float Edge)
 {
     Clip = float4(0.0);
     Local = float2(0.0);
@@ -212,8 +211,9 @@ float SampleCascade(FSceneConstants* Scene, uint Index, float4 Clip, float2 Loca
 {
     const FCascade Cascade = Scene.Cascades[Index];
 
-    // Reversed depth: the surface is lit where its depth, moved toward the sun, is at least the map's.
-    // The filter reads texels a texel away, which a leaning surface passes nearer the sun, so the bias grows with the slope
+    // Reversed depth: the surface is lit where its depth, moved toward the sun, is at least the
+    // map's. The filter reads texels a texel away, which a leaning surface passes nearer the sun,
+    // so the bias grows with the slope
     const float Reference = Clip.z + Scene.DepthBias * (1.0 + Slope) * Cascade.TexelSize * Cascade.DepthPerCentimeter;
     const float2 Point = Cascade.Tile.xy + Local * Cascade.Tile.zw;
     const float2 MapTexel = Cascade.TileTexel * Cascade.Tile.zw;
@@ -222,7 +222,8 @@ float SampleCascade(FSceneConstants* Scene, uint Index, float4 Clip, float2 Loca
     {
         for (int X = -1; X <= 1; ++X)
         {
-            Sum += ShadowMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Point + float2(X, Y) * MapTexel, Reference);
+            const float2 Place = Point + float2(X, Y) * MapTexel;
+            Sum += DepthMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Place, Reference);
         }
     }
     return Sum / 9.0;
@@ -246,11 +247,13 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
     float4 NextClip;
     float2 NextLocal;
     float NextEdge;
-    if (Edge < CascadeBlend && Index + 1 < Scene.CascadeCount && PlaceInCascade(Scene, Index + 1, Position, Normal, NextClip, NextLocal, NextEdge))
+    if (Edge < CascadeBlend && Index + 1 < Scene.CascadeCount
+        && PlaceInCascade(Scene, Index + 1, Position, Normal, NextClip, NextLocal, NextEdge))
     {
         Lit = lerp(SampleCascade(Scene, Index + 1, NextClip, NextLocal, Slope), Lit, Edge / CascadeBlend);
     }
-    const float Fade = saturate((Scene.ShadowDistance - GetShadowDistance(Scene, Position)) / (ShadowFade * Scene.ShadowDistance));
+    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
+    const float Fade = saturate(Left / (ShadowFade * Scene.ShadowDistance));
     return lerp(1.0, Lit, Fade);
 }
 
@@ -277,7 +280,8 @@ float3 AmbientReflectance(float3 F0, float Roughness, float NdotV)
 // The share of the light arriving from ToLight that a surface sends toward ToEye, per steradian:
 // GGX microfacets with height-correlated Smith visibility, and diffuse light for what the
 // surface does not reflect. Every direction is a unit vector
-float3 Response(float3 Normal, float3 BaseColor, float Metallic, float Alpha2, float3 F0, float3 ToEye, float NdotV, float3 ToLight)
+float3 Response(float3 Normal, float3 BaseColor, float Metallic, float Alpha2, float3 F0,
+                float3 ToEye, float NdotV, float3 ToLight)
 {
     const float3 Half = normalize(ToEye + ToLight);
     const float NdotL = saturate(dot(Normal, ToLight));
@@ -286,7 +290,9 @@ float3 Response(float3 Normal, float3 BaseColor, float Metallic, float Alpha2, f
     const float3 Fresnel = F0 + (1.0 - F0) * pow(1.0 - VdotH, 5.0);
     const float Denominator = NdotH * NdotH * (Alpha2 - 1.0) + 1.0;
     const float Distribution = Alpha2 / (Pi * Denominator * Denominator);
-    const float Visibility = 0.5 / (NdotL * sqrt(NdotV * NdotV * (1.0 - Alpha2) + Alpha2) + NdotV * sqrt(NdotL * NdotL * (1.0 - Alpha2) + Alpha2) + 1e-5);
+    const float ViewTerm = NdotL * sqrt(NdotV * NdotV * (1.0 - Alpha2) + Alpha2);
+    const float LightTerm = NdotV * sqrt(NdotL * NdotL * (1.0 - Alpha2) + Alpha2);
+    const float Visibility = 0.5 / (ViewTerm + LightTerm + 1e-5);
     const float3 Specular = Distribution * Visibility * Fresnel;
     const float3 Diffuse = (1.0 - Fresnel) * (1.0 - Metallic) * BaseColor / Pi;
     return Diffuse + Specular;
@@ -300,7 +306,8 @@ float3 LightIlluminance(FLight Light, float3 Offset)
     const float Distance2 = max(dot(Offset, Offset), 1.0);
     const float Ratio2 = Distance2 / (Light.Range * Light.Range);
     const float Window = saturate(1.0 - Ratio2 * Ratio2);
-    const float Cone = saturate((dot(Offset, Light.Direction) * rsqrt(Distance2) - Light.CosOuter) / (Light.CosInner - Light.CosOuter));
+    const float Cosine = dot(Offset, Light.Direction) * rsqrt(Distance2);
+    const float Cone = saturate((Cosine - Light.CosOuter) / (Light.CosInner - Light.CosOuter));
     return Light.Intensity * (10000.0 / Distance2) * (Window * Window) * (Cone * Cone);
 }
 
@@ -323,8 +330,15 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
     const float3 ToSun = -normalize(Scene.SunDirection);
     const float NdotL = saturate(dot(Normal, ToSun));
     const float VertexNdotL = dot(Surface.VertexNormal, ToSun);
-    const float Shadow = NdotL > 0.0 && VertexNdotL > 0.0 ? SunShadow(Scene, Surface.Position, Surface.VertexNormal, VertexNdotL) : 0.0;
-    float3 Luminance = Shadow > 0.0 ? Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToSun) * Scene.SunLight * (NdotL * Shadow) : float3(0.0);
+    const float Shadow = NdotL > 0.0 && VertexNdotL > 0.0
+                             ? SunShadow(Scene, Surface.Position, Surface.VertexNormal, VertexNdotL)
+                             : 0.0;
+    float3 Outgoing = float3(0.0);
+    if (Shadow > 0.0)
+    {
+        const float3 Reflected = Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToSun);
+        Outgoing = Reflected * Scene.SunLight * (NdotL * Shadow);
+    }
 
     // The point and spot lights, unshadowed; a light behind the triangle gives nothing
     for (uint Index = 0; Index < Scene.LightCount; ++Index)
@@ -341,17 +355,19 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
         {
             continue;
         }
-        Luminance += Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToLight) * LightIlluminance(Light, Offset) * LightNdotL;
+        const float3 Reflected = Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToLight);
+        Outgoing += Reflected * LightIlluminance(Light, Offset) * LightNdotL;
     }
 
     // The light from all around: diffuse light gathers it along the normal; specular light reads it
     // along the mirror direction, bent toward the normal on rough surfaces, where the lobe is wide
     const float3 Mirror = reflect(-ToEye, Normal);
     const float Glossy = (1.0 - Alpha) * (sqrt(1.0 - Alpha) + Alpha);
-    const float3 Reflected = normalize(lerp(Normal, Mirror, Glossy));
+    const float3 Lobe = normalize(lerp(Normal, Mirror, Glossy));
     const float3 AmbientDiffuse = Surface.BaseColor * (1.0 - Metallic) * AmbientFrom(Scene, Normal, 1.0);
-    const float3 AmbientSpecular = AmbientReflectance(F0, Roughness, NdotV) * AmbientFrom(Scene, Reflected, 1.0 / max(Alpha, 0.01));
-    Luminance += (AmbientDiffuse + AmbientSpecular) * Surface.Occlusion;
-    Luminance += Surface.Emissive;
-    return Luminance;
+    const float3 AmbientSpecular = AmbientReflectance(F0, Roughness, NdotV)
+                                   * AmbientFrom(Scene, Lobe, 1.0 / max(Alpha, 0.01));
+    Outgoing += (AmbientDiffuse + AmbientSpecular) * Surface.Occlusion;
+    Outgoing += Surface.Emissive;
+    return Outgoing;
 }

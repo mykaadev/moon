@@ -1,47 +1,56 @@
 #include "Misc/FGuid.h"
+#include "Misc/Library/FMemory.h"
+#include "Misc/Library/FSystem.h"
 #include "Misc/TResult.h"
 #include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
 
-/** Text as a positive number, or an error that says why it is not one */
-static TResult<int32> ParsePositive(FStringView Text)
+// Helpers for the tests in this file
+class FMiscTest final
 {
-    const TOptional<int64> Number = Text.ToInt64();
-    if (!Number.IsSet())
-    {
-        return MakeError("'{}' is not a number.", Text);
-    }
-    if (Number.GetValue() <= 0)
-    {
-        return MakeError("{} is not positive.", Number.GetValue());
-    }
-    return static_cast<int32>(Number.GetValue());
-}
+public: // Functions
+    FMiscTest() = delete;
 
-/** Succeeds for an even Number */
-static TResult<void> RequireEven(int32 Number)
-{
-    if (Number % 2 != 0)
+    /** Text as a positive number, or an error that says why it is not one */
+    [[nodiscard]] static TResult<int32> ParsePositive(FStringView Text)
     {
-        return MakeError("{} is odd.", Number);
+        const TOptional<int64> Number = Text.ToInt64();
+        if (!Number.IsSet())
+        {
+            return MakeError("'{}' is not a number.", Text);
+        }
+        if (Number.GetValue() <= 0)
+        {
+            return MakeError("{} is not positive.", Number.GetValue());
+        }
+        return static_cast<int32>(Number.GetValue());
     }
-    return {};
-}
+
+    /** Succeeds for an even Number */
+    [[nodiscard]] static TResult<void> RequireEven(int32 Number)
+    {
+        if (Number % 2 != 0)
+        {
+            return MakeError("{} is odd.", Number);
+        }
+        return {};
+    }
+};
 
 TEST_CASE("TResult carries a value or an error")
 {
-    const TResult<int32> Good = ParsePositive("12");
+    const TResult<int32> Good = FMiscTest::ParsePositive("12");
     CHECK(Good.IsOk());
     CHECK(Good.GetValue() == 12);
 
-    const TResult<int32> NotNumber = ParsePositive("abc");
+    const TResult<int32> NotNumber = FMiscTest::ParsePositive("abc");
     CHECK(NotNumber.IsError());
     CHECK(NotNumber.GetError().Message == "'abc' is not a number.");
 
-    CHECK(ParsePositive("-3").GetError().Message == "-3 is not positive.");
+    CHECK(FMiscTest::ParsePositive("-3").GetError().Message == "-3 is not positive.");
 
-    CHECK(RequireEven(4).IsOk());
-    CHECK(RequireEven(3).GetError().Message == "3 is odd.");
+    CHECK(FMiscTest::RequireEven(4).IsOk());
+    CHECK(FMiscTest::RequireEven(3).GetError().Message == "3 is odd.");
 }
 
 TEST_CASE("TResult moves values out and converts derived pointers")
@@ -88,4 +97,32 @@ TEST_CASE("FGuid creates, prints and parses identifiers")
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbdae3eZ").IsSet());
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbda-3e1").IsSet()); // a dash out of place
     CHECK(FString::Format("{}", First) == Text);
+}
+
+TEST_CASE("FSystem reads the clocks, the calendar and the environment")
+{
+    const uint64 Before = FSystem::GetMonotonicNanoseconds();
+    FSystem::Sleep(0.001);
+    CHECK(FSystem::GetMonotonicNanoseconds() > Before);
+    CHECK(FSystem::GetUnixSeconds() > 1700000000);
+    CHECK(FSystem::GetLogicalCoreCount() >= 1);
+    CHECK(FSystem::GetCurrentThreadId() == FSystem::GetCurrentThreadId());
+    CHECK(FSystem::GetEnvironmentValue("MOON_SURELY_NOT_SET_ANYWHERE").IsEmpty());
+
+    // Three days later is three calendar days later
+    const int64 Now = 1767268800; // 2026-01-01 at noon UTC, far from any daylight-saving change
+    CHECK(FSystem::ToLocalTime(Now + 86400 * 3).DayNumber - FSystem::ToLocalTime(Now).DayNumber == 3);
+    const FLocalTime Local = FSystem::ToLocalTime(Now);
+    CHECK(Local.Month >= 1);
+    CHECK(Local.Month <= 12);
+}
+
+TEST_CASE("FMemory copies and compares bytes")
+{
+    const uint8 Source[4] = {1, 2, 3, 4};
+    uint8 Destination[4] = {};
+    FMemory::Copy(Destination, Source, sizeof(Source));
+    CHECK(FMemory::Compare(Destination, Source, sizeof(Source)) == 0);
+    Destination[3] = 9;
+    CHECK(FMemory::Compare(Destination, Source, sizeof(Source)) > 0);
 }

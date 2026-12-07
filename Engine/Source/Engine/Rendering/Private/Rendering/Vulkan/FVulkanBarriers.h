@@ -17,6 +17,7 @@ enum class EGpuUse : uint8
     TransferRead,  // Copied or blitted from
     TransferWrite, // Copied or blitted into
     HostRead,      // Read back by the CPU once the frame is done
+    Present,       // Shown in the window
 };
 
 // What one barrier between two uses of a resource holds
@@ -58,7 +59,8 @@ struct FGpuAccess final
 // resource keeps its last use; a pass names what it uses next, and one call records the one
 // barrier that orders them:
 //
-//     const FGpuAccess Accesses[] = {{.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
+//     const FGpuAccess Accesses[] = {
+//         {.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
 //     FVulkanBarriers::Use(Commands, Frame, Accesses);
 class FVulkanBarriers final
 {
@@ -68,8 +70,13 @@ public: // Functions
     /** The barrier between a use Before and a use After of one resource */
     [[nodiscard]] static FBarrierPlan Plan(EGpuUse Before, EGpuUse After);
 
-    /** Records one barrier that readies each of Accesses for its use, in the frame Frame, and keeps that use as each one's last. A last use from an earlier frame is waited for as any earlier work */
+    /** Records one barrier that readies each of Accesses for its use, in the frame Frame, and keeps that use as each
+     *  one's last. A last use from an earlier frame is waited for as any earlier work */
     static void Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<const FGpuAccess> Accesses);
+
+    /** Records one barrier for a color image that no resource tracks, as the window's, between its use Before and its
+     *  use After. A use Before of None waits for all earlier work, as the wait for the window's image */
+    static void UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpuUse Before, EGpuUse After);
 
 private: // Types
     /** What one use does to a resource */
@@ -91,4 +98,8 @@ private: // Types
 private:
     /** What Use does to a resource */
     [[nodiscard]] static FUseInfo Describe(EGpuUse Use);
+
+    /** The barrier Plan describes for the image Image; Aspect says whether it holds colors or depth */
+    [[nodiscard]] static VkImageMemoryBarrier2 MakeImageBarrier(
+        const FBarrierPlan& Plan, VkImage Image, VkImageAspectFlags Aspect);
 };

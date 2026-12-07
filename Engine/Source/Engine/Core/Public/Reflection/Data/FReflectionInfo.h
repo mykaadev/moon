@@ -6,12 +6,12 @@
 #include "Math/FVector.h"
 #include "Math/FVector2.h"
 #include "Reflection/PropertyMarkers.h"
+#include "Reflection/ReflectionTypes.h"
 #include "Strings/FString.h"
 #include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/Utility.h"
 #include <type_traits>
-#include "Reflection/ReflectionTypes.h"
 
 // One property of a reflected type
 struct FPropertyInfo final

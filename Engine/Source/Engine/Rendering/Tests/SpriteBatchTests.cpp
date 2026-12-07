@@ -56,7 +56,12 @@ TEST_CASE("A scene that sorts by height draws sprites lower on the screen on top
 TEST_CASE("A sprite's quad has its corners turned with it, its tint, and its region's texture coordinates")
 {
     const FCameraView Camera = FCameraView::FacingPlane(FScenePlane{}, {0.0f, 0.0f}, 1.0f);
-    const FRenderSprite Sprite{.Center = {0.0f, 0.0f}, .Size = {100.0f, 50.0f}, .Angle = 0.0f, .Tint = FColor::FromHex(0x102030), .RegionPosition = {64.0f, 0.0f}, .RegionSize = {64.0f, 64.0f}};
+    const FRenderSprite Sprite{.Center = {0.0f, 0.0f},
+        .Size = {100.0f, 50.0f},
+        .Angle = 0.0f,
+        .Tint = FColor::FromHex(0x102030),
+        .RegionPosition = {64.0f, 0.0f},
+        .RegionSize = {64.0f, 64.0f}};
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;
     FSpriteBatches::AddQuad(Vertices, Indices, Sprite, Camera, {800.0f, 600.0f}, {256.0f, 64.0f});
@@ -71,7 +76,9 @@ TEST_CASE("A sprite's quad has its corners turned with it, its tint, and its reg
 
     // A quarter turn counterclockwise puts the sprite's right side at the top of the screen
     Vertices.SetNum(0);
-    FSpriteBatches::AddQuad(Vertices, Indices, {.Center = {0.0f, 0.0f}, .Size = {100.0f, 50.0f}, .Angle = FMath::Pi * 0.5f}, Camera, {800.0f, 600.0f}, {1.0f, 1.0f});
+    FSpriteBatches::AddQuad(Vertices, Indices,
+        {.Center = {0.0f, 0.0f}, .Size = {100.0f, 50.0f}, .Angle = FMath::Pi * 0.5f}, Camera, {800.0f, 600.0f},
+        {1.0f, 1.0f});
     CHECK(Vertices[1].Position.Y == doctest::Approx(250.0f));
     CHECK(Vertices[1].Position.X == doctest::Approx(375.0f));
 }

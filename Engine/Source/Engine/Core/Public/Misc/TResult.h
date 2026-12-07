@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Misc/Library/FCheck.h"
-#include "Strings/TFormatString.h"
 #include "Strings/FString.h"
+#include "Strings/TFormatString.h"
 #include "Templates/TOptional.h"
 #include "Templates/Utility.h"
 

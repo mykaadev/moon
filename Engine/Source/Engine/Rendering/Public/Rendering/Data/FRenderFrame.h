@@ -69,7 +69,10 @@ struct FRenderFrame final
     /** The debug shapes: the colliders whose categories are on, then the step's shapes */
     TArray<FDebugShape> DebugShapes;
 
-    /** True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with perspective */
+    /**
+     * True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with
+     * perspective
+     */
     bool bScene = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
@@ -84,6 +87,9 @@ struct FRenderFrame final
     /** True when the boxes around mesh parts are drawn over the scene */
     bool bPartBoxes = false;
 
-    /** False when no point or spot light lights the scene, the lamps inside meshes included, as in a view without lighting */
+    /**
+     * False when no point or spot light lights the scene, the lamps inside meshes included, as in a view without
+     * lighting
+     */
     bool bLocalLights = true;
 };

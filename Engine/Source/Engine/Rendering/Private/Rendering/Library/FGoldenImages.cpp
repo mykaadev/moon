@@ -30,17 +30,22 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     {
         return MakeError("'{}' has no [Golden] table.", FilePath);
     }
+    // Every key the file may hold
+    static constexpr FStringView Keys[] = {
+        "Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent", "Probes", "ProbeTolerance"};
     for (const auto& [Key, Node] : *Table)
     {
         const FStringView Name(Key.str().data(), static_cast<int32>(Key.str().size()));
         bool bKnown = false;
-        for (const FStringView Candidate : {"Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent", "Probes", "ProbeTolerance"})
+        for (const FStringView Candidate : Keys)
         {
             bKnown = bKnown || Candidate == Name;
         }
         if (!bKnown)
         {
-            return MakeError("'{}' has the unknown key '{}'. A golden-image test takes Scene, Frames, Width, Height, Exec, Tolerance, MaxDifferentPercent, Probes and ProbeTolerance.", FilePath, Name);
+            return MakeError("'{}' has the unknown key '{}'. A golden-image test takes Scene, Frames, Width, Height, "
+                             "Exec, Tolerance, MaxDifferentPercent, Probes and ProbeTolerance.",
+                FilePath, Name);
         }
     }
 
@@ -60,35 +65,43 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     const int64 Tolerance = (*Table)["Tolerance"].value_or(static_cast<int64>(Golden.Tolerance));
     if (Frames <= 0 || Width < 16 || Height < 16 || Width > 8192 || Height > 8192 || Tolerance < 0 || Tolerance > 255)
     {
-        return MakeError("'{}': Frames must be positive, Width and Height from 16 to 8192, and Tolerance from 0 to 255.", FilePath);
+        return MakeError(
+            "'{}': Frames must be positive, Width and Height from 16 to 8192, and Tolerance from 0 to 255.", FilePath);
     }
     Golden.Frames = static_cast<uint64>(Frames);
     Golden.Width = static_cast<int32>(Width);
     Golden.Height = static_cast<int32>(Height);
     Golden.Tolerance = static_cast<int32>(Tolerance);
-    Golden.MaxDifferentPercent = static_cast<float>((*Table)["MaxDifferentPercent"].value_or(static_cast<double>(Golden.MaxDifferentPercent)));
+    Golden.MaxDifferentPercent =
+        static_cast<float>((*Table)["MaxDifferentPercent"].value_or(static_cast<double>(Golden.MaxDifferentPercent)));
     Golden.Exec = FString((*Table)["Exec"].value_or(std::string()).c_str());
-    Golden.ProbeTolerance = static_cast<float>((*Table)["ProbeTolerance"].value_or(static_cast<double>(Golden.ProbeTolerance)));
+    Golden.ProbeTolerance =
+        static_cast<float>((*Table)["ProbeTolerance"].value_or(static_cast<double>(Golden.ProbeTolerance)));
     if (const toml::array* const Probes = (*Table)["Probes"].as_array())
     {
         for (const toml::node& Node : *Probes)
         {
             const toml::table* const Probe = Node.as_table();
             const toml::array* const Pixel = Probe != nullptr ? (*Probe)["Pixel"].as_array() : nullptr;
-            const std::optional<double> Nits = Probe != nullptr ? (*Probe)["Nits"].value<double>() : std::optional<double>();
-            const std::optional<int64> X = Pixel != nullptr && Pixel->size() == 2 ? (*Pixel)[0].value<int64>() : std::optional<int64>();
-            const std::optional<int64> Y = Pixel != nullptr && Pixel->size() == 2 ? (*Pixel)[1].value<int64>() : std::optional<int64>();
+            const bool bPair = Pixel != nullptr && Pixel->size() == 2;
+            const std::optional<double> Nits = Probe != nullptr ? (*Probe)["Nits"].value<double>() : std::nullopt;
+            const std::optional<int64> X = bPair ? (*Pixel)[0].value<int64>() : std::nullopt;
+            const std::optional<int64> Y = bPair ? (*Pixel)[1].value<int64>() : std::nullopt;
             if (!X || !Y || !Nits || *X < 0 || *Y < 0 || *X >= Width || *Y >= Height || *Nits < 0.0)
             {
-                return MakeError("'{}': each probe is {{Pixel = [X, Y], Nits = N}}, with the pixel inside the picture and N at least 0.", FilePath);
+                return MakeError("'{}': each probe is {{Pixel = [X, Y], Nits = N}}, with the pixel inside the picture "
+                                 "and N at least 0.",
+                    FilePath);
             }
-            Golden.Probes.Add({.Pixel = {static_cast<float>(*X), static_cast<float>(*Y)}, .Nits = static_cast<float>(*Nits)});
+            Golden.Probes.Add(
+                {.Pixel = {static_cast<float>(*X), static_cast<float>(*Y)}, .Nits = static_cast<float>(*Nits)});
         }
     }
     return Golden;
 }
 
-TResult<FImageComparison> FGoldenImages::Compare(const FImage& Actual, const FImage& Reference, int32 Tolerance, float MaxDifferentPercent)
+TResult<FImageComparison> FGoldenImages::Compare(
+    const FImage& Actual, const FImage& Reference, int32 Tolerance, float MaxDifferentPercent)
 {
     if (Actual.Format != EImageFormat::Rgba8 || Reference.Format != EImageFormat::Rgba8)
     {
@@ -96,7 +109,8 @@ TResult<FImageComparison> FGoldenImages::Compare(const FImage& Actual, const FIm
     }
     if (Actual.Width != Reference.Width || Actual.Height != Reference.Height)
     {
-        return MakeError("The picture is {}x{} but the stored one is {}x{}.", Actual.Width, Actual.Height, Reference.Width, Reference.Height);
+        return MakeError("The picture is {}x{} but the stored one is {}x{}.", Actual.Width, Actual.Height,
+            Reference.Width, Reference.Height);
     }
     const int32 Count = Actual.Width * Actual.Height;
     if (Actual.Pixels.Num() != Count * 4 || Reference.Pixels.Num() != Count * 4)
@@ -129,14 +143,16 @@ TResult<FImageComparison> FGoldenImages::Compare(const FImage& Actual, const FIm
         }
         else
         {
-            const uint8 Gray = static_cast<uint8>((static_cast<int32>(B[0]) + static_cast<int32>(B[1]) + static_cast<int32>(B[2])) / 12);
+            const uint8 Gray = static_cast<uint8>(
+                (static_cast<int32>(B[0]) + static_cast<int32>(B[1]) + static_cast<int32>(B[2])) / 12);
             Out[0] = Gray;
             Out[1] = Gray;
             Out[2] = Gray;
         }
         Out[3] = 255;
     }
-    Comparison.DifferentPercent = Count > 0 ? 100.0f * static_cast<float>(Comparison.DifferentPixels) / static_cast<float>(Count) : 0.0f;
+    Comparison.DifferentPercent =
+        Count > 0 ? 100.0f * static_cast<float>(Comparison.DifferentPixels) / static_cast<float>(Count) : 0.0f;
     Comparison.bMatches = Comparison.DifferentPercent <= MaxDifferentPercent;
     return Comparison;
 }

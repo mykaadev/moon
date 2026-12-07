@@ -2,13 +2,12 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-
-#include <chrono>
+#include "Misc/Library/FSystem.h"
 
 #if defined(__linux__)
-#include <fcntl.h>
-#include <sys/inotify.h>
-#include <unistd.h>
+    #include <fcntl.h>
+    #include <sys/inotify.h>
+    #include <unistd.h>
 #endif
 
 TResult<TUniquePtr<MFileWatcher>> MFileWatcher::Create(FStringView Directory, bool bCompareStamps)
@@ -27,7 +26,7 @@ TResult<TUniquePtr<MFileWatcher>> MFileWatcher::Create(FStringView Directory, bo
     }
 #endif
     Watcher->Stamps = Watcher->TakeStamps();
-    Watcher->ComparedAt = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    Watcher->ComparedAt = FSystem::GetMonotonicNanoseconds();
     return Watcher;
 }
 
@@ -81,6 +80,22 @@ void MFileWatcher::WatchFolders(FStringView Folder)
 #endif
 }
 
+void MFileWatcher::AddFolder(FStringView Folder, TArray<FFileChange>& Changes)
+{
+    WatchFolders(Folder);
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true);
+    if (Files.IsError())
+    {
+        return;
+    }
+    for (const FString& File : Files.GetValue())
+    {
+        const FString Path = FPath::Normalize(File);
+        Stamps.Add(Path, 0);
+        AddChange(Changes, Path, EFileChange::Added);
+    }
+}
+
 TMap<FString, uint64> MFileWatcher::TakeStamps() const
 {
     TMap<FString, uint64> Taken;
@@ -122,15 +137,7 @@ void MFileWatcher::ReadEvents(TArray<FFileChange>& Changes)
             {
                 if ((Event->mask & (IN_CREATE | IN_MOVED_TO)) != 0)
                 {
-                    WatchFolders(Path);
-                    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Path, true); Files.IsOk())
-                    {
-                        for (const FString& File : Files.GetValue())
-                        {
-                            Stamps.Add(FPath::Normalize(File), 0);
-                            AddChange(Changes, FPath::Normalize(File), EFileChange::Added);
-                        }
-                    }
+                    AddFolder(Path, Changes);
                 }
                 continue;
             }
@@ -161,7 +168,7 @@ void MFileWatcher::ReadEvents(TArray<FFileChange>& Changes)
 void MFileWatcher::CompareStamps(TArray<FFileChange>& Changes)
 {
     // Listing every file costs, so it happens at most once a second
-    const uint64 Now = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
     if (Now - ComparedAt < 1'000'000'000ull)
     {
         return;

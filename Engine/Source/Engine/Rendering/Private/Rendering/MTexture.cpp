@@ -5,7 +5,9 @@
 #include <imgui_impl_vulkan.h>
 
 MTexture::MTexture(MVulkanDevice& InDevice, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
-    : Device(&InDevice), Image(MoveTemp(InImage)), Size(InSize)
+    : Device(&InDevice),
+      Image(MoveTemp(InImage)),
+      Size(InSize)
 {
 }
 

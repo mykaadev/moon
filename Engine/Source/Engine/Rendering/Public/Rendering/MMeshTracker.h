@@ -16,7 +16,10 @@
 class MMeshTracker final
 {
 public: // Functions
-    /** Leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly without light rather than not at all. Everything is sent again at the next gather */
+    /**
+     * Leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities draw darkly
+     * without light rather than not at all. Everything is sent again at the next gather
+     */
     void SetEditRules(TFunction<bool(MEntity)> InIsHidden, bool bInDimInactive);
 
     /** Sends every mesh again at the next gather, as for a world seen for the first time */
@@ -30,17 +33,25 @@ public: // Functions
      * the last one empties the last one's slots. Returns true when everything was sent again,
      * after a reset or for a world other than the last one: the slots of before are then all gone
      */
-    bool Gather(class MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved, class MWorld* Overlay = nullptr);
+    bool Gather(class MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved,
+        class MWorld* Overlay = nullptr);
 
     /** The number of entities that have a slot */
     [[nodiscard]] int32 GetCount() const { return Slots.Num(); }
 
 private: // Functions
     /** Gathers World, the overlay when bOverlay: all its meshes when bAll, else those that changed or moved */
-    void GatherWorld(class MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved);
+    void GatherWorld(class MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets,
+        TArray<int32>& OutRemoved);
 
-    /** Puts Entity's mesh, of the overlay when bOverlay, in OutSets, or its slot in OutRemoved when it draws nothing now; once per gather */
+    /**
+     * Puts Entity's mesh, of the overlay when bOverlay, in OutSets, or its slot in OutRemoved when it draws nothing
+     * now; once per gather
+     */
     void Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved);
+
+    /** A free slot, or a new one, now kept for the entity Key */
+    int32 TakeSlot(uint64 Key);
 
     /** The key of the entity numbered Number, of the overlay when bOverlay */
     [[nodiscard]] static uint64 GetKey(uint32 Number, bool bOverlay);
@@ -50,7 +61,10 @@ private: // Variables
     uint64 WorldSerial = 0;
     uint64 OverlaySerial = 0;
 
-    /** By world serial: the change list of transforms and meshes. A world keeps its list when another is shown for a while, as the edit world during play */
+    /**
+     * By world serial: the change list of transforms and meshes. A world keeps its list when another is shown for a
+     * while, as the edit world during play
+     */
     TMap<uint64, int32> Lists;
 
     /** By entity key: its slot */
@@ -65,7 +79,10 @@ private: // Variables
     /** How many gathers ran */
     uint64 Gathers = 0;
 
-    /** The keys of the entities that moved at the last gather, sent once more when they stop, and of those moving in this one */
+    /**
+     * The keys of the entities that moved at the last gather, sent once more when they stop, and of those moving in
+     * this one
+     */
     TArray<uint64> LastMoved;
     TArray<uint64> Moved;
 
