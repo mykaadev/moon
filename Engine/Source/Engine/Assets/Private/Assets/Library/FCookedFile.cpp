@@ -63,7 +63,7 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else if constexpr (IsList<Type>())
     {
-        using ElementType = std::remove_cvref_t<decltype(*Value.GetData())>;
+        using ElementType = TRemoveCVRef<decltype(*Value.GetData())>;
         Write(Bytes, Value.Num());
         if constexpr (IsBlock<ElementType>())
         {
@@ -156,7 +156,7 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
 template <typename Type>
 bool FCookedFile::ReadList(FReader& Reader, Type& List)
 {
-    using ElementType = std::remove_cvref_t<decltype(*List.GetData())>;
+    using ElementType = TRemoveCVRef<decltype(*List.GetData())>;
     int32 Count = 0;
     // Every element takes at least one byte, so a count above what is left is damage
     if (!Read(Reader, Count) || Count < 0 || Count > Reader.GetLeft())
@@ -239,7 +239,7 @@ consteval uint64 FCookedFile::HashLayout()
     }
     else if constexpr (IsList<Type>())
     {
-        using ElementType = std::remove_cvref_t<decltype(*std::declval<const Type&>().GetData())>;
+        using ElementType = TRemoveCVRef<decltype(*std::declval<const Type&>().GetData())>;
         return HashCombine(HashName("TArray"), HashLayout<ElementType>());
     }
     else if constexpr (std::is_enum_v<Type>)
