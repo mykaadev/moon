@@ -216,40 +216,40 @@ bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)
     return true;
 }
 
-void FBox3D::SetChangedSettings(b3BodyId Id, const TOptional<FBody3DComponent>& OldSettings, const TOptional<FBody3DComponent>& NewSettings)
+void FBox3D::SetChangedSettings(b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New)
 {
-    const FBody3DComponent Old = OldSettings.Get(FBody3DComponent{});
-    const FBody3DComponent New = NewSettings.Get(FBody3DComponent{});
-    if (New.LinearDamping != Old.LinearDamping)
+    const FBody3DComponent Was = Old.Get(FBody3DComponent{});
+    const FBody3DComponent Now = New.Get(FBody3DComponent{});
+    if (Now.LinearDamping != Was.LinearDamping)
     {
-        b3Body_SetLinearDamping(Id, New.LinearDamping);
+        b3Body_SetLinearDamping(Id, Now.LinearDamping);
     }
-    if (New.AngularDamping != Old.AngularDamping)
+    if (Now.AngularDamping != Was.AngularDamping)
     {
-        b3Body_SetAngularDamping(Id, New.AngularDamping);
+        b3Body_SetAngularDamping(Id, Now.AngularDamping);
     }
-    if (New.GravityScale != Old.GravityScale)
+    if (Now.GravityScale != Was.GravityScale)
     {
-        b3Body_SetGravityScale(Id, New.GravityScale);
+        b3Body_SetGravityScale(Id, Now.GravityScale);
     }
-    if (New.bBullet != Old.bBullet)
+    if (Now.bBullet != Was.bBullet)
     {
-        b3Body_SetBullet(Id, New.bBullet);
+        b3Body_SetBullet(Id, Now.bBullet);
     }
-    if (NewSettings.IsSet() && New.Velocity != Old.Velocity)
+    if (New.IsSet() && Now.Velocity != Was.Velocity)
     {
-        b3Body_SetLinearVelocity(Id, ToMeters(New.Velocity));
+        b3Body_SetLinearVelocity(Id, ToMeters(Now.Velocity));
     }
-    if (NewSettings.IsSet() && New.AngularVelocity != Old.AngularVelocity)
+    if (New.IsSet() && Now.AngularVelocity != Was.AngularVelocity)
     {
-        b3Body_SetAngularVelocity(Id, ToRadians(New.AngularVelocity));
+        b3Body_SetAngularVelocity(Id, ToRadians(Now.AngularVelocity));
     }
-    if (New.bFixedRotation != Old.bFixedRotation)
+    if (Now.bFixedRotation != Was.bFixedRotation)
     {
         b3MotionLocks Locks = b3Body_GetMotionLocks(Id);
-        Locks.angularX = New.bFixedRotation;
-        Locks.angularY = New.bFixedRotation;
-        Locks.angularZ = New.bFixedRotation;
+        Locks.angularX = Now.bFixedRotation;
+        Locks.angularY = Now.bFixedRotation;
+        Locks.angularZ = Now.bFixedRotation;
         b3Body_SetMotionLocks(Id, Locks);
     }
 }
