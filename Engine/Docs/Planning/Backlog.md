@@ -25,6 +25,7 @@
 | The GPU's name and driver in benchmark reports | the renderer cannot read them yet | the Vulkan renderer |
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
+| `FLT_MAX` stays in four files outside Assets (SUICanvas, SUIPainter, MInstanceScene, MPhysics3D) | `FMath::MaxFloat` came with the Assets cleanup | each module's cleanup uses `FMath::MaxFloat` |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
 | Eight files outside Core read TOML through toml++ directly instead of `FTomlNode` (FAssetMetaFile, MSaveGames, FWidgetFile, FInputActionFile, FProjects, FGoldenImages, FUILayouts, FLauncherSettingsFile) | the Core cleanup made `FTomlNode`; moving each reader belongs to its module's cleanup | each file read through `FTomlNode`, then toml++ leaves every module's dependencies but Core's |
 | Modules outside Core still call the standard library where `FSystem`, `FMemory` and `FMath` now exist: clocks, sleeps and environment values in FCookedFile, FImageFile, FGltfFile, MAudio, MSound, FCook and MVulkanDevice; `std::memcpy` in FCookedFile and FImageFile; a few math calls (SInsights' `std::ceil`, MVulkanScene, FScatterRules' `frexp`/`ldexp`) | the Core cleanup moved only Core and the files it touched | each module's cleanup moves its calls onto the Core libraries |
@@ -84,9 +85,10 @@
 | Details resets several entities to type defaults, not prefab values | `SDetailsPanel::DrawMany` | a base per entity |
 | Prefab apply copies components through text | `CopyComponents` in the prefab commands | copy through reflection, as paste does |
 | Apply changes other instances outside undo | `prefab.apply` | record its changes in the transaction |
-| References between assets are found by searching text | `FAssetCommands::FindInText`, `entity.references` | an index of references built from reflection |
+| References between assets are found by reading every text that may name them | `FAssetFiles::FindInText` (walks the TOML tree), `entity.references` | an index of references built from reflection |
+| A material's `"Cells"` is read by a small JSON key scanner in the mesh reader | `FGltfReader::ReadCells`, `FindTopKey` | a Core JSON reader, once a second reader needs one |
 | A name is cleared so the uniqueness check skips the entity | `MakeUniqueName`, `edit.paste`, `prefab.place` | pass the entity to leave out; a name index |
-| `property.set` writes first and rolls back from text; limits read vectors as float arrays | `SetOrReset`, `IsWithinLimits` | read into a temporary, check, then assign |
+| `property.set` writes first and rolls back from text; limits read vectors as float arrays | `MWorldCommandRunner::SetProperty`, `FWorldCommands::CheckLimits` | read into a temporary, check, then assign |
 | The unsaved count writes the whole scene as text after each change | `MSceneDocument::GetUnsavedCount` | dirty marks from transactions |
 | Play in the editor repeats the game's draw sequence; no scene background | `SViewportPanel` Play, `MEditor::Play` | one shared world-frame draw |
 | A prefab tab with unsaved changes keeps old values when its files change | `MEditor::FollowContentChanges` | merge the outside change, or offer to reopen |
@@ -279,3 +281,4 @@
 | The part boxes view reads the world while drawing, the one view that does: only the renderer's loader holds the meshes' parts, which the frame builder cannot reach | `MWorldRenderer::DrawPartBoxes` | the frame builder adding the boxes as debug shapes, once it can read mesh data |
 | Tests that wait for a worker or a file change sleep with `std::this_thread::sleep_for` directly | `ShaderReloaderTests`, `FileWatcherTests`, `JobsTests`, `AudioTests` | `FSystem::Sleep`, which the tests and the job system share |
 | `clang-format` closes a lambda written as a call argument with `} });` and indents its body from the call, so code with a multi-line lambda names it in a local first | `.clang-format` (`AllowShortLambdasOnASingleLine`, `LambdaBodyIndentation`) | settings that keep the closer on its own line, then every file formatted again |
+| The scene document's header includes the command list only so its many users get it for free | `MSceneDocument.h` | each user including `Commands/MCommands.h` itself |

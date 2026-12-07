@@ -1,14 +1,15 @@
+#include "Assets/MAssetRegistry.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "SceneEditing/MSceneDocument.h"
+#include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/Library/FSceneProblems.h"
-#include "Assets/MAssetRegistry.h"
-#include "Transactions/MTransactions.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
-#include "Commands/Library/FWorldCommands.h"
+#include "Transactions/MTransactions.h"
 
 #include <doctest/doctest.h>
 
@@ -23,11 +24,12 @@ public: // Functions
             {
                 .Types = &Types,
                 .GetSelection = [this]()
-                { return Selection; },
+        { return Selection; },
                 .Select = [this](MEntity Entity)
-                { Selection = Entity; },
+        { Selection = Entity; },
             });
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return Scene; }});
+        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        { return Scene; }});
     }
 
     ~FSceneDocumentTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
@@ -56,12 +58,14 @@ public: // Functions
     /** The object files of the scene Arena */
     [[nodiscard]] int32 CountObjectFiles() const
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(MSceneDocument::GetSceneFile(Content, "Scenes/Arena")));
+        const TResult<TArray<FString>> Files =
+            FFileSystem::ListFiles(FScene::GetObjectsDirectory(MSceneDocument::GetSceneFile(Content, "Scenes/Arena")));
         return Files.IsOk() ? Files->Num() : -1;
     }
 
 public: // Variables
-    FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    FString Content =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};

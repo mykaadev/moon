@@ -140,6 +140,26 @@ TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
     return {};
 }
 
+TResult<void> FFileSystem::CopyDirectory(FStringView Source, FStringView Destination)
+{
+    if (Exists(Destination))
+    {
+        return MakeError("Cannot copy '{}' to '{}': it exists already.", Source, Destination);
+    }
+    if (const TResult<void> Made = CreateDirectories(Destination); Made.IsError())
+    {
+        return Made.GetError();
+    }
+    std::error_code Error;
+    std::filesystem::copy(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination),
+        std::filesystem::copy_options::recursive, Error);
+    if (Error)
+    {
+        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());
+    }
+    return {};
+}
+
 TResult<void> FFileSystem::Move(FStringView Source, FStringView Destination)
 {
     if (Exists(Destination))

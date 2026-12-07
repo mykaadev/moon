@@ -1,50 +1,55 @@
 #include "SceneEditing/Library/FSceneProblems.h"
 
 #include "Assets/MAssetRegistry.h"
-#include "Reflection/Library/FReflection.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
-#include "World/FEntityRef.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Reflection/Library/FReflection.h"
+#include "World/FEntityRef.h"
 
 TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegistry& Types, const MAssetRegistry& Assets)
 {
     TArray<FSceneProblem> Problems;
     World.Each<FNameComponent>(
         [&](MEntity Entity, const FNameComponent&)
+    {
+        // Made by a system and never saved, so nothing the author could fix
+        if (Entity.Has<FGeneratedComponent>())
         {
-            // Made by a system and never saved, so nothing the author could fix
-            if (Entity.Has<FGeneratedComponent>())
-            {
-                return;
-            }
-            for (const FComponentPart& Part : Types.GetParts(Entity))
-            {
-                FindInProperties(Entity, *Part.Type->Struct, Part.Object, Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName, Assets, Problems);
-            }
-            if (Entity.Has<FSpriteComponent>() && !Entity.Has<FTransformComponent>())
-            {
-                Problems.Add({
-                    .Entity = Entity,
-                    .Path = "Sprite",
-                    .Message = "has a sprite but no transform, so it is never drawn.",
-                    .FixLabel = "Add Transform",
-                    .FixLine = FString::Format("component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity)),
-                });
-            }
-        });
+            return;
+        }
+        for (const FComponentPart& Part : Types.GetParts(Entity))
+        {
+            const FString& Prefix = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
+            FindInProperties(Entity, *Part.Type->Struct, Part.Object, Prefix, Assets, Problems);
+        }
+        if (Entity.Has<FSpriteComponent>() && !Entity.Has<FTransformComponent>())
+        {
+            Problems.Add({
+                .Entity = Entity,
+                .Path = "Sprite",
+                .Message = "has a sprite but no transform, so it is never drawn.",
+                .FixLabel = "Add Transform",
+                .FixLine = FString::Format(
+                    "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity)),
+            });
+        }
+    });
     return Problems;
 }
 
-void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
+void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix,
+    const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        FindInValue(Entity, Property, Property.GetAddress(const_cast<void*>(Object)), FString::Format("{}.{}", Prefix, Property.Name), Assets, Problems);
+        const void* const Value = Property.GetAddress(const_cast<void*>(Object));
+        FindInValue(Entity, Property, Value, FString::Format("{}.{}", Prefix, Property.Name), Assets, Problems);
     }
 }
 
-void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path, const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
+void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path,
+    const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     if (Property.Kind == EPropertyKind::Struct)
     {
@@ -55,7 +60,9 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
     {
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
-            FindInValue(Entity, Property.List->Element, Property.List->GetElement(const_cast<void*>(Value), Index), FString::Format("{}[{}]", Path, Index), Assets, Problems);
+            const void* const Element = Property.List->GetElement(const_cast<void*>(Value), Index);
+            FindInValue(
+                Entity, Property.List->Element, Element, FString::Format("{}[{}]", Path, Index), Assets, Problems);
         }
         return;
     }
@@ -86,7 +93,9 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
             .Path = FString(Path),
             .Message = Message,
             .FixLabel = Property.bEditable ? FString("Clear") : FString(),
-            .FixLine = Property.bEditable ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path) : FString(),
+            .FixLine = Property.bEditable
+                ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path)
+                : FString(),
         });
     }
 }

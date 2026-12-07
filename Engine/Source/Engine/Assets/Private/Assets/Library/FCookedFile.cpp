@@ -4,10 +4,10 @@
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImages.h"
 #include "Misc/Library/FHash.h"
+#include "Misc/Library/FMemory.h"
+#include "Misc/Library/FSystem.h"
 #include "Templates/TypeHash.h"
 
-#include <cstdlib>
-#include <cstring>
 #include <meta>
 #include <type_traits>
 
@@ -38,7 +38,7 @@ struct FCookedFile::FReader final
         }
         if (Count > 0)
         {
-            std::memcpy(To, Bytes.GetData() + Offset, static_cast<std::size_t>(Count));
+            FMemory::Copy(To, Bytes.GetData() + Offset, static_cast<size_t>(Count));
         }
         Offset += Count;
         return true;
@@ -54,16 +54,12 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else if constexpr (IsBlock<Type>())
     {
-        const int32 Start = Bytes.Num();
-        Bytes.SetNum(Start + static_cast<int32>(sizeof(Type)));
-        std::memcpy(Bytes.GetData() + Start, &Value, sizeof(Type));
+        Bytes.Append(reinterpret_cast<const uint8*>(&Value), static_cast<int32>(sizeof(Type)));
     }
     else if constexpr (std::is_same_v<Type, FString>)
     {
         Write(Bytes, Value.Len());
-        const int32 Start = Bytes.Num();
-        Bytes.SetNum(Start + Value.Len());
-        std::memcpy(Bytes.GetData() + Start, Value.GetCStr(), static_cast<std::size_t>(Value.Len()));
+        Bytes.Append(reinterpret_cast<const uint8*>(Value.GetCStr()), Value.Len());
     }
     else if constexpr (IsList<Type>())
     {
@@ -72,12 +68,7 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
         if constexpr (IsBlock<ElementType>())
         {
             const int32 Size = Value.Num() * static_cast<int32>(sizeof(ElementType));
-            const int32 Start = Bytes.Num();
-            Bytes.SetNum(Start + Size);
-            if (Size > 0)
-            {
-                std::memcpy(Bytes.GetData() + Start, Value.GetData(), static_cast<std::size_t>(Size));
-            }
+            Bytes.Append(reinterpret_cast<const uint8*>(Value.GetData()), Size);
         }
         else
         {
@@ -96,8 +87,11 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else
     {
-        static_assert(std::is_class_v<Type> && std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty(), "Cooked files store numbers, enums, strings, lists and structs without bases");
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        static_assert(
+            std::is_class_v<Type> && std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty(),
+            "Cooked files store numbers, enums, strings, lists and structs without bases");
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             Write(Bytes, Value.[:Member:]);
         }
@@ -134,33 +128,7 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
     }
     else if constexpr (IsList<Type>())
     {
-        using ElementType = std::remove_cvref_t<decltype(*Value.GetData())>;
-        int32 Count = 0;
-        // Every element takes at least one byte, so a count above what is left is damage
-        if (!Read(Reader, Count) || Count < 0 || Count > Reader.GetLeft())
-        {
-            return false;
-        }
-        Value.SetNum(Count);
-        if constexpr (IsBlock<ElementType>())
-        {
-            if (static_cast<int64>(Count) * static_cast<int64>(sizeof(ElementType)) > Reader.GetLeft())
-            {
-                return false;
-            }
-            return Reader.Take(Value.GetData(), Count * static_cast<int32>(sizeof(ElementType)));
-        }
-        else
-        {
-            for (ElementType& Element : Value)
-            {
-                if (!Read(Reader, Element))
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
+        return ReadList(Reader, Value);
     }
     else if constexpr (std::is_array_v<Type>)
     {
@@ -176,11 +144,44 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
     else
     {
         bool bRead = true;
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             bRead = bRead && Read(Reader, Value.[:Member:]);
         }
         return bRead;
+    }
+}
+
+template <typename Type>
+bool FCookedFile::ReadList(FReader& Reader, Type& List)
+{
+    using ElementType = std::remove_cvref_t<decltype(*List.GetData())>;
+    int32 Count = 0;
+    // Every element takes at least one byte, so a count above what is left is damage
+    if (!Read(Reader, Count) || Count < 0 || Count > Reader.GetLeft())
+    {
+        return false;
+    }
+    List.SetNum(Count);
+    if constexpr (IsBlock<ElementType>())
+    {
+        if (static_cast<int64>(Count) * static_cast<int64>(sizeof(ElementType)) > Reader.GetLeft())
+        {
+            return false;
+        }
+        return Reader.Take(List.GetData(), Count * static_cast<int32>(sizeof(ElementType)));
+    }
+    else
+    {
+        for (ElementType& Element : List)
+        {
+            if (!Read(Reader, Element))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
 
@@ -206,8 +207,9 @@ consteval bool FCookedFile::IsBlock()
             return false;
         }
         bool bNumbers = true;
-        std::size_t Size = 0;
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        size_t Size = 0;
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             using MemberType = typename[:std::meta::type_of(Member):];
             bNumbers = bNumbers && IsBlock<MemberType>();
@@ -224,7 +226,8 @@ consteval bool FCookedFile::IsBlock()
 template <typename Type>
 consteval bool FCookedFile::IsList()
 {
-    return std::meta::has_template_arguments(std::meta::dealias(^^Type)) && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TArray;
+    return std::meta::has_template_arguments(std::meta::dealias(^^Type))
+        && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TArray;
 }
 
 template <typename Type>
@@ -242,7 +245,8 @@ consteval uint64 FCookedFile::HashLayout()
     else if constexpr (std::is_enum_v<Type>)
     {
         uint64 Hash = HashCombine(HashName("enum"), sizeof(Type));
-        template for (constexpr std::meta::info Enumerator : std::define_static_array(std::meta::enumerators_of(^^Type)))
+        template for (constexpr std::meta::info Enumerator :
+            std::define_static_array(std::meta::enumerators_of(^^Type)))
         {
             Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Enumerator))));
             Hash = HashCombine(Hash, static_cast<uint64>([:Enumerator:]));
@@ -251,7 +255,9 @@ consteval uint64 FCookedFile::HashLayout()
     }
     else if constexpr (std::is_arithmetic_v<Type>)
     {
-        return HashCombine(sizeof(Type), (std::is_floating_point_v<Type> ? 2u : 0u) + (std::is_signed_v<Type> ? 1u : 0u) + (std::is_same_v<Type, bool> ? 4u : 0u));
+        return HashCombine(sizeof(Type),
+            (std::is_floating_point_v<Type> ? 2u : 0u) + (std::is_signed_v<Type> ? 1u : 0u)
+                + (std::is_same_v<Type, bool> ? 4u : 0u));
     }
     else if constexpr (std::is_array_v<Type>)
     {
@@ -260,7 +266,8 @@ consteval uint64 FCookedFile::HashLayout()
     else
     {
         uint64 Hash = HashCombine(HashName(std::define_static_string(std::meta::identifier_of(^^Type))), sizeof(Type));
-        template for (constexpr std::meta::info Member : std::define_static_array(std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
+        template for (constexpr std::meta::info Member : std::define_static_array(
+                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
         {
             using MemberType = typename[:std::meta::type_of(Member):];
             Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Member))));
@@ -324,7 +331,7 @@ bool FCookedFile::CanCook(FStringView SourcePath)
 
 FString FCookedFile::GetDirectory(FStringView ContentDirectory)
 {
-    if (const char* const Shared = std::getenv("MOON_COOKED_DATA"); Shared != nullptr && Shared[0] != '\0')
+    if (const FString Shared = FSystem::GetEnvironmentValue("MOON_COOKED_DATA"); !Shared.IsEmpty())
     {
         return FPath::Normalize(Shared);
     }
@@ -389,7 +396,7 @@ TResult<TArray<FImage>> FCookedFile::ReadImages(TArrayView<const uint8> Bytes, u
     {
         return MakeError("The cooked images are cut short or damaged.");
     }
-    OutWarnings.Append(std::move(Warnings));
+    OutWarnings.Append(MoveTemp(Warnings));
     return Images;
 }
 
@@ -403,7 +410,7 @@ void FCookedFile::WriteHeader(TArray<uint8>& Bytes, uint64 Tag, uint64 Key)
 void FCookedFile::SealHeader(TArray<uint8>& Bytes)
 {
     const uint64 Sum = FHash::Bytes(0, TArrayView<const uint8>(Bytes.GetData() + HeaderSize, Bytes.Num() - HeaderSize));
-    std::memcpy(Bytes.GetData() + HeaderSize - sizeof(Sum), &Sum, sizeof(Sum));
+    FMemory::Copy(Bytes.GetData() + HeaderSize - sizeof(Sum), &Sum, sizeof(Sum));
 }
 
 TResult<void> FCookedFile::ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, FStringView Kind)
@@ -421,7 +428,9 @@ TResult<void> FCookedFile::ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, F
     }
 
     // A file of the right length can still hold a changed byte; the sum over the rest finds it
-    if (!Read(Reader, FileSum) || FileSum != FHash::Bytes(0, TArrayView<const uint8>(Reader.Bytes.GetData() + Reader.Offset, Reader.GetLeft())))
+    if (!Read(Reader, FileSum)
+        || FileSum
+            != FHash::Bytes(0, TArrayView<const uint8>(Reader.Bytes.GetData() + Reader.Offset, Reader.GetLeft())))
     {
         return MakeError("The cooked {} are damaged.", Kind);
     }
@@ -440,7 +449,8 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
     }
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (static_cast<uint64>(Section.FirstIndex) + Section.IndexCount > static_cast<uint64>(Data.Indices.Num()) || Section.Part < -1 || Section.Part >= Data.Parts.Num())
+        if (static_cast<uint64>(Section.FirstIndex) + Section.IndexCount > static_cast<uint64>(Data.Indices.Num())
+            || Section.Part < -1 || Section.Part >= Data.Parts.Num())
         {
             return false;
         }
@@ -490,7 +500,11 @@ bool FCookedFile::IsWhole(const TArray<FImage>& Images)
 {
     for (const FImage& Image : Images)
     {
-        if (Image.Width < 0 || Image.Height < 0 || (Image.Width > 0 && (Image.MipCount < 1 || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))))
+        if (Image.Width < 0 || Image.Height < 0
+            || (Image.Width > 0
+                && (Image.MipCount < 1
+                    || Image.Pixels.Num()
+                        != FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, Image.Format))))
         {
             return false;
         }

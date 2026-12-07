@@ -3,9 +3,6 @@
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
 
-#include <format>
-#include <string_view>
-
 // The identity of an asset: a GUID that stays the same when the asset is renamed or
 // moved. Paths are for people; asset ids are for the engine
 //
@@ -56,12 +53,12 @@ struct TPropertyKind<FAssetId>
 
 // Lets FAssetId values appear in format strings, in the GUID text form
 template <>
-struct std::formatter<FAssetId> : std::formatter<std::string_view>
+struct std::formatter<FAssetId> : std::formatter<FGuid>
 {
     /** Writes the text form */
     template <typename FormatContextType>
     typename FormatContextType::iterator format(const FAssetId& Value, FormatContextType& Context) const
     {
-        return std::formatter<std::string_view>::format(Value.ToString().View().ToStdView(), Context);
+        return std::formatter<FGuid>::format(Value.Guid, Context);
     }
 };

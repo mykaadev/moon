@@ -95,7 +95,8 @@ void FMatrix44::TransformPoint(const FVector& Point, float (&OutClip)[4]) const
 
 void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
 {
-    // Left, right, top, bottom and near are the last row plus or minus another; far is the depth row alone, as depth is reversed
+    // Left, right, top, bottom and near are the last row plus or minus another;
+    // far is the depth row alone, as depth is reversed
     static constexpr float Signs[6] = {1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f};
     static constexpr int32 Rows[6] = {0, 0, 1, 1, 2, 2};
     for (int32 Plane = 0; Plane < 6; ++Plane)
@@ -105,7 +106,8 @@ void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
         {
             Values[Column] = Plane == 5 ? M[Column][2] : M[Column][3] + Signs[Plane] * M[Column][Rows[Plane]];
         }
-        const float Length = FMath::Max(FMath::Sqrt(Values[0] * Values[0] + Values[1] * Values[1] + Values[2] * Values[2]), 1e-20f);
+        const float Squared = Values[0] * Values[0] + Values[1] * Values[1] + Values[2] * Values[2];
+        const float Length = FMath::Max(FMath::Sqrt(Squared), 1e-20f);
         for (int32 Column = 0; Column < 4; ++Column)
         {
             OutPlanes[Plane][Column] = Values[Column] / Length;
@@ -119,4 +121,49 @@ FVector FMatrix44::TransformPoint(const FVector& Point) const
     TransformPoint(Point, Out);
     const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
     return {Out[0] / W, Out[1] / W, Out[2] / W};
+}
+
+FMatrix44 FMatrix44::GetAffineInverse() const
+{
+    // The turn and scale is the normal matrix turned over and divided by the determinant's size;
+    // the location then moves back through it
+    const FMatrix44 Normal = GetNormalMatrix();
+    const float Size = FMath::Abs(GetDeterminant3());
+    const float Scale = Size > 1.0e-20f ? 1.0f / Size : 0.0f;
+    FMatrix44 Result;
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        for (int32 Column = 0; Column < 3; ++Column)
+        {
+            Result.M[Column][Row] = Normal.M[Row][Column] * Scale;
+        }
+    }
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        Result.M[3][Row] = -(Result.M[0][Row] * M[3][0] + Result.M[1][Row] * M[3][1] + Result.M[2][Row] * M[3][2]);
+    }
+    Result.M[3][3] = 1.0f;
+    return Result;
+}
+
+float FMatrix44::GetDeterminant3() const
+{
+    return FVector::DotProduct(GetColumn(0), FVector::CrossProduct(GetColumn(1), GetColumn(2)));
+}
+
+FMatrix44 FMatrix44::GetNormalMatrix() const
+{
+    // Each column is the cross product of the other two axes, turned around when the matrix mirrors
+    const FVector Axes[3] = {GetColumn(0), GetColumn(1), GetColumn(2)};
+    const float Sign = GetDeterminant3() < 0.0f ? -1.0f : 1.0f;
+    FMatrix44 Result;
+    for (int32 Column = 0; Column < 3; ++Column)
+    {
+        const FVector Cofactor = FVector::CrossProduct(Axes[(Column + 1) % 3], Axes[(Column + 2) % 3]) * Sign;
+        Result.M[Column][0] = Cofactor.X;
+        Result.M[Column][1] = Cofactor.Y;
+        Result.M[Column][2] = Cofactor.Z;
+    }
+    Result.M[3][3] = 1.0f;
+    return Result;
 }

@@ -27,7 +27,7 @@ public: // Functions
     /** World to view space, for an eye at Eye turned by Rotation; the eye looks along its forward axis, X */
     [[nodiscard]] static FMatrix44 View(const FVector& Eye, const FQuat& Rotation);
 
-    /** View to clip space with perspective: VerticalFieldOfView in radians, Aspect as width over height, and no far plane */
+    /** View to clip space with perspective: field of view in radians, Aspect as width over height, no far plane */
     [[nodiscard]] static FMatrix44 Perspective(float VerticalFieldOfView, float Aspect, float Near);
 
     /** View to clip space without perspective: Width and Height of the view, depth from Near to Far */
@@ -42,7 +42,25 @@ public: // Functions
     /** Point moved by the matrix, before the divide: X, Y, Z and W */
     void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
 
-    /** The six planes of what this view projection sees, facing in, as normal and distance: a point is inside when Normal · Point + Distance >= 0 for all */
+    /** The inverse of a matrix that only turns, scales and moves; all zeros but the last for one that flattens space */
+    [[nodiscard]] FMatrix44 GetAffineInverse() const;
+
+    /** The determinant of the turn and scale: below zero for a matrix that mirrors, zero for one that flattens */
+    [[nodiscard]] float GetDeterminant3() const;
+
+    /**
+     * Turns normals the way this matrix turns surfaces: the inverse transpose of its turn and scale, times the
+     * determinant's size so a flattening matrix still gives directions; normalize what it gives
+     */
+    [[nodiscard]] FMatrix44 GetNormalMatrix() const;
+
+    /** The first three entries of the column Column: an axis, or the location for 3 */
+    [[nodiscard]] FVector GetColumn(int32 Column) const { return {M[Column][0], M[Column][1], M[Column][2]}; }
+
+    /**
+     * The six planes of what this view projection sees, facing in, as normal and distance: a point is inside when
+     * Normal · Point + Distance >= 0 for all
+     */
     void GetViewPlanes(float (&OutPlanes)[6][4]) const;
 
 public: // Variables

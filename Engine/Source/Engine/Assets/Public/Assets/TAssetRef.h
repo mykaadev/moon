@@ -3,8 +3,6 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-#include <type_traits>
-
 // The kind of asset, as .meta files name it, that a class loads from; each loadable class gives its own
 template <typename AssetClass>
 struct TAssetTypeName;
@@ -30,7 +28,8 @@ struct TAssetRef final
 template <typename AssetClass>
 struct TPropertyKind<TAssetRef<AssetClass>>
 {
-    static_assert(std::is_standard_layout_v<TAssetRef<AssetClass>>, "Tools read a reference as the asset id it starts with.");
+    static_assert(
+        std::is_standard_layout_v<TAssetRef<AssetClass>>, "Tools read a reference as the asset id it starts with.");
 
     static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
 
@@ -44,6 +43,7 @@ struct TPropertyKind<TAssetRef<AssetClass>>
     [[nodiscard]] static TOptional<TAssetRef<AssetClass>> FromText(FStringView Text)
     {
         const TOptional<FAssetId> Id = FAssetId::Parse(Text);
-        return Id.IsSet() ? TOptional<TAssetRef<AssetClass>>(TAssetRef<AssetClass>{Id.GetValue()}) : TOptional<TAssetRef<AssetClass>>();
+        return Id.IsSet() ? TOptional<TAssetRef<AssetClass>>(TAssetRef<AssetClass>{Id.GetValue()})
+                          : TOptional<TAssetRef<AssetClass>>();
     }
 };

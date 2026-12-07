@@ -18,8 +18,7 @@ TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDi
     return Registry;
 }
 
-MAssetRegistry::MAssetRegistry(FStringView InContentDirectory)
-    : ContentDirectory(InContentDirectory)
+MAssetRegistry::MAssetRegistry(FStringView InContentDirectory) : ContentDirectory(InContentDirectory)
 {
 }
 
@@ -109,9 +108,7 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries() const
         Sorted.Add(Entry);
     }
     Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
-    {
-        return Left.SourcePath < Right.SourcePath;
-    });
+    { return Left.SourcePath < Right.SourcePath; });
     return Sorted;
 }
 
@@ -147,13 +144,16 @@ TResult<void> MAssetRegistry::Rescan()
         const FString SourcePath = File.LeftChop(FAssetMeta::FileExtension.Len() + 1);
         if (!FFileSystem::IsFile(SourcePath))
         {
-            Problems.Add(FString::Format("'{}' describes '{}', which does not exist. Restore the file or delete the .meta file.", File, SourcePath));
+            Problems.Add(
+                FString::Format("'{}' describes '{}', which does not exist. Restore the file or delete the .meta file.",
+                    File, SourcePath));
             continue;
         }
 
         if (const FAssetEntry* const Existing = Entries.Find(Meta->Id))
         {
-            Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.", Existing->SourcePath, SourcePath, Meta->Id));
+            Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
+                Existing->SourcePath, SourcePath, Meta->Id));
             continue;
         }
 
@@ -162,7 +162,8 @@ TResult<void> MAssetRegistry::Rescan()
 
     if (!Problems.IsEmpty())
     {
-        return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(), FString::Join(Problems, "\n"));
+        return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(),
+            FString::Join(Problems, "\n"));
     }
     return {};
 }
@@ -172,11 +173,13 @@ TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, EAssetType Expected
     const FAssetEntry* const Entry = Find(Id);
     if (Entry == nullptr)
     {
-        return MakeError("No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, ContentDirectory);
+        return MakeError(
+            "No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, ContentDirectory);
     }
     if (Entry->Type != Expected)
     {
-        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath, FAssetTypes::GetName(Entry->Type), FAssetTypes::GetName(Expected));
+        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath,
+            FAssetTypes::GetName(Entry->Type), FAssetTypes::GetName(Expected));
     }
     return Entry->SourcePath;
 }

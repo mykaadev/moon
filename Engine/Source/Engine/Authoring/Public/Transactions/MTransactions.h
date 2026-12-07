@@ -2,8 +2,8 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "World/MWorld.h"
 #include "Transactions/TransactionsTypes.h"
+#include "World/MWorld.h"
 
 // The undo history of one world. A change happens inside a transaction: Begin it, call
 // Modify on each entity before changing it (or Created after making one), make the change,
@@ -33,7 +33,8 @@ public: // Functions
     /** Starts a transaction. Inside one, Begin and End pairs join it, so several changes undo together */
     void Begin(FStringView Title, EChangeSource Source);
 
-    /** Keeps the state of Entity and its children before they change. Does nothing outside a transaction, or for an entity of another world */
+    /** Keeps the state of Entity and its children before they change. Does nothing outside a transaction, or for an
+     *  entity of another world */
     void Modify(MEntity Entity);
 
     /** Notes that Entity, just made, did not exist before, so undoing removes it */
@@ -54,7 +55,8 @@ public: // Functions
     /** True when an undone transaction can be done again */
     [[nodiscard]] bool CanRedo() const { return DoneCount < Records.Num(); }
 
-    /** Sets the entities back as they were before the last done transaction; ends an open one first. False when there is none */
+    /** Sets the entities back as they were before the last done transaction; ends an open one first. False when there
+     *  is none */
     bool Undo();
 
     /** Does the last undone transaction again. False when there is none */
@@ -112,7 +114,8 @@ private: // Types
         /** The Outliner folder */
         FString Folder{};
 
-        /** The prefab of the instance it is part of, its path there and the instance's root; an invalid prefab when it is not part of one */
+        /** The prefab of the instance it is part of, its path there and the instance's root; an invalid prefab when it
+         *  is not part of one */
         FAssetId Prefab{};
         FString PrefabPath{};
         FEntityId PrefabRoot{};
@@ -149,6 +152,12 @@ private: // Functions
     /** Makes the entities that are as Current be as Wanted, entry by entry */
     void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
 
+    /** Gives Entity the name and components State keeps, each property reset to its default before its text is read */
+    void ApplyComponents(MEntity Entity, const FEntityState& State);
+
+    /** Gives Entity the folder, prefab link, switch and parent State keeps */
+    void ApplyPlacement(MEntity Entity, const FEntityState& State);
+
     /** True when the open transaction already keeps Entity */
     [[nodiscard]] bool IsKept(MEntity Entity) const;
 
@@ -177,4 +186,3 @@ private: // Variables
     /** Grows with each change to the world */
     uint64 ChangeCount = 0;
 };
-

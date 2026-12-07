@@ -2,7 +2,6 @@
 
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/ScenesTypes.h"
 
 // The document that a tool has open in its world, a scene or a prefab: its file, and each
@@ -19,8 +18,10 @@
 class MSceneDocument final
 {
 public: // Functions
-    /** The scene of InTransactions's world, whose components InTypes lists, in the content folder InContentDirectory; prefab instances are read and written through InPrefabs when given */
-    MSceneDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes, FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr);
+    /** The scene of InTransactions's world, whose components InTypes lists, in the content folder InContentDirectory;
+     *  prefab instances are read and written through InPrefabs when given */
+    MSceneDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes,
+        FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr);
 
     MSceneDocument(const MSceneDocument&) = delete;
     MSceneDocument& operator=(const MSceneDocument&) = delete;
@@ -28,13 +29,16 @@ public: // Functions
     /** Starts a scene without a file, in an empty world */
     void New();
 
-    /** Opens the scene or prefab Reference, such as "Scenes/Arena" or "Prefabs/Ship", in the world: a prefab when the folder holds a .prefab file. Returns how many entities it has */
+    /** Opens the scene or prefab Reference, such as "Scenes/Arena" or "Prefabs/Ship", in the world: a prefab when the
+     *  folder holds a .prefab file. Returns how many entities it has */
     TResult<int32> Open(FStringView Reference);
 
-    /** Writes the objects that changed and removes the files of the deleted ones. Fails for a scene without a file. Returns how many files it changed */
+    /** Writes the objects that changed and removes the files of the deleted ones. Fails for a scene without a file.
+     *  Returns how many files it changed */
     TResult<int32> Save();
 
-    /** Gives the scene the file Scenes/Name/Name.scene, which must not exist yet, makes it an asset with a .meta file, and writes every object. Returns how many files it wrote */
+    /** Gives the scene the file Scenes/Name/Name.scene, which must not exist yet, makes it an asset with a .meta file,
+     *  and writes every object. Returns how many files it wrote */
     TResult<int32> SaveAs(FStringView Name);
 
     /** What kind of document this is */
@@ -94,17 +98,22 @@ public: // Functions
     /** Checks that Name can name a scene: letters, digits, _ and -, starting with a letter */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
-    /** True when Path is an object file of this document whose text on disk is not what the document last loaded or saved: another program changed, added or removed it */
+    /** True when Path is an object file of this document whose text on disk is not what the document last loaded or
+     *  saved: another program changed, added or removed it */
     [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
 
-private:
+private: // Functions
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;
 
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
-    /** Makes the settings entity when the scene has none, and gives it the settings structs it lacks, without counting either as unsaved */
+    /** The file of the object whose id is Id */
+    [[nodiscard]] FString GetObjectFile(FStringView Id) const;
+
+    /** Makes the settings entity when the scene has none, and gives it the settings structs it lacks, without counting
+     *  either as unsaved */
     void EnsureSettings();
 
     /** Empties the world and the history, and forgets the file */
@@ -144,4 +153,3 @@ private: // Variables
     /** Grows with each New and Open */
     uint64 OpenCount = 0;
 };
-

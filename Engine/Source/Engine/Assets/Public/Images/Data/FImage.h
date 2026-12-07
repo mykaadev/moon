@@ -17,7 +17,8 @@ struct FImage final
     /** How many sizes Pixels holds: 1 for the full size only */
     int32 MipCount = 1;
 
-    /** True when the colors are display-encoded (sRGB), as photos and painted colors are; false for data and for colors read as stored */
+    /** True when the colors are display-encoded (sRGB), as photos and painted colors are; false for data and for colors
+     *  read as stored */
     bool bSrgb = false;
 
     /** How Pixels stores them; work on pixels, such as making smaller sizes, takes only Rgba8 */

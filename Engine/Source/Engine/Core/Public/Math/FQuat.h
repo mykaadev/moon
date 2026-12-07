@@ -14,6 +14,9 @@ public: // Functions
     /** A rotation of Radians about Axis, which must have length 1. About Up, a positive angle turns Forward toward Right */
     [[nodiscard]] static FQuat FromAxisAngle(const FVector& Axis, float Radians);
 
+    /** The rotation that turns the X, Y and Z axes onto the unit axes X, Y and Z, which are square to each other */
+    [[nodiscard]] static FQuat FromAxes(const FVector& X, const FVector& Y, const FVector& Z);
+
     /** The rotation that applies Other first, then this one */
     [[nodiscard]] FQuat operator*(const FQuat& Other) const;
 

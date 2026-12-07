@@ -30,6 +30,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneDialogs/UI/SSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "SceneEditing/Library/FSceneCommands.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "ProjectBuild/MProjectBuildTask.h"
