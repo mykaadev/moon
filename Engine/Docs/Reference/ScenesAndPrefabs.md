@@ -148,7 +148,7 @@ The library reads a prefab's objects with `FScene::ReadObjects`, passing itself 
 
 `Forget()` drops every prefab read so far. The application calls it when any `.prefab`, `.scene` or `.toml` file changes on disk, and the editor when it saves a prefab or applies an instance to it. The next instance of each prefab reads its files again.
 
-Duplicate and paste copy with `FScene::CopyObjects`: a copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. Paste first reads the text into a world of its own, then copies from there.
+Duplicate and paste copy with `FScene::CopyObjects`: a copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. Paste first reads the text into a world of its own, then copies from there. Copies and new instances take each entity's parts, values, name, folder and switch through one call, `FScene::CopyEntity(From, To, Types, Ids)`.
 
 | Prefabs read once, instances copied in memory | |
 | --- | --- |

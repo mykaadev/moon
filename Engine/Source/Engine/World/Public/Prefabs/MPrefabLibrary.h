@@ -96,17 +96,24 @@ public: // Functions
     static constexpr FStringView FileExtension = "prefab";
 
 private: // Types
+    /** An entity of a prefab with its path in it */
+    struct FPrefabMember
+    {
+        /** Where in the prefab the entity is; empty for the root */
+        FString Path;
+
+        /** The entity, in the prefab's world */
+        MEntity Entity;
+    };
+
     /** A prefab read so far */
     struct FLoadedPrefab
     {
         /** The world that holds its entities */
         TUniquePtr<MWorld> World;
 
-        /** Its entities by path */
-        TMap<FString, MEntity> Paths;
-
-        /** The paths, sorted, so the root comes first */
-        TArray<FString> PathList;
+        /** Its entities, sorted by path, so the root comes first */
+        TArray<FPrefabMember> Members;
 
         /** True for a scene placed as an instance */
         bool bScene = false;
@@ -118,6 +125,15 @@ private: // Types
 private:
     /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
     FLoadedPrefab* Load(FAssetId Prefab);
+
+    /** Gives the entities of a scene placed as an instance a new root named Name in World, without the scene's settings */
+    static MEntity MakeSceneRoot(MWorld& World, FStringView Name, TArrayView<const MEntity> Entities);
+
+    /** The one entity among Entities, those of the prefab file Name, that has no parent */
+    [[nodiscard]] static TResult<MEntity> FindPrefabRoot(FStringView Name, TArrayView<const MEntity> Entities);
+
+    /** The entity at Path among Members, sorted by path; invalid when none is there */
+    [[nodiscard]] static MEntity FindMember(TArrayView<const FPrefabMember> Members, FStringView Path);
 
     /** Reads Prefab's files into Into's world, and finds its root and paths */
     TResult<void> Read(FAssetId Prefab, FLoadedPrefab& Into);

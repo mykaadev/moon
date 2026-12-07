@@ -176,7 +176,7 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
     {
         // The play world keeps no history: the components go straight on
         const MEntity Sprite = Editor.AddEntity(Location);
-        Sprite.Edit<FNameComponent>().Name = Name;
+        Sprite.SetName(Name);
         Sprite.Add<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
         if (Flipbook != nullptr)
         {
@@ -214,7 +214,7 @@ void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const
     {
         // The play world keeps no history: the component goes straight on
         const MEntity Mesh = Editor.AddEntity(Place);
-        Mesh.Edit<FNameComponent>().Name = Name;
+        Mesh.SetName(Name);
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
         return;
     }

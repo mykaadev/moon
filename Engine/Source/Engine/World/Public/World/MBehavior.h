@@ -28,7 +28,7 @@ public: // Functions
     /** Virtual, so the world can destroy any behavior */
     virtual ~MBehavior() = default;
 
-    /** Runs once, when the behavior's entity is first active, before any behavior added with it starts; even while the behavior is switched off. Its saved values are already read: find other behaviors and entities, and bind to events here */
+    /** Runs once when the entity is first active, before the behaviors added with it start, even while switched off; saved values are read, so find others and bind events here */
     virtual void OnSetup() {}
 
     /** Runs each time the behavior begins to run: after OnSetup when it is on, and whenever it, or its entity, is switched back on */
@@ -46,7 +46,7 @@ public: // Functions
     /** Runs each time the behavior stops running: it or its entity is switched off, or it goes while running */
     virtual void OnDisable() {}
 
-    /** Runs once when a behavior that was set up goes: removed, its entity destroyed, or its world ended. One that never got OnSetup, as in a world that is edited and not played, never gets it */
+    /** Runs once when a set-up behavior goes: removed, its entity destroyed, or its world ended */
     virtual void OnDestroy() {}
 
     /** Runs after its values are set from outside its code, also while it is only edited: keep them in range and work out what follows from them */

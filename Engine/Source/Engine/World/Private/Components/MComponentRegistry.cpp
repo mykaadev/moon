@@ -132,14 +132,8 @@ bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
 
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
-    for (const FComponentType& Type : Types)
-    {
-        if (Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name)
-        {
-            return &Type;
-        }
-    }
-    return nullptr;
+    return Types.FindByPredicate([Name](const FComponentType& Type)
+    { return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name; });
 }
 
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
@@ -166,11 +160,7 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
             {
                 continue;
             }
-            int32 Index = 0;
-            for (const FComponentPart& Part : Parts)
-            {
-                Index += Part.Type == &Type ? 1 : 0;
-            }
+            const int32 Index = CountParts(Parts, &Type);
             Parts.Add({.Type = &Type, .Object = dynamic_cast<void*>(Behavior), .Behavior = Behavior, .Index = Index, .Key = GetKey(*Type.Struct, Index)});
             break;
         }
@@ -208,12 +198,7 @@ TOptional<FComponentPart> MComponentRegistry::FindOrAddPart(MEntity Entity, FStr
         }
         return FindPart(Entity, Name);
     }
-    int32 Count = 0;
-    for (const FComponentPart& Part : GetParts(Entity))
-    {
-        Count += Part.Type == Type ? 1 : 0;
-    }
-    for (; Count <= Index; ++Count)
+    for (int32 Count = CountParts(GetParts(Entity), Type); Count <= Index; ++Count)
     {
         Type->Add(Entity);
     }
@@ -321,20 +306,12 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
     const int32 Dash = Name.FindLastChar('-');
     if (Dash > 0 && Dash + 1 < Name.Len())
     {
-        int32 Number = 0;
-        bool bDigits = true;
-        for (int32 Position = Dash + 1; Position < Name.Len(); ++Position)
+        const TOptional<int32> Number = Name.Mid(Dash + 1).ToInt32();
+        const FComponentType* const Type = Number.IsSet() && *Number >= 2 ? FindByAnyName(Name.Left(Dash)) : nullptr;
+        if (Type != nullptr && Type->bBehavior)
         {
-            bDigits = bDigits && FChar::IsDigit(Name[Position]);
-            Number = Number * 10 + (Name[Position] - '0');
-        }
-        if (bDigits && Number >= 2)
-        {
-            if (const FComponentType* const Type = FindByAnyName(Name.Left(Dash)); Type != nullptr && Type->bBehavior)
-            {
-                OutIndex = Number - 1;
-                return Type;
-            }
+            OutIndex = *Number - 1;
+            return Type;
         }
     }
     return FindByAnyName(Name);
@@ -342,48 +319,35 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
 
 const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
-    for (const FSubsystemType& Subsystem : SubsystemTypes)
-    {
-        if (Subsystem.Key == Key)
-        {
-            return &Subsystem;
-        }
-    }
-    return nullptr;
+    return SubsystemTypes.FindByPredicate([Key](const FSubsystemType& Subsystem)
+    { return Subsystem.Key == Key; });
 }
 
 const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
 {
-    for (const FStructInfo* const Struct : Structs)
-    {
-        if (GetKey(*Struct) == Key)
-        {
-            return Struct;
-        }
-    }
-    return nullptr;
+    const FStructInfo* const* const Found = Structs.FindByPredicate([Key](const FStructInfo* Struct)
+    { return GetKey(*Struct) == Key; });
+    return Found != nullptr ? *Found : nullptr;
 }
 
 const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
 {
-    for (const FComponentType& Type : Types)
-    {
-        if (Type.Struct == &Struct)
-        {
-            return &Type;
-        }
-    }
-    return nullptr;
+    return Types.FindByPredicate([&Struct](const FComponentType& Type)
+    { return Type.Struct == &Struct; });
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const
 {
-    for (const FComponentType& Type : Types)
+    return Types.FindByPredicate([Name](const FComponentType& Type)
+    { return Type.Struct->Name == Name; });
+}
+
+int32 MComponentRegistry::CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type)
+{
+    int32 Count = 0;
+    for (const FComponentPart& Part : Parts)
     {
-        if (Type.Struct->Name == Name)
-        {
-            return &Type;
-        }
+        Count += Part.Type == Type ? 1 : 0;
     }
-    return nullptr;
+    return Count;
 }

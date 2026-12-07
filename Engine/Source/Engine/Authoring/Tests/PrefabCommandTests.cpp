@@ -368,7 +368,7 @@ TEST_CASE("An instance lists what it holds differently from its prefab, and each
     Own.Edit<FSpriteComponent>().DrawOrder = 9;
     Own.Edit<FSpriteComponent>().Tint = FColor::FromHex(0x102030);
     const MEntity Crystal = Own.FindChild("Crystal");
-    Crystal.Edit<FNameComponent>().Name = "Shard";
+    Crystal.SetName("Shard");
     const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs);
     REQUIRE(Overrides.Num() == 3);
     CHECK(Overrides[0].Path == "Sprite.Tint");

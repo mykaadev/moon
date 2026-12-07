@@ -33,7 +33,7 @@ void MScatter::RegisterSubsystem(MComponentRegistry& Types, MSettings& Settings)
         .bInEditor = true,
         .Create = [Density]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MScatter>(Density));
+            return MakeUnique<MScatter>(Density);
         },
     });
 }

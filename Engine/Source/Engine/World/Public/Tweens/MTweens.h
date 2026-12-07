@@ -54,6 +54,9 @@ private: // Types
 
         /** True while it is held */
         bool bPaused = false;
+
+        /** True once it finished or was stopped; it goes when no update runs */
+        bool bEnded = false;
     };
 
 public: // Types
@@ -162,7 +165,7 @@ public: // Functions
     void CancelAll(MEntity Entity);
 
     /** How many tweens run or wait */
-    [[nodiscard]] int32 GetActiveCount() const { return Tweens.Num(); }
+    [[nodiscard]] int32 GetActiveCount() const;
 
     /** Moves every tween on by DeltaTime seconds of game time */
     void OnUpdate(MWorld& World, float DeltaTime) override;
@@ -174,12 +177,21 @@ private:
     /** The eased progress of Tween at the time's progress Alpha of its pass */
     [[nodiscard]] static float GetProgress(const FTween& Tween, float Alpha);
 
-    /** The tween with Id, or null */
-    [[nodiscard]] FTween* Find(uint64 Id);
+    /** Moves Tween on by DeltaTime and shows its value. True when it reached its end */
+    [[nodiscard]] static bool Advance(FTween& Tween, float DeltaTime);
+
+    /** The tween with Id that has not ended, or null */
+    [[nodiscard]] FTween* Find(uint64 Id) const;
+
+    /** Removes the ended tweens, unless an update runs */
+    void RemoveEnded();
 
 private: // Variables
-    /** The running and waiting tweens, in the order they were started */
-    TArray<FTween> Tweens;
+    /** The tweens, in the order they were started; each on its own, so a callback that starts one moves none */
+    TArray<TUniquePtr<FTween>> Tweens;
+
+    /** True while OnUpdate runs, when ended tweens stay until it is done */
+    bool bUpdating = false;
 
     /** The number the next tween gets */
     uint64 NextId = 1;

@@ -1,9 +1,9 @@
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Components/MComponentRegistry.h"
-#include "Components/Data/Components.h"
-#include "World/FEntityRef.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FEntityRef.h"
 
 #include "World/TBehaviorRef.h"
 
@@ -270,6 +270,18 @@ TEST_CASE("A scene saves two behaviors of one type apart, and reads them back in
     CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[0])->Speed == 10.0f);
     CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[1])->Speed == 20.0f);
     CHECK(FScene::WriteObject((*Read)[0], Types) == Text);
+}
+
+TEST_CASE("A behavior number too large for an index names no part")
+{
+    MComponentRegistry Types;
+    Types.Register<MSceneTestSpinner>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.AddBehavior<MSceneTestSpinner>();
+    CHECK(Types.FindPart(Moon, "SceneTestSpinner").IsSet());
+    CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-4294967297").IsSet());
+    CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-2147483649").IsSet());
 }
 
 // A behavior that points at another entity's spinner

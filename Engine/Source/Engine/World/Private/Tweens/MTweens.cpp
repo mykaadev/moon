@@ -4,25 +4,17 @@
 
 void MTweens::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MTweens>({
-        .Group = ETickGroup::Late,
-        .Create = []()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
-        },
-    });
+    Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
 }
 
 FTweenHandle MTweens::Start(FTween Tween)
 {
     // The binding shows the start value at once, so nothing jumps before the first update
+    ENGINE_CHECKF(Tween.Apply, "A tween starts with a binding.");
     Tween.Id = NextId++;
-    if (Tween.Apply)
-    {
-        Tween.Apply(GetProgress(Tween, 0.0f));
-    }
-    Tweens.Add(MoveTemp(Tween));
-    return {.Id = Tweens.Last().Id};
+    Tween.Apply(GetProgress(Tween, 0.0f));
+    Tweens.Add(MakeUnique<FTween>(MoveTemp(Tween)));
+    return {.Id = Tweens.Last()->Id};
 }
 
 float MTweens::GetProgress(const FTween& Tween, float Alpha)
@@ -35,66 +27,77 @@ float MTweens::GetProgress(const FTween& Tween, float Alpha)
 
 void MTweens::OnUpdate(MWorld&, float DeltaTime)
 {
-    // Tweens that callbacks start now begin at the next update; ended ones are removed after
+    // Tweens that callbacks start now begin at the next update; those that end, or that a
+    // callback stops, stay in place until the loop is done
+    bUpdating = true;
     const int32 Count = Tweens.Num();
-    TArray<uint64> Ended;
     TArray<TFunction<void()>> Completed;
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        FTween& Tween = Tweens[Index];
+        FTween& Tween = *Tweens[Index];
+        if (Tween.bEnded)
+        {
+            continue;
+        }
         if (Tween.bTiedToEntity && !Tween.Entity.IsValid())
         {
-            Ended.Add(Tween.Id);
-            continue;
-        }
-        if (Tween.bPaused)
-        {
-            continue;
-        }
-        Tween.Elapsed += DeltaTime;
-        const float Running = Tween.Elapsed - Tween.Delay;
-        if (Running < 0.0f)
-        {
-            continue;
+            Tween.bEnded = true;
         }
 
-        // Each finished pass counts; the last one ends at the end value
-        float Alpha = Tween.Duration > 0.0f ? Running / Tween.Duration : 1.0f;
-        while (Alpha >= 1.0f && (Tween.Loops < 0 || Tween.PassesDone + 1 < Tween.Loops))
+        // The binding may have stopped the tween itself, which then does not complete
+        else if (Advance(Tween, DeltaTime) && !Tween.bEnded)
         {
-            ++Tween.PassesDone;
-            Tween.Elapsed -= Tween.Duration;
-            Alpha -= 1.0f;
-            if (Tween.Duration <= 0.0f)
-            {
-                break;
-            }
-        }
-        if (Alpha >= 1.0f)
-        {
-            Tween.Apply(GetProgress(Tween, 1.0f));
-            Ended.Add(Tween.Id);
+            Tween.bEnded = true;
             if (Tween.OnComplete)
             {
                 Completed.Add(Tween.OnComplete);
             }
-            continue;
         }
-        Tween.Apply(GetProgress(Tween, Alpha));
     }
-    for (const uint64 Id : Ended)
-    {
-        Tweens.RemoveAll([Id](const FTween& Tween) { return Tween.Id == Id; });
-    }
+    bUpdating = false;
+    RemoveEnded();
     for (const TFunction<void()>& Function : Completed)
     {
         Function();
     }
 }
 
+bool MTweens::Advance(FTween& Tween, float DeltaTime)
+{
+    if (Tween.bPaused)
+    {
+        return false;
+    }
+    Tween.Elapsed += DeltaTime;
+    const float Running = Tween.Elapsed - Tween.Delay;
+    if (Running < 0.0f)
+    {
+        return false;
+    }
+
+    // Each finished pass counts; the last one ends at the end value
+    float Alpha = Tween.Duration > 0.0f ? Running / Tween.Duration : 1.0f;
+    while (Alpha >= 1.0f && (Tween.Loops < 0 || Tween.PassesDone + 1 < Tween.Loops))
+    {
+        ++Tween.PassesDone;
+        Tween.Elapsed -= Tween.Duration;
+        Alpha -= 1.0f;
+        if (Tween.Duration <= 0.0f)
+        {
+            break;
+        }
+    }
+    Tween.Apply(GetProgress(Tween, FMath::Min(Alpha, 1.0f)));
+    return Alpha >= 1.0f;
+}
+
 void MTweens::Cancel(FTweenHandle Handle)
 {
-    Tweens.RemoveAll([Handle](const FTween& Tween) { return Tween.Id == Handle.Id; });
+    if (FTween* const Tween = Find(Handle.Id))
+    {
+        Tween->bEnded = true;
+        RemoveEnded();
+    }
 }
 
 void MTweens::Complete(FTweenHandle Handle)
@@ -107,12 +110,13 @@ void MTweens::Complete(FTweenHandle Handle)
 
     // The end of the last pass: forth, or back for a yoyo that ends on an odd pass
     Tween->PassesDone = Tween->Loops > 0 ? Tween->Loops - 1 : Tween->PassesDone;
+    Tween->bEnded = true;
     if (!Tween->bTiedToEntity || Tween->Entity.IsValid())
     {
         Tween->Apply(GetProgress(*Tween, 1.0f));
     }
     const TFunction<void()> OnComplete = Tween->OnComplete;
-    Cancel(Handle);
+    RemoveEnded();
     if (OnComplete)
     {
         OnComplete();
@@ -129,29 +133,40 @@ void MTweens::SetPaused(FTweenHandle Handle, bool bPaused)
 
 bool MTweens::IsActive(FTweenHandle Handle) const
 {
-    for (const FTween& Tween : Tweens)
+    return Find(Handle.Id) != nullptr;
+}
+
+int32 MTweens::GetActiveCount() const
+{
+    int32 Count = 0;
+    for (const TUniquePtr<FTween>& Tween : Tweens)
     {
-        if (Tween.Id == Handle.Id)
-        {
-            return true;
-        }
+        Count += Tween->bEnded ? 0 : 1;
     }
-    return false;
+    return Count;
 }
 
 void MTweens::CancelAll(MEntity Entity)
 {
-    Tweens.RemoveAll([Entity](const FTween& Tween) { return Tween.bTiedToEntity && Tween.Entity == Entity; });
+    for (const TUniquePtr<FTween>& Tween : Tweens)
+    {
+        Tween->bEnded = Tween->bEnded || (Tween->bTiedToEntity && Tween->Entity == Entity);
+    }
+    RemoveEnded();
 }
 
-MTweens::FTween* MTweens::Find(uint64 Id)
+MTweens::FTween* MTweens::Find(uint64 Id) const
 {
-    for (FTween& Tween : Tweens)
+    const TUniquePtr<FTween>* const Found = Tweens.FindByPredicate([Id](const TUniquePtr<FTween>& Tween)
+    { return Tween->Id == Id && !Tween->bEnded; });
+    return Found != nullptr ? Found->Get() : nullptr;
+}
+
+void MTweens::RemoveEnded()
+{
+    if (!bUpdating)
     {
-        if (Tween.Id == Id)
-        {
-            return &Tween;
-        }
+        Tweens.RemoveAll([](const TUniquePtr<FTween>& Tween)
+        { return Tween->bEnded; });
     }
-    return nullptr;
 }

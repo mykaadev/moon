@@ -26,6 +26,9 @@ private:
     // Worlds run the session's subsystems
     friend class MWorld;
 
+    /** Marks each subsystem that has not started as started and adds it to OutStarting, in the order they were added */
+    void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
+
 private: // Variables
     /** The subsystems, in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
@@ -34,12 +37,24 @@ private: // Variables
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
-    static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "AddSubsystem takes a class that derives from MSubsystem.");
+    static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
     ENGINE_CHECKF(GetSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
     Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
+}
+
+inline void MSession::TakeUnstarted(TArray<MSubsystem*>& OutStarting)
+{
+    for (FSubsystemEntry& Entry : Subsystems)
+    {
+        if (!Entry.bStarted)
+        {
+            Entry.bStarted = true;
+            OutStarting.Add(Entry.Subsystem.Get());
+        }
+    }
 }
 
 template <typename SubsystemType>

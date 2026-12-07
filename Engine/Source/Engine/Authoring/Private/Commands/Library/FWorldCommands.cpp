@@ -167,7 +167,7 @@ public: // Functions
         }
         const FString Old(Entity->GetName());
         GetTransactions().Modify(*Entity);
-        Entity->Edit<FNameComponent>().Name = *Arguments.Find("name");
+        Entity->SetName(*Arguments.Find("name"));
         return FCommandResult{.Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = *Entity};
     }
 
@@ -268,7 +268,7 @@ public: // Functions
         {
             GetTransactions().Created(Member);
         }
-        Copy.Edit<FNameComponent>().Name = Name;
+        Copy.SetName(Name);
         Copy.SetParent(Source.GetParent());
         return Copy;
     }
@@ -438,7 +438,7 @@ public: // Functions
             First = First.IsValid() ? First : Entity;
             const FString Base(Entity.GetName());
             Entity.Edit<FNameComponent>().Name.Clear();
-            Entity.Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+            Entity.SetName(FWorldCommands::MakeUniqueName(GetWorld(), Base));
             if (Parent->IsValid())
             {
                 Entity.SetParent(*Parent);

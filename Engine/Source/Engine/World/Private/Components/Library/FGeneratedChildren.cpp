@@ -7,7 +7,7 @@ TArray<MEntity> FGeneratedChildren::Gather(MEntity Maker)
 {
     TArray<MEntity> Children = Maker.GetChildren();
     Children.RemoveAll([](const MEntity& Child)
-        { return !Child.Has<FGeneratedComponent>(); });
+    { return !Child.Has<FGeneratedComponent>(); });
     return Children;
 }
 

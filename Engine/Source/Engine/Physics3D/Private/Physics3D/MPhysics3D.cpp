@@ -58,7 +58,7 @@ void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs
         .bInEditor = true,
         .Create = [InJobs, InLoader]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, InLoader));
+            return MakeUnique<MPhysics3D>(InJobs, InLoader);
         },
     });
 }

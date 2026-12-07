@@ -4,20 +4,13 @@
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
-    int32 Kept = 0;
-    for (int32 Index = 0; Index < Shapes.Num(); ++Index)
+    // Written as "not above zero", so a shape whose time is not a number goes too
+    Shapes.RemoveAll([](const FDebugShape& Shape)
+    { return !(Shape.SecondsLeft > 0.0f); });
+    for (FDebugShape& Shape : Shapes)
     {
-        if (Shapes[Index].SecondsLeft > 0.0f)
-        {
-            Shapes[Index].SecondsLeft -= FixedDeltaTime;
-            if (Kept != Index)
-            {
-                Shapes[Kept] = MoveTemp(Shapes[Index]);
-            }
-            ++Kept;
-        }
+        Shape.SecondsLeft -= FixedDeltaTime;
     }
-    Shapes.SetNum(Kept);
 }
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
@@ -35,30 +28,14 @@ void MDebugDraw::AddCategory(const FDebugCategory& Category)
 
 const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
-    for (const FDebugCategory& Category : Categories)
-    {
-        if (Category.Name.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return &Category;
-        }
-    }
-    return nullptr;
+    return Categories.FindByPredicate([Name](const FDebugCategory& Category)
+    { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
-    if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
-    {
-        return true;
-    }
-    for (const FString& On : Shown)
-    {
-        if (On.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return true;
-        }
-    }
-    return false;
+    return Mode.Equals(Name, ECaseSensitivity::Insensitive) || Shown.ContainsByPredicate([Name](const FString& On)
+    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)
@@ -73,31 +50,21 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
         else if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
         {
             // Back to the first mode, the view as it normally looks
-            for (const FDebugCategory& Category : Categories)
-            {
-                if (Category.bMode)
-                {
-                    Mode = Category.Name.ToLower();
-                    break;
-                }
-            }
+            const FDebugCategory* const First = Categories.FindByPredicate([](const FDebugCategory& Category)
+            { return Category.bMode; });
+            Mode = First->Name.ToLower();
         }
         return;
     }
-    for (int32 Index = 0; Index < Shown.Num(); ++Index)
-    {
-        if (Shown[Index].Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            if (!bShown)
-            {
-                Shown.RemoveAt(Index);
-            }
-            return;
-        }
-    }
-    if (bShown)
+    const int32 Index = Shown.IndexOfByPredicate([Name](const FString& On)
+    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    if (bShown && Index == IndexNone)
     {
         Shown.Add(FString(Name).ToLower());
+    }
+    else if (!bShown && Index != IndexNone)
+    {
+        Shown.RemoveAt(Index);
     }
 }
 
@@ -121,7 +88,7 @@ FString MDebugDraw::GetShownList() const
 
 void MDebugDraw::SetShownList(FStringView List)
 {
-    Shown.SetNum(0);
+    Shown.Clear();
     for (const FString& Name : FString(List).Split(",", true))
     {
         const FString Trimmed(Name.View().TrimStartAndEnd());
@@ -146,64 +113,30 @@ void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
 
 void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Line;
-    Shape.From = From;
-    Shape.To = To;
-    Add(Category, Shape);
+    Add(Category, {.Kind = EDebugShape::Line, .From = From, .To = To, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Line3D;
-    Shape.From = From;
-    Shape.To = To;
-    Shape.Thickness = Thickness;
-    Shape.bOnTop = bOnTop;
-    Add(Category, Shape);
+    Add(Category, {.Kind = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Point3D;
-    Shape.From = At;
-    Shape.Thickness = Size;
-    Shape.bOnTop = bOnTop;
-    Add(Category, Shape);
+    Add(Category, {.Kind = EDebugShape::Point3D, .From = At, .Thickness = Size, .bOnTop = bOnTop, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Circle;
-    Shape.From = Center;
-    Shape.Radius = Radius;
-    Add(Category, Shape);
+    Add(Category, {.Kind = EDebugShape::Circle, .From = Center, .Radius = Radius, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Box;
-    Shape.From = Center;
-    Shape.Size = Size;
-    Shape.Rotation = Rotation;
-    Add(Category, Shape);
+    Add(Category, {.Kind = EDebugShape::Box, .From = Center, .Size = Size, .Rotation = Rotation, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
 {
-    FDebugShape Shape;
-    Shape.SecondsLeft = Seconds;
-    Shape.Kind = EDebugShape::Text;
-    Shape.From = At;
-    Shape.Text = FString(Words);
-    Add(Category, MoveTemp(Shape));
+    Add(Category, {.Kind = EDebugShape::Text, .From = At, .Text = FString(Words), .SecondsLeft = Seconds});
 }

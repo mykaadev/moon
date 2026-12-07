@@ -7,7 +7,6 @@
 #include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
 
-#include <type_traits>
 #include <typeinfo>
 
 // The types a game registers, in the order they were registered: more than components. It holds
@@ -37,9 +36,9 @@ public: // Functions
         {
             return;
         }
-        if constexpr (std::is_base_of_v<MBehavior, ComponentType>)
+        if constexpr (TIsDerivedFrom<ComponentType, MBehavior>)
         {
-            static_assert(std::is_default_constructible_v<ComponentType>, "A behavior that tools add and load needs a constructor without arguments.");
+            static_assert(requires { ComponentType(); }, "A behavior that tools add and load needs a constructor without arguments.");
             Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .IsType = &IsBehaviorOf<ComponentType>, .bBehavior = true});
         }
         else
@@ -48,12 +47,22 @@ public: // Functions
         }
     }
 
-    /** Adds the scene subsystem SubsystemType, which worlds made with this registry make as Type says: at once, or when a component it is used with is first added. Register it before the first world is made: a world made earlier never makes it. Registering it again changes nothing */
+    /** Adds the scene subsystem SubsystemType, which worlds made afterwards make as Type says: at once, or with the first component it is used with. Registering again changes nothing */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
-        static_assert(std::is_base_of_v<MSubsystem, SubsystemType>, "RegisterSubsystem takes a class that derives from MSubsystem.");
-        ENGINE_CHECKF(Type.Create, "A registered subsystem needs a Create function.");
+        static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "RegisterSubsystem takes a class that derives from MSubsystem.");
+        if constexpr (requires { SubsystemType(); })
+        {
+            if (!Type.Create)
+            {
+                Type.Create = []()
+                {
+                    return MakeUnique<SubsystemType>();
+                };
+            }
+        }
+        ENGINE_CHECKF(Type.Create, "A registered subsystem made with arguments needs a Create function.");
         Type.Key = &SubsystemTypeKey<SubsystemType>;
         Type.Index = SubsystemTypes.Num();
         if (FindSubsystemType(Type.Key) == nullptr)
@@ -112,7 +121,7 @@ public: // Functions
     /** The part of Entity that Name names: a type's name as FindByAnyName takes it, with "-2" and on for the second behavior of a type and on; or nothing */
     [[nodiscard]] TOptional<FComponentPart> FindPart(MEntity Entity, FStringView Name) const;
 
-    /** The part of Entity that Name names, added first when the entity lacks it: a missing behavior is added after the others, with any before it of its type; nothing for a name no type has */
+    /** The part of Entity that Name names, added when missing (a behavior goes after the others of its type); nothing for an unknown name */
     TOptional<FComponentPart> FindOrAddPart(MEntity Entity, FStringView Name) const;
 
     /** Removes Part from Entity */
@@ -174,11 +183,14 @@ private:
         return typeid(Behavior) == typeid(BehaviorType);
     }
 
-    /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to; with bOnlyFind, changes nothing. True when one was found */
+    /** Points each entity reference in Object, a Struct, whose id is in Ids at its mapped id; bOnlyFind changes nothing. True when one was found */
     static bool RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind = false);
 
-    /** Points the entity references in Value, one value of Property, whose ids are in Ids at the ids they map to: inside structs and lists too; with bOnlyFind, changes nothing. True when one was found */
+    /** Points the entity references in Value, one value of Property, inside structs and lists too, at their mapped ids; bOnlyFind changes nothing. True when one was found */
     static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
+
+    /** How many of Parts are of Type */
+    [[nodiscard]] static int32 CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type);
 
     /** The type that Name names, without a place, and the place that its "-2" and on give; null for none */
     [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;
@@ -189,7 +201,7 @@ private:
     {
         for (MBehavior* const Behavior : Entity.GetBehaviors())
         {
-            if (typeid(*Behavior) == typeid(BehaviorType))
+            if (IsBehaviorOf<BehaviorType>(*Behavior))
             {
                 return static_cast<BehaviorType*>(Behavior);
             }

@@ -12,6 +12,7 @@
 //         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
 //         .Create = [Assets]() { return MakeUnique<MFlipbooks>(*Assets); },
 //     });
+//     Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
 struct FSubsystemType final
 {
     /** When it runs */
@@ -23,7 +24,7 @@ struct FSubsystemType final
     /** True when the editor's worlds run it too, between steps, through its OnEditUpdate */
     bool bInEditor = false;
 
-    /** Makes the subsystem */
+    /** Makes the subsystem; when empty, the registry makes it without arguments */
     TFunction<TUniquePtr<MSubsystem>()> Create{};
 
     /** A key unique to its type, which the registry sets */

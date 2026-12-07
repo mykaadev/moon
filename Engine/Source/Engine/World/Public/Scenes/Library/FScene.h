@@ -56,7 +56,7 @@ public: // Functions
     /** The text of a new scene file */
     [[nodiscard]] static FString MakeSceneFileText();
 
-    /** The object file of Entity, an entity with a lasting id. With Prefabs, an instance's root writes only what differs from its prefab, with the overrides of the instance's other entities; any other entity is written whole, as WriteEntity writes it */
+    /** The object file of Entity, an entity with a lasting id; with Prefabs, an instance root writes only what differs from its prefab, plus its members' overrides */
     [[nodiscard]] static FString WriteObject(MEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
 
     /** Entity as a plain object, with every component and no prefab: what a copy of the entity is made from */
@@ -83,6 +83,12 @@ public: // Functions
      */
     static TResult<TArray<MEntity>> ReadObjects(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
+    /** Gives To exactly the registered parts of From with From's values, name, Outliner folder and switch, then checks its behaviors; entity references to an id in Ids point at the id it maps to */
+    static void CopyEntity(MEntity From, MEntity To, const class MComponentRegistry& Types, const TMap<FEntityId, FEntityId>& Ids);
+
+    /** Gives each of Copies the copy of the parent of the source at its index in Sources, when Ids maps that parent's id to one in World */
+    static void LinkParents(TArrayView<const MEntity> Sources, TArrayView<const MEntity> Copies, MWorld& World, const TMap<FEntityId, FEntityId>& Ids);
+
     /** Reads Objects as ReadObjects does, as new entities: each object, and each entity of an instance, gets a new id, and parents and entity references among them follow */
     static TResult<TArray<MEntity>> ReadObjectsAsNew(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
@@ -100,7 +106,7 @@ public: // Functions
     [[nodiscard]] static SettingsType GetSettings(MWorld& World)
     {
         const MEntity Settings = FindSettings(World);
-        const SettingsType* const Found = Settings.IsValid() ? Settings.Find<SettingsType>() : nullptr;
+        const SettingsType* const Found = Settings.Find<SettingsType>();
         return Found != nullptr ? *Found : SettingsType{};
     }
 
@@ -112,4 +118,14 @@ public: // Functions
 
     /** The extension of object files, without the dot */
     static constexpr FStringView ObjectExtension = "toml";
+
+    /** The log category of scene reading and writing */
+    static constexpr FLogCategory LogScene{"Scene"};
+
+private:
+    /** Makes in Into a copy of Source with a new id (a whole instance for an instance root); Ids maps each copied id to its copy, OutMembers gets the entities that take values */
+    static TResult<MEntity> MakeCopy(MEntity Source, MWorld& Into, class MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>& Ids, TArray<MEntity>& OutMembers);
+
+    /** Makes in World the entities that Objects describe, without their parents; OutParents gets each one's parent id as written, or empty */
+    static TResult<TArray<MEntity>> ReadEntities(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs, TArray<FString>& OutParents);
 };

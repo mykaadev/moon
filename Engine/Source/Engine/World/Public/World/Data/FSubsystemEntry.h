@@ -16,7 +16,7 @@ struct FSubsystemEntry final
     /** A key unique to its type */
     const void* Key = nullptr;
 
-    /** Where it runs among the subsystems of its group, lowest first: its place among the registered types; the largest number for the others, so they run after them in the order they were added */
+    /** Its run order within its group, lowest first: its registration place, or the largest number for added ones, which run in the order they were added */
     int32 Order = INT32_MAX;
 
     /** True once OnStart has run */

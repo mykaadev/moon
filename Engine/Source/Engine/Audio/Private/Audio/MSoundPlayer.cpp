@@ -15,7 +15,7 @@ void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio,
         .Group = ETickGroup::Late,
         .Create = [Audio = &InAudio, Assets = &InAssets]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MSoundPlayer>(*Audio, *Assets));
+            return MakeUnique<MSoundPlayer>(*Audio, *Assets);
         },
     });
 }
