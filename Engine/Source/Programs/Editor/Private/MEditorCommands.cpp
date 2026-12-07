@@ -282,7 +282,7 @@ void MEditor::RegisterProjectCommands()
         .Description = "Builds the game with the chosen configuration, then starts it in its own window.",
         .Shortcut = "Ctrl B",
         .CanRun = [this]()
-    { return !Build.IsValid() || !Build->IsBuilding(); },
+    { return !IsBuilding(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartBuild(true);
@@ -296,7 +296,7 @@ void MEditor::RegisterProjectCommands()
         .Description = "Builds the game with the chosen configuration, without starting it.",
         .Shortcut = "Ctrl Shift B",
         .CanRun = [this]()
-    { return !Build.IsValid() || !Build->IsBuilding(); },
+    { return !IsBuilding(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartBuild(false);
@@ -309,7 +309,7 @@ void MEditor::RegisterProjectCommands()
         .Category = "Build",
         .Description = "Stops the running build.",
         .CanRun = [this]()
-    { return Build.IsValid() && Build->IsBuilding(); },
+    { return IsBuilding(); },
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         CancelBuild();
@@ -339,7 +339,7 @@ void MEditor::RegisterRestartCommands()
         .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
         .Shortcut = "Ctrl Alt R",
         .CanRun = [this]()
-    { return !IsPlaying() && (!Build.IsValid() || !Build->IsBuilding()); },
+    { return !IsPlaying() && !IsBuilding(); },
         .Run = [this](const MCommandArguments&)
     {
         return Restart(true);

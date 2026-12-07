@@ -5,9 +5,9 @@
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/MUIContext.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
     : Editor(InEditor)
@@ -33,53 +33,56 @@ void SEditorToolbar::Draw()
         const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
             + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 5.0f + SUI::GetLayoutStatusWidth();
         DrawPlayControls(EndWidth);
-
-        // At the end: the command palette, the profiler, the build configuration, Save, Build & Run, the layout
-        SUI::SameLine();
-        SUI::AlignRight(EndWidth);
-        SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(2.0f));
-        DrawPaletteButton(PaletteWidth);
-        SUI::SameLine();
-        SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
-        {
-            FMainWindow::ShowInsights(Editor);
-        }
-        SUI::Tooltip("Open the profiler");
-        SUI::SameLine();
-        SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::Button(Bar.Configuration, EUIButton::Outline))
-        {
-            SUI::OpenPopupMenu("Toolbar.Configuration");
-        }
-        SUI::Tooltip("The configuration that Build and Build & Run use");
-        if (SUI::BeginPopupMenu("Toolbar.Configuration"))
-        {
-            DrawMenu(FMainWindow::BuildConfigurationItems(Editor));
-            SUI::EndPopupMenu();
-        }
-        SUI::SameLine();
-        SUI::AlignMiddle(SUI::GetFieldHeight());
-        {
-            const SUIDisabledScope Disabled(!Bar.bCanSave);
-            if (SUI::Button(Bar.SaveLabel, EUIButton::Outline, EUIIcon::Save))
-            {
-                FMainWindow::PressSave(Editor);
-            }
-        }
-        SUI::Tooltip(Bar.SaveTooltip);
-        SUI::SameLine();
-        SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Primary, EUIIcon::Package))
-        {
-            FMainWindow::PressBuild(Editor);
-        }
-        SUI::Tooltip(Bar.BuildTooltip);
-        SUI::SameLine();
-        SUI::LayoutStatus();
+        DrawBarEnd(Bar, EndWidth, PaletteWidth);
         SUI::EndMainMenuBar();
     }
     DrawDialogs();
+}
+
+void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float PaletteWidth)
+{
+    SUI::SameLine();
+    SUI::AlignRight(EndWidth);
+    SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(2.0f));
+    DrawPaletteButton(PaletteWidth);
+    SUI::SameLine();
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
+    {
+        FMainWindow::ShowInsights(Editor);
+    }
+    SUI::Tooltip("Open the profiler");
+    SUI::SameLine();
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    if (SUI::Button(Bar.Configuration, EUIButton::Outline))
+    {
+        SUI::OpenPopupMenu("Toolbar.Configuration");
+    }
+    SUI::Tooltip("The configuration that Build and Build & Run use");
+    if (SUI::BeginPopupMenu("Toolbar.Configuration"))
+    {
+        DrawMenu(FMainWindow::BuildConfigurationItems(Editor));
+        SUI::EndPopupMenu();
+    }
+    SUI::SameLine();
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    {
+        const SUIDisabledScope Disabled(!Bar.bCanSave);
+        if (SUI::Button(Bar.SaveLabel, EUIButton::Outline, EUIIcon::Save))
+        {
+            FMainWindow::PressSave(Editor);
+        }
+    }
+    SUI::Tooltip(Bar.SaveTooltip);
+    SUI::SameLine();
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Primary, EUIIcon::Package))
+    {
+        FMainWindow::PressBuild(Editor);
+    }
+    SUI::Tooltip(Bar.BuildTooltip);
+    SUI::SameLine();
+    SUI::LayoutStatus();
 }
 
 void SEditorToolbar::DrawMenus()
@@ -91,11 +94,7 @@ void SEditorToolbar::DrawMenus()
     } Before[] = {{"File", EMainMenu::File}, {"Edit", EMainMenu::Edit}}, After[] = {{"Entity", EMainMenu::Entity}, {"Build", EMainMenu::Build}, {"Tools", EMainMenu::Tools}, {"Help", EMainMenu::Help}};
     for (const auto& Entry : Before)
     {
-        if (SUI::BeginMenu(Entry.Label))
-        {
-            DrawMenu(FMainWindow::BuildMenu(Editor, Entry.Menu));
-            SUI::EndMenu();
-        }
+        DrawLibraryMenu(Entry.Label, Entry.Menu);
     }
 
     // The panels and layouts, and the view's density and scale, are the UI's own items
@@ -114,11 +113,16 @@ void SEditorToolbar::DrawMenus()
     }
     for (const auto& Entry : After)
     {
-        if (SUI::BeginMenu(Entry.Label))
-        {
-            DrawMenu(FMainWindow::BuildMenu(Editor, Entry.Menu));
-            SUI::EndMenu();
-        }
+        DrawLibraryMenu(Entry.Label, Entry.Menu);
+    }
+}
+
+void SEditorToolbar::DrawLibraryMenu(FStringView Label, EMainMenu Menu)
+{
+    if (SUI::BeginMenu(Label))
+    {
+        DrawMenu(FMainWindow::BuildMenu(Editor, Menu));
+        SUI::EndMenu();
     }
 }
 
@@ -217,8 +221,12 @@ void SEditorToolbar::DrawDialogs()
     {
         SUI::OpenConfirm(Dialog);
     }
+    DrawBuildFailedDialog();
+    DrawAboutDialog();
+}
 
-    // The failed build: its first errors, and the way to the whole output
+void SEditorToolbar::DrawBuildFailedDialog()
+{
     if (SUI::BeginDialog(FMainWindow::BuildFailedId))
     {
         {
@@ -247,8 +255,10 @@ void SEditorToolbar::DrawDialogs()
         }
         SUI::EndDialog();
     }
+}
 
-    // About: the program, its build and its folders
+void SEditorToolbar::DrawAboutDialog()
+{
     if (SUI::BeginDialog(FMainWindow::AboutId))
     {
         const FAboutView About = FMainWindow::GetAbout(Editor);

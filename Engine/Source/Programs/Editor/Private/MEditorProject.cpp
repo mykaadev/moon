@@ -130,7 +130,7 @@ void MEditor::OnSceneFilesAdded()
 
 void MEditor::StartBuild(bool bRun)
 {
-    if (Build.IsValid() && Build->IsBuilding())
+    if (IsBuilding())
     {
         SUI::Notify(EUINotify::Info, "A build is running already.");
         return;
@@ -152,9 +152,14 @@ void MEditor::TakeBuild(TUniquePtr<MProjectBuildTask> Started)
     BuildLinePart.Clear();
 }
 
+bool MEditor::IsBuilding() const
+{
+    return Build.IsValid() && Build->IsBuilding();
+}
+
 void MEditor::CancelBuild()
 {
-    if (Build.IsValid() && Build->IsBuilding())
+    if (IsBuilding())
     {
         Build->Cancel();
     }
@@ -262,7 +267,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
     }
-    if (Build.IsValid() && Build->IsBuilding())
+    if (IsBuilding())
     {
         return MakeError("A build is running already.");
     }

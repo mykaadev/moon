@@ -183,6 +183,9 @@ public: // Functions
     /** The latest build, running or finished, or null */
     [[nodiscard]] const class MProjectBuildTask* GetBuild() const { return Build.Get(); }
 
+    /** True while a build runs */
+    [[nodiscard]] bool IsBuilding() const;
+
     /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
     [[nodiscard]] FString GetBuildConfiguration() const { return BuildConfiguration.Get(); }
 

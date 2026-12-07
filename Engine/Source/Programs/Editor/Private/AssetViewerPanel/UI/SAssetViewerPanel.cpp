@@ -54,12 +54,46 @@ void SAssetViewerPanel::Stop()
 
 void SAssetViewerPanel::Draw()
 {
-    // The bar: the asset's name, its warnings' chip that opens their table, then the Show menu at the right
-    const FString Title = FAssetViewer::GetTitle(Data, Editor);
     const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
+    DrawBar(Mesh.Get());
+
+    // The picture
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FVector2 Size = SUI::GetAvailableSize();
+    const SUICanvas Canvas("AssetViewerPicture", Size);
+    FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
+    bDrawn = true;
+    if (Picture.IsValid())
+    {
+        Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
+    }
+    if (!Data.Asset.IsValid())
+    {
+        const FStringView Hint = "Double-click a mesh in the Content Browser, or run asset.view.";
+        Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint, Colors.TextFaint);
+        return;
+    }
+
+    // The words over it: the sockets' names, then the report
+    if (Mesh.IsValid())
+    {
+        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+        DrawReport(Canvas, *Mesh);
+    }
+    else
+    {
+        Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", Colors.TextFaint);
+    }
+    HandleMouse(Canvas);
+}
+
+void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
+{
+    const FString Title = FAssetViewer::GetTitle(Data, Editor);
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
-    if (Mesh.IsValid() && !Mesh->Warnings.IsEmpty())
+    if (Mesh != nullptr && !Mesh->Warnings.IsEmpty())
     {
         SUI::SameLine();
         const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
@@ -89,35 +123,10 @@ void SAssetViewerPanel::Draw()
         }
         SUI::EndPopupMenu();
     }
+}
 
-    // The picture
-    const FVector2 Size = SUI::GetAvailableSize();
-    const SUICanvas Canvas("AssetViewerPicture", Size);
-    FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
-    bDrawn = true;
-    if (Picture.IsValid())
-    {
-        Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
-    }
-    if (!Data.Asset.IsValid())
-    {
-        const FStringView Hint = "Double-click a mesh in the Content Browser, or run asset.view.";
-        Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint, Colors.TextFaint);
-        return;
-    }
-
-    // The words over it: the sockets' names, then the report
-    if (Mesh.IsValid())
-    {
-        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
-        DrawReport(Canvas, *Mesh);
-    }
-    else
-    {
-        Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", Colors.TextFaint);
-    }
-
+void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
+{
     // The mouse moves the view, the left button orbiting without Alt. F over the picture fits the mesh again and runs no command
     FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     Input.bAlt = true;
