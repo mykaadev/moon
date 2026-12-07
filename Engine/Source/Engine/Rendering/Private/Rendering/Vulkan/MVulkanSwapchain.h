@@ -17,7 +17,8 @@ public: // Functions
     MVulkanSwapchain(const MVulkanSwapchain&) = delete;
     MVulkanSwapchain& operator=(const MVulkanSwapchain&) = delete;
 
-    /** Takes the next image to show, Size pixels large; Ready is signaled once it can be written. False when nothing can be shown now, as while minimized */
+    /** Takes the next image to show, Size pixels large; Ready is signaled once it can be written. False when nothing
+     *  can be shown now, as while minimized */
     [[nodiscard]] bool Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutImage);
 
     /** Shows the image Image once its drawing is done */

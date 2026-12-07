@@ -10,8 +10,8 @@
 
 static constexpr FLogCategory LogVulkanMemory{"Vulkan"};
 
-TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage,
-    FStringView Label, uint32 MipLevels)
+TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(
+    uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels)
 {
     TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
     Image->Format = Format;
@@ -36,7 +36,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
     {
         return MakeError("Cannot create a {}x{} GPU image for '{}'.", Width, Height, Label);
     }
-    const VkImageAspectFlags Aspect = IsDepthFormat(Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
+    const VkImageAspectFlags Aspect = GetAspect(Format);
     const VkImageViewCreateInfo ViewInfo{
         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
         .image = Image->Image,
@@ -55,7 +55,8 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(uint32 Width, uint3
 
 TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source, FStringView TextureName)
 {
-    // One region per size, each right after the one before in the buffer; a block format rounds each size up to whole blocks
+    // One region per size, each right after the one before in the buffer; a block format rounds each size up to whole
+    // blocks
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Source.Pixels.Num());
     TArray<VkBufferImageCopy> Regions;
     VkDeviceSize Offset = 0;
@@ -63,13 +64,16 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     {
         const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
         const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
-        Regions.Add({.bufferOffset = Offset, .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1}, .imageExtent = {Width, Height, 1}});
-        Offset += static_cast<VkDeviceSize>(FImages::GetByteCount(static_cast<int32>(Width), static_cast<int32>(Height), 1, Source.Format));
+        Regions.Add({.bufferOffset = Offset,
+            .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1},
+            .imageExtent = {Width, Height, 1}});
+        Offset += static_cast<VkDeviceSize>(
+            FImages::GetByteCount(static_cast<int32>(Width), static_cast<int32>(Height), 1, Source.Format));
     }
     if (Offset != Bytes || Regions.Num() != static_cast<int32>(Image.MipLevels))
     {
-        return MakeError("{} bytes of {} do not fill the {} sizes of a {}x{} image.", Bytes, FImages::GetFormatName(Source.Format), Image.MipLevels,
-            Image.Extent.width, Image.Extent.height);
+        return MakeError("{} bytes of {} do not fill the {} sizes of a {}x{} image.", Bytes,
+            FImages::GetFormatName(Source.Format), Image.MipLevels, Image.Extent.width, Image.Extent.height);
     }
 
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
@@ -84,8 +88,8 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
         {
             const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
             FVulkanBarriers::Use(Commands, CurrentFrame, Written);
-            vkCmdCopyBufferToImage(Commands, Copied.Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32>(Regions.Num()),
-                Regions.GetData());
+            vkCmdCopyBufferToImage(Commands, Copied.Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                static_cast<uint32>(Regions.Num()), Regions.GetData());
             const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
             FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
     DestroyBuffer(Copied);
@@ -118,7 +122,8 @@ VkFormat MVulkanDevice::GetTextureFormat(EImageFormat Format, bool bSrgb)
     return bSrgb ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
 }
 
-TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label)
+TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBuffer(
+    VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label)
 {
     const VkBufferUsageFlags Filled = bMapped ? 0u : static_cast<VkBufferUsageFlags>(VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     const VkBufferCreateInfo BufferInfo{
@@ -126,8 +131,10 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBuffer(VkDeviceSize Byte
         .size = Bytes,
         .usage = Usage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | Filled,
     };
+    const VmaAllocationCreateFlags Mapped =
+        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
     const VmaAllocationCreateInfo MemoryInfo{
-        .flags = bMapped ? static_cast<VmaAllocationCreateFlags>(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT) : 0u,
+        .flags = bMapped ? Mapped : 0u,
         .usage = bMapped ? VMA_MEMORY_USAGE_AUTO : VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
     };
     return CreateBufferWith(BufferInfo, MemoryInfo, Label);
@@ -138,7 +145,8 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateReadBackBuffer(VkDeviceS
     const VkBufferCreateInfo BufferInfo{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .size = Bytes,
-        .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        .usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
+            | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
     };
     const VmaAllocationCreateInfo MemoryInfo{
         .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
@@ -149,7 +157,8 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateReadBackBuffer(VkDeviceS
 
 TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateStagingBuffer(VkDeviceSize Bytes)
 {
-    const VkBufferCreateInfo BufferInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
+    const VkBufferCreateInfo BufferInfo{
+        .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = Bytes, .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT};
     const VmaAllocationCreateInfo MemoryInfo{
         .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
         .usage = VMA_MEMORY_USAGE_AUTO,
@@ -157,7 +166,8 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateStagingBuffer(VkDeviceSi
     return CreateBufferWith(BufferInfo, MemoryInfo, "Upload");
 }
 
-TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBufferWith(const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label)
+TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBufferWith(
+    const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label)
 {
     TUniquePtr<FVulkanBuffer> Buffer = MakeUnique<FVulkanBuffer>();
     VkBufferCreateInfo Sized = Info;
@@ -171,15 +181,16 @@ TResult<TUniquePtr<FVulkanBuffer>> MVulkanDevice::CreateBufferWith(const VkBuffe
     Buffer->Mapped = Allocation.pMappedData;
     if ((Info.usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
     {
-        const VkBufferDeviceAddressInfo AddressInfo{.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO, .buffer = Buffer->Buffer};
+        const VkBufferDeviceAddressInfo AddressInfo{
+            .sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO, .buffer = Buffer->Buffer};
         Buffer->Address = vkGetBufferDeviceAddress(Device, &AddressInfo);
     }
     SetName(VK_OBJECT_TYPE_BUFFER, reinterpret_cast<uint64>(Buffer->Buffer), Label);
     return Buffer;
 }
 
-bool MVulkanDevice::ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label,
-    float Growth)
+bool MVulkanDevice::ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage,
+    bool bMapped, FStringView Label, float Growth)
 {
     if (Buffer.IsValid() && Buffer->Size >= Bytes)
     {
@@ -187,7 +198,8 @@ bool MVulkanDevice::ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSiz
     }
     ReleaseLater(MoveTemp(Buffer));
     const VkDeviceSize Grown = static_cast<VkDeviceSize>(static_cast<double>(Bytes) * Growth);
-    TResult<TUniquePtr<FVulkanBuffer>> Created = CreateBuffer(FMath::Max<VkDeviceSize>(Grown, 4096), Usage, bMapped, Label);
+    TResult<TUniquePtr<FVulkanBuffer>> Created =
+        CreateBuffer(FMath::Max<VkDeviceSize>(Grown, 4096), Usage, bMapped, Label);
     ENGINE_CHECKF(Created.IsOk(), "{}", Created.GetError().Message);
     Buffer = Created.StealValue();
     return true;
@@ -218,10 +230,13 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Data.GetData(), Data.Num());
     FlushBuffer(Copied);
-    const TResult<void> Result = SubmitNow([&Buffer, &Copied, Bytes, Offset](VkCommandBuffer Commands)
+    const TResult<void> Result = SubmitNow(
+        [&Buffer, &Copied, Bytes, Offset](VkCommandBuffer Commands)
         {
-            const VkBufferCopy Region{.dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
-            vkCmdCopyBuffer(Commands, Copied.Buffer, Buffer.Buffer, 1, &Region); });
+            const VkBufferCopy Region{
+                .dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
+            vkCmdCopyBuffer(Commands, Copied.Buffer, Buffer.Buffer, 1, &Region);
+        });
     DestroyBuffer(Copied);
     return Result;
 }
@@ -246,7 +261,9 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
     // A depth map goes only where it is read compared
     const bool bDepth = IsDepthFormat(Image.Format);
     const VkDescriptorImageInfo ImageInfos[] = {
-        {.sampler = bDepth ? ShadowSampler : Sampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+        {.sampler = bDepth ? ShadowSampler : Sampler,
+            .imageView = Image.View,
+            .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         {.sampler = RepeatSampler, .imageView = Image.View, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
     };
     const uint32 Bindings[] = {bDepth ? 2u : 0u, 1u};
@@ -312,7 +329,8 @@ void MVulkanDevice::DestroyBuffer(FVulkanBuffer& Buffer)
 
 void MVulkanDevice::DestroyImage(FVulkanImage& Image)
 {
-    if (Image.UIDescriptor != VK_NULL_HANDLE && ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().BackendRendererUserData != nullptr)
+    if (Image.UIDescriptor != VK_NULL_HANDLE && ImGui::GetCurrentContext() != nullptr
+        && ImGui::GetIO().BackendRendererUserData != nullptr)
     {
         ImGui_ImplVulkan_RemoveTexture(Image.UIDescriptor);
     }

@@ -137,7 +137,8 @@ struct FGpuMaterial final
     /** For a layer, how many times its images repeat across the texture coordinates */
     float Tiling = 1.0f;
 
-    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material */
+    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain
+     *  material */
     uint32 LayerCount = 0;
 
     /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
@@ -187,7 +188,8 @@ struct FMeshPage final
 class MVulkanDevice final
 {
 public: // Functions
-    /** Starts Vulkan for Window, or with no window to present to when Window is null. Validation adds the checking layer when it is installed */
+    /** Starts Vulkan for Window, or with no window to present to when Window is null. Validation adds the checking
+     *  layer when it is installed */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanDevice>> Create(struct SDL_Window* Window, bool bValidation);
 
     /** Waits for the GPU, then releases everything */
@@ -229,21 +231,25 @@ public: // Functions
     /** True when GPU timestamps can be matched to the trace clock */
     [[nodiscard]] bool CanCalibrateTimestamps() const { return bCalibratedTimestamps; }
 
-    /** Reads the GPU clock and the trace clock at once: gives the trace's nanoseconds, and the GPU's ticks in OutGpuTicks. Unset when the GPU cannot */
+    /** Reads the GPU clock and the trace clock at once: gives the trace's nanoseconds, and the GPU's ticks in
+     *  OutGpuTicks. Unset when the GPU cannot */
     [[nodiscard]] TOptional<int64> GetTraceOffset(uint64& OutGpuTicks) const;
 
     /** An image of Width by Height pixels with MipLevels sizes, named Label in tools that show GPU objects */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels = 1);
+    [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(
+        uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels = 1);
 
-    /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory and Upload fills it */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
+    /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory
+     *  and Upload fills it */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(
+        VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
     /** A buffer of Bytes that the GPU writes and the CPU reads once the frame has finished, named Label */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label);
 
-    /** Makes Buffer hold at least Bytes for Usage, named Label: when it is too small, it is released once the GPU is done with it and made again Growth times as
-     *  large as asked, at least 4 KB, so a busier frame rarely makes a new one. True when it made a new one */
-    bool ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label, float Growth = 1.5f);
+    /** Makes Buffer hold at least Bytes, growing it Growth times past the ask (4 KB at least); true when made anew */
+    bool ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped,
+        FStringView Label, float Growth = 1.5f);
 
     /** Makes what the CPU wrote into the mapped Buffer visible to the GPU */
     void FlushBuffer(const FVulkanBuffer& Buffer) const;
@@ -254,8 +260,11 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Places a mesh's Vertices, with their Tangents when it has them (empty otherwise), and its Indices in a mesh page with room, made when none has, and its Materials side by side in the material buffer. Fails when the material buffer is full. Waits for the GPU. Only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials = {});
+    /** Places a mesh in a mesh page with room and its Materials in the material buffer; waits for the GPU. Tangents
+     *  may be empty. Only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
+        TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
+        TArrayView<const FGpuMaterial> Materials = {});
 
     /** Gives Range's space and material slots back once the frames that may use them have finished */
     void ReleaseLater(const FMeshRange& Range);
@@ -272,7 +281,8 @@ public: // Functions
     /** How many materials the material buffer holds */
     static constexpr uint32 MaxMaterials = 16384;
 
-    /** Copies Source's pixels or blocks into every size of Image, largest first, leaves it ready for shaders, and counts it among the resident textures as TextureName. Waits for the GPU */
+    /** Copies Source's pixels or blocks into every size of Image, largest first, leaves it ready for shaders, and
+     *  counts it among the resident textures as TextureName. Waits for the GPU */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source, FStringView TextureName);
 
     /** The textures UploadImage filled that are not destroyed yet, by image serial */
@@ -302,11 +312,16 @@ public: // Functions
     /** The texture array */
     [[nodiscard]] VkDescriptorSet GetTextureSet() const { return TextureSet; }
 
-    /** Records a barrier that moves the image Image from Old to New layout; Aspect says whether it holds colors or depth */
-    static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect = VK_IMAGE_ASPECT_COLOR_BIT);
+    /** Records a barrier that moves the image Image from Old to New layout; Aspect says whether it holds colors or
+     *  depth */
+    static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New,
+        VkImageAspectFlags Aspect = VK_IMAGE_ASPECT_COLOR_BIT);
 
     /** True when Format holds depth */
     [[nodiscard]] static bool IsDepthFormat(VkFormat Format);
+
+    /** The part of an image of Format that views and barriers cover: its depth or its colors */
+    [[nodiscard]] static VkImageAspectFlags GetAspect(VkFormat Format);
 
     /** Names Handle for tools such as the validation layer and GPU debuggers */
     void SetName(VkObjectType Type, uint64 Handle, FStringView Label) const;
@@ -390,7 +405,8 @@ private:
     TResult<void> CreateSharedObjects();
 
     /** Creates a buffer as Info and Memory describe, named Label; finds its shader address when Info asks for one */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label);
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(
+        const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label);
 
     /** A buffer of Bytes that the CPU writes and copy commands read from */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
@@ -402,13 +418,17 @@ private:
     void DestroyImage(FVulkanImage& Image);
 
     /** Places Range's materials in the material buffer, Count slots side by side */
+
+    /** Reserves Count side-by-side slots in the material buffer for Range; fails when the buffer is full */
     TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
 
-    /** Places Range's VertexCount vertices and IndexCount indices in the first mesh page with room, made when none has */
+    /** Places Range's vertices and indices in the first mesh page with room, made when none has */
     TResult<void> AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount);
 
     /** Copies a mesh's Vertices, Tangents, Indices and Materials to where Range places them. Waits for the GPU */
-    TResult<void> UploadMesh(const FMeshRange& Range, TArrayView<const struct FMeshVertex> Vertices, TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials);
+    TResult<void> UploadMesh(const FMeshRange& Range, TArrayView<const struct FMeshVertex> Vertices,
+        TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
+        TArrayView<const FGpuMaterial> Materials);
 
     /** Gives Range's space and material slots back now */
     void FreeMesh(const FMeshRange& Range);
@@ -420,7 +440,8 @@ private:
     void DestroyMeshPage(FMeshPage& Page);
 
     /** Logs what the validation layer found */
-    static VKAPI_ATTR VkBool32 VKAPI_CALL OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity, VkDebugUtilsMessageTypeFlagsEXT Types, const VkDebugUtilsMessengerCallbackDataEXT* Data, void* UserData);
+    static VKAPI_ATTR VkBool32 VKAPI_CALL OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity,
+        VkDebugUtilsMessageTypeFlagsEXT Types, const VkDebugUtilsMessengerCallbackDataEXT* Data, void* UserData);
 
 private: // Variables
     /** The instance */

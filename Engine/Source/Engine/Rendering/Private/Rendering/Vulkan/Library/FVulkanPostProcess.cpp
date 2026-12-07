@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
@@ -17,7 +18,8 @@ void FVulkanPostProcess::RecordExposure(const FVulkanScenePass& Pass)
     FVulkanViewState& State = *Pass.State;
     const FVulkanImage& Light = *Pass.Images->Light;
     Pass.Frames->BeginZone(Commands, "GPU.Exposure");
-    const FGpuAccess Measured[] = {{.Image = Pass.Images->Light.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
+    const FGpuAccess Measured[] = {{.Image = Pass.Images->Light.Get(), .Use = EGpuUse::ShaderRead},
+        {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
     FVulkanBarriers::Use(Commands, Pass.Frame, Measured);
 
     // Views that show their colors as they are keep the last exposure
@@ -44,15 +46,18 @@ void FVulkanPostProcess::RecordExposure(const FVulkanScenePass& Pass)
     if (Scene.ProbePixel.IsSet())
     {
         FVulkanBuffer& Result = *State.ProbeResults[Pass.Slot];
-        const FGpuAccess Probed[] = {{.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead}, {.Buffer = &Result, .Use = EGpuUse::ShaderWrite}};
+        const FGpuAccess Probed[] = {{.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead},
+            {.Buffer = &Result, .Use = EGpuUse::ShaderWrite}};
         FVulkanBarriers::Use(Commands, Pass.Frame, Probed);
         const FVector2 Pixel = Scene.ProbePixel.GetValue();
         const FProbeConstants Probe{
             .Exposure = State.Exposure->Address,
             .Result = Result.Address,
             .Texture = Light.TextureIndex,
-            .X = static_cast<uint32>(FMath::Clamp(static_cast<int32>(Pixel.X), 0, static_cast<int32>(Pass.Size.width) - 1)),
-            .Y = static_cast<uint32>(FMath::Clamp(static_cast<int32>(Pixel.Y), 0, static_cast<int32>(Pass.Size.height) - 1)),
+            .X = static_cast<uint32>(
+                FMath::Clamp(static_cast<int32>(Pixel.X), 0, static_cast<int32>(Pass.Size.width) - 1)),
+            .Y = static_cast<uint32>(
+                FMath::Clamp(static_cast<int32>(Pixel.Y), 0, static_cast<int32>(Pass.Size.height) - 1)),
             .Unused = 0,
         };
         Pass.Pipelines->Bind(Commands, EScenePipeline::Probe);
@@ -77,18 +82,22 @@ void FVulkanPostProcess::RecordBloom(const FVulkanScenePass& Pass)
     Pass.Frames->BeginZone(Commands, "GPU.Bloom");
     ReserveBloom(*Pass.Device, Images);
 
-    // Down: each image a filtered average of the one before, the first of the scene's light. Up: each image adds the blurred one below it
+    // Down: each image a filtered average of the one before, the first of the scene's light. Up: each image adds the
+    // blurred one below it
     const int32 Levels = Images.Bloom.Num();
     for (int32 Step = 0; Step < 2 * Levels - 1; ++Step)
     {
         const bool bDown = Step < Levels;
         const int32 Level = bDown ? Step : 2 * Levels - 2 - Step;
-        FVulkanImage& Source = bDown ? (Level == 0 ? *Images.Light : *Images.Bloom[Level - 1]) : *Images.Bloom[Level + 1];
+        FVulkanImage& Source =
+            bDown ? (Level == 0 ? *Images.Light : *Images.Bloom[Level - 1]) : *Images.Bloom[Level + 1];
         FVulkanImage& Target = *Images.Bloom[Level];
-        const FGpuAccess Used[] = {{.Image = &Source, .Use = EGpuUse::ShaderRead}, {.Image = &Target, .Use = EGpuUse::ColorTarget}};
+        const FGpuAccess Used[] = {
+            {.Image = &Source, .Use = EGpuUse::ShaderRead}, {.Image = &Target, .Use = EGpuUse::ColorTarget}};
         FVulkanBarriers::Use(Commands, Pass.Frame, Used);
         const FBloomConstants Constants{
-            .SourceTexel = {1.0f / static_cast<float>(Source.Extent.width), 1.0f / static_cast<float>(Source.Extent.height)},
+            .SourceTexel = {1.0f / static_cast<float>(Source.Extent.width),
+                1.0f / static_cast<float>(Source.Extent.height)},
             .Source = Source.TextureIndex,
             .First = bDown && Level == 0 ? 1u : 0u,
         };
@@ -106,11 +115,7 @@ void FVulkanPostProcess::DrawTonemap(const FVulkanScenePass& Pass)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FVulkanSceneImages& Images = *Pass.Images;
-    const FVector2 Size{FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f)};
-    const VkViewport Viewport{Scene.ViewportPosition.X, Scene.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f};
-    const VkRect2D Scissor{{static_cast<int32>(FMath::Max(Scene.ViewportPosition.X, 0.0f)), static_cast<int32>(FMath::Max(Scene.ViewportPosition.Y, 0.0f))}, Pass.Size};
-    vkCmdSetViewport(Pass.Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Pass.Commands, 0, 1, &Scissor);
+    FVulkanSceneDraws::SetSceneViewport(Pass);
     const bool bBloom = HasBloom(Scene) && !Images.Bloom.IsEmpty();
     const FTonemapConstants Constants{
         .Exposure = Pass.State->Exposure->Address,
@@ -194,18 +199,21 @@ void FVulkanPostProcess::ReserveBloom(MVulkanDevice& Device, FVulkanSceneImages&
 
     // Halving until the smaller side would fall below the smallest the chain keeps
     const VkExtent2D Size = Images.Light->Extent;
-    for (int32 Level = 0; Level < MaxBloomLevels && (FMath::Min(Size.width, Size.height) >> (Level + 1)) >= SmallestBloomSide; ++Level)
+    for (int32 Level = 0;
+        Level < MaxBloomLevels && (FMath::Min(Size.width, Size.height) >> (Level + 1)) >= SmallestBloomSide; ++Level)
     {
         const uint32 Width = FMath::Max(Size.width >> (Level + 1), 1u);
         const uint32 Height = FMath::Max(Size.height >> (Level + 1), 1u);
-        TResult<TUniquePtr<FVulkanImage>> Image = Device.CreateImage(Width, Height, MVulkanScenePipelines::LightFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Bloom");
+        TResult<TUniquePtr<FVulkanImage>> Image = Device.CreateImage(Width, Height, MVulkanScenePipelines::LightFormat,
+            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Bloom");
         ENGINE_CHECKF(Image.IsOk(), "{}", Image.GetError().Message);
         Images.Bloom.Add(Image.StealValue());
         Device.AddTexture(*Images.Bloom.Last());
     }
 }
 
-void FVulkanPostProcess::DrawOver(const FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline, const FBloomConstants& Constants, bool bLoad)
+void FVulkanPostProcess::DrawOver(const FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
+    const FBloomConstants& Constants, bool bLoad)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const VkRenderingAttachmentInfo Attachment{
@@ -223,7 +231,8 @@ void FVulkanPostProcess::DrawOver(const FVulkanScenePass& Pass, FVulkanImage& Ta
         .pColorAttachments = &Attachment,
     };
     vkCmdBeginRendering(Commands, &Rendering);
-    const VkViewport Viewport{0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
+    const VkViewport Viewport{
+        0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
     const VkRect2D Scissor{{0, 0}, Target.Extent};
     vkCmdSetViewport(Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Commands, 0, 1, &Scissor);

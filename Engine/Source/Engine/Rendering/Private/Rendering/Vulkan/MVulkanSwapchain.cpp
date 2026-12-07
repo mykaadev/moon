@@ -29,7 +29,8 @@ bool MVulkanSwapchain::Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutIm
     {
         return false;
     }
-    const VkResult Result = vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage);
+    const VkResult Result =
+        vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage);
     if (Result == VK_ERROR_OUT_OF_DATE_KHR)
     {
         bStale = true;
@@ -89,8 +90,10 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
     VkExtent2D NewExtent = Capabilities.currentExtent;
     if (NewExtent.width == UINT32_MAX)
     {
-        NewExtent.width = FMath::Clamp(Size.width, Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
-        NewExtent.height = FMath::Clamp(Size.height, Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
+        NewExtent.width =
+            FMath::Clamp(Size.width, Capabilities.minImageExtent.width, Capabilities.maxImageExtent.width);
+        NewExtent.height =
+            FMath::Clamp(Size.height, Capabilities.minImageExtent.height, Capabilities.maxImageExtent.height);
     }
     if (NewExtent.width == 0 || NewExtent.height == 0)
     {
@@ -151,16 +154,18 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
 
 VkSurfaceFormatKHR MVulkanSwapchain::PickFormat() const
 {
-    const TArray<VkSurfaceFormatKHR> Formats =
-        MVulkanDevice::GetList<VkSurfaceFormatKHR>(vkGetPhysicalDeviceSurfaceFormatsKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+    const TArray<VkSurfaceFormatKHR> Formats = MVulkanDevice::GetList<VkSurfaceFormatKHR>(
+        vkGetPhysicalDeviceSurfaceFormatsKHR, Device.GetPhysicalDevice(), Device.GetSurface());
     for (const VkSurfaceFormatKHR& Candidate : Formats)
     {
-        if ((Candidate.format == VK_FORMAT_B8G8R8A8_UNORM || Candidate.format == VK_FORMAT_R8G8B8A8_UNORM) && Candidate.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+        if ((Candidate.format == VK_FORMAT_B8G8R8A8_UNORM || Candidate.format == VK_FORMAT_R8G8B8A8_UNORM)
+            && Candidate.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
         {
             return Candidate;
         }
     }
-    return Formats.IsEmpty() ? VkSurfaceFormatKHR{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR} : Formats[0];
+    const VkSurfaceFormatKHR Fallback{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
+    return Formats.IsEmpty() ? Fallback : Formats[0];
 }
 
 VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
@@ -169,8 +174,8 @@ VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
     {
         return VK_PRESENT_MODE_FIFO_KHR;
     }
-    const TArray<VkPresentModeKHR> Modes =
-        MVulkanDevice::GetList<VkPresentModeKHR>(vkGetPhysicalDeviceSurfacePresentModesKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+    const TArray<VkPresentModeKHR> Modes = MVulkanDevice::GetList<VkPresentModeKHR>(
+        vkGetPhysicalDeviceSurfacePresentModesKHR, Device.GetPhysicalDevice(), Device.GetSurface());
     for (const VkPresentModeKHR Mode : {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR})
     {
         if (Modes.Contains(Mode))

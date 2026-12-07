@@ -7,7 +7,8 @@
 
 #include <cstddef>
 
-void FVulkanSceneDraws::Upload(VkCommandBuffer Commands, MVulkanDevice& Device, MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame)
+void FVulkanSceneDraws::Upload(
+    VkCommandBuffer Commands, MVulkanDevice& Device, MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame)
 {
     ENGINE_TRACE_SCOPE("Render.Upload");
     using FPrimitive = MInstanceScene::FPrimitive;
@@ -16,9 +17,12 @@ void FVulkanSceneDraws::Upload(VkCommandBuffer Commands, MVulkanDevice& Device, 
     // A copy that is new or too small is made twice the size needed, and sent whole
     const TArrayView<const FPrimitive> Primitives = Instances.GetPrimitives();
     const TArrayView<const FSection> Sections = Instances.GetSections();
-    static constexpr VkBufferUsageFlags CopyUsage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-    const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives, static_cast<uint64>(Primitives.Num()) * sizeof(FPrimitive), CopyUsage, false, "Primitives", 2.0f);
-    const bool bNewSections = Device.ReserveBuffer(Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
+    static constexpr VkBufferUsageFlags CopyUsage =
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives,
+        static_cast<uint64>(Primitives.Num()) * sizeof(FPrimitive), CopyUsage, false, "Primitives", 2.0f);
+    const bool bNewSections = Device.ReserveBuffer(
+        Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
     const bool bWhole = bNewPrimitives || bNewSections;
 
     // The changed records in order, so neighbors go in one copy
@@ -68,7 +72,8 @@ void FVulkanSceneDraws::Upload(VkCommandBuffer Commands, MVulkanDevice& Device, 
     TArray<VkBufferCopy> SectionCopies;
     const auto Stage = [](TArray<VkBufferCopy>& Copies, uint64 Source, uint64 Target, uint64 Size)
     {
-        if (!Copies.IsEmpty() && Copies.Last().srcOffset + Copies.Last().size == Source && Copies.Last().dstOffset + Copies.Last().size == Target)
+        if (!Copies.IsEmpty() && Copies.Last().srcOffset + Copies.Last().size == Source
+            && Copies.Last().dstOffset + Copies.Last().size == Target)
         {
             Copies.Last().size += Size;
             return;
@@ -80,28 +85,34 @@ void FVulkanSceneDraws::Upload(VkCommandBuffer Commands, MVulkanDevice& Device, 
         const int32 Index = ChangedPrimitives[Staged];
         StagedPrimitives[Staged] = Primitives[Index];
         StagedPrimitives[Staged].UploadFrame = static_cast<uint32>(Frame);
-        Stage(PrimitiveCopies, static_cast<uint64>(Staged) * sizeof(FPrimitive), static_cast<uint64>(Index) * sizeof(FPrimitive), sizeof(FPrimitive));
+        Stage(PrimitiveCopies, static_cast<uint64>(Staged) * sizeof(FPrimitive),
+            static_cast<uint64>(Index) * sizeof(FPrimitive), sizeof(FPrimitive));
     }
     for (int32 Staged = 0; Staged < ChangedSections.Num(); ++Staged)
     {
         const int32 Index = ChangedSections[Staged];
         StagedSections[Staged] = Sections[Index];
-        Stage(SectionCopies, PrimitiveBytes + static_cast<uint64>(Staged) * sizeof(FSection), static_cast<uint64>(Index) * sizeof(FSection), sizeof(FSection));
+        Stage(SectionCopies, PrimitiveBytes + static_cast<uint64>(Staged) * sizeof(FSection),
+            static_cast<uint64>(Index) * sizeof(FSection), sizeof(FSection));
     }
     Device.FlushBuffer(Staging);
-    const FGpuAccess Written[] = {{.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::TransferWrite}, {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::TransferWrite}};
+    const FGpuAccess Written[] = {{.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::TransferWrite},
+        {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::TransferWrite}};
     FVulkanBarriers::Use(Commands, Frame, Written);
     if (!PrimitiveCopies.IsEmpty())
     {
-        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Primitives->Buffer, static_cast<uint32>(PrimitiveCopies.Num()), PrimitiveCopies.GetData());
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Primitives->Buffer, static_cast<uint32>(PrimitiveCopies.Num()),
+            PrimitiveCopies.GetData());
     }
     if (!SectionCopies.IsEmpty())
     {
-        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()), SectionCopies.GetData());
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()),
+            SectionCopies.GetData());
     }
 }
 
-TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(const FVulkanScenePass& Pass, MInstanceScene& Instances, int32 ViewCount, bool bSecondCamera)
+TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
+    const FVulkanScenePass& Pass, MInstanceScene& Instances, int32 ViewCount, bool bSecondCamera)
 {
     ENGINE_TRACE_SCOPE("Render.Draws");
     TArray<MInstanceScene::FBatch> Batches;
@@ -119,9 +130,12 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(const FVulkanSceneP
     const TArrayView<const MInstanceScene::FBatch> All = Instances.GetBatches();
     const uint64 Count = static_cast<uint64>(Instances.GetSectionCount());
     const uint64 Lists = static_cast<uint64>(ViewCount);
-    Device.ReserveBuffer(State.Visible[Slot], Lists * Count * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible sections");
-    Device.ReserveBuffer(State.DrawCommands[Slot], Lists * static_cast<uint64>(BatchCount) * sizeof(FDrawCommand), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
-    Device.ReserveBuffer(State.BatchDraws[Slot], static_cast<uint64>(All.Num()) * sizeof(FBatchDraw), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Batch draws");
+    Device.ReserveBuffer(State.Visible[Slot], Lists * Count * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false,
+        "Visible sections");
+    Device.ReserveBuffer(State.DrawCommands[Slot], Lists * static_cast<uint64>(BatchCount) * sizeof(FDrawCommand),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
+    Device.ReserveBuffer(State.BatchDraws[Slot], static_cast<uint64>(All.Num()) * sizeof(FBatchDraw),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Batch draws");
 
     // Written here first: the draws' memory is for the GPU, and reading it back is slow
     TArray<FDrawCommand> Draws;
@@ -132,14 +146,25 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(const FVulkanSceneP
     for (int32 Draw = 0; Draw < BatchCount; ++Draw)
     {
         const MInstanceScene::FBatch& Batch = All[Order[Draw]];
-        Draws[Draw] = {.IndexCount = Batch.IndexCount, .InstanceCount = 0, .FirstIndex = Batch.FirstIndex, .VertexOffset = Batch.VertexOffset, .FirstInstance = FirstInstance, .RunStart = 0, .DrawCount = 0, .Unused = 0};
-        BatchDraws[Order[Draw]] = {.Draw = static_cast<uint32>(Draw), .LodError = Batch.LodError, .NextLodError = Batch.NextLodError, .Unused = 0};
+        Draws[Draw] = {.IndexCount = Batch.IndexCount,
+            .InstanceCount = 0,
+            .FirstIndex = Batch.FirstIndex,
+            .VertexOffset = Batch.VertexOffset,
+            .FirstInstance = FirstInstance,
+            .RunStart = 0,
+            .DrawCount = 0,
+            .Unused = 0};
+        BatchDraws[Order[Draw]] = {.Draw = static_cast<uint32>(Draw),
+            .LodError = Batch.LodError,
+            .NextLodError = Batch.NextLodError,
+            .Unused = 0};
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's. Each draw knows the run it is issued in: the camera's runs, also those of
-    // its second pass, split by state, the cascades' by page and cut-out alone
+    // Each other view has the same draws, with a visible list of its own after the camera's. Each draw knows the run it
+    // is issued in: the camera's runs, also those of its second pass, split by state, the cascades' by page and cut-out
+    // alone
     MarkRuns(Batches, false, Draws, 0);
     for (int32 View = 1; View < ViewCount; ++View)
     {
@@ -183,7 +208,8 @@ void FVulkanSceneDraws::DrawBatches(const FVulkanScenePass& Pass, int32 FirstCom
             Bound = RunPipeline;
             if (RunPipeline == EScenePipeline::MaskedShadow)
             {
-                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so each bind sets them again
+                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so
+                // each bind sets them again
                 vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
                 vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
             }
@@ -195,8 +221,10 @@ void FVulkanSceneDraws::DrawBatches(const FVulkanScenePass& Pass, int32 FirstCom
         else if (!bShadows)
         {
             // A mirrored mesh's triangles wind the other way, so its front faces do too
-            vkCmdSetCullMode(Commands, (First.State & MInstanceScene::StateTwoSided) != 0 ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
-            vkCmdSetFrontFace(Commands, (First.State & MInstanceScene::StateMirrored) != 0 ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+            const bool bTwoSided = (First.State & MInstanceScene::StateTwoSided) != 0;
+            const bool bMirrored = (First.State & MInstanceScene::StateMirrored) != 0;
+            vkCmdSetCullMode(Commands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
+            vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
         const bool bPositions = RunPipeline == EScenePipeline::Shadow;
         const FMeshPage& Page = Pass.Device->GetMeshPage(First.Page);
@@ -207,7 +235,8 @@ void FVulkanSceneDraws::DrawBatches(const FVulkanScenePass& Pass, int32 FirstCom
         // The run's first draw holds how many of its draws culling left work in; the rest are not issued
         const VkDeviceSize Offset = static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(FDrawCommand);
         const VkBuffer Draws = Pass.State->DrawCommands[Pass.Slot]->Buffer;
-        vkCmdDrawIndexedIndirectCount(Commands, Draws, Offset, Draws, Offset + offsetof(FDrawCommand, DrawCount), static_cast<uint32>(End - Start), sizeof(FDrawCommand));
+        vkCmdDrawIndexedIndirectCount(Commands, Draws, Offset, Draws, Offset + offsetof(FDrawCommand, DrawCount),
+            static_cast<uint32>(End - Start), sizeof(FDrawCommand));
         Pass.Frames->CountDraws(1);
         Start = End;
     }
@@ -215,19 +244,22 @@ void FVulkanSceneDraws::DrawBatches(const FVulkanScenePass& Pass, int32 FirstCom
 
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each state, the cut-out ones last
+    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each
+    // state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
     const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
-    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page && ((Batches[End].State ^ First.State) & Bits) == 0)
+    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page
+        && ((Batches[End].State ^ First.State) & Bits) == 0)
     {
         ++End;
     }
     return End;
 }
 
-void FVulkanSceneDraws::MarkRuns(TArrayView<const MInstanceScene::FBatch> Batches, bool bShadows, TArray<FDrawCommand>& Draws, int32 FirstDraw)
+void FVulkanSceneDraws::MarkRuns(
+    TArrayView<const MInstanceScene::FBatch> Batches, bool bShadows, TArray<FDrawCommand>& Draws, int32 FirstDraw)
 {
     for (int32 Start = 0; Start < Batches.Num();)
     {
@@ -252,4 +284,18 @@ EScenePipeline FVulkanSceneDraws::GetRunPipeline(EScenePipeline Pipeline, bool b
         return EScenePipeline::MaskedMesh;
     }
     return Pipeline;
+}
+
+FVector2 FVulkanSceneDraws::SetSceneViewport(const FVulkanScenePass& Pass)
+{
+    const FDrawScene& Scene = *Pass.Scene;
+    const FVector2 Position = Scene.ViewportPosition;
+    const FVector2 Size{FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f)};
+    const VkViewport Viewport{Position.X, Position.Y, Size.X, Size.Y, 0.0f, 1.0f};
+    const VkOffset2D Corner{
+        static_cast<int32>(FMath::Max(Position.X, 0.0f)), static_cast<int32>(FMath::Max(Position.Y, 0.0f))};
+    const VkRect2D Scissor{Corner, Pass.Size};
+    vkCmdSetViewport(Pass.Commands, 0, 1, &Viewport);
+    vkCmdSetScissor(Pass.Commands, 0, 1, &Scissor);
+    return Size;
 }

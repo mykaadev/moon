@@ -51,7 +51,8 @@ struct FCascadeConstants final
     /** Its map's texture index */
     uint32 TextureIndex;
 
-    /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's top-left, low word first */
+    /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's
+     *  top-left, low word first */
     uint32 RedrawnRegions[2];
 
     /** 1 for the kept cascade, whose still casters are drawn only where they changed */
@@ -73,8 +74,8 @@ struct FSceneConstants final
     float SunDirection[4];
     float SunLight[4];
 
-    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, each padded to four floats. Each is the light a diffuse surface facing
-     *  straight up (or down) receives, divided by pi */
+    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, each padded to four
+     *  floats. Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
     float AmbientSky[4];
     float AmbientGround[4];
 
@@ -157,7 +158,8 @@ struct FCullView final
     /** Casters with a smaller bounding radius are skipped, in centimeters */
     float MinRadius;
 
-    /** How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter away from the eye */
+    /** How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter
+     *  away from the eye */
     float LodBase;
     float LodPerDistance;
 
@@ -183,7 +185,8 @@ struct FDrawCommand final
     /** The draw that starts its run, counted within its view */
     uint32 RunStart;
 
-    /** On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance; culling raises it from 0 */
+    /** On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance; culling
+     *  raises it from 0 */
     uint32 DrawCount;
     uint32 Unused;
 };
@@ -195,7 +198,8 @@ struct FBatchDraw final
     /** Its draw, counted within a view */
     uint32 Draw;
 
-    /** How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in centimeters of the mesh's own space */
+    /** How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in
+     *  centimeters of the mesh's own space */
     float LodError;
     float NextLodError;
     uint32 Unused;
@@ -225,7 +229,7 @@ struct FCullConstants final
     /** The eye, relative to the world's origin */
     FVector Eye;
 
-    /** 0 to cull every view once; 1 for occlusion culling's first pass, 2 for its second, which culls only the camera */
+    /** 0 culls every view once; 1 is occlusion culling's first pass, 2 its second, which culls only the camera */
     uint32 Pass;
 
     /** Where FOcclusion is; zero without occlusion culling */

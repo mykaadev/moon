@@ -29,40 +29,47 @@ public: // Functions
     MVulkanScene(const MVulkanScene&) = delete;
     MVulkanScene& operator=(const MVulkanScene&) = delete;
 
-    /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the view ViewKey drawn into the target TargetSerial, in frame Frame; Frames
-     *  times each pass. Recorded outside any rendering */
-    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey, uint64 TargetSerial, uint64 Frame);
+    /** Draws Scene's shadows and meshes, measures its exposure and spreads its bloom, for the view ViewKey drawn into
+     *  the target TargetSerial, in frame Frame; Frames times each pass. Recorded outside any rendering */
+    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey,
+        uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes that test depth; Frames counts the draws. Recorded inside the target's
-     *  rendering, after Record */
-    void Composite(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
+    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes that test depth; Frames counts
+     *  the draws. Recorded inside the target's rendering, after Record */
+    void Composite(
+        VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
-    /** Draws the shapes of the view ViewKey that show on top, over the target's 2D drawing; Frames counts the draws. Recorded inside the target's rendering, after
-     *  its 2D drawing */
-    void DrawForeground(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
+    /** Draws the shapes of the view ViewKey that show on top, over the target's 2D drawing; Frames counts the draws.
+     *  Recorded inside the target's rendering, after its 2D drawing */
+    void DrawForeground(
+        VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
-    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its shapes over the target's own background, and its
-     *  exposure holds still */
+    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its shapes
+     *  over the target's own background, and its exposure holds still */
     [[nodiscard]] static bool IsEmpty(const struct FDrawScene& Scene);
 
     /** Releases the state of views that were not drawn for a while, and the images no view used in the last frame */
     void ReleaseUnused(uint64 Frame);
 
-    /** Reads what the GPU wrote in the frame slot Slot, which has finished: the light that probes asked for, and the culling counts */
+    /** Reads what the GPU wrote in the frame slot Slot, which has finished: the light that probes asked for, and the
+     *  culling counts */
     void ReadFinished(int32 Slot);
 
     /** The light last read back from a scene drawn into the target TargetSerial; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(uint64 TargetSerial) const;
 
-    /** Uses the shader Name for every pipeline made from it, from now on; on an error the old ones stay. An error too when no pipeline uses Name */
+    /** Uses the shader Name for every pipeline made from it, from now on; on an error the old ones stay. An error too
+     *  when no pipeline uses Name */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
 private:
     /** Constructor */
     MVulkanScene(class MVulkanDevice& InDevice, TUniquePtr<class MVulkanScenePipelines> InPipelines);
 
-    /** What the passes of the view ViewKey drawing Scene share, when the view and the images of its size exist; nothing is made */
-    [[nodiscard]] TOptional<FVulkanScenePass> FindPass(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
+    /** What the passes of the view ViewKey drawing Scene share, when the view and the images of its size exist; nothing
+     *  is made */
+    [[nodiscard]] TOptional<FVulkanScenePass> FindPass(
+        VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
     /** Clears the depth of a view with nothing to light, for its shapes */
     static void RecordEmpty(const FVulkanScenePass& Pass);
@@ -95,7 +102,10 @@ private:
     [[nodiscard]] static VkExtent2D GetSize(const struct FDrawScene& Scene);
 
     /** The key of the images for views Size large: the width in the high half, the height in the low */
-    [[nodiscard]] static uint64 GetImagesKey(VkExtent2D Size) { return (static_cast<uint64>(Size.width) << 32) | Size.height; }
+    [[nodiscard]] static uint64 GetImagesKey(VkExtent2D Size)
+    {
+        return (static_cast<uint64>(Size.width) << 32) | Size.height;
+    }
 
 private: // Variables
     /** The device */

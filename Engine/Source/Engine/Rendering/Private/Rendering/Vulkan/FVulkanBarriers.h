@@ -58,7 +58,8 @@ struct FGpuAccess final
 // resource keeps its last use; a pass names what it uses next, and one call records the one
 // barrier that orders them:
 //
-//     const FGpuAccess Accesses[] = {{.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
+//     const FGpuAccess Accesses[] = {
+//         {.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
 //     FVulkanBarriers::Use(Commands, Frame, Accesses);
 class FVulkanBarriers final
 {
@@ -68,7 +69,8 @@ public: // Functions
     /** The barrier between a use Before and a use After of one resource */
     [[nodiscard]] static FBarrierPlan Plan(EGpuUse Before, EGpuUse After);
 
-    /** Records one barrier that readies each of Accesses for its use, in the frame Frame, and keeps that use as each one's last. A last use from an earlier frame is waited for as any earlier work */
+    /** Records one barrier that readies each of Accesses for its use, in the frame Frame, and keeps that use as each
+     *  one's last. A last use from an earlier frame is waited for as any earlier work */
     static void Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<const FGpuAccess> Accesses);
 
 private: // Types

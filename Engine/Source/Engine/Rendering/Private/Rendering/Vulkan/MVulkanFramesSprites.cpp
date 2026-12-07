@@ -41,9 +41,14 @@ TResult<void> MVulkanFrames::CreatePipelines(TArrayView<const uint32> Spirv)
 TResult<void> MVulkanFrames::CreatePipelineLayout()
 {
     const VkDevice Handle = Device.GetDevice();
-    const VkPushConstantRange Constants{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(FSpriteConstants)};
+    const VkPushConstantRange Constants{
+        .stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(FSpriteConstants)};
     const VkDescriptorSetLayout TextureLayout = Device.GetTextureLayout();
-    const VkPipelineLayoutCreateInfo LayoutInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, .setLayoutCount = 1, .pSetLayouts = &TextureLayout, .pushConstantRangeCount = 1, .pPushConstantRanges = &Constants};
+    const VkPipelineLayoutCreateInfo LayoutInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+        .setLayoutCount = 1,
+        .pSetLayouts = &TextureLayout,
+        .pushConstantRangeCount = 1,
+        .pPushConstantRanges = &Constants};
     if (vkCreatePipelineLayout(Handle, &LayoutInfo, nullptr, &PipelineLayout) != VK_SUCCESS)
     {
         return MakeError("Cannot create the sprite pipeline's layout.");
@@ -54,7 +59,9 @@ TResult<void> MVulkanFrames::CreatePipelineLayout()
 TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers)
 {
     const VkDevice Handle = Device.GetDevice();
-    const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32), .pCode = Spirv.GetData()};
+    const VkShaderModuleCreateInfo ModuleInfo{.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+        .codeSize = static_cast<size_t>(Spirv.Num()) * sizeof(uint32),
+        .pCode = Spirv.GetData()};
     VkShaderModule Module = VK_NULL_HANDLE;
     if (vkCreateShaderModule(Handle, &ModuleInfo, nullptr, &Module) != VK_SUCCESS)
     {
@@ -62,13 +69,23 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
     }
 
     const VkPipelineShaderStageCreateInfo Stages[] = {
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_VERTEX_BIT, .module = Module, .pName = "VertexMain"},
-        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, .stage = VK_SHADER_STAGE_FRAGMENT_BIT, .module = Module, .pName = bLayers ? "FragmentLayers" : "FragmentMain"},
+        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_VERTEX_BIT,
+            .module = Module,
+            .pName = "VertexMain"},
+        {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
+            .module = Module,
+            .pName = bLayers ? "FragmentLayers" : "FragmentMain"},
     };
-    const VkVertexInputBindingDescription Binding{.binding = 0, .stride = sizeof(FDrawVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
+    const VkVertexInputBindingDescription Binding{
+        .binding = 0, .stride = sizeof(FDrawVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
     const VkVertexInputAttributeDescription Attributes[] = {
         {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FDrawVertex, Position)},
-        {.location = 1, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FDrawVertex, TextureCoordinate)},
+        {.location = 1,
+            .binding = 0,
+            .format = VK_FORMAT_R32G32_SFLOAT,
+            .offset = offsetof(FDrawVertex, TextureCoordinate)},
         {.location = 2, .binding = 0, .format = VK_FORMAT_R8G8B8A8_UNORM, .offset = offsetof(FDrawVertex, Color)},
         {.location = 3, .binding = 0, .format = VK_FORMAT_R32_UINT, .offset = offsetof(FDrawVertex, Texture)},
     };
@@ -79,10 +96,19 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
         .vertexAttributeDescriptionCount = 4,
         .pVertexAttributeDescriptions = Attributes,
     };
-    const VkPipelineInputAssemblyStateCreateInfo Assembly{.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO, .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST};
-    const VkPipelineViewportStateCreateInfo Viewport{.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO, .viewportCount = 1, .scissorCount = 1};
-    const VkPipelineRasterizationStateCreateInfo Rasterization{.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO, .polygonMode = VK_POLYGON_MODE_FILL, .cullMode = VK_CULL_MODE_NONE, .lineWidth = 1.0f};
-    const VkPipelineMultisampleStateCreateInfo Multisample{.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO, .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
+    const VkPipelineInputAssemblyStateCreateInfo Assembly{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+        .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST};
+    const VkPipelineViewportStateCreateInfo Viewport{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO, .viewportCount = 1, .scissorCount = 1};
+    const VkPipelineRasterizationStateCreateInfo Rasterization{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+        .polygonMode = VK_POLYGON_MODE_FILL,
+        .cullMode = VK_CULL_MODE_NONE,
+        .lineWidth = 1.0f};
+    const VkPipelineMultisampleStateCreateInfo Multisample{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+        .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT};
 
     // Over what is there, by the source's alpha; or added to it, by the source's alpha
     const VkPipelineColorBlendAttachmentState Blend{
@@ -93,12 +119,20 @@ TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv
         .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
         .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
         .alphaBlendOp = VK_BLEND_OP_ADD,
-        .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+        .colorWriteMask =
+            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
-    const VkPipelineColorBlendStateCreateInfo BlendState{.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO, .attachmentCount = 1, .pAttachments = &Blend};
+    const VkPipelineColorBlendStateCreateInfo BlendState{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+        .attachmentCount = 1,
+        .pAttachments = &Blend};
     const VkDynamicState DynamicStates[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
-    const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO, .dynamicStateCount = 2, .pDynamicStates = DynamicStates};
-    const VkPipelineRenderingCreateInfo RenderingInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, .colorAttachmentCount = 1, .pColorAttachmentFormats = &ColorFormat};
+    const VkPipelineDynamicStateCreateInfo Dynamic{.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+        .dynamicStateCount = 2,
+        .pDynamicStates = DynamicStates};
+    const VkPipelineRenderingCreateInfo RenderingInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+        .colorAttachmentCount = 1,
+        .pColorAttachmentFormats = &ColorFormat};
     const VkGraphicsPipelineCreateInfo PipelineInfo{
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
         .pNext = &RenderingInfo,
@@ -156,7 +190,8 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
     }
 }
 
-void MVulkanFrames::RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey)
+void MVulkanFrames::RecordPass(
+    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey)
 {
     const FGpuAccess Drawn[] = {{.Image = &Target, .Use = EGpuUse::ColorTarget}};
     FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
@@ -195,7 +230,8 @@ void MVulkanFrames::RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const
     Device.EndLabel(Commands);
 }
 
-void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target)
+void MVulkanFrames::RecordBatches(
+    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target)
 {
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
     const VkDeviceSize Offset = 0;

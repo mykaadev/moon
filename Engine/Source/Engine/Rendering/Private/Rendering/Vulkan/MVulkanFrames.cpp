@@ -87,7 +87,8 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     if (!FrameImage.IsValid() || FrameImage->Extent.width != Size.width || FrameImage->Extent.height != Size.height)
     {
         Device.ReleaseLater(MoveTemp(FrameImage));
-        TResult<TUniquePtr<FVulkanImage>> Created = Device.CreateImage(Size.width, Size.height, ColorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, "Frame");
+        TResult<TUniquePtr<FVulkanImage>> Created = Device.CreateImage(Size.width, Size.height, ColorFormat,
+            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, "Frame");
         ENGINE_CHECKF(!Created.IsError(), "{}", Created.GetError().Message);
         FrameImage = Created.StealValue();
     }
@@ -110,7 +111,8 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
 
     vkResetCommandPool(Device.GetDevice(), Slot.Pool, 0);
     const VkCommandBuffer Commands = Slot.Commands;
-    const VkCommandBufferBeginInfo BeginInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+    const VkCommandBufferBeginInfo BeginInfo{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
     vkBeginCommandBuffer(Commands, &BeginInfo);
     Slot.Zones.Clear();
     Slot.OpenZones.Clear();
@@ -150,14 +152,17 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
 
 void MVulkanFrames::UploadDrawList(FFrameSlot& Slot, const FDrawList& List)
 {
-    const VkDeviceSize VertexBytes = static_cast<VkDeviceSize>(FMath::Max(List.Vertices.Num(), 1)) * sizeof(FDrawVertex);
+    const VkDeviceSize VertexBytes =
+        static_cast<VkDeviceSize>(FMath::Max(List.Vertices.Num(), 1)) * sizeof(FDrawVertex);
     const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(FMath::Max(List.Indices.Num(), 1)) * sizeof(uint32);
     Device.ReserveBuffer(Slot.Vertices, VertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true, "Frame vertices");
     Device.ReserveBuffer(Slot.Indices, IndexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true, "Frame indices");
     if (!List.Vertices.IsEmpty())
     {
-        std::memcpy(Slot.Vertices->Mapped, List.Vertices.GetData(), static_cast<size_t>(List.Vertices.Num()) * sizeof(FDrawVertex));
-        std::memcpy(Slot.Indices->Mapped, List.Indices.GetData(), static_cast<size_t>(List.Indices.Num()) * sizeof(uint32));
+        std::memcpy(Slot.Vertices->Mapped, List.Vertices.GetData(),
+            static_cast<size_t>(List.Vertices.Num()) * sizeof(FDrawVertex));
+        std::memcpy(
+            Slot.Indices->Mapped, List.Indices.GetData(), static_cast<size_t>(List.Indices.Num()) * sizeof(uint32));
         Device.FlushBuffer(*Slot.Vertices);
         Device.FlushBuffer(*Slot.Indices);
     }
@@ -208,13 +213,15 @@ void MVulkanFrames::RecordCopyToWindow(VkCommandBuffer Commands, FFrameSlot& Slo
     MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     const VkImageBlit Region{
         .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-        .srcOffsets = {{0, 0, 0}, {static_cast<int32>(FrameImage->Extent.width), static_cast<int32>(FrameImage->Extent.height), 1}},
+        .srcOffsets = {{0, 0, 0},
+            {static_cast<int32>(FrameImage->Extent.width), static_cast<int32>(FrameImage->Extent.height), 1}},
         .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
         .dstOffsets = {{0, 0, 0}, {static_cast<int32>(TargetSize.width), static_cast<int32>(TargetSize.height), 1}},
     };
-    vkCmdBlitImage(Commands, FrameImage->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region,
-        VK_FILTER_LINEAR);
-    MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    vkCmdBlitImage(Commands, FrameImage->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Target,
+        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region, VK_FILTER_LINEAR);
+    MVulkanDevice::TransitionImage(
+        Commands, Target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 }
 
 void MVulkanFrames::RecordReadBack(VkCommandBuffer Commands)
@@ -233,13 +240,15 @@ void MVulkanFrames::RecordReadBack(VkCommandBuffer Commands)
         .imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
         .imageExtent = {FrameImage->Extent.width, FrameImage->Extent.height, 1},
     };
-    vkCmdCopyImageToBuffer(Commands, FrameImage->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ReadBackBuffer->Buffer, 1, &Region);
+    vkCmdCopyImageToBuffer(
+        Commands, FrameImage->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, ReadBackBuffer->Buffer, 1, &Region);
 }
 
 void MVulkanFrames::SubmitCommands(FFrameSlot& Slot)
 {
     const bool bWindow = AcquiredImage.IsSet();
-    const VkCommandBufferSubmitInfo CommandInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO, .commandBuffer = Slot.Commands};
+    const VkCommandBufferSubmitInfo CommandInfo{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO, .commandBuffer = Slot.Commands};
     const VkSemaphoreSubmitInfo WaitInfo{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
         .semaphore = Slot.ImageReady,
@@ -280,12 +289,16 @@ void MVulkanFrames::BeginZone(VkCommandBuffer Commands, const char* Name)
     if (Device.CanTimestamp() && !bTimed && !bQueriesFull)
     {
         bQueriesFull = true;
-        FLog::Warning(LogVulkanFrames, "A frame has more than {} timed GPU regions; the GPU track leaves out the rest.", MaxQueries / 2);
+        FLog::Warning(LogVulkanFrames, "A frame has more than {} timed GPU regions; the GPU track leaves out the rest.",
+            MaxQueries / 2);
     }
     if (bTimed)
     {
         vkCmdWriteTimestamp2(Commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, Slot.Queries, Slot.NextQuery);
-        Slot.Zones.Add({.Name = Name, .StartQuery = Slot.NextQuery, .EndQuery = Slot.NextQuery + 1, .Depth = Slot.OpenZones.Num()});
+        Slot.Zones.Add({.Name = Name,
+            .StartQuery = Slot.NextQuery,
+            .EndQuery = Slot.NextQuery + 1,
+            .Depth = Slot.OpenZones.Num()});
         Slot.NextQuery += 2;
     }
     Slot.OpenZones.Add(bTimed ? Slot.Zones.Num() - 1 : -1);
@@ -353,7 +366,10 @@ TResult<void> MVulkanFrames::StartUI()
     Info.MinImageCount = 2;
     Info.ImageCount = 2;
     Info.UseDynamicRendering = true;
-    Info.PipelineInfoMain.PipelineRenderingCreateInfo = VkPipelineRenderingCreateInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO, .colorAttachmentCount = 1, .pColorAttachmentFormats = &ColorFormat};
+    Info.PipelineInfoMain.PipelineRenderingCreateInfo =
+        VkPipelineRenderingCreateInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+            .colorAttachmentCount = 1,
+            .pColorAttachmentFormats = &ColorFormat};
     if (!ImGui_ImplVulkan_Init(&Info))
     {
         return MakeError("Cannot start the UI's Vulkan drawing.");
@@ -377,15 +393,26 @@ TResult<void> MVulkanFrames::CreateObjects()
     const VkDevice Handle = Device.GetDevice();
     for (FFrameSlot& Slot : Slots)
     {
-        const VkCommandPoolCreateInfo PoolInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, .queueFamilyIndex = Device.GetQueueFamily()};
-        const VkFenceCreateInfo FenceInfo{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT};
+        const VkCommandPoolCreateInfo PoolInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
+            .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT,
+            .queueFamilyIndex = Device.GetQueueFamily()};
+        const VkFenceCreateInfo FenceInfo{
+            .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT};
         const VkSemaphoreCreateInfo SemaphoreInfo{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-        const VkQueryPoolCreateInfo QueryInfo{.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = MaxQueries};
-        if (vkCreateCommandPool(Handle, &PoolInfo, nullptr, &Slot.Pool) != VK_SUCCESS || vkCreateFence(Handle, &FenceInfo, nullptr, &Slot.Done) != VK_SUCCESS || vkCreateSemaphore(Handle, &SemaphoreInfo, nullptr, &Slot.ImageReady) != VK_SUCCESS || vkCreateQueryPool(Handle, &QueryInfo, nullptr, &Slot.Queries) != VK_SUCCESS)
+        const VkQueryPoolCreateInfo QueryInfo{.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+            .queryType = VK_QUERY_TYPE_TIMESTAMP,
+            .queryCount = MaxQueries};
+        if (vkCreateCommandPool(Handle, &PoolInfo, nullptr, &Slot.Pool) != VK_SUCCESS
+            || vkCreateFence(Handle, &FenceInfo, nullptr, &Slot.Done) != VK_SUCCESS
+            || vkCreateSemaphore(Handle, &SemaphoreInfo, nullptr, &Slot.ImageReady) != VK_SUCCESS
+            || vkCreateQueryPool(Handle, &QueryInfo, nullptr, &Slot.Queries) != VK_SUCCESS)
         {
             return MakeError("Cannot create the objects of a frame.");
         }
-        const VkCommandBufferAllocateInfo AllocateInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = Slot.Pool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
+        const VkCommandBufferAllocateInfo AllocateInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
+            .commandPool = Slot.Pool,
+            .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
+            .commandBufferCount = 1};
         if (vkAllocateCommandBuffers(Handle, &AllocateInfo, &Slot.Commands) != VK_SUCCESS)
         {
             return MakeError("Cannot allocate a frame's command buffer.");
@@ -415,12 +442,15 @@ void MVulkanFrames::TraceTimes(const FFrameSlot& Slot)
         return;
     }
     uint64 Ticks[MaxQueries] = {};
-    if (vkGetQueryPoolResults(Device.GetDevice(), Slot.Queries, 0, Slot.NextQuery, sizeof(Ticks), Ticks, sizeof(uint64), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+    if (vkGetQueryPoolResults(Device.GetDevice(), Slot.Queries, 0, Slot.NextQuery, sizeof(Ticks), Ticks, sizeof(uint64),
+            VK_QUERY_RESULT_64_BIT)
+        != VK_SUCCESS)
     {
         return;
     }
 
-    // GPU ticks to the trace clock: matched to the CPU clock when the GPU can, otherwise the frame starts when it was submitted
+    // GPU ticks to the trace clock: matched to the CPU clock when the GPU can, otherwise the frame starts when it was
+    // submitted
     uint64 ReferenceTicks = Ticks[0];
     int64 ReferenceNanoseconds = static_cast<int64>(Slot.SubmitNanoseconds);
     if (const TOptional<int64> Calibrated = Device.GetTraceOffset(ReferenceTicks); Calibrated.IsSet())
@@ -430,11 +460,13 @@ void MVulkanFrames::TraceTimes(const FFrameSlot& Slot)
     const double Period = Device.GetTimestampPeriod();
     const auto ToTrace = [ReferenceTicks, ReferenceNanoseconds, Period](uint64 Tick)
     {
-        const double Nanoseconds = static_cast<double>(ReferenceNanoseconds) + static_cast<double>(static_cast<int64>(Tick - ReferenceTicks)) * Period;
+        const double Nanoseconds = static_cast<double>(ReferenceNanoseconds)
+            + static_cast<double>(static_cast<int64>(Tick - ReferenceTicks)) * Period;
         return static_cast<uint64>(FMath::Max(Nanoseconds, 0.0));
     };
     for (const FZone& Zone : Slot.Zones)
     {
-        FTrace::AddGpuZone(Slot.TraceFrame, Zone.Name, ToTrace(Ticks[Zone.StartQuery]), ToTrace(Ticks[Zone.EndQuery]), Zone.Depth);
+        FTrace::AddGpuZone(
+            Slot.TraceFrame, Zone.Name, ToTrace(Ticks[Zone.StartQuery]), ToTrace(Ticks[Zone.EndQuery]), Zone.Depth);
     }
 }

@@ -30,7 +30,7 @@ void FVulkanBarriers::Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<con
         uint64& UseFrame = Access.Image != nullptr ? Access.Image->UseFrame : Access.Buffer->UseFrame;
         FBarrierPlan Plan = FVulkanBarriers::Plan(LastUse, Access.Use);
 
-        // A use in an earlier frame may come from work this frame did not record, so it is waited for as any work before
+        // A use in an earlier frame may come from work this frame did not record, so it waits for all earlier work
         if (LastUse != EGpuUse::None && UseFrame != Frame)
         {
             Plan.SourceStages = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
@@ -52,7 +52,8 @@ void FVulkanBarriers::Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<con
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .image = Access.Image->Image,
-                .subresourceRange = {static_cast<VkImageAspectFlags>(MVulkanDevice::IsDepthFormat(Access.Image->Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS},
+                .subresourceRange = {MVulkanDevice::GetAspect(Access.Image->Format), 0, VK_REMAINING_MIP_LEVELS, 0,
+                    VK_REMAINING_ARRAY_LAYERS},
             };
         }
         else if (Access.Buffer != nullptr && Plan.bHazard)
@@ -81,30 +82,59 @@ void FVulkanBarriers::Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<con
 
 FVulkanBarriers::FUseInfo FVulkanBarriers::Describe(EGpuUse Use)
 {
-    static constexpr VkPipelineStageFlags2 Shaders = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-    static constexpr VkPipelineStageFlags2 DepthTests = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+    static constexpr VkPipelineStageFlags2 Shaders = VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT
+        | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+    static constexpr VkPipelineStageFlags2 DepthTests =
+        VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
     switch (Use)
     {
     case EGpuUse::None:
         return {};
     case EGpuUse::ShaderRead:
-        return {.Stages = Shaders, .Access = VK_ACCESS_2_SHADER_READ_BIT, .Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, .bWrites = false};
+        return {.Stages = Shaders,
+            .Access = VK_ACCESS_2_SHADER_READ_BIT,
+            .Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+            .bWrites = false};
     case EGpuUse::ShaderWrite:
-        return {.Stages = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, .Access = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, .Layout = VK_IMAGE_LAYOUT_GENERAL, .bWrites = true};
+        return {.Stages = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+            .Access = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+            .Layout = VK_IMAGE_LAYOUT_GENERAL,
+            .bWrites = true};
     case EGpuUse::IndirectRead:
-        return {.Stages = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT, .Access = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT, .Layout = VK_IMAGE_LAYOUT_UNDEFINED, .bWrites = false};
+        return {.Stages = VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
+            .Access = VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT,
+            .Layout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .bWrites = false};
     case EGpuUse::VertexRead:
-        return {.Stages = VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT, .Access = VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_2_INDEX_READ_BIT, .Layout = VK_IMAGE_LAYOUT_UNDEFINED, .bWrites = false};
+        return {.Stages = VK_PIPELINE_STAGE_2_VERTEX_INPUT_BIT,
+            .Access = VK_ACCESS_2_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_2_INDEX_READ_BIT,
+            .Layout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .bWrites = false};
     case EGpuUse::ColorTarget:
-        return {.Stages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, .Access = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, .Layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, .bWrites = true};
+        return {.Stages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+            .Access = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+            .Layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .bWrites = true};
     case EGpuUse::DepthTarget:
-        return {.Stages = DepthTests, .Access = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, .Layout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, .bWrites = true};
+        return {.Stages = DepthTests,
+            .Access = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+            .Layout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+            .bWrites = true};
     case EGpuUse::TransferRead:
-        return {.Stages = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, .Access = VK_ACCESS_2_TRANSFER_READ_BIT, .Layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, .bWrites = false};
+        return {.Stages = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+            .Access = VK_ACCESS_2_TRANSFER_READ_BIT,
+            .Layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            .bWrites = false};
     case EGpuUse::TransferWrite:
-        return {.Stages = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, .Access = VK_ACCESS_2_TRANSFER_WRITE_BIT, .Layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, .bWrites = true};
+        return {.Stages = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT,
+            .Access = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+            .Layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            .bWrites = true};
     case EGpuUse::HostRead:
-        return {.Stages = VK_PIPELINE_STAGE_2_HOST_BIT, .Access = VK_ACCESS_2_HOST_READ_BIT, .Layout = VK_IMAGE_LAYOUT_GENERAL, .bWrites = false};
+        return {.Stages = VK_PIPELINE_STAGE_2_HOST_BIT,
+            .Access = VK_ACCESS_2_HOST_READ_BIT,
+            .Layout = VK_IMAGE_LAYOUT_GENERAL,
+            .bWrites = false};
     }
     return {};
 }

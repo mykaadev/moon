@@ -19,16 +19,18 @@ class FVulkanPostProcess final
 public: // Functions
     FVulkanPostProcess() = delete;
 
-    /** Measures the view's exposure from what was drawn, unless its view mode shows the colors as they are, then reads the light at the probe's pixel if the scene asks */
+    /** Measures the view's exposure from what was drawn, unless its view mode shows the colors as they are, then reads
+     *  the light at the probe's pixel if the scene asks */
     static void RecordExposure(const FVulkanScenePass& Pass);
 
-    /** Records the bloom chain of the view's light, when the scene blooms: down to the smallest image, then back up. Makes the chain the first time */
+    /** Records the bloom chain of the view's light, when the scene blooms: down to the smallest image, then back up.
+     *  Makes the chain the first time */
     static void RecordBloom(const FVulkanScenePass& Pass);
 
     /** Draws the view's light tonemapped over the target. Recorded inside the target's rendering */
     static void DrawTonemap(const FVulkanScenePass& Pass);
 
-    /** Reads the light that the probes of every view in Views asked for in the frame in flight Slot, which has finished */
+    /** Reads the light each view's probe asked for in the finished frame slot Slot */
     static void ReadProbes(class MVulkanDevice& Device, TMap<uint64, FVulkanViewState>& Views, int32 Slot);
 
     /** How the tonemap shows the image in the view Mode */
@@ -38,9 +40,12 @@ private:
     /** True when the scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
 
-    /** Makes Images' bloom chain, once: each image half the size of the one before, while the smaller side stays large enough */
+    /** Makes Images' bloom chain, once: each image half the size of the one before, while the smaller side stays large
+     *  enough */
     static void ReserveBloom(class MVulkanDevice& Device, FVulkanSceneImages& Images);
 
-    /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what Target holds */
-    static void DrawOver(const FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline, const FBloomConstants& Constants, bool bLoad);
+    /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what
+     *  Target holds */
+    static void DrawOver(const FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
+        const FBloomConstants& Constants, bool bLoad);
 };

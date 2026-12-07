@@ -22,7 +22,8 @@ struct FVulkanViewState final
     /** The scene's constants, one per frame in flight */
     TUniquePtr<struct FVulkanBuffer> Constants[2];
 
-    /** The draws, each batch's draw, and the sections each draw shows, one set per frame in flight; the camera's draws first, then each cascade's */
+    /** The draws, each batch's draw, and the sections each draw shows, one set per frame in flight; the camera's draws
+     *  first, then each cascade's */
     TUniquePtr<struct FVulkanBuffer> DrawCommands[2];
     TUniquePtr<struct FVulkanBuffer> BatchDraws[2];
     TUniquePtr<struct FVulkanBuffer> Visible[2];
@@ -30,7 +31,8 @@ struct FVulkanViewState final
     /** The views culling sees, one set per frame in flight */
     TUniquePtr<struct FVulkanBuffer> CullViews[2];
 
-    /** The lines, points and billboards over the scene, and how many, one per frame in flight: those that test depth first */
+    /** The lines, points and billboards over the scene, and how many, one per frame in flight: those that test depth
+     *  first */
     TUniquePtr<struct FVulkanBuffer> Shapes[2];
     int32 ShapeCount[2] = {};
 
@@ -49,14 +51,16 @@ struct FVulkanViewState final
     /** The light last read back */
     TOptional<FLightProbe> Probe;
 
-    /** Where culling counts the instances the camera sees and the triangles of every view, in GPU memory; none in Shipping */
+    /** Where culling counts the instances the camera sees and the triangles of every view, in GPU memory; none in
+     *  Shipping */
     TUniquePtr<struct FVulkanBuffer> VisibleCounter;
 
     /** The count copied out for the CPU, one per frame in flight, and whether each frame counted */
     TUniquePtr<struct FVulkanBuffer> VisibleCounts[2];
     bool bCounted[2] = {};
 
-    /** By primitive, whether the camera saw it: one read as last frame's answers while the other takes this frame's, swapped each frame */
+    /** By primitive, whether the camera saw it: one read as last frame's answers while the other takes this frame's,
+     *  swapped each frame */
     TUniquePtr<struct FVulkanBuffer> Seen[2];
 
     /** Which of Seen holds last frame's answers */
@@ -70,14 +74,16 @@ struct FVulkanViewState final
     TUniquePtr<struct FVulkanBuffer> Pyramid;
     VkExtent2D PyramidSize{};
 
-    /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's origin */
+    /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's
+     *  origin */
     FMatrix44 PyramidViewProjection;
     FVector PyramidEye;
 
     /** What occlusion culling's second pass reads, one per frame in flight */
     TUniquePtr<struct FVulkanBuffer> Occlusion[2];
 
-    /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each frame */
+    /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each
+     *  frame */
     TUniquePtr<struct FVulkanImage> CachedMap;
 
     /** What its cached map was last drawn for */
@@ -200,7 +206,8 @@ struct FVulkanShadowFrame final
     /** The level-of-detail error the kept map's still casters allow, in its texels */
     float KeptLodTexels = 0.0f;
 
-    /** How many views culling sees for shadows: the shared cascades, the kept map's redrawn part, then its moving casters */
+    /** How many views culling sees for shadows: the shared cascades, the kept map's redrawn part, then its moving
+     *  casters */
     int32 ViewCount = 0;
 
     /** The map every view draws its cascades into; owned by the scene renderer */

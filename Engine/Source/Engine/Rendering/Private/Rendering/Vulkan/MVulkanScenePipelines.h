@@ -65,7 +65,8 @@ public: // Functions
     /** Gives the bound pipeline the Bytes of Constants */
     void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
 
-    /** Uses the shader Name for every pipeline made from it, from now on; waits for the GPU first. On an error the old ones stay. An error too when no pipeline uses Name */
+    /** Uses the shader Name for every pipeline made from it, from now on; waits for the GPU first. On an error the old
+     *  ones stay. An error too when no pipeline uses Name */
     TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
 
     /** The format of the image of scene light */
@@ -148,18 +149,23 @@ private: // Functions
     [[nodiscard]] TResult<VkPipeline> CreatePipeline(const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const;
 
     /** The graphics pipeline that Pipeline describes, from the shader Module */
-    [[nodiscard]] VkResult CreateGraphicsPipeline(const FPipeline& Pipeline, VkShaderModule Module, VkPipeline& OutPipeline) const;
+    [[nodiscard]] VkResult CreateGraphicsPipeline(
+        const FPipeline& Pipeline, VkShaderModule Module, VkPipeline& OutPipeline) const;
 
     /** How Pipeline is described */
     [[nodiscard]] FPipeline& Get(EScenePipeline Pipeline) { return Pipelines[static_cast<int32>(Pipeline)]; }
-    [[nodiscard]] const FPipeline& Get(EScenePipeline Pipeline) const { return Pipelines[static_cast<int32>(Pipeline)]; }
+    [[nodiscard]] const FPipeline& Get(EScenePipeline Pipeline) const
+    {
+        return Pipelines[static_cast<int32>(Pipeline)];
+    }
 
 private: // Variables
     /** The bytes of push constants the layout takes */
     static constexpr uint32 PushConstantBytes = 128;
 
     /** The stages that read push constants */
-    static constexpr VkShaderStageFlags PushStages = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
+    static constexpr VkShaderStageFlags PushStages =
+        VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
 
     /** The device */
     class MVulkanDevice& Device;

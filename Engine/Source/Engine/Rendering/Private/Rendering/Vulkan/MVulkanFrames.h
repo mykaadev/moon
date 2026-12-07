@@ -11,7 +11,8 @@ class MVulkanFrames final
 {
 public: // Functions
     /** The frames for Device; with a swapchain, frames are shown in the window */
-    [[nodiscard]] static TResult<TUniquePtr<MVulkanFrames>> Create(class MVulkanDevice& InDevice, class MVulkanSwapchain* InSwapchain);
+    [[nodiscard]] static TResult<TUniquePtr<MVulkanFrames>> Create(
+        class MVulkanDevice& InDevice, class MVulkanSwapchain* InSwapchain);
 
     /** Waits for the GPU, then releases everything */
     ~MVulkanFrames();
@@ -22,13 +23,15 @@ public: // Functions
     /** The format of every image drawn into */
     static constexpr VkFormat ColorFormat = VK_FORMAT_R8G8B8A8_UNORM;
 
-    /** Starts a frame Size pixels large: waits until its slot is free and records the GPU times of the frame that used it */
+    /** Starts a frame Size pixels large: waits until its slot is free and records the GPU times of the frame that used
+     *  it */
     void BeginFrame(VkExtent2D Size);
 
     /** The frame's size in pixels; unset before the first frame */
     [[nodiscard]] TOptional<VkExtent2D> GetFrameSize() const;
 
-    /** Records List, then the UI over it, and sends them to the GPU. With bReadBack, the frame is also copied where ReadBack finds it */
+    /** Records List, then the UI over it, and sends them to the GPU. With bReadBack, the frame is also copied where
+     *  ReadBack finds it */
     void Submit(const struct FDrawList& List, struct ImDrawData* UI, bool bReadBack);
 
     /** Waits for the submitted frame and gives its pixels */
@@ -40,7 +43,8 @@ public: // Functions
     /** Uses the shader Name from now on; on an error the old one stays */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
-    /** Starts a named region of Commands that the GPU times for Insights and that GPU debuggers show. Name must be a string literal */
+    /** Starts a named region of Commands that the GPU times for Insights and that GPU debuggers show. Name must be a
+     *  string literal */
     void BeginZone(VkCommandBuffer Commands, const char* Name);
 
     /** Ends the last region that BeginZone started */
@@ -169,7 +173,8 @@ private:
     /** Creates the layout of the pipeline that draws every pass */
     TResult<void> CreatePipelineLayout();
 
-    /** Creates the pipeline that draws every pass, with the shader Spirv; with bLayers, the one that adds each layer's color instead */
+    /** Creates the pipeline that draws every pass, with the shader Spirv; with bLayers, the one that adds each layer's
+     *  color instead */
     [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers);
 
     /** Creates both sprite pipelines from the shader Spirv, in place of the ones there were */
@@ -193,11 +198,14 @@ private:
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
 
-    /** Records Pass into Target: its scene's image, its sprite batches, then its scene's shapes on top. ViewKey names its scene's view */
-    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, struct FVulkanImage& Target, uint64 ViewKey);
+    /** Records Pass into Target: its scene's image, its sprite batches, then its scene's shapes on top. ViewKey names
+     *  its scene's view */
+    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
+        struct FVulkanImage& Target, uint64 ViewKey);
 
     /** Records Pass's sprite batches into Target */
-    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target);
+    void RecordBatches(
+        VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target);
 
     /** Adds the GPU times of Slot to the trace */
     void TraceTimes(const FFrameSlot& Slot);

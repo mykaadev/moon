@@ -42,8 +42,10 @@ TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation
     {
         const VkDebugUtilsMessengerCreateInfoEXT MessengerInfo{
             .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
-            .messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
-            .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+            .messageSeverity =
+                VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+            .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
+                | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
             .pfnUserCallback = &MVulkanDevice::OnValidationMessage,
         };
         vkCreateDebugUtilsMessengerEXT(Instance, &MessengerInfo, nullptr, &Messenger);
@@ -67,7 +69,8 @@ TResult<TArray<const char*>> MVulkanDevice::GetInstanceExtensions(SDL_Window* Wi
             Extensions.Add(Needed[Index]);
         }
     }
-    const TArray<VkExtensionProperties> Available = GetList<VkExtensionProperties>(vkEnumerateInstanceExtensionProperties, nullptr);
+    const TArray<VkExtensionProperties> Available =
+        GetList<VkExtensionProperties>(vkEnumerateInstanceExtensionProperties, nullptr);
     bDebugUtils = Available.ContainsByPredicate([](const VkExtensionProperties& Extension)
         { return FStringView(Extension.extensionName) == VK_EXT_DEBUG_UTILS_EXTENSION_NAME; });
     if (bDebugUtils)
@@ -117,13 +120,16 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
             TimestampPeriod = Properties.limits.timestampPeriod;
             MaxImageSize = Properties.limits.maxImageDimension2D;
             MaxAnisotropy = Properties.limits.maxSamplerAnisotropy;
-            bTimestamps = GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate)[Family].timestampValidBits > 0;
+            bTimestamps = GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate)[Family]
+                              .timestampValidBits
+                > 0;
         }
     }
     if (PhysicalDevice == VK_NULL_HANDLE)
     {
-        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures, anisotropic filtering and BC "
-                         "texture compression{}. Update the graphics driver.",
+        return MakeError(
+            "No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures, anisotropic filtering and BC "
+            "texture compression{}. Update the graphics driver.",
             Surface != VK_NULL_HANDLE ? " and show in the window" : "");
     }
     return {};
@@ -138,7 +144,8 @@ bool MVulkanDevice::HasFeatures(VkPhysicalDevice Candidate)
         return false;
     }
     VkPhysicalDeviceVulkan12Features Features12{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
-    VkPhysicalDeviceVulkan13Features Features13{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
+    VkPhysicalDeviceVulkan13Features Features13{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, .pNext = &Features12};
     VkPhysicalDeviceFeatures2 Features{.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &Features13};
     vkGetPhysicalDeviceFeatures2(Candidate, &Features);
     const VkBool32 Needed[] = {
@@ -170,7 +177,8 @@ bool MVulkanDevice::HasFeatures(VkPhysicalDevice Candidate)
 
 int32 MVulkanDevice::FindQueueFamily(VkPhysicalDevice Candidate) const
 {
-    const TArray<VkQueueFamilyProperties> Families = GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate);
+    const TArray<VkQueueFamilyProperties> Families =
+        GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate);
     for (int32 Index = 0; Index < Families.Num(); ++Index)
     {
         VkBool32 bPresents = VK_TRUE;
@@ -188,15 +196,17 @@ int32 MVulkanDevice::FindQueueFamily(VkPhysicalDevice Candidate) const
 
 TResult<void> MVulkanDevice::CreateDevice()
 {
-    const TArray<VkExtensionProperties> Available = GetList<VkExtensionProperties>(vkEnumerateDeviceExtensionProperties, PhysicalDevice, nullptr);
+    const TArray<VkExtensionProperties> Available =
+        GetList<VkExtensionProperties>(vkEnumerateDeviceExtensionProperties, PhysicalDevice, nullptr);
     TArray<const char*> Extensions;
     if (Surface != VK_NULL_HANDLE)
     {
         Extensions.Add(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
     }
     // Matching GPU times to the CPU's needs the GPU clock and the CPU clock read together
-    bCalibratedTimestamps = bTimestamps && Available.ContainsByPredicate([](const VkExtensionProperties& Candidate)
-                                { return FStringView(Candidate.extensionName) == VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME; });
+    bCalibratedTimestamps = bTimestamps
+        && Available.ContainsByPredicate([](const VkExtensionProperties& Candidate)
+            { return FStringView(Candidate.extensionName) == VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME; });
     if (bCalibratedTimestamps)
     {
         Extensions.Add(VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
@@ -257,7 +267,8 @@ TResult<void> MVulkanDevice::CreateDevice()
 
 TResult<void> MVulkanDevice::CreateAllocator()
 {
-    const VmaVulkanFunctions Functions{.vkGetInstanceProcAddr = vkGetInstanceProcAddr, .vkGetDeviceProcAddr = vkGetDeviceProcAddr};
+    const VmaVulkanFunctions Functions{
+        .vkGetInstanceProcAddr = vkGetInstanceProcAddr, .vkGetDeviceProcAddr = vkGetDeviceProcAddr};
     const VmaAllocatorCreateInfo AllocatorInfo{
         .flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT,
         .physicalDevice = PhysicalDevice,
@@ -295,7 +306,8 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
 
     // One fixed buffer of materials, its slots handed out in runs as meshes are placed
     TResult<TUniquePtr<FVulkanBuffer>> Materials =
-        CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Materials");
+        CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            false, "Materials");
     if (Materials.IsError())
     {
         return Materials.GetError();
@@ -328,15 +340,17 @@ TResult<void> MVulkanDevice::CreateSamplers()
     RepeatInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     RepeatInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 
-    // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a texel
-    // nearer than the depth gives 0
+    // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a
+    // texel nearer than the depth gives 0
     VkSamplerCreateInfo ShadowInfo = SamplerInfo;
     ShadowInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     ShadowInfo.anisotropyEnable = VK_FALSE;
     ShadowInfo.maxAnisotropy = 1.0f;
     ShadowInfo.compareEnable = VK_TRUE;
     ShadowInfo.compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL;
-    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS || vkCreateSampler(Device, &ShadowInfo, nullptr, &ShadowSampler) != VK_SUCCESS)
+    if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS
+        || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS
+        || vkCreateSampler(Device, &ShadowInfo, nullptr, &ShadowSampler) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture samplers.");
     }
@@ -346,8 +360,10 @@ TResult<void> MVulkanDevice::CreateSamplers()
 TResult<void> MVulkanDevice::CreateTextureArray()
 {
     // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are
-    // never read. Binding 0 reads them clamped at the edges, binding 1 repeated, binding 2 holds only depth maps, read compared
-    static constexpr VkDescriptorBindingFlags Flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
+    // never read. Binding 0 reads them clamped at the edges, binding 1 repeated, binding 2 holds only depth maps, read
+    // compared
+    static constexpr VkDescriptorBindingFlags Flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT
+        | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
     const VkDescriptorBindingFlags BindingFlags[] = {Flags, Flags, Flags};
     const VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO,

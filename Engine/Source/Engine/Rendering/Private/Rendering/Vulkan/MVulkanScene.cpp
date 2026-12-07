@@ -46,7 +46,8 @@ MVulkanScene::~MVulkanScene()
     Device.ReleaseLater(MoveTemp(ShadowMap));
 }
 
-void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey, uint64 TargetSerial, uint64 Frame)
+void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
+    uint64 TargetSerial, uint64 Frame)
 {
     const VkExtent2D Size = GetSize(Scene);
     FVulkanViewState& State = FindView(ViewKey, TargetSerial);
@@ -68,7 +69,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     MInstanceScene& Instances = *Scene.Instances;
     Pass.Gpu = &FindGpuScene(Commands, Instances, Frame);
 
-    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its shapes, and its exposure holds still
+    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its shapes,
+    // and its exposure holds still
     State.ProbePixels[Pass.Slot].Reset();
     if (IsEmpty(Scene))
     {
@@ -97,7 +99,8 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     FVulkanShapes::Draw(Pass.GetValue(), 0, Pass.GetValue().State->TestedShapes[Pass.GetValue().Slot]);
 }
 
-void MVulkanScene::DrawForeground(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
+void MVulkanScene::DrawForeground(
+    VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
     const TOptional<FVulkanScenePass> Pass = FindPass(Commands, Frames, Scene, ViewKey);
     if (!Pass.IsSet())
@@ -162,7 +165,8 @@ TOptional<FLightProbe> MVulkanScene::GetLightProbe(uint64 TargetSerial) const
     const FVulkanViewState* Latest = nullptr;
     for (const auto& [Key, State] : Views)
     {
-        if (State.TargetSerial == TargetSerial && State.Probe.IsSet() && (Latest == nullptr || State.LastFrame > Latest->LastFrame))
+        if (State.TargetSerial == TargetSerial && State.Probe.IsSet()
+            && (Latest == nullptr || State.LastFrame > Latest->LastFrame))
         {
             Latest = &State;
         }
@@ -192,7 +196,8 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
     return {};
 }
 
-TOptional<FVulkanScenePass> MVulkanScene::FindPass(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
+TOptional<FVulkanScenePass> MVulkanScene::FindPass(
+    VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
     const VkExtent2D Size = GetSize(Scene);
     FVulkanViewState* const State = Views.Find(ViewKey);
@@ -234,7 +239,10 @@ void MVulkanScene::RecordEmpty(const FVulkanScenePass& Pass)
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
         .clearValue = {.depthStencil = {0.0f, 0}},
     };
-    const VkRenderingInfo DepthOnly{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, Pass.Size}, .layerCount = 1, .pDepthAttachment = &ClearedDepth};
+    const VkRenderingInfo DepthOnly{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+        .renderArea = {{0, 0}, Pass.Size},
+        .layerCount = 1,
+        .pDepthAttachment = &ClearedDepth};
     vkCmdBeginRendering(Commands, &DepthOnly);
     vkCmdEndRendering(Commands);
     const FGpuAccess Read[] = {{.Image = &Depth, .Use = EGpuUse::ShaderRead}};
@@ -248,11 +256,12 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
     FVulkanMeshPass::WriteConstants(Pass, Shadows);
 
-    // The draws, with a set for the camera and each shadow view; with occlusion culling, last a set for the camera's second pass. Views without perspective cull
-    // without it
+    // The draws, with a set for the camera and each shadow view; with occlusion culling, last a set for the camera's
+    // second pass. Views without perspective cull without it
     const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.Projection == ECameraProjection::Perspective;
     const int32 SecondView = 1 + Shadows.ViewCount;
-    const TArray<MInstanceScene::FBatch> Batches = FVulkanSceneDraws::WriteDraws(Pass, Instances, SecondView + (bOcclusion ? 1 : 0), bOcclusion);
+    const TArray<MInstanceScene::FBatch> Batches =
+        FVulkanSceneDraws::WriteDraws(Pass, Instances, SecondView + (bOcclusion ? 1 : 0), bOcclusion);
     Pass.Batches = Batches;
     const bool bDraws = !Batches.IsEmpty();
     const bool bTwoPasses = bOcclusion && bDraws;
@@ -321,16 +330,20 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
     }
 
     // The first exposure, until the first measure: a sunny day's
-    TResult<TUniquePtr<FVulkanBuffer>> Exposure = Device.CreateBuffer(sizeof(FExposureState), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Exposure");
+    TResult<TUniquePtr<FVulkanBuffer>> Exposure =
+        Device.CreateBuffer(sizeof(FExposureState), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Exposure");
     ENGINE_CHECKF(Exposure.IsOk(), "{}", Exposure.GetError().Message);
     State.Exposure = Exposure.StealValue();
     const FExposureState Initial{.Ev100 = 15.0f, .Exposure = 1.0f / (1.2f * 32768.0f), .Scale = 1.0f, .Measured = 0.0f};
-    const TResult<void> Uploaded = Device.Upload(*State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
+    const TResult<void> Uploaded = Device.Upload(
+        *State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
     ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);
     for (int32 Slot = 0; Slot < 2; ++Slot)
     {
-        TResult<TUniquePtr<FVulkanBuffer>> Constants = Device.CreateBuffer(sizeof(FSceneConstants), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Scene constants");
-        TResult<TUniquePtr<FVulkanBuffer>> CullViews = Device.CreateBuffer(sizeof(FCullView) * MaxCullViews, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Culling views");
+        TResult<TUniquePtr<FVulkanBuffer>> Constants =
+            Device.CreateBuffer(sizeof(FSceneConstants), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Scene constants");
+        TResult<TUniquePtr<FVulkanBuffer>> CullViews = Device.CreateBuffer(
+            sizeof(FCullView) * MaxCullViews, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Culling views");
         TResult<TUniquePtr<FVulkanBuffer>> Probe = Device.CreateReadBackBuffer(sizeof(FProbeResult), "Light probe");
         ENGINE_CHECKF(Constants.IsOk() && CullViews.IsOk() && Probe.IsOk(), "Cannot create the buffers of a 3D view.");
         State.Constants[Slot] = Constants.StealValue();
@@ -339,7 +352,8 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
     }
 #if !ENGINE_BUILD_SHIPPING
     // The count of what the camera sees, for Insights; Shipping counts nothing
-    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(FCullCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Culling counter");
+    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(FCullCounts),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Culling counter");
     ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
     State.VisibleCounter = Counter.StealValue();
     for (int32 Slot = 0; Slot < 2; ++Slot)
@@ -363,8 +377,10 @@ FVulkanSceneImages& MVulkanScene::FindImages(VkExtent2D Size, uint64 Frame)
 
     // Depth is also read by later drawing, so it is kept and sampled
     static constexpr VkImageUsageFlags Usage = VK_IMAGE_USAGE_SAMPLED_BIT;
-    TResult<TUniquePtr<FVulkanImage>> Light = Device.CreateImage(Size.width, Size.height, MVulkanScenePipelines::LightFormat, Usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, "Scene light");
-    TResult<TUniquePtr<FVulkanImage>> Depth = Device.CreateImage(Size.width, Size.height, MVulkanScenePipelines::DepthFormat, Usage | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, "Scene depth");
+    TResult<TUniquePtr<FVulkanImage>> Light = Device.CreateImage(Size.width, Size.height,
+        MVulkanScenePipelines::LightFormat, Usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, "Scene light");
+    TResult<TUniquePtr<FVulkanImage>> Depth = Device.CreateImage(Size.width, Size.height,
+        MVulkanScenePipelines::DepthFormat, Usage | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, "Scene depth");
     ENGINE_CHECKF(Light.IsOk() && Depth.IsOk(), "Cannot create the images of a 3D scene.");
     Set.Light = Light.StealValue();
     Set.Depth = Depth.StealValue();
@@ -423,5 +439,6 @@ void MVulkanScene::ReleaseImages(FVulkanSceneImages& Set)
 
 VkExtent2D MVulkanScene::GetSize(const FDrawScene& Scene)
 {
-    return {static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)), static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f))};
+    return {static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)),
+        static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f))};
 }

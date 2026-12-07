@@ -4,12 +4,13 @@
 
 #include <cstring>
 
-// The vertices and indices a mesh page holds at least: 12 MB of positions, 36 MB of the rest of the vertices and 16 MB of indices
+// The vertices and indices a mesh page holds at least: 12 MB of positions, 36 MB of the rest of the vertices and 16 MB
+// of indices
 static constexpr uint64 MeshPageVertices = 1024 * 1024;
 static constexpr uint64 MeshPageIndices = 4 * 1024 * 1024;
 
-TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices, TArrayView<const FMeshTangent> Tangents,
-    TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
+TResult<FMeshRange> MVulkanDevice::AllocateMesh(TArrayView<const FMeshVertex> Vertices,
+    TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
 {
     FMeshRange Range;
     TResult<void> Result = AllocateMaterials(Range, Materials.Num());
@@ -40,8 +41,9 @@ TResult<void> MVulkanDevice::AllocateMaterials(FMeshRange& Range, int32 Count)
     VkDeviceSize First = 0;
     if (vmaVirtualAllocate(MaterialSpace, &Request, &Range.Materials, &First) != VK_SUCCESS)
     {
-        return MakeError("The material buffer is full: {} more materials do not fit among {} slots, {} bytes of which are taken.", Count,
-            MaxMaterials, GetMaterialBytes());
+        return MakeError(
+            "The material buffer is full: {} more materials do not fit among {} slots, {} bytes of which are taken.",
+            Count, MaxMaterials, GetMaterialBytes());
     }
     Range.FirstMaterial = static_cast<uint32>(First);
     return {};
@@ -78,7 +80,8 @@ TResult<void> MVulkanDevice::AllocateMeshSpace(FMeshRange& Range, int32 VertexCo
             return {};
         }
     }
-    TResult<TUniquePtr<FMeshPage>> Created = CreateMeshPage(static_cast<uint64>(VertexCount), static_cast<uint64>(IndexCount));
+    TResult<TUniquePtr<FMeshPage>> Created =
+        CreateMeshPage(static_cast<uint64>(VertexCount), static_cast<uint64>(IndexCount));
     if (Created.IsError())
     {
         return Created.GetError();
@@ -91,15 +94,16 @@ TResult<void> MVulkanDevice::AllocateMeshSpace(FMeshRange& Range, int32 VertexCo
     return {};
 }
 
-TResult<void> MVulkanDevice::UploadMesh(const FMeshRange& Range, TArrayView<const FMeshVertex> Vertices, TArrayView<const FMeshTangent> Tangents,
-    TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
+TResult<void> MVulkanDevice::UploadMesh(const FMeshRange& Range, TArrayView<const FMeshVertex> Vertices,
+    TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
 {
     // One staging buffer holds the positions, then the rest of each vertex, then the indices, then the materials
     const VkDeviceSize PositionBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FVector);
     const VkDeviceSize AttributeBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FMeshAttributes);
     const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Indices.Num()) * sizeof(uint32);
     const VkDeviceSize MaterialBytes = static_cast<VkDeviceSize>(Materials.Num()) * sizeof(FGpuMaterial);
-    TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(PositionBytes + AttributeBytes + IndexBytes + MaterialBytes);
+    TResult<TUniquePtr<FVulkanBuffer>> Staging =
+        CreateStagingBuffer(PositionBytes + AttributeBytes + IndexBytes + MaterialBytes);
     if (Staging.IsError())
     {
         return Staging.GetError();
@@ -127,22 +131,31 @@ TResult<void> MVulkanDevice::UploadMesh(const FMeshRange& Range, TArrayView<cons
     FlushBuffer(Copied);
 
     const FMeshPage& Page = *MeshPages[Range.Page];
-    const TResult<void> Result = SubmitNow([&](VkCommandBuffer Commands)
+    const TResult<void> Result = SubmitNow(
+        [&](VkCommandBuffer Commands)
         {
             const VkBufferCopy Regions[] = {
                 {.srcOffset = 0, .dstOffset = Range.FirstVertex * sizeof(FVector), .size = PositionBytes},
-                {.srcOffset = PositionBytes, .dstOffset = Range.FirstVertex * sizeof(FMeshAttributes), .size = AttributeBytes},
-                {.srcOffset = PositionBytes + AttributeBytes, .dstOffset = Range.FirstIndex * sizeof(uint32), .size = IndexBytes},
-                {.srcOffset = PositionBytes + AttributeBytes + IndexBytes, .dstOffset = Range.FirstMaterial * sizeof(FGpuMaterial), .size = MaterialBytes},
+                {.srcOffset = PositionBytes,
+                    .dstOffset = Range.FirstVertex * sizeof(FMeshAttributes),
+                    .size = AttributeBytes},
+                {.srcOffset = PositionBytes + AttributeBytes,
+                    .dstOffset = Range.FirstIndex * sizeof(uint32),
+                    .size = IndexBytes},
+                {.srcOffset = PositionBytes + AttributeBytes + IndexBytes,
+                    .dstOffset = Range.FirstMaterial * sizeof(FGpuMaterial),
+                    .size = MaterialBytes},
             };
-            const VkBuffer Targets[] = {Page.Positions->Buffer, Page.Attributes->Buffer, Page.Indices->Buffer, MaterialBuffer->Buffer};
+            const VkBuffer Targets[] = {
+                Page.Positions->Buffer, Page.Attributes->Buffer, Page.Indices->Buffer, MaterialBuffer->Buffer};
             for (int32 Region = 0; Region < 4; ++Region)
             {
                 if (Regions[Region].size > 0)
                 {
                     vkCmdCopyBuffer(Commands, Copied.Buffer, Targets[Region], 1, &Regions[Region]);
                 }
-            } });
+            }
+        });
     DestroyBuffer(Copied);
     return Result;
 }
@@ -173,16 +186,20 @@ TResult<TUniquePtr<FMeshPage>> MVulkanDevice::CreateMeshPage(uint64 VertexCount,
     const uint64 Vertices = FMath::Max(MeshPageVertices, VertexCount);
     const uint64 Indices = FMath::Max(MeshPageIndices, IndexCount);
     TUniquePtr<FMeshPage> Page = MakeUnique<FMeshPage>();
-    TResult<TUniquePtr<FVulkanBuffer>> Positions = CreateBuffer(Vertices * sizeof(FVector), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page positions");
-    TResult<TUniquePtr<FVulkanBuffer>> Attributes =
-        CreateBuffer(Vertices * sizeof(FMeshAttributes), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page attributes");
-    TResult<TUniquePtr<FVulkanBuffer>> PageIndices = CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices");
+    TResult<TUniquePtr<FVulkanBuffer>> Positions =
+        CreateBuffer(Vertices * sizeof(FVector), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page positions");
+    TResult<TUniquePtr<FVulkanBuffer>> Attributes = CreateBuffer(
+        Vertices * sizeof(FMeshAttributes), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page attributes");
+    TResult<TUniquePtr<FVulkanBuffer>> PageIndices =
+        CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices");
     Page->Positions = Positions.IsOk() ? Positions.StealValue() : nullptr;
     Page->Attributes = Attributes.IsOk() ? Attributes.StealValue() : nullptr;
     Page->Indices = PageIndices.IsOk() ? PageIndices.StealValue() : nullptr;
     const VmaVirtualBlockCreateInfo VertexSpace{.size = Vertices};
     const VmaVirtualBlockCreateInfo IndexSpace{.size = Indices};
-    if (!Page->Positions.IsValid() || !Page->Attributes.IsValid() || !Page->Indices.IsValid() || vmaCreateVirtualBlock(&VertexSpace, &Page->VertexSpace) != VK_SUCCESS || vmaCreateVirtualBlock(&IndexSpace, &Page->IndexSpace) != VK_SUCCESS)
+    if (!Page->Positions.IsValid() || !Page->Attributes.IsValid() || !Page->Indices.IsValid()
+        || vmaCreateVirtualBlock(&VertexSpace, &Page->VertexSpace) != VK_SUCCESS
+        || vmaCreateVirtualBlock(&IndexSpace, &Page->IndexSpace) != VK_SUCCESS)
     {
         DestroyMeshPage(*Page);
         return MakeError("Cannot create a mesh page of {} vertices.", Vertices);

@@ -1,12 +1,14 @@
 #include "Rendering/Vulkan/Library/FVulkanShapes.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-void FVulkanShapes::Upload(MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const FDrawShape> Shapes)
+void FVulkanShapes::Upload(
+    MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const FDrawShape> Shapes)
 {
     State.ShapeCount[Slot] = Shapes.Num();
     State.TestedShapes[Slot] = 0;
@@ -50,11 +52,7 @@ void FVulkanShapes::Draw(const FVulkanScenePass& Pass, uint32 First, uint32 Coun
     }
     const FDrawScene& Scene = *Pass.Scene;
     const FVulkanViewState& State = *Pass.State;
-    const FVector2 Size{FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f)};
-    const VkViewport Viewport{Scene.ViewportPosition.X, Scene.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f};
-    const VkRect2D Scissor{{static_cast<int32>(FMath::Max(Scene.ViewportPosition.X, 0.0f)), static_cast<int32>(FMath::Max(Scene.ViewportPosition.Y, 0.0f))}, Pass.Size};
-    vkCmdSetViewport(Pass.Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Pass.Commands, 0, 1, &Scissor);
+    const FVector2 Size = FVulkanSceneDraws::SetSceneViewport(Pass);
 
     // Each shape is a quad the shader builds: six corners. The shader reads from the first shape asked for
     const FVector Right = Scene.View.Rotation.RotateVector(FVector::Right());

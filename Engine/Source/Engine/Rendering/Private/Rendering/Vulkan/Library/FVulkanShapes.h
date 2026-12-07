@@ -15,11 +15,14 @@ public: // Functions
     FVulkanShapes() = delete;
 
     /** Writes Shapes where the view State's drawing in the frame in flight Slot reads them */
-    static void Upload(class MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const struct FDrawShape> Shapes);
+    static void Upload(
+        class MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const struct FDrawShape> Shapes);
 
-    /** Copies Shapes into Out, those that test depth first and those on top after them, each in its order; gives how many test depth */
+    /** Copies Shapes into Out, those that test depth first and those on top after them, each in its order; gives how
+     *  many test depth */
     static uint32 Write(TArrayView<const struct FDrawShape> Shapes, struct FDrawShape* Out);
 
-    /** Records Count of the view's shapes of its last frame from First on, over the scene's part of the target, tested against the scene's depth */
+    /** Records Count of the view's shapes of its last frame from First on, over the scene's part of the target, tested
+     *  against the scene's depth */
     static void Draw(const FVulkanScenePass& Pass, uint32 First, uint32 Count);
 };
