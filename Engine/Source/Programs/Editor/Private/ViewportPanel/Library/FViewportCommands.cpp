@@ -78,7 +78,7 @@ TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
 
 TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
 {
-    const MSceneDocument& Document = Editor.GetScene();
+    const MSceneDocument& Document = Editor.GetActiveFile();
     if (Document.IsUntitled())
     {
         return MakeError("Save the scene first: bookmarks are kept by its name.");

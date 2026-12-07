@@ -225,7 +225,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
     FViewportOverlayView Marks;
 
     // A prefab's origin: where an instance's place is, which the prefab's root sits on
-    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
+    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetActiveFile().IsPrefab())
     {
         Marks.Markers.Add({.Location = FVector{}, .bSelected = true, .bOnTop = true, .Color = Accent});
     }
@@ -299,7 +299,7 @@ FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEd
     }
 
     // The prefab's pivot says what it is
-    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetScene().IsPrefab())
+    if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetActiveFile().IsPrefab())
     {
         Overlay.Texts.Add({.Position = ToCanvas(Data, FVector{}).Screen + FVector2{9.0f * Data.Density, 2.0f * Data.Density}, .Text = "pivot", .Color = Faint});
     }

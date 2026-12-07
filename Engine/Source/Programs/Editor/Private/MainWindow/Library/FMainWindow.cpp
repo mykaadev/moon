@@ -66,7 +66,7 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
     case EMainMenu::File:
     {
         // The scene: a new one, one of the project's, saving it
-        MSceneDocument& Scene = Editor.GetScene();
+        MSceneDocument& Scene = Editor.GetActiveFile();
         const bool bCanEdit = !Editor.IsPlaying();
         Items.Add(FMainWindowSteps::Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit));
         Items.Add(FMenus::SubmenuBegin("Open Scene", bCanEdit));
@@ -266,12 +266,12 @@ void FMainWindow::PressStop(MEditor& Editor)
 
 FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
-    const int32 Unsaved = Editor.GetScene().GetUnsavedCount();
+    const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
     const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetScene().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetScene().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetActiveFile().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
@@ -320,8 +320,8 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     }
 
     // The scene and its entities; its settings object is not one of the entities people placed
-    const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetScene().GetSettings().IsValid() ? 1 : 0);
-    View.Scene = FString::Format("{} \xC2\xB7 {} {}", Editor.GetScene().GetName(), Entities, Entities == 1 ? "entity" : "entities");
+    const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetActiveFile().GetSettings().IsValid() ? 1 : 0);
+    View.Scene = FString::Format("{} \xC2\xB7 {} {}", Editor.GetActiveFile().GetName(), Entities, Entities == 1 ? "entity" : "entities");
     View.BuildText = GetBuildText();
 
     // The branch is found once

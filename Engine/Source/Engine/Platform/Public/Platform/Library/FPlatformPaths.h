@@ -18,6 +18,9 @@ public: // Functions
     /** The home directory of the current user */
     [[nodiscard]] static FString GetHomeDirectory();
 
+    /** The file name of the program BaseName on this system, such as "MoonEditor" or "MoonEditor.exe" */
+    [[nodiscard]] static FString GetExecutableName(FStringView BaseName);
+
     /** The name of the operating system, such as "Linux" or "Windows" */
     [[nodiscard]] static FStringView GetPlatformName();
 };

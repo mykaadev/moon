@@ -216,7 +216,7 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     }
 
     // A prefab of sprites is seen on its own: the view fits everything in it
-    else if (Editor.GetScene().IsPrefab())
+    else if (Editor.GetActiveFile().IsPrefab())
     {
         LookWhenSized(Data, [&Data, &Editor]()
         {
@@ -264,7 +264,7 @@ void FViewportNavigation::RunWaitingLook(FViewportData& Data)
 
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 {
-    const MEntity SceneSettings = Editor.GetScene().GetSettings();
+    const MEntity SceneSettings = Editor.GetActiveFile().GetSettings();
     const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
     Data.View.SwitchView(bSide ? EEditorView::Front : EEditorView::Top, Data.PictureSize);
 }
@@ -293,7 +293,7 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
 
 TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
 {
-    const MSceneDocument& Document = Editor.GetScene();
+    const MSceneDocument& Document = Editor.GetActiveFile();
     const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(Data.BookmarkSetting.Get(), Document.GetReference(), Slot);
     if (!Saved.IsSet())
     {

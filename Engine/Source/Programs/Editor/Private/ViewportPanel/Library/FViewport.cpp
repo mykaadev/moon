@@ -151,7 +151,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     {
         Strip.Piloted = FString(Piloted.GetName());
     }
-    if (const MSceneDocument& Active = Editor.GetScene(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
+    if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssetRegistry());
         Strip.Prefab = {
@@ -272,7 +272,7 @@ void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, FStringView Text
 
 void FViewport::BrowseToPrefab(MEditor& Editor)
 {
-    const MSceneDocument& Active = Editor.GetScene();
+    const MSceneDocument& Active = Editor.GetActiveFile();
     if (Active.IsPrefab())
     {
         (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension)));

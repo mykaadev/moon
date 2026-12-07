@@ -29,6 +29,15 @@ FString FPlatformPaths::GetHomeDirectory()
     return Home != nullptr ? FPath::Normalize(Home) : FString();
 }
 
+FString FPlatformPaths::GetExecutableName(FStringView BaseName)
+{
+#if defined(_WIN32)
+    return FString::Format("{}.exe", BaseName);
+#else
+    return FString(BaseName);
+#endif
+}
+
 FStringView FPlatformPaths::GetPlatformName()
 {
     return SDL_GetPlatform();

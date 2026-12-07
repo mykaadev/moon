@@ -294,7 +294,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     View.IdText = View.bHasId ? Entity.GetId().ToString() : FString("none: made by the game while it plays");
 
     // Where the entity is: its parent, its world and its folder
-    const FStringView WorldName = Editor.IsPlaying() ? "play world" : (Editor.GetScene().IsPrefab() ? "prefab" : "edit world");
+    const FStringView WorldName = Editor.IsPlaying() ? "play world" : (Editor.GetActiveFile().IsPrefab() ? "prefab" : "edit world");
     const MEntity Parent = Entity.GetParent();
     View.Place = Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName);
     if (!Entity.GetFolder().IsEmpty())
@@ -593,7 +593,7 @@ void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
 
 FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Editor)
 {
-    MSceneDocument& Scene = Editor.GetScene();
+    MSceneDocument& Scene = Editor.GetActiveFile();
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     if (Data.Edit.IsSet() && Data.Edit->Entity != Settings && Editor.GetSelection() != Data.Edit->Entity)
     {

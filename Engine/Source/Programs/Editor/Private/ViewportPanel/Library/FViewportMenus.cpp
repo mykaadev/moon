@@ -270,13 +270,13 @@ void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData&
         Items.Add(FMenus::Unavailable("Pilot Camera", "Select a camera entity first"));
     }
     Items.Add(FMenus::Command(Editor, "view.cameraFromView"));
-    Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetScene().IsUntitled()));
+    Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetActiveFile().IsUntitled()));
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
     {
         Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
     }
     Items.Add(FMenus::SubmenuEnd());
-    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.BookmarkSetting.Get(), Editor.GetScene().GetReference());
+    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.BookmarkSetting.Get(), Editor.GetActiveFile().GetReference());
     Items.Add(FMenus::SubmenuBegin("Go to Bookmark", !Slots.IsEmpty()));
     for (const int32 Slot : Slots)
     {

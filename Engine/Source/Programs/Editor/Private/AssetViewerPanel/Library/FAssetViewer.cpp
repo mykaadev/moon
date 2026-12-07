@@ -171,7 +171,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
 {
     // The edit world's light, so the mesh looks as it will in the scene
-    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetScene().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
+    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetActiveFile().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {

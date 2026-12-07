@@ -3,6 +3,7 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 #include "Projects/Library/FProjects.h"
 
@@ -155,11 +156,7 @@ void MProjectBuildTask::Cancel()
 void MProjectBuildTask::LaunchTarget()
 {
     const FString BaseName = Target == EBuildTarget::Editor ? FString::Format("{}Editor", ProjectName) : ProjectName;
-#if defined(_WIN32)
-    const FString ExecutableName = FString::Format("{}.exe", BaseName);
-#else
-    const FString ExecutableName = BaseName;
-#endif
+    const FString ExecutableName = FPlatformPaths::GetExecutableName(BaseName);
     const FString Executable = FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName));
 
     if (!FFileSystem::IsFile(Executable))
