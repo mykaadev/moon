@@ -2,24 +2,10 @@
 // result is scene luminance in nits, scaled by the exposure the last frame measured so that it
 // fits in half floats. A debug fragment entry draws the view modes instead
 
+import Common;
 import DebugViews;
 import Instance;
 import Lighting;
-
-struct FExposure
-{
-    // The exposure value it was set from
-    float Ev100;
-
-    // Scene luminance in nits times this is what the tonemapper reads
-    float Exposure;
-
-    // The new exposure over the one the scene was drawn with
-    float Scale;
-
-    // 1 once measured
-    float Measured;
-};
 
 struct FMeshConstants
 {
@@ -49,9 +35,6 @@ ConstantBuffer<FMeshConstants> Draw;
 // Every loaded texture, by its index, repeated past its edges
 [[vk::binding(1, 0)]]
 Sampler2D WrappedTextures[];
-
-// Middle gray, as a base color
-static const float MiddleGray = 0.18;
 
 struct FVertexOutput
 {
@@ -93,7 +76,8 @@ float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 Acros
 // The normal tilted by the material's normal image, which stores the tilt in red and green only:
 // the third part is rebuilt, so two-channel compressed images read the same. A mirrored instance
 // turns the bitangent around, since mirroring turns the cross product of normal and tangent around
-float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, float2 Coordinate, float2 AcrossX, float2 AcrossY, float3 Normal)
+float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, float2 Coordinate,
+                    float2 AcrossX, float2 AcrossY, float3 Normal)
 {
     const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
     if (Material.NormalTexture == 0 || dot(Along, Along) < 1e-12)
@@ -104,12 +88,14 @@ float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, flo
     const float3 Bitangent = ((Input.Tangent.w < 0.0) != bMirrored ? -1.0 : 1.0) * cross(Normal, Tangent);
     const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
     const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
-    return normalize(Tangent * (Tilt.x * Material.NormalScale) + Bitangent * (Tilt.y * Material.NormalScale) + Normal * Up);
+    const float2 Scaled = Tilt * Material.NormalScale;
+    return normalize(Tangent * Scaled.x + Bitangent * Scaled.y + Normal * Up);
 }
 
 // The normal tilted by Tilt, a normal map's red and green, along a frame that follows the
 // texture coordinate across the pixel: for meshes without tangents, such as made in code
-float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX, float2 AcrossY, float2 Tilt)
+float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX,
+                    float2 AcrossY, float2 Tilt)
 {
     // The surface directions in which U and V grow, from how position and coordinate change
     const float3 PerpendicularY = cross(PositionAcrossY, Normal);
@@ -132,12 +118,14 @@ float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcross
 // tiling times across the coordinates, weighed by the layer weights image, and their color,
 // roughness, metalness and occlusion multiply Surface's. Every layer is read, whatever its weight.
 // Gives the blended normal tilt
-float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2 Coordinate,
+                   float2 AcrossX, float2 AcrossY)
 {
     const uint Count = min(Material.LayerCount, 4u);
     float4 Weights = SampleImage(Material.LayerWeightsTexture, Coordinate, AcrossX, AcrossY);
     Weights.x += 1e-4;
-    const float Total = Weights.x + (Count > 1 ? Weights.y : 0.0) + (Count > 2 ? Weights.z : 0.0) + (Count > 3 ? Weights.w : 0.0);
+    const float Total = Weights.x + (Count > 1 ? Weights.y : 0.0) + (Count > 2 ? Weights.z : 0.0)
+                        + (Count > 3 ? Weights.w : 0.0);
     float3 Color = 0.0;
     float Roughness = 0.0;
     float Metallic = 0.0;
@@ -150,7 +138,8 @@ float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2
         const float2 LayerCoordinate = Coordinate * Layer.Tiling;
         const float2 LayerAcrossX = AcrossX * Layer.Tiling;
         const float2 LayerAcrossY = AcrossY * Layer.Tiling;
-        Color += Weight * SampleImage(Layer.BaseColorTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb * Layer.BaseColor.rgb;
+        const float3 Sampled = SampleImage(Layer.BaseColorTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb;
+        Color += Weight * Sampled * Layer.BaseColor.rgb;
 
         // Occlusion in red, roughness in green, metalness in blue
         const float3 Packed = SampleImage(Layer.MetalRoughTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb;
@@ -159,7 +148,8 @@ float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2
         Occlusion += Weight * (1.0 + Layer.OcclusionStrength * (Packed.r - 1.0));
         if (Layer.NormalTexture != 0)
         {
-            Tilt += Weight * Layer.NormalScale * (SampleImage(Layer.NormalTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rg * 2.0 - 1.0);
+            const float2 Stored = SampleImage(Layer.NormalTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rg;
+            Tilt += Weight * Layer.NormalScale * (Stored * 2.0 - 1.0);
         }
     }
     Surface.BaseColor *= Color;
@@ -167,6 +157,27 @@ float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2
     Surface.Metallic *= Metallic;
     Surface.Occlusion *= Occlusion;
     return Tilt;
+}
+
+// Multiplies Surface's roughness, metalness, occlusion and light given off by Material's images:
+// occlusion in red, roughness in green, metalness in blue, as one image or two
+void ReadMaterialImages(inout FSurface Surface, FMaterial Material, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    if (Material.MetalRoughTexture != 0)
+    {
+        const float3 Packed = SampleImage(Material.MetalRoughTexture, Coordinate, AcrossX, AcrossY).rgb;
+        Surface.Roughness *= Packed.g;
+        Surface.Metallic *= Packed.b;
+    }
+    if (Material.OcclusionTexture != 0)
+    {
+        const float Occlusion = SampleImage(Material.OcclusionTexture, Coordinate, AcrossX, AcrossY).r;
+        Surface.Occlusion = 1.0 + Material.OcclusionStrength * (Occlusion - 1.0);
+    }
+    if (Material.EmissiveTexture != 0)
+    {
+        Surface.Emissive *= SampleImage(Material.EmissiveTexture, Coordinate, AcrossX, AcrossY).rgb;
+    }
 }
 
 // The surface of Input's instance at Input's pixel. With bMasked, pixels whose alpha falls below
@@ -196,27 +207,12 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
     Surface.Roughness = Material.Roughness;
     Surface.Occlusion = 1.0;
     Surface.Emissive = Material.Emissive * Instance.EmissiveScale;
-
-    // Occlusion in red, roughness in green, metalness in blue, as one image or two
-    if (Material.MetalRoughTexture != 0)
-    {
-        const float3 Packed = SampleImage(Material.MetalRoughTexture, Coordinate, AcrossX, AcrossY).rgb;
-        Surface.Roughness *= Packed.g;
-        Surface.Metallic *= Packed.b;
-    }
-    if (Material.OcclusionTexture != 0)
-    {
-        const float Occlusion = SampleImage(Material.OcclusionTexture, Coordinate, AcrossX, AcrossY).r;
-        Surface.Occlusion = 1.0 + Material.OcclusionStrength * (Occlusion - 1.0);
-    }
-    if (Material.EmissiveTexture != 0)
-    {
-        Surface.Emissive *= SampleImage(Material.EmissiveTexture, Coordinate, AcrossX, AcrossY).rgb;
-    }
+    ReadMaterialImages(Surface, Material, Coordinate, AcrossX, AcrossY);
 
     // A layered material blends its layers in, their normal maps along the texture coordinates
     const float3 VertexNormal = normalize(Input.Normal);
-    float3 Normal = MappedNormal(Input, Material, (Instance.Flags & InstanceMirrored) != 0, Coordinate, AcrossX, AcrossY, VertexNormal);
+    const bool bMirrored = (Instance.Flags & InstanceMirrored) != 0;
+    float3 Normal = MappedNormal(Input, Material, bMirrored, Coordinate, AcrossX, AcrossY, VertexNormal);
     if (Material.LayerCount != 0)
     {
         const float2 Tilt = BlendLayers(Surface, Material, Section.Material, Coordinate, AcrossX, AcrossY);
@@ -232,18 +228,24 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
     return Surface;
 }
 
+// Surface lit, as exposed scene light
+float4 Lit(FSurface Surface)
+{
+    return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+}
+
 // The lit scene
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
-    return float4(ShadeSurface(EvaluateSurface(Input, bFrontFace, false), Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+    return Lit(EvaluateSurface(Input, bFrontFace, false));
 }
 
 // The lit scene, for materials that cut out pixels
 [shader("fragment")]
 float4 MaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
-    return float4(ShadeSurface(EvaluateSurface(Input, bFrontFace, true), Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+    return Lit(EvaluateSurface(Input, bFrontFace, true));
 }
 
 // Where Position, whose normal is Normal, lies in the sun's shadow: the cascade that shades it,
@@ -285,8 +287,14 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
         Surface.Roughness = 1.0;
         Surface.Occlusion = 1.0;
         Surface.Emissive = float3(0.0);
-        return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+        return Lit(Surface);
     }
+    return float4(DebugColor(Mode, MakeDebugPixel(Input, Surface, Mode), Draw.Scene.Ramp), 1.0);
+}
+
+// What the view Mode needs to know of Input's pixel, whose surface is Surface
+FDebugPixel MakeDebugPixel(FVertexOutput Input, FSurface Surface, uint Mode)
+{
     const FSection Section = Draw.Sections[Input.Instance];
     const FPrimitive Instance = Draw.Primitives[Section.Primitive];
     FDebugPixel Pixel;
@@ -298,7 +306,8 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     Pixel.Lod = Section.Lod & 0xFFu;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
     Pixel.bSecondPass = Draw.Pass == 2;
-    Pixel.bMovingCaster = (Instance.Flags & (InstanceCastsShadows | InstanceMovingLately)) == (InstanceCastsShadows | InstanceMovingLately);
+    const uint MovingCaster = InstanceCastsShadows | InstanceMovingLately;
+    Pixel.bMovingCaster = (Instance.Flags & MovingCaster) == MovingCaster;
 
     // The mip level the sampler reads of the base color image, anisotropic filtering included
     Pixel.MipLevel = -1.0;
@@ -306,7 +315,8 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     if (Mode == DebugMipLevels && Material.BaseColorTexture != 0)
     {
         const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Instance.Cell);
-        Pixel.MipLevel = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)].CalculateLevelOfDetail(Coordinate);
+        Pixel.MipLevel = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)]
+                             .CalculateLevelOfDetail(Coordinate);
     }
     Pixel.Cascade = NoCascade;
     Pixel.Region = ShadowNone;
@@ -314,5 +324,5 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
     {
         FindCascade(Input.WorldPosition, Surface.VertexNormal, Pixel.Cascade, Pixel.Region);
     }
-    return float4(DebugColor(Mode, Pixel, Draw.Scene.Ramp), 1.0);
+    return Pixel;
 }

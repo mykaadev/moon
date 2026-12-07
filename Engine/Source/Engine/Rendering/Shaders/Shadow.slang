@@ -2,6 +2,7 @@
 // Depth is reversed: 1 nearest the sun. Cut-out casters read their base color's alpha and leave
 // holes where the lit scene cuts them out
 
+import Common;
 import Instance;
 
 struct FShadowConstants
@@ -67,7 +68,9 @@ FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstance
     const FSection Section = Constants.Sections[Index];
     FMaskedOutput Output;
     Output.Position = PlaceCaster(Section, Input.Position);
-    Output.TextureCoordinate = CellCoordinate(Input.TextureCoordinate, Constants.Materials[Section.Material], Constants.Primitives[Section.Primitive].Cell);
+    const FMaterial Material = Constants.Materials[Section.Material];
+    const uint Cell = Constants.Primitives[Section.Primitive].Cell;
+    Output.TextureCoordinate = CellCoordinate(Input.TextureCoordinate, Material, Cell);
     Output.Section = Index;
     return Output;
 }
@@ -77,7 +80,9 @@ FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstance
 void MaskedFragmentMain(FMaskedOutput Input)
 {
     const FMaterial Material = Constants.Materials[Constants.Sections[Input.Section].Material];
-    const float Alpha = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)].Sample(Input.TextureCoordinate).a;
+    const float Alpha = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)]
+                            .Sample(Input.TextureCoordinate)
+                            .a;
     if (IsCutOut(Material, Alpha))
     {
         discard;

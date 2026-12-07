@@ -48,6 +48,7 @@ void HzbMain(uint3 Thread : SV_DispatchThreadID)
         return;
     }
     const uint2 Source = Thread.xy * 2;
-    const float Farthest = min(min(ReadDepth(Source), ReadDepth(Source + uint2(1, 0))), min(ReadDepth(Source + uint2(0, 1)), ReadDepth(Source + uint2(1, 1))));
+    const float Farthest = min(min(ReadDepth(Source), ReadDepth(Source + uint2(1, 0))),
+                               min(ReadDepth(Source + uint2(0, 1)), ReadDepth(Source + uint2(1, 1))));
     Constants.Pyramid[Constants.TargetStart + Thread.y * Constants.TargetSize.x + Thread.x] = Farthest;
 }

@@ -164,7 +164,6 @@
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
 | Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanDevice::AllocateMesh` | moving meshes between pages when a page empties |
 | The Vulkan device and frames still copy bytes with `std::memcpy` and read the steady clock with `std::chrono` | `MVulkanDeviceMemory.cpp`, `MVulkanDeviceMeshes.cpp`, `MVulkanFrames.cpp`, `MVulkanDevice::GetTraceOffset`; Core's memory and system-clock libraries are not merged yet | `FMemory::Copy` and the system clock library once the Core cleanup merges |
-| The instance layout is written by hand in each shader that reads it | `Cull.slang`, `Mesh.slang`, `Shadow.slang` | one shared Slang module |
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `FVulkanShapes` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
 | The Shadow Regions view shows only the regions drawn this frame, so a short change flickers past | `FragmentDebug`, `FVulkanShadows::Plan` | each region's last drawn frame kept and faded over a second |

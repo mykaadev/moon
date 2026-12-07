@@ -1,13 +1,7 @@
 // The brightness probe: reads the scene's light at one pixel and turns it back into nits, for
 // the CPU to read once the frame is done
 
-struct FExposure
-{
-    float Ev100;
-    float Exposure;
-    float Scale;
-    float Measured;
-};
+import Common;
 
 struct FProbeResult
 {
