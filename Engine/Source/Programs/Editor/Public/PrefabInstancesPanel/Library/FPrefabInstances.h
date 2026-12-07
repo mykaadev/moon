@@ -35,4 +35,20 @@ public: // Functions
      * override it follows
      */
     static void Apply(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index, int32 Row);
+
+private:
+    /** The prefab the panel shows: the active tab's, or the selected instance's; none when there is neither */
+    [[nodiscard]] static FAssetId FindPrefab(class MEditor& Editor);
+
+    /** The instance roots of Prefab in the scene, by name */
+    [[nodiscard]] static TArray<class MEntity> FindInstances(class MEditor& Editor, FAssetId Prefab);
+
+    /** The other scenes that hold instances of the key's prefab, looked up again after a command or a reload */
+    static void RefreshOtherScenes(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
+
+    /** The overrides of the instance at Index of the open scene's instances, or nothing when there is no such instance */
+    [[nodiscard]] static TArray<struct FPrefabOverride> GetOverrides(class MEditor& Editor, int32 Index);
+
+    /** Runs Id on the scene and reports its error; a prefab tab with no unsaved changes then reopens, as its files may have changed */
+    static void Run(class MEditor& Editor, FStringView Id, const class MCommandArguments& Arguments);
 };
