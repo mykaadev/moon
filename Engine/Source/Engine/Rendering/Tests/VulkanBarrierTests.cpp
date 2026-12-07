@@ -68,3 +68,14 @@ TEST_CASE("What the GPU wrote for the CPU is made visible to the host")
     CHECK(Plan.TargetStages == VK_PIPELINE_STAGE_2_HOST_BIT);
     CHECK(Plan.TargetAccess == VK_ACCESS_2_HOST_READ_BIT);
 }
+
+TEST_CASE("Showing a copied window image waits for the copy and moves it to the present layout")
+{
+    const FBarrierPlan Plan = FVulkanBarriers::Plan(EGpuUse::TransferWrite, EGpuUse::Present);
+    CHECK(Plan.bNeeded);
+    CHECK(Plan.SourceStages == VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT);
+    CHECK(Plan.SourceAccess == VK_ACCESS_2_TRANSFER_WRITE_BIT);
+    CHECK(Plan.TargetStages == VK_PIPELINE_STAGE_2_NONE);
+    CHECK(Plan.OldLayout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    CHECK(Plan.NewLayout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+}

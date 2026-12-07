@@ -20,10 +20,16 @@ public: // Functions
     /** True once Update has started the reading */
     [[nodiscard]] bool HasStarted() const;
 
-    /** Checks the current probe's reading once it arrives, and asks Renderer for the probe being read; call while a scene is the pass being drawn */
+    /**
+     * Checks the current probe's reading once it arrives, and asks Renderer for the probe being read; call while a
+     * scene is the pass being drawn
+     */
     void Read(class MRenderer& Renderer);
 
-    /** Call after each frame from the one the picture is captured on: starts the reading the first time, and fails a probe whose reading does not come in time */
+    /**
+     * Call after each frame from the one the picture is captured on: starts the reading the first time, and fails a
+     * probe whose reading does not come in time
+     */
     [[nodiscard]] EGoldenProbes Update(uint64 FrameCount);
 
 private: // Variables

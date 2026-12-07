@@ -1,107 +1,13 @@
 #include "Settings/MSettings.h"
 
-#include "Toml/Library/FTomlWriter.h"
-
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
-
-#include <toml.hpp>
-
-#include <charconv>
-#include <cmath>
-#include <sstream>
-#include <string>
+#include "Math/Library/FMath.h"
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
 static constexpr FLogCategory LogSettings{"Settings"};
-
-// Reads and writes the TOML of settings files
-class FSettingsToml final
-{
-public: // Functions
-    FSettingsToml() = delete;
-
-
-    /** The value of a TOML node as setting text, or empty for a node that is not a single value */
-    [[nodiscard]] static TOptional<FString> ToText(const toml::node& Node)
-    {
-        if (const std::optional<bool> Value = Node.value_exact<bool>())
-        {
-            return FString(*Value ? "true" : "false");
-        }
-        if (Node.is_integer())
-        {
-            return FString::Format("{}", Node.as_integer()->get());
-        }
-        if (Node.is_floating_point())
-        {
-            return FString::Format("{}", Node.as_floating_point()->get());
-        }
-        if (const std::optional<std::string> Value = Node.value_exact<std::string>())
-        {
-            return FString(*Value);
-        }
-        return {};
-    }
-
-    /** One value of a settings file */
-    struct FValue final
-    {
-        /** The full name, such as "r.VSync" */
-        FString Name;
-
-        /** The value as setting text, or empty when the entry is not a single value */
-        TOptional<FString> Text;
-    };
-
-    /** Every value under Table, with the names of the tables before its own: [r] VSync = false is r.VSync */
-    static void Flatten(const toml::table& Table, const FString& Prefix, TArray<FValue>& Values)
-    {
-        for (const auto& [Key, Node] : Table)
-        {
-            const FString Name = Prefix.IsEmpty() ? FString(std::string(Key.str())) : FString::Format("{}.{}", Prefix, Key.str());
-            if (const toml::table* const Inner = Node.as_table())
-            {
-                Flatten(*Inner, Name, Values);
-                continue;
-            }
-            Values.Add({Name, ToText(Node)});
-        }
-    }
-};
-
-// Reads numbers from text
-class FSettingsNumbers final
-{
-public: // Functions
-    FSettingsNumbers() = delete;
-
-    /** Text as a whole number, when all of it is one */
-    [[nodiscard]] static TOptional<int32> ParseInt(FStringView Text)
-    {
-        int32 Value = 0;
-        const char* const End = Text.GetData() + Text.Len();
-        const std::from_chars_result Result = std::from_chars(Text.GetData(), End, Value);
-        if (Result.ec != std::errc() || Result.ptr != End || Text.IsEmpty())
-        {
-            return {};
-        }
-        return Value;
-    }
-
-    /** Text as a finite number, when all of it is one */
-    [[nodiscard]] static TOptional<float> ParseFloat(FStringView Text)
-    {
-        float Value = 0.0f;
-        const char* const End = Text.GetData() + Text.Len();
-        const std::from_chars_result Result = std::from_chars(Text.GetData(), End, Value);
-        if (Result.ec != std::errc() || Result.ptr != End || Text.IsEmpty() || !std::isfinite(Value))
-        {
-            return {};
-        }
-        return Value;
-    }
-};
 
 MSettings::~MSettings() = default;
 
@@ -129,28 +35,16 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
         return {};
     }
 
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
+    const TResult<FTomlNode> Parsed = FTomlNode::ReadFile(Path);
+    if (Parsed.IsError())
     {
-        return Text.GetError();
-    }
-    const toml::parse_result Parsed = toml::parse(Text->ToStdString(), std::string(Path.ToStdView()));
-    if (!Parsed)
-    {
-        return MakeError("{}:{}: {}.", Path, Parsed.error().source().begin.line, Parsed.error().description());
+        return Parsed.GetError();
     }
 
-    // Tables are areas: [r] VSync = false is the setting r.VSync
-    TArray<FSettingsToml::FValue> Values;
-    FSettingsToml::Flatten(Parsed.table(), FString(), Values);
-    for (const FSettingsToml::FValue& Value : Values)
+    for (FLayerValue& Value : ReadTable(Parsed.GetValue(), "", Path))
     {
-        if (!Value.Text.IsSet() || !IsValidName(Value.Name))
-        {
-            FLog::Warning(LogSettings, "{}: '{}' is not a setting of the form area.Name with one value. It is ignored.", Path, Value.Name);
-            continue;
-        }
-        Layers[Index].Add(MakeKey(Value.Name), FLayerValue{Value.Name, Value.Text.GetValue()});
+        FString Key = MakeKey(Value.Name);
+        Layers[Index].Add(MoveTemp(Key), MoveTemp(Value));
     }
 
     // Values that do not fit their setting are reported here, once
@@ -180,10 +74,9 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         Values.Add(Value);
     }
     Values.Sort([](const FLayerValue& Left, const FLayerValue& Right)
-        { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    { return Left.Name.ToLower() < Right.Name.ToLower(); });
 
-    std::ostringstream Stream;
-    Stream << "# Settings of the " << std::string(GetLayerName(Layer).ToStdView()) << " layer. Each table is an area: [r] VSync = false sets r.VSync\n";
+    FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n", GetLayerName(Layer));
     FString Area;
     for (const FLayerValue& Value : Values)
     {
@@ -192,34 +85,21 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         if (Area.IsEmpty() || !ValueArea.Equals(Area, ECaseSensitivity::Insensitive))
         {
             Area = ValueArea;
-            Stream << "\n[" << Area.ToStdString() << "]\n";
+            Text += FString::Format("\n[{}]\n", Area);
         }
-        Stream << Value.Name.RightChop(Dot + 1).ToStdString() << " = ";
+        Text += FString::Format("{} = ", Value.Name.RightChop(Dot + 1));
 
         // The type of the registered setting decides how the value is written; text is the fallback
         const FEntry* const Entry = FindEntry(Value.Name);
-        const ESettingType Type = Entry != nullptr ? Entry->Type : ESettingType::Text;
-        if (Type == ESettingType::Bool || Type == ESettingType::Int)
-        {
-            Stream << Value.Text.ToStdString();
-        }
-        else if (Type == ESettingType::Float)
-        {
-            const bool bHasPoint = Value.Text.Contains(".") || Value.Text.Contains("e") || Value.Text.Contains("inf") || Value.Text.Contains("nan");
-            Stream << Value.Text.ToStdString() << (bHasPoint ? "" : ".0");
-        }
-        else
-        {
-            Stream << FTomlWriter::String(Value.Text).ToStdString();
-        }
-        Stream << "\n";
+        Text += ToTomlValue(Entry != nullptr ? Entry->Type : ESettingType::Text, Value.Text);
+        Text += '\n';
     }
 
     if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Files[Index])); Created.IsError())
     {
         return Created.GetError();
     }
-    return FFileSystem::WriteTextFile(Files[Index], FString(Stream.str()));
+    return FFileSystem::WriteTextFile(Files[Index], Text);
 }
 
 void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
@@ -240,11 +120,11 @@ void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
         }
 
         // -r.VSync alone means true
-        const TOptional<FString> Value = CommandLine.GetValue(Name);
-        Values.Add(MakeKey(Name), FLayerValue{Name, Value.Get(FString("true"))});
-        if (const FEntry* const Entry = FindEntry(Name); Entry != nullptr && !Normalize(*Entry, Value.Get(FString("true"))).IsSet())
+        const FString Value = CommandLine.GetValue(Name).Get(FString("true"));
+        Values.Add(MakeKey(Name), FLayerValue{Name, Value});
+        if (const FEntry* const Entry = FindEntry(Name); Entry != nullptr && !Normalize(*Entry, Value).IsSet())
         {
-            FLog::Warning(LogSettings, "-{}: '{}' is not a valid value. It is ignored.", Name, Value.Get(FString("true")));
+            FLog::Warning(LogSettings, "-{}: '{}' is not a valid value. It is ignored.", Name, Value);
         }
     }
     ResolveAll();
@@ -322,7 +202,7 @@ TArray<FSettingInfo> MSettings::GetSettings() const
         Infos.Add(MakeInfo(*Entry));
     }
     Infos.Sort([](const FSettingInfo& Left, const FSettingInfo& Right)
-        { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    { return Left.Name.ToLower() < Right.Name.ToLower(); });
     return Infos;
 }
 
@@ -425,10 +305,10 @@ void MSettings::Resolve(FEntry& Entry)
         Entry.BoolValue = Text == "true";
         break;
     case ESettingType::Int:
-        Entry.IntValue = FSettingsNumbers::ParseInt(Text).Get(0);
+        Entry.IntValue = Text.ToInt32().Get(0);
         break;
     case ESettingType::Float:
-        Entry.FloatValue = FSettingsNumbers::ParseFloat(Text).Get(0.0f);
+        Entry.FloatValue = Text.ToFloat().Get(0.0f);
         break;
     case ESettingType::Text:
         Entry.TextValue = Text;
@@ -460,32 +340,31 @@ TOptional<FString> MSettings::Normalize(const FEntry& Entry, FStringView Text)
     {
         static constexpr FStringView TrueWords[] = {"true", "1", "on", "yes"};
         static constexpr FStringView FalseWords[] = {"false", "0", "off", "no"};
-        for (const FStringView Word : TrueWords)
+        for (int32 Index = 0; Index < 4; ++Index)
         {
-            if (Text.Equals(Word, ECaseSensitivity::Insensitive))
+            if (Text.Equals(TrueWords[Index], ECaseSensitivity::Insensitive))
             {
-                return FString("true");
+                return ToText(true);
             }
-        }
-        for (const FStringView Word : FalseWords)
-        {
-            if (Text.Equals(Word, ECaseSensitivity::Insensitive))
+            if (Text.Equals(FalseWords[Index], ECaseSensitivity::Insensitive))
             {
-                return FString("false");
+                return ToText(false);
             }
         }
         return {};
     }
     case ESettingType::Int:
-    {
-        const TOptional<int32> Value = FSettingsNumbers::ParseInt(Text);
-        return Value.IsSet() ? TOptional<FString>(ToText(Value.GetValue())) : TOptional<FString>();
-    }
+        if (const TOptional<int32> Value = Text.ToInt32())
+        {
+            return ToText(*Value);
+        }
+        return {};
     case ESettingType::Float:
-    {
-        const TOptional<float> Value = FSettingsNumbers::ParseFloat(Text);
-        return Value.IsSet() ? TOptional<FString>(ToText(Value.GetValue())) : TOptional<FString>();
-    }
+        if (const TOptional<float> Value = Text.ToFloat(); Value && FMath::IsFinite(*Value))
+        {
+            return ToText(*Value);
+        }
+        return {};
     case ESettingType::Text:
     {
         if (Entry.Desc.Options.IsEmpty())
@@ -503,6 +382,65 @@ TOptional<FString> MSettings::Normalize(const FEntry& Entry, FStringView Text)
     }
     }
     return {};
+}
+
+TArray<MSettings::FLayerValue> MSettings::ReadTable(const FTomlNode& Table, FStringView Prefix, FStringView Path)
+{
+    TArray<FLayerValue> Values;
+    for (const FString& Key : Table.GetKeys())
+    {
+        const FString Name = Prefix.IsEmpty() ? Key : FString::Format("{}.{}", Prefix, Key);
+        const FTomlNode Node = Table[Key];
+        if (Node.IsTable())
+        {
+            Values.Append(ReadTable(Node, Name, Path));
+            continue;
+        }
+
+        // Whole numbers are tried before other numbers, so 2 stays 2 and not 2.0
+        TOptional<FString> Text;
+        if (const TOptional<bool> Bool = Node.GetBool())
+        {
+            Text = ToText(*Bool);
+        }
+        else if (const TOptional<int64> Integer = Node.GetInteger())
+        {
+            Text = FString::Format("{}", *Integer);
+        }
+        else if (const TOptional<float> Float = Node.GetFloat())
+        {
+            Text = ToText(*Float);
+        }
+        else
+        {
+            Text = Node.GetString();
+        }
+        if (!Text.IsSet() || !IsValidName(Name))
+        {
+            FLog::Warning(LogSettings, "{}: '{}' is not a setting of the form area.Name with one value. It is ignored.", Path, Name);
+            continue;
+        }
+        Values.Add(FLayerValue{Name, MoveTemp(*Text)});
+    }
+    return Values;
+}
+
+FString MSettings::ToTomlValue(ESettingType Type, const FString& Text)
+{
+    switch (Type)
+    {
+    case ESettingType::Bool:
+    case ESettingType::Int:
+        return Text;
+    case ESettingType::Float:
+    {
+        const bool bHasPoint = Text.Contains(".") || Text.Contains("e") || Text.Contains("inf") || Text.Contains("nan");
+        return bHasPoint ? Text : Text + ".0";
+    }
+    case ESettingType::Text:
+        break;
+    }
+    return FTomlWriter::String(Text);
 }
 
 FSettingInfo MSettings::MakeInfo(const FEntry& Entry) const

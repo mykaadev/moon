@@ -5,6 +5,7 @@
 #include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
@@ -108,7 +109,7 @@ void SAssetViewerPanel::Draw()
     if (Mesh.IsValid())
     {
         const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        MWorldRenderer::DrawDebugTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }
     else

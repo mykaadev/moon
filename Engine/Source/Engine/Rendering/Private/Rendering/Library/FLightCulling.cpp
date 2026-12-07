@@ -27,16 +27,13 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
         }
         if (bInside)
         {
-            const float* const Position = Lights[Index].Position;
-            Candidates.Add({.Distance = Position[0] * Position[0] + Position[1] * Position[1] + Position[2] * Position[2], .Index = Index});
+            Candidates.Add({.Distance = Lights[Index].Position.LengthSquared(), .Index = Index});
         }
     }
 
     // Nearest first; the order lights were added breaks ties, so the same lights win every frame
     Candidates.Sort([](const FCandidate& Left, const FCandidate& Right)
-    {
-        return Left.Distance != Right.Distance ? Left.Distance < Right.Distance : Left.Index < Right.Index;
-    });
+        { return Left.Distance != Right.Distance ? Left.Distance < Right.Distance : Left.Index < Right.Index; });
     const int32 Kept = FMath::Min(Candidates.Num(), MaxLights);
     OutDropped = Candidates.Num() - Kept;
     TArray<FDrawLight> Selected;

@@ -45,10 +45,12 @@ struct FExposureSettings final
     MPROPERTY(EditAnywhere)
     float Compensation = 0.0f;
 
-    /** The darkest and brightest exposure values that automatic exposure goes to */
-    MPROPERTY(EditAnywhere)
+    /** The darkest exposure value that automatic exposure goes to */
+    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
     float MinimumExposureValue = -4.0f;
-    MPROPERTY(EditAnywhere)
+
+    /** The brightest exposure value that automatic exposure goes to */
+    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
     float MaximumExposureValue = 18.0f;
 
     /** How fast automatic exposure follows a change, per second */

@@ -7,13 +7,15 @@
 #include "Misc/Library/FCheck.h"
 #include "Misc/MCommandLine.h"
 #include "Misc/TResult.h"
+#include "Settings/SettingsTypes.h"
+#include "Settings/TSetting.h"
 #include "Strings/FString.h"
+
+class FTomlNode;
 #include "Strings/FStringView.h"
 #include "Templates/TFunction.h"
 #include "Templates/TOptional.h"
 #include "Templates/TUniquePtr.h"
-#include "Settings/SettingsTypes.h"
-#include "Settings/TSetting.h"
 
 #include <type_traits>
 
@@ -150,6 +152,12 @@ private:
 
     /** The value in Text as the canonical text of Type: "true", "42", "0.5", or the option as registered. Empty when Text is not such a value */
     [[nodiscard]] static TOptional<FString> Normalize(const FEntry& Entry, FStringView Text);
+
+    /** Every single value under Table, named after the tables above it: [r] VSync = false is r.VSync. Entries that are not a value with a valid name are reported against Path and left out */
+    [[nodiscard]] static TArray<FLayerValue> ReadTable(const FTomlNode& Table, FStringView Prefix, FStringView Path);
+
+    /** Text, a value of Type, as a TOML value: bools and whole numbers bare, a float with a point, other text quoted */
+    [[nodiscard]] static FString ToTomlValue(ESettingType Type, const FString& Text);
 
     /** The state of Entry for people */
     [[nodiscard]] FSettingInfo MakeInfo(const FEntry& Entry) const;

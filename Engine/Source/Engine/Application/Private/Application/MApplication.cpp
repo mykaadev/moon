@@ -17,12 +17,13 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Jobs/MJobSystem.h"
+#include "Misc/Library/FSystem.h"
 #include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
-#include "Platform/Library/FPlatformTime.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/Data/FRenderFrame.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
@@ -279,7 +280,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // A minimized window shows nothing, so wait instead of spinning
     if (Window->IsMinimized())
     {
-        FPlatformTime::Sleep(10);
+        FSystem::Sleep(0.01);
         Clock.Skip();
         return;
     }
@@ -408,7 +409,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
     const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
     const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
-    MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, Font);
+    FDebugShapes::DrawTexts(Frame.DebugShapes, View, Painter, Font);
     Client.OnDrawUI(Painter, View);
 
     // The view tools over the game's own UI, so its hints never hide them, then a golden run's own probes, so theirs are the ones read

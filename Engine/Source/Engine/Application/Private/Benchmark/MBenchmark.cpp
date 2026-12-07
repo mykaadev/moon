@@ -3,8 +3,8 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FBuild.h"
+#include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
-#include "Platform/Library/FPlatformTime.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FReflection.h"
 
@@ -34,7 +34,7 @@ TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRa
 
 void MBenchmark::StartPhase(EBenchmarkPhase Phase)
 {
-    const uint64 Now = FPlatformTime::GetNanoseconds();
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
     if (Phase == EBenchmarkPhase::Frame)
     {
         FrameStart = Now;
@@ -56,7 +56,7 @@ void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)
 
 void MBenchmark::EndFrame(int32 Entities, int32 Sounds)
 {
-    const uint64 Now = FPlatformTime::GetNanoseconds();
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
     if (Running != EBenchmarkPhase::Count)
     {
         AddPhase(Running, Now - RunningStart);
@@ -168,7 +168,9 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
             FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", UserData.GetError().Message);
             return;
         }
-        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, FPlatformTime::GetFileTimeStamp()));
+        const FLocalTime Now = FSystem::ToLocalTime(FSystem::GetUnixSeconds());
+        const FString Stamp = FString::Format("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second);
+        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, Stamp));
     }
     if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Path)); Created.IsError())
     {

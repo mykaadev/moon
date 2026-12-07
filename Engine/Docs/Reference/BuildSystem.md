@@ -164,7 +164,7 @@ The engine is built on these:
 | `Vulkan` | Vulkan headers, volk, Vulkan Memory Allocator | drawing on the GPU | MIT |
 | `cgltf` | cgltf, one file | reading glTF models | MIT (with jsmn, MIT) |
 | `ImGui` | Dear ImGui | the UI layer's widgets | MIT |
-| `toml++` | toml++ | settings, scenes and data files | MIT |
+| `toml++` | toml++ | reading TOML; Core reads it only through `FTomlNode`, and a few modules still read it directly | MIT |
 | `EnTT` | EnTT | the world's packed component storage | MIT |
 | `Box2D` | Box2D | 2D physics | MIT |
 | `Box3D` | Box3D, in double precision | 3D physics | MIT (with verstable and a qsort, MIT) |
@@ -175,7 +175,7 @@ The engine is built on these:
 
 Shaders are written in Slang, in `Engine/Source/Engine/Rendering/Shaders/`. The build downloads the Slang compiler (Apache 2.0 with the LLVM exception), turns each shader into SPIR-V and puts it inside the program, so nothing of Slang ships. A module compiles its shaders with `engine_shaders(<Module> <files>)`; its code includes `Shaders/<Name>.spv.h` for the SPIR-V and `Shaders/<Name>.layout.h` for where the shader places each struct field, read from the compiler's reflection. Files that hold only shared code (such as `Lighting.slang` or `module Instance;`) are not listed: they are imported, the compiler's dependency file tracks them, so changing one rebuilds the shaders that use it, and while a program runs, saving one reloads the shaders that import it.
 
-Modules then list `toml++` in their dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
+A module that uses the library then lists its name, such as `toml++`, in its dependencies. Only permissive licenses are allowed; the license text goes into `Engine/ThirdParty/Licenses/` so it ships with every program. See [Licenses](Licenses.md).
 
 ## The Launcher
 

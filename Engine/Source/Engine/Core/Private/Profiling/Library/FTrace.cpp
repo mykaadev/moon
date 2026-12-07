@@ -2,8 +2,8 @@
 
 #include "Misc/Library/FCheck.h"
 
-#include <algorithm>
-#include <chrono>
+#include "Math/Library/FMath.h"
+#include "Misc/Library/FSystem.h"
 
 MMutex FTrace::Mutex;
 TArray<FTraceFrame> FTrace::Frames;
@@ -43,11 +43,11 @@ TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
         }
         const uint64 Duration = Zone.EndNanoseconds - Zone.StartNanoseconds;
         const double Inclusive = static_cast<double>(Duration) / 1.0e6;
-        const double Exclusive = static_cast<double>(Duration - std::min(ChildNanoseconds, Duration)) / 1.0e6;
+        const double Exclusive = static_cast<double>(Duration - FMath::Min(ChildNanoseconds, Duration)) / 1.0e6;
 
         const FStringView Name(Zone.Name);
         FTraceTimer* Timer = Timers.FindByPredicate([Name](const FTraceTimer& Candidate)
-            { return Candidate.Name == Name; });
+        { return Candidate.Name == Name; });
         if (Timer == nullptr)
         {
             Timers.Add(FTraceTimer{.Name = Name});
@@ -56,10 +56,10 @@ TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
         Timer->Count += 1;
         Timer->InclusiveMilliseconds += Inclusive;
         Timer->ExclusiveMilliseconds += Exclusive;
-        Timer->MaxMilliseconds = std::max(Timer->MaxMilliseconds, Inclusive);
+        Timer->MaxMilliseconds = FMath::Max(Timer->MaxMilliseconds, Inclusive);
     }
     Timers.Sort([](const FTraceTimer& First, const FTraceTimer& Second)
-        { return First.InclusiveMilliseconds > Second.InclusiveMilliseconds; });
+    { return First.InclusiveMilliseconds > Second.InclusiveMilliseconds; });
     return Timers;
 }
 
@@ -193,8 +193,8 @@ void FTrace::Clear()
 
 uint64 FTrace::Now()
 {
-    static const std::chrono::steady_clock::time_point Start = std::chrono::steady_clock::now();
-    return static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - Start).count());
+    static const uint64 Start = FSystem::GetMonotonicNanoseconds();
+    return FSystem::GetMonotonicNanoseconds() - Start;
 }
 
 int32 FTrace::GetThreadNumber()

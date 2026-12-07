@@ -3,8 +3,8 @@
 // from frame to frame
 module Instance;
 
-// The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform mirrors it, it moved lately and is
-// kept out of the kept shadow map
+// The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform
+// mirrors it, it moved lately and is kept out of the kept shadow map
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
@@ -68,19 +68,18 @@ public float3 PlacePoint(FPrimitive Primitive, float3 Eye, float3 Point)
 // Vector of the mesh turned and scaled into the world
 public float3 PlaceVector(FPrimitive Primitive, float3 Vector)
 {
-    return float3(dot(Primitive.Rows[0].xyz, Vector), dot(Primitive.Rows[1].xyz, Vector), dot(Primitive.Rows[2].xyz, Vector));
+    return float3(dot(Primitive.Rows[0].xyz, Vector),
+                  dot(Primitive.Rows[1].xyz, Vector),
+                  dot(Primitive.Rows[2].xyz, Vector));
 }
 
 // The squared length of each of the mesh's axes in the world
 public float3 AxisLengths(FPrimitive Primitive)
 {
-    return Primitive.Rows[0].xyz * Primitive.Rows[0].xyz + Primitive.Rows[1].xyz * Primitive.Rows[1].xyz + Primitive.Rows[2].xyz * Primitive.Rows[2].xyz;
-}
-
-// Point moved by the matrix given by its columns
-public float4 Transform(float4 Columns[4], float4 Point)
-{
-    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
+    const float3 First = Primitive.Rows[0].xyz;
+    const float3 Second = Primitive.Rows[1].xyz;
+    const float3 Third = Primitive.Rows[2].xyz;
+    return First * First + Second * Second + Third * Third;
 }
 
 // How one run of a mesh's triangles looks
@@ -131,7 +130,8 @@ public struct FMaterial
     // For a layer, how many times its images repeat across the texture coordinates
     public float Tiling;
 
-    // How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain material
+    // How many layers follow in the next slots, each a material of its own whose images blend in;
+    // 0 for a plain material
     public uint LayerCount;
 
     // The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally

@@ -91,13 +91,13 @@ private: // Variables
     /** Frames measured */
     int32 Measured = 0;
 
-    /** When the frame that runs now began, on the platform's clock; 0 when none was started */
+    /** When the frame that runs now began, on the system's steady clock; 0 when none was started */
     uint64 FrameStart = 0;
 
     /** The part of the frame that runs now; Count when none does */
     EBenchmarkPhase Running = EBenchmarkPhase::Count;
 
-    /** When the running part began, on the platform's clock */
+    /** When the running part began, on the system's steady clock */
     uint64 RunningStart = 0;
 
     /** The nanoseconds of each phase in the frame that runs now */

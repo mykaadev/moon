@@ -234,6 +234,48 @@ The renderer's switches then pick its pipeline and how the tonemap shows it; the
 
 The brightness probe reads only the modes that keep the scene's light (lit, lighting, exposure); in the others it says so.
 
+## In the code
+
+`MVulkanScene` keeps each view's state, sends each scene's changed instances to the GPU once a frame, and records a 3D view as a row of passes. Each pass is a library of static functions over `FVulkanScenePass`, what the passes of one view share in a frame and write through:
+
+```cpp
+const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
+FVulkanMeshPass::WriteConstants(Pass, Shadows);
+const TArray<MInstanceScene::FBatch> Batches = FVulkanSceneDraws::WriteDraws(Pass, Instances, ViewCount, bOcclusion);
+Pass.Batches = Batches; // a view: the batches stay in the local above
+Pass.bTwoPasses = bOcclusion && !Batches.IsEmpty();
+const FCullConstants Cull = FVulkanCulling::Record(Pass, Instances, Shadows);
+FVulkanShadows::Record(Pass, Instances, Shadows);
+FVulkanMeshPass::Record(Pass, Shadows, Cull);
+FVulkanPostProcess::RecordExposure(Pass);
+FVulkanPostProcess::RecordBloom(Pass);
+```
+
+| Library | Does | Shown by |
+|---|---|---|
+| `FVulkanSceneDraws` | writes and issues the indirect draws | Instances Uploaded, Draws views |
+| `FVulkanCulling` | culls every view on the GPU, the depth pyramid, occlusion's second pass | Occlusion, Levels of Detail views, `Render.VisibleInstances`, `Render.Occluded` |
+| `FVulkanShadows` | the cascades, the kept far map and its redrawn regions | Shadow Cascades, Shadow Regions Redrawn views |
+| `FVulkanMeshPass` | the scene's constants and the lit meshes | Lighting, Complexity views |
+| `FVulkanPostProcess` | exposure, the light probe, bloom, the tonemap | Exposure False Color view |
+| `FVulkanShapes` | 3D lines, points and billboards | the shapes themselves |
+
+Below the scene, `MVulkanDevice` is split by job: `MVulkanDeviceStartup.cpp` picks the GPU and makes the device, `MVulkanDeviceMemory.cpp` makes buffers, images and the texture array, `MVulkanDeviceMeshes.cpp` places meshes in the shared pages. `MVulkanFrames` records each frame and sends it; `MVulkanFramesSprites.cpp` draws the 2D batches of each pass.
+
+What a view writes in one frame in flight sits in its own `FVulkanViewSlot`, one per frame in flight (`FramesInFlight`). Views, image sets and GPU scenes are released by reflecting over their members, so a new buffer is never left out.
+
+`MVulkanScenePipelines` owns every pipeline, 3D and 2D, as one table of `FPipelineDesc` rows: shader file and SPIR-V, entry points, vertex input, blend and targets. A reloaded shader remakes every row that names it, all or none. `FVulkanPipelines` turns a row into a pipeline and starts drawing into targets (`BeginRendering`):
+
+```cpp
+Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
+    .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
+    .Label = "Sprites"});
+FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Pass.Size}, Images.Light->View, Images.Depth->View,
+    VK_ATTACHMENT_LOAD_OP_CLEAR);
+```
+
+`FVulkanBarriers` places every barrier, the window's image too (`UseUntracked`). `VulkanShaderTypes.h` holds the structs the shaders read, each checked against its shader at compile time.
+
 ## Next
 
 [Rendering](Rendering.md) covers sprites, cameras and debug drawing.

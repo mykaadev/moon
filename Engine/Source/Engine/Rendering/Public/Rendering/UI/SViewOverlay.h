@@ -15,12 +15,22 @@ class SViewOverlay final
 public: // Functions
     SViewOverlay() = delete;
 
-    /** Draws every view tool that Debug shows over Painter's area: the mode's legend, the textures view, and the probe's reading under the mouse, which asks Renderer for it. PixelScale is the view's pixels per point */
+    /**
+     * Draws every view tool that Debug shows over Painter's area: the mode's legend, the textures view, and the probe's
+     * reading under the mouse, which asks Renderer for it. PixelScale is the view's pixels per point
+     */
     static void Draw(const class SUIPainter& Painter, FUIFont Font, const class MDebugDraw& Debug, class MRenderer& Renderer, FVector2 PixelScale);
 
-    /** Draws Mode's legend along the bottom of Painter's area: its label, then a swatch and its meaning for each color; nothing when it has no legend */
+    /**
+     * Draws Mode's legend along the bottom of Painter's area: its label, then a swatch and its meaning for each color;
+     * nothing when it has no legend
+     */
     static void DrawLegend(const class SUIPainter& Painter, FUIFont Font, const struct FDebugCategory& Mode);
 
-    /** Draws Probe's reading next to At, a point of Painter's area; without a reading, a note that the probe reads only the modes that keep the scene's light */
-    static void DrawProbe(const class SUIPainter& Painter, FUIFont Font, FVector2 At, const TOptional<FLightProbe>& Probe);
+    /**
+     * Draws Probe's reading next to At, a point of Painter's area; without a reading, a note that the probe reads only
+     * the modes that keep the scene's light
+     */
+    static void DrawProbe(
+        const class SUIPainter& Painter, FUIFont Font, FVector2 At, const TOptional<FLightProbe>& Probe);
 };

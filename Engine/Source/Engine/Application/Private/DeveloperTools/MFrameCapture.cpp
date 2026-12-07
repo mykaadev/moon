@@ -5,7 +5,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
-#include "Platform/Library/FPlatformTime.h"
+#include "Misc/Library/FSystem.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/MGoldenProbes.h"
 #include "Rendering/MRenderAssets.h"
@@ -43,7 +43,7 @@ bool MFrameCapture::IsLastFrame()
     // A saved frame waits for the assets, up to some frames more, so it is the same on every run
     if (Application.GetRenderAssets().IsLoading())
     {
-        const uint64 Now = FPlatformTime::GetNanoseconds();
+        const uint64 Now = FSystem::GetMonotonicNanoseconds();
         if (WaitStartNanoseconds == 0)
         {
             WaitStartNanoseconds = Now;
@@ -56,7 +56,7 @@ bool MFrameCapture::IsLastFrame()
     }
     if (WaitStartNanoseconds != 0)
     {
-        FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", FPlatformTime::GetSecondsSince(WaitStartNanoseconds));
+        FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", FSystem::GetSecondsSince(WaitStartNanoseconds));
     }
     if (!Probes.IsValid())
     {

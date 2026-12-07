@@ -1,21 +1,21 @@
 #include "Application/MFrameClock.h"
 
-#include "Platform/Library/FPlatformTime.h"
+#include "Misc/Library/FSystem.h"
 
 void MFrameClock::Start()
 {
-    StartTime = FPlatformTime::GetNanoseconds();
+    StartTime = FSystem::GetMonotonicNanoseconds();
     FrameTime = StartTime;
 }
 
 void MFrameClock::Skip()
 {
-    FrameTime = FPlatformTime::GetNanoseconds();
+    FrameTime = FSystem::GetMonotonicNanoseconds();
 }
 
 float MFrameClock::BeginFrame(bool bLockedStep, float FixedDeltaTime)
 {
-    const uint64 Now = FPlatformTime::GetNanoseconds();
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
     const float DeltaTime = bLockedStep ? FixedDeltaTime : FMath::Min(static_cast<float>(static_cast<double>(Now - FrameTime) / 1.0e9), MaxDeltaTime);
     FrameTime = Now;
     ++WindowFrames;
@@ -44,5 +44,5 @@ int32 MFrameClock::TakeFixedSteps(float DeltaTime, float FixedDeltaTime, int32 M
 
 double MFrameClock::GetRunSeconds() const
 {
-    return FPlatformTime::GetSecondsSince(StartTime);
+    return FSystem::GetSecondsSince(StartTime);
 }

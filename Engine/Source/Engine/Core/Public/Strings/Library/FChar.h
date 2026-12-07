@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CoreTypes.h"
+
 // Classification and case conversion of ASCII characters. Bytes outside the ASCII range
 // (parts of multi-byte UTF-8 characters) never match and are not changed
 class FChar final
@@ -21,6 +23,15 @@ public: // Functions
 
     /** True for an ASCII letter or digit */
     [[nodiscard]] static constexpr bool IsAlphaNumeric(char Character) { return IsAlpha(Character) || IsDigit(Character); }
+
+    /** The value of a hex digit, 0 to 15, for '0' to '9', 'a' to 'f' and 'A' to 'F'; -1 for anything else */
+    [[nodiscard]] static constexpr int32 GetHexValue(char Character)
+    {
+        return IsDigit(Character)                  ? Character - '0'
+            : Character >= 'a' && Character <= 'f' ? Character - 'a' + 10
+            : Character >= 'A' && Character <= 'F' ? Character - 'A' + 10
+                                                   : -1;
+    }
 
     /** True for a space, a tab, a line break, a form feed or a vertical tab */
     [[nodiscard]] static constexpr bool IsWhitespace(char Character)

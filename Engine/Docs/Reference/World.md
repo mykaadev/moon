@@ -114,6 +114,13 @@ void MSpawner::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out)
 }
 ```
 
+A tool that draws shapes outside a frame, such as the editor's viewport, uses `FDebugShapes`:
+
+```cpp
+FDebugShapes::Draw(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Center, .Radius = 50.0f}); // lines over the scene
+FDebugShapes::DrawTexts(Shapes, View, Painter, Font);                                               // texts over the view
+```
+
 ## In the editor
 
 The editor's world is an **Edit** world (`MWorld::Create(&Types, EWorldKind::Edit)`). It takes no steps and runs no behaviors. Between edits it runs `OnEditUpdate` of the subsystems registered with `.bInEditor = true`, so what a component describes shows while you edit it: a scatter places its meshes, and places again those whose cell changed when its settings, an area or its terrain change.

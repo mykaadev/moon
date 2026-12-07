@@ -1,7 +1,5 @@
 #include "Rendering/Library/FSpriteBatches.h"
 
-#include <cmath>
-
 TArray<FSpriteBatch> FSpriteBatches::MakeBatches(TArrayView<const FRenderSprite> Sprites)
 {
     TArray<FSpriteBatch> Batches;
@@ -17,13 +15,14 @@ TArray<FSpriteBatch> FSpriteBatches::MakeBatches(TArrayView<const FRenderSprite>
     return Batches;
 }
 
-void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize)
+void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
+    const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize)
 {
     // The sprite's right and up on the screen, whose Y points down, turned counterclockwise by its angle
     const FVector2 Center = Camera.PlaneToScreen(Sprite.Center, OutputSize);
     const FVector2 Half = Sprite.Size * (Camera.PixelsPerCentimeter * 0.5f);
-    const float Cosine = std::cos(Sprite.Angle);
-    const float Sine = std::sin(Sprite.Angle);
+    const float Cosine = FMath::Cos(Sprite.Angle);
+    const float Sine = FMath::Sin(Sprite.Angle);
     const FVector2 Right = FVector2{Cosine, -Sine} * Half.X;
     const FVector2 Up = FVector2{-Sine, -Cosine} * Half.Y;
 
@@ -33,7 +32,8 @@ void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Ind
     if (Sprite.RegionSize.X > 0.0f && Sprite.RegionSize.Y > 0.0f && TextureSize.X > 0.0f && TextureSize.Y > 0.0f)
     {
         Min = {Sprite.RegionPosition.X / TextureSize.X, Sprite.RegionPosition.Y / TextureSize.Y};
-        Max = {(Sprite.RegionPosition.X + Sprite.RegionSize.X) / TextureSize.X, (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / TextureSize.Y};
+        Max = {(Sprite.RegionPosition.X + Sprite.RegionSize.X) / TextureSize.X,
+            (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / TextureSize.Y};
     }
     const int32 First = Vertices.Num();
     Vertices.Add({.Position = Center - Right + Up, .Color = Sprite.Tint, .TextureCoordinate = Min});

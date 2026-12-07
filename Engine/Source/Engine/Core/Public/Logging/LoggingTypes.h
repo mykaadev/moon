@@ -2,12 +2,12 @@
 
 #include "Containers/TArray.h"
 #include "CoreTypes.h"
-#include "Strings/TFormatString.h"
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
+#include "Strings/TFormatString.h"
 #include "Templates/Utility.h"
-#include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
+#include "Threading/TAtomic.h"
 
 // How important a log message is
 enum class ELogLevel : uint8

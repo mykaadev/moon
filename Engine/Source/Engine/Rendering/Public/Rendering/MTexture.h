@@ -19,15 +19,19 @@ public: // Functions
     /** Width and height, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
-    /** Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new image, as after its file changed */
+    /**
+     * Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new
+     * image, as after its file changed
+     */
     void SwapImage(MTexture& Other);
 
     /** The handle that the UI draws this texture with, as in SUI::Image */
     [[nodiscard]] uint64 GetUITextureId() const;
 
 private:
-    // The renderer creates textures and draws them
+    // The renderer creates textures and draws them; its meshes' materials read them
     friend class MRenderer;
+    friend class FStaticMeshes;
 
     /** Constructor */
     MTexture(class MVulkanDevice& InDevice, TUniquePtr<struct FVulkanImage> InImage, FVector2 InSize);

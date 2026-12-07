@@ -44,10 +44,10 @@ private: // Variables
     /** Seconds over which the frame rate is measured */
     static constexpr float FrameRateWindow = 0.5f;
 
-    /** When the clock started, in nanoseconds of the platform's clock */
+    /** When the clock started, in nanoseconds of the system's steady clock */
     uint64 StartTime = 0;
 
-    /** When the last frame began, in nanoseconds of the platform's clock */
+    /** When the last frame began, in nanoseconds of the system's steady clock */
     uint64 FrameTime = 0;
 
     /** Frames completed since the clock started */

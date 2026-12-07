@@ -37,7 +37,8 @@ TEST_CASE("A view facing the side plane has world +Y to the right and +Z up")
 
 TEST_CASE("A perspective view draws farther points nearer the center, and its rays go through the pixels")
 {
-    const FCameraView View = FCameraView::Perspective({0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, 1.0f);
+    const FCameraView View =
+        FCameraView::Perspective({0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, 1.0f);
     const FVector2 Picture{800.0f, 600.0f};
     const FCameraPoint Near = View.Project({100.0f, 50.0f, 0.0f}, Picture);
     const FCameraPoint Far = View.Project({200.0f, 50.0f, 0.0f}, Picture);
@@ -79,13 +80,17 @@ TEST_CASE("A perspective frame's view puts points where the renderer's matrices 
     {
         const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, Picture);
         REQUIRE(View.IsSet());
-        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(55.0f), Picture.X / Picture.Y, 10.0f) * FMatrix44::View(FVector::Zero(), Rotation);
-        for (const FVector& Point : {FVector{900.0f, 400.0f, 0.0f}, FVector{700.0f, -200.0f, 150.0f}, FVector{1500.0f, 300.0f, -80.0f}})
+        const FMatrix44 ViewProjection =
+            FMatrix44::Perspective(FMath::DegreesToRadians(55.0f), Picture.X / Picture.Y, 10.0f)
+            * FMatrix44::View(FVector::Zero(), Rotation);
+        for (const FVector& Point :
+            {FVector{900.0f, 400.0f, 0.0f}, FVector{700.0f, -200.0f, 150.0f}, FVector{1500.0f, 300.0f, -80.0f}})
         {
             float Clip[4];
             ViewProjection.TransformPoint(Point - Eye, Clip);
             REQUIRE(Clip[3] > 0.0f);
-            const FVector2 Expected{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Picture.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Picture.Y};
+            const FVector2 Expected{
+                (Clip[0] / Clip[3] * 0.5f + 0.5f) * Picture.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Picture.Y};
             const FCameraPoint Projected = View->Project(Point, Picture);
             CHECK(Projected.Depth > 0.0f);
             CHECK(Projected.Screen.X == doctest::Approx(Expected.X).epsilon(0.001));
@@ -98,7 +103,8 @@ TEST_CASE("A perspective frame's view puts points where the renderer's matrices 
 // so a point 100 ahead and 50 to the right lands 25 right of the center (100, 50)
 TEST_CASE("A perspective frame's view projects a point as worked out by hand")
 {
-    const TOptional<FCameraView> View = FRenderFrames::GetCameraView(FCameraViewTestFrames::MakePerspective(FVector::Zero(), FQuat::Identity(), 90.0f), {200.0f, 100.0f});
+    const TOptional<FCameraView> View = FRenderFrames::GetCameraView(
+        FCameraViewTestFrames::MakePerspective(FVector::Zero(), FQuat::Identity(), 90.0f), {200.0f, 100.0f});
     REQUIRE(View.IsSet());
     const FCameraPoint Point = View->Project({100.0f, 50.0f, 0.0f}, {200.0f, 100.0f});
     CHECK(Point.Screen.X == doctest::Approx(125.0f));
@@ -141,8 +147,10 @@ TEST_CASE("The view of a frame is where its camera is, blended between the last 
     World->FixedUpdate(1.0f / 60.0f);
 
     const FVector2 Picture{640.0f, 360.0f};
-    const TOptional<FCameraView> FromFrame = FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 1.0f, nullptr), Picture);
-    const TOptional<FCameraView> Between = FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 0.5f, nullptr), Picture);
+    const TOptional<FCameraView> FromFrame =
+        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 1.0f, nullptr), Picture);
+    const TOptional<FCameraView> Between =
+        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 0.5f, nullptr), Picture);
     REQUIRE(FromFrame.IsSet());
     REQUIRE(Between.IsSet());
     CHECK(FromFrame->Location.Equals({500.0f, 0.0f, 100.0f}));

@@ -7,6 +7,8 @@ static constexpr FLogCategory LogWindow{"Window"};
 // Video drivers with no screen to show on, as in tests
 static constexpr FStringView HeadlessDrivers[] = {"offscreen", "dummy"};
 
+int32 MWindow::OpenCount = 0;
+
 TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
 {
     if (Desc.bOffscreen)
@@ -16,12 +18,13 @@ TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
 
     // Held mouse motion gets the system's mouse speed, so it moves as far as the free cursor would
     SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+    if (OpenCount == 0 && !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
     {
         return MakeError("Cannot start SDL: {}.", SDL_GetError());
     }
 
-    // From here on, the destructor stops the platform layer
+    // From here on, the destructor stops the platform layer when no other window is open
+    ++OpenCount;
     TUniquePtr<MWindow> Window(new MWindow());
     const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bVulkan && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
     Window->Handle = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.Width, Desc.Height, Flags);
@@ -38,7 +41,11 @@ MWindow::~MWindow()
     {
         SDL_DestroyWindow(Handle);
     }
-    SDL_Quit();
+    --OpenCount;
+    if (OpenCount == 0)
+    {
+        SDL_Quit();
+    }
 }
 
 FVector2 MWindow::GetSizeInPixels() const

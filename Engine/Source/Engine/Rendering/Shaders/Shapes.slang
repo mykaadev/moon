@@ -3,6 +3,8 @@
 // the screen, a point as a square of pixels, a billboard as a square facing the eye. A shape
 // that tests depth is hidden where the scene's surfaces are nearer
 
+import Common;
+
 // What a shape is
 static const uint ShapeLine = 0;
 static const uint ShapePoint = 1;
@@ -11,7 +13,8 @@ static const uint ShapeBillboard = 2;
 // One shape
 struct FShape
 {
-    // Where it is, relative to the eye; then a line's width or a point's side in pixels, or a billboard's side in centimeters
+    // Where it is, relative to the eye; then a line's width or a point's side in pixels, or a
+    // billboard's side in centimeters
     float3 From;
     float Size;
 
@@ -50,14 +53,6 @@ struct FShapeConstants
 [[vk::push_constant]]
 ConstantBuffer<FShapeConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
-// Every depth map, by its index, read compared with a depth
-[[vk::binding(2, 0)]]
-Sampler2DShadow DepthMaps[];
-
 struct FVertexOutput
 {
     float4 Position : SV_Position;
@@ -66,12 +61,6 @@ struct FVertexOutput
     nointerpolation uint Texture : TEXTURE;
     nointerpolation uint OnTop : ONTOP;
 };
-
-// Point moved by the matrix given by its columns
-float4 Transform(float4 Columns[4], float4 Point)
-{
-    return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
-}
 
 // How far in front of the near plane a clip-space point is: depth is reversed, so the near plane is where z reaches w
 float InFront(float4 Clip)
@@ -91,19 +80,23 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
     const FShape Shape = Constants.Shapes[Index];
 
     // Two triangles over the corners: along the shape from -1 to 1, then across it
-    static const float2 Corners[6] = {float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1)};
+    static const float2 Corners[6] = {
+        float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1),
+    };
     const float2 Corner = Corners[Vertex];
 
     FVertexOutput Output;
     Output.TextureCoordinate = Corner * float2(0.5, -0.5) + 0.5;
-    Output.Color = float4(Shape.Color & 255, (Shape.Color >> 8) & 255, (Shape.Color >> 16) & 255, Shape.Color >> 24) / 255.0;
+    const uint Color = Shape.Color;
+    Output.Color = float4(Color & 255, (Color >> 8) & 255, (Color >> 16) & 255, Color >> 24) / 255.0;
     Output.Texture = Shape.Texture;
     Output.OnTop = Shape.OnTop;
 
     if (Shape.Kind == ShapeBillboard)
     {
         // A square facing the eye
-        const float3 Place = Shape.From + (Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y) * (Shape.Size * 0.5);
+        const float3 Across = Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y;
+        const float3 Place = Shape.From + Across * (Shape.Size * 0.5);
         Output.Position = Transform(Constants.ViewProjection, float4(Place, 1.0));
         return Output;
     }

@@ -17,7 +17,8 @@ void MMeshTracker::Reset()
     bResetNext = true;
 }
 
-bool MMeshTracker::Gather(MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved, MWorld* Overlay)
+bool MMeshTracker::Gather(
+    MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved, MWorld* Overlay)
 {
     ++Gathers;
     const bool bReset = bResetNext || World.GetSerial() != WorldSerial;
@@ -63,7 +64,8 @@ bool MMeshTracker::Gather(MWorld& World, float Alpha, TArray<FRenderMesh>& OutSe
     return bReset;
 }
 
-void MMeshTracker::GatherWorld(MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
+void MMeshTracker::GatherWorld(
+    MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
     // A world seen for the first time starts its list; one seen before keeps it, as a list lasts as long as its world
     const uint64 Serial = World.GetSerial();
@@ -74,10 +76,10 @@ void MMeshTracker::GatherWorld(MWorld& World, bool bOverlay, bool bAll, float Al
     const TArray<MEntity> Changed = World.TakeChanges(Lists.FindChecked(Serial));
     if (bAll)
     {
-        World.Each<FStaticMeshComponent, FTransformComponent>([this, bOverlay, Alpha, &OutSets, &OutRemoved](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent&)
-        {
-            Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved);
-        });
+        World.Each<FStaticMeshComponent, FTransformComponent>(
+            [this, bOverlay, Alpha, &OutSets, &OutRemoved](MEntity Entity, const FStaticMeshComponent&,
+                const FTransformComponent&)
+            { Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved); });
     }
     else
     {
@@ -109,7 +111,8 @@ uint64 MMeshTracker::GetKey(uint32 Number, bool bOverlay)
     return static_cast<uint64>(bOverlay ? 1 : 0) << 32 | Number;
 }
 
-void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
+void MMeshTracker::Consider(
+    MEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
     const uint32 Number = Entity.GetNumber();
     const uint64 Key = GetKey(Number, bOverlay);
@@ -121,7 +124,8 @@ void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<F
     const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.Find<FStaticMeshComponent>() : nullptr;
     const FTransformComponent* const Transform = Mesh != nullptr ? Entity.Find<FTransformComponent>() : nullptr;
     const bool bActive = Transform != nullptr && Entity.IsActive();
-    const bool bDraws = Transform != nullptr && Mesh->bVisible && Mesh->Mesh.IsValid() && (bActive || bDimInactive) && !(IsHidden && IsHidden(Entity));
+    const bool bDraws = Transform != nullptr && Mesh->bVisible && Mesh->Mesh.IsValid() && (bActive || bDimInactive)
+        && !(IsHidden && IsHidden(Entity));
     if (!bDraws)
     {
         if (Found != nullptr)
@@ -133,20 +137,7 @@ void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<F
         return;
     }
 
-    int32 Slot = Found != nullptr ? *Found : IndexNone;
-    if (Slot == IndexNone)
-    {
-        if (!FreeSlots.IsEmpty())
-        {
-            Slot = FreeSlots.Pop();
-        }
-        else
-        {
-            Slot = SentIn.Num();
-            SentIn.Add(0);
-        }
-        Slots.Add(Key, Slot);
-    }
+    const int32 Slot = Found != nullptr ? *Found : TakeSlot(Key);
     SentIn[Slot] = Gathers;
 
     // An entity that is off shows darkly, so it can still be found, and gives off no light
@@ -159,7 +150,8 @@ void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<F
     }
     OutSets.Add({
         .Mesh = Mesh->Mesh,
-        .Transform = Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
+        .Transform =
+            Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
         .Tint = Tint,
         .bCastShadows = Mesh->bCastShadows,
         .EmissiveScale = EmissiveScale,
@@ -169,4 +161,19 @@ void MMeshTracker::Consider(MEntity Entity, bool bOverlay, float Alpha, TArray<F
         .Slot = Slot,
         .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
     });
+}
+
+int32 MMeshTracker::TakeSlot(uint64 Key)
+{
+    int32 Slot = SentIn.Num();
+    if (!FreeSlots.IsEmpty())
+    {
+        Slot = FreeSlots.Pop();
+    }
+    else
+    {
+        SentIn.Add(0);
+    }
+    Slots.Add(Key, Slot);
+    return Slot;
 }

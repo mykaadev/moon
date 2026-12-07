@@ -119,20 +119,39 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.34 | Still and moving shadows apart: the cached sun map keeps casters that stand still; casters that moved lately draw every frame over a copy of it; the Shadow Regions view shows both. Casting is the instance's flags bit 0. Built: moving lately is flags bit 3, set by the renderer's copy when a mesh is placed somewhere else within 8 frames of its last move; the kept map is copied into the far cascade's tile of the shared map each frame, so the mesh pass reads one map; `Render.ShadowMovingCasters` and the `GPU.Shadows.Copy` zone; Sandbox's `-Moving` meshes are spread over the field | 2 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.36 | One way, across the engine, to add a view: any module registers an overlay (shapes drawn over the picture, as debug categories do today) and the renderer registers view modes (the picture replaced, such as levels of detail by color), each with a name, a group and a legend; the viewport's menus, the `show` command and the settings list them all without code of their own. Then the views that show the optimizations at work, in the view menu beside Lit, Unlit and Wireframe and as `show` commands in a game: draws and instances by color, culled and occluded bounds, the culling frozen to look around it, levels of detail by color, mip levels, shadow cascades, shadow regions redrawn this frame, instances uploaded this frame, entities changed this step, sleeping bodies, triangle density and overdraw. Every later optimization ships with its view; R.27 added the `lod` mode and R.28 the `areas` overlay. The views that need systems not built yet moved to R.44; modes from modules outside the renderer moved to R.45; the physics views moved to R.46; the material and light views moved to R.51 | 2 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | R.37 | Shadow casters culled against each cascade's slice of the view swept toward the sun (moved out of R.11), with the slice before it, since a pixel reads a cascade only up to its split distance; the kept far cascade keeps its box. A draw count per run of draws, so empty cascades issue nothing; the Cascade Volumes view and `Render.ShadowDraws`. Casting is the instance's flags bit 0 | 2 | ✅ | ➖ | ➖ | ✅ | ✅ |
-| R.72 | The Sandbox becomes the engine's test bench: one folder per feature (rendering, lights, shadows, materials, culling and LOD, terrain and scatter, physics 2D and 3D, audio, input, UI, world and change tracking, assets and cooking, views), each with scenes that show the feature alone and push it hard; every scene has a benchmark run and its golden image where the picture matters, a menu in the game to jump between them, and one command that runs every benchmark and writes a report to compare runs; every new feature from now on adds its scene here | R.36 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| R.72 | The Sandbox becomes the engine's test bench: one folder per feature (rendering, lights, shadows, materials, culling and LOD, terrain and scatter, physics 2D and 3D, audio, input, UI, world and change tracking, assets and cooking, views), each with scenes that show the feature alone and push it hard; every scene has a benchmark run and its golden image where the picture matters, a menu in the game to jump between them, and one command that runs every benchmark and writes a report to compare runs; every new feature from now on is built and benchmarked here, never inside a sample game | R.36 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.29 | Outpost rebuilt on all of it: art with full materials, LODs (its art has none yet; R.22 is proven on the Sandbox's spheres), collision and moving parts; every workaround removed; new reports. The light mast and hangar lamps come from light nodes in their glTF files; the OutpostLook golden test is accepted again once the new look is checked | 3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.64 | Occlusion culling in two passes (moved out of R.22): each view keeps a visibility bit per instance; pass 1 draws what is in the frustum and was seen last frame, a depth pyramid is built from it with the nearest-to-far rule of reversed depth, pass 2 tests the rest and writes every bit; no reprojection, so camera cuts and origin shifts stay correct; views without perspective skip it. `r.OcclusionCulling`, its default set by measuring; the Occlusion view and `Render.Occluded`. Built: visibility is a word per primitive in two buffers each view swaps, the pyramid a buffer kept by the view (so frozen culling keeps it) rather than with the shared images, and a copy's box is tested against at most four pyramid texels; on by default (5,000 meshes: 573k to 247k camera triangles); Sandbox `-Wall` hides 1,505 of 1,512; Outpost's numbers come with the last step's full run | 2 | ✅ | ➖ | ✅ | ✅ | ✅ |
 | R.66 | Collision of parts: the `COL_` shapes under a `PART_` node move with the entity that draws the part, and a part entity's hull or triangles come from its own sections, in its own space; a body's pieces, hull and triangles leave its parts out. Built as collision kept per mesh and part, the part named by the entity's Static Mesh (moved out of R.32) | 2 | ✅ | ➖ | ➖ | ✅ | ✅ |
 | R.71 | One folder per engine module: `Source/Runtime` became `Source/Engine`, with Authoring and ProjectBuild moved in (their clashing folders renamed `AssetImport` and `SceneEditing`); the big Engine module split into Platform (with a new `MWindow`), Input, Audio, Rendering (with the render assets, was the asset manager, and every shader in `Rendering/Shaders`), GameUI and Application; flipbooks moved into World; the asset registry owns file changes and each module loads its own asset type (`MAudio::LoadSound`, `MFlipbookLibrary`, `FInputActionFile::Load`); the renderer lost its physics dependency, the application adding collider shapes through `FPhysicsShapes::AddToFrame` (one type beyond the plan, because the editor viewport builds frames too); the three friend declarations of the application gone. The single event loop stays in the application until R.72 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | R.72 | The cleanup pass, before the tech docs: 11 groups, each one engineer and one contrarian reviewer; the root `.clang-format` checked against the standard and applied; libraries read and write data and UI only displays it; engine types over std, ImGui, SDL and toml++ (Core reads TOML, and toml++ leaves Input, GameUI, Authoring, the Launcher and the others; `MProcess.h` loses its SDL type); every function and member commented; dead code deleted; `MApplication.cpp` under 500 lines, with `InitializeSettings` and `Run` split and the SDL event loop moved into Input, which hands window events back; order: Application, then Core, then the groups that drop toml++, the editor last | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.73 | Modules that find themselves: the build adds every module folder of the engine and of a project, and writes each program's list of linked modules; each module's startup class (`MModule`: `RegisterTypes`, `Startup`, `Shutdown`) registers its types and subsystems, in dependency order, so neither the application nor a game names a module | 2 | ✅ | ➖ | ✅ | ✅ | ✅ |
+| R.74 | The Vulkan device split by job: the mesh pages, the material block and texture residency leave `MVulkanDevice` for a mesh and material store of its own, which the renderer asks for placements; the device keeps the instance, memory, the texture array and deferred release (moved out of the Vulkan cleanup review, which split the device's files but not its job) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| R.75 | Geometry types for the renderer: a small `FPlane` with `GetDistance`, and `TStaticArray` with brace initialization, in place of the raw `float[N][4]` planes, `FVector[8]` corners, sun steps and quad corners in public signatures (`FRenderViews::GetCullPlanes`, `FShadowCascades` slices and caster planes, `MRenderer::AddQuad`, `FMatrix44::GetViewPlanes`, `FLightCulling`) and the hand-written plane sums in the tests (moved out of the Rendering cleanup review: it reaches Core math and the GPU layouts) | 3 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 
+### Phase 8: Editor (comes first, before Phase 6)
+
+Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build them, people and agents alike, work faster with a fuller editor. Rows 8.9 and 8.10 let agents and tests drive the editor the way a person does.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 8.1 | Several scenes open in tabs | 1.9 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.2 | Autosave and crash recovery | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.3 | Sprite editor: sheets and slicing | 1.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.4 | Input actions editor with a live test | 1.5 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, paint terrain, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+
 ### Phase 6: Atmosphere
 
-A module of its own for skies, light and weather, and a small showcase world: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit. It also runs as a benchmark, at each quality level.
+Atmosphere is the engine's sky and weather system, a module of its own: time of day, the sky and its light, fog, clouds, wind and weather. It is built and benchmarked in the Sandbox's Atmosphere folder: a valley with rocks, trees and water, seen through a whole day and every kind of weather, from the ground, from inside the clouds and from orbit, at each quality level. Greenhollow and Outpost then use it as it is.
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -146,7 +165,7 @@ A module of its own for skies, light and weather, and a small showcase world: a 
 | 6.7 | Weather: clear, cloudy, overcast, fog, rain, storm, snow, with smooth changes; wind; rain and snow falling; wet and snowy ground; lightning | 6.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.8 | Planets and presets as assets: Earth-like, thin and red, no air at all | 6.2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6.9 | The editor: scrub the time of day, pick the weather, edit presets in Details; quality levels; views of the sky tables and the cloud and fog density | 6.7 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| 6.10 | The showcase world, with its benchmark mode | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| 6.10 | The Sandbox's Atmosphere scenes (the valley, inside the clouds, orbit, a storm), each with its benchmark | 6.9 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 
 Proposed, not yet placed: the owner asked to keep these in mind after seeing Outpost, where shadowed sides and crevices read flat.
 
@@ -200,7 +219,6 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Bodies and orbits as components: a body's radius, mass and spin, and an orbit's elements around its parent, moved for the world's date by one shared routine | 5.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 7.2 | The import tool: run once, reads public orbital and physical data (license checked first) and writes one prefab per body (the Sun, the planets, their major moons: size, mass, spin, look) and a scene that places their instances, each with its orbit around its parent; the date and which bodies to include are its options | 7.1 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 7.8 | Terrain as true 3D meshes: overhangs, caves and tunnels, sculpted in the editor, drawn in clusters with levels of detail; researched first against the height-map terrain (R.27) by a specialist and two contrarians, and if it wins, the planets of 7.3 build on it | R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.3 | Planets: terrain on a sphere whose detail rises as you come closer, heights and materials made from noise; the base's ground blends into the Moon's sphere | 7.1, R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 7.4 | Each world with its Atmosphere preset, chosen in its body component | 7.3, 6.8 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.38 | Sun shadows to the horizon: more kept far levels around the camera, each twice the size of the last; the near cascades stay fitted to the view; the Shadow Cascades and Shadow Regions views show the new levels. Each kept level is copied into a free tile of the shared map to have its moving casters drawn over it, and the map holds 4 tiles | R.11 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
@@ -210,33 +228,33 @@ Outpost grows from a base on the Moon into our own solar system at real scale. T
 
 ### Phases 6 and 7 alongside: Greenhollow, a third-person adventure sample
 
-An original third-person action-adventure, small and stylized, built beside Phase 6 (its sky, time of day and wind) and Phase 7 (Outpost's flights). A young hero with a sword and a shield crosses a grassy field to a village, talks with its people, and clears one small dungeon. It brings the engine what Outpost does not need: characters that animate, foliage you walk through and cut, dialogue, combat. Like the other samples, it is the example, the sandbox and the benchmark, and a team of artists, animators, technical artists, designers and programmers builds it and writes reports. The name is a working title; the world, characters, art and music are our own.
+An original third-person action-adventure, small and stylized, built beside Phase 6 (its sky, time of day, wind and weather) and Phase 7 (Outpost's flights). A young hero with a sword and a shield crosses a grassy field to a village, talks with its people, and clears one small dungeon. The aim is the feel of the genre's best: a calm world that is alive, dense small detail, warm light that changes through the day; the world, characters, art and music are our own, and the name is a working title.
+
+It runs as a loop between two teams. **Engine programmers first build the generic systems** below, all of it in the Sandbox: each system is developed, shown and benchmarked in its own Sandbox folder of scenes (R.72), never inside the game. **Then the game team** (artists, animators, technical artists, designers, gameplay and UI programmers) builds Greenhollow on them and writes reports. **The engine team acts on the reports**, and the loop repeats until the game is done.
+
+**The engine work** (generic, for every game):
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| G.1 | Skeletal animation: skinned meshes and clips from glTF, blending between clips, events on frames (footsteps, sword hits) | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.2 | The hero: a character controller (run, jump, roll, ledges), a third-person camera with target lock-on | G.1, 5.7 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.3 | A stylized look: soft banded light, rim light, outlines where they help, hand-painted textures, all through the normal materials | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.4 | Grass and foliage that move: grass drawn on the GPU over the terrain, bending around the hero and enemies, cut by the sword; bushes and trees that sway | R.27, 6.7 wind | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.5 | Day and night over the field and the village, with the sky of Phase 6; people keep a daily routine | 6.1, 6.3 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.6 | Dialogue: people talk in text boxes with names and portraits, choices, lines that depend on what the player did; written in data files | 2.x behaviors | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| G.7 | Combat: sword and shield, enemies with a few simple behaviors, hits, knockback, health and hearts | G.2 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.8 | The world: a village, a field between them, one small dungeon with a puzzle, a key and a boss; saving | G.2-G.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.9 | Sound: music by place and time of day, footsteps by ground, ambience, 3D sound | AUD-1 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| G.10 | Team reports: art, animation, technical art, design, gameplay, UI and engine, each with what works and what the engine should do next | G.8 | ➖ | ➖ | ⬜ | ➖ | ⬜ |
+| G.1 | Skeletal animation: skinned meshes and clips from glTF, blending and layers (upper body apart), a small state machine, events on frames (footsteps, sword hits), root motion; GPU skinning | 5.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.2 | Particles: emitters with curves over life (size, color, speed), GPU simulation for thousands, soft edges against the scene, one blend mode for fire and smoke, collision with depth, a budget shared by distance; sparks, dust, pollen, fireflies, leaves, rain and snow (6.7) | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.3 | Foliage: grass drawn on the GPU over any ground, painted and scattered (R.28) instances for flowers, bushes and trees with levels of detail and far impostors; everything sways in the wind (6.7); grass bends around characters and is cut | R.27, R.28, 6.7 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.4 | Terrain as true 3D meshes: overhangs, caves and tunnels, sculpted in the editor, drawn in clusters with levels of detail, collision from the same data; researched first against the height-map terrain (R.27) by a specialist and two contrarians (Ideas: MeshTerrain); Phase 7's planets build on it if it wins | R.27 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.5 | Characters: a controller (run, jump, roll, ledges, slopes and steps), a third-person camera with target lock-on, both for any game | G.1, 5.7 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.6 | Dialogue: conversations in data files with names, portraits, choices and conditions on game state, shown in text boxes | 2.x | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.7 | A stylized lighting option: soft banded light, rim light, outlines where they help, through the normal materials | R.18 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| G.8 | 3D sound: a listener on the camera, distance falloff, cones, music by area and time of day | — | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 
-### Phase 8: Editor
+**The game** (in Projects/Greenhollow):
 
-| # | Feature | Needs | Engine | Editor | Moon Miner | Tests | Docs |
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 8.1 | Several scenes open in tabs | 1.9 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.2 | Autosave and crash recovery | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.3 | Sprite editor: sheets and slicing | 1.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.4 | Input actions editor with a live test | 1.5 | ➖ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| G.9 | The look: a vibe sheet in words and our own concept renders, approved by the owner before production | — | ➖ | ➖ | ⬜ | ➖ | ⬜ |
+| G.10 | The hero, the camera and combat: sword and shield, a few enemy types, hits, knockback, hearts | G.1, G.5 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.11 | The village and its people: dialogue, daily routines through day and night | G.6, 6.1 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.12 | The field: grass and flowers you walk through and cut, trees in the wind, weather, fireflies at dusk | G.2, G.3, 6.7 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.13 | One small dungeon in a cave of the mesh terrain: a puzzle, a key, a boss; saving | G.4, G.10 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
+| G.14 | Reports from art, animation, technical art, design, gameplay, UI and audio after each pass; the engine team's answers become rows here | each pass | ➖ | ➖ | ⬜ | ➖ | ⬜ |
 
 ### Phase 9: Ship and automate
 
@@ -252,4 +270,4 @@ An original third-person action-adventure, small and stylized, built beside Phas
 
 Ideas waiting for review live in [Ideas](Ideas/). Each one is researched by a specialist and argued over by two contrarians before the owner picks it; only then does it become a row.
 
-Particles, 2D lights, tilemaps, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).
+2D lights, tilemaps, navigation and AI, localization, schema versions and migrations, plugins, networking: each waits until a game needs it. See the [backlog](Backlog.md).

@@ -48,6 +48,6 @@ private: // Variables
     /** Reads the golden-image test's probes after its picture; null without probes */
     TUniquePtr<class MGoldenProbes> Probes;
 
-    /** When the frame to save first waited for loading assets, in nanoseconds of the platform's clock; 0 before that */
+    /** When the frame to save first waited for loading assets, in nanoseconds of the system's steady clock; 0 before that */
     uint64 WaitStartNanoseconds = 0;
 };

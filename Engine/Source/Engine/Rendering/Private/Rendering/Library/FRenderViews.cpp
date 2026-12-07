@@ -1,10 +1,9 @@
 #include "Rendering/Library/FRenderViews.h"
 
 #include "Debug/MDebugDraw.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
-
-#include <iterator>
 
 // The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
 // HighestStop
@@ -45,14 +44,18 @@ static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "
 static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
 
 // The shadow cascade view's colors, from the nearest cascade
-static constexpr FColor CascadeRamp[] = {FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
+static constexpr FColor CascadeRamp[] = {
+    FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 
-// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster moving lately
-static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
+// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster
+// moving lately
+static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848),
+    FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
 static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
 
-// The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's brightness
+// The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's
+// brightness
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
@@ -60,7 +63,8 @@ static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
 static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
 
-// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second test
+// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second
+// test
 static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
 static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
 
@@ -79,7 +83,8 @@ static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
 // The color of the mesh parts overlay, and in its legend of the drawn parts, which each take a color of their own
 static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
 
-// How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without sees both ways around its eye
+// How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without
+// sees both ways around its eye
 static constexpr float FrozenDepth = 10000.0f;
 
 // The menu group of the modes
@@ -94,62 +99,110 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
     {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
     {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
-    {.Name = "mips", .Label = "Mip Levels", .ViewMode = ESceneViewMode::MipLevels, .Colors = MipRamp, .Labels = MipLabels, .bNoValue = true},
-    {.Name = "cascades", .Label = "Shadow Cascades", .ViewMode = ESceneViewMode::ShadowCascades, .Colors = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true},
-    {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .ViewMode = ESceneViewMode::ShadowRegions, .Colors = RegionRamp, .Labels = RegionLabels},
+    {.Name = "mips",
+        .Label = "Mip Levels",
+        .ViewMode = ESceneViewMode::MipLevels,
+        .Colors = MipRamp,
+        .Labels = MipLabels,
+        .bNoValue = true},
+    {.Name = "cascades",
+        .Label = "Shadow Cascades",
+        .ViewMode = ESceneViewMode::ShadowCascades,
+        .Colors = CascadeRamp,
+        .Labels = CascadeLabels,
+        .bNoValue = true},
+    {.Name = "shadow.regions",
+        .Label = "Shadow Regions Redrawn",
+        .ViewMode = ESceneViewMode::ShadowRegions,
+        .Colors = RegionRamp,
+        .Labels = RegionLabels},
     {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
-    {.Name = "lod", .Label = "Levels of Detail", .ViewMode = ESceneViewMode::Lod, .Colors = MipRamp, .Labels = LodLabels},
-    {.Name = "uploaded", .Label = "Instances Uploaded", .ViewMode = ESceneViewMode::Uploaded, .Colors = UploadedRamp, .Labels = UploadedLabels},
-    {.Name = "occlusion", .Label = "Occlusion", .ViewMode = ESceneViewMode::Occlusion, .Colors = OcclusionRamp, .Labels = OcclusionLabels},
+    {.Name = "lod",
+        .Label = "Levels of Detail",
+        .ViewMode = ESceneViewMode::Lod,
+        .Colors = MipRamp,
+        .Labels = LodLabels},
+    {.Name = "uploaded",
+        .Label = "Instances Uploaded",
+        .ViewMode = ESceneViewMode::Uploaded,
+        .Colors = UploadedRamp,
+        .Labels = UploadedLabels},
+    {.Name = "occlusion",
+        .Label = "Occlusion",
+        .ViewMode = ESceneViewMode::Occlusion,
+        .Colors = OcclusionRamp,
+        .Labels = OcclusionLabels},
 };
 
 void FRenderViews::AddViews(MDebugDraw& Debug)
 {
     for (const FModeView& Mode : Modes)
     {
-        FDebugCategory Category{.Name = FString(Mode.Name), .Label = FString(Mode.Label), .Group = FString(ModeGroup), .bMode = true};
-        if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
-        {
-            // A swatch per whole stop; the ends stand for everything past them
-            for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
-            {
-                const FString Label = Stop < LowestStop ? FString("<") : Stop > HighestStop ? FString(">")
-                    : Stop == 0                                                             ? FString("0")
-                                                                                            : FString::Format("{:+d}", Stop);
-                Category.Legend.Add({.Color = GetFalseColor(Stop), .Label = Label});
-            }
-        }
-        if (Mode.ViewMode == ESceneViewMode::Complexity)
-        {
-            for (const int32 Layers : ComplexityLegendLayers)
-            {
-                const bool bLast = Layers == ComplexityLegendLayers[std::size(ComplexityLegendLayers) - 1];
-                Category.Legend.Add({.Color = GetComplexityColor(Layers), .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
-            }
-        }
-        for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
-        {
-            Category.Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
-        }
-        if (Mode.bNoValue)
-        {
-            Category.Legend.Add({.Color = NoValueColor, .Label = "None"});
-        }
-        Debug.AddCategory(Category);
+        Debug.AddCategory({.Name = FString(Mode.Name),
+            .Label = FString(Mode.Label),
+            .Group = FString(ModeGroup),
+            .bMode = true,
+            .Legend = GetLegend(Mode)});
     }
-    Debug.AddCategory({.Name = FString(ProbeCategory), .Label = "Brightness Probe", .Group = "Light", .Color = FColor::FromHex(0xE6D04A)});
-    Debug.AddCategory({.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
-    Debug.AddCategory({.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
-    Debug.AddCategory({.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
-    Debug.AddCategory({.Name = FString(PartsCategory), .Label = "Mesh Parts", .Group = "Meshes", .Color = PartColor, .Legend = {
-        {.Color = PartColor, .Label = "Drawn, a color each"},
-        {.Color = MissingPartColor, .Label = "Not in its mesh"},
-        {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
-    }});
-    Debug.AddCategory({.Name = FString(TexturesCategory), .Label = "Resident Textures", .Group = "Rendering", .Color = FColor::FromHex(0xC2A6F4)});
+    Debug.AddCategory({.Name = FString(ProbeCategory),
+        .Label = "Brightness Probe",
+        .Group = "Light",
+        .Color = FColor::FromHex(0xE6D04A)});
+    Debug.AddCategory(
+        {.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
+    Debug.AddCategory(
+        {.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+    Debug.AddCategory(
+        {.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
+    Debug.AddCategory({.Name = FString(PartsCategory),
+        .Label = "Mesh Parts",
+        .Group = "Meshes",
+        .Color = PartColor,
+        .Legend = {
+            {.Color = PartColor, .Label = "Drawn, a color each"},
+            {.Color = MissingPartColor, .Label = "Not in its mesh"},
+            {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
+        }});
+    Debug.AddCategory({.Name = FString(TexturesCategory),
+        .Label = "Resident Textures",
+        .Group = "Rendering",
+        .Color = FColor::FromHex(0xC2A6F4)});
 }
 
-void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen)
+TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
+{
+    TArray<FDebugLegendEntry> Legend;
+    if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
+    {
+        // A swatch per whole stop; the ends stand for everything past them
+        for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
+        {
+            Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
+        }
+    }
+    if (Mode.ViewMode == ESceneViewMode::Complexity)
+    {
+        const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
+        for (const int32 Layers : AllLayers)
+        {
+            const bool bLast = Layers == AllLayers[AllLayers.Num() - 1];
+            Legend.Add({.Color = GetComplexityColor(Layers),
+                .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
+        }
+    }
+    for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
+    {
+        Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
+    }
+    if (Mode.bNoValue)
+    {
+        Legend.Add({.Color = NoValueColor, .Label = "None"});
+    }
+    return Legend;
+}
+
+void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View,
+    TOptional<FFrozenCulling>& Frozen)
 {
     // A frozen view belongs to its world: another world shown in its place freezes anew
     const bool bFrozen = Debug != nullptr && Debug->IsShown(FreezeCategory);
@@ -163,7 +216,8 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
     }
     if (!Frozen.IsSet())
     {
-        // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in front
+        // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in
+        // front
         const bool bPerspective = View.Projection == ECameraProjection::Perspective;
         const float Depths[2] = {bPerspective ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
         const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
@@ -171,15 +225,16 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
         const FVector Up = View.Rotation.RotateVector(FVector::Up());
         const float Signs[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, -1.0f}, {-1.0f, -1.0f}};
         FFrozenCulling& Kept = Frozen.Emplace();
-        Kept.ViewProjection = MRenderer::GetViewProjection(View, ViewportSize);
+        Kept.ViewProjection = View.GetViewProjection(ViewportSize);
         Kept.Eye = World.ToUniverse(View.Eye);
         Kept.World = World.GetSerial();
         for (int32 Side = 0; Side < 2; ++Side)
         {
-            const FVector2 Half = MRenderer::GetShownSize(View, ViewportSize, Depths[Side]) * 0.5f;
+            const FVector2 Half = View.GetShownSize(ViewportSize, Depths[Side]) * 0.5f;
             for (int32 Corner = 0; Corner < 4; ++Corner)
             {
-                Kept.Corners[Side * 4 + Corner] = Forward * Depths[Side] + Right * (Half.X * Signs[Corner][0]) + Up * (Half.Y * Signs[Corner][1]);
+                Kept.Corners[Side * 4 + Corner] =
+                    Forward * Depths[Side] + Right * (Half.X * Signs[Corner][0]) + Up * (Half.Y * Signs[Corner][1]);
             }
         }
     }
@@ -210,7 +265,8 @@ void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light
 
     // Two directions across the axis, square to it and to each other
     const FVector Axis = Light.Direction.GetSafeNormal();
-    const FVector Side = FVector::CrossProduct(Axis, FMath::Abs(Axis.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
+    const FVector Side =
+        FVector::CrossProduct(Axis, FMath::Abs(Axis.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
     const FVector Across = FVector::CrossProduct(Axis, Side);
 
     // A point light: three circles of its ball
@@ -237,16 +293,16 @@ void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light
     }
 }
 
-void FRenderViews::DrawCircle(MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+void FRenderViews::DrawCircle(
+    MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius)
 {
     static constexpr int32 Segments = 32;
-    FVector Previous = Center + A * Radius;
-    for (int32 Index = 1; Index <= Segments; ++Index)
+    const TArray<FVector2> Ring = FDebugShapes::GetCirclePoints(Segments);
+    for (int32 Index = 0; Index + 1 < Ring.Num(); ++Index)
     {
-        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(Segments);
-        const FVector Point = Center + (A * FMath::Cos(Angle) + B * FMath::Sin(Angle)) * Radius;
-        Renderer.DrawLine3D(Previous, Point, RangeColor);
-        Previous = Point;
+        const FVector From = Center + (A * Ring[Index].X + B * Ring[Index].Y) * Radius;
+        const FVector To = Center + (A * Ring[Index + 1].X + B * Ring[Index + 1].Y) * Radius;
+        Renderer.DrawLine3D(From, To, RangeColor);
     }
 }
 
@@ -307,7 +363,8 @@ FColor FRenderViews::GetHashColor(uint32 Value)
 
 bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
 {
-    return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting || Mode == ESceneViewMode::ExposureFalseColor;
+    return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting
+        || Mode == ESceneViewMode::ExposureFalseColor;
 }
 
 FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)
@@ -329,6 +386,19 @@ FColor FRenderViews::GetFalseColor(int32 Stop)
 {
     const int32 Index = FMath::Clamp(Stop, LowestStop - 1, HighestStop + 1) - (LowestStop - 1);
     return FColor::FromHex(FalseColors[Index]);
+}
+
+FString FRenderViews::GetStopLabel(int32 Stop)
+{
+    if (Stop < LowestStop)
+    {
+        return "<";
+    }
+    if (Stop > HighestStop)
+    {
+        return ">";
+    }
+    return Stop == 0 ? FString("0") : FString::Format("{:+d}", Stop);
 }
 
 FString FRenderViews::Describe(const FLightProbe& Probe)
