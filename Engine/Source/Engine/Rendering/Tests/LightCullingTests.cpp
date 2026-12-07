@@ -13,7 +13,8 @@ public: // Functions
     /** The planes of a square view with a 90 degree field of view, looking along +X from the eye */
     static void GetPlanes(float (&OutPlanes)[6][4])
     {
-        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(90.0f), 1.0f, 10.0f) * FMatrix44::View(FVector::Zero(), FQuat::Identity());
+        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(90.0f), 1.0f, 10.0f)
+            * FMatrix44::View(FVector::Zero(), FQuat::Identity());
         ViewProjection.GetViewPlanes(OutPlanes);
     }
 
@@ -24,7 +25,8 @@ public: // Functions
     }
 };
 
-TEST_CASE("Of forty lights in view, the 32 nearest the eye are kept, the same ones every time, and the rest are counted as dropped")
+TEST_CASE("Of forty lights in view, the 32 nearest the eye are kept, the same ones every time, and the rest are "
+          "counted as dropped")
 {
     float Planes[6][4];
     FLightCullingTestLibrary::GetPlanes(Planes);

@@ -28,46 +28,75 @@ public: // Functions
     /** Adds the renderer's modes and overlays to Debug, with the legends of the modes that draw a ramp of colors */
     static void AddViews(class MDebugDraw& Debug);
 
-    /** While Debug shows frozen culling, View culls by what Frozen saw; the first frozen frame in World fills Frozen from View, seen over ViewportSize pixels. Otherwise Frozen is emptied */
-    static void FreezeCulling(const class MDebugDraw* Debug, const class MWorld& World, FVector2 ViewportSize, FSceneView& View, TOptional<FFrozenCulling>& Frozen);
+    /**
+     * While Debug shows frozen culling, View culls by what Frozen saw; the first frozen frame in World fills Frozen
+     * from View, seen over ViewportSize pixels. Otherwise Frozen is emptied
+     */
+    static void FreezeCulling(const class MDebugDraw* Debug, const class MWorld& World, FVector2 ViewportSize,
+        FSceneView& View, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the frustum of Frozen, if set, as lines over the scene that Renderer has started */
-    static void DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, const class MWorld& World, class MRenderer& Renderer);
+    static void DrawFrozenCulling(
+        const TOptional<FFrozenCulling>& Frozen, const class MWorld& World, class MRenderer& Renderer);
 
-    /** Draws where Light reaches with Renderer's depth-tested lines: three circles of a ball for a point light; for a spot light, its outer cone out to its range and the rim of its inner cone */
+    /**
+     * Draws where Light reaches with Renderer's depth-tested lines: three circles of a ball for a point light; for a
+     * spot light, its outer cone out to its range and the rim of its inner cone
+     */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
-
-    /** The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen culling the frozen ones moved by CullEyeOffset */
+    /**
+     * The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen
+     * culling the frozen ones moved by CullEyeOffset
+     */
     static void GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4]);
 
     /** The mode named Mode; an empty name, or one that is no renderer mode, gives the lit scene */
     [[nodiscard]] static ESceneViewMode FindMode(FStringView Mode);
 
-    /** The colors that Mode's shaders draw with, in display space; in Complexity one color, what each layer of surface adds */
+    /**
+     * The colors that Mode's shaders draw with, in display space; in Complexity one color, what each layer of surface
+     * adds
+     */
     [[nodiscard]] static TArrayView<const FColor> GetRamp(ESceneViewMode Mode);
 
-    /** True when a view in Mode holds the scene's light, which the brightness probe reads: the lit scene, the light alone and the exposure false color */
+    /**
+     * True when a view in Mode holds the scene's light, which the brightness probe reads: the lit scene, the light
+     * alone and the exposure false color
+     */
     [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
 
     /** What a view in Mode is cleared to: black in Complexity, where layers add up from nothing, otherwise Usual */
     [[nodiscard]] static FColor GetBackground(ESceneViewMode Mode, FColor Usual);
 
-    /** The false-color ramp's color for Stop, whole stops from middle gray; below LowestStop and above HighestStop it gives the ramp's end colors */
+    /**
+     * The false-color ramp's color for Stop, whole stops from middle gray; below LowestStop and above HighestStop it
+     * gives the ramp's end colors
+     */
     [[nodiscard]] static FColor GetFalseColor(int32 Stop);
 
     /** Probe in one line, such as "5730 nits  EV 15.5  +0.4 stops" */
     [[nodiscard]] static FString Describe(const FLightProbe& Probe);
 
-    /** The color of a pixel that drew Layers layers of surface in Complexity: each layer's color added, each channel stopping at full */
+    /**
+     * The color of a pixel that drew Layers layers of surface in Complexity: each layer's color added, each channel
+     * stopping at full
+     */
     [[nodiscard]] static FColor GetComplexityColor(int32 Layers);
 
-    /** A color of its own for Value, every channel at least a quarter bright, as the Draws and Instances views color draws and meshes */
+    /**
+     * A color of its own for Value, every channel at least a quarter bright, as the Draws and Instances views color
+     * draws and meshes
+     */
     [[nodiscard]] static FColor GetHashColor(uint32 Value);
 
 private:
-    /** Draws with Renderer's depth-tested lines the circle around Center of Radius, in the plane of A and B, square unit vectors */
-    static void DrawCircle(class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius);
+    /**
+     * Draws with Renderer's depth-tested lines the circle around Center of Radius, in the plane of A and B, square unit
+     * vectors
+     */
+    static void DrawCircle(
+        class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius);
 
     // A mode: its names, how the scene draws it, and the colors it draws with
     struct FModeView final
@@ -90,6 +119,12 @@ private:
         /** Whether the legend ends with the color of pixels the ramp has no color for */
         bool bNoValue = false;
     };
+
+    /** The legend Mode shows under its label: its ramp's colors and names, or the stops or layer counts it builds */
+    [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const FModeView& Mode);
+
+    /** The false-color legend's label for Stop: its signed number, or "<" and ">" past the ramp's ends */
+    [[nodiscard]] static FString GetStopLabel(int32 Stop);
 
 public: // Variables
     /** The brightness probe's name, as the console's show and the setting debug.Show write it */
@@ -122,11 +157,13 @@ public: // Variables
     /** The wireframe mode's name, as the console's show and the editor's view bar use it */
     static constexpr FStringView WireframeMode = "wireframe";
 
-    /** The darkest and brightest whole stops the ramp tells apart; past them, everything has the ramp's end colors */
+    /** The darkest whole stop the ramp tells apart; everything darker has the ramp's first color */
     static constexpr int32 LowestStop = -5;
+
+    /** The brightest whole stop the ramp tells apart; everything brighter has the ramp's last color */
     static constexpr int32 HighestStop = 5;
 
-private:
+private: // Variables
     /** Every mode, in menu order */
     static const FModeView Modes[];
 };

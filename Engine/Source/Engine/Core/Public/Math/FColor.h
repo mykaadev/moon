@@ -49,8 +49,10 @@ struct FColor final
     /** The color that "#RRGGBB" or "#RRGGBBAA" writes, or nothing for other text */
     [[nodiscard]] static TOptional<FColor> FromText(FStringView Text);
 
-    /** The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and
-     *  Value from 0 to 1 */
+    /**
+     * The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value
+     * from 0 to 1
+     */
     [[nodiscard]] static FColor FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha = 255);
 
     /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */

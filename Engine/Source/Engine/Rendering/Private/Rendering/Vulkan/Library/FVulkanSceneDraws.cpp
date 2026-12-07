@@ -41,17 +41,17 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
     for (int32 Draw = 0; Draw < BatchCount; ++Draw)
     {
         const MInstanceScene::FBatch& Batch = All[Order[Draw]];
-        Draws[Draw] = {.IndexCount = Batch.IndexCount,
+        Draws[Draw] = {.IndexCount = Batch.Run.IndexCount,
             .InstanceCount = 0,
-            .FirstIndex = Batch.FirstIndex,
-            .VertexOffset = Batch.VertexOffset,
+            .FirstIndex = Batch.Run.FirstIndex,
+            .VertexOffset = Batch.Run.VertexOffset,
             .FirstInstance = FirstInstance,
             .RunStart = 0,
             .DrawCount = 0,
             .Unused = 0};
         BatchDraws[Order[Draw]] = {.Draw = static_cast<uint32>(Draw),
-            .LodError = Batch.LodError,
-            .NextLodError = Batch.NextLodError,
+            .LodError = Batch.Run.LodError,
+            .NextLodError = Batch.Run.NextLodError,
             .Unused = 0};
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
@@ -94,7 +94,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
     {
         const MInstanceScene::FBatch& First = Batches[Start];
         const int32 End = GetRunEnd(Batches, Start, bShadows);
-        const bool bMasked = (First.State & MInstanceScene::StateMasked) != 0;
+        const bool bMasked = (First.Run.State & MInstanceScene::StateMasked) != 0;
         const EScenePipeline RunPipeline = GetRunPipeline(Pipeline, bMasked);
         if (!Bound.IsSet() || Bound.GetValue() != RunPipeline)
         {
@@ -116,13 +116,13 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         else if (!bShadows)
         {
             // A mirrored mesh's triangles wind the other way, so its front faces do too
-            const bool bTwoSided = (First.State & MInstanceScene::StateTwoSided) != 0;
-            const bool bMirrored = (First.State & MInstanceScene::StateMirrored) != 0;
+            const bool bTwoSided = (First.Run.State & MInstanceScene::StateTwoSided) != 0;
+            const bool bMirrored = (First.Run.State & MInstanceScene::StateMirrored) != 0;
             vkCmdSetCullMode(Commands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
             vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
         const bool bPositions = RunPipeline == EScenePipeline::Shadow;
-        const FMeshPage& Page = Pass.Device->GetMeshPage(First.Page);
+        const FMeshPage& Page = Pass.Device->GetMeshPage(First.Run.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
@@ -145,8 +145,8 @@ int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batc
     const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
-    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Page == First.Page
-        && ((Batches[End].State ^ First.State) & Bits) == 0)
+    while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Run.Page == First.Run.Page
+        && ((Batches[End].Run.State ^ First.Run.State) & Bits) == 0)
     {
         ++End;
     }

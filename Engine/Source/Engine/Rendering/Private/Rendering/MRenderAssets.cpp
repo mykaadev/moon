@@ -26,7 +26,10 @@ struct FTextureDecode final
 };
 
 MRenderAssets::MRenderAssets(const MAssetRegistry& InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
-    : Renderer(InRenderer), Jobs(InJobs), Registry(InRegistry), Loader(MakeUnique<MAssetLoader>(InRegistry, &InJobs))
+    : Renderer(InRenderer),
+      Jobs(InJobs),
+      Registry(InRegistry),
+      Loader(MakeUnique<MAssetLoader>(InRegistry, &InJobs))
 {
 }
 
@@ -76,12 +79,10 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     {
         return;
     }
-    for (const FPendingTexture& Pending : PendingTextures)
+    if (PendingTextures.ContainsByPredicate([Id](const FPendingTexture& Pending)
+            { return Pending.Id == Id; }))
     {
-        if (Pending.Id == Id)
-        {
-            return;
-        }
+        return;
     }
     const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
@@ -99,25 +100,26 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
     const FString File(Path);
-    const FJobHandle Job = Jobs.Start(1, 1, [Result, File, Use](int32, int32, int32)
-    {
-        TResult<FImage> Image = FImageFile::Load(File);
-        if (Image.IsError())
+    const FJobHandle Job = Jobs.Start(1, 1,
+        [Result, File, Use](int32, int32, int32)
         {
-            Result->Error = Image.GetError().Message;
-            return;
-        }
-        if (Use != ETextureUse::Sprite)
-        {
-            Image->bSrgb = Use == ETextureUse::MeshColor;
-            if (const TResult<void> Made = FImages::MakeMips(Image.GetValue()); Made.IsError())
+            TResult<FImage> Image = FImageFile::Load(File);
+            if (Image.IsError())
             {
-                Result->Error = Made.GetError().Message;
+                Result->Error = Image.GetError().Message;
                 return;
             }
-        }
-        Result->Image = Image.StealValue();
-    });
+            if (Use != ETextureUse::Sprite)
+            {
+                Image->bSrgb = Use == ETextureUse::MeshColor;
+                if (const TResult<void> Made = FImages::MakeMips(Image.GetValue()); Made.IsError())
+                {
+                    Result->Error = Made.GetError().Message;
+                    return;
+                }
+            }
+            Result->Image = Image.StealValue();
+        });
     PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload, .Use = Use});
 }
 
@@ -164,13 +166,14 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
 
 TSharedPtr<MTexture> MRenderAssets::FindMeshTexture(FAssetId Id, bool bSrgb) const
 {
-    const TSharedPtr<MTexture>* const Found = (bSrgb ? ColorMeshTextures : LinearMeshTextures).Find(Id);
+    const TSharedPtr<MTexture>* const Found =
+        KeptTextures.Find({.Id = Id, .Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear});
     return Found != nullptr ? *Found : TSharedPtr<MTexture>();
 }
 
 TSharedPtr<MTexture> MRenderAssets::FindTexture(FAssetId Id) const
 {
-    if (const TSharedPtr<MTexture>* const Requested = RequestedTextures.Find(Id))
+    if (const TSharedPtr<MTexture>* const Requested = KeptTextures.Find({.Id = Id, .Use = ETextureUse::Sprite}))
     {
         return *Requested;
     }
@@ -209,39 +212,39 @@ void MRenderAssets::FinishTextures()
         {
             continue;
         }
-        if (Pending.Result->Image.IsSet())
+        TResult<TUniquePtr<MTexture>> Created = Pending.Result->Image.IsSet()
+            ? Renderer.CreateTexture(Pending.Result->Image.GetValue(), GetDisplayName(Pending.Id))
+            : TResult<TUniquePtr<MTexture>>(MakeError("{}", Pending.Result->Error));
+        if (Created.IsError())
         {
-            TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(Pending.Result->Image.GetValue(), GetDisplayName(Pending.Id));
-            const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>();
-            if (Created.IsOk() && Pending.Use != ETextureUse::Sprite)
-            {
-                (Pending.Use == ETextureUse::MeshColor ? ColorMeshTextures : LinearMeshTextures).Add(Pending.Id, TSharedPtr<MTexture>(Created.StealValue()));
-            }
-            else if (Created.IsOk() && Loaded.IsValid())
-            {
-                // The loaded texture takes the new image; the old one goes with the new object
-                Loaded->SwapImage(*Created.GetValue());
-                FLog::Info(LogRenderAssets, "Reloaded the texture {}.", Pending.Id);
-            }
-            else if (Created.IsOk())
-            {
-                TSharedPtr<MTexture> Texture(Created.StealValue());
-                Textures.Add(Pending.Id, TWeakPtr<MTexture>(Texture));
-                RequestedTextures.Add(Pending.Id, Texture);
-            }
-            else
-            {
-                FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", Created.GetError().Message);
-                FailedTextures.Add(Pending.Id);
-            }
+            FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", Created.GetError().Message);
+            FailedTextures.Add(Pending.Id);
         }
         else
         {
-            FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", Pending.Result->Error);
-            FailedTextures.Add(Pending.Id);
+            KeepTexture(Pending, Created.StealValue());
         }
         PendingTextures.RemoveAt(Index);
     }
+}
+
+void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MTexture> Texture)
+{
+    if (Pending.Use != ETextureUse::Sprite)
+    {
+        KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = Pending.Use}, TSharedPtr<MTexture>(MoveTemp(Texture)));
+        return;
+    }
+    if (const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>())
+    {
+        // The loaded texture takes the new image; the old one goes with the new object
+        Loaded->SwapImage(*Texture);
+        FLog::Info(LogRenderAssets, "Reloaded the texture {}.", Pending.Id);
+        return;
+    }
+    TSharedPtr<MTexture> Shared(MoveTemp(Texture));
+    Textures.Add(Pending.Id, TWeakPtr<MTexture>(Shared));
+    KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = ETextureUse::Sprite}, Shared);
 }
 
 bool MRenderAssets::IsLoading() const
@@ -261,7 +264,8 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
         return Data.GetError();
     }
     // The image assets its materials name are decoded on the workers while this waits for those alone
-    for (TArray<FAssetId> Waiting = RequestMeshTextures(*Data.GetValue()); !Waiting.IsEmpty(); Waiting = RequestMeshTextures(*Data.GetValue()))
+    for (TArray<FAssetId> Waiting = RequestMeshTextures(*Data.GetValue()); !Waiting.IsEmpty();
+        Waiting = RequestMeshTextures(*Data.GetValue()))
     {
         ENGINE_TRACE_SCOPE("Assets.WaitMeshImages");
         for (const FPendingTexture& Pending : PendingTextures)
@@ -274,7 +278,8 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
         FinishTextures();
     }
     const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
-    TResult<TUniquePtr<MStaticMesh>> Loaded = Renderer.CreateMesh(*Data.GetValue(), Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, GetDisplayName(Id));
+    TResult<TUniquePtr<MStaticMesh>> Loaded = MakeMesh(Id, *Data.GetValue(),
+        Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>());
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -315,7 +320,8 @@ void MRenderAssets::FinishMeshes()
         }
 
         // A mesh waits for the image assets its materials name
-        if (const TSharedPtr<const FMeshData> Read = Loader->FindMeshData(Id); Read.IsValid() && !RequestMeshTextures(*Read).IsEmpty())
+        if (const TSharedPtr<const FMeshData> Read = Loader->FindMeshData(Id);
+            Read.IsValid() && !RequestMeshTextures(*Read).IsEmpty())
         {
             continue;
         }
@@ -332,7 +338,7 @@ void MRenderAssets::FinishMeshes()
             }
             continue;
         }
-        TResult<TUniquePtr<MStaticMesh>> Created = Renderer.CreateMesh(*Data, Images.GetValue(), [this](FAssetId Image, bool bSrgb) { return FindMeshTexture(Image, bSrgb); }, GetDisplayName(Id));
+        TResult<TUniquePtr<MStaticMesh>> Created = MakeMesh(Id, *Data, Images.GetValue());
         if (Created.IsOk())
         {
             MeshReloads += Meshes.Contains(Id) ? 1 : 0;
@@ -344,6 +350,14 @@ void MRenderAssets::FinishMeshes()
             FailedMeshes.Add(Id);
         }
     }
+}
+
+TResult<TUniquePtr<MStaticMesh>> MRenderAssets::MakeMesh(
+    FAssetId Id, const FMeshData& Data, TArrayView<const FImage> Images) const
+{
+    return Renderer.CreateMesh(
+        Data, Images, [this](FAssetId Image, bool bSrgb)
+        { return FindMeshTexture(Image, bSrgb); }, GetDisplayName(Id));
 }
 
 void MRenderAssets::ApplyChanges()
@@ -379,8 +393,7 @@ void MRenderAssets::ApplyChanges()
                 Loader->Reload(Id);
             }
             break;
-        default:
-            break;
+        default: break;
         }
     }
 }
@@ -388,5 +401,6 @@ void MRenderAssets::ApplyChanges()
 FString MRenderAssets::GetDisplayName(FAssetId Id) const
 {
     const FAssetEntry* const Entry = Registry.Find(Id);
-    return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath) : FString::Format("{}", Id);
+    return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath)
+                                                            : FString::Format("{}", Id);
 }
