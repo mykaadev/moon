@@ -5,9 +5,9 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Profiling/Library/FTrace.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/MUIContext.h"
 
 // The id of the History panel
 static constexpr FStringView HistoryPanelId = "Scene.History";
@@ -27,9 +27,9 @@ void SHistoryPanel::Start()
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 

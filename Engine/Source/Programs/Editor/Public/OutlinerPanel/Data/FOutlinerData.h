@@ -6,7 +6,7 @@
 #include "World/MWorld.h"
 #include "OutlinerPanel/OutlinerPanelTypes.h"
 
-// The Outliner's state: the one source of truth for the tool, which only its library reads and writes
+// The Outliner's state
 struct FOutlinerData final
 {
     /** The search */

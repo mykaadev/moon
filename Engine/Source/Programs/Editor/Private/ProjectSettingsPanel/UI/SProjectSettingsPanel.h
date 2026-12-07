@@ -4,16 +4,9 @@
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
-// The Project Settings window (Editor.ProjectSettings), as the ProjectSettings board draws it.
-// On the left, the sections: the project file's General and Maps & Startup, then a section
-// for each area of settings that code registered, such as Rendering for r and Physics for p;
-// under Editor Preferences, Appearance, Editor and Keyboard Shortcuts. Along the top: a search
-// over every section, Modified to show only values that a layer changed, and the layer that
-// changes go to: the project's file, its platform file or the user's own file. Each setting
-// shows its value, the layer it comes from as a chip, an arrow that takes the target layer's
-// value away, and, unfolded, what each layer holds. Keyboard Shortcuts lists the commands
-// with their keys; a click on the keys records new ones into the user's file. It only draws;
-// the FProjectSettings library does the rest over FProjectSettingsData
+// The Project Settings window (Editor.ProjectSettings): the sections on the left, and on the
+// right each setting with its value, the layer it comes from, a reset arrow and, unfolded,
+// what each layer holds. Along the top: the search, Modified, and the layer changes go to
 class SProjectSettingsPanel final
 {
 public: // Functions
@@ -33,11 +26,20 @@ private:
     /** Draws the window */
     void Draw();
 
+    /** Draws the bar: the search, Modified, and where project changes go */
+    void DrawBar();
+
+    /** Draws the sections, grouped, Height pixels tall */
+    void DrawSections(float Height);
+
     /** Draws the shown settings */
     void DrawSettings();
 
     /** Draws one setting's row */
     void DrawSetting(const FSettingRowView& Row);
+
+    /** Draws a setting's value field: a check, choices or text */
+    void DrawSettingField(const FSettingRowView& Row);
 
     /** Draws the project file's General fields, or its Maps & Startup fields */
     void DrawProjectFile(bool bGeneral);
@@ -61,6 +63,6 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The window's state, which only the FProjectSettings library reads and writes */
+    /** The window's state */
     FProjectSettingsData Data;
 };

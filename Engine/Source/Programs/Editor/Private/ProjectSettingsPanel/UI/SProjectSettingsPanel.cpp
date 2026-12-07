@@ -1,10 +1,10 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -23,9 +23,9 @@ void SProjectSettingsPanel::Start()
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
     FProjectSettings::RegisterCommands(Data, Editor);
 }
@@ -51,7 +51,32 @@ void SProjectSettingsPanel::Notify(const FProjectSettings::FResult& Result)
 
 void SProjectSettingsPanel::Draw()
 {
-    // The bar: the search, Modified, and where project changes go
+    DrawBar();
+
+    // The sections on the left, the rows on the right
+    const FVector2 Room = SUI::GetAvailableSize();
+    DrawSections(Room.Y);
+    SUI::SameLine();
+    SUI::BeginRegion("Rows", {0.0f, Room.Y});
+    SUI::Heading(FProjectSettings::GetHeading(Data));
+    switch (FProjectSettings::GetPage(Data))
+    {
+    case ESettingsPage::Settings:
+        DrawSettings();
+        break;
+    case ESettingsPage::General:
+    case ESettingsPage::MapsStartup:
+        DrawProjectFile(FProjectSettings::GetPage(Data) == ESettingsPage::General);
+        break;
+    case ESettingsPage::Shortcuts:
+        DrawShortcuts();
+        break;
+    }
+    SUI::EndRegion();
+}
+
+void SProjectSettingsPanel::DrawBar()
+{
     SUI::SetNextWidth(SUI::Scaled(260.0f));
     FString Search = FProjectSettings::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search every setting"))
@@ -78,10 +103,11 @@ void SProjectSettingsPanel::Draw()
     }
     SUI::SameLine();
     SUI::TextInFont("Editor Preferences always go to your own file", EUIFont::Small, EUITone::Faint);
+}
 
-    // The sections on the left, the rows on the right
-    const FVector2 Room = SUI::GetAvailableSize();
-    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Room.Y}, true);
+void SProjectSettingsPanel::DrawSections(float Height)
+{
+    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Height}, true);
     FString Group;
     for (const FSettingsSectionView& Section : FProjectSettings::GetSections(Data, Editor))
     {
@@ -95,23 +121,6 @@ void SProjectSettingsPanel::Draw()
         {
             FProjectSettings::ChooseSection(Data, Section.Name);
         }
-    }
-    SUI::EndRegion();
-    SUI::SameLine();
-    SUI::BeginRegion("Rows", {0.0f, Room.Y});
-    SUI::Heading(FProjectSettings::GetHeading(Data));
-    switch (FProjectSettings::GetPage(Data))
-    {
-    case ESettingsPage::Settings:
-        DrawSettings();
-        break;
-    case ESettingsPage::General:
-    case ESettingsPage::MapsStartup:
-        DrawProjectFile(FProjectSettings::GetPage(Data) == ESettingsPage::General);
-        break;
-    case ESettingsPage::Shortcuts:
-        DrawShortcuts();
-        break;
     }
     SUI::EndRegion();
 }
@@ -147,39 +156,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         SUI::SameLine(5.0f);
     }
     SUI::SetNextWidth(Row.bReadOnly ? FieldWidth - SUI::Scaled(20.0f) : FieldWidth);
-    switch (Row.Field)
-    {
-    case ESettingField::Check:
-    {
-        bool bOn = Row.bOn;
-        if (SUI::Checkbox(FString::Format("##{}", Row.Name), bOn))
-        {
-            Notify(FProjectSettings::SetOn(Data, Editor, Row, bOn));
-        }
-        break;
-    }
-    case ESettingField::Choices:
-    {
-        TArray<FStringView> Choices;
-        for (const FString& Choice : Row.Choices)
-        {
-            Choices.Add(Choice);
-        }
-        int32 Chosen = Row.Chosen;
-        if (SUI::Segmented(Row.Name, Choices, Chosen))
-        {
-            Notify(FProjectSettings::SetChoice(Data, Editor, Row, Chosen));
-        }
-        break;
-    }
-    case ESettingField::Text:
-    {
-        FString Text = Row.Text;
-        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
-        Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
-        break;
-    }
-    }
+    DrawSettingField(Row);
 
     // The layer it comes from, then the arrow and the fold
     SUI::SameLine(8.0f);
@@ -214,6 +191,43 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         SUI::TextInFont(Layer.Value, EUIFont::MonoSmall, Layer.bInUse ? EUITone::Normal : EUITone::Dim);
         SUI::SameLine(10.0f);
         SUI::TextInFont(Layer.Note, EUIFont::Small, EUITone::Faint);
+    }
+}
+
+void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
+{
+    switch (Row.Field)
+    {
+    case ESettingField::Check:
+    {
+        bool bOn = Row.bOn;
+        if (SUI::Checkbox(FString::Format("##{}", Row.Name), bOn))
+        {
+            Notify(FProjectSettings::SetOn(Data, Editor, Row, bOn));
+        }
+        break;
+    }
+    case ESettingField::Choices:
+    {
+        TArray<FStringView> Choices;
+        for (const FString& Choice : Row.Choices)
+        {
+            Choices.Add(Choice);
+        }
+        int32 Chosen = Row.Chosen;
+        if (SUI::Segmented(Row.Name, Choices, Chosen))
+        {
+            Notify(FProjectSettings::SetChoice(Data, Editor, Row, Chosen));
+        }
+        break;
+    }
+    case ESettingField::Text:
+    {
+        FString Text = Row.Text;
+        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
+        Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
+        break;
+    }
     }
 }
 
@@ -278,9 +292,9 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
     const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssetRegistry()};
     const FProjectSettings::FResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
         [&Context](const FStructInfo& Struct, void* Object)
-        {
-            return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
-        });
+    {
+        return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
+    });
     if (Result.bFailed)
     {
         SUI::TextWrapped(Result.Message, EUITone::Faint);

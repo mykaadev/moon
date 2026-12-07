@@ -3,11 +3,8 @@
 #include "CoreMinimal.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 
-// Project Settings' library: the sections (the project file's General and Maps & Startup, a
-// section for each area of registered settings, then Editor Preferences), the rows each shows,
-// where a change goes (the project's file, its platform file or the user's own file), and every
-// change: writing a value to a layer and saving the layer's file, taking it out again, the
-// project file's fields, and recording a command's keys
+// Project Settings' logic: the sections, the rows each shows, the layer a change goes to, and
+// every change: a setting's value, the project file's fields, and a command's keys
 class FProjectSettings final
 {
 public: // Types
@@ -39,14 +36,22 @@ public: // Functions
     [[nodiscard]] static const FString& GetSearch(const FProjectSettingsData& Data) { return Data.Search; }
     static void SetSearch(FProjectSettingsData& Data, FStringView Text) { Data.Search = FString(Text); }
 
-    /** True while only changed values show, and switching it */
+    /** True while only changed values show */
     [[nodiscard]] static bool IsModifiedOnly(const FProjectSettingsData& Data) { return Data.bModifiedOnly; }
+
+    /** Shows only changed values, or every value again */
     static void ToggleModifiedOnly(FProjectSettingsData& Data) { Data.bModifiedOnly = !Data.bModifiedOnly; }
 
-    /** The layers project changes can go to, with what each means, and the chosen one */
+    /** The names of the layers project changes can go to */
     [[nodiscard]] static TArray<FString> GetTargets(class MEditor& Editor);
+
+    /** What each layer project changes can go to means */
     [[nodiscard]] static TArray<FString> GetTargetTooltips();
+
+    /** The index of the layer project changes go to */
     [[nodiscard]] static int32 GetTarget(const FProjectSettingsData& Data) { return Data.TargetIndex; }
+
+    /** Chooses the layer project changes go to, by its index */
     static void SetTarget(FProjectSettingsData& Data, int32 Index) { Data.TargetIndex = FMath::Clamp(Index, 0, 2); }
 
     // The sections and the page
@@ -57,8 +62,10 @@ public: // Functions
     /** Shows the section Name, and clears the search */
     static void ChooseSection(FProjectSettingsData& Data, FStringView Name);
 
-    /** What the right side shows, and its heading */
+    /** What the right side shows */
     [[nodiscard]] static ESettingsPage GetPage(const FProjectSettingsData& Data);
+
+    /** The right side's heading: the section's name, or what the search matches */
     [[nodiscard]] static FString GetHeading(const FProjectSettingsData& Data);
 
     /** Where changes to the shown settings go, as a line for people */
@@ -75,8 +82,10 @@ public: // Functions
     /** Sets the setting Name to Text in the layer its row writes to, and saves the layer's file */
     [[nodiscard]] static FResult SetValue(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name, FStringView Text);
 
-    /** Sets a setting's on or off, or its chosen value, from its row */
+    /** Turns a check setting on or off, from its row */
     [[nodiscard]] static FResult SetOn(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bOn);
+
+    /** Sets a choices setting to its Choice-th value, from its row */
     [[nodiscard]] static FResult SetChoice(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
 
     /** Keeps the text typed for a setting, and writes it when it was submitted and differs */

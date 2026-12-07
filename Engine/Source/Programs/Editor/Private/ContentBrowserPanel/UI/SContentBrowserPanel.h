@@ -67,7 +67,7 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The browser's state, which only the FContentBrowser library reads and writes */
+    /** The browser's state */
     FContentBrowserData Data;
 
     /** True when a tile was right-clicked, until its menu opens */

@@ -1,10 +1,10 @@
 #pragma once
 
+#include "CommandsPanel/CommandsPanelTypes.h"
 #include "CoreMinimal.h"
 #include "UI/Data/FUIStyle.h"
-#include "CommandsPanel/CommandsPanelTypes.h"
 
-// The Commands panel's state: the one source of truth for the tool, which only its library reads and writes
+// The Commands panel's state
 struct FCommandsData final
 {
     /** How many command runs the panel has shown */

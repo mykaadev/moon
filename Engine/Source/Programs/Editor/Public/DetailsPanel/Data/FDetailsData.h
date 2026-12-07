@@ -6,7 +6,7 @@
 #include "World/MWorld.h"
 #include "DetailsPanel/DetailsPanelTypes.h"
 
-// Details' state: the one source of truth for the tool, which only its library reads and writes
+// Details' state
 struct FDetailsData final
 {
     /** The property search, and the Changed filter */

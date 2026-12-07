@@ -6,8 +6,8 @@
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Profiling/Library/FTrace.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 static constexpr FStringView CommandsPanelId = "Agent.Commands";
 
@@ -27,13 +27,13 @@ void SCommandsPanel::Start()
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
         .GetCount = [this]()
-        {
-            return FRecentCommands::CountNew(Data, Editor);
-        },
+    {
+        return FRecentCommands::CountNew(Data, Editor);
+    },
     });
 }
 

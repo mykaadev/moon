@@ -4,9 +4,8 @@
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 #include "PrefabInstancesPanel/PrefabInstancesPanelTypes.h"
 
-// The Instances panel's library: the instances of the prefab in the active tab, or of the
-// selected instance's prefab, with what each overrides; and reverting or applying one value.
-// The open scene's instances show their overrides; other scenes show how many they hold
+// The instances of the prefab in the active tab, or of the selected instance's prefab, with what
+// each overrides; and reverting or applying one value
 class FPrefabInstances final
 {
 public: // Functions

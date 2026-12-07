@@ -5,8 +5,8 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 static constexpr FStringView ProblemsPanelId = "Debug.Problems";
 
@@ -26,13 +26,13 @@ void SProblemsPanel::Start()
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
         .GetCount = [this]()
-        {
-            return FProblems::Count(Editor);
-        },
+    {
+        return FProblems::Count(Editor);
+    },
     });
 }
 

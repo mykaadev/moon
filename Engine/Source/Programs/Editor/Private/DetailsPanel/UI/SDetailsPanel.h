@@ -58,6 +58,6 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** Details' state, which only the FDetails library reads and writes */
+    /** Details' state */
     FDetailsData Data;
 };

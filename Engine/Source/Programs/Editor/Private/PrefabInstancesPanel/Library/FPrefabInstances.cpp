@@ -1,7 +1,6 @@
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
@@ -12,6 +11,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MRenderAssets.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"

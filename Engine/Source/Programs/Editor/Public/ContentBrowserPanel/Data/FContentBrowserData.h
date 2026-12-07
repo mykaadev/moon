@@ -9,7 +9,7 @@
 #include "UI/Data/FUIStyle.h"
 #include "ContentBrowserPanel/ContentBrowserPanelTypes.h"
 
-// The Content Browser's state: the one source of truth for the tool, which only its library reads and writes
+// The Content Browser's state
 struct FContentBrowserData final
 {
     /** The shown folder in Content; empty for Content itself */

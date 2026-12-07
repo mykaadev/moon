@@ -4,8 +4,8 @@
 #include "ProblemsPanel/Data/FProblemView.h"
 #include "SceneEditing/Library/FSceneProblems.h"
 
-// The Problems panel's library: the edit world's problems, and what the panel does about one.
-// The panel keeps no state; the problems are the editor's, found again as the world changes
+// The edit world's problems as rows, and selecting or fixing one; the problems are found again
+// as the world changes, so nothing is kept
 class FProblems final
 {
 public: // Functions

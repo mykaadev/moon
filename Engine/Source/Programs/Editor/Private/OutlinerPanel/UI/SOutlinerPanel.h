@@ -49,7 +49,7 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The Outliner's state, which only the FOutliner library reads and writes */
+    /** The Outliner's state */
     FOutlinerData Data;
 
     /** What was right-clicked, and the menu to open in this frame, until it opens */

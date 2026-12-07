@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The command palette's state: the one source of truth for the tool, which only its library reads and writes
+// The command palette's state
 struct FPaletteData final
 {
     /** True when the palette must open in the next frame */
@@ -17,7 +17,9 @@ struct FPaletteData final
     /** The id of the chosen command */
     FString Chosen{};
 
-    /** The arguments typed for the chosen command, and the command they were made for */
+    /** The arguments typed for the chosen command */
     FString Inputs{};
+
+    /** The id of the command the arguments were typed for */
     FString InputsFor{};
 };

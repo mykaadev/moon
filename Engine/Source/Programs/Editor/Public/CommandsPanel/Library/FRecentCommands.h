@@ -1,9 +1,9 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "CommandsPanel/Data/FCommandsData.h"
+#include "CoreMinimal.h"
 
-// The Commands panel's library: the latest command runs, and how many are new since the panel last showed
+// The latest command runs, and how many are new since the Commands panel last showed
 class FRecentCommands final
 {
 public: // Functions

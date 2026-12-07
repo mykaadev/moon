@@ -1,204 +1,8 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
-#include "Application/MApplication.h"
-#include "Assets/Library/FAssetMetaFile.h"
-#include "Assets/Library/FAssetTypes.h"
-#include "Rendering/MRenderAssets.h"
-#include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "MEditor.h"
-#include "Projects/Library/FProjects.h"
-#include "Reflection/Library/FPropertyText.h"
-#include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
-
-// The steps the public functions share
-class FProjectSettingsSteps final
-{
-public: // Functions
-    FProjectSettingsSteps() = delete;
-
-    /** The section that the setting named Name belongs to: r is Rendering, p is Physics, ui is Appearance */
-    [[nodiscard]] static FString GetSectionOf(FStringView Name)
-    {
-        const int32 Dot = Name.Find(".");
-        const FStringView Area = Dot == IndexNone ? Name : Name.Left(Dot);
-        struct FKnownArea
-        {
-            FStringView Area;
-            FStringView Section;
-        };
-        static constexpr FKnownArea KnownAreas[] = {{"r", "Rendering"}, {"p", "Physics"}, {"log", "Logging"}, {"input", "Input"}, {"ui", "Appearance"}, {"editor", "Editor"}, {"keys", "Keyboard Shortcuts"}};
-        for (const FKnownArea& Known : KnownAreas)
-        {
-            if (Area.Equals(Known.Area, ECaseSensitivity::Insensitive))
-            {
-                return FString(Known.Section);
-            }
-        }
-
-        // Another area is its name with a capital first letter, such as Audio for audio
-        FString Section(Area);
-        if (!Section.IsEmpty() && Section[0] >= 'a' && Section[0] <= 'z')
-        {
-            Section = FString::Format("{}{}", static_cast<char>(Section[0] - 'a' + 'A'), Section.Mid(1));
-        }
-        return Section;
-    }
-
-    /** True for the sections of Editor Preferences, which always go to the user's own file */
-    [[nodiscard]] static bool IsPreference(FStringView Section) { return Section == "Appearance" || Section == "Editor"; }
-
-    /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "MoonMiner.Cheats.Seed" is "Cheats · Seed" */
-    [[nodiscard]] static FString GetDisplayName(FStringView Name)
-    {
-        const int32 Dot = Name.Find(".");
-        const FString Rest(Dot == IndexNone ? Name : Name.Mid(Dot + 1));
-        FString Spaced;
-        for (int32 Index = 0; Index < Rest.Len(); ++Index)
-        {
-            const char Character = Rest[Index];
-            if (Character == '.')
-            {
-                Spaced = FString::Format("{} \xC2\xB7 ", Spaced);
-                continue;
-            }
-            const bool bWordStart = Index > 0 && Character >= 'A' && Character <= 'Z' && Rest[Index - 1] >= 'a' && Rest[Index - 1] <= 'z';
-            Spaced = FString::Format("{}{}{}", Spaced, bWordStart ? " " : "", FStringView(&Character, 1));
-        }
-        return Spaced;
-    }
-
-    /** The name of Layer for people, such as "Project", or "Linux" for the platform's file */
-    [[nodiscard]] static FString GetLayerLabel(MEditor& Editor, ESettingLayer Layer)
-    {
-        switch (Layer)
-        {
-        case ESettingLayer::Default:
-            return FString("Default");
-        case ESettingLayer::Project:
-            return FString("Project");
-        case ESettingLayer::Platform:
-        {
-            const FString& File = Editor.GetApplication().GetSettings().GetFile(ESettingLayer::Platform);
-            return File.IsEmpty() ? FString("Platform") : FPath::GetBaseFileName(File);
-        }
-        case ESettingLayer::User:
-            return FString("User");
-        case ESettingLayer::CommandLine:
-            return FString("Command line");
-        case ESettingLayer::Console:
-            return FString("Console");
-        }
-        return FString();
-    }
-
-    /** The tone of Layer's chip */
-    [[nodiscard]] static EUITone GetLayerTone(ESettingLayer Layer)
-    {
-        switch (Layer)
-        {
-        case ESettingLayer::Default:
-            return EUITone::Muted;
-        case ESettingLayer::Project:
-            return EUITone::Accent;
-        case ESettingLayer::Platform:
-            return EUITone::Normal;
-        case ESettingLayer::User:
-            return EUITone::Ok;
-        case ESettingLayer::CommandLine:
-        case ESettingLayer::Console:
-            return EUITone::Prefab;
-        }
-        return EUITone::Muted;
-    }
-
-    /** The layer that changes to the setting Name go to */
-    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, FStringView Name)
-    {
-        if (IsPreference(GetSectionOf(Name)) || FStringView(Name).StartsWith("keys."))
-        {
-            return ESettingLayer::User;
-        }
-        return Data.TargetIndex == 0 ? ESettingLayer::Project : (Data.TargetIndex == 1 ? ESettingLayer::Platform : ESettingLayer::User);
-    }
-
-    /** Sets Name to Text in Layer and saves the layer's file; automated runs have no file and keep the change for this run only */
-    [[nodiscard]] static FProjectSettings::FResult Write(MEditor& Editor, FStringView Name, FStringView Text, ESettingLayer Layer)
-    {
-        MSettings& Settings = Editor.GetApplication().GetSettings();
-        if (const TResult<void> Set = Settings.SetValue(Name, Text, Layer); Set.IsError())
-        {
-            return {.Message = Set.GetError().Message, .bFailed = true};
-        }
-        const FString& File = Settings.GetFile(Layer);
-        if (File.IsEmpty())
-        {
-            return {};
-        }
-        (void)FFileSystem::CreateDirectories(FPath::GetDirectory(File));
-        if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
-        {
-            return {.Message = Saved.GetError().Message, .bFailed = true};
-        }
-        return {};
-    }
-
-    /** Takes Name's value out of Layer and saves the layer's file */
-    [[nodiscard]] static FProjectSettings::FResult Remove(MEditor& Editor, FStringView Name, ESettingLayer Layer)
-    {
-        MSettings& Settings = Editor.GetApplication().GetSettings();
-        Settings.ResetValue(Name, Layer);
-        if (!Settings.GetFile(Layer).IsEmpty())
-        {
-            if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
-            {
-                return {.Message = Saved.GetError().Message, .bFailed = true};
-            }
-        }
-        return {};
-    }
-
-    /** The text being typed for Key: the value itself while nothing is being edited */
-    [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing)
-    {
-        FString& Draft = Data.Drafts.FindOrAdd(FString(Key));
-        if (!bEditing || Draft.IsEmpty())
-        {
-            Draft = FString(Value);
-        }
-        return Draft;
-    }
-
-    /** The label of the asset Id in a project field's button, and the assets of Type to choose from */
-    static void DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices)
-    {
-        const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
-        const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
-        OutLabel = !Id.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Id.ToString().Left(8)));
-        OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
-        for (const FAssetEntry& Candidate : Registry.GetEntries())
-        {
-            if (Candidate.Type == Type)
-            {
-                OutChoices.Add({.Id = Candidate.Id, .Label = FPath::GetFileName(Candidate.SourcePath), .bChosen = Candidate.Id == Id});
-            }
-        }
-    }
-
-    /** Saves Project to the project file, with a line for people */
-    [[nodiscard]] static FProjectSettings::FResult SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
-    {
-        const FString File = Editor.GetProjectFile();
-        if (const TResult<void> Saved = FProjects::SaveDescriptor(Project, File); Saved.IsError())
-        {
-            return {.Message = Saved.GetError().Message, .bFailed = true};
-        }
-        return {.Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File))};
-    }
-};
 
 void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Editor)
 {
@@ -209,11 +13,11 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
         .Description = "Opens Project Settings and Editor Preferences, on a section such as --section=Rendering or --section=\"Keyboard Shortcuts\".",
         .Inputs = {{.Name = "section", .Type = "FString", .Description = "The section to show; left out, General"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
-        {
-            const FString* const Wanted = Arguments.Find("section");
-            Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
-            return FCommandResult{};
-        },
+    {
+        const FString* const Wanted = Arguments.Find("section");
+        Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
+        return FCommandResult{};
+    },
     });
 }
 
@@ -316,14 +120,9 @@ FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEdit
 TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
 {
     TArray<FSettingRowView> Rows;
-    MSettings& Settings = Editor.GetApplication().GetSettings();
-    for (const FSettingInfo& Info : Settings.GetSettings())
+    for (const FSettingInfo& Info : Editor.GetApplication().GetSettings().GetSettings())
     {
-        // The section's settings, or every match of the search; never the keys, which have their own page
-        const FString Section = FProjectSettingsSteps::GetSectionOf(Info.Name);
-        const bool bInArea = !Data.Search.IsEmpty() || Section == Data.Section;
-        const bool bMatches = Data.Search.IsEmpty() || Info.Name.Contains(Data.Search, ECaseSensitivity::Insensitive) || Info.Description.Contains(Data.Search, ECaseSensitivity::Insensitive) || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
-        if (!bInArea || !bMatches || Section == "Keyboard Shortcuts" || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
+        if (!FProjectSettingsSteps::IsListed(Data, Info))
         {
             continue;
         }
@@ -331,51 +130,16 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& D
         FSettingRowView Row{.Name = Info.Name, .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name), .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};
         Row.bChanged = Info.Source != ESettingLayer::Default;
         Row.bReadOnly = Info.bReadOnly;
-        if (Info.Type == ESettingType::Bool)
-        {
-            Row.Field = ESettingField::Check;
-            Row.bOn = Info.Value == "true";
-        }
-        else if (!Info.Options.IsEmpty() && Info.Options.Num() <= 4)
-        {
-            Row.Field = ESettingField::Choices;
-            for (int32 Index = 0; Index < Info.Options.Num(); ++Index)
-            {
-                Row.Choices.Add(Info.Options[Index]);
-                Row.Chosen = Info.Options[Index].Equals(Info.Value, ECaseSensitivity::Insensitive) ? Index : Row.Chosen;
-            }
-        }
-        else
-        {
-            Row.Field = ESettingField::Text;
-            Row.Text = FProjectSettingsSteps::GetDraft(Data, Info.Name, Info.Value, bEditing);
-        }
+        FProjectSettingsSteps::SetField(Row, Data, Info, bEditing);
         Row.LayerLabel = FProjectSettingsSteps::GetLayerLabel(Editor, Info.Source);
         Row.LayerTone = FProjectSettingsSteps::GetLayerTone(Info.Source);
         Row.bCheat = Info.bCheat;
         Row.bCanReset = Info.LayerValues.Num() > static_cast<int32>(Target) && Info.LayerValues[static_cast<int32>(Target)].IsSet();
         Row.ResetTooltip = FString::Format("Take the value out of the {} layer", FProjectSettingsSteps::GetLayerLabel(Editor, Target));
         Row.bUnfolded = Data.Unfolded.Contains(Info.Name);
-
-        // Unfolded: each layer that has a value, the one in use bright, those under it faint
         if (Row.bUnfolded)
         {
-            for (int32 Layer = 0; Layer < Info.LayerValues.Num(); ++Layer)
-            {
-                if (!Info.LayerValues[Layer].IsSet())
-                {
-                    continue;
-                }
-                const ESettingLayer Kind = static_cast<ESettingLayer>(Layer);
-                const bool bInUse = Kind == Info.Source;
-                const FString& File = Settings.GetFile(Kind);
-                Row.Layers.Add({
-                    .Label = FString::Format("   {}", FProjectSettingsSteps::GetLayerLabel(Editor, Kind)),
-                    .Value = Info.LayerValues[Layer].GetValue(),
-                    .Note = bInUse ? FString("in use") : (File.IsEmpty() ? FString("overridden") : FString::Format("overridden \xC2\xB7 {}", FPath::GetFileName(File))),
-                    .bInUse = bInUse,
-                });
-            }
+            FProjectSettingsSteps::AddLayers(Row, Editor, Info);
         }
         Rows.Add(MoveTemp(Row));
     }
@@ -492,170 +256,4 @@ FProjectSettings::FResult FProjectSettings::TakeKeys(FProjectSettingsData& Data,
 FProjectSettings::FResult FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
 {
     return FProjectSettingsSteps::Remove(Editor, FString::Format("keys.{}", Id), ESettingLayer::User);
-}
-
-FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
-{
-    FProjectFileView View;
-    const FString File = Editor.GetProjectFile();
-    const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(File);
-    if (Loaded.IsError())
-    {
-        View.Error = Loaded.GetError().Message;
-        return View;
-    }
-    View.SavedIn = FString::Format("Saved in {}", File);
-    View.Name = Loaded->Name;
-    View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
-    View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, EAssetType::Scene, View.StartupSceneLabel, View.Scenes);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, EAssetType::Data, View.GameSettingsLabel, View.DataFiles);
-    for (const FStructInfo* const Struct : Loaded->GameSettings.IsValid() ? TArray<const FStructInfo*>() : Editor.GetApplication().GetComponentTypes().GetStructs())
-    {
-        View.CreatableSettings.Add(Struct->DisplayName);
-    }
-    return View;
-}
-
-FProjectSettings::FResult FProjectSettings::TypeProjectField(FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted)
-{
-    Data.Drafts.FindOrAdd(Field == EProjectField::Version ? FString("Project.Version") : FString("Project.Description")) = FString(Text);
-    if (!bSubmitted)
-    {
-        return {};
-    }
-    TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
-    if (Loaded.IsError())
-    {
-        return {.Message = Loaded.GetError().Message, .bFailed = true};
-    }
-    FString& Value = Field == EProjectField::Version ? Loaded->Version : Loaded->Description;
-    if (Value == Text)
-    {
-        return {};
-    }
-    Value = FString(Text);
-    return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
-}
-
-FProjectSettings::FResult FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FAssetId Id)
-{
-    TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
-    if (Loaded.IsError())
-    {
-        return {.Message = Loaded.GetError().Message, .bFailed = true};
-    }
-    if (Field == EProjectField::StartupScene)
-    {
-        Loaded->StartupScene = Id;
-        return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
-    }
-
-    // The game settings take effect at once: the next Play reads the new file
-    Loaded->GameSettings = Id;
-    Editor.GetApplication().SetGameSettings(Id);
-    Data.GameSettingsFile.Clear();
-    return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
-}
-
-FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEditor& Editor, bool bEditing, const TFunction<bool(const FStructInfo& Struct, void* Object)>& DrawGrid)
-{
-    // The file the project names, read again when that changes
-    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
-    if (Project.IsError() || !Project->GameSettings.IsValid())
-    {
-        return {.Message = FString("The project names no game settings file."), .bFailed = true};
-    }
-    const TResult<FString> File = Editor.GetApplication().GetAssetRegistry().FindSourcePath(Project->GameSettings, EAssetType::Data);
-    if (File.IsError())
-    {
-        return {.Message = File.GetError().Message, .bFailed = true};
-    }
-    if (Data.GameSettingsFile != File.GetValue())
-    {
-        const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
-        if (Text.IsError())
-        {
-            return {.Message = Text.GetError().Message, .bFailed = true};
-        }
-        Data.GameSettingsFile = File.GetValue();
-        Data.GameSettingsText = Text.GetValue();
-        Data.bGameSettingsChanged = false;
-    }
-
-    // Its one table names the struct
-    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Data.GameSettingsText);
-    const FStructInfo* const Struct = Tables.IsOk() && Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
-    if (Struct == nullptr)
-    {
-        return {.Message = FString::Format("{} is not a file of game settings that the game registered: it needs one table, named as such a struct, such as [{}].", FPath::GetFileName(File.GetValue()), Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0])), .bFailed = true};
-    }
-    FResult Result;
-    Struct->WithNew([&Data, &Result, &DrawGrid, Struct](void* Object)
-        {
-            if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
-            {
-                Result = {.Message = Read.GetError().Message, .bFailed = true};
-                return;
-            }
-            if (DrawGrid(*Struct, Object))
-            {
-                Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
-                Data.bGameSettingsChanged = true;
-            } });
-
-    // Saved once the field lets go, so a drag writes the file once
-    if (Data.bGameSettingsChanged && !bEditing)
-    {
-        Data.bGameSettingsChanged = false;
-        if (const TResult<void> Saved = FFileSystem::WriteTextFile(Data.GameSettingsFile, Data.GameSettingsText); Saved.IsError())
-        {
-            return {.Message = Saved.GetError().Message, .bFailed = true};
-        }
-    }
-    return Result;
-}
-
-FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEditor& Editor, int32 Index)
-{
-    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    if (!Types.GetStructs().IsValidIndex(Index))
-    {
-        return {};
-    }
-    const FStructInfo& Struct = *Types.GetStructs()[Index];
-    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
-    if (Project.IsError())
-    {
-        return {.Message = Project.GetError().Message, .bFailed = true};
-    }
-
-    // The file, with only its table: every value is its default
-    const FString Folder = FPath::Combine(FPath::Combine(FPath::GetDirectory(Editor.GetProjectFile()), "Content"), "Settings");
-    const FString File = FPath::Combine(Folder, FString::Format("{}.toml", Project->Name));
-    if (FFileSystem::IsFile(File))
-    {
-        return {.Message = FString::Format("{} is there already. Pick it as the Game Settings, or move it away first.", File), .bFailed = true};
-    }
-    FAssetMeta Meta;
-    Meta.Id = FAssetId::New();
-    Meta.Type = EAssetType::Data;
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
-    {
-        return {.Message = Made.GetError().Message, .bFailed = true};
-    }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
-    {
-        return {.Message = Written.GetError().Message, .bFailed = true};
-    }
-    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)); Saved.IsError())
-    {
-        return {.Message = Saved.GetError().Message, .bFailed = true};
-    }
-    if (const TResult<void> Rescanned = Editor.GetApplication().GetAssetRegistry().Rescan(); Rescanned.IsError())
-    {
-        return {.Message = Rescanned.GetError().Message, .bFailed = true};
-    }
-    return SetProjectAsset(Data, Editor, EProjectField::GameSettings, Meta.Id);
 }

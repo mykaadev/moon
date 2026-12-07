@@ -1,8 +1,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 
-#include "Documents/MEditorDocument.h"
-
 #include "Application/MApplication.h"
+#include "Documents/MEditorDocument.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"

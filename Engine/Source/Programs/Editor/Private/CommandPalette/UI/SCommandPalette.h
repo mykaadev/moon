@@ -1,15 +1,10 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "CommandPalette/Data/FPaletteData.h"
+#include "CoreMinimal.h"
 
-// The command palette (Ctrl K): a search over every command by title, id and category, the
-// matching commands on the left, and the chosen one on the right with its description, its
-// inputs as a schema and the same command for the console. The inputs field takes the
-// --name=value arguments; Run, Enter or a double click runs the command, which lands in
-// History when it changes the world
-//
-// It only draws; its state is FPaletteData, read and changed through the FPalette library
+// The command palette (Ctrl K): a search over every command, the matches on the left, and the
+// chosen one on the right with its description, its inputs and the same command for the console
 class SCommandPalette final
 {
 public: // Functions
@@ -23,6 +18,12 @@ public: // Functions
     void Draw();
 
 private:
+    /** Draws the search box that keeps the keyboard, and the keys' tag beside it, Width pixels wide in all */
+    void DrawSearch(float Width);
+
+    /** Draws the matching commands in a panel of Size, ChosenIndex marked and scrolled to when bScrollToChosen; true when one was double-clicked */
+    [[nodiscard]] bool DrawMatches(TArrayView<const struct FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size);
+
     /** Draws the row of Command; true when it was clicked */
     [[nodiscard]] bool DrawRow(const struct FCommandDesc& Command, bool bChosen, bool& bRun);
 
@@ -36,6 +37,6 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The palette's state, which only the FPalette library reads and writes */
+    /** The palette's state */
     FPaletteData Data;
 };

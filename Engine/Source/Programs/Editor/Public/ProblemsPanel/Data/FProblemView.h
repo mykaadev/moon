@@ -2,18 +2,21 @@
 
 #include "CoreMinimal.h"
 
-// A problem as the Problems panel shows it. The panel keeps no state of its own: the problems
-// are the editor's, found again as the world changes
+// A problem of the edit world, as a row shows it
 struct FProblemView final
 {
     /** Its place among the editor's problems, which Select and Fix take */
     int32 Index = 0;
 
-    /** The entity's name, and what is wrong */
+    /** The entity's name */
     FString Name{};
+
+    /** What is wrong */
     FString Detail{};
 
-    /** The fix's label and command line, or empty when there is none */
+    /** The fix's label, or empty when there is none */
     FString FixLabel{};
+
+    /** The fix's command line, or empty when there is none */
     FString FixLine{};
 };

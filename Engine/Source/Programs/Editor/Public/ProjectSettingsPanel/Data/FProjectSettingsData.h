@@ -2,11 +2,11 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "UI/UITypes.h"
-#include "UI/Data/FUIStyle.h"
 #include "ProjectSettingsPanel/ProjectSettingsPanelTypes.h"
+#include "UI/Data/FUIStyle.h"
+#include "UI/UITypes.h"
 
-// Project Settings' state: the one source of truth for the tool, which only its library reads and writes
+// Project Settings' state
 struct FProjectSettingsData final
 {
     /** The shown section */
@@ -30,8 +30,10 @@ struct FProjectSettingsData final
     /** The values being typed, by setting name or project field */
     TMap<FString, FString> Drafts{};
 
-    /** The game settings file being edited, and its text with the edits so far */
+    /** The game settings file being edited */
     FString GameSettingsFile{};
+
+    /** The game settings file's text, with the edits so far */
     FString GameSettingsText{};
 
     /** True when GameSettingsText has edits that its file does not have yet */
