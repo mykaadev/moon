@@ -75,6 +75,8 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 }
 ```
 
+`Draw` places the widgets with `FWidgetLayout` (which also finds buttons and styles), keeps the focus and the clicked button, then draws them. A changed `.widget` or `.style` file is read again on the next `Draw`.
+
 `FWidgetKeys::Add(Bindings, Input)` adds a `Keys.<Action>` text for every input action, so a widget can say `"{Keys.Mine} to mine"` and follow the player's bindings ([Input](Input.md#key-hints)).
 
 ## Following the world

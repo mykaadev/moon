@@ -90,7 +90,7 @@ void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
     ImGui::SetNextWindowViewport(Viewport->ID);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(GetStyle().Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings
         | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNavFocus;
     const FString Name(Id);
@@ -109,7 +109,7 @@ void SUI::EndFullWindow()
 void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder)
 {
     const FUIColors& Colors = GetStyle().Colors;
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(SUIDraw::SurfaceColor(Colors, Surface)));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.LineSoft));
     const ImGuiChildFlags Flags = ImGuiChildFlags_AlwaysUseWindowPadding | (bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));

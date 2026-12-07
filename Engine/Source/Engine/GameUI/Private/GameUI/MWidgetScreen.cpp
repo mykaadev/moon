@@ -5,8 +5,8 @@
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
+#include "GameUI/SWidgetScreen.h"
 #include "Rendering/MRenderAssets.h"
-#include "Rendering/MTexture.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUIPainter.h"
 
@@ -126,7 +126,7 @@ void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
     const float Scale = GetScale(Painter.GetSize().Y);
     Rects = FWidgetLayout::Arrange(Tree, Painter.GetSize(), Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
     {
-        return SUIPainter::MeasureText(GetStyleFont(Node.Style), FindStyle(Node.Style).FontSize, Text);
+        return SUIPainter::MeasureText(GetStyleFont(Node.Style), FWidgetLayout::FindStyle(Styles, Node.Style).FontSize, Text);
     });
 
     // The mouse focuses the button it moves onto, and a click chooses it
@@ -141,83 +141,12 @@ void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
         MoveFocus(0);
     }
 
-    for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
-    {
-        if (Rects[Index].bShown)
-        {
-            DrawWidget(Painter, Index, Bindings, Scale);
-        }
-    }
-}
-
-void MWidgetScreen::DrawWidget(SUIPainter& Painter, int32 Index, const FWidgetBindings& Bindings, float Scale)
-{
-    const FWidgetNode& Node = Tree.Nodes[Index];
-    const FWidgetRect& Rect = Rects[Index];
-    const FWidgetStyle& Style = FindStyle(Node.Style);
-    const FColor* const Bound = Node.Color.IsEmpty() ? nullptr : Bindings.Colors.Find(Node.Color);
-    const bool bFocused = Index == Focused;
-    const FColor Background = bFocused ? Style.FocusBackground : Style.Background;
-    if (Background.A > 0)
-    {
-        Painter.FillRect(Rect.Position, Rect.Size, Background);
-    }
-    switch (Node.Kind)
-    {
-    case EWidgetKind::Panel:
-        break;
-    case EWidgetKind::Bar:
-    {
-        const float* const Value = Bindings.Numbers.Find(Node.Value);
-        const float Fraction = FMath::Clamp(Value != nullptr ? *Value : 0.0f, 0.0f, 1.0f);
-        Painter.FillRect(Rect.Position, {Rect.Size.X * Fraction, Rect.Size.Y}, Bound != nullptr ? *Bound : Style.Fill);
-        break;
-    }
-    case EWidgetKind::Image:
-        if (const TSharedPtr<MTexture> Texture = Node.Image.IsValid() ? Assets.FindTexture(Node.Image) : TSharedPtr<MTexture>())
-        {
-            Painter.Image(Texture->GetUITextureId(), Rect.Position + Rect.Size * 0.5f, Rect.Size, 0.0f, Bound != nullptr ? *Bound : Style.Color);
-        }
-        else if (Node.Image.IsValid())
-        {
-            Assets.RequestTexture(Node.Image);
-        }
-        break;
-    case EWidgetKind::Text:
-    case EWidgetKind::Button:
-    {
-        const FColor Color = bFocused ? Style.FocusColor : (Bound != nullptr ? *Bound : Style.Color);
-        DrawText(Painter, Node, Rect, FWidgetLayout::ResolveText(Node.Text, Bindings), Style.FontSize * Scale, Color);
-        break;
-    }
-    }
-}
-
-void MWidgetScreen::DrawText(SUIPainter& Painter, const FWidgetNode& Node, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color) const
-{
-    const FUIFont Font = GetStyleFont(Node.Style);
-    if (!Font.IsValid())
-    {
-        return;
-    }
-    const FVector2 TextSize = SUIPainter::MeasureText(Font, FontSize, Text);
-    const float Room = Rect.Size.X - TextSize.X;
-    const float Left = Rect.Position.X + (Node.Align == EWidgetAlign::Left ? 0.0f : (Node.Align == EWidgetAlign::Center ? Room * 0.5f : Room));
-    const float Top = Rect.Position.Y + (Rect.Size.Y - TextSize.Y) * 0.5f;
-    Painter.Text(Font, FontSize, {FMath::Floor(Left), FMath::Floor(Top)}, Text, Color);
+    SWidgetScreen::DrawWidgets(Painter, *this, Bindings, Scale);
 }
 
 void MWidgetScreen::MoveFocus(int32 Step)
 {
-    // The shown buttons, in the tree's order
-    TArray<int32> Buttons;
-    for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
-    {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
-        {
-            Buttons.Add(Index);
-        }
-    }
+    const TArray<int32> Buttons = FWidgetLayout::GetShownButtons(Tree, Rects);
     if (Buttons.IsEmpty())
     {
         Focused = -1;
@@ -246,27 +175,18 @@ FString MWidgetScreen::GetFocusedButton() const
 
 FString MWidgetScreen::FindButton(FVector2 Point) const
 {
-    for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
-    {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
-        {
-            return Tree.Nodes[Index].Name;
-        }
-    }
-    return {};
+    const int32 Index = FWidgetLayout::FindButton(Tree, Rects, Point);
+    return Index >= 0 ? Tree.Nodes[Index].Name : FString();
 }
 
-const FWidgetStyle& MWidgetScreen::FindStyle(FStringView Name) const
+FColor MWidgetScreen::GetStyleColor(FStringView Name) const
 {
-    static const FWidgetStyle Plain;
-    for (const FWidgetStyle& Style : Styles.Styles)
-    {
-        if (Style.Name == Name)
-        {
-            return Style;
-        }
-    }
-    return Plain;
+    return FWidgetLayout::FindStyle(Styles, Name).Color;
+}
+
+float MWidgetScreen::GetStyleFontSize(FStringView Name, float PictureHeight) const
+{
+    return FWidgetLayout::FindStyle(Styles, Name).FontSize * GetScale(PictureHeight);
 }
 
 FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const

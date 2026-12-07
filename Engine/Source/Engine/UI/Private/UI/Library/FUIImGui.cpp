@@ -1,5 +1,6 @@
 #include "UI/Library/FUIImGui.h"
 
+#include "Misc/Library/FMemory.h"
 #include "UI/Library/FUIFonts.h"
 
 ImGuiStyle FUIImGui::ToStyle(const FUIStyle& Style, float Scale)
@@ -107,4 +108,13 @@ void FUIImGui::SetColors(const FUIColors& Colors, ImGuiStyle& Target)
     Slots[ImGuiCol_NavWindowingHighlight] = ToVec4(Colors.Accent.WithAlpha(180));
     Slots[ImGuiCol_NavWindowingDimBg] = ToVec4(FColor::Black().WithAlpha(120));
     Slots[ImGuiCol_ModalWindowDimBg] = ToVec4(FColor::Black().WithAlpha(140));
+}
+
+FUITextBuffer FUIImGui::ToTextBuffer(FStringView Text)
+{
+    FUITextBuffer Buffer;
+    const int32 Length = FMath::Min(Text.Len(), Buffer.Num() - 1);
+    FMemory::Copy(Buffer.GetData(), Text.GetData(), static_cast<size_t>(Length));
+    Buffer[Length] = '\0';
+    return Buffer;
 }

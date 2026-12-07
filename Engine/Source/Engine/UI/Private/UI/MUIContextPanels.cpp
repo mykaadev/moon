@@ -91,7 +91,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
         {
             PendingLayout->Panels = Panels.SaveState();
         }
-        LayoutName = Default.IsOk() ? DefaultLayoutName : FString("Default");
+        CurrentLayout.Name = Default.IsOk() ? DefaultLayoutName : FString("Default");
     }
     if (!PendingLayout.IsSet())
     {

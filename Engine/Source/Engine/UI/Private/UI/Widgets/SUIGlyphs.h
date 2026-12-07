@@ -5,10 +5,10 @@
 #include <imgui.h>
 
 // Where a glyph's visible shape sits, so icons are centered on what the eye sees rather than on the font's line
-class FUIGlyphs final
+class SUIGlyphs final
 {
 public: // Functions
-    FUIGlyphs() = delete;
+    SUIGlyphs() = delete;
 
     /** Draws the one-character Text with its visible shape centered on Center, on whole pixels */
     static void DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Text, ImU32 Color);

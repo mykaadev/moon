@@ -1,10 +1,10 @@
-#include "UI/Library/FUIGlyphs.h"
+#include "UI/Widgets/SUIGlyphs.h"
 
 #include "UI/Library/FUIImGui.h"
 
 #include <imgui_internal.h>
 
-void FUIGlyphs::DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Text, ImU32 Color)
+void SUIGlyphs::DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Text, ImU32 Color)
 {
     const ImFontGlyph* const Glyph = ImGui::GetFontBaked()->FindGlyph(GetFirst(Text));
     const ImVec2 Middle = Glyph != nullptr ? GetVisibleMiddle(*Glyph) : ImVec2(ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 0.5f);
@@ -12,14 +12,14 @@ void FUIGlyphs::DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Te
     DrawList.AddText(Position, Color, FUIImGui::Begin(Text), FUIImGui::End(Text));
 }
 
-ImWchar FUIGlyphs::GetFirst(FStringView Text)
+ImWchar SUIGlyphs::GetFirst(FStringView Text)
 {
     unsigned int Character = 0;
     ImTextCharFromUtf8(&Character, FUIImGui::Begin(Text), FUIImGui::End(Text));
     return static_cast<ImWchar>(Character);
 }
 
-ImVec2 FUIGlyphs::GetVisibleMiddle(const ImFontGlyph& Glyph)
+ImVec2 SUIGlyphs::GetVisibleMiddle(const ImFontGlyph& Glyph)
 {
     const ImVec2 BoxMiddle((Glyph.X0 + Glyph.X1) * 0.5f, (Glyph.Y0 + Glyph.Y1) * 0.5f);
     const ImTextureData* const Texture = ImGui::GetIO().Fonts->TexData;

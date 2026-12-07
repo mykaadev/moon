@@ -46,10 +46,10 @@ float SUI::GetTableHeight(int32 Rows, bool bShowHeader)
 
 // The part of a table row left of the table, in the panel's margin: the column of the changed
 // mark. It takes the row's color, so the mark sits on the row like the rest of its content
-class FUIRowGutter final
+class SUIRowGutter final
 {
 public: // Functions
-    FUIRowGutter() = delete;
+    SUIRowGutter() = delete;
 
     /** The panel that Window's widgets sit in: Window itself, or the nearest window above it that is a top or docked
         window, or a sub-panel with its own padding or border. Plain regions, such as a table's scrolling area, belong
@@ -108,7 +108,7 @@ void SUI::TableRow(float Height)
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
     if (Table != nullptr && (Table->Flags & ImGuiTableFlags_RowBg) != 0)
     {
-        FUIRowGutter::Paint(ImGui::GetColorU32((Table->RowBgColorCounter & 1) != 0 ? ImGuiCol_TableRowBgAlt : ImGuiCol_TableRowBg));
+        SUIRowGutter::Paint(ImGui::GetColorU32((Table->RowBgColorCounter & 1) != 0 ? ImGuiCol_TableRowBgAlt : ImGuiCol_TableRowBg));
     }
 }
 
@@ -207,7 +207,7 @@ bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)
         if (State != ImGuiCol_COUNT)
         {
             ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(State));
-            FUIRowGutter::Paint(ImGui::GetColorU32(State));
+            SUIRowGutter::Paint(ImGui::GetColorU32(State));
         }
     }
     ImGui::SetCursorPos(Start);
@@ -251,9 +251,9 @@ void SUI::MarkRowChanged()
 {
     // Over the row's left edge, always the same distance from it, whether the row is in the panel itself, in a
     // table, or in a list inside the panel: every mark lines up, and none takes space of its own
-    ImGuiWindow* const Panel = FUIRowGutter::FindPanel(ImGui::GetCurrentWindow());
+    ImGuiWindow* const Panel = SUIRowGutter::FindPanel(ImGui::GetCurrentWindow());
     const ImGuiTable* const RowTable = ImGui::GetCurrentTable();
-    const float Edge = RowTable != nullptr ? FUIRowGutter::GetRowLeft(*RowTable, *Panel) : Panel->Rect().Min.x;
+    const float Edge = RowTable != nullptr ? SUIRowGutter::GetRowLeft(*RowTable, *Panel) : Panel->Rect().Min.x;
     const float Center = Edge + Scaled(5.0f);
     // In a table, the middle of the row; elsewhere, the middle of the frame-high line that starts here
     const float Middle = RowTable != nullptr ? RowTable->RowPosY1 + RowTable->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;

@@ -46,18 +46,21 @@ public: // Functions
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
 
     /** The text color of the style named Name, so code can pick colors that the style file sets */
-    [[nodiscard]] FColor GetStyleColor(FStringView Name) const { return FindStyle(Name).Color; }
+    [[nodiscard]] FColor GetStyleColor(FStringView Name) const;
 
     /** The font of the style Name; empty when it has none */
     [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
 
     /** The font size of the style Name on a picture of PictureHeight points */
-    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const { return FindStyle(Name).FontSize * GetScale(PictureHeight); }
+    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const;
 
     /** Points per unit of the screen on a picture of PictureHeight points */
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
 
 private: // Functions
+    // The screen's drawing reads its tree, rects, styles, focus and assets
+    friend class SWidgetScreen;
+
     /** A screen of WidgetId in Assets, not loaded yet */
     MWidgetScreen(class MRenderAssets& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
 
@@ -69,15 +72,6 @@ private: // Functions
 
     /** The font of each style of StyleSet that names one, by the style's name */
     [[nodiscard]] TResult<TMap<FString, FUIFont>> LoadFonts(const FWidgetStyleSet& StyleSet) const;
-
-    /** Draws the shown widget at Index of the tree, laid out at Scale points per unit */
-    void DrawWidget(class SUIPainter& Painter, int32 Index, const FWidgetBindings& Bindings, float Scale);
-
-    /** Draws Text in Rect, aligned as Node says */
-    void DrawText(class SUIPainter& Painter, const FWidgetNode& Node, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color) const;
-
-    /** The style Name, or a plain one */
-    [[nodiscard]] const FWidgetStyle& FindStyle(FStringView Name) const;
 
     /** True when a file of the screen changed this frame */
     [[nodiscard]] bool HasChangedFiles() const;

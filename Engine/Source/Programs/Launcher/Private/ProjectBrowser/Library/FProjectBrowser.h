@@ -93,6 +93,12 @@ public: // Functions
     /** Whether the form's name can become a project; the error says why not */
     [[nodiscard]] static TResult<void> ValidateNewProject(const FProjectBrowserData& Data);
 
+    /** What built the launcher: the compiler, CMake and ccache */
+    [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
+
+    /** A project tile's color, picked from the project's name */
+    [[nodiscard]] static FColor GetTileColor(FStringView Name);
+
 private: // Functions
     /** Lists the projects of the settings again, keeping the selection when it is still valid */
     static void RefreshProjects(FProjectBrowserData& Data);

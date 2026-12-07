@@ -1,6 +1,6 @@
 #include "UI/Widgets/SUI.h"
 
-#include "UI/Library/FUIGlyphs.h"
+#include "UI/Widgets/SUIGlyphs.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUIDraw.h"
@@ -109,7 +109,7 @@ bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
     const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
-    FUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(SUIDraw::GetButtonColors(Kind).Text)));
+    SUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetButtonColors(GetStyle(), Kind).Text)));
     SUI::Tooltip(Tooltip);
     return bPressed;
 }
@@ -230,7 +230,7 @@ bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32
 
 bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Font, EUITone Tone)
 {
-    FUITextBuffer Buffer = SUIDraw::ToTextBuffer(Value);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
 
     const SUIFontScope Scope(Font);
     const FString Label = FString::Format("##{}", Id);
@@ -247,33 +247,9 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     return bChanged;
 }
 
-// Hands the keys of a command field to its owner, inside ImGui's text editing
-class FUICommandFieldKeys final
-{
-public: // Functions
-    FUICommandFieldKeys() = delete;
-
-    /** Called by ImGui for Tab, Up and Down; replaces the text when the owner returns some */
-    static int HandleKey(ImGuiInputTextCallbackData* Data)
-    {
-        const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey = *static_cast<const TFunction<TOptional<FString>(EUIFieldKey)>*>(Data->UserData);
-        EUIFieldKey Key = EUIFieldKey::Tab;
-        if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
-        {
-            Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
-        }
-        if (const TOptional<FString> Text = OnKey(Key))
-        {
-            Data->DeleteChars(0, Data->BufTextLen);
-            Data->InsertChars(0, Text->GetCStr());
-        }
-        return 0;
-    }
-};
-
 EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
 {
-    FUITextBuffer Buffer = SUIDraw::ToTextBuffer(Value);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
     const FString Label = FString::Format("##{}", Id);
     if (bFocus)
     {
@@ -290,7 +266,7 @@ EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
 
 EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
 {
-    FUITextBuffer Buffer = SUIDraw::ToTextBuffer(Value);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
 
     const SUIFontScope Scope(EUIFont::Mono);
     const FString Label = FString::Format("##{}", Id);
@@ -301,13 +277,30 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     }
     const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
 
+    // Hands Tab, Up and Down to the owner, and replaces the text when the owner returns some
+    const ImGuiInputTextCallback HandleKey = [](ImGuiInputTextCallbackData* Data) -> int
+    {
+        const TFunction<TOptional<FString>(EUIFieldKey)>& OnFieldKey = *static_cast<const TFunction<TOptional<FString>(EUIFieldKey)>*>(Data->UserData);
+        EUIFieldKey Key = EUIFieldKey::Tab;
+        if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
+        {
+            Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
+        }
+        if (const TOptional<FString> Text = OnFieldKey(Key))
+        {
+            Data->DeleteChars(0, Data->BufTextLen);
+            Data->InsertChars(0, Text->GetCStr());
+        }
+        return 0;
+    };
+
     // A command line has no frame: it sits on the surface it types into
     ImGui::PushStyleColor(ImGuiCol_FrameBg, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgActive, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
-        &FUICommandFieldKeys::HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
+        HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(3);
     Value = FString(FStringView(Buffer.GetData()));

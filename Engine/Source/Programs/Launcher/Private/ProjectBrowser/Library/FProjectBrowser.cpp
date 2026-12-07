@@ -481,3 +481,30 @@ FString FProjectBrowser::GetDefaultNewProjectFolder(const FProjectBrowserData& D
     }
     return FPlatformPaths::GetHomeDirectory();
 }
+
+TArray<FToolchainLine> FProjectBrowser::GetToolchain()
+{
+#if defined(__cpp_impl_reflection)
+    static constexpr FStringView Reflection = "reflection on";
+    static constexpr bool bReflection = true;
+#else
+    static constexpr FStringView Reflection = "reflection off";
+    static constexpr bool bReflection = false;
+#endif
+    TArray<FToolchainLine> Lines;
+    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
+    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
+    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
+    return Lines;
+}
+
+FColor FProjectBrowser::GetTileColor(FStringView Name)
+{
+    static constexpr uint32 Palette[] = {0x2C4A7A, 0x4A3A1C, 0x2E5A48, 0x4A2E5A, 0x5A2E36, 0x2E4F5A};
+    uint64 Hash = 1469598103934665603ull;
+    for (const char Character : Name)
+    {
+        Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
+    }
+    return FColor::FromHex(Palette[Hash % 6]);
+}

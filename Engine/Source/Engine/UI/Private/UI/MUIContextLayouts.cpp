@@ -40,11 +40,9 @@ void MUIContext::ApplyLayout(FStringView Name)
         Notify(EUINotify::Error, Layout.GetError().Message);
         return;
     }
-    Layout->Name = FString(Name);
-    Layout->bModified = false;
     PendingLayout = Layout.StealValue();
-    LayoutName = FString(Name);
-    bLayoutModified = false;
+    CurrentLayout.Name = FString(Name);
+    CurrentLayout.bModified = false;
 }
 
 void MUIContext::ResetLayout()
@@ -72,8 +70,8 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     {
         return Saved.GetError();
     }
-    LayoutName = Trimmed;
-    bLayoutModified = false;
+    CurrentLayout.Name = Trimmed;
+    CurrentLayout.bModified = false;
     LayoutBaseline = FUILayouts::GetShape(CaptureLayout());
     bSettingsDirty = true;
     return {};
@@ -87,9 +85,9 @@ TArray<FString> MUIContext::GetLayoutNames() const
 void MUIContext::OpenSaveLayoutDialog()
 {
     bSaveLayoutDialogRequested = true;
-    if (!FUILayouts::IsPreset(LayoutName))
+    if (!FUILayouts::IsPreset(CurrentLayout.Name))
     {
-        SaveLayoutName = LayoutName;
+        SaveLayoutName = CurrentLayout.Name;
         return;
     }
     const TArray<FString> Names = GetLayoutNames();
@@ -116,13 +114,11 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
         return MakeError("{} Delete the file to start with the default layout.", Layout.GetError().Message);
     }
     Panels.LoadState(Layout->Panels);
-    LayoutName = Layout->Name;
-    bLayoutModified = Layout->bModified;
     if (!Layout->Nodes.IsEmpty() || !Layout->Floating.IsEmpty())
     {
         PendingLayout = Layout.GetValue();
     }
-    KnownLayout = Layout.StealValue();
+    CurrentLayout = Layout.StealValue();
     SavedPanelRevision = Panels.GetRevision();
     return {};
 }
@@ -147,59 +143,11 @@ void MUIContext::UpdateLayoutModified()
     {
         // Sizes are saved too, but they do not make the layout modified
         bSettingsDirty = true;
-        if (!bLayoutModified && FUILayouts::GetShape(CaptureLayout()) != LayoutBaseline)
+        if (!CurrentLayout.bModified && FUILayouts::GetShape(CaptureLayout()) != LayoutBaseline)
         {
-            bLayoutModified = true;
+            CurrentLayout.bModified = true;
         }
     }
-}
-
-void MUIContext::DrawSaveLayoutDialog()
-{
-    static constexpr const char* DialogName = "Save Layout as";
-    if (bSaveLayoutDialogRequested)
-    {
-        ImGui::OpenPopup(DialogName);
-        bSaveLayoutDialogRequested = false;
-        bSaveLayoutDialogOpen = true;
-    }
-    if (!bSaveLayoutDialogOpen)
-    {
-        return;
-    }
-    if (!SUI::BeginDialog(DialogName))
-    {
-        bSaveLayoutDialogOpen = false;
-        return;
-    }
-    const EUIConfirm Choice = DrawSaveLayoutForm();
-    if (Choice == EUIConfirm::Cancelled || (Choice == EUIConfirm::Confirmed && SaveTypedLayout()))
-    {
-        bSaveLayoutDialogOpen = false;
-        SUI::CloseDialog();
-    }
-    SUI::EndDialog();
-}
-
-EUIConfirm MUIContext::DrawSaveLayoutForm()
-{
-    // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
-    SUI::Heading("Save Layout as");
-    if (ImGui::IsWindowAppearing())
-    {
-        ImGui::SetKeyboardFocusHere();
-        SaveLayoutError.Clear();
-    }
-    SUI::SetNextWidth(SUI::Scaled(SUI::DialogWidth * 0.75f));
-    if (SUI::TextField("LayoutName", SaveLayoutName, "Name", EUIFont::Text, SaveLayoutError.IsEmpty() ? EUITone::Normal : EUITone::Error))
-    {
-        SaveLayoutError.Clear();
-    }
-    if (!SaveLayoutError.IsEmpty())
-    {
-        SUI::TextInFont(SaveLayoutError, EUIFont::Small, EUITone::Error);
-    }
-    return SUI::DialogButtons("Save", EUIButton::Primary, true);
 }
 
 bool MUIContext::SaveTypedLayout()
@@ -209,8 +157,8 @@ bool MUIContext::SaveTypedLayout()
         SaveLayoutError = Saved.GetError().Message;
         return false;
     }
-    const FString Path = FPath::ToDisplayPath(FUILayouts::GetFilePath(LayoutName, GetSavedLayoutDirectory()));
-    Notify(EUINotify::Success, FString::Format("Saved '{}' to {}.", LayoutName, Path));
+    const FString Path = FPath::ToDisplayPath(FUILayouts::GetFilePath(CurrentLayout.Name, GetSavedLayoutDirectory()));
+    Notify(EUINotify::Success, FString::Format("Saved '{}' to {}.", CurrentLayout.Name, Path));
     return true;
 }
 
@@ -233,7 +181,7 @@ void MUIContext::SaveSettings()
     }
 
     const FUILayout Layout = CaptureLayout();
-    KnownLayout = Layout;
+    CurrentLayout = Layout;
     if (const TResult<void> Saved = FUILayouts::WriteFile(Layout, SettingsPath); Saved.IsError())
     {
         FLog::Warning(LogUI, "{}", Saved.GetError().Message);

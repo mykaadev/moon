@@ -45,7 +45,7 @@ void SUI::CommandLine(FStringView Command)
 {
     TextInFont("Same as running", EUIFont::Small, EUITone::Faint);
 
-    FUITextBuffer Buffer = SUIDraw::ToTextBuffer(Command);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Command);
 
     ImGui::PushID(FUIImGui::Begin(Command), FUIImGui::End(Command));
     const float CopyWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;

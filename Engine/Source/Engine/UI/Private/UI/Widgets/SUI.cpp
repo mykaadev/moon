@@ -1,6 +1,6 @@
 #include "UI/Widgets/SUI.h"
 
-#include "UI/Library/FUIGlyphs.h"
+#include "UI/Widgets/SUIGlyphs.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
@@ -99,13 +99,13 @@ void SUI::Icon(EUIIcon Icon, EUITone Tone)
     {
         return;
     }
-    FUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetToneColor(GetStyle(), Tone))));
+    SUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetToneColor(GetStyle(), Tone))));
 }
 
 void SUI::Message(EUITone Tone, FStringView Text)
 {
     const FColor Color = FUIStyles::GetToneColor(GetStyle(), Tone);
-    SUIDraw::ColoredText(IconText(SUIDraw::MessageIcon(Tone)), Color);
+    SUIDraw::ColoredText(IconText(FUIStyles::GetMessageIcon(Tone)), Color);
     ImGui::SameLine(0.0f, Scaled(6.0f));
     ImGui::PushTextWrapPos(0.0f);
     SUIDraw::ColoredText(Text, Tone == EUITone::Normal ? Color : FColor::Lerp(Color, GetStyle().Colors.Text, 0.35f));

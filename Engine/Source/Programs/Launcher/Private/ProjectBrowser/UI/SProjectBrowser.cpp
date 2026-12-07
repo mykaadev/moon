@@ -94,7 +94,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
 void SProjectBrowser::DrawToolchain(const FProjectBrowserData& Data)
 {
     // The card sits at the bottom of the sidebar
-    const TArray<FToolchainLine> Lines = FProjectBrowserText::GetToolchain();
+    const TArray<FToolchainLine> Lines = FProjectBrowser::GetToolchain();
     const float LineHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y;
     const float CardHeight = SUI::Scaled(16.0f) + SUI::GetLineHeight(EUIFont::Section) + LineHeight * static_cast<float>(Lines.Num()) + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(14.0f);
     SUI::Space(FMath::Max(0.0f, SUI::GetAvailableSize().Y - CardHeight - SUI::GetItemSpacing().Y * 2.0f) / SUI::Scaled(1.0f));
@@ -226,7 +226,7 @@ void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
     }
 
     SUI::AlignMiddle(SUI::Scaled(30.0f));
-    SUI::InitialsTile(FProjectBrowserText::GetInitials(Project.Name), FProjectBrowserText::GetTileColor(Project.Name), 30.0f);
+    SUI::InitialsTile(FProjectBrowserText::GetInitials(Project.Name), FProjectBrowser::GetTileColor(Project.Name), 30.0f);
     SUI::SameLine(10.0f);
     SUI::BeginMiddle("Name");
     SUI::Heading(Project.Name);

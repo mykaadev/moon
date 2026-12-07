@@ -98,32 +98,44 @@ FString FProjectBrowserText::GetCreateCommand(const FProjectBrowserData& Data)
 FString FProjectBrowserText::GetNewProjectTree(const FProjectBrowserData& Data)
 {
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
-    return FString::Format(
-        "{0}/\n"
-        "├─ {0}.project\n"
-        "├─ CMakeLists.txt\n"
-        "├─ CMakePresets.json\n"
-        "├─ Content/\n"
-        "└─ Source/{0}/\n"
-        "   ├─ CMakeLists.txt\n"
-        "   └─ Private/Game/M{0}Game.h, .cpp   class M{0}Game",
-        Name);
+    TArray<FString> Paths;
+    if (Data.Templates.IsValidIndex(Data.SelectedTemplate))
+    {
+        for (const FString& File : Data.Templates[Data.SelectedTemplate].Files)
+        {
+            Paths.Add(File.Replace("__ProjectName__", Name));
+        }
+    }
+    Paths.Sort();
+    FString Tree = Name + "/";
+    AppendTree(Tree, Paths, "");
+    return Tree;
 }
 
-TArray<FToolchainLine> FProjectBrowserText::GetToolchain()
+void FProjectBrowserText::AppendTree(FString& Tree, const TArray<FString>& Paths, FStringView Indent)
 {
-#if defined(__cpp_impl_reflection)
-    static constexpr FStringView Reflection = "reflection on";
-    static constexpr bool bReflection = true;
-#else
-    static constexpr FStringView Reflection = "reflection off";
-    static constexpr bool bReflection = false;
-#endif
-    TArray<FToolchainLine> Lines;
-    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
-    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
-    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
-    return Lines;
+    // Paths are sorted, so the paths under one folder sit together
+    int32 Index = 0;
+    while (Index < Paths.Num())
+    {
+        const int32 Slash = Paths[Index].View().FindChar('/');
+        const FString Entry = Slash == IndexNone ? Paths[Index] : Paths[Index].Left(Slash);
+        const FString Folder = Entry + "/";
+        TArray<FString> Children;
+        int32 Next = Index;
+        while (Next < Paths.Num() && (Paths[Next] == Entry || Paths[Next].StartsWith(Folder)))
+        {
+            if (Paths[Next] != Entry)
+            {
+                Children.Add(Paths[Next].RightChop(Folder.Len()));
+            }
+            ++Next;
+        }
+        const bool bLast = Next == Paths.Num();
+        Tree += FString::Format("\n{}{}{}", Indent, bLast ? "└─ " : "├─ ", Children.IsEmpty() ? Entry : Folder);
+        AppendTree(Tree, Children, FString::Format("{}{}", Indent, bLast ? "   " : "│  "));
+        Index = Next;
+    }
 }
 
 FString FProjectBrowserText::ShortenPath(const FProjectBrowserData& Data, FStringView Path)
@@ -164,17 +176,6 @@ FString FProjectBrowserText::FormatOpenedTime(int64 OpenedAt)
         return FString::Format("{} weeks ago", Days / 7);
     }
     return FString::Format("{} months ago", Days / 30);
-}
-
-FColor FProjectBrowserText::GetTileColor(FStringView Name)
-{
-    static constexpr uint32 Palette[] = {0x2C4A7A, 0x4A3A1C, 0x2E5A48, 0x4A2E5A, 0x5A2E36, 0x2E4F5A};
-    uint64 Hash = 1469598103934665603ull;
-    for (const char Character : Name)
-    {
-        Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
-    }
-    return FColor::FromHex(Palette[Hash % 6]);
 }
 
 FString FProjectBrowserText::GetInitials(FStringView Name)

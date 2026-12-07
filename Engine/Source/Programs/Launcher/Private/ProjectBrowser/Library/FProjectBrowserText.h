@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The words the project browser shows: the build output, command lines, paths, times and project tiles
+// The words the project browser shows: the build output, command lines, paths, times and project initials
 class FProjectBrowserText final
 {
 public: // Functions
@@ -24,18 +24,16 @@ public: // Functions
     /** The folders and files a new project gets, as a tree of text */
     [[nodiscard]] static FString GetNewProjectTree(const FProjectBrowserData& Data);
 
-    /** What built the launcher: the compiler, CMake and ccache */
-    [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
-
     /** A path from the folder above the engine, when it is inside it */
     [[nodiscard]] static FString ShortenPath(const FProjectBrowserData& Data, FStringView Path);
 
     /** When a project was opened, as "Today, 14:05", "Yesterday", "3 days ago" and so on */
     [[nodiscard]] static FString FormatOpenedTime(int64 OpenedAt);
 
-    /** A project tile's color, picked from the project's name */
-    [[nodiscard]] static FColor GetTileColor(FStringView Name);
-
     /** Up to two initials of a project's name, for its tile */
     [[nodiscard]] static FString GetInitials(FStringView Name);
+
+private: // Functions
+    /** Adds a line to Tree for each file and folder of the sorted Paths, each line starting with Indent */
+    static void AppendTree(FString& Tree, const TArray<FString>& Paths, FStringView Indent);
 };

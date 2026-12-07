@@ -162,6 +162,21 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         Template.Directory = Directory;
         Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
         Template.Description = Section["Description"].GetString().Get(FString());
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
+        if (Files.IsError())
+        {
+            return Files.GetError();
+        }
+        const FString TemplateRoot = FPath::Normalize(Directory);
+        for (const FString& File : Files.GetValue())
+        {
+            const FString RelativePath = FPath::Normalize(File).RightChop(TemplateRoot.Len() + 1);
+            if (RelativePath != TemplateFileName)
+            {
+                Template.Files.Add(RelativePath);
+            }
+        }
+        Template.Files.Sort();
         Templates.Add(MoveTemp(Template));
     }
 
@@ -221,21 +236,9 @@ void FProjects::RemoveCopiedFiles(FStringView ProjectDirectory, bool bDirectoryE
 
 TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory)
 {
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Template.Directory, true);
-    if (Files.IsError())
+    for (const FString& RelativePath : Template.Files)
     {
-        return Files.GetError();
-    }
-
-    const FString TemplateRoot = FPath::Normalize(Template.Directory);
-    for (const FString& SourceFile : Files.GetValue())
-    {
-        const FString RelativePath = FPath::Normalize(SourceFile).RightChop(TemplateRoot.Len() + 1);
-        if (RelativePath == TemplateFileName)
-        {
-            continue;
-        }
-
+        const FString SourceFile = FPath::Combine(Template.Directory, RelativePath);
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);

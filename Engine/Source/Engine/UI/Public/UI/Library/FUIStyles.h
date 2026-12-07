@@ -21,6 +21,18 @@ public: // Functions
     /** Style's fill and text colors of a chip or tag in Tone */
     [[nodiscard]] static FUIChipColors GetChipColors(const FUIStyle& Style, EUITone Tone);
 
+    /** The background color of Surface */
+    [[nodiscard]] static FColor GetSurfaceColor(const FUIStyle& Style, EUISurface Surface);
+
+    /** The fill, border and text colors of a button of the kind Kind */
+    [[nodiscard]] static FUIButtonColors GetButtonColors(const FUIStyle& Style, EUIButton Kind);
+
+    /** The icon that goes with a message of Tone */
+    [[nodiscard]] static EUIIcon GetMessageIcon(EUITone Tone);
+
+    /** The tone a notification of Kind is shown in */
+    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
+
     /** The densities people can choose, in menu order */
     [[nodiscard]] static TArrayView<const EUIDensity> GetDensities();
 

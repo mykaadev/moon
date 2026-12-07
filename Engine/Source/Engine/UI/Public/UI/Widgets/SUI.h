@@ -519,6 +519,9 @@ private: // Functions
     /** Ends PushFont */
     static void PopFont();
 
+    /** The ImGui key that Name names in a shortcut, such as "K", "7", "F2", "Del" or "Esc", or 0 when none */
+    [[nodiscard]] static int32 FindKey(FStringView Name);
+
     /** Starts a disabled block */
     static void BeginDisabled(bool bDisabled);
 

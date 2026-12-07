@@ -120,7 +120,12 @@ void SProjectBrowser::DrawNewProjectPreview(const FProjectBrowserData& Data)
     SUI::BeginPanel("Preview", {0.0f, 0.0f}, EUISurface::Base, false);
     SUI::TextInFont("Will create", EUIFont::Strong, EUITone::Muted);
     const FString Tree = FProjectBrowserText::GetNewProjectTree(Data);
-    const float TreeHeight = SUI::GetLineHeight(EUIFont::Mono) * 8.0f + SUI::Scaled(16.0f);
+    int32 Lines = 1;
+    for (const char Character : Tree)
+    {
+        Lines += Character == '\n' ? 1 : 0;
+    }
+    const float TreeHeight = SUI::GetLineHeight(EUIFont::Mono) * static_cast<float>(Lines) + SUI::Scaled(16.0f);
     SUI::BeginPanel("Tree", {0.0f, TreeHeight}, EUISurface::Field);
     SUI::TextMono(Tree, EUITone::Normal);
     SUI::EndPanel();

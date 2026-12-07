@@ -251,18 +251,16 @@ FUILayout MUIContext::CaptureLayout() const
     const ImGuiDockNode* const Root = ImGui::GetCurrentContext() != nullptr ? ImGui::DockBuilderGetNode(GetDockSpaceId()) : nullptr;
     if (!bDockTreeBuilt || Root == nullptr)
     {
-        FUILayout Known = KnownLayout.Get(FUILayout());
-        Known.Name = LayoutName;
-        Known.bModified = bLayoutModified;
+        FUILayout Known = CurrentLayout;
         Known.Panels = Panels.SaveState();
         return Known;
     }
 
     FUILayout Layout;
-    Layout.Name = LayoutName;
-    Layout.bModified = bLayoutModified;
+    Layout.Name = CurrentLayout.Name;
+    Layout.bModified = CurrentLayout.bModified;
     TMap<uint32, int32> Leaves;
-    (void)CaptureLayoutNode(*Root, Layout, Leaves);
+    (void)CaptureLayoutNode(Root->ID, Layout, Leaves);
 
     // Windows rather than registered panels, so panels that unregister before the last save keep their place
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
@@ -298,8 +296,9 @@ FUILayout MUIContext::CaptureLayout() const
     return Layout;
 }
 
-int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout, TMap<uint32, int32>& Leaves) const
+int32 MUIContext::CaptureLayoutNode(uint32 NodeId, FUILayout& Layout, TMap<uint32, int32>& Leaves) const
 {
+    const ImGuiDockNode& Node = *ImGui::DockBuilderGetNode(NodeId);
     // Ids follow the order the nodes are visited, root first, so the file stays stable
     const int32 Index = Layout.Nodes.Num();
     const int32 Id = Index + 1;
@@ -314,8 +313,8 @@ int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout
         const bool bBothVisible = FirstNode.IsVisible && SecondNode.IsVisible;
         const float FirstSize = bBothVisible ? FirstNode.Size[Axis] : FirstNode.SizeRef[Axis];
         const float SecondSize = bBothVisible ? SecondNode.Size[Axis] : SecondNode.SizeRef[Axis];
-        const int32 First = CaptureLayoutNode(FirstNode, Layout, Leaves);
-        const int32 Second = CaptureLayoutNode(SecondNode, Layout, Leaves);
+        const int32 First = CaptureLayoutNode(FirstNode.ID, Layout, Leaves);
+        const int32 Second = CaptureLayoutNode(SecondNode.ID, Layout, Leaves);
         FUILayoutNode& Split = Layout.Nodes[Index];
         Split.bSplit = true;
         Split.Axis = Axis == 0 ? 'X' : 'Y';
@@ -326,12 +325,13 @@ int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout
     }
 
     Leaves.Add(Node.ID, Index);
-    CaptureLayoutLeaf(Node, Layout.Nodes[Index]);
+    CaptureLayoutLeaf(Node.ID, Layout.Nodes[Index]);
     return Id;
 }
 
-void MUIContext::CaptureLayoutLeaf(const ImGuiDockNode& Node, FUILayoutNode& Leaf) const
+void MUIContext::CaptureLayoutLeaf(uint32 NodeId, FUILayoutNode& Leaf) const
 {
+    const ImGuiDockNode& Node = *ImGui::DockBuilderGetNode(NodeId);
     Leaf.bCentral = Node.IsCentralNode();
     if (Node.TabBar != nullptr)
     {

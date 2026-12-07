@@ -1,76 +1,10 @@
 #include "UI/Widgets/SUIDraw.h"
 
-#include "Misc/Library/FMemory.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 
 #include <imgui_internal.h>
-
-ImGuiKey SUIDraw::FindKey(FStringView Name)
-{
-    if (Name.Len() == 1 && Name[0] >= 'A' && Name[0] <= 'Z')
-    {
-        return static_cast<ImGuiKey>(ImGuiKey_A + (Name[0] - 'A'));
-    }
-    if (Name.Len() == 1 && Name[0] >= '0' && Name[0] <= '9')
-    {
-        return static_cast<ImGuiKey>(ImGuiKey_0 + (Name[0] - '0'));
-    }
-    if (Name.Len() >= 2 && Name[0] == 'F')
-    {
-        const TOptional<int64> Number = Name.Mid(1).ToInt64();
-        if (Number.IsSet() && Number.GetValue() >= 1 && Number.GetValue() <= 12)
-        {
-            return static_cast<ImGuiKey>(ImGuiKey_F1 + static_cast<int32>(Number.GetValue()) - 1);
-        }
-    }
-    struct FNamedKey
-    {
-        const char* Name;
-        ImGuiKey Key;
-    };
-    static constexpr FNamedKey NamedKeys[] = {
-        {"Del", ImGuiKey_Delete},
-        {"Delete", ImGuiKey_Delete},
-        {"Esc", ImGuiKey_Escape},
-        {"Escape", ImGuiKey_Escape},
-        {"Enter", ImGuiKey_Enter},
-        {"Space", ImGuiKey_Space},
-        {"Tab", ImGuiKey_Tab},
-        {"Backspace", ImGuiKey_Backspace},
-        {"Insert", ImGuiKey_Insert},
-        {"Home", ImGuiKey_Home},
-        {"End", ImGuiKey_End},
-        {"PageUp", ImGuiKey_PageUp},
-        {"PageDown", ImGuiKey_PageDown},
-        {"Up", ImGuiKey_UpArrow},
-        {"Down", ImGuiKey_DownArrow},
-        {"Left", ImGuiKey_LeftArrow},
-        {"Right", ImGuiKey_RightArrow},
-    };
-    for (const FNamedKey& Named : NamedKeys)
-    {
-        if (Name == Named.Name)
-        {
-            return Named.Key;
-        }
-    }
-    return ImGuiKey_None;
-}
-
-FColor SUIDraw::SurfaceColor(const FUIColors& Colors, EUISurface Surface)
-{
-    switch (Surface)
-    {
-    case EUISurface::Chrome: return Colors.Chrome;
-    case EUISurface::Base:   return Colors.Base;
-    case EUISurface::Panel:  return Colors.Panel;
-    case EUISurface::Raised: return Colors.Raised;
-    case EUISurface::Field:  return Colors.Field;
-    }
-    return Colors.Panel;
-}
 
 void SUIDraw::Chip(FStringView Text, const FUIChipColors& Colors, float Rounding)
 {
@@ -149,68 +83,9 @@ void SUIDraw::ColoredText(FStringView Text, FColor Color)
     ImGui::PopStyleColor();
 }
 
-EUIIcon SUIDraw::MessageIcon(EUITone Tone)
-{
-    switch (Tone)
-    {
-    case EUITone::Error:   return EUIIcon::Error;
-    case EUITone::Warning: return EUIIcon::Warning;
-    case EUITone::Ok:      return EUIIcon::Success;
-    default:               return EUIIcon::Info;
-    }
-}
-
-FUIButtonColors SUIDraw::GetButtonColors(EUIButton Kind)
-{
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    FColor Fill = Colors.Control;
-    FColor Hovered = FColor::Lerp(Colors.Control, FColor::White(), 0.06f);
-    FColor Pressed = Colors.ControlActive;
-    FColor Border = Colors.ControlLine;
-    FColor TextColor = Colors.Text;
-    switch (Kind)
-    {
-    case EUIButton::Primary:
-        Fill = Colors.Accent;
-        Hovered = FColor::Lerp(Colors.Accent, FColor::White(), 0.12f);
-        Pressed = FColor::Lerp(Colors.Accent, FColor::Black(), 0.12f);
-        Border = Colors.Accent;
-        TextColor = Colors.OnAccent;
-        break;
-    case EUIButton::Secondary:
-        break;
-    case EUIButton::Ghost:
-        Fill = FColor::Transparent();
-        Hovered = Colors.Hover;
-        Border = FColor::Transparent();
-        TextColor = Colors.TextCode;
-        break;
-    case EUIButton::Outline:
-        Fill = FColor::Transparent();
-        Hovered = Colors.Hover;
-        Border = Colors.Line;
-        TextColor = Colors.TextCode;
-        break;
-    case EUIButton::Alert:
-        Fill = FColor::Transparent();
-        Hovered = Colors.ChipError;
-        Border = Colors.DangerLine;
-        TextColor = Colors.ChipErrorText;
-        break;
-    case EUIButton::Danger:
-        Fill = Colors.ChipError;
-        Hovered = FColor::Lerp(Colors.ChipError, FColor::White(), 0.06f);
-        Pressed = FColor::Lerp(Colors.ChipError, FColor::Black(), 0.12f);
-        Border = Colors.DangerLine;
-        TextColor = Colors.ChipErrorText;
-        break;
-    }
-    return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
-}
-
 bool SUIDraw::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
 {
-    const FUIButtonColors Colors = GetButtonColors(Kind);
+    const FUIButtonColors Colors = FUIStyles::GetButtonColors(SUI::GetStyle(), Kind);
     ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(Colors.Fill));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hovered));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.Pressed));
@@ -220,13 +95,4 @@ bool SUIDraw::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
     const bool bPressed = ImGui::Button(Text.GetCStr(), FUIImGui::ToVec2(Size));
     ImGui::PopStyleColor(5);
     return bPressed;
-}
-
-FUITextBuffer SUIDraw::ToTextBuffer(FStringView Text)
-{
-    FUITextBuffer Buffer;
-    const int32 Length = FMath::Min(Text.Len(), Buffer.Num() - 1);
-    FMemory::Copy(Buffer.GetData(), Text.GetData(), static_cast<size_t>(Length));
-    Buffer[Length] = '\0';
-    return Buffer;
 }

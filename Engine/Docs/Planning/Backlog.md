@@ -17,6 +17,7 @@
 | Play in a new window | the application draws one window | several windows |
 | Source control status in the editor | the branch shows in the status bar | a git status reader |
 | Keyboard focus order per panel | scale and contrast are done | a focus order in the UI layer |
+| A test that opens a panel's tab menu on a dock node with several tabs and checks Close Other Tabs | the UI has no way to drive clicks in a test, and a headless run cannot open the menu | a UI test driver that sends mouse input to ImGui |
 | Node graph widget | no material or behavior graph yet | 3D materials |
 | Agent activity in the viewport | no MCP adapter yet | the MCP adapter |
 | Ray and shape queries and joints in 2D; collision layers in 2D | Moon Miner needs none; 3D has queries, layers, wheels, fixed joints and hinges | R.40 |
@@ -270,7 +271,7 @@
 | A placed sound's side is baked into a stereo copy of its samples when it starts and at each loop repeat, so a moving loop changes side only when it repeats, and each start copies the whole sound | `MAudio::PlaceSamples` | a mixer of our own that applies each voice's speaker gains as it mixes |
 | GameUI depends on Rendering for widget images, so the GameUI tests link the renderer | `MWidgetScreen`, the GameUI module | GameUI taking a texture handle through the UI painter |
 | The tweens subsystem lives in the World module but is registered by the Application module's startup class, so the Late group keeps its order: flipbooks, tweens, sound player | `MApplicationModule::Startup` | a World startup class, once the order within a tick group is set by declared dependencies rather than by registration order |
-| Three hand-written FNV-1a string hashes, two with a mistyped offset that the colors now depend on | `FInsightsStats::GetZoneColor`, `FProjectBrowserText::GetTileColor`, `FMeshes::GetPartKey` | one `FHash::String` in Core; the colors change once |
+| Three hand-written FNV-1a string hashes, two with a mistyped offset that the colors now depend on | `FInsightsStats::GetZoneColor`, `FProjectBrowser::GetTileColor`, `FMeshes::GetPartKey` | one `FHash::String` in Core; the colors change once |
 | Byte copies go through `std::memcpy` in 17 source files, the GPU's mapped memory included, because Core has no copy of its own | the renderer, the asset loader, Core | a Core memory library with copy, move and zero, and every caller moved to it |
 | The GPU clock is matched to the trace clock through the absolute steady clock, read with `std::chrono` beside `FTrace::Now`, which counts from its own start | `MVulkanDevice::GetTraceOffset` | the trace clock giving its start on the steady clock |
 | The renderer's public API takes and keeps the UI library's `ImDrawData` | `MRenderer::RenderUI` | a plain UI draw list of engine types that the UI layer fills |
