@@ -19,7 +19,8 @@ static constexpr int32 NameWidth = 32;
 // Bytes in a megabyte
 static constexpr double Megabyte = 1024.0 * 1024.0;
 
-void STextureOverlay::DrawIfShown(const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, const MRenderer& Renderer)
+void STextureOverlay::DrawIfShown(
+    const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, const MRenderer& Renderer)
 {
     if (!Debug.IsShown(FRenderViews::TexturesCategory))
     {
@@ -52,7 +53,8 @@ TArray<FString> STextureOverlay::GetLines(TArrayView<const FResidentTexture> Tex
         TotalBytes += Texture.Bytes;
     }
     TArray<FString> Lines;
-    Lines.Add(FString::Format("Textures  {} resident  {:.2f} MB", Textures.Num(), static_cast<double>(TotalBytes) / Megabyte));
+    Lines.Add(FString::Format(
+        "Textures  {} resident  {:.2f} MB", Textures.Num(), static_cast<double>(TotalBytes) / Megabyte));
     for (const EImageFormat Format : {EImageFormat::Bc7, EImageFormat::Rgba8})
     {
         int32 Count = 0;
@@ -67,7 +69,8 @@ TArray<FString> STextureOverlay::GetLines(TArrayView<const FResidentTexture> Tex
         }
         if (Count > 0)
         {
-            Lines.Add(FString::Format("  {:<6} {:>3} {:>7.2f} MB", FImages::GetFormatName(Format), Count, static_cast<double>(Bytes) / Megabyte));
+            Lines.Add(FString::Format("  {:<6} {:>3} {:>7.2f} MB", FImages::GetFormatName(Format), Count,
+                static_cast<double>(Bytes) / Megabyte));
         }
     }
 
@@ -75,10 +78,13 @@ TArray<FString> STextureOverlay::GetLines(TArrayView<const FResidentTexture> Tex
     for (int32 Index = 0; Index < Textures.Num() && Index < MaxRows; ++Index)
     {
         const FResidentTexture& Texture = Textures[Index];
-        const FString Name = Texture.Name.Len() > NameWidth ? FString::Format("...{}", Texture.Name.Right(NameWidth - 3)) : Texture.Name;
-        const FString Format = FString::Format("{} {}", FImages::GetFormatName(Texture.Format), Texture.bSrgb ? "sRGB" : "linear");
+        const FString Name =
+            Texture.Name.Len() > NameWidth ? FString::Format("...{}", Texture.Name.Right(NameWidth - 3)) : Texture.Name;
+        const FString Format =
+            FString::Format("{} {}", FImages::GetFormatName(Texture.Format), Texture.bSrgb ? "sRGB" : "linear");
         const FString Size = FString::Format("{}x{}", Texture.Width, Texture.Height);
-        Lines.Add(FString::Format("{:<{}} {:<12} {:<11} {:>2} mips {:>7.2f} MB", Name, NameWidth, Format, Size, Texture.MipCount, static_cast<double>(Texture.Bytes) / Megabyte));
+        Lines.Add(FString::Format("{:<{}} {:<12} {:<11} {:>2} mips {:>7.2f} MB", Name, NameWidth, Format, Size,
+            Texture.MipCount, static_cast<double>(Texture.Bytes) / Megabyte));
     }
     if (Textures.Num() > MaxRows)
     {

@@ -1,5 +1,6 @@
 #include "Debug/DebugTypes.h"
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/MWorldRenderer.h"
 #include "Rendering/Vulkan/Library/FVulkanShapes.h"
@@ -33,7 +34,8 @@ TEST_CASE("A scene with no meshes has nothing to light, so it skips the light ch
     MInstanceScene Instances(1);
     Scene.Instances = &Instances;
     CHECK(MVulkanScene::IsEmpty(Scene));
-    const MInstanceScene::FMeshSection Sections[] = {{.Page = 0, .VertexOffset = 0, .FirstIndex = 0, .IndexCount = 3, .State = MInstanceScene::StateTwoSided}};
+    const MInstanceScene::FMeshSection Sections[] = {
+        {.Page = 0, .VertexOffset = 0, .FirstIndex = 0, .IndexCount = 3, .State = MInstanceScene::StateTwoSided}};
     Instances.Set(0, nullptr, Sections, MInstanceScene::FPrimitive{});
     CHECK_FALSE(MVulkanScene::IsEmpty(Scene));
 }
@@ -42,7 +44,7 @@ TEST_CASE("A plane circle becomes 32 3D segments on the plane, at its center's d
 {
     const FScenePlane Side{.Plane = EScenePlane::Side};
     const FDebugShape Circle{.Kind = EDebugShape::Circle, .From = {40.0f, 100.0f, 200.0f}, .Radius = 50.0f};
-    const TArray<FVector> Points = MWorldRenderer::GetPlaneSegments(Side, Circle);
+    const TArray<FVector> Points = FDebugShapes::GetPlaneSegments(Side, Circle);
     REQUIRE(Points.Num() == 64);
     for (const FVector& Point : Points)
     {
@@ -62,12 +64,12 @@ TEST_CASE("A plane box gives its four edges and a line its one; 3D shapes give n
 {
     const FScenePlane TopDown;
     const FDebugShape Box{.Kind = EDebugShape::Box, .From = {0.0f, 0.0f, 5.0f}, .Size = {200.0f, 100.0f}};
-    CHECK(MWorldRenderer::GetPlaneSegments(TopDown, Box).Num() == 8);
+    CHECK(FDebugShapes::GetPlaneSegments(TopDown, Box).Num() == 8);
     const FDebugShape Line{.Kind = EDebugShape::Line, .From = {0.0f, 0.0f, 5.0f}, .To = {10.0f, 20.0f, 0.0f}};
-    const TArray<FVector> Points = MWorldRenderer::GetPlaneSegments(TopDown, Line);
+    const TArray<FVector> Points = FDebugShapes::GetPlaneSegments(TopDown, Line);
     REQUIRE(Points.Num() == 2);
     CHECK(Points[1].X == doctest::Approx(10.0f));
     CHECK(Points[1].Y == doctest::Approx(20.0f));
     CHECK(Points[1].Z == doctest::Approx(5.0f));
-    CHECK(MWorldRenderer::GetPlaneSegments(TopDown, FDebugShape{.Kind = EDebugShape::Line3D}).IsEmpty());
+    CHECK(FDebugShapes::GetPlaneSegments(TopDown, FDebugShape{.Kind = EDebugShape::Line3D}).IsEmpty());
 }

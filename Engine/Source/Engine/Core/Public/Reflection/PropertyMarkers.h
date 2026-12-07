@@ -120,34 +120,38 @@ public: // Variables
 
 public: // Functions
     /** The group the property shows under in the editor */
-    static consteval FText Category(const char* Name) { return {ETextKind::Category, std::define_static_string(std::string_view(Name))}; }
+    static consteval FText Category(const char* Name) { return MakeText(ETextKind::Category, Name); }
 
     /** The name the editor shows, in place of the member's or the type's own */
-    static consteval FText DisplayName(const char* Name) { return {ETextKind::DisplayName, std::define_static_string(std::string_view(Name))}; }
+    static consteval FText DisplayName(const char* Name) { return MakeText(ETextKind::DisplayName, Name); }
 
     /** The text that shows when the mouse rests on the property */
-    static consteval FText Tooltip(const char* Text) { return {ETextKind::Tooltip, std::define_static_string(std::string_view(Text))}; }
+    static consteval FText Tooltip(const char* Text) { return MakeText(ETextKind::Tooltip, Text); }
 
     /** The member's previous name, so files that use it still load */
-    static consteval FText Redirect(const char* OldName) { return {ETextKind::Redirect, std::define_static_string(std::string_view(OldName))}; }
+    static consteval FText Redirect(const char* OldName) { return MakeText(ETextKind::Redirect, OldName); }
 
     /** The kind of asset an asset id may hold, such as AssetType("Texture"); the editor offers only those */
-    static consteval FText AssetType(const char* Name) { return {ETextKind::AssetType, std::define_static_string(std::string_view(Name))}; }
+    static consteval FText AssetType(const char* Name) { return MakeText(ETextKind::AssetType, Name); }
 
     /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
-    static consteval FText EditCondition(const char* Condition) { return {ETextKind::EditCondition, std::define_static_string(std::string_view(Condition))}; }
+    static consteval FText EditCondition(const char* Condition) { return MakeText(ETextKind::EditCondition, Condition); }
 
     /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
-    static consteval FText Units(const char* Name) { return {ETextKind::Units, std::define_static_string(std::string_view(Name))}; }
+    static consteval FText Units(const char* Name) { return MakeText(ETextKind::Units, Name); }
 
     /** For a string that names a part of a mesh, such as MeshPartOf("Mesh"): the sibling asset id that holds the mesh; the editor offers its parts */
-    static consteval FText MeshPartOf(const char* MeshProperty) { return {ETextKind::MeshPartOf, std::define_static_string(std::string_view(MeshProperty))}; }
+    static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextKind::MeshPartOf, MeshProperty); }
 
     /** The smallest value the editor accepts */
     static consteval FLimit ClampMin(float Value) { return {false, Value}; }
 
     /** The largest value the editor accepts */
     static consteval FLimit ClampMax(float Value) { return {true, Value}; }
+
+private: // Functions
+    /** A text specifier of Kind, with Value copied to static storage */
+    static consteval FText MakeText(ETextKind Kind, const char* Value) { return {Kind, std::define_static_string(std::string_view(Value))}; }
 };
 
     // One annotation per specifier, each looked up in FPropertySpecifiers

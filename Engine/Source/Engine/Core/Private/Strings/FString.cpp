@@ -5,30 +5,45 @@
 #include <charconv>
 #include <system_error>
 
+// Reads numbers from text with the standard library's exact, locale-free parser
+class FStringNumbers final
+{
+public: // Functions
+    FStringNumbers() = delete;
+
+    /** Text as a NumberType, when all of it is exactly one that fits */
+    template <typename NumberType>
+    [[nodiscard]] static TOptional<NumberType> Parse(FStringView Text)
+    {
+        NumberType Number{};
+        const char* const Last = Text.GetData() + Text.Len();
+        const std::from_chars_result Result = std::from_chars(Text.GetData(), Last, Number);
+        if (Text.IsEmpty() || Result.ec != std::errc{} || Result.ptr != Last)
+        {
+            return {};
+        }
+        return Number;
+    }
+};
+
 TOptional<int64> FStringView::ToInt64() const
 {
-    int64 Number = 0;
-    const char* const First = GetData();
-    const char* const Last = First + Len();
-    const std::from_chars_result Result = std::from_chars(First, Last, Number);
-    if (IsEmpty() || Result.ec != std::errc{} || Result.ptr != Last)
-    {
-        return {};
-    }
-    return Number;
+    return FStringNumbers::Parse<int64>(*this);
+}
+
+TOptional<int32> FStringView::ToInt32() const
+{
+    return FStringNumbers::Parse<int32>(*this);
 }
 
 TOptional<double> FStringView::ToDouble() const
 {
-    double Number = 0.0;
-    const char* const First = GetData();
-    const char* const Last = First + Len();
-    const std::from_chars_result Result = std::from_chars(First, Last, Number);
-    if (IsEmpty() || Result.ec != std::errc{} || Result.ptr != Last)
-    {
-        return {};
-    }
-    return Number;
+    return FStringNumbers::Parse<double>(*this);
+}
+
+TOptional<float> FStringView::ToFloat() const
+{
+    return FStringNumbers::Parse<float>(*this);
 }
 
 FString FString::Join(const TArray<FString>& Parts, FStringView Separator)

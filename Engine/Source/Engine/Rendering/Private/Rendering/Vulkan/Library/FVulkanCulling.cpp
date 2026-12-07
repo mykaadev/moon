@@ -3,7 +3,6 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
-#include "Rendering/MRenderer.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -237,7 +236,7 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
     const FDrawScene& Scene = *Pass.Scene;
     const bool bPerspective = Scene.View.Projection == ECameraProjection::Perspective;
     const float PixelSize =
-        MRenderer::GetShownSize(Scene.View, Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
+        Scene.View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
     FCullView Camera{
         .FlagMask = 0,
         .MinRadius = 0.0f,

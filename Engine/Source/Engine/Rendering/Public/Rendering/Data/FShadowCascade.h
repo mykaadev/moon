@@ -34,6 +34,9 @@ struct FShadowCascade final
     /** For a cached cascade, the sun's direction it was built for: yaw and pitch in tenths of a degree */
     int32 LightDirection[2] = {};
 
-    /** True for the cached cascade: its map stays valid while the cell, the half width and the sun's direction stay the same */
+    /**
+     * True for the cached cascade: its map stays valid while the cell, the half width and the sun's direction stay the
+     * same
+     */
     bool bCached = false;
 };

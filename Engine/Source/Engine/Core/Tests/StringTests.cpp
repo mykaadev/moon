@@ -1,5 +1,6 @@
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
+#include "Strings/Library/FChar.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FString builds and compares text")
@@ -95,4 +96,18 @@ TEST_CASE("FStringView views text without copying")
     CHECK(View.Mid(6) == "text");
     CHECK(View.FindChar('t') == 6);
     CHECK(View.FindLastChar('t') == 9);
+}
+
+TEST_CASE("Text reads as a number only when all of it is one")
+{
+    CHECK(FStringView("42").ToInt64() == 42);
+    CHECK_FALSE(FStringView("42x").ToInt64().IsSet());
+    CHECK(FStringView("-2147483647").ToInt32() == -2147483647);
+    CHECK_FALSE(FStringView("2147483648").ToInt32().IsSet());
+    CHECK_FALSE(FStringView("").ToDouble().IsSet());
+    CHECK(FStringView("0.1").ToFloat() == 0.1f);
+    CHECK_FALSE(FStringView("1e60").ToFloat().IsSet());
+    CHECK(FChar::GetHexValue('b') == 11);
+    CHECK(FChar::GetHexValue('F') == 15);
+    CHECK(FChar::GetHexValue('g') == -1);
 }

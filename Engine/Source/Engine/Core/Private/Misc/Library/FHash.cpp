@@ -1,9 +1,8 @@
 #include "Misc/Library/FHash.h"
 
+#include "Math/Library/FMath.h"
+#include "Misc/Library/FMemory.h"
 #include "Templates/TypeHash.h"
-
-#include <bit>
-#include <cstring>
 
 // The five odd 64-bit primes the byte hash mixes with
 static constexpr uint64 HashPrime1 = 0x9E3779B185EBCA87ull;
@@ -16,7 +15,7 @@ uint64 FHash::Floats(uint64 Seed, TArrayView<const float> Values)
 {
     for (const float Value : Values)
     {
-        Seed = HashCombine(Seed, std::bit_cast<uint32>(Value));
+        Seed = HashCombine(Seed, FMath::BitCast<uint32>(Value));
     }
     return Seed;
 }
@@ -38,7 +37,7 @@ uint64 FHash::Bytes(uint64 Seed, TArrayView<const uint8> Bytes)
                 Lanes[Lane] = Round(Lanes[Lane], Read64(Data + Lane * 8));
             }
         }
-        Hash = std::rotl(Lanes[0], 1) + std::rotl(Lanes[1], 7) + std::rotl(Lanes[2], 12) + std::rotl(Lanes[3], 18);
+        Hash = FMath::RotateLeft(Lanes[0], 1) + FMath::RotateLeft(Lanes[1], 7) + FMath::RotateLeft(Lanes[2], 12) + FMath::RotateLeft(Lanes[3], 18);
         for (const uint64 Lane : Lanes)
         {
             Hash = Merge(Hash, Lane);
@@ -53,16 +52,16 @@ uint64 FHash::Bytes(uint64 Seed, TArrayView<const uint8> Bytes)
     // The last bytes, 8, 4, then 1 at a time
     for (; Data + 8 <= End; Data += 8)
     {
-        Hash = std::rotl(Hash ^ Round(0, Read64(Data)), 27) * HashPrime1 + HashPrime4;
+        Hash = FMath::RotateLeft(Hash ^ Round(0, Read64(Data)), 27) * HashPrime1 + HashPrime4;
     }
     if (Data + 4 <= End)
     {
-        Hash = std::rotl(Hash ^ (Read32(Data) * HashPrime1), 23) * HashPrime2 + HashPrime3;
+        Hash = FMath::RotateLeft(Hash ^ (Read32(Data) * HashPrime1), 23) * HashPrime2 + HashPrime3;
         Data += 4;
     }
     for (; Data < End; ++Data)
     {
-        Hash = std::rotl(Hash ^ (*Data * HashPrime5), 11) * HashPrime1;
+        Hash = FMath::RotateLeft(Hash ^ (*Data * HashPrime5), 11) * HashPrime1;
     }
 
     // Spreads every input bit over every output bit
@@ -77,20 +76,20 @@ uint64 FHash::Bytes(uint64 Seed, TArrayView<const uint8> Bytes)
 uint64 FHash::Read64(const uint8* At)
 {
     uint64 Value = 0;
-    std::memcpy(&Value, At, sizeof(Value));
+    FMemory::Copy(&Value, At, sizeof(Value));
     return Value;
 }
 
 uint64 FHash::Read32(const uint8* At)
 {
     uint32 Value = 0;
-    std::memcpy(&Value, At, sizeof(Value));
+    FMemory::Copy(&Value, At, sizeof(Value));
     return Value;
 }
 
 uint64 FHash::Round(uint64 Lane, uint64 Input)
 {
-    return std::rotl(Lane + Input * HashPrime2, 31) * HashPrime1;
+    return FMath::RotateLeft(Lane + Input * HashPrime2, 31) * HashPrime1;
 }
 
 uint64 FHash::Merge(uint64 Hash, uint64 Lane)

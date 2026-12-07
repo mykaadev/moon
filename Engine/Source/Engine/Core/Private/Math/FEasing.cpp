@@ -1,6 +1,6 @@
 #include "Math/Library/FEasing.h"
 
-#include <cmath>
+#include "Math/Library/FMath.h"
 
 float FEasing::BounceOut(float Alpha)
 {
@@ -35,40 +35,40 @@ float FEasing::Apply(EEase Ease, float Alpha)
     case EEase::Linear:     return T;
     case EEase::InQuad:     return T * T;
     case EEase::OutQuad:    return 1.0f - (1.0f - T) * (1.0f - T);
-    case EEase::InOutQuad:  return T < 0.5f ? 2.0f * T * T : 1.0f - std::pow(-2.0f * T + 2.0f, 2.0f) * 0.5f;
+    case EEase::InOutQuad:  return T < 0.5f ? 2.0f * T * T : 1.0f - FMath::Pow(-2.0f * T + 2.0f, 2.0f) * 0.5f;
     case EEase::InCubic:    return T * T * T;
-    case EEase::OutCubic:   return 1.0f - std::pow(1.0f - T, 3.0f);
-    case EEase::InOutCubic: return T < 0.5f ? 4.0f * T * T * T : 1.0f - std::pow(-2.0f * T + 2.0f, 3.0f) * 0.5f;
-    case EEase::InSine:     return 1.0f - std::cos(T * FMath::Pi * 0.5f);
-    case EEase::OutSine:    return std::sin(T * FMath::Pi * 0.5f);
-    case EEase::InOutSine:  return -(std::cos(FMath::Pi * T) - 1.0f) * 0.5f;
-    case EEase::InExpo:     return T <= 0.0f ? 0.0f : std::pow(2.0f, 10.0f * T - 10.0f);
-    case EEase::OutExpo:    return T >= 1.0f ? 1.0f : 1.0f - std::pow(2.0f, -10.0f * T);
+    case EEase::OutCubic:   return 1.0f - FMath::Pow(1.0f - T, 3.0f);
+    case EEase::InOutCubic: return T < 0.5f ? 4.0f * T * T * T : 1.0f - FMath::Pow(-2.0f * T + 2.0f, 3.0f) * 0.5f;
+    case EEase::InSine:     return 1.0f - FMath::Cos(T * FMath::Pi * 0.5f);
+    case EEase::OutSine:    return FMath::Sin(T * FMath::Pi * 0.5f);
+    case EEase::InOutSine:  return -(FMath::Cos(FMath::Pi * T) - 1.0f) * 0.5f;
+    case EEase::InExpo:     return T <= 0.0f ? 0.0f : FMath::Pow(2.0f, 10.0f * T - 10.0f);
+    case EEase::OutExpo:    return T >= 1.0f ? 1.0f : 1.0f - FMath::Pow(2.0f, -10.0f * T);
     case EEase::InOutExpo:
         if (T <= 0.0f || T >= 1.0f)
         {
             return T;
         }
-        return T < 0.5f ? std::pow(2.0f, 20.0f * T - 10.0f) * 0.5f : (2.0f - std::pow(2.0f, -20.0f * T + 10.0f)) * 0.5f;
-    case EEase::InBack:     return (Back + 1.0f) * T * T * T - Back * T * T;
-    case EEase::OutBack:    return 1.0f + (Back + 1.0f) * std::pow(T - 1.0f, 3.0f) + Back * std::pow(T - 1.0f, 2.0f);
+        return T < 0.5f ? FMath::Pow(2.0f, 20.0f * T - 10.0f) * 0.5f : (2.0f - FMath::Pow(2.0f, -20.0f * T + 10.0f)) * 0.5f;
+    case EEase::InBack:  return (Back + 1.0f) * T * T * T - Back * T * T;
+    case EEase::OutBack: return 1.0f + (Back + 1.0f) * FMath::Pow(T - 1.0f, 3.0f) + Back * FMath::Pow(T - 1.0f, 2.0f);
     case EEase::InOutBack:
-        return T < 0.5f ? (std::pow(2.0f * T, 2.0f) * ((BackInOut + 1.0f) * 2.0f * T - BackInOut)) * 0.5f
-                        : (std::pow(2.0f * T - 2.0f, 2.0f) * ((BackInOut + 1.0f) * (T * 2.0f - 2.0f) + BackInOut) + 2.0f) * 0.5f;
+        return T < 0.5f ? (FMath::Pow(2.0f * T, 2.0f) * ((BackInOut + 1.0f) * 2.0f * T - BackInOut)) * 0.5f
+                        : (FMath::Pow(2.0f * T - 2.0f, 2.0f) * ((BackInOut + 1.0f) * (T * 2.0f - 2.0f) + BackInOut) + 2.0f) * 0.5f;
     case EEase::InElastic:
         if (T <= 0.0f || T >= 1.0f)
         {
             return T;
         }
-        return -std::pow(2.0f, 10.0f * T - 10.0f) * std::sin((T * 10.0f - 10.75f) * ElasticPeriod);
+        return -FMath::Pow(2.0f, 10.0f * T - 10.0f) * FMath::Sin((T * 10.0f - 10.75f) * ElasticPeriod);
     case EEase::OutElastic:
         if (T <= 0.0f || T >= 1.0f)
         {
             return T;
         }
-        return std::pow(2.0f, -10.0f * T) * std::sin((T * 10.0f - 0.75f) * ElasticPeriod) + 1.0f;
-    case EEase::InBounce:   return 1.0f - BounceOut(1.0f - T);
-    case EEase::OutBounce:  return BounceOut(T);
+        return FMath::Pow(2.0f, -10.0f * T) * FMath::Sin((T * 10.0f - 0.75f) * ElasticPeriod) + 1.0f;
+    case EEase::InBounce:  return 1.0f - BounceOut(1.0f - T);
+    case EEase::OutBounce: return BounceOut(T);
     }
     return T;
 }

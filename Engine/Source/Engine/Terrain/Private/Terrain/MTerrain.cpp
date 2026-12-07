@@ -522,7 +522,7 @@ uint64 MTerrain::GetMaterialHash(const FTerrainComponent& Terrain)
     for (const FMaterialLayer& Layer : Terrain.Layers)
     {
         Seed = HashCombine(HashCombine(Seed, Layer.BaseColor.GetTypeHash()), HashCombine(Layer.Normal.GetTypeHash(), Layer.Orm.GetTypeHash()));
-        Seed = HashCombine(Seed, FMath::ToBits(Layer.Tiling));
+        Seed = HashCombine(Seed, FMath::BitCast<uint32>(Layer.Tiling));
     }
     return Seed;
 }

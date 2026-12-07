@@ -2,14 +2,14 @@
 
 #include "Containers/TArray.h"
 #include "CoreTypes.h"
-#include "Strings/TFormatString.h"
-#include "Strings/FString.h"
-#include "Strings/FStringView.h"
-#include "Templates/Utility.h"
-#include "Threading/TAtomic.h"
-#include "Threading/MMutex.h"
 #include "Logging/ILogListener.h"
 #include "Logging/LoggingTypes.h"
+#include "Strings/FString.h"
+#include "Strings/FStringView.h"
+#include "Strings/TFormatString.h"
+#include "Templates/Utility.h"
+#include "Threading/MMutex.h"
+#include "Threading/TAtomic.h"
 
 // Writes log lines to the console
 //

@@ -20,7 +20,9 @@ public: // Types
     };
 
 public: // Functions
-    /** Watches the .slang files in Directory and compiles them with Compiler; an error when the folder cannot be watched */
+    /**
+     * Watches the .slang files in Directory and compiles them with Compiler; an error when the folder cannot be watched
+     */
     [[nodiscard]] static TResult<TUniquePtr<MShaderReloader>> Create(FStringView Directory, FStringView Compiler);
 
     /** The folder of the engine's shaders, as it was when building; empty in Shipping */
@@ -35,10 +37,16 @@ public: // Functions
     MShaderReloader(const MShaderReloader&) = delete;
     MShaderReloader& operator=(const MShaderReloader&) = delete;
 
-    /** Starts compiling the shaders whose files changed, and gives those that compiled since the last call. A failed compile logs the compiler's message */
+    /**
+     * Starts compiling the shaders whose files changed, and gives those that compiled since the last call. A failed
+     * compile logs the compiler's message
+     */
     [[nodiscard]] TArray<FCompiled> Update();
 
-    /** The shaders to compile when the file Path changes: Path itself when it has entry points; for a module without, the shaders of its folder that import it directly or through other modules, or Path itself when none does */
+    /**
+     * The shaders to compile when the file Path changes: Path itself when it has entry points; for a module without,
+     * the shaders of its folder that import it directly or through other modules, or Path itself when none does
+     */
     [[nodiscard]] static TArray<FString> FindShadersToCompile(FStringView Path);
 
 private: // Types
