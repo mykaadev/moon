@@ -7,6 +7,20 @@ FQuat FQuat::FromAxisAngle(const FVector& Axis, float Radians)
     return {Axis.X * Sin, Axis.Y * Sin, Axis.Z * Sin, FMath::Cos(Half)};
 }
 
+FQuat FQuat::FromTo(const FVector& From, const FVector& To)
+{
+    // The rotation half way between the two, found without trigonometry
+    const float Dot = FVector::DotProduct(From, To);
+    if (Dot < -0.9999f)
+    {
+        const FVector Across = FVector::CrossProduct(FVector::Right(), From);
+        const FVector Axis = Across.IsNearlyZero() ? FVector::CrossProduct(From, FVector::Forward()) : Across;
+        return FromAxisAngle(Axis.GetSafeNormal(), FMath::Pi);
+    }
+    const FVector Cross = FVector::CrossProduct(From, To);
+    return FQuat{Cross.X, Cross.Y, Cross.Z, 1.0f + Dot}.GetNormalized();
+}
+
 FQuat FQuat::operator*(const FQuat& Other) const
 {
     return {
@@ -93,4 +107,32 @@ bool FQuat::Equals(const FQuat& Other, float Tolerance) const
     const bool bSame = FMath::IsNearlyEqual(X, Other.X, Tolerance) && FMath::IsNearlyEqual(Y, Other.Y, Tolerance) && FMath::IsNearlyEqual(Z, Other.Z, Tolerance) && FMath::IsNearlyEqual(W, Other.W, Tolerance);
     const bool bNegated = FMath::IsNearlyEqual(X, -Other.X, Tolerance) && FMath::IsNearlyEqual(Y, -Other.Y, Tolerance) && FMath::IsNearlyEqual(Z, -Other.Z, Tolerance) && FMath::IsNearlyEqual(W, -Other.W, Tolerance);
     return bSame || bNegated;
+}
+
+FQuat FQuat::FromAxes(const FVector& X, const FVector& Y, const FVector& Z)
+{
+    // From the rotation matrix whose columns are the axes, by its largest diagonal term for precision
+    const float Trace = X.X + Y.Y + Z.Z;
+    FQuat Rotation;
+    if (Trace > 0.0f)
+    {
+        const float S = FMath::Sqrt(Trace + 1.0f) * 2.0f;
+        Rotation = {(Y.Z - Z.Y) / S, (Z.X - X.Z) / S, (X.Y - Y.X) / S, 0.25f * S};
+    }
+    else if (X.X > Y.Y && X.X > Z.Z)
+    {
+        const float S = FMath::Sqrt(1.0f + X.X - Y.Y - Z.Z) * 2.0f;
+        Rotation = {0.25f * S, (Y.X + X.Y) / S, (Z.X + X.Z) / S, (Y.Z - Z.Y) / S};
+    }
+    else if (Y.Y > Z.Z)
+    {
+        const float S = FMath::Sqrt(1.0f + Y.Y - X.X - Z.Z) * 2.0f;
+        Rotation = {(Y.X + X.Y) / S, 0.25f * S, (Z.Y + Y.Z) / S, (Z.X - X.Z) / S};
+    }
+    else
+    {
+        const float S = FMath::Sqrt(1.0f + Z.Z - X.X - Y.Y) * 2.0f;
+        Rotation = {(Z.X + X.Z) / S, (Z.Y + Y.Z) / S, 0.25f * S, (X.Y - Y.X) / S};
+    }
+    return Rotation.GetNormalized();
 }

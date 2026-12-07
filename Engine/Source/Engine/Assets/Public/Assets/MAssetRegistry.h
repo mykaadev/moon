@@ -31,19 +31,23 @@ public: // Functions
     /** Scans the content directory again, for example after files were added */
     TResult<void> Rescan();
 
-    /** Starts watching the content directory for files that other programs change, outside Shipping builds; logs why when it cannot */
+    /** Starts watching the content directory for files that other programs change, outside Shipping builds; logs why
+     *  when it cannot */
     void WatchFiles();
 
-    /** Finds the files that changed since the last call, and scans again when files were added, moved or removed or a .meta file changed. The application calls it once per frame */
+    /** Finds the files that changed since the last call, and scans again when files were added, moved or removed or a
+     *  .meta file changed. The application calls it once per frame */
     void PollChanges();
 
     /** The content files that changed outside the program, as the last PollChanges found them */
     [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 
-    /** The assets whose source files changed, as the last PollChanges found them; their caches drop them so they load fresh */
+    /** The assets whose source files changed, as the last PollChanges found them; their caches drop them so they load
+     *  fresh */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
-    /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget file */
+    /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget
+     *  file */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
 
     /** The asset with Id, or null when there is none */

@@ -43,6 +43,15 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] ComponentType* FindToEdit() const;
 
+    /**
+     * Sets the field Field of the entity's component to Value when it differs, so the world's
+     * change lists hear only of real changes; true when it changed. Checks that it has one
+     *
+     *     bChanged |= Rock.SetIfChanged(&FStaticMeshComponent::Mesh, Kind.Mesh);
+     */
+    template <typename ComponentType, typename FieldType>
+    bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;
+
     /** Tells the world's change lists that every component of the entity changed, as a tool does after it wrote them as text */
     void MarkChanged() const;
 

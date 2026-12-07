@@ -1,7 +1,5 @@
 #include "ViewportPanel/MEditorViewCamera.h"
 
-#include <cmath>
-
 // How far a drag of one pixel turns the perspective view, in degrees: around a point, and around the eye
 static constexpr float OrbitYawPerPixel = 0.35f;
 static constexpr float OrbitPitchPerPixel = 0.25f;
@@ -89,7 +87,7 @@ void MEditorViewCamera::Pan(FVector2 Delta, FVector2 PictureSize)
 void MEditorViewCamera::Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize)
 {
     Goal.Reset();
-    const float Factor = std::pow(1.15f, -Steps);
+    const float Factor = FMath::Pow(1.15f, -Steps);
     if (!Pose.IsOrthographic())
     {
         if (Steps < 0.0f)
@@ -185,8 +183,8 @@ void MEditorViewCamera::Frame(const FVector& Min, const FVector& Max, FVector2 P
     }
     else if (PictureSize.X >= 1.0f && PictureSize.Y >= 1.0f)
     {
-        const float HalfHeight = std::atan(0.5f / GetFocalPerHeight());
-        const float HalfWidth = std::atan(0.5f * PictureSize.X / (PictureSize.Y * GetFocalPerHeight()));
+        const float HalfHeight = FMath::Atan2(0.5f, GetFocalPerHeight());
+        const float HalfWidth = FMath::Atan2(0.5f * PictureSize.X, PictureSize.Y * GetFocalPerHeight());
         End.Distance = Radius * Room / FMath::Sin(FMath::Min(HalfHeight, HalfWidth));
     }
     if (bSmooth)
@@ -237,8 +235,8 @@ void MEditorViewCamera::Advance(float Seconds)
     // Close enough: the move ends exactly at its goal
     const float Size = Pose.IsOrthographic() ? 1000.0f / To.PixelsPerCentimeter : To.Distance;
     const bool bPlaced = (Pose.Target - To.Target).Length() <= Size * SnapPlace;
-    const bool bScaled = FMath::Abs(std::log(Pose.Distance / To.Distance)) <= SnapRatio && FMath::Abs(std::log(Pose.PixelsPerCentimeter / To.PixelsPerCentimeter)) <= SnapRatio;
-    const bool bTurned = FMath::Abs(std::remainder(To.Yaw - Pose.Yaw, 360.0f)) <= SnapDegrees && FMath::Abs(To.Pitch - Pose.Pitch) <= SnapDegrees;
+    const bool bScaled = FMath::Abs(FMath::Log(Pose.Distance / To.Distance)) <= SnapRatio && FMath::Abs(FMath::Log(Pose.PixelsPerCentimeter / To.PixelsPerCentimeter)) <= SnapRatio;
+    const bool bTurned = FMath::Abs(FMath::Remainder(To.Yaw - Pose.Yaw, 360.0f)) <= SnapDegrees && FMath::Abs(To.Pitch - Pose.Pitch) <= SnapDegrees;
     if (bPlaced && bScaled && bTurned)
     {
         Pose = To;
@@ -259,16 +257,16 @@ FEditorViewPose MEditorViewCamera::Blend(const FEditorViewPose& From, const FEdi
 {
     FEditorViewPose Blended = To;
     Blended.Target = From.Target + (To.Target - From.Target) * Alpha;
-    Blended.Distance = From.Distance * std::pow(To.Distance / From.Distance, Alpha);
-    Blended.PixelsPerCentimeter = From.PixelsPerCentimeter * std::pow(To.PixelsPerCentimeter / From.PixelsPerCentimeter, Alpha);
-    Blended.Yaw = From.Yaw + std::remainder(To.Yaw - From.Yaw, 360.0f) * Alpha;
+    Blended.Distance = From.Distance * FMath::Pow(To.Distance / From.Distance, Alpha);
+    Blended.PixelsPerCentimeter = From.PixelsPerCentimeter * FMath::Pow(To.PixelsPerCentimeter / From.PixelsPerCentimeter, Alpha);
+    Blended.Yaw = From.Yaw + FMath::Remainder(To.Yaw - From.Yaw, 360.0f) * Alpha;
     Blended.Pitch = FMath::Lerp(From.Pitch, To.Pitch, Alpha);
     return Blended;
 }
 
 float MEditorViewCamera::GetFocalPerHeight() const
 {
-    return 0.5f / std::tan(FMath::DegreesToRadians(FieldOfView) * 0.5f);
+    return 0.5f / FMath::Tan(FMath::DegreesToRadians(FieldOfView) * 0.5f);
 }
 
 FStringView MEditorViewCamera::GetName(EEditorView View)

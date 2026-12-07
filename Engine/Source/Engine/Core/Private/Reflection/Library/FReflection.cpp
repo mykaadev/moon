@@ -51,6 +51,18 @@ FString FReflection::SpaceWords(FStringView Name)
     return Result;
 }
 
+const FPropertyInfo* FReflection::FindProperty(const FStructInfo& Struct, FStringView Name)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (Property.Name == Name)
+        {
+            return &Property;
+        }
+    }
+    return nullptr;
+}
+
 void FReflection::Copy(const FPropertyInfo& Property, void* To, const void* From)
 {
     void* const ValueTo = Property.GetAddress(To);

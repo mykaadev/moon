@@ -74,11 +74,11 @@ While a mouse button holds the canvas, the UI keeps the keyboard. `SUI::IsKeyDow
 
 ## The style
 
-The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
+The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette. `FUIStyles` picks colors from a style: `GetToneColor`, `GetChipColors`, `GetSurfaceColor`, `GetButtonColors`. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
 
 ## Docking and layouts
 
-A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Debug, Insights, Minimal), listed under **Window → Layouts**, with **Save Layout as…** for your own. Right-click a tab to close it, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
+A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Debug, Insights, Minimal), listed under **Window → Layouts**, with **Save Layout as…** for your own. Right-click a tab to close it, close the other tabs of its stack, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
 
 ## Next
 

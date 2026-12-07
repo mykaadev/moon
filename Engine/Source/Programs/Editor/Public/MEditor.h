@@ -12,13 +12,8 @@
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
 
-// The editor of a project. While stopped, it shows and edits its own world, which holds the
-// open scene. Play copies that world into the application's world and runs the game in it,
-// inside the viewport; Stop throws that world away. The panels always work on the shown world.
-//
-// Every change to the edit world is a command, run through the command registry from the
-// menus, the keys, the panels, the command palette and the console, and lands in the undo
-// history. Changes to the play world are not kept: Stop throws them away
+// The editor of a project: it edits the open documents through undoable commands, and Play
+// runs the game in a play world of its own, shown in the viewport, which Stop throws away
 class MEditor final : public MApplicationClient
 {
 public: // Functions
@@ -131,8 +126,8 @@ public: // Functions
     /** The edit world's undo history */
     [[nodiscard]] MTransactions& GetTransactions() const;
 
-    /** The scene open in the edit world */
-    [[nodiscard]] class MSceneDocument& GetScene() const;
+    /** The file of the document that the panels show: the scene, or an open prefab */
+    [[nodiscard]] class MSceneDocument& GetActiveFile() const;
 
     /** The scene, the first document, which Play runs and the scene dialogs open and save, whichever document is active */
     [[nodiscard]] class MSceneDocument& GetSceneDocument() const;
@@ -164,10 +159,10 @@ public: // Functions
     /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
     [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
 
-    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    /** The menu bar's and the status bar's state */
     [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
 
-    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    /** What was loaded to picture assets */
     [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
 
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
@@ -187,6 +182,9 @@ public: // Functions
 
     /** The latest build, running or finished, or null */
     [[nodiscard]] const class MProjectBuildTask* GetBuild() const { return Build.Get(); }
+
+    /** True while a build runs */
+    [[nodiscard]] bool IsBuilding() const;
 
     /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
     [[nodiscard]] FString GetBuildConfiguration() const { return BuildConfiguration.Get(); }
@@ -221,6 +219,9 @@ public: // Functions
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
+    /** The session's debug drawing, which also holds the view modes; null without one */
+    [[nodiscard]] class MDebugDraw* GetDebugDraw() const;
+
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
@@ -237,8 +238,56 @@ private: // Functions
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
+    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
+    void RegisterBuildConfiguration();
+
+    /** Makes and starts the panels, bars and dialogs */
+    void CreatePanels();
+
+    /** Stops and destroys the panels, bars and dialogs */
+    void DestroyPanels();
+
+    /** Follows -RestoreSession and -Play */
+    void ReadCommandLine();
+
+    /** A new empty document */
+    [[nodiscard]] TUniquePtr<class MEditorDocument> MakeDocument() const;
+
+    /** True when any open document has unsaved changes */
+    [[nodiscard]] bool HasUnsavedChanges() const;
+
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
+
+    /** Registers the scene, world, asset and prefab commands of the authoring libraries */
+    void RegisterLibraryCommands();
+
+    /** Registers undo, redo and the command palette */
+    void RegisterEditCommands();
+
+    /** Registers Play, Eject and the time scale */
+    void RegisterPlayCommands();
+
+    /** Registers pause, step, stop and the prefab simulation */
+    void RegisterRunCommands();
+
+    /** Registers the startup scene and the builds */
+    void RegisterProjectCommands();
+
+    /** Registers the editor's restarts, with and without a build */
+    void RegisterRestartCommands();
+
+    /** Registers the Content Browser, panel and quit commands */
+    void RegisterWindowCommands();
+
+    /** Registers each command in the console by its id, and the console's select */
+    void RegisterConsoleCommands();
+
+    /** Runs the command Id with the console words Words, printing its result or error */
+    void RunFromConsole(class MConsole& Console, FStringView Id, TArrayView<const FString> Words);
+
+    /** Selects the entities named in Words, separated by commas, printing what was found */
+    void SelectFromConsole(class MConsole& Console, TArrayView<const FString> Words);
 
     /** Runs the commands whose shortcuts were pressed. While the game has the keyboard, only the play controls listen */
     void RunShortcuts();
@@ -264,10 +313,31 @@ private: // Functions
     /** Follows the running build: its errors go to the log, and its end to a notice */
     void UpdateBuild();
 
+    /** Makes Started the latest build, with no errors or output yet */
+    void TakeBuild(TUniquePtr<class MProjectBuildTask> Started);
+
+    /** Logs the build's new whole lines of errors and warnings, keeping the first errors */
+    void LogBuildOutput();
+
+    /** Tells how the build that just ended went, or ends this editor when the new one has started */
+    void FinishBuild();
+
+    /** Reopens the document Index when Changes touch its files and it has no unsaved changes, keeping the selection; true when it reopened */
+    bool ReopenChangedDocument(int32 Index, const TArray<struct FFileChange>& Changes);
+
+    /** The entities of World with the lasting ids Ids, skipping those that are gone */
+    [[nodiscard]] static TArray<MEntity> FindByIds(MWorld& World, TArrayView<const FEntityId> Ids);
+
     /** Follows content files that other programs changed: new files become assets, documents without unsaved changes reopen, and the scene's instances follow changed prefabs */
     void FollowContentChanges();
 
 private: // Variables
+    /** The log category of the editor */
+    static constexpr FLogCategory LogEditor{"Editor"};
+
+    /** The log category of the builds */
+    static constexpr FLogCategory LogBuild{"Build"};
+
     /** The name of the project */
     FString ProjectName;
 
@@ -280,8 +350,6 @@ private: // Variables
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
 
-
-
     /** The commands */
     TUniquePtr<MCommands> Commands;
 
@@ -291,7 +359,7 @@ private: // Variables
     /** The document that the panels show */
     int32 ActiveDocument = 0;
 
-    /** Counts document switches, for GetDocumentSerial */
+    /** Counts document switches, so a change of document can be told apart */
     uint64 ActivationCount = 0;
 
     /** The ids of the console commands that run registered commands */
@@ -345,16 +413,16 @@ private: // Variables
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
 
-    /** The scene dialogs */
-    /** The scene dialogs' state, which only the FSceneDialogs library reads and writes */
+    /** The scene dialogs' state */
     FSceneDialogsData SceneDialogsData;
 
-    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    /** The menu bar's and the status bar's state */
     FMainWindowData MainWindowData;
 
-    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    /** What was loaded to picture assets */
     FAssetThumbnailData Thumbnails;
 
+    /** The scene dialogs */
     TUniquePtr<class SSceneDialogs> SceneDialogs;
 
     /** The status bar */
@@ -369,9 +437,13 @@ private: // Variables
     /** The Instances panel */
     TUniquePtr<class SPrefabInstancesPanel> PrefabInstancesPanel;
 
-    /** The problems found last, the history's change count then, and the frame */
+    /** The problems found last */
     TArray<FSceneProblem> Problems;
+
+    /** The history's change count when the problems were found */
     uint64 ProblemsAt = UINT64_MAX;
+
+    /** The frame when the problems were found */
     uint64 ProblemsFrame = 0;
 
     /** The Project Settings window */

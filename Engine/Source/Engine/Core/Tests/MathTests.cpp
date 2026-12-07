@@ -50,3 +50,16 @@ TEST_CASE("FMath bit helpers and float checks")
     CHECK(FMath::Remainder(350.0f, 360.0f) == doctest::Approx(-10.0f));
     CHECK(FMath::Pow(2.0f, 10.0f) == doctest::Approx(1024.0f));
 }
+
+TEST_CASE("FMath powers of two: exact powers stay, others go down or up to the next one")
+{
+    CHECK(FMath::FloorToPowerOfTwo(8.0f) == 8.0f);
+    CHECK(FMath::CeilToPowerOfTwo(8.0f) == 8.0f);
+    CHECK(FMath::FloorToPowerOfTwo(100.0f) == 64.0f);
+    CHECK(FMath::CeilToPowerOfTwo(100.0f) == 128.0f);
+    CHECK(FMath::FloorToPowerOfTwo(0.75f) == 0.5f);
+    CHECK(FMath::CeilToPowerOfTwo(0.75f) == 1.0f);
+    CHECK(FMath::FloorToPowerOfTwo(1.5f) == 1.0f);
+    CHECK(FMath::CeilToPowerOfTwo(1.5f) == 2.0f);
+    CHECK(FMath::Cbrt(27.0) == 3.0);
+}

@@ -163,20 +163,27 @@ public: // Functions
     /** Everything except the last Count bytes */
     [[nodiscard]] constexpr FStringView LeftChop(int32 Count) const { return Left(Len() - ClampCount(Count)); }
 
-    /** The text without leading and trailing whitespace */
-    [[nodiscard]] constexpr FStringView TrimStartAndEnd() const
+    /** The text without leading whitespace */
+    [[nodiscard]] constexpr FStringView TrimStart() const
     {
         int32 Start = 0;
-        int32 End = Len();
-        while (Start < End && FChar::IsWhitespace(View[static_cast<std::size_t>(Start)]))
+        while (Start < Len() && FChar::IsWhitespace(View[static_cast<std::size_t>(Start)]))
         {
             ++Start;
         }
-        while (End > Start && FChar::IsWhitespace(View[static_cast<std::size_t>(End - 1)]))
+        return Mid(Start);
+    }
+
+    /** The text without leading and trailing whitespace */
+    [[nodiscard]] constexpr FStringView TrimStartAndEnd() const
+    {
+        const FStringView Trimmed = TrimStart();
+        int32 End = Trimmed.Len();
+        while (End > 0 && FChar::IsWhitespace(Trimmed[End - 1]))
         {
             --End;
         }
-        return Mid(Start, End - Start);
+        return Trimmed.Left(End);
     }
 
     /** The text as a whole number, or nothing when it is not exactly one */

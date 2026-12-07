@@ -66,6 +66,15 @@ private:
     /** Adds the ring around axis Index: the half that faces the eye, as lines */
     static void AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, const FCameraView& Camera, FVector2 PictureSize, float Density, FColor Color, float Width);
 
+    /** Adds the square across the two axes other than Index, filled and outlined, lit when it is Hot; none when it is seen edge-on */
+    static void AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
+
+    /** Adds the handle along axis Index from Center, ending in Tool's arrow or box, lit when it is Hot; none when it points at the eye */
+    static void AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, EViewportTool Tool, FVector2 Center, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
+
+    /** The four corners of the square Half pixels either side of Center */
+    [[nodiscard]] static TArray<FVector2> MakeSquare(FVector2 Center, float Half);
+
     /** The distance from Point to the segment from From to To */
     [[nodiscard]] static float GetSegmentDistance(FVector2 Point, FVector2 From, FVector2 To);
 

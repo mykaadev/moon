@@ -73,6 +73,9 @@ public: // Functions
     /** Copies Property's value from From to To, two instances of its type; structs copy property by property */
     static void Copy(const FPropertyInfo& Property, void* To, const void* From);
 
+    /** The property of Struct named Name, or null when it has none */
+    [[nodiscard]] static const FPropertyInfo* FindProperty(const FStructInfo& Struct, FStringView Name);
+
     /** Gives Property its default value in Object */
     static void ResetToDefault(const FStructInfo& Struct, const FPropertyInfo& Property, void* Object)
     {

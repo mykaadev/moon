@@ -34,6 +34,18 @@ TEST_CASE("FVector components: smaller and larger of each, and by axis number")
     FVector C = A;
     C[1] = 2.0f;
     CHECK(C == FVector{1.0f, 2.0f, -3.0f});
+    CHECK(A * B == FVector{4.0f, 40.0f, -18.0f});
+    CHECK(A.GetAbs() == FVector{1.0f, 8.0f, 3.0f});
+    CHECK(A.GetMin() == -3.0f);
+    CHECK(A.GetMax() == 8.0f);
+}
+
+TEST_CASE("FVector box corners: bit 0 picks +X, bit 1 +Y and bit 2 +Z")
+{
+    const FVector Half{1.0f, 2.0f, 3.0f};
+    CHECK(Half.GetBoxCorner(0) == -Half);
+    CHECK(Half.GetBoxCorner(7) == Half);
+    CHECK(Half.GetBoxCorner(5) == FVector{1.0f, -2.0f, 3.0f});
 }
 
 TEST_CASE("FVector length and normalization")

@@ -38,13 +38,16 @@ public: // Functions
     /** Writes the model's .meta file, with Extra after its asset section, and indexes the folder again */
     void WriteMeta(FStringView Extra)
     {
-        REQUIRE(FFileSystem::WriteTextFile(FString::Format("{}.meta", Model), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n{}", Id, Extra)).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(
+            FString::Format("{}.meta", Model), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n{}", Id, Extra))
+                .IsOk());
         Registry = MAssetRegistry::Create(Content).StealValue();
     }
 
 public: // Variables
     /** The project, its content folder and the model in it */
-    FString Project = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    FString Project =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     FString Content = FPath::Combine(Project, "Content");
     FString Model = FPath::Combine(Content, "Tile.glb");
 
@@ -91,7 +94,8 @@ TEST_SUITE("Cook")
         CHECK(FCook::EncodeBc7(Odd, None).IsError());
     }
 
-    TEST_CASE("A cooked model loads as from its source with its images in blocks, and a change to it or its .meta file cooks again")
+    TEST_CASE("A cooked model loads as from its source with its images in blocks, and a change to it or its .meta file "
+              "cooks again")
     {
         FCookTest Test;
         const FString Directory = FCookedFile::GetDirectory(Test.Content);
@@ -135,7 +139,8 @@ TEST_SUITE("Cook")
         CHECK_FALSE(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
     }
 
-    TEST_CASE("A model's images cook to the same blocks as before, so a change to smaller sizes or the encoder raises the import version")
+    TEST_CASE("A model's images cook to the same blocks as before, so a change to smaller sizes or the encoder raises "
+              "the import version")
     {
         // Hashed with key 0 so only the images count. When the cooked images change on purpose,
         // raise FCookedFile::ImportVersion and set Golden to the new hash
@@ -144,7 +149,8 @@ TEST_SUITE("Cook")
         const FString Directory = FCookedFile::GetDirectory(Test.Content);
         REQUIRE(FCook::CookModel(Test.Model, Directory, Test.Jobs).IsOk());
         const uint64 Key = FCookedFile::ReadKey(Test.Model).GetValue();
-        const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key, "images"));
+        const TResult<TArray<uint8>> Bytes =
+            FFileSystem::ReadBinaryFile(FCookedFile::GetPath(Directory, Key, "images"));
         REQUIRE(Bytes.IsOk());
         TArray<FString> Warnings;
         const TResult<TArray<FImage>> Images = FCookedFile::ReadImages(Bytes.GetValue(), Key, Warnings);
@@ -163,7 +169,13 @@ TEST_SUITE("Cook")
         const MComponentRegistry Types;
         MTransactions Transactions(*World, Types);
         MCommands Commands(Transactions);
-        FAssetCommands::Register(Commands, {.Assets = Test.Registry.Get(), .Scene = nullptr, .Types = nullptr, .ProjectFile = {}, .CanEdit = {}, .OnChanged = {}});
+        FAssetCommands::Register(Commands,
+            {.Assets = Test.Registry.Get(),
+                .Scene = nullptr,
+                .Types = nullptr,
+                .ProjectFile = {},
+                .CanEdit = {},
+                .OnChanged = {}});
         const TResult<FCommandResult> All = Commands.RunLine("asset.cook", EChangeSource::Console);
         REQUIRE(All.IsOk());
         CHECK(All->Message.StartsWith("Cooked 1 of 1 models"));
@@ -174,11 +186,19 @@ TEST_SUITE("Cook")
 
         // A model that cannot be read fails, and the others are still cooked
         REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb"), "not a model").IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb.meta"), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", FAssetId::New())).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb.meta"),
+            FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", FAssetId::New()))
+                .IsOk());
         Test.WriteMeta("# changed\n");
-        FAssetCommands::Unregister(Commands);
-        FAssetCommands::Register(Commands, {.Assets = Test.Registry.Get(), .Scene = nullptr, .Types = nullptr, .ProjectFile = {}, .CanEdit = {}, .OnChanged = {}});
-        const TResult<FCommandResult> Partly = Commands.RunLine("asset.cook", EChangeSource::Console);
+        MCommands Fresh(Transactions);
+        FAssetCommands::Register(Fresh,
+            {.Assets = Test.Registry.Get(),
+                .Scene = nullptr,
+                .Types = nullptr,
+                .ProjectFile = {},
+                .CanEdit = {},
+                .OnChanged = {}});
+        const TResult<FCommandResult> Partly = Fresh.RunLine("asset.cook", EChangeSource::Console);
         REQUIRE(Partly.IsError());
         CHECK(Partly.GetError().Message.StartsWith("Cooked 1 of 2 models (0 up to date)"));
         CHECK(Partly.GetError().Message.Contains("1 could not be cooked: Broken.glb: "));

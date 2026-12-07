@@ -16,10 +16,12 @@ struct FMeshData final
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents{};
 
-    /** The runs of triangles: one per level of detail, part and material, in order of level, so the full mesh's come first */
+    /** The runs of triangles: one per level of detail, part and material, in order of level, so the full mesh's come
+     *  first */
     TArray<FMeshSection> Sections{};
 
-    /** How far each level of detail's surface strays from the full mesh's at most, in centimeters, one per level, so 0 first; empty when not known */
+    /** How far each level of detail's surface strays from the full mesh's at most, in centimeters, one per level, so 0
+     *  first; empty when not known */
     TArray<float> LodErrors{};
 
     /** The materials */

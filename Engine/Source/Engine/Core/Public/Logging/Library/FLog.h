@@ -52,6 +52,9 @@ public: // Functions
         Log(ELogLevel::Error, Category, Format, Forward<ArgTypes>(Arguments)...);
     }
 
+    /** Writes Message as a warning when it differs from Last, the message this caller wrote before, and keeps it in Last, so a problem that stays is written once */
+    static void WarningOnChange(const FLogCategory& Category, FString& Last, FString Message);
+
     /** Writes an already formatted message */
     static void Write(ELogLevel Level, const FLogCategory& Category, FStringView Message);
 

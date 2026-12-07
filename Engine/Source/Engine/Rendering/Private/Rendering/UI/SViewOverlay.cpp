@@ -14,7 +14,7 @@ static constexpr FVector2 SwatchSize{30.0f, 14.0f};
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
 
-void SViewOverlay::Draw(const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, MRenderer& Renderer, FVector2 PixelScale)
+TOptional<FVector2> SViewOverlay::Draw(const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, MRenderer& Renderer, FVector2 PixelScale, const MTexture* Picture)
 {
     if (const FDebugCategory* const Mode = Debug.FindCategory(Debug.GetMode()))
     {
@@ -27,18 +27,23 @@ void SViewOverlay::Draw(const SUIPainter& Painter, FUIFont Font, const MDebugDra
     const FVector2 Size = Painter.GetSize();
     if (!Debug.IsShown(FRenderViews::ProbeCategory) || Mouse.X < 0.0f || Mouse.Y < 0.0f || Mouse.X >= Size.X || Mouse.Y >= Size.Y)
     {
-        return;
+        return {};
     }
     if (!FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug.GetMode())))
     {
         DrawProbe(Painter, Font, Mouse, {});
-        return;
+        return {};
     }
-    Renderer.RequestLightProbe(Mouse * PixelScale);
-    if (const TOptional<FLightProbe> Probe = Renderer.GetLightProbe(); Probe.IsSet())
+    const FVector2 Pixel = Mouse * PixelScale;
+    if (Picture == nullptr)
+    {
+        Renderer.RequestLightProbe(Pixel);
+    }
+    if (const TOptional<FLightProbe> Probe = Renderer.GetLightProbe(Picture); Probe.IsSet())
     {
         DrawProbe(Painter, Font, Mouse, Probe);
     }
+    return Pixel;
 }
 
 void SViewOverlay::DrawLegend(const SUIPainter& Painter, FUIFont Font, const FDebugCategory& Mode)

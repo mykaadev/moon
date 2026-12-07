@@ -23,7 +23,9 @@ struct FBody3DEvents final
 struct MSTRUCT(DisplayName("Physics 3D")) FPhysics3DSettings final
 {
     /** What pulls every dynamic Body 3D, in centimeters per second squared: about (0, 0, -980) on Earth, (0, 0, -162) on the Moon */
-    MPROPERTY(EditAnywhere, Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2: (0, 0, -980) on Earth, (0, 0, -162) on the Moon, zero in space"))
+    MPROPERTY(EditAnywhere,
+        Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2: (0, 0, -980) on Earth, (0, 0, -162) on the Moon, zero in "
+                "space"))
     FVector Gravity{0.0f, 0.0f, -980.0f};
 };
 
@@ -35,7 +37,9 @@ struct MSTRUCT(DisplayName("Physics 3D")) FPhysics3DSettings final
 struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
 {
     /** How the body moves */
-    MPROPERTY(EditAnywhere, Tooltip("Static never moves, Kinematic moves at its velocity and pushes others, Dynamic also falls and bounces off what it touches"))
+    MPROPERTY(EditAnywhere,
+        Tooltip("Static never moves, Kinematic moves at its velocity and pushes others, Dynamic also falls and bounces "
+                "off what it touches"))
     EBody3DType Type = EBody3DType::Dynamic;
 
     /** The velocity, in centimeters per second */
@@ -43,7 +47,9 @@ struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
     FVector Velocity{};
 
     /** How fast the body turns about the world's X, Y and Z axes, in degrees per second */
-    MPROPERTY(EditAnywhere, Tooltip("In degrees per second about the world's X, Y and Z axes. About Z, a positive speed turns forward toward right"))
+    MPROPERTY(EditAnywhere,
+        Tooltip("In degrees per second about the world's X, Y and Z axes. About Z, a positive speed turns forward "
+                "toward right"))
     FVector AngularVelocity{};
 
     /** How fast the velocity fades on its own, per second: 0 keeps it */
@@ -93,15 +99,18 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     FVector Offset{};
 
     /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
+    MPROPERTY(
+        EditAnywhere, AssetType("Mesh"), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
     FAssetId Mesh{};
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), EditCondition("Shape == HeightField"), Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
+    MPROPERTY(EditAnywhere, AssetType("Texture"), EditCondition("Shape == HeightField"),
+        Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
     FAssetId HeightMap{};
 
     /** The heights that black and white stand for in a height field, from the entity, in centimeters */
-    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == HeightField"), Tooltip("The heights of black (X) and white (Y), from the entity"))
+    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == HeightField"),
+        Tooltip("The heights of black (X) and white (Y), from the entity"))
     FVector2 HeightRange{0.0f, 1000.0f};
 
     /** How heavy the shape is for its size, in kilograms per cubic meter: water is 1000; a dynamic body's mass comes from it */
@@ -134,11 +143,14 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
 {
     /** How fast the motor turns the wheel, in degrees per second; a positive speed rolls it forward */
-    MPROPERTY(EditAnywhere, Tooltip("In degrees per second; positive rolls the wheel forward. Gameplay sets it to drive"))
+    MPROPERTY(
+        EditAnywhere, Tooltip("In degrees per second; positive rolls the wheel forward. Gameplay sets it to drive"))
     float MotorSpeed = 0.0f;
 
     /** The most the motor can push to reach its speed, in newton meters; 0 lets the wheel turn freely. With a speed of 0 it brakes */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("In newton meters; 0 lets the wheel turn freely. With a motor speed of 0, it brakes. Gameplay may change it every step"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f),
+        Tooltip("In newton meters; 0 lets the wheel turn freely. With a motor speed of 0, it brakes. Gameplay may "
+                "change it every step"))
     float MaxMotorTorque = 0.0f;
 
     /** True for a wheel that steers */
@@ -192,7 +204,8 @@ struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
     FEntityRef Other{};
 
     /** The axis a hinge turns about, through the entity, along its forward, right and up axes */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"), Tooltip("Along the entity's forward (X), right (Y) and up (Z) axes"))
+    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),
+        Tooltip("Along the entity's forward (X), right (Y) and up (Z) axes"))
     FVector Axis = FVector::Up();
 
     /** True for a hinge that turns only between LowerAngle and UpperAngle */
@@ -208,11 +221,14 @@ struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
     float UpperAngle = 45.0f;
 
     /** How fast the motor turns the entity's body on the hinge, in degrees per second; about an Axis of Up, a positive speed turns forward toward right */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"), Tooltip("In degrees per second; about an Axis of Up, positive turns forward toward right. Gameplay sets it to drive the hinge"))
+    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),
+        Tooltip("In degrees per second; about an Axis of Up, positive turns forward toward right. Gameplay sets it to "
+                "drive the hinge"))
     float MotorSpeed = 0.0f;
 
     /** The most the motor can push to reach its speed, in newton meters; 0 lets the hinge turn freely. With a speed of 0 it holds */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("Type == Hinge"), Tooltip("In newton meters; 0 lets the hinge turn freely. With a motor speed of 0, it holds"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("Type == Hinge"),
+        Tooltip("In newton meters; 0 lets the hinge turn freely. With a motor speed of 0, it holds"))
     float MaxMotorTorque = 0.0f;
 
     /** True when the two bodies still touch each other */

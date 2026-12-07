@@ -35,8 +35,8 @@ public: // Functions
     [[nodiscard]] static TResult<FString> ReadTextFile(FStringView Path);
 
     /**
-     * Replaces the contents of the file with Text. The new contents go to a temporary file
-     * first, which then replaces the file, so a crash never leaves a half-written file
+     * Replaces the contents of the file with Text, creating its folder when it is missing. The new contents go to a
+     * temporary file first, which then replaces the file, so a crash never leaves a half-written file
      */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 
@@ -48,6 +48,10 @@ public: // Functions
 
     /** Copies a file, and replaces Destination when it exists */
     static TResult<void> CopyFile(FStringView Source, FStringView Destination);
+
+    /** Copies the directory Source with everything in it to Destination, making its parents. Fails when Destination
+     *  exists */
+    static TResult<void> CopyDirectory(FStringView Source, FStringView Destination);
 
     /** Moves or renames the file or directory Source to Destination, whose directory must exist. Fails when Destination exists */
     static TResult<void> Move(FStringView Source, FStringView Destination);

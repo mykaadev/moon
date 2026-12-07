@@ -1,0 +1,98 @@
+#include "UI/Widgets/SUIDraw.h"
+
+#include "UI/Library/FUIImGui.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
+
+#include <imgui_internal.h>
+
+void SUIDraw::Chip(FStringView Text, const FUIChipColors& Colors, float Rounding)
+{
+    const SUIFontScope Scope(EUIFont::Section);
+    const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
+    const ImVec2 Padding(SUI::Scaled(7.0f), SUI::Scaled(2.0f));
+    const ImVec2 Size(TextSize.x + Padding.x * 2.0f, TextSize.y + Padding.y * 2.0f);
+
+    // Chips sit on the text line of the widgets beside them
+    const ImVec2 Min(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + FMath::Max(0.0f, (ImGui::GetFrameHeight() - Size.y) * 0.5f));
+    const ImVec2 Max(Min.x + Size.x, Min.y + Size.y);
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.Background), Rounding <= 0.5f ? Size.y * Rounding : Rounding);
+    DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Colors.Text), FUIImGui::Begin(Text), FUIImGui::End(Text));
+    ImGui::Dummy(ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
+}
+
+bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone)
+{
+    const FUIStyle& Style = SUI::GetStyle();
+    const float Pitch = SUI::Scaled(Style.Metrics.RowHeight + 2.0f);
+    const float Height = Pitch - ImGui::GetStyle().ItemSpacing.y;
+    const float MarkWidth = SUI::Scaled(12.0f);
+    const float Gap = SUI::Scaled(8.0f);
+    const float TitleWidth = ImGui::CalcTextSize(FUIImGui::Begin(Title), FUIImGui::End(Title)).x;
+    float NoteWidth = 0.0f;
+    if (!Note.IsEmpty())
+    {
+        const SUIFontScope Scope(EUIFont::Small);
+        NoteWidth = ImGui::CalcTextSize(FUIImGui::Begin(Note), FUIImGui::End(Note)).x;
+    }
+
+    // The row is as wide as its parts, so the menu grows to fit, and its highlight fills the menu
+    const ImVec2 Start = ImGui::GetCursorScreenPos();
+    const float Right = Start.x + FMath::Max(ImGui::GetContentRegionAvail().x, MarkWidth + Gap + TitleWidth);
+    const float Width = MarkWidth + Gap + TitleWidth + (Note.IsEmpty() ? 0.0f : Gap * 3.0f + NoteWidth);
+    ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
+    const ImGuiSelectableFlags Flags = static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SpanAvailWidth) | (bEnabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled);
+    const bool bChosen = ImGui::Selectable("##Row", false, Flags, ImVec2(Width, Height));
+    ImGui::PopID();
+
+    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
+    const float Middle = Start.y + Height * 0.5f;
+    const ImU32 AccentColor = FUIImGui::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextFaint);
+    if (Mark == EUIMenuMark::Check)
+    {
+        const FString Glyph = SUI::IconText(EUIIcon::Check);
+        const ImVec2 GlyphSize = ImGui::CalcTextSize(Glyph.GetCStr());
+        DrawList->AddText(ImVec2(Start.x + (MarkWidth - GlyphSize.x) * 0.5f, Middle - GlyphSize.y * 0.5f), AccentColor, Glyph.GetCStr());
+    }
+    else if (Mark == EUIMenuMark::Dot)
+    {
+        DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), SUI::Scaled(3.0f), AccentColor);
+    }
+    const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
+    DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? FUIStyles::GetToneColor(Style, Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
+    if (!Note.IsEmpty())
+    {
+        const SUIFontScope Scope(EUIFont::Small);
+        DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), FUIImGui::ToU32(Style.Colors.TextQuiet), FUIImGui::Begin(Note), FUIImGui::End(Note));
+    }
+    return bChosen;
+}
+
+void SUIDraw::MenuSection(FStringView Text)
+{
+    ImGui::Dummy(ImVec2(0.0f, SUI::Scaled(2.0f)));
+
+    SUI::SectionLabel(Text);
+}
+
+void SUIDraw::ColoredText(FStringView Text, FColor Color)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Color));
+    ImGui::TextUnformatted(FUIImGui::Begin(Text), FUIImGui::End(Text));
+    ImGui::PopStyleColor();
+}
+
+bool SUIDraw::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
+{
+    const FUIButtonColors Colors = FUIStyles::GetButtonColors(SUI::GetStyle(), Kind);
+    ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(Colors.Fill));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hovered));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.Pressed));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.Border));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Colors.Text));
+    const FString Text(Label);
+    const bool bPressed = ImGui::Button(Text.GetCStr(), FUIImGui::ToVec2(Size));
+    ImGui::PopStyleColor(5);
+    return bPressed;
+}

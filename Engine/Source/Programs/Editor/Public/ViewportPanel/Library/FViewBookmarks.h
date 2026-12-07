@@ -31,4 +31,8 @@ public: // Functions
 
     /** The number of slots, numbered from 1 */
     static constexpr int32 SlotCount = 9;
+
+private: // Functions
+    /** True when Entry is the bookmark Slot of Scene */
+    [[nodiscard]] static bool IsEntryOf(const FString& Entry, FStringView Scene, int32 Slot);
 };

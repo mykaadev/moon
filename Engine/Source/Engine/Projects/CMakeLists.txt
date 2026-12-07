@@ -1,6 +1,5 @@
 engine_module(Projects
     PUBLIC_DEPS   Core Assets
-    PRIVATE_DEPS  toml++
 )
 
 # The tests find the engine's Templates folder by the engine's own path: a shared compile cache

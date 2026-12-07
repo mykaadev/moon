@@ -88,10 +88,10 @@ public: // Functions
     /** Draws a small rounded label, such as a status */
     static void Badge(FStringView Text, EUITone Tone);
 
-    /** Draws a small squared tag, such as "plugin", "step 6" or "Cheat", in the colors of Tone */
     /** Draws a chip that turns on and off, in Color: its border and text in Color while off, filled with Color while on, as a filter. True in the frame it is clicked */
     [[nodiscard]] static bool ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn);
 
+    /** Draws a small squared tag, such as "plugin", "step 6" or "Cheat", in the colors of Tone */
     static void Tag(FStringView Text, EUITone Tone);
 
     /** Draws a small squared tag inside the right end of the last widget, such as "step 6" on a button */
@@ -493,7 +493,7 @@ public: // Functions
     /** Closes the dialog being drawn, between BeginDialog and EndDialog */
     static void CloseDialog();
 
-    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
+    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels. The caller closes the dialog with CloseDialog */
     [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);
 
     /** The width of a dialog's content, in pixels before scaling */
@@ -505,7 +505,7 @@ public: // Functions
     /** The look in use, for widgets that draw their own shapes */
     [[nodiscard]] static const FUIStyle& GetStyle();
 
-private:
+private: // Functions
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;
@@ -513,18 +513,18 @@ private:
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
 
+    /** Label with Icon in front of it, or Label alone when Icon is None */
+    [[nodiscard]] static FString IconLabel(EUIIcon Icon, FStringView Label);
+
     /** Ends PushFont */
     static void PopFont();
+
+    /** The ImGui key that Name names in a shortcut, such as "K", "7", "F2", "Del" or "Esc", or 0 when none */
+    [[nodiscard]] static int32 FindKey(FStringView Name);
 
     /** Starts a disabled block */
     static void BeginDisabled(bool bDisabled);
 
     /** Ends a disabled block */
     static void EndDisabled();
-
-    /** Draws a button of Kind with Label (which may start with an icon) and Size in pixels (0 fits the label) */
-    [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Kind, FVector2 Size);
-
-    /** The fill, border and text colors of a button of the kind Kind */
-    [[nodiscard]] static struct FUIButtonColors GetButtonColors(EUIButton Kind);
 };

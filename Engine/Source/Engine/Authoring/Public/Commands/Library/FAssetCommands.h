@@ -2,19 +2,17 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
+#include "Commands/CommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "Commands/CommandsTypes.h"
 
-// The commands that change the project's assets as files: asset.import, asset.rename,
-// asset.duplicate, asset.move, asset.delete and asset.cook, which cooks models for faster loads. Import copies a file into Content and gives it
-// a .meta file with a new id. An asset keeps its id through a rename or a move, because the
-// id lives in its .meta file, which goes with it; a duplicate gets a new id. A scene or a
-// prefab moves with its folder and its objects. Delete moves the files to the project's Saved/Deleted
-// folder, and refuses while something still points at the asset, unless --force is given.
-// The open scene cannot be renamed, moved or deleted. These commands change files, not the
-// world, so they have no undo. An asset is named by its id or by its path in Content, such as
-// "Sprites/Ship.png"
+// The commands that change the project's assets as files: they import, rename, duplicate, move and delete assets, and
+// cook models for faster loads. Import copies a file into Content and gives it a .meta file with a new id. An asset
+// keeps its id through a rename or a move, because the id lives in its .meta file, which goes with it; a duplicate gets
+// a new id. A scene or a prefab moves with its folder and its objects. Delete moves the files to the project's
+// Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. The open scene
+// cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
+// named by its id or by its path in Content, such as "Sprites/Ship.png"
 //
 //     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
 //     Commands.RunLine("asset.rename --asset=Sprites/Ship.png --name=Lander", EChangeSource::Console);
@@ -26,13 +24,12 @@ public: // Functions
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FAssetCommandContext& Context);
 
-    /** Removes them */
-    static void Unregister(MCommands& Commands);
-
-    /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and the project file */
+    /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
+     *  the project file */
     [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAssetCommandContext& Context);
 
-    /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it names */
+    /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it
+     *  names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
 
     /** The asset that Text names: its id, or its path in Content such as "Sprites/Ship.png" */
@@ -44,56 +41,10 @@ public: // Functions
     /** The path of Entry in Content, such as "Sprites/Ship.png" */
     [[nodiscard]] static FString GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets);
 
-    /** One place in a text where an id appears: the object's name, when the text is an object file, and the field */
-    struct FTextReference
-    {
-        FString ObjectName;
-        FString Field;
-    };
+    /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
+     *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */
+    [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);
 
-    /** The places in Text, a TOML file such as an object file, where IdText appears */
-    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
-
-private:
-    /** The texts of the objects of the scene Entry: the open scene's entities as they are now, or its object files */
-    [[nodiscard]] static TArray<FString> ReadSceneTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
-
-    /** True when Entry is the open scene */
-    [[nodiscard]] static bool IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context);
-
-    /** asset.import */
-    [[nodiscard]] static TResult<FCommandResult> Import(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** The folder in Content that --folder names, as a full path; an error for a path that leaves Content */
-    [[nodiscard]] static TResult<FString> GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** asset.rename */
-    [[nodiscard]] static TResult<FCommandResult> Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** asset.duplicate */
-    [[nodiscard]] static TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** asset.move */
-    [[nodiscard]] static TResult<FCommandResult> Move(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** asset.delete */
-    [[nodiscard]] static TResult<FCommandResult> Delete(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** asset.cook */
-    [[nodiscard]] static TResult<FCommandResult> Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context);
-
-    /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
-    [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
-
-    /** Copies the directory From to To, which must not exist */
-    [[nodiscard]] static TResult<void> CopyDirectory(FStringView From, FStringView To);
-
-    /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base, then "Base_2", "Base_3"... */
-    [[nodiscard]] static FString FindFreePath(FStringView Directory, FStringView Base, FStringView Extension);
-
-    /** True when Name can name a file: not empty, and without slashes, colons or dots alone */
-    [[nodiscard]] static bool IsValidName(FStringView Name);
-
-    /** The asset that --asset names, refused for the open scene when bNotOpenScene */
-    [[nodiscard]] static TResult<FAssetEntry> GetAsset(const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
+    /** Folder, a folder in Content such as Sprites/Ships, normalized; an error for a path that leaves Content */
+    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder);
 };

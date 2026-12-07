@@ -24,8 +24,8 @@ public: // Functions
     /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Removes asset.view and lets the preview world go */
-    static void Stop(FAssetViewerData& Data, class MEditor& Editor);
+    /** Lets the preview world go */
+    static void Stop(FAssetViewerData& Data);
 
     /** Shows the mesh asset Asset, a path in Content or an id, in a new preview world, and brings the panel to the front; an error for anything but a mesh */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);

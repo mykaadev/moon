@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/MWorld.h"
 #include "SceneEditing/ScenesTypes.h"
+#include "World/MWorld.h"
 
 // Finds the problems of the entities of a world, through reflection, so every registered
 // component is checked, a game's own too:
@@ -18,12 +18,15 @@ public: // Functions
     FSceneProblems() = delete;
 
     /** The problems of the entities of World, in the order of the entities */
-    [[nodiscard]] static TArray<FSceneProblem> Find(MWorld& World, const class MComponentRegistry& Types, const class MAssetRegistry& Assets);
+    [[nodiscard]] static TArray<FSceneProblem> Find(
+        MWorld& World, const class MComponentRegistry& Types, const class MAssetRegistry& Assets);
 
 private:
     /** Adds the problems of the properties of Struct in Object, their paths after Prefix */
-    static void FindInProperties(MEntity Entity, const struct FStructInfo& Struct, const void* Object, FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
+    static void FindInProperties(MEntity Entity, const struct FStructInfo& Struct, const void* Object,
+        FStringView Prefix, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
 
     /** Adds the problems of Value, one value of Property at Path: a struct's properties and a list's elements too */
-    static void FindInValue(MEntity Entity, const struct FPropertyInfo& Property, const void* Value, FStringView Path, const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
+    static void FindInValue(MEntity Entity, const struct FPropertyInfo& Property, const void* Value, FStringView Path,
+        const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
 };

@@ -111,6 +111,15 @@ int32 MJobSystem::GetWorkerCount() const
     return Queue->Workers.Num();
 }
 
+FJobHandle* MJobSystem::StartTask(TFunction<void()> Task, TArray<TUniquePtr<FJobHandle>>& Handles)
+{
+    Handles.Add(MakeUnique<FJobHandle>(Start(1, 1, [Task = MoveTemp(Task)](int32, int32, int32)
+    {
+        Task();
+    })));
+    return Handles.Last().Get();
+}
+
 FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
 {
     if (Count <= 0)

@@ -47,7 +47,9 @@ TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
 
         const FStringView Name(Zone.Name);
         FTraceTimer* Timer = Timers.FindByPredicate([Name](const FTraceTimer& Candidate)
-        { return Candidate.Name == Name; });
+        {
+            return Candidate.Name == Name;
+        });
         if (Timer == nullptr)
         {
             Timers.Add(FTraceTimer{.Name = Name});
@@ -59,7 +61,9 @@ TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
         Timer->MaxMilliseconds = FMath::Max(Timer->MaxMilliseconds, Inclusive);
     }
     Timers.Sort([](const FTraceTimer& First, const FTraceTimer& Second)
-    { return First.InclusiveMilliseconds > Second.InclusiveMilliseconds; });
+    {
+        return First.InclusiveMilliseconds > Second.InclusiveMilliseconds;
+    });
     return Timers;
 }
 

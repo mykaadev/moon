@@ -19,8 +19,10 @@ struct FWidgetNode final
     /** The bound screen point it sits on, by name, such as a marker over a place in the world; empty to sit in its parent */
     FString Follow{};
 
-    /** Where it keeps to in its parent, and how far inward from there, in units of the screen */
+    /** Where it keeps to in its parent */
     EWidgetAnchor Anchor = EWidgetAnchor::TopLeft;
+
+    /** How far inward from its anchor it sits, in units of the screen */
     FVector2 Offset{};
 
     /** Its size in units of the screen; a text with no width takes its text's width */

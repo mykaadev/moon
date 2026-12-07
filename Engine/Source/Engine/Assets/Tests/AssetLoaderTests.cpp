@@ -1,9 +1,10 @@
-#include "AssetsTestHelpers.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "AssetsTestHelpers.h"
 #include "Jobs/MJobSystem.h"
 
-// A content folder with one model, Rock.gltf, of one triangle, an image file that is not an image, and their .meta files
+// A content folder with one model, Rock.gltf, of one triangle, an image file that is not an image,
+// and their .meta files
 class FAssetLoaderTest final
 {
 public: // Functions
@@ -22,8 +23,11 @@ public: // Functions
     {
         MGltfTestModel Model;
         const int32 Positions = Model.AddFloats({Size, 0, 0, 0, Size, 0, 0, 0, Size}, 3);
-        (void)Model.Save(Directory.GetPath(), "Rock", FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
-            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}}, {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])", Positions, Positions));
+        (void)Model.Save(Directory.GetPath(), "Rock",
+            FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
+            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}},
+            {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])",
+                Positions, Positions));
     }
 
 public: // Variables
@@ -124,7 +128,8 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     REQUIRE(Heights.IsOk());
     CHECK(Heights.GetValue()->Pixels[0] == 7);
     FMeshData Mesh;
-    Mesh.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 10.0f, 0.0f}}};
+    Mesh.Vertices = {
+        {.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 10.0f, 0.0f}}};
     Mesh.Indices = {0, 1, 2};
     Mesh.Sections = {{.IndexCount = 3}};
     const FAssetId MadeMesh = FAssetId::New();
@@ -143,7 +148,8 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     CHECK(Kept.GetValue()->BoundsMax.X == doctest::Approx(10.0f));
 }
 
-TEST_CASE("The loader reads a mesh's images in the same read, hands them over once, and keeps the mesh until they are taken")
+TEST_CASE(
+    "The loader reads a mesh's images in the same read, hands them over once, and keeps the mesh until they are taken")
 {
     const FAssetLoaderTest Test;
     MJobSystem Jobs(2);
@@ -171,7 +177,8 @@ TEST_CASE("The loader reads a mesh's images in the same read, hands them over on
     CHECK(Loader.TakeImages(Test.Rock).IsSet());
 }
 
-TEST_CASE("The loader reads a released mesh that still draws again when its file changes, and does not read a failed one again until a scene change")
+TEST_CASE("The loader reads a released mesh that still draws again when its file changes, and does not read a failed "
+          "one again until a scene change")
 {
     const FAssetLoaderTest Test;
     MAssetLoader Loader(*Test.Registry, nullptr);

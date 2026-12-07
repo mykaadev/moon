@@ -10,7 +10,8 @@
 // the files as they are
 //
 //     MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
-//     TResult<FCook::FReport> Cooked = FCook::CookModel("Content/Rover.glb", FCookedFile::GetDirectory("Content"), Jobs);
+//     TResult<FCook::FReport> Cooked =
+//         FCook::CookModel("Content/Rover.glb", FCookedFile::GetDirectory("Content"), Jobs);
 class FCook final
 {
 public: // Types
@@ -36,10 +37,13 @@ public: // Types
 public: // Functions
     FCook() = delete;
 
-    /** Cooks the model at SourcePath into Directory, encoding on Jobs' workers; fails when it cannot be read or written */
-    [[nodiscard]] static TResult<FReport> CookModel(FStringView SourcePath, FStringView Directory, class MJobSystem& Jobs);
+    /** Cooks the model at SourcePath into Directory, encoding on Jobs' workers; fails when it cannot be read or
+     *  written */
+    [[nodiscard]] static TResult<FReport> CookModel(
+        FStringView SourcePath, FStringView Directory, class MJobSystem& Jobs);
 
-    /** Image, RGBA with any smaller sizes, as BC7 blocks: perceptual for sRGB colors, plain for data; fails for an image already in blocks */
+    /** Image, RGBA with any smaller sizes, as BC7 blocks: perceptual for sRGB colors, plain for data; fails for an
+     *  image already in blocks */
     [[nodiscard]] static TResult<FImage> EncodeBc7(const FImage& Image, class MJobSystem& Jobs);
 
     /** One line about Report, for people: its name, sizes, whether it was up to date and its time */
@@ -48,4 +52,12 @@ public: // Functions
 private: // Functions
     /** True when the files at MeshPath and ImagesPath both read back whole for Key */
     [[nodiscard]] static bool IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key);
+
+    /** Compresses each RGBA image of a model read from SourcePath to BC7 in place */
+    [[nodiscard]] static TResult<void> CompressImages(
+        TArray<FImage>& Images, FStringView SourcePath, class MJobSystem& Jobs);
+
+    /** Compresses one size of an image, Width by Height RGBA pixels, into BC7 blocks */
+    static void EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blocks,
+        const struct bc7enc_compress_block_params& Params, class MJobSystem& Jobs);
 };

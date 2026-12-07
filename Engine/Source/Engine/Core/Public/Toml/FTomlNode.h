@@ -42,6 +42,12 @@ public: // Functions
     /** The items of an array, in order; empty for anything else */
     [[nodiscard]] TArray<FTomlNode> GetItems() const;
 
+    /** The strings of an array, in order, skipping items that are not strings; empty for anything else */
+    [[nodiscard]] TArray<FString> GetStrings() const;
+
+    /** The numbers of an array, whole or not, in order, skipping other items; empty for anything else */
+    [[nodiscard]] TArray<double> GetNumbers() const;
+
     /** The keys of a table, sorted; empty for anything else */
     [[nodiscard]] TArray<FString> GetKeys() const;
 

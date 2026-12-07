@@ -1,5 +1,5 @@
-#include "Projects/Library/FProjects.h"
 #include "Projects/Data/FProjectTemplate.h"
+#include "Projects/Library/FProjects.h"
 #include "ProjectsTestHelpers.h"
 
 /** Writes a small template into Root/Templates/Tiny and returns the Templates folder */
@@ -32,6 +32,11 @@ TEST_CASE("Templates are found by their Template.toml")
     REQUIRE(Found->Num() == 1);
     CHECK(Found.GetValue()[0].Name == "Tiny");
     CHECK(Found.GetValue()[0].Description == "For tests.");
+    // The template's own file is not copied, so it is not listed
+    const TArray<FString>& Files = Found.GetValue()[0].Files;
+    REQUIRE(Files.Num() == 2);
+    CHECK(Files[0] == "Source/__ProjectName__/Notes.txt");
+    CHECK(Files[1] == "__ProjectName__.project");
 }
 
 TEST_CASE("Creating a project copies the template and fills in placeholders")
@@ -63,7 +68,9 @@ TEST_CASE("The engine's Blank template creates a loadable project")
     const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(EngineTemplates);
     REQUIRE(Found.IsOk());
     const FProjectTemplate* Blank = Found->FindByPredicate([](const FProjectTemplate& Template)
-        { return Template.Name == "Blank"; });
+    {
+        return Template.Name == "Blank";
+    });
     REQUIRE(Blank != nullptr);
 
     const MTemporaryDirectory Temporary;

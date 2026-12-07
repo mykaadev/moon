@@ -18,6 +18,9 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjects::ValidateName("World").IsError());
     CHECK(FProjects::ValidateName("physics2d").IsError());
     CHECK(FProjects::ValidateName("EditorProgram").IsError());
+    CHECK(FProjects::ValidateName("Rendering").IsError());
+    CHECK(FProjects::ValidateName("terrain").IsError());
+    CHECK(FProjects::ValidateName("GameUI").IsError());
     CHECK(FProjects::ValidateName("Box2D").IsError());
 }
 
@@ -62,4 +65,17 @@ TEST_CASE("Loading reports problems with the file")
     CHECK(FProjects::LoadDescriptor(BadId).IsError());
 
     CHECK(FProjects::LoadDescriptor(FPath::Combine(Temporary.GetPath(), "Missing.project")).IsError());
+}
+
+TEST_CASE("A project's source branch comes from the nearest .git/HEAD above it")
+{
+    const MTemporaryDirectory Temporary;
+    const FString Game = FPath::Combine(Temporary.GetPath(), "Games/Arena");
+    REQUIRE(FFileSystem::CreateDirectories(Game).IsOk());
+    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Temporary.GetPath(), ".git")).IsOk());
+    const FString Head = FPath::Combine(Temporary.GetPath(), ".git/HEAD");
+    REQUIRE(FFileSystem::WriteTextFile(Head, "ref: refs/heads/main\n").IsOk());
+    CHECK(FProjects::FindSourceBranch(Game) == "main");
+    REQUIRE(FFileSystem::WriteTextFile(Head, "0123456789abcdef\n").IsOk());
+    CHECK(FProjects::FindSourceBranch(Game) == "01234567");
 }

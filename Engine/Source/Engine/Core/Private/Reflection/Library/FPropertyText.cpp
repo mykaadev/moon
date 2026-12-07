@@ -323,8 +323,7 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
     }
     case EPropertyKind::Color:
     {
-        const FColor& Color = *static_cast<const FColor*>(Value);
-        return FString::Format("\"#{:02X}{:02X}{:02X}{:02X}\"", Color.R, Color.G, Color.B, Color.A);
+        return Quote(static_cast<const FColor*>(Value)->ToText());
     }
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:
@@ -350,6 +349,18 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
     }
     }
     return FString();
+}
+
+TResult<void> FPropertyText::ReadOverDefaults(const FStructInfo& Struct, void* Object, FStringView Document)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (!Property.bTransient)
+        {
+            FReflection::ResetToDefault(Struct, Property, Object);
+        }
+    }
+    return Read(Struct, Object, Document);
 }
 
 TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)

@@ -11,7 +11,8 @@ public: // Functions
     FMeshesTest() = delete;
 
     /** How far along the line it meets the nearest triangle of Data, trying every one; unset when it meets none */
-    [[nodiscard]] static TOptional<float> RaycastEvery(const FMeshData& Data, const FVector& Start, const FVector& Direction)
+    [[nodiscard]] static TOptional<float> RaycastEvery(
+        const FMeshData& Data, const FVector& Start, const FVector& Direction)
     {
         float Best = FLT_MAX;
         for (int32 Index = 0; Index + 2 < Data.Indices.Num(); Index += 3)
@@ -54,10 +55,13 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     FMeshData Mesh;
     for (int32 Triangle = 0; Triangle < 1000; ++Triangle)
     {
-        const FVector Center{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f)};
+        const FVector Center{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f)};
         for (int32 Corner = 0; Corner < 3; ++Corner)
         {
-            Mesh.Vertices.Add({.Position = Center + FVector{Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f)}});
+            Mesh.Vertices.Add({.Position = Center
+                    + FVector{Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f),
+                        Random.FloatInRange(-10.0f, 10.0f)}});
             Mesh.Indices.Add(static_cast<uint32>(Mesh.Vertices.Num() - 1));
         }
     }
@@ -73,7 +77,8 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     for (int32 Line = 0; Line < 500; ++Line)
     {
         const FVector Start{Random.FloatInRange(-300.0f, 300.0f), Random.FloatInRange(-300.0f, 300.0f), 300.0f};
-        const FVector Toward{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f)};
+        const FVector Toward{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f)};
         const FVector Direction = (Toward - Start).GetSafeNormal();
         const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, Direction, FLT_MAX);
         const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, Direction);
@@ -111,23 +116,30 @@ TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses o
 {
     const FVector Start{-1000.0f, 0.0f, 0.0f};
     const FVector Inverse = FMeshes::GetInverse({1.0f, 0.0f, 0.0f});
-    const TOptional<float> Enter = FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+    const TOptional<float> Enter =
+        FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
     REQUIRE(Enter.IsSet());
     CHECK(Enter.GetValue() == doctest::Approx(950.0f).epsilon(0.0001));
-    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, FLT_MAX).IsSet());
-    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, FLT_MAX).IsSet());
+    CHECK_FALSE(
+        FMeshes::IntersectBox(Start, Inverse, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, FLT_MAX).IsSet());
+    CHECK_FALSE(
+        FMeshes::IntersectBox(Start, Inverse, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, FLT_MAX).IsSet());
     CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, 900.0f).IsSet());
-    const TOptional<float> Inside = FMeshes::IntersectBox(FVector::Zero(), Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+    const TOptional<float> Inside =
+        FMeshes::IntersectBox(FVector::Zero(), Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
     REQUIRE(Inside.IsSet());
     CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
 
-TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
+TEST_CASE(
+    "Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
 {
     // A triangle at X = 10 for the full mesh, and a smaller one at X = 5 facing it for a simpler level
     FMeshData Mesh;
-    Mesh.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}}, {.Position = {10.0f, 0.0f, 5.0f}},
-        {.Position = {5.0f, -1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}, {.Position = {5.0f, 1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}, {.Position = {5.0f, 0.0f, 1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+    Mesh.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}},
+        {.Position = {10.0f, 0.0f, 5.0f}}, {.Position = {5.0f, -1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
+        {.Position = {5.0f, 1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
+        {.Position = {5.0f, 0.0f, 1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
     Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 1}};
     FMeshes::Finish(Mesh);
@@ -143,10 +155,15 @@ TEST_CASE("Only the full mesh is hit and makes the hull; simpler levels are left
     CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
     CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
 
-    // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm off it
+    // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm
+    // off it
     FMeshData Spiked;
-    Spiked.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
-        {.Position = {10.0f, -1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}}, {.Position = {30.0f, 0.0f, 0.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+    Spiked.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, 5.0f, -5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, 0.0f, 5.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, -1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {10.0f, 1.0f, -1.0f}, .Normal = {-1.0f, 0.0f, 0.0f}},
+        {.Position = {30.0f, 0.0f, 0.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
     Spiked.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 2};
     Spiked.Sections = {{.FirstIndex = 0, .IndexCount = 6}, {.FirstIndex = 6, .IndexCount = 3, .Lod = 1}};
     FMeshes::Finish(Spiked);
@@ -163,9 +180,11 @@ TEST_CASE("A level of detail without triangles leaves no gap: the levels after i
 {
     // Levels 0 and 2 have a triangle each; level 1 has one run of no triangles and one past the indices
     FMeshData Mesh;
-    Mesh.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {1.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 1.0f, 0.0f}}};
+    Mesh.Vertices = {
+        {.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {1.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 1.0f, 0.0f}}};
     Mesh.Indices = {0, 1, 2, 0, 1, 2};
-    Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 0, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 6, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 2}};
+    Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 0, .Lod = 1},
+        {.FirstIndex = 3, .IndexCount = 6, .Lod = 1}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 2}};
     CHECK(FMeshes::HasTriangles(Mesh, Mesh.Sections[0]));
     CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[1]));
     CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[2]));
@@ -184,7 +203,8 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
     Body.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f);
     FTransform Hitch;
     Hitch.Location = {-50.0f, 0.0f, 0.0f};
-    Mesh.Nodes = {{.Name = "Body", .Transform = Body}, {.Name = "Hitch", .Parent = 0, .Transform = Hitch, .bSocket = true}};
+    Mesh.Nodes = {
+        {.Name = "Body", .Transform = Body}, {.Name = "Hitch", .Parent = 0, .Transform = Hitch, .bSocket = true}};
     const FTransform Placed = FMeshes::GetNodeTransform(Mesh, FMeshes::FindNode(Mesh, "Hitch"));
     CHECK(Placed.Location.Equals(Body.TransformPosition(Hitch.Location), 0.001f));
     CHECK(FMeshes::GetNodeTransform(Mesh, -1).Location.Equals(FVector::Zero()));

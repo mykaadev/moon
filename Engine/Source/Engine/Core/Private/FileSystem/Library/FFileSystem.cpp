@@ -92,6 +92,15 @@ TResult<TArray<uint8>> FFileSystem::ReadBinaryFile(FStringView Path)
 TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
 {
     const std::filesystem::path Target = FStdPathConversion::ToStdPath(Path);
+    if (Target.has_parent_path())
+    {
+        std::error_code Error;
+        std::filesystem::create_directories(Target.parent_path(), Error);
+        if (Error)
+        {
+            return MakeError("Cannot create the directory of '{}': {}.", Path, Error.message());
+        }
+    }
     std::filesystem::path Temporary = Target;
     Temporary += FStdPathConversion::ToStdPath(FString::Format(".{}.tmp", FGuid::NewGuid()));
 
@@ -133,6 +142,26 @@ TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
     std::error_code Error;
     std::filesystem::copy_file(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination),
         std::filesystem::copy_options::overwrite_existing, Error);
+    if (Error)
+    {
+        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());
+    }
+    return {};
+}
+
+TResult<void> FFileSystem::CopyDirectory(FStringView Source, FStringView Destination)
+{
+    if (Exists(Destination))
+    {
+        return MakeError("Cannot copy '{}' to '{}': it exists already.", Source, Destination);
+    }
+    if (const TResult<void> Made = CreateDirectories(Destination); Made.IsError())
+    {
+        return Made.GetError();
+    }
+    std::error_code Error;
+    std::filesystem::copy(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination),
+        std::filesystem::copy_options::recursive, Error);
     if (Error)
     {
         return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());

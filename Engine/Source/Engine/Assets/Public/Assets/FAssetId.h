@@ -3,9 +3,6 @@
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
 
-#include <format>
-#include <string_view>
-
 // The identity of an asset: a GUID that stays the same when the asset is renamed or
 // moved. Paths are for people; asset ids are for the engine
 //
@@ -16,12 +13,21 @@ public: // Functions
     /** A new, unique asset id */
     [[nodiscard]] static FAssetId New() { return FAssetId{FGuid::NewGuid()}; }
 
+    /** An asset id made from Hash alone, never the empty id: content named by its hash keeps its id */
+    [[nodiscard]] static FAssetId FromHash(uint64 Hash) { return FAssetId{FGuid::FromHash(Hash)}; }
+
     /** Reads the text form of a GUID. Empty when Text is not one */
     [[nodiscard]] static TOptional<FAssetId> Parse(FStringView Text)
     {
         const TOptional<FGuid> Guid = FGuid::Parse(Text);
         return Guid.IsSet() ? TOptional<FAssetId>(FAssetId{Guid.GetValue()}) : TOptional<FAssetId>();
     }
+
+    /**
+     * The asset id under Key of Table into OutId, leaving OutId as it is when the key is missing. Fails when the
+     * key holds something that is not an asset id; the error starts with Where
+     */
+    [[nodiscard]] static TResult<void> Read(const class FTomlNode& Table, FStringView Key, FStringView Where, FAssetId& OutId);
 
     /** False for the default, all-zero id */
     [[nodiscard]] constexpr bool IsValid() const { return Guid.IsValid(); }
@@ -56,12 +62,12 @@ struct TPropertyKind<FAssetId>
 
 // Lets FAssetId values appear in format strings, in the GUID text form
 template <>
-struct std::formatter<FAssetId> : std::formatter<std::string_view>
+struct std::formatter<FAssetId> : std::formatter<FGuid>
 {
     /** Writes the text form */
     template <typename FormatContextType>
     typename FormatContextType::iterator format(const FAssetId& Value, FormatContextType& Context) const
     {
-        return std::formatter<std::string_view>::format(Value.ToString().View().ToStdView(), Context);
+        return std::formatter<FGuid>::format(Value.Guid, Context);
     }
 };

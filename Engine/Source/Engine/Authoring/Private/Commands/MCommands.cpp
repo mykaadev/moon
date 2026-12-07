@@ -63,6 +63,12 @@ const FString* MCommandArguments::Find(FStringView Name) const
     return nullptr;
 }
 
+bool MCommandArguments::IsOn(FStringView Name) const
+{
+    const FString* const Value = Find(Name);
+    return Value != nullptr && *Value != "false";
+}
+
 FString MCommandArguments::ToString() const
 {
     FString Text;
@@ -131,7 +137,8 @@ bool MCommands::CanRun(FStringView Id) const
 
 TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source)
 {
-    const FString Line = Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
+    const FString Line =
+        Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
     const FCommandDesc* const Command = Find(Id);
     if (Command == nullptr)
     {
@@ -148,7 +155,8 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
         }
         if (!bKnown)
         {
-            return Remember(Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
+            return Remember(
+                Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
         }
     }
     for (const FCommandInput& Input : Command->Inputs)
@@ -205,7 +213,8 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     {
         return MakeError("The line has no command.");
     }
-    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
+    const TResult<MCommandArguments> Arguments =
+        MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
     if (Arguments.IsError())
     {
         return Arguments.GetError();
@@ -218,7 +227,8 @@ FString MCommands::GetUsage(const FCommandDesc& Command)
     FString Usage(Command.Id);
     for (const FCommandInput& Input : Command.Inputs)
     {
-        Usage.Append(Input.bRequired ? FString::Format(" --{}=<{}>", Input.Name, Input.Type) : FString::Format(" [--{}=<{}>]", Input.Name, Input.Type));
+        Usage.Append(Input.bRequired ? FString::Format(" --{}=<{}>", Input.Name, Input.Type)
+                                     : FString::Format(" [--{}=<{}>]", Input.Name, Input.Type));
     }
     return Usage;
 }

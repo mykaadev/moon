@@ -1,0 +1,80 @@
+#pragma once
+
+#include "Commands/CommandsTypes.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "Commands/MCommands.h"
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "CoreMinimal.h"
+
+// The prefab commands, which share the registry and what the tool gives
+class MPrefabCommandRunner final
+{
+public: // Functions
+    /** Constructor */
+    MPrefabCommandRunner(MCommands& InCommands, const FPrefabCommandContext& InContext)
+        : Commands(InCommands),
+          Context(InContext)
+    {
+    }
+
+    /** Registers the prefab commands */
+    static void RegisterCommands(MCommands& Commands, const TSharedPtr<MPrefabCommandRunner>& Runner);
+
+private: // Functions
+    /** The world */
+    [[nodiscard]] MWorld& GetWorld() const { return Commands.GetTransactions().GetWorld(); }
+
+    /** The undo history */
+    [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
+
+    /** The entity that --entity names */
+    [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments) const
+    {
+        return FWorldCommands::GetEntity(GetWorld(), Arguments, {});
+    }
+
+    /** Writes every object of PrefabWorld into the prefab whose file is File; the number written */
+    [[nodiscard]] TResult<int32> SavePrefab(const FString& File, MWorld& PrefabWorld) const;
+
+    /** prefab.create */
+    [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments);
+
+    /** Copies Entities, the first the root, into a new prefab file File named Name, with its .meta; the new prefab's
+     *  id. InstanceIds gets each entity's id in an instance of it whose root keeps the root's id, where it differs */
+    [[nodiscard]] TResult<FAssetId> WritePrefab(const FString& File, const FString& Name,
+        const TArray<MEntity>& Entities, TMap<FEntityId, FEntityId>& InstanceIds) const;
+
+    /** Puts an instance of Prefab in the place of Entities, the first the root, with the root's id, name, folder and
+     *  place; references elsewhere to the entities move to the instance's through InstanceIds */
+    [[nodiscard]] TResult<MEntity> ReplaceWithInstance(
+        const TArray<MEntity>& Entities, FAssetId Prefab, const TMap<FEntityId, FEntityId>& InstanceIds) const;
+
+    /** prefab.place */
+    [[nodiscard]] TResult<FCommandResult> Place(const MCommandArguments& Arguments);
+
+    /** prefab.apply */
+    [[nodiscard]] TResult<FCommandResult> Apply(const MCommandArguments& Arguments);
+
+    /** Writes the property at Path of Entity, part of an instance of Prefab, into the prefab's entity at its place */
+    [[nodiscard]] TResult<void> ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const;
+
+    /** Writes every value of the instance whose root is Root into Prefab's world; the root keeps its own place */
+    void ApplyInstance(MEntity Root, FAssetId Prefab) const;
+
+    /** prefab.revert */
+    [[nodiscard]] TResult<FCommandResult> Revert(const MCommandArguments& Arguments);
+
+    /** Gives Entity the value at Path of Base, its prefab's entity */
+    [[nodiscard]] TResult<FCommandResult> RevertProperty(MEntity Entity, MEntity Base, FStringView Path) const;
+
+    /** prefab.unpack */
+    [[nodiscard]] TResult<FCommandResult> Unpack(const MCommandArguments& Arguments);
+
+private: // Variables
+    /** The registry, whose transactions the commands use */
+    MCommands& Commands;
+
+    /** What the tool gave */
+    FPrefabCommandContext Context;
+};

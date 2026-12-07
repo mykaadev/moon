@@ -97,6 +97,11 @@ TEST_CASE("FGuid creates, prints and parses identifiers")
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbdae3eZ").IsSet());
     CHECK_FALSE(FGuid::Parse("d477ab66-4a2a-49ed-8311-c837cbda-3e1").IsSet()); // a dash out of place
     CHECK(FString::Format("{}", First) == Text);
+
+    // From a hash: the same hash gives the same identifier, and even a hash of 0 gives a valid one
+    CHECK(FGuid::FromHash(42) == FGuid::FromHash(42));
+    CHECK(FGuid::FromHash(42) != FGuid::FromHash(43));
+    CHECK(FGuid::FromHash(0).IsValid());
 }
 
 TEST_CASE("FSystem reads the clocks, the calendar and the environment")

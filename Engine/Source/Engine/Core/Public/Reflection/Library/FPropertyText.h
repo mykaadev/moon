@@ -47,6 +47,9 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName = "", TArray<FString>* OutUnknownKeys = nullptr);
 
+    /** Reads Document as Read does, after every property of Object but the transient ones goes back to its default, so that Object holds only what Document gives */
+    [[nodiscard]] static TResult<void> ReadOverDefaults(const FStructInfo& Struct, void* Object, FStringView Document);
+
     /** A document of one table, TableName, such as [ShipGameSettings], holding the values of Object that differ from its type's defaults */
     [[nodiscard]] static FString WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName);
 

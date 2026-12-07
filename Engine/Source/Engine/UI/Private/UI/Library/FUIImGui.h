@@ -1,8 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIStyle.h"
 
+#include <cfloat>
 #include <imgui.h>
+
+// The characters of a text field, with room for the closing zero
+using FUITextBuffer = TStaticArray<char, 1024>;
 
 // Converts engine types to and from ImGui types, inside the UI module only
 class FUIImGui final
@@ -10,10 +15,22 @@ class FUIImGui final
 public: // Functions
     FUIImGui() = delete;
 
+    /** Text in a buffer that ImGui's text fields edit, cut to the buffer's length */
+    [[nodiscard]] static FUITextBuffer ToTextBuffer(FStringView Text);
+
+    /** A width that makes an item reach the right edge of its region */
+    static constexpr float FillWidth = -FLT_MIN;
+
     /** Color as ImGui's floating-point color */
     [[nodiscard]] static ImVec4 ToVec4(FColor Color)
     {
         return {static_cast<float>(Color.R) / 255.0f, static_cast<float>(Color.G) / 255.0f, static_cast<float>(Color.B) / 255.0f, static_cast<float>(Color.A) / 255.0f};
+    }
+
+    /** ImGui's floating-point color as a color, each channel rounded and clamped to 0..255 */
+    [[nodiscard]] static FColor FromVec4(const ImVec4& Color)
+    {
+        return {ToByte(Color.x), ToByte(Color.y), ToByte(Color.z), ToByte(Color.w)};
     }
 
     /** Color as ImGui's packed color, for draw lists */
@@ -30,4 +47,20 @@ public: // Functions
 
     /** One past the last character of Text, for ImGui calls that take a range */
     [[nodiscard]] static const char* End(FStringView Text) { return Text.GetData() + Text.Len(); }
+
+    /** Style as ImGui's style, with every size multiplied by Scale */
+    [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
+
+private: // Functions
+    /** A 0..1 channel as a 0..255 byte, rounded and clamped */
+    [[nodiscard]] static uint8 ToByte(float Channel)
+    {
+        return static_cast<uint8>(Channel <= 0.0f ? 0.0f : (Channel >= 1.0f ? 255.0f : Channel * 255.0f + 0.5f));
+    }
+
+    /** Writes the paddings, spacings, roundings and borders of Metrics into Target */
+    static void SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target);
+
+    /** Writes Colors into the color slots of Target */
+    static void SetColors(const FUIColors& Colors, ImGuiStyle& Target);
 };

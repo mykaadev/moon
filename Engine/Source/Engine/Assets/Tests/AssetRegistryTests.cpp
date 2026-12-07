@@ -53,7 +53,8 @@ TEST_CASE("The registry reports duplicate ids and orphan .meta files")
     Temporary.WriteFile("A.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", SharedId));
     Temporary.WriteFile("B.png", "b");
     Temporary.WriteFile("B.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", SharedId));
-    Temporary.WriteFile("Gone.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", FAssetId::New()));
+    Temporary.WriteFile(
+        "Gone.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", FAssetId::New()));
 
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath());
     REQUIRE(Registry.IsError());
@@ -64,7 +65,8 @@ TEST_CASE("The registry reports duplicate ids and orphan .meta files")
 TEST_CASE("A missing content directory gives an empty registry")
 {
     const MTemporaryDirectory Temporary;
-    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"));
+    const TResult<TUniquePtr<MAssetRegistry>> Registry =
+        MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"));
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 0);
 }

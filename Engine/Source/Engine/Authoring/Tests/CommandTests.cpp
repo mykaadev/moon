@@ -1,11 +1,11 @@
-#include "Commands/Library/FWorldCommands.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
@@ -22,13 +22,13 @@ public: // Functions
             {
                 .Types = &Types,
                 .CanEdit = [this]()
-                { return bCanEdit; },
+        { return bCanEdit; },
                 .GetSelection = [this]()
-                { return Selection; },
+        { return Selection; },
                 .GetSelectedEntities = [this]()
-                { return SelectedEntities; },
+        { return SelectedEntities; },
                 .Select = [this](MEntity Entity)
-                { Selection = Entity; },
+        { Selection = Entity; },
             });
     }
 
@@ -71,6 +71,10 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
     CHECK(*Arguments->Find("location") == "[1, 2, 3]");
     CHECK(*Arguments->Find("quiet") == "true");
     CHECK(Arguments->Find("parent") == nullptr);
+    CHECK(Arguments->IsOn("quiet"));
+    CHECK_FALSE(Arguments->IsOn("parent"));
+    MCommandArguments Off;
+    CHECK_FALSE(Off.Set("quiet", "false").IsOn("quiet"));
     CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
     const TArray<FString> Loose = FString("Rock").Split(" ");
     CHECK(MCommandArguments::Parse(Loose).IsError());
@@ -199,7 +203,8 @@ TEST_CASE("Property commands check the value and its limits, and leave it alone 
     Test.Run("component.add --component=FSpriteComponent");
     FSpriteComponent& Sprite = Ship.Edit<FSpriteComponent>();
 
-    CHECK(Test.Run("property.set --path=Sprite.Size --value=[64, 32]").Message.Contains("[100.0, 100.0] \xE2\x86\x92 [64.0, 32.0]"));
+    CHECK(Test.Run("property.set --path=Sprite.Size --value=[64, 32]")
+            .Message.Contains("[100.0, 100.0] \xE2\x86\x92 [64.0, 32.0]"));
     CHECK(Sprite.Size == FVector2{64.0f, 32.0f});
     CHECK(Test.Fail("property.set --path=Sprite.Size --value=[-1, 32]").Contains("must be at least 0"));
     CHECK(Test.Fail("property.set --path=Sprite.Size --value=\"big\"").Contains("Size"));
@@ -542,7 +547,8 @@ TEST_CASE("A generated child stays out of undo, duplication and the saved object
     CHECK(Generated.IsValid());
     CHECK(!Test.World->FindStaleTransform().IsValid());
 
-    CHECK(Test.Fail(FString::Format("entity.duplicate --entity={}", FWorldCommands::GetReference(Generated))).Contains("made by a subsystem"));
+    CHECK(Test.Fail(FString::Format("entity.duplicate --entity={}", FWorldCommands::GetReference(Generated)))
+            .Contains("made by a subsystem"));
     Test.Run("edit.copy --entities=Source");
     CHECK(Test.Run("edit.paste").Message == "Pasted 1 entity.");
 }
@@ -550,15 +556,18 @@ TEST_CASE("A generated child stays out of undo, duplication and the saved object
 TEST_CASE("mesh.addparts gives a mesh's entity a child for each part, at its rest place, once, and undoes")
 {
     // An antenna made in code: a body, a mount part, a bolt under it and a dish part on the bolt
-    const FString Project = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    const FString Project =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(Project).IsOk());
     TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Project).StealValue();
     MAssetLoader Meshes(*Registry, nullptr);
     FMeshData Antenna;
-    Antenna.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {100.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 100.0f, 0.0f}}};
+    Antenna.Vertices = {
+        {.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {100.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 100.0f, 0.0f}}};
     Antenna.Indices = {0, 1, 2};
     Antenna.Sections = {{.FirstIndex = 0, .IndexCount = 3}};
-    Antenna.Nodes = {{.Name = "Base"}, {.Name = "PART_Mount", .Transform = {{0.0f, 0.0f, 100.0f}, FQuat::Identity(), FVector::One()}},
+    Antenna.Nodes = {{.Name = "Base"},
+        {.Name = "PART_Mount", .Transform = {{0.0f, 0.0f, 100.0f}, FQuat::Identity(), FVector::One()}},
         {.Name = "Bolt", .Parent = 1, .Transform = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}},
         {.Name = "PART_Dish", .Parent = 2, .Transform = {{0.0f, 0.0f, 50.0f}, FQuat::Identity(), FVector::One()}}};
     Antenna.Parts = {{.Node = 1}, {.Node = 3, .Parent = 0}};

@@ -2,15 +2,13 @@
 
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Input/MInput.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-
-#include <cmath>
 
 // The range of the flying speed, in centimeters per second, and how much faster one step of the wheel makes it
 static constexpr float MinimumFlySpeed = 10.0f;
@@ -52,33 +50,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
     const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
     if (Input.bDraggingRight && (Data.bFlying || !bGizmoHeld))
     {
-        if (!Data.bFlying)
-        {
-            // Every view starts a flight at the speed last kept, so a change in one reaches the others
-            Data.bFlying = true;
-            Data.bFlew = false;
-            Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
-        }
-        const auto Axis = [](FStringView Positive, FStringView Negative)
-        {
-            return (SUI::IsKeyDown(Positive) ? 1.0f : 0.0f) - (SUI::IsKeyDown(Negative) ? 1.0f : 0.0f);
-        };
-        const FVector Move{Axis("W", "S"), Axis("D", "A"), Axis("E", "Q")};
-        if (Move.LengthSquared() > 0.0f)
-        {
-            const float Speed = Data.FlySpeed * (SUI::IsShiftDown() ? FastFlight : 1.0f);
-            Data.View.Fly(Move.GetSafeNormal() * (Speed * GetFrameSeconds(Editor)));
-            Data.bFlew = true;
-        }
-        if (Delta.X != 0.0f || Delta.Y != 0.0f)
-        {
-            Data.View.Look(Delta);
-        }
-        if (Input.Wheel != 0.0f)
-        {
-            ChangeFlySpeed(Data, Input.Wheel);
-            Data.bFlew = true;
-        }
+        Fly(Data, Editor, Delta, Input.Wheel);
         return;
     }
     if (Data.bFlying)
@@ -104,6 +76,37 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
     if (Input.Wheel != 0.0f)
     {
         Data.View.Zoom(Input.Wheel, Mouse, Data.PictureSize);
+    }
+}
+
+void FViewportNavigation::Fly(FViewportData& Data, MEditor& Editor, FVector2 Delta, float Wheel)
+{
+    if (!Data.bFlying)
+    {
+        // Every view starts a flight at the speed last kept, so a change in one reaches the others
+        Data.bFlying = true;
+        Data.bFlew = false;
+        Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
+    }
+    const auto Axis = [](FStringView Positive, FStringView Negative)
+    {
+        return (SUI::IsKeyDown(Positive) ? 1.0f : 0.0f) - (SUI::IsKeyDown(Negative) ? 1.0f : 0.0f);
+    };
+    const FVector Move{Axis("W", "S"), Axis("D", "A"), Axis("E", "Q")};
+    if (Move.LengthSquared() > 0.0f)
+    {
+        const float Speed = Data.FlySpeed * (SUI::IsShiftDown() ? FastFlight : 1.0f);
+        Data.View.Fly(Move.GetSafeNormal() * (Speed * GetFrameSeconds(Editor)));
+        Data.bFlew = true;
+    }
+    if (Delta.X != 0.0f || Delta.Y != 0.0f)
+    {
+        Data.View.Look(Delta);
+    }
+    if (Wheel != 0.0f)
+    {
+        ChangeFlySpeed(Data, Wheel);
+        Data.bFlew = true;
     }
 }
 
@@ -152,7 +155,7 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
 
 void FViewportNavigation::ChangeFlySpeed(FViewportData& Data, float Steps)
 {
-    const float Speed = ClampFlySpeed(Data.FlySpeed * std::pow(FlySpeedStep, Steps));
+    const float Speed = ClampFlySpeed(Data.FlySpeed * FMath::Pow(FlySpeedStep, Steps));
     Data.bFlySpeedChanged = Data.bFlySpeedChanged || Speed != Data.FlySpeed;
     Data.FlySpeed = Speed;
 }
@@ -213,7 +216,7 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     }
 
     // A prefab of sprites is seen on its own: the view fits everything in it
-    else if (Editor.GetScene().IsPrefab())
+    else if (Editor.GetActiveFile().IsPrefab())
     {
         LookWhenSized(Data, [&Data, &Editor]()
         {
@@ -261,7 +264,7 @@ void FViewportNavigation::RunWaitingLook(FViewportData& Data)
 
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 {
-    const MEntity SceneSettings = Editor.GetScene().GetSettings();
+    const MEntity SceneSettings = Editor.GetActiveFile().GetSettings();
     const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
     Data.View.SwitchView(bSide ? EEditorView::Front : EEditorView::Top, Data.PictureSize);
 }
@@ -277,7 +280,9 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
     if (Data.PictureSize.X < 1.0f || Data.PictureSize.Y < 1.0f || bLoading)
     {
         Data.WaitingLook = [&Data, &Editor, bSmooth]()
-        { FocusSelection(Data, Editor, bSmooth); };
+        {
+            FocusSelection(Data, Editor, bSmooth);
+        };
         return;
     }
     if (bFound)
@@ -288,7 +293,7 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
 
 TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
 {
-    const MSceneDocument& Document = Editor.GetScene();
+    const MSceneDocument& Document = Editor.GetActiveFile();
     const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(Data.BookmarkSetting.Get(), Document.GetReference(), Slot);
     if (!Saved.IsSet())
     {
@@ -326,7 +331,11 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
     }
 
     // The far balls first, so the near ones cover them
-    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall) { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
+    const auto IsFarther = [&Forward](const FBall* Left, const FBall* RightBall)
+    {
+        return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward);
+    };
+    Order.Sort(IsFarther);
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {
