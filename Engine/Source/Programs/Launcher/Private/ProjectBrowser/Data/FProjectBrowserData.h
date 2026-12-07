@@ -3,18 +3,20 @@
 #include "CoreMinimal.h"
 #include "Platform/MFileDialog.h"
 #include "ProjectBrowser/Data/FLauncherSettings.h"
+#include "ProjectBrowser/ProjectBrowserTypes.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Data/FProjectTemplate.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
-#include "ProjectBrowser/ProjectBrowserTypes.h"
 
 // Everything the project browser knows: the settings, the project list, the new-project form and the build
 // that opens a project. The single source of truth of the launcher; only the FProjectBrowser library writes it
 struct FProjectBrowserData final
 {
-    /** The engine's folder, and the settings file; an empty path keeps the settings in memory only */
+    /** The engine's folder */
     FString EngineDirectory;
+
+    /** The settings file; an empty path keeps the settings in memory only */
     FString SettingsPath;
 
     /** What the launcher remembers between runs */
@@ -23,24 +25,34 @@ struct FProjectBrowserData final
     /** The page shown */
     EBrowserView View = EBrowserView::Projects;
 
-    /** The recent projects, most recent first, and the selected one */
+    /** The recent projects, most recent first */
     TArray<FProjectEntry> Projects;
+
+    /** The selected project's index in Projects, or IndexNone */
     int32 SelectedProject = IndexNone;
 
     /** The text that filters the project list */
     FString Search;
 
-    /** The templates a new project can start from, and the chosen one */
+    /** The templates a new project can start from */
     TArray<FProjectTemplate> Templates;
+
+    /** The chosen template's index in Templates */
     int32 SelectedTemplate = 0;
 
-    /** The new-project form */
+    /** The new project's name, as the form has it */
     FString NewProjectName = "MyGame";
+
+    /** The folder the new project goes in */
     FString NewProjectFolder;
+
+    /** The new project's one-line description */
     FString NewProjectDescription;
 
-    /** The dialogs that pick a .project file and a folder */
+    /** The dialog that picks a .project file */
     MFileDialog OpenProjectDialog;
+
+    /** The dialog that picks the new project's folder */
     MFileDialog ChooseFolderDialog;
 
     /** The build that opens a project, while it runs and after */
@@ -55,8 +67,10 @@ struct FProjectBrowserData final
     /** A note shown in Output in place of a build log */
     FString OutputNote;
 
-    /** The build log split into lines, and how long the log was when it was split */
+    /** The build log split into lines */
     TArray<FString> LogLines;
+
+    /** How long the log was when it was split */
     int32 LogLength = 0;
 
     /** Messages waiting to be shown */

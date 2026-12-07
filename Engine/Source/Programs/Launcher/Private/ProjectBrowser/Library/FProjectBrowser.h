@@ -87,33 +87,7 @@ public: // Functions
     /** Whether the form's name can become a project; the error says why not */
     [[nodiscard]] static TResult<void> ValidateNewProject(const FProjectBrowserData& Data);
 
-    /** The Output panel: the build's state, its progress and its log */
-    [[nodiscard]] static FOutputView GetOutput(const FProjectBrowserData& Data);
-
-    /** The command line that builds and runs the project, and the one that makes the form's project */
-    [[nodiscard]] static FString GetBuildCommand(const FProjectBrowserData& Data, const FProjectEntry& Project);
-    [[nodiscard]] static FString GetCreateCommand(const FProjectBrowserData& Data);
-
-    /** The folders and files a new project gets, as a tree of text */
-    [[nodiscard]] static FString GetNewProjectTree(const FProjectBrowserData& Data);
-
-    /** What built the launcher: the compiler, CMake and ccache */
-    [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
-
-    /** The configuration the launcher itself was built in */
-    [[nodiscard]] static FStringView GetBuildName();
-
-    /** A path from the folder above the engine, when it is inside it */
-    [[nodiscard]] static FString ShortenPath(const FProjectBrowserData& Data, FStringView Path);
-
-    /** When a project was opened, as "Today, 14:05", "Yesterday", "3 days ago" and so on */
-    [[nodiscard]] static FString FormatOpenedTime(int64 OpenedAt);
-
-    /** A project's tile: its color, picked from its name, and up to two initials */
-    [[nodiscard]] static FColor GetTileColor(FStringView Name);
-    [[nodiscard]] static FString GetInitials(FStringView Name);
-
-private:
+private: // Functions
     /** Lists the projects of the settings again, keeping the selection when it is still valid */
     static void RefreshProjects(FProjectBrowserData& Data);
 
@@ -137,7 +111,4 @@ private:
 
     /** Where a new project goes when the form has no folder yet */
     [[nodiscard]] static FString GetDefaultNewProjectFolder(const FProjectBrowserData& Data);
-
-    /** How far the build got, from its "[step/steps]" lines */
-    [[nodiscard]] static float GetBuildProgress(const FProjectBrowserData& Data);
 };

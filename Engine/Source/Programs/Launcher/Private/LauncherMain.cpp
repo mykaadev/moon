@@ -33,7 +33,7 @@ public: // Functions
 
         const FProjectTemplate* const Template = Templates->FindByPredicate(
             [&TemplateName](const FProjectTemplate& Candidate)
-            { return Candidate.Name.Equals(TemplateName, ECaseSensitivity::Insensitive); });
+        { return Candidate.Name.Equals(TemplateName, ECaseSensitivity::Insensitive); });
         if (Template == nullptr)
         {
             FLog::Error(LogLauncherMain, "There is no template named '{}'. Check the folders in the Templates folder of the engine.", TemplateName);
