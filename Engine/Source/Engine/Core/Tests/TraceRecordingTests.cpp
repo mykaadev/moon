@@ -49,6 +49,12 @@ TEST_CASE("A trace recording keeps its frames through an .mtrace file, with name
     TArray<uint8> Cut = Recording.Write();
     Cut.SetNum(Cut.Num() - 5);
     CHECK(MTraceRecording::Read(TArrayView<const uint8>(Cut.GetData(), Cut.Num())).GetError().Message.Contains("cut short"));
+    TArray<uint8> Damaged = Recording.Write();
+    for (int32 Index = 16; Index < 20; ++Index)
+    {
+        Damaged[Index] = 0xFF;
+    }
+    CHECK(MTraceRecording::Read(TArrayView<const uint8>(Damaged.GetData(), Damaged.Num())).GetError().Message.Contains("cut short"));
     const uint8 Foreign[] = {'P', 'N', 'G', 0, 0, 0, 0, 0, 1};
     CHECK(MTraceRecording::Read(Foreign).IsError());
 }

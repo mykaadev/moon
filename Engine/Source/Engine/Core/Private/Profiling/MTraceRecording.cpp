@@ -1,9 +1,9 @@
 #include "Profiling/MTraceRecording.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Json/Library/FJsonWriter.h"
 #include "Misc/Library/FMemory.h"
 #include "Profiling/Library/FTrace.h"
-#include "Json/Library/FJsonWriter.h"
 
 // Writing and reading the numbers of an .mtrace file, in the machine's byte order
 class FTraceFileBytes final
@@ -11,16 +11,23 @@ class FTraceFileBytes final
 public: // Functions
     FTraceFileBytes() = delete;
 
+    /** Adds Size bytes from Data to the end of Bytes */
+    static void PutBytes(TArray<uint8>& Bytes, const void* Data, int32 Size)
+    {
+        if (Size <= 0)
+        {
+            return;
+        }
+        const int32 Start = Bytes.Num();
+        Bytes.SetNum(Start + Size);
+        FMemory::Copy(Bytes.GetData() + Start, Data, static_cast<size_t>(Size));
+    }
+
     /** Adds Value's bytes to Bytes */
     template <typename ValueType>
     static void Put(TArray<uint8>& Bytes, ValueType Value)
     {
-        uint8 Raw[sizeof(ValueType)];
-        FMemory::Copy(Raw, &Value, sizeof(ValueType));
-        for (const uint8 Byte : Raw)
-        {
-            Bytes.Add(Byte);
-        }
+        PutBytes(Bytes, &Value, static_cast<int32>(sizeof(ValueType)));
     }
 
     /** Reads a value at Offset and moves past it; false when the bytes end first */
@@ -47,17 +54,14 @@ public: // Functions
     static void PutText(TArray<uint8>& Bytes, FStringView Text)
     {
         Put<uint32>(Bytes, static_cast<uint32>(Text.Len()));
-        for (int32 Index = 0; Index < Text.Len(); ++Index)
-        {
-            Bytes.Add(static_cast<uint8>(Text[Index]));
-        }
+        PutBytes(Bytes, Text.GetData(), Text.Len());
     }
 
     /** Reads text that PutText wrote at Offset and moves past it; false when the bytes end first */
     [[nodiscard]] static bool TakeText(TArrayView<const uint8> Bytes, int32& Offset, FString& Text)
     {
         uint32 Length = 0;
-        if (!Take(Bytes, Offset, Length) || Offset + static_cast<int32>(Length) > Bytes.Num())
+        if (!Take(Bytes, Offset, Length) || Length > static_cast<uint32>(Bytes.Num() - Offset))
         {
             return false;
         }
@@ -176,10 +180,7 @@ TArray<uint8> MTraceRecording::Write() const
 {
     // The magic and format, the names, then each frame with its zones and counters, names as indices
     TArray<uint8> Bytes;
-    for (const char Character : TraceFileMagic)
-    {
-        Bytes.Add(static_cast<uint8>(Character));
-    }
+    FTraceFileBytes::PutBytes(Bytes, TraceFileMagic, static_cast<int32>(sizeof(TraceFileMagic)));
     FTraceFileBytes::Put<uint32>(Bytes, TraceFileFormat);
     FTraceFileBytes::Put<uint32>(Bytes, static_cast<uint32>(Names.Num()));
     for (const TUniquePtr<FString>& Name : Names)
@@ -225,11 +226,11 @@ TArray<uint8> MTraceRecording::Write() const
 
 TResult<MTraceRecording> MTraceRecording::Read(TArrayView<const uint8> Bytes)
 {
-    if (Bytes.Num() < 8 || FMemory::Compare(Bytes.GetData(), TraceFileMagic, 8) != 0)
+    int32 Offset = static_cast<int32>(sizeof(TraceFileMagic));
+    if (Bytes.Num() < Offset || FMemory::Compare(Bytes.GetData(), TraceFileMagic, sizeof(TraceFileMagic)) != 0)
     {
         return MakeError("This is not an .mtrace file.");
     }
-    int32 Offset = 8;
     uint32 Format = 0;
     if (!FTraceFileBytes::Take(Bytes, Offset, Format) || Format < OldestTraceFileFormat || Format > TraceFileFormat)
     {
@@ -286,33 +287,72 @@ TResult<void> MTraceRecording::Save(FStringView Path) const
 FString MTraceRecording::WriteChromeTrace() const
 {
     // Each zone a complete event in microseconds, and each counter a counter event at its frame's start
-    const auto Object = [](const TArray<FJsonField>& Fields)
-    {
-        return FJsonWriter::Object(Fields);
-    };
     TArray<FString> Events;
     const uint64 Origin = Frames.IsEmpty() ? 0 : Frames[0].StartNanoseconds;
-    const auto Microseconds = [Origin](uint64 Nanoseconds)
+    const auto Microseconds = [](uint64 Nanoseconds)
     {
-        return FJsonWriter::Number(static_cast<double>(Nanoseconds - FMath::Min(Nanoseconds, Origin)) / 1000.0);
+        return FJsonWriter::Number(static_cast<double>(Nanoseconds) / 1000.0);
+    };
+    const auto Name = [](const char* Text)
+    {
+        return FJsonWriter::String(Text != nullptr ? FStringView(Text) : FStringView());
     };
     for (const FTraceFrame& Frame : Frames)
     {
-        Events.Add(Object({{"name", FJsonWriter::String(FString::Format("Frame {}", Frame.Index))}, {"cat", FJsonWriter::String("frame")}, {"ph", FJsonWriter::String("X")}, {"ts", Microseconds(Frame.StartNanoseconds)}, {"dur", FJsonWriter::Number(static_cast<double>(Frame.EndNanoseconds - Frame.StartNanoseconds) / 1000.0)}, {"pid", FJsonWriter::Integer(1)}, {"tid", FJsonWriter::Integer(1000)}}));
+        const FString FrameStart = Microseconds(Frame.StartNanoseconds - FMath::Min(Frame.StartNanoseconds, Origin));
+        const FJsonField FrameEvent[] = {
+            {"name", FJsonWriter::String(FString::Format("Frame {}", Frame.Index))},
+            {"cat", FJsonWriter::String("frame")},
+            {"ph", FJsonWriter::String("X")},
+            {"ts", FrameStart},
+            {"dur", Microseconds(Frame.EndNanoseconds - Frame.StartNanoseconds)},
+            {"pid", FJsonWriter::Integer(1)},
+            {"tid", FJsonWriter::Integer(1000)},
+        };
+        Events.Add(FJsonWriter::Object(FrameEvent));
         for (const FTraceZone& Zone : Frame.Zones)
         {
-            Events.Add(Object({{"name", FJsonWriter::String(Zone.Name != nullptr ? FStringView(Zone.Name) : FStringView())}, {"ph", FJsonWriter::String("X")}, {"ts", Microseconds(Zone.StartNanoseconds)}, {"dur", FJsonWriter::Number(static_cast<double>(Zone.EndNanoseconds - Zone.StartNanoseconds) / 1000.0)}, {"pid", FJsonWriter::Integer(1)}, {"tid", FJsonWriter::Integer(Zone.Thread)}}));
+            const FJsonField ZoneEvent[] = {
+                {"name", Name(Zone.Name)},
+                {"ph", FJsonWriter::String("X")},
+                {"ts", Microseconds(Zone.StartNanoseconds - FMath::Min(Zone.StartNanoseconds, Origin))},
+                {"dur", Microseconds(Zone.EndNanoseconds - Zone.StartNanoseconds)},
+                {"pid", FJsonWriter::Integer(1)},
+                {"tid", FJsonWriter::Integer(Zone.Thread)},
+            };
+            Events.Add(FJsonWriter::Object(ZoneEvent));
         }
         for (const FTraceCounter& Counter : Frame.Counters)
         {
-            Events.Add(Object({{"name", FJsonWriter::String(Counter.Name != nullptr ? FStringView(Counter.Name) : FStringView())}, {"ph", FJsonWriter::String("C")}, {"ts", Microseconds(Frame.StartNanoseconds)}, {"pid", FJsonWriter::Integer(1)}, {"args", Object({{"value", FJsonWriter::Number(Counter.Value)}})}}));
+            const FJsonField Value[] = {{"value", FJsonWriter::Number(Counter.Value)}};
+            const FJsonField CounterEvent[] = {
+                {"name", Name(Counter.Name)},
+                {"ph", FJsonWriter::String("C")},
+                {"ts", FrameStart},
+                {"pid", FJsonWriter::Integer(1)},
+                {"args", FJsonWriter::Object(Value)},
+            };
+            Events.Add(FJsonWriter::Object(CounterEvent));
         }
         for (const FTraceMessage& Message : Frame.Messages)
         {
-            Events.Add(Object({{"name", FJsonWriter::String(Message.Text)}, {"cat", FJsonWriter::String(Message.Category)}, {"ph", FJsonWriter::String("i")}, {"s", FJsonWriter::String("g")}, {"ts", Microseconds(Frame.StartNanoseconds)}, {"pid", FJsonWriter::Integer(1)}, {"tid", FJsonWriter::Integer(0)}}));
+            const FJsonField MessageEvent[] = {
+                {"name", FJsonWriter::String(Message.Text)},
+                {"cat", FJsonWriter::String(Message.Category)},
+                {"ph", FJsonWriter::String("i")},
+                {"s", FJsonWriter::String("g")},
+                {"ts", FrameStart},
+                {"pid", FJsonWriter::Integer(1)},
+                {"tid", FJsonWriter::Integer(0)},
+            };
+            Events.Add(FJsonWriter::Object(MessageEvent));
         }
     }
-    return Object({{"traceEvents", FJsonWriter::Array(Events)}, {"displayTimeUnit", FJsonWriter::String("ms")}});
+    const FJsonField Document[] = {
+        {"traceEvents", FJsonWriter::Array(Events)},
+        {"displayTimeUnit", FJsonWriter::String("ms")},
+    };
+    return FJsonWriter::Object(Document);
 }
 
 TResult<void> MTraceRecording::ExportChromeTrace(FStringView Path) const

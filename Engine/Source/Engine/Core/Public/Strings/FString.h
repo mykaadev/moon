@@ -196,6 +196,9 @@ public: // Functions
     /** The text as a whole number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<int64> ToInt64() const { return View().ToInt64(); }
 
+    /** The text as a whole number that fits in an int32, or nothing when it is not exactly one */
+    [[nodiscard]] TOptional<int32> ToInt32() const { return View().ToInt32(); }
+
     /** The text as a floating-point number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<double> ToDouble() const { return View().ToDouble(); }
 

@@ -515,7 +515,7 @@ void SInsights::DrawTimeline(const FTraceFrame& Frame)
         Canvas.Text({SUI::Scaled(10.0f), (RulerHeight - SUI::GetLineHeight(EUIFont::Strong)) * 0.5f}, FString::Format("Frame {}", Frame.Index), Colors.Text);
     }
     const double Rough = Span / 8.0;
-    const double Power = std::pow(10.0, std::floor(std::log10(Rough)));
+    const double Power = FMath::Pow(10.0, FMath::Floor(FMath::Log10(Rough)));
     const double Mantissa = Rough / Power;
     const double Step = (Mantissa < 1.5 ? 1.0 : (Mantissa < 3.5 ? 2.0 : (Mantissa < 7.5 ? 5.0 : 10.0))) * Power;
     {
@@ -651,7 +651,7 @@ void SInsights::DrawCounters()
         const FVector2 Mouse = Row.GetMousePosition();
         if (Row.IsHovered() && Mouse.X >= GraphLeft && !Frames.IsEmpty())
         {
-            const int32 Place = FMath::Clamp(static_cast<int32>(std::round((Mouse.X - GraphLeft) / GraphWidth * static_cast<float>(FMath::Max(Frames.Num() - 1, 1)))), 0, Frames.Num() - 1);
+            const int32 Place = FMath::Clamp(FMath::RoundToInt((Mouse.X - GraphLeft) / GraphWidth * static_cast<float>(FMath::Max(Frames.Num() - 1, 1))), 0, Frames.Num() - 1);
             const TOptional<double> Hovered = Counter.Values.IsValidIndex(Place) ? Counter.Values[Place] : TOptional<double>();
             SUI::Tooltip(FString::Format("Frame {} \xC2\xB7 {}", Frames[Place].Index, Hovered.IsSet() ? FString::Format("{:g}", Hovered.GetValue()) : FString("not recorded")));
             if (Row.WasClicked())

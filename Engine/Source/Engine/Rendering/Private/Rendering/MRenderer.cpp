@@ -410,7 +410,7 @@ FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, 
     const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
     if (View.Projection == ECameraProjection::Perspective)
     {
-        const float Height = 2.0f * Depth * std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
+        const float Height = 2.0f * Depth * FMath::Tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
         return {Height * Aspect, Height};
     }
 
@@ -512,7 +512,7 @@ void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, c
         .From = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z},
         .Size = Size,
         .To = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z},
-        .Color = std::bit_cast<uint32>(Color),
+        .Color = FMath::BitCast<uint32>(Color),
         .Kind = Kind,
         .Texture = Texture,
         .OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u,

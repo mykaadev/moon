@@ -112,12 +112,6 @@ public: // Functions
         return std::tan(Radians);
     }
 
-    /** The angle in radians whose tangent is Value, from -Pi / 2 to Pi / 2 */
-    [[nodiscard]] static float Atan(float Value)
-    {
-        return std::atan(Value);
-    }
-
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
     [[nodiscard]] static float Atan2(float Y, float X)
     {
@@ -152,12 +146,6 @@ public: // Functions
     [[nodiscard]] static float Log2(float Value)
     {
         return std::log2(Value);
-    }
-
-    /** The base-10 logarithm of Value */
-    [[nodiscard]] static float Log10(float Value)
-    {
-        return std::log10(Value);
     }
 
     /** The base-10 logarithm of Value, in double precision */

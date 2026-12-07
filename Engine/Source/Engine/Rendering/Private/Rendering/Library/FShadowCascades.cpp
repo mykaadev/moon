@@ -1,8 +1,6 @@
 #include "Rendering/Library/FShadowCascades.h"
 
-#include <bit>
-#include <cmath>
-#include <cstring>
+#include "Misc/Library/FMemory.h"
 
 TArray<float> FShadowCascades::GetSplits(float Near, float Far, int32 Count, float Distribution)
 {
@@ -14,7 +12,7 @@ TArray<float> FShadowCascades::GetSplits(float Near, float Far, int32 Count, flo
     {
         const float Fraction = static_cast<float>(Index) / static_cast<float>(Count);
         const float Even = Start + (End - Start) * Fraction;
-        const float Growing = Start * std::pow(End / Start, Fraction);
+        const float Growing = Start * FMath::Pow(End / Start, Fraction);
         Splits.Add(FMath::Lerp(Even, Growing, Blend));
     }
     Splits.Last() = End;
@@ -64,7 +62,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         Starts.Add(Ends[Index - 1]);
     }
 
-    const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
+    const float TanVertical = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
     const float CornerSlope2 = TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect);
     const float Shorter = FMath::Max(View.ViewSize, 1.0f);
     const float HalfWidth = (SafeAspect >= 1.0f ? Shorter * SafeAspect : Shorter) * 0.5f;
@@ -106,7 +104,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         const auto SnapOffset = [Texel, &View, &Center](const FVector& Axis)
         {
             const double Along = static_cast<double>(FVector::DotProduct(View.Eye, Axis)) + static_cast<double>(FVector::DotProduct(Center, Axis));
-            return static_cast<float>(std::floor(Along / Texel) * Texel - Along);
+            return static_cast<float>(FMath::Floor(Along / Texel) * Texel - Along);
         };
         Cascade.Center = Center + LightRight * SnapOffset(LightRight) + LightDown * SnapOffset(LightDown);
         SetProjection(Cascade, LightRight, LightDown, LightForward);
@@ -136,7 +134,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     // holds the sphere with 1/16 of its width to spare
     const int32 Resolution = FMath::Max(View.Shadows.Resolution, 64);
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
-    const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
+    const float TanVertical = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
     const float Distance = FMath::Max(View.Shadows.Distance, FMath::Max(View.NearClip, 1.0f) + 1.0f);
     const float Radius = Distance * FMath::Sqrt(1.0f + TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect));
     const float Usable = static_cast<float>(Resolution - 2 * EdgeTexels) / static_cast<float>(Resolution);
@@ -151,7 +149,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     for (int32 Axis = 0; Axis < 3; ++Axis)
     {
         const double Along = static_cast<double>(View.Eye.X) * Axes[Axis].X + static_cast<double>(View.Eye.Y) * Axes[Axis].Y + static_cast<double>(View.Eye.Z) * Axes[Axis].Z;
-        const double Cell = std::floor(Along / Step);
+        const double Cell = FMath::Floor(Along / Step);
         Cascade.Cell[Axis] = static_cast<int32>(Cell);
         Center = Center + Axes[Axis] * static_cast<float>((Cell + 0.5) * Step - Along);
     }
@@ -170,12 +168,12 @@ FVector FShadowCascades::GetSunDirection(const FSceneView& View, bool bSnapped)
     GetSunSteps(View, Steps);
     const float Yaw = FMath::DegreesToRadians(static_cast<float>(Steps[0]) * 0.1f);
     const float Pitch = FMath::DegreesToRadians(static_cast<float>(Steps[1]) * 0.1f);
-    return {std::cos(Pitch) * std::cos(Yaw), std::cos(Pitch) * std::sin(Yaw), std::sin(Pitch)};
+    return {FMath::Cos(Pitch) * FMath::Cos(Yaw), FMath::Cos(Pitch) * FMath::Sin(Yaw), FMath::Sin(Pitch)};
 }
 
 bool FShadowCascades::HasSameKey(const FShadowCascade& A, const FShadowCascade& B)
 {
-    return A.bCached && B.bCached && std::bit_cast<uint32>(A.HalfWidth) == std::bit_cast<uint32>(B.HalfWidth) && A.Cell[0] == B.Cell[0] && A.Cell[1] == B.Cell[1] && A.Cell[2] == B.Cell[2] && A.LightDirection[0] == B.LightDirection[0] && A.LightDirection[1] == B.LightDirection[1];
+    return A.bCached && B.bCached && FMath::BitCast<uint32>(A.HalfWidth) == FMath::BitCast<uint32>(B.HalfWidth) && A.Cell[0] == B.Cell[0] && A.Cell[1] == B.Cell[1] && A.Cell[2] == B.Cell[2] && A.LightDirection[0] == B.LightDirection[0] && A.LightDirection[1] == B.LightDirection[1];
 }
 
 uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector& EyeRelativeCenter, float Radius)
@@ -192,7 +190,7 @@ uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector&
     }
     const auto ToRegion = [](float Value)
     {
-        return FMath::Clamp(static_cast<int32>(std::floor((Value * 0.5f + 0.5f) * static_cast<float>(RegionsAcross))), 0, RegionsAcross - 1);
+        return FMath::Clamp(static_cast<int32>(FMath::Floor((Value * 0.5f + 0.5f) * static_cast<float>(RegionsAcross))), 0, RegionsAcross - 1);
     };
     const int32 FirstColumn = ToRegion(Lowest[0]);
     const int32 LastColumn = ToRegion(Highest[0]);
@@ -223,7 +221,7 @@ FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, 
     int32 LastRow = -1;
     for (uint64 Left = Regions; Left != 0; Left &= Left - 1)
     {
-        const int32 Region = std::countr_zero(Left);
+        const int32 Region = FMath::CountTrailingZeros(Left);
         FirstColumn = FMath::Min(FirstColumn, Region % RegionsAcross);
         LastColumn = FMath::Max(LastColumn, Region % RegionsAcross);
         FirstRow = FMath::Min(FirstRow, Region / RegionsAcross);
@@ -277,7 +275,7 @@ void FShadowCascades::GetCasterSlice(const FSceneView& View, float Aspect, TArra
 
 void FShadowCascades::GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8])
 {
-    const float TanVertical = std::tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
+    const float TanVertical = FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
     const float TanHorizontal = TanVertical * FMath::Max(Aspect, 0.01f);
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const FVector Right = View.Rotation.RotateVector(FVector::Right());
@@ -312,7 +310,7 @@ int32 FShadowCascades::GetCasterPlanes(const FVector (&Corners)[8], const FVecto
             Normal = -Normal;
         }
         const float Plane[4] = {Normal.X, Normal.Y, Normal.Z, Margin - FVector::DotProduct(Normal, Point)};
-        std::memcpy(OutPlanes[Count++], Plane, sizeof(Plane));
+        FMemory::Copy(OutPlanes[Count++], Plane, sizeof(Plane));
     };
 
     // Face Axis * 2 + Side holds the corners whose bit Axis is Side. A face turned from the sun bounds what shades the slice; one turned to it, or nearly along the light, does not
@@ -366,8 +364,8 @@ void FShadowCascades::GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2])
 {
     // Within half a degree of straight up or down, where the yaw swings wildly with tiny turns, the sun is snapped to the pole itself
     const FVector Sun = GetSunDirection(View, false);
-    OutSteps[1] = static_cast<int32>(std::lround(FMath::RadiansToDegrees(std::asin(FMath::Clamp(Sun.Z, -1.0f, 1.0f))) * 10.0f));
-    OutSteps[0] = static_cast<int32>(std::lround(FMath::RadiansToDegrees(std::atan2(Sun.Y, Sun.X)) * 10.0f));
+    OutSteps[1] = FMath::RoundToInt(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Sun.Z, -1.0f, 1.0f))) * 10.0f);
+    OutSteps[0] = FMath::RoundToInt(FMath::RadiansToDegrees(FMath::Atan2(Sun.Y, Sun.X)) * 10.0f);
     if (FMath::Abs(OutSteps[1]) >= 895)
     {
         OutSteps[0] = 0;

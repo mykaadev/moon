@@ -1,14 +1,10 @@
 #include "Math/FQuat.h"
 #include "Math/FRotator.h"
+#include "Misc/Library/FMemory.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MInstanceScene.h"
 
 #include <doctest/doctest.h>
-
-#include <cstring>
-
-#include <bit>
-#include <cmath>
 
 // A caster at a fixed place in the world
 struct FShadowRegionTestCaster final
@@ -72,7 +68,7 @@ public: // Functions
     {
         MInstanceScene::FPrimitive Primitive;
         const float Sphere[4] = {Caster.Place.X, Caster.Place.Y, Caster.Place.Z, Caster.Radius};
-        std::memcpy(Primitive.Sphere, Sphere, sizeof(Sphere));
+        FMemory::Copy(Primitive.Sphere, Sphere, sizeof(Sphere));
         Primitive.Flags = MInstanceScene::FlagCastsShadows;
         return Primitive;
     }
@@ -140,7 +136,7 @@ TEST_CASE("Each shadow cascade's box holds its part of the view, clear of the ma
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const FVector Right = View.Rotation.RotateVector(FVector::Right());
     const FVector Up = View.Rotation.RotateVector(FVector::Up());
-    const float TanVertical = std::tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
+    const float TanVertical = FMath::Tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
     const float TanHorizontal = TanVertical * Aspect;
     float Start = View.NearClip;
     for (const FShadowCascade& Cascade : Cascades)
@@ -257,7 +253,7 @@ TEST_CASE("The cached cascade's box holds the whole view out to the shadow dista
     const FVector CellMiddle = First.Eye + Cached.Center;
     const FVector Right = FShadowCascadeTestLibrary::GetLightRight(Cached);
     const float Step = Cached.HalfWidth / 8.0f;
-    const float TanVertical = std::tan(FMath::DegreesToRadians(First.FieldOfView) * 0.5f);
+    const float TanVertical = FMath::Tan(FMath::DegreesToRadians(First.FieldOfView) * 0.5f);
     for (const float Yaw : {0.0f, 90.0f, 225.0f})
     {
         for (const float Offset : {-0.49f, 0.0f, 0.49f})
@@ -435,7 +431,7 @@ TEST_CASE("While the farthest map is cached, every cascade uses the same snapped
     FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
     const float Yaw = FMath::DegreesToRadians(36.94f);
     const float Pitch = FMath::DegreesToRadians(-53.14f);
-    View.SunDirection = {std::cos(Pitch) * std::cos(Yaw), std::cos(Pitch) * std::sin(Yaw), std::sin(Pitch)};
+    View.SunDirection = {FMath::Cos(Pitch) * FMath::Cos(Yaw), FMath::Cos(Pitch) * FMath::Sin(Yaw), FMath::Sin(Pitch)};
     const FVector Snapped = FShadowCascades::GetSunDirection(View, true);
     REQUIRE((Snapped - FShadowCascades::GetSunDirection(View, false)).Length() > 5.0e-4f);
 
@@ -484,7 +480,7 @@ TEST_CASE("FShadowCascades::GetRegionArea gives the texels of the smallest run o
 
     uint64 All = 0;
     const FShadowMapArea Whole = FShadowCascades::GetRegionArea(~0ull, 2048, All);
-    CHECK(std::popcount(All) == FShadowCascades::RegionCount);
+    CHECK(FMath::CountBits(All) == FShadowCascades::RegionCount);
     CHECK((Whole.Left == 0 && Whole.Top == 0 && Whole.Width == 2048 && Whole.Height == 2048));
 }
 
@@ -520,15 +516,15 @@ TEST_CASE("A sun near straight down keeps the cached cascade's key as it turns a
     // Within a tenth of a degree of straight down, turning it about the vertical swings its yaw a long way
     FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 180.0f}, 0.0f);
     const float Pitch = FMath::DegreesToRadians(-89.95f);
-    View.SunDirection = {std::cos(Pitch), 0.0f, std::sin(Pitch)};
+    View.SunDirection = {FMath::Cos(Pitch), 0.0f, FMath::Sin(Pitch)};
     const FShadowCascade Before = FShadowCascades::Build(View, 16.0f / 9.0f, true).Last();
-    View.SunDirection = {0.0f, std::cos(Pitch), std::sin(Pitch)};
+    View.SunDirection = {0.0f, FMath::Cos(Pitch), FMath::Sin(Pitch)};
     const FShadowCascade Turned = FShadowCascades::Build(View, 16.0f / 9.0f, true).Last();
     CHECK(FShadowCascades::HasSameKey(Before, Turned));
 
     // The snapped sun stays within half a degree of the real one
     const FVector Snapped = FShadowCascades::GetSunDirection(View, true);
-    CHECK(FVector::DotProduct(Snapped, View.SunDirection.GetSafeNormal()) > std::cos(FMath::DegreesToRadians(0.5f)));
+    CHECK(FVector::DotProduct(Snapped, View.SunDirection.GetSafeNormal()) > FMath::Cos(FMath::DegreesToRadians(0.5f)));
 }
 
 TEST_CASE("A cascade's caster planes keep what lies toward the sun from its slice and drop what lies beside or behind it")

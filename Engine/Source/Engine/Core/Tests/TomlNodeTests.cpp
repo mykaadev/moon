@@ -15,12 +15,13 @@ TEST_CASE("A TOML node reads tables, arrays and values, and missing paths read a
     CHECK(Window["Width"].GetInteger() == int64{1280});
     CHECK(Window["Width"].GetNumber() == 1280.0);
     CHECK_FALSE(Window["Scale"].GetInteger().IsSet());
-    CHECK(Window["Scale"].IsFloat());
+    CHECK(Window["Scale"].GetFloat() == 1.5f);
+    CHECK(Window["Width"].GetInt32() == 1280);
     CHECK(Window["VSync"].GetBool() == true);
     CHECK_FALSE(Window["VSync"].GetString().IsSet());
-    CHECK(Window["Size"].Num() == 2);
-    CHECK(Window["Size"].At(1).GetNumber() == 4.5);
-    CHECK_FALSE(Window["Size"].At(2).IsValid());
+    CHECK(Window["Size"].GetItems().Num() == 2);
+    CHECK(Window["Size"].AtPath("[1]").GetNumber() == 4.5);
+    CHECK_FALSE(Window["Size"].AtPath("[2]").IsValid());
     CHECK(Root->AtPath("Window.Width").GetInteger() == int64{1280});
     CHECK(Root->AtPath("Node[1].Id").GetInteger() == int64{2});
 
@@ -28,9 +29,9 @@ TEST_CASE("A TOML node reads tables, arrays and values, and missing paths read a
     TArray<FTomlNode> Nodes = (*Root)["Node"].GetItems();
     REQUIRE(Nodes.Num() == 2);
     CHECK(Nodes[0]["Id"].GetInteger() == int64{1});
-    CHECK_FALSE((*Root)["Missing"]["Deeper"].At(0).IsValid());
+    CHECK_FALSE((*Root)["Missing"]["Deeper"].AtPath("[0]").IsValid());
     CHECK((*Root)["Missing"].GetString().Get("Default") == "Default");
-    CHECK((*Root)["Missing"].Num() == 0);
+    CHECK((*Root)["Missing"].GetItems().IsEmpty());
 }
 
 TEST_CASE("A TOML parse error names the source and the line")
@@ -41,4 +42,23 @@ TEST_CASE("A TOML parse error names the source and the line")
     const TResult<FTomlNode> Unnamed = FTomlNode::Parse("A = [");
     REQUIRE(Unnamed.IsError());
     CHECK(Unnamed.GetError().Message.StartsWith("line 1: "));
+}
+
+TEST_CASE("A TOML node reads numbers into narrow types only when they fit")
+{
+    const TResult<FTomlNode> Root = FTomlNode::Parse("Big = 3000000000\nSmall = -7\nTenth = 0.1\nWhole = 2\n");
+    REQUIRE(Root.IsOk());
+    CHECK_FALSE((*Root)["Big"].GetInt32().IsSet());
+    CHECK((*Root)["Small"].GetInt32() == -7);
+    CHECK((*Root)["Tenth"].GetFloat() == 0.1f);
+    CHECK((*Root)["Whole"].GetFloat() == 2.0f);
+    CHECK_FALSE((*Root)["Tenth"].GetInt32().IsSet());
+}
+
+TEST_CASE("A TOML value parses alone, and text with more than one value is empty")
+{
+    CHECK(FTomlNode::ParseValue("[1, 2]").GetItems().Num() == 2);
+    CHECK(FTomlNode::ParseValue("\"Moon\"").GetString() == FString("Moon"));
+    CHECK_FALSE(FTomlNode::ParseValue("1\nOther = 2").IsValid());
+    CHECK_FALSE(FTomlNode::ParseValue("[1,").IsValid());
 }

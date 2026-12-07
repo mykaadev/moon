@@ -3,22 +3,26 @@
 #include "FileSystem/Library/FFileSystem.h"
 
 #include <toml.hpp>
+#include <utility>
 
 // A parsed TOML document, shared by all of its nodes
 struct FTomlDocument final
 {
     /** The root table */
     toml::table Root;
-};
 
-// Reads the toml++ node behind a node
-class FTomlNodeAccess final
-{
-public: // Functions
-    FTomlNodeAccess() = delete;
+    /** A view of the node behind a node handle; a null handle views nothing, and every read of it is empty */
+    [[nodiscard]] static toml::node_view<const toml::node> View(const void* Node)
+    {
+        return toml::node_view<const toml::node>(static_cast<const toml::node*>(Node));
+    }
 
-    /** The toml++ node of Node, or null */
-    [[nodiscard]] static const toml::node* Get(const void* Node) { return static_cast<const toml::node*>(Node); }
+    /** Value as an engine optional */
+    template <typename ValueType>
+    [[nodiscard]] static TOptional<ValueType> ToOptional(const std::optional<ValueType>& Value)
+    {
+        return Value ? TOptional<ValueType>(*Value) : TOptional<ValueType>();
+    }
 };
 
 TResult<FTomlNode> FTomlNode::Parse(FStringView Text, FStringView SourceName)
@@ -49,6 +53,17 @@ TResult<FTomlNode> FTomlNode::ReadFile(FStringView Path)
     return Parse(Text.GetValue(), Path);
 }
 
+FTomlNode FTomlNode::ParseValue(FStringView Text)
+{
+    // The value parses as the right side of a key; a second key means Text held more than a value
+    const TResult<FTomlNode> Parsed = Parse(FString::Format("Value = {}", Text));
+    if (Parsed.IsError() || Parsed->Document->Root.size() != 1)
+    {
+        return FTomlNode();
+    }
+    return (*Parsed)["Value"];
+}
+
 FTomlNode::FTomlNode(const TSharedPtr<const FTomlDocument>& InDocument, const void* InNode)
     : Document(InDocument), Node(InNode)
 {
@@ -61,69 +76,28 @@ FTomlNode FTomlNode::Child(const void* InNode) const
 
 bool FTomlNode::IsTable() const
 {
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_table();
+    return FTomlDocument::View(Node).is_table();
 }
 
 bool FTomlNode::IsArray() const
 {
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_array();
-}
-
-bool FTomlNode::IsString() const
-{
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_string();
-}
-
-bool FTomlNode::IsInteger() const
-{
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_integer();
-}
-
-bool FTomlNode::IsFloat() const
-{
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_floating_point();
-}
-
-bool FTomlNode::IsBool() const
-{
-    return Node != nullptr && FTomlNodeAccess::Get(Node)->is_boolean();
+    return FTomlDocument::View(Node).is_array();
 }
 
 FTomlNode FTomlNode::operator[](FStringView Key) const
 {
-    const toml::table* const Table = Node != nullptr ? FTomlNodeAccess::Get(Node)->as_table() : nullptr;
-    return Table != nullptr ? Child(Table->get(Key.ToStdView())) : FTomlNode();
-}
-
-FTomlNode FTomlNode::At(int32 Index) const
-{
-    const toml::array* const Array = Node != nullptr ? FTomlNodeAccess::Get(Node)->as_array() : nullptr;
-    return Array != nullptr && Index >= 0 ? Child(Array->get(static_cast<size_t>(Index))) : FTomlNode();
+    return Child(FTomlDocument::View(Node)[Key.ToStdView()].node());
 }
 
 FTomlNode FTomlNode::AtPath(FStringView Path) const
 {
-    return Node != nullptr ? Child(FTomlNodeAccess::Get(Node)->at_path(Path.ToStdView()).node()) : FTomlNode();
-}
-
-int32 FTomlNode::Num() const
-{
-    const toml::node* const Value = FTomlNodeAccess::Get(Node);
-    if (Value != nullptr && Value->is_array())
-    {
-        return static_cast<int32>(Value->as_array()->size());
-    }
-    if (Value != nullptr && Value->is_table())
-    {
-        return static_cast<int32>(Value->as_table()->size());
-    }
-    return 0;
+    return Child(FTomlDocument::View(Node).at_path(Path.ToStdView()).node());
 }
 
 TArray<FTomlNode> FTomlNode::GetItems() const
 {
     TArray<FTomlNode> Items;
-    if (const toml::array* const Array = Node != nullptr ? FTomlNodeAccess::Get(Node)->as_array() : nullptr)
+    if (const toml::array* const Array = FTomlDocument::View(Node).as_array())
     {
         Items.Reserve(static_cast<int32>(Array->size()));
         for (const toml::node& Item : *Array)
@@ -137,7 +111,7 @@ TArray<FTomlNode> FTomlNode::GetItems() const
 TArray<FString> FTomlNode::GetKeys() const
 {
     TArray<FString> Keys;
-    if (const toml::table* const Table = Node != nullptr ? FTomlNodeAccess::Get(Node)->as_table() : nullptr)
+    if (const toml::table* const Table = FTomlDocument::View(Node).as_table())
     {
         Keys.Reserve(static_cast<int32>(Table->size()));
         for (const auto& [Key, Value] : *Table)
@@ -150,36 +124,43 @@ TArray<FString> FTomlNode::GetKeys() const
 
 TOptional<bool> FTomlNode::GetBool() const
 {
-    if (const std::optional<bool> Value = Node != nullptr ? FTomlNodeAccess::Get(Node)->value_exact<bool>() : std::nullopt)
-    {
-        return *Value;
-    }
-    return {};
+    return FTomlDocument::ToOptional(FTomlDocument::View(Node).value_exact<bool>());
 }
 
 TOptional<int64> FTomlNode::GetInteger() const
 {
-    if (const std::optional<int64_t> Value = Node != nullptr ? FTomlNodeAccess::Get(Node)->value_exact<int64_t>() : std::nullopt)
+    return FTomlDocument::ToOptional(FTomlDocument::View(Node).value_exact<int64>());
+}
+
+TOptional<int32> FTomlNode::GetInt32() const
+{
+    const TOptional<int64> Value = GetInteger();
+    if (!Value || !std::in_range<int32>(*Value))
     {
-        return static_cast<int64>(*Value);
+        return {};
     }
-    return {};
+    return static_cast<int32>(*Value);
 }
 
 TOptional<double> FTomlNode::GetNumber() const
 {
-    if (const std::optional<double> Value = Node != nullptr ? FTomlNodeAccess::Get(Node)->value<double>() : std::nullopt)
+    return FTomlDocument::ToOptional(FTomlDocument::View(Node).value<double>());
+}
+
+TOptional<float> FTomlNode::GetFloat() const
+{
+    // Narrowing the parsed double rounds a second time, which misses by one bit for a few values.
+    // The double's shortest text is the text that was read, and reading that as a float rounds once
+    const TOptional<double> Number = GetNumber();
+    if (!Number)
     {
-        return *Value;
+        return {};
     }
-    return {};
+    return FString::Format("{}", *Number).ToFloat().Get(static_cast<float>(*Number));
 }
 
 TOptional<FString> FTomlNode::GetString() const
 {
-    if (const std::optional<std::string_view> Value = Node != nullptr ? FTomlNodeAccess::Get(Node)->value_exact<std::string_view>() : std::nullopt)
-    {
-        return FString(FStringView(*Value));
-    }
-    return {};
+    const std::optional<std::string_view> Text = FTomlDocument::View(Node).value_exact<std::string_view>();
+    return Text ? TOptional<FString>(FString(FStringView(*Text))) : TOptional<FString>();
 }

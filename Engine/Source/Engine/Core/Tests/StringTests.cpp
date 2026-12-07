@@ -102,6 +102,8 @@ TEST_CASE("Text reads as a number only when all of it is one")
 {
     CHECK(FStringView("42").ToInt64() == 42);
     CHECK_FALSE(FStringView("42x").ToInt64().IsSet());
+    CHECK(FStringView("-2147483647").ToInt32() == -2147483647);
+    CHECK_FALSE(FStringView("2147483648").ToInt32().IsSet());
     CHECK_FALSE(FStringView("").ToDouble().IsSet());
     CHECK(FStringView("0.1").ToFloat() == 0.1f);
     CHECK_FALSE(FStringView("1e60").ToFloat().IsSet());

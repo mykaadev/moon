@@ -34,7 +34,7 @@ class FSystem final
 public: // Functions
     FSystem() = delete;
 
-    /** A clock that never goes back, in nanoseconds since a fixed moment such as the machine's start; the clock GPU timestamps are calibrated against */
+    /** A clock that never goes back, in nanoseconds since a fixed moment such as the machine's start */
     [[nodiscard]] static uint64 GetMonotonicNanoseconds();
 
     /** The wall-clock time in whole seconds since 1970-01-01 UTC */

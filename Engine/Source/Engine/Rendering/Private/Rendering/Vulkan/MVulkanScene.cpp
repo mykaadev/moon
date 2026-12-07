@@ -1896,9 +1896,9 @@ void MVulkanScene::ReadFinished(int32 Slot)
         Probe.Pixel = State.ProbePixels[Slot].GetValue();
         Probe.Light = {Result.Light[0], Result.Light[1], Result.Light[2], Result.Light[3]};
         Probe.Luminance = 0.2126f * Result.Light[0] + 0.7152f * Result.Light[1] + 0.0722f * Result.Light[2];
-        Probe.Ev100 = std::log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
-        Probe.Stops = std::log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
-        Probe.ViewEv100 = std::log2(1.0f / (1.2f * FMath::Max(Result.Exposure, 1.0e-30f)));
+        Probe.Ev100 = FMath::Log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
+        Probe.Stops = FMath::Log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
+        Probe.ViewEv100 = FMath::Log2(1.0f / (1.2f * FMath::Max(Result.Exposure, 1.0e-30f)));
         Probe.Request = State.ProbeRequests[Slot];
         State.Probe = Probe;
         State.ProbePixels[Slot].Reset();

@@ -31,6 +31,11 @@ TOptional<int64> FStringView::ToInt64() const
     return FStringNumbers::Parse<int64>(*this);
 }
 
+TOptional<int32> FStringView::ToInt32() const
+{
+    return FStringNumbers::Parse<int32>(*this);
+}
+
 TOptional<double> FStringView::ToDouble() const
 {
     return FStringNumbers::Parse<double>(*this);

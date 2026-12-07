@@ -18,6 +18,9 @@ public: // Functions
     /** Reads the file at Path and parses it, with Path in the errors */
     [[nodiscard]] static TResult<FTomlNode> ReadFile(FStringView Path);
 
+    /** Parses Text as one value, such as 1.5, "Name" or [1, 2]; empty when it is not exactly one */
+    [[nodiscard]] static FTomlNode ParseValue(FStringView Text);
+
     /** Constructor */
     FTomlNode() = default;
 
@@ -30,29 +33,11 @@ public: // Functions
     /** Whether the node is an array */
     [[nodiscard]] bool IsArray() const;
 
-    /** Whether the node is text in quotes */
-    [[nodiscard]] bool IsString() const;
-
-    /** Whether the node is a whole number */
-    [[nodiscard]] bool IsInteger() const;
-
-    /** Whether the node is a number with a fraction or an exponent */
-    [[nodiscard]] bool IsFloat() const;
-
-    /** Whether the node is true or false */
-    [[nodiscard]] bool IsBool() const;
-
     /** The value under Key of a table, or an empty node */
     [[nodiscard]] FTomlNode operator[](FStringView Key) const;
 
-    /** The item at Index of an array, or an empty node */
-    [[nodiscard]] FTomlNode At(int32 Index) const;
-
     /** The node at a path of keys and indices such as "Asset.Import" or "Node[2].Name", or an empty node */
     [[nodiscard]] FTomlNode AtPath(FStringView Path) const;
-
-    /** The number of items of an array or keys of a table; 0 for anything else */
-    [[nodiscard]] int32 Num() const;
 
     /** The items of an array, in order; empty for anything else */
     [[nodiscard]] TArray<FTomlNode> GetItems() const;
@@ -66,13 +51,19 @@ public: // Functions
     /** The value of a whole number */
     [[nodiscard]] TOptional<int64> GetInteger() const;
 
+    /** The value of a whole number that fits in an int32 */
+    [[nodiscard]] TOptional<int32> GetInt32() const;
+
     /** The value of a number, whole or not */
     [[nodiscard]] TOptional<double> GetNumber() const;
+
+    /** The value of a number as the float nearest to its text, rounded once */
+    [[nodiscard]] TOptional<float> GetFloat() const;
 
     /** The text of a string */
     [[nodiscard]] TOptional<FString> GetString() const;
 
-private:
+private: // Functions
     /** Constructor */
     FTomlNode(const TSharedPtr<const struct FTomlDocument>& InDocument, const void* InNode);
 

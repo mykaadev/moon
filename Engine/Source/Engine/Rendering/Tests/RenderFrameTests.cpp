@@ -13,8 +13,6 @@
 
 #include <doctest/doctest.h>
 
-#include <cmath>
-
 // Builds the worlds the render frame tests look at
 class FRenderFrameTestLibrary final
 {
@@ -313,7 +311,7 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     CHECK(Frozen.CullEyeOffset == FVector::Zero());
 
     // The far corners lie on the frustum's edges: at the far depth, half the shown height above the view's middle
-    const float HalfHeight = std::tan(FMath::DegreesToRadians(30.0f)) * Kept.GetValue().Corners[4].X;
+    const float HalfHeight = FMath::Tan(FMath::DegreesToRadians(30.0f)) * Kept.GetValue().Corners[4].X;
     CHECK(Kept.GetValue().Corners[4].Z == doctest::Approx(HalfHeight));
 
     // Inside the planes, for a place in the world seen from the eye of View
@@ -519,8 +517,8 @@ TEST_CASE("A light's range is resolved once, and its cone always fades from insi
     for (int32 Index = 0; Index < 3; ++Index)
     {
         CAPTURE(Index);
-        CHECK_FALSE(std::isnan(Lights[Index].CosInner));
-        CHECK_FALSE(std::isnan(Lights[Index].CosOuter));
+        CHECK_FALSE(FMath::IsNaN(Lights[Index].CosInner));
+        CHECK_FALSE(FMath::IsNaN(Lights[Index].CosOuter));
         CHECK(Lights[Index].CosOuter >= -1.0f);
         CHECK(Lights[Index].CosInner >= Lights[Index].CosOuter + 0.9e-4f);
     }
