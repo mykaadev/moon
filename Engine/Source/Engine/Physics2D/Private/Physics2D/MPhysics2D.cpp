@@ -1,61 +1,13 @@
 #include "Physics2D/MPhysics2D.h"
 
-#include "Jobs/MJobSystem.h"
-#include "Profiling/Library/FTrace.h"
-
-#include "Components/MComponentRegistry.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
-
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Debug/MDebugDraw.h"
+#include "Jobs/MJobSystem.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics2D/Library/FBox2D.h"
+#include "Profiling/Library/FTrace.h"
 #include "Scenes/Library/FScene.h"
-
-#include <box2d/box2d.h>
-
-// Between the engine's measures and the physics': centimeters and meters, degrees and
-// radians, the world's transforms and the 2D plane
-class FBox2D final
-{
-public: // Functions
-    FBox2D() = delete;
-
-    /** A 2D vector in centimeters, in meters */
-    [[nodiscard]] static b2Vec2 ToMeters(FVector2 Value) { return {Value.X / MPhysics2D::CentimetersPerMeter, Value.Y / MPhysics2D::CentimetersPerMeter}; }
-
-    /** A 2D vector in meters, in centimeters */
-    [[nodiscard]] static FVector2 FromMeters(b2Vec2 Value) { return {Value.x * MPhysics2D::CentimetersPerMeter, Value.y * MPhysics2D::CentimetersPerMeter}; }
-
-    /** Where the world transform Placed puts a body on Plane, in meters */
-    [[nodiscard]] static b2Vec2 GetPosition(const FScenePlane& Plane, const FTransform& Placed) { return ToMeters(Plane.ToPlane(Placed.Location)); }
-
-    /** Which way the world transform Placed turns a body on Plane */
-    [[nodiscard]] static b2Rot GetRotation(const FScenePlane& Plane, const FTransform& Placed) { return b2MakeRot(Plane.ToPlaneAngle(Placed.Rotation)); }
-
-    /** The physics' kind of body for Settings; static without them */
-    [[nodiscard]] static b2BodyType GetType(const TOptional<FBody2DComponent>& Settings)
-    {
-        if (!Settings.IsSet())
-        {
-            return b2_staticBody;
-        }
-        switch (Settings->Type)
-        {
-            case EBody2DType::Static:
-                return b2_staticBody;
-            case EBody2DType::Kinematic:
-                return b2_kinematicBody;
-            case EBody2DType::Dynamic:
-                return b2_dynamicBody;
-        }
-        return b2_staticBody;
-    }
-
-    /** The user data that names the entity with the number Number */
-    [[nodiscard]] static void* ToUserData(uint32 Number) { return reinterpret_cast<void*>(static_cast<uintptr_t>(Number)); }
-
-    /** The number of the entity that user data UserData names */
-    [[nodiscard]] static uint32 FromUserData(void* UserData) { return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData)); }
-};
 
 void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
 {
@@ -94,12 +46,10 @@ MPhysics2D::MPhysics2D(MJobSystem* InJobs)
         Definition.enqueueTask = [](b2TaskCallbackFcn* Task, void* TaskContext, void* UserContext) -> void*
         {
             MPhysics2D& Physics = *static_cast<MPhysics2D*>(UserContext);
-            TUniquePtr<FJobHandle> Handle = MakeUnique<FJobHandle>(Physics.Jobs->Start(1, 1, [Task, TaskContext](int32, int32, int32)
+            return Physics.Jobs->StartTask([Task, TaskContext]()
             {
                 Task(TaskContext);
-            }));
-            Physics.Tasks.Add(MoveTemp(Handle));
-            return Physics.Tasks.Last().Get();
+            }, Physics.Tasks);
         };
         Definition.finishTask = [](void* UserTask, void* UserContext)
         {
@@ -120,7 +70,8 @@ void MPhysics2D::OnOriginShifted(MWorld& World, const FVector& Offset)
     for (FBody& Body : Bodies)
     {
         Body.Transform.Location -= Offset;
-        b2Body_SetTransform(b2LoadBodyId(Body.BodyId), FBox2D::GetPosition(ScenePlane, Body.Transform), FBox2D::GetRotation(ScenePlane, Body.Transform));
+        b2Body_SetTransform(b2LoadBodyId(Body.BodyId), FBox2D::GetPosition(ScenePlane, Body.Transform),
+            FBox2D::GetRotation(ScenePlane, Body.Transform));
     }
 }
 
@@ -135,13 +86,16 @@ void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     }
     WriteToEntities();
     ReadEvents(World);
-    DrawDebug(World, FixedDeltaTime);
+    DrawDebug(World);
     FireEvents(World);
 }
 
 bool MPhysics2D::HasSameSettings(const FBody2DComponent& A, const FBody2DComponent& B)
 {
-    return A.Type == B.Type && A.LinearDamping == B.LinearDamping && A.AngularDamping == B.AngularDamping && A.GravityScale == B.GravityScale && A.bFixedRotation == B.bFixedRotation && A.bBullet == B.bBullet;
+    FBody2DComponent Moving = B;
+    Moving.Velocity = A.Velocity;
+    Moving.AngularVelocity = A.AngularVelocity;
+    return A == Moving;
 }
 
 void MPhysics2D::TakeFromEntities(MWorld& World)
@@ -186,7 +140,8 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
 
 bool MPhysics2D::WantsBody(MEntity Entity)
 {
-    return Entity.IsValid() && Entity.IsActive() && Entity.Has<FTransformComponent>() && (Entity.Has<FBody2DComponent>() || Entity.Has<FCollider2DComponent>());
+    return Entity.IsValid() && Entity.IsActive() && Entity.Has<FTransformComponent>()
+        && (Entity.Has<FBody2DComponent>() || Entity.Has<FCollider2DComponent>());
 }
 
 void MPhysics2D::TakeEntity(MEntity Entity)
@@ -210,8 +165,10 @@ void MPhysics2D::TakeEntity(MEntity Entity)
 
     // A new entity gets a body; a known one whose settings or collider changed gets it again, where the entity is now
     FBody* Body = Index != nullptr ? &Bodies[*Index] : nullptr;
-    const bool bSameSettings = Body != nullptr && Body->Settings.IsSet() == (Settings != nullptr) && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings));
-    const bool bSameCollider = Body != nullptr && Body->Collider.IsSet() == (Collider != nullptr) && (Collider == nullptr || *Body->Collider == *Collider);
+    const bool bSameSettings = Body != nullptr && Body->Settings.IsSet() == (Settings != nullptr)
+        && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings));
+    const bool bSameCollider = Body != nullptr && Body->Collider.IsSet() == (Collider != nullptr)
+        && (Collider == nullptr || *Body->Collider == *Collider);
     if (Body != nullptr && (!bSameSettings || !bSameCollider))
     {
         DestroyBody(*Body);
@@ -262,54 +219,17 @@ void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     const FBody2DComponent* const Settings = Body.Entity.Find<FBody2DComponent>();
     const FCollider2DComponent* const Collider = Body.Entity.Find<FCollider2DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody2DComponent>(*Settings) : TOptional<FBody2DComponent>();
-    Body.Collider = Collider != nullptr ? TOptional<FCollider2DComponent>(*Collider) : TOptional<FCollider2DComponent>();
+    Body.Collider =
+        Collider != nullptr ? TOptional<FCollider2DComponent>(*Collider) : TOptional<FCollider2DComponent>();
     Body.Transform = WorldTransform;
     Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector2{};
     Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : 0.0f;
 
-    // The body where the entity is, with its settings; a collider alone is a static body
-    b2BodyDef Definition = b2DefaultBodyDef();
-    Definition.type = FBox2D::GetType(Body.Settings);
-    Definition.position = FBox2D::GetPosition(Plane, WorldTransform);
-    Definition.rotation = FBox2D::GetRotation(Plane, WorldTransform);
-    Definition.userData = FBox2D::ToUserData(Body.Entity.GetNumber());
-    if (Settings != nullptr)
-    {
-        Definition.linearVelocity = FBox2D::ToMeters(Settings->Velocity);
-        Definition.angularVelocity = FMath::DegreesToRadians(Settings->AngularVelocity);
-        Definition.linearDamping = Settings->LinearDamping;
-        Definition.angularDamping = Settings->AngularDamping;
-        Definition.gravityScale = Settings->GravityScale;
-        Definition.isBullet = Settings->bBullet;
-        Definition.motionLocks.angularZ = Settings->bFixedRotation;
-    }
+    // The body where the entity is, with its settings and its shape; a collider alone is a static body
+    const b2BodyDef Definition = FBox2D::MakeBodyDef(Plane, WorldTransform, Body.Settings, Body.Entity.GetNumber());
     const b2BodyId Id = b2CreateBody(b2LoadWorldId(WorldId), &Definition);
     Body.BodyId = b2StoreBodyId(Id);
-    Body.ShapeId = 0;
-    if (Collider == nullptr)
-    {
-        return;
-    }
-
-    // Its shape. Every shape reports what it touches, and is noticed by sensors
-    b2ShapeDef Shape = b2DefaultShapeDef();
-    Shape.density = Collider->Density;
-    Shape.material.friction = Collider->Friction;
-    Shape.material.restitution = Collider->Restitution;
-    Shape.isSensor = Collider->bSensor;
-    Shape.enableSensorEvents = true;
-    Shape.enableContactEvents = !Collider->bSensor;
-    if (Collider->Shape == ECollider2DShape::Circle)
-    {
-        const b2Circle Circle{.center = FBox2D::ToMeters(Collider->Offset), .radius = Collider->Radius / CentimetersPerMeter};
-        Body.ShapeId = b2StoreShapeId(b2CreateCircleShape(Id, &Shape, &Circle));
-    }
-    else
-    {
-        const FVector2 HalfSize = Collider->Size * (0.5f / CentimetersPerMeter);
-        const b2Polygon Box = b2MakeOffsetBox(HalfSize.X, HalfSize.Y, FBox2D::ToMeters(Collider->Offset), b2Rot_identity);
-        Body.ShapeId = b2StoreShapeId(b2CreatePolygonShape(Id, &Shape, &Box));
-    }
+    Body.ShapeId = Collider != nullptr ? FBox2D::AddShape(Id, *Collider) : 0;
 }
 
 void MPhysics2D::DestroyBody(const FBody& Body)
@@ -338,34 +258,25 @@ void MPhysics2D::WriteToEntities()
         {
             continue;
         }
-        const b2BodyId Id = b2LoadBodyId(Body.BodyId);
         // The body's place in the world, made local to the parent when there is one
-        FTransform Local;
+        const b2BodyId Id = b2LoadBodyId(Body.BodyId);
         FTransform Placed = Body.Entity.ComputeWorldTransform();
         Placed.Location = Plane.FromPlane(FBox2D::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
         Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
         const MEntity Parent = Body.Entity.GetParent();
-        if (Parent.IsValid() && Parent.Has<FTransformComponent>())
-        {
-            Local = Placed.GetRelativeTo(Parent.ComputeWorldTransform());
-        }
-        else
-        {
-            Local = Placed;
-        }
+        const bool bHasParent = Parent.IsValid() && Parent.Has<FTransformComponent>();
+        const FTransform Local = bHasParent ? Placed.GetRelativeTo(Parent.ComputeWorldTransform()) : Placed;
 
         // A body at rest changes nothing, so the change lists hear only of the bodies that moved
-        if (!(Body.Entity.Get<FTransformComponent>().Local == Local))
-        {
-            Body.Entity.Edit<FTransformComponent>().Local = Local;
-        }
-        if (Parent.IsValid() && Parent.Has<FTransformComponent>())
+        Body.Entity.SetIfChanged(&FTransformComponent::Local, Local);
+        if (bHasParent)
         {
             Placed = Body.Entity.ComputeWorldTransform();
         }
         const FVector2 Velocity = FBox2D::FromMeters(b2Body_GetLinearVelocity(Id));
         const float AngularVelocity = FMath::RadiansToDegrees(b2Body_GetAngularVelocity(Id));
-        if (const FBody2DComponent& Settings = Body.Entity.Get<FBody2DComponent>(); Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
+        if (const FBody2DComponent& Settings = Body.Entity.Get<FBody2DComponent>();
+            Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
         {
             FBody2DComponent& Changed = Body.Entity.Edit<FBody2DComponent>();
             Changed.Velocity = Velocity;
@@ -377,26 +288,20 @@ void MPhysics2D::WriteToEntities()
     }
 }
 
-MEntity MPhysics2D::FindShapeEntity(MWorld& World, uint64 ShapeId) const
+bool MPhysics2D::IsPair(const FContact2D& Pair, MEntity A, MEntity B)
 {
-    const b2ShapeId Shape = b2LoadShapeId(ShapeId);
-    if (!b2Shape_IsValid(Shape))
-    {
-        return MEntity();
-    }
-    return World.GetEntity(FBox2D::FromUserData(b2Body_GetUserData(b2Shape_GetBody(Shape))));
+    return (Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A);
 }
 
 void MPhysics2D::SetTouching(MEntity A, MEntity B, bool bTouching)
 {
     for (int32 Index = 0; Index < Touching.Num(); ++Index)
     {
-        const FContact2D& Pair = Touching[Index];
-        if ((Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A))
+        if (IsPair(Touching[Index], A, B))
         {
             if (!bTouching)
             {
-                Ended.Add(Pair);
+                Ended.Add(Touching[Index]);
                 Touching.RemoveAt(Index);
             }
             return;
@@ -415,56 +320,39 @@ void MPhysics2D::ReadEvents(MWorld& World)
     Ended.SetNum(0);
     const b2WorldId Id = b2LoadWorldId(WorldId);
     const b2ContactEvents Touches = b2World_GetContactEvents(Id);
-    for (int32 Index = 0; Index < Touches.beginCount; ++Index)
+    for (const b2ContactBeginTouchEvent& Event :
+        TArrayView<const b2ContactBeginTouchEvent>(Touches.beginEvents, Touches.beginCount))
     {
-        const b2ContactBeginTouchEvent& Event = Touches.beginEvents[Index];
-        const MEntity A = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdA));
-        const MEntity B = FindShapeEntity(World, b2StoreShapeId(Event.shapeIdB));
-        if (!A.IsValid() || !B.IsValid())
+        const MEntity A = FBox2D::FindEntity(World, Event.shapeIdA);
+        const MEntity B = FBox2D::FindEntity(World, Event.shapeIdB);
+        if (A.IsValid() && B.IsValid())
         {
-            continue;
+            Contacts.Add(FBox2D::MakeContact(A, B, Event));
+            SetTouching(A, B, true);
         }
-
-        // Where they touch: the first point of the contact, or between the two bodies when it has none
-        const b2BodyId BodyA = b2Shape_GetBody(Event.shapeIdA);
-        const b2BodyId BodyB = b2Shape_GetBody(Event.shapeIdB);
-        const b2Vec2 CenterA = b2Body_GetPosition(BodyA);
-        const b2Vec2 CenterB = b2Body_GetPosition(BodyB);
-        b2Vec2 Point{(CenterA.x + CenterB.x) * 0.5f, (CenterA.y + CenterB.y) * 0.5f};
-        b2Vec2 Normal = b2Normalize(b2Sub(CenterB, CenterA));
-        if (b2Contact_IsValid(Event.contactId))
-        {
-            const b2ContactData Data = b2Contact_GetData(Event.contactId);
-            if (Data.manifold.pointCount > 0)
-            {
-                Point = b2OffsetPos(b2Body_GetWorldCenter(BodyA), Data.manifold.points[0].anchorA);
-                Normal = Data.manifold.normal;
-            }
-        }
-        Contacts.Add({.A = A, .B = B, .Point = FBox2D::FromMeters(Point), .Normal = FVector2{Normal.x, Normal.y}});
-        SetTouching(A, B, true);
     }
-    for (int32 Index = 0; Index < Touches.endCount; ++Index)
+    for (const b2ContactEndTouchEvent& Event :
+        TArrayView<const b2ContactEndTouchEvent>(Touches.endEvents, Touches.endCount))
     {
-        SetTouching(FindShapeEntity(World, b2StoreShapeId(Touches.endEvents[Index].shapeIdA)), FindShapeEntity(World, b2StoreShapeId(Touches.endEvents[Index].shapeIdB)), false);
+        SetTouching(FBox2D::FindEntity(World, Event.shapeIdA), FBox2D::FindEntity(World, Event.shapeIdB), false);
     }
     const b2SensorEvents Sensors = b2World_GetSensorEvents(Id);
-    for (int32 Index = 0; Index < Sensors.beginCount; ++Index)
+    for (const b2SensorBeginTouchEvent& Event :
+        TArrayView<const b2SensorBeginTouchEvent>(Sensors.beginEvents, Sensors.beginCount))
     {
-        const MEntity Sensor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].sensorShapeId));
-        const MEntity Visitor = FindShapeEntity(World, b2StoreShapeId(Sensors.beginEvents[Index].visitorShapeId));
+        const MEntity Sensor = FBox2D::FindEntity(World, Event.sensorShapeId);
+        const MEntity Visitor = FBox2D::FindEntity(World, Event.visitorShapeId);
         if (Sensor.IsValid() && Visitor.IsValid())
         {
-            const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Sensors.beginEvents[Index].sensorShapeId));
-            const b2Vec2 VisitorCenter = b2Body_GetPosition(b2Shape_GetBody(Sensors.beginEvents[Index].visitorShapeId));
-            const b2Vec2 Normal = b2Normalize(b2Sub(VisitorCenter, SensorCenter));
-            Contacts.Add({.A = Sensor, .B = Visitor, .Point = FBox2D::FromMeters(VisitorCenter), .Normal = FVector2{Normal.x, Normal.y}});
+            Contacts.Add(FBox2D::MakeSensorContact(Sensor, Visitor, Event));
             SetTouching(Sensor, Visitor, true);
         }
     }
-    for (int32 Index = 0; Index < Sensors.endCount; ++Index)
+    for (const b2SensorEndTouchEvent& Event :
+        TArrayView<const b2SensorEndTouchEvent>(Sensors.endEvents, Sensors.endCount))
     {
-        SetTouching(FindShapeEntity(World, b2StoreShapeId(Sensors.endEvents[Index].sensorShapeId)), FindShapeEntity(World, b2StoreShapeId(Sensors.endEvents[Index].visitorShapeId)), false);
+        SetTouching(
+            FBox2D::FindEntity(World, Event.sensorShapeId), FBox2D::FindEntity(World, Event.visitorShapeId), false);
     }
 }
 
@@ -474,26 +362,30 @@ void MPhysics2D::FireEvents(MWorld& World)
     const TArray<FContact2D> Began(Contacts);
     for (const FContact2D& Contact : Began)
     {
-        if (const FBody2DEvents* const Events = Contact.A.Find<FBody2DEvents>(); Events != nullptr && Contact.B.IsValid())
-        {
-            Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
-        }
-        if (const FBody2DEvents* const Events = Contact.B.Find<FBody2DEvents>(); Events != nullptr && Contact.A.IsValid())
-        {
-            Events->OnTouchBegin.Broadcast(World, FTouch2D{.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
-        }
+        FireTouchBegin(World, Contact.A, {.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
+        FireTouchBegin(World, Contact.B, {.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
     }
     const TArray<FContact2D> Stopped(Ended);
     for (const FContact2D& Pair : Stopped)
     {
-        if (const FBody2DEvents* const Events = Pair.A.Find<FBody2DEvents>(); Events != nullptr && Pair.B.IsValid())
-        {
-            Events->OnTouchEnd.Broadcast(World, Pair.B);
-        }
-        if (const FBody2DEvents* const Events = Pair.B.Find<FBody2DEvents>(); Events != nullptr && Pair.A.IsValid())
-        {
-            Events->OnTouchEnd.Broadcast(World, Pair.A);
-        }
+        FireTouchEnd(World, Pair.A, Pair.B);
+        FireTouchEnd(World, Pair.B, Pair.A);
+    }
+}
+
+void MPhysics2D::FireTouchBegin(MWorld& World, MEntity Entity, const FTouch2D& Touch)
+{
+    if (const FBody2DEvents* const Events = Entity.Find<FBody2DEvents>(); Events != nullptr && Touch.Other.IsValid())
+    {
+        Events->OnTouchBegin.Broadcast(World, Touch);
+    }
+}
+
+void MPhysics2D::FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other)
+{
+    if (const FBody2DEvents* const Events = Entity.Find<FBody2DEvents>(); Events != nullptr && Other.IsValid())
+    {
+        Events->OnTouchEnd.Broadcast(World, Other);
     }
 }
 
@@ -501,7 +393,7 @@ bool MPhysics2D::IsTouching(MEntity A, MEntity B) const
 {
     for (const FContact2D& Pair : Touching)
     {
-        if ((Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A))
+        if (IsPair(Pair, A, B))
         {
             return true;
         }
@@ -526,44 +418,24 @@ TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
     return Found;
 }
 
-void MPhysics2D::DrawDebug(MWorld& World, float FixedDeltaTime)
+void MPhysics2D::DrawDebug(MWorld& World)
 {
-    // Contacts stay drawn a little while, so a bump that lasts one step can be seen
-    for (int32 Index = RecentContacts.Num() - 1; Index >= 0; --Index)
-    {
-        RecentContacts[Index].TimeLeft -= FixedDeltaTime;
-        if (RecentContacts[Index].TimeLeft <= 0.0f)
-        {
-            RecentContacts.RemoveAt(Index);
-        }
-    }
-    for (const FContact2D& Contact : Contacts)
-    {
-        RecentContacts.Add({.Contact = Contact, .TimeLeft = ContactDrawTime});
-    }
     MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;
     }
-
-    // A dot where they touched, with a line along the direction from A to B
-    for (const FRecentContact& Recent : RecentContacts)
+    for (const FContact2D& Contact : Contacts)
     {
-        const FVector Point = Plane.FromPlane(Recent.Contact.Point);
-        Debug->Circle(FPhysics2DDebug::Contacts, Point, 6.0f);
-        Debug->Line(FPhysics2DDebug::Contacts, Point, Plane.FromPlane(Recent.Contact.Point + Recent.Contact.Normal * 30.0f));
+        FPhysics2DDebug::DrawContact(*Debug, Plane, Contact);
     }
-
-    // Each moving body's velocity, as the way it goes in a quarter of a second
     if (Debug->IsShown(FPhysics2DDebug::Velocities))
     {
         for (const FBody& Body : Bodies)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody2DType::Static)
             {
-                const FVector2 Position = Plane.ToPlane(Body.Transform.Location);
-                Debug->Line(FPhysics2DDebug::Velocities, Body.Transform.Location, Plane.FromPlane(Position + Body.Velocity * 0.25f, Plane.GetDepth(Body.Transform.Location)));
+                FPhysics2DDebug::DrawVelocity(*Debug, Plane, Body.Transform.Location, Body.Velocity);
             }
         }
     }

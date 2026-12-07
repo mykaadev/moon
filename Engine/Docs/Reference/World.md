@@ -218,7 +218,11 @@ TakeChanges(3)                                           →  [Ship, Rock], list
 
 Listing is one array read; taking clears only what was listed. Switching an entity on or off and moving it under another list it and everything under it.
 
-The physics, the renderer's mesh tracker, the terrain and the scatter each keep one list and compare only the listed entities with their own copies. Systems that write components back, such as the physics after its step, write only what changed, so the lists stay short.
+The physics, the renderer's mesh tracker, the terrain and the scatter each keep one list and compare only the listed entities with their own copies. Systems that write components back, such as the physics after its step, write only what changed, so the lists stay short:
+
+```cpp
+Body.Entity.SetIfChanged(&FTransformComponent::Local, Local);   // listed only when Local differs
+```
 
 | Change lists | |
 | --- | --- |

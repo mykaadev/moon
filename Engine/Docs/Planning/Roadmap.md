@@ -212,6 +212,7 @@ Rows the review teams cut out of their work, each with the reason it waits. None
 | R.68 | The 3D physics' built collision (hulls, triangles, height fields) cooked beside the mesh data, with a format and version stamp, built again on a mismatch (moved out of R.31) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.69 | Normal images cooked as BC5, two channels, the third rebuilt in the shader, their smaller sizes renormalized; two- and one-channel images as RG8 and R8; the `.images` file then keeps one entry per image and role (moved out of R.31) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.70 | A GPU test of block-compressed images: a 6x5 BC7 image with its smaller sizes (2x2, 1x1) uploaded, drawn and compared with its RGBA8 picture within a tolerance, through a renderer test that draws without a game (moved out of R.31) | 2 | ⬜ | ➖ | ➖ | ⬜ | ➖ |
+| R.79 | Physics and terrain cleanup, the moves left from its review: `FPhysics3DContentCheck` (used only by game tests) moves to Authoring or test support; the box, sphere, capsule, circle and line builders of `FPhysics3DDebug` move to the World's debug drawing, so the editor's bounds boxes stop depending on Physics3D | R.72 | ⬜ | ➖ | ➖ | ⬜ | ➖ |
 
 ### Phase 7: Outpost goes to space
 

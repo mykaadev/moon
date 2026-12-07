@@ -25,10 +25,16 @@ public: // Functions
     /** Registers the physics' components and scene settings with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D; with Debug, also its debug drawing. Jobs, when set, splits the work of each world's physics over threads */
+    /**
+     * Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D;
+     * with Debug, also its debug drawing. Jobs, when set, splits the work of each world's physics over threads
+     */
     static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MDebugDraw* InDebug);
 
-    /** A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's threads; the results do not depend on how many there are */
+    /**
+     * A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's
+     * threads; the results do not depend on how many there are
+     */
     explicit MPhysics2D(class MJobSystem* InJobs = nullptr);
 
     /** Destroys the bodies and the physics world */
@@ -55,14 +61,14 @@ public: // Functions
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 
-    /** How many entities with a body, or that had one, the last step took because their transform, body or collider changed; 0 for a world at rest */
+    /**
+     * How many entities with a body, or that had one, the last step took because their transform,
+     * body or collider changed; 0 for a world at rest
+     */
     [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
 
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
-
-    /** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
-    static constexpr float CentimetersPerMeter = 100.0f;
 
 private: // Types
     /** A body, and what the physics last took from its entity or wrote into it */
@@ -85,11 +91,11 @@ private: // Types
         float AngularVelocity = 0.0f;
     };
 
-private:
+private: // Functions
     /** Makes, changes and removes the bodies of the entities that changed, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Makes, makes again or removes Entity's body to follow its components, then passes on its new transform and velocities */
+    /** Makes, makes again or removes Entity's body to follow its components, then passes on its transform and velocities */
     void TakeEntity(MEntity Entity);
 
     /** Destroys the body at Index in Bodies; the last body takes its place */
@@ -108,10 +114,7 @@ private:
     void ReadEvents(MWorld& World);
 
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
-    void DrawDebug(MWorld& World, float FixedDeltaTime);
-
-    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
-    [[nodiscard]] MEntity FindShapeEntity(MWorld& World, uint64 ShapeId) const;
+    void DrawDebug(MWorld& World);
 
     /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
     void SetTouching(MEntity A, MEntity B, bool bTouching);
@@ -119,7 +122,16 @@ private:
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
 
-    /** True when Entity should have a body: it is there, switched on, with a transform and a Body 2D or a Collider 2D */
+    /** Fires Entity's touch begin event with Touch, when it has one and the other entity is still there */
+    static void FireTouchBegin(MWorld& World, MEntity Entity, const FTouch2D& Touch);
+
+    /** Fires Entity's touch end event with Other, when it has one and Other is still there */
+    static void FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other);
+
+    /** True when Pair is A and B, in either order */
+    [[nodiscard]] static bool IsPair(const FContact2D& Pair, MEntity A, MEntity B);
+
+    /** True when Entity should have a body: it is there, switched on, with a transform and a Body 2D or Collider 2D */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
 
     /** True when A and B make the same body: everything but the velocities is the same */
@@ -135,10 +147,10 @@ private: // Variables
     /** The physics world, as a stored id */
     uint32 WorldId = 0;
 
-    /** The bodies; the last one takes the place of a removed one, which keeps every step the same for the same history */
+    /** The bodies; the last takes the place of a removed one, which keeps every step the same for the same history */
     TArray<FBody> Bodies;
 
-    /** The world's change list of the entities whose transform, body or collider changed, started at the first update; none before */
+    /** The change list of the entities whose transform, body or collider changed; none before the first update */
     int32 Changes = IndexNone;
 
     /** How many entities with a body, or that had one, the last take took */
@@ -155,22 +167,6 @@ private: // Variables
 
     /** The pairs that stopped touching in the last step */
     TArray<FContact2D> Ended;
-
-    /** A contact that began a short time ago, still drawn */
-    struct FRecentContact
-    {
-        /** Where and which way */
-        FContact2D Contact;
-
-        /** Seconds before it stops being drawn */
-        float TimeLeft = 0.0f;
-    };
-
-    /** The contacts that began a short time ago, for debug drawing */
-    TArray<FRecentContact> RecentContacts;
-
-    /** How long a contact stays drawn, in seconds */
-    static constexpr float ContactDrawTime = 0.5f;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

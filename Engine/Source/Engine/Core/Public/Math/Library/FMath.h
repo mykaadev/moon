@@ -136,6 +136,12 @@ public: // Functions
         return std::pow(Base, Exponent);
     }
 
+    /** The cube root of Value, in double precision */
+    [[nodiscard]] static double Cbrt(double Value)
+    {
+        return std::cbrt(Value);
+    }
+
     /** Two raised to the power Value */
     [[nodiscard]] static float Exp2(float Value)
     {
@@ -218,6 +224,20 @@ public: // Functions
     [[nodiscard]] static bool IsNaN(float Value)
     {
         return std::isnan(Value);
+    }
+
+    /** The largest power of two at or below Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    [[nodiscard]] static float FloorToPowerOfTwo(float Value)
+    {
+        int32 Exponent = 0;
+        return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent - 1);
+    }
+
+    /** The smallest power of two at or above Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    [[nodiscard]] static float CeilToPowerOfTwo(float Value)
+    {
+        int32 Exponent = 0;
+        return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent);
     }
 
     /** The number of bits set in Value */

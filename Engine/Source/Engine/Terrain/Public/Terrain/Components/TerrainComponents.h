@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Terrain/TerrainTypes.h"
@@ -24,7 +24,8 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
     float Length = 0.0f;
 
     /** How far past the edge a scatter thins back to its full density, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), EditCondition("Use == Clear"), Tooltip("How far past the edge scatters thin back to their full density"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), EditCondition("Use == Clear"),
+        Tooltip("How far past the edge scatters thin back to their full density"))
     float Falloff = 0.0f;
 
     /** What the area does */
@@ -42,7 +43,9 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best 2^n + 1 pixels a side, such as 513"))
+    MPROPERTY(EditAnywhere, AssetType("Texture"),
+        Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best "
+                "2^n + 1 pixels a side, such as 513"))
     FAssetId Heights{};
 
     /** How far it reaches along X and Y, in centimeters */
@@ -54,19 +57,24 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
     FVector2 HeightRange{0.0f, 1000.0f};
 
     /** How many cells each chunk has along a side, a power of two; its simplest level of detail has 4 */
-    MPROPERTY(EditAnywhere, ClampMin(4), ClampMax(256), Tooltip("Cells along a chunk's side, a power of two. Larger chunks mean fewer draws, smaller ones a finer choice of detail"))
+    MPROPERTY(EditAnywhere, ClampMin(4), ClampMax(256),
+        Tooltip("Cells along a chunk's side, a power of two. Larger chunks mean fewer draws, smaller ones a finer "
+                "choice of detail"))
     int32 ChunkQuads = 64;
 
     /** Up to four surfaces, such as sand and rock, blended by LayerWeights; none draws plain white */
-    MPROPERTY(EditAnywhere, Category("Material"), Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))
+    MPROPERTY(EditAnywhere, Category("Material"),
+        Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))
     TArray<FMaterialLayer> Layers{};
 
     /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"), Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"),
+        Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
     FAssetId LayerWeights{};
 
     /** A color image stretched over the whole terrain that tints it; empty for none */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"), Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType("Texture"),
+        Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
     FAssetId ColorMap{};
 
     /** How much the ground holds what slides on it */
@@ -82,7 +90,8 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 struct MSTRUCT(DisplayName("Scatter Rule")) FScatterRule final
 {
     /** What the rule measures */
-    MPROPERTY(EditAnywhere, Tooltip("Slope: the ground's steepness in degrees. Noise: a smooth random value from 0 to 1"))
+    MPROPERTY(
+        EditAnywhere, Tooltip("Slope: the ground's steepness in degrees. Noise: a smooth random value from 0 to 1"))
     EScatterRule Kind = EScatterRule::Slope;
 
     /** The values that keep meshes; outside them the rule leaves none */
@@ -90,12 +99,16 @@ struct MSTRUCT(DisplayName("Scatter Rule")) FScatterRule final
     FVector2 Range{0.0f, 40.0f};
 
     /** The density's factor at the start (X) and the end (Y) of Range */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("The density's factor at the start (X) and end (Y) of Range: above 1 gathers meshes there"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f),
+        Tooltip("The density's factor at the start (X) and end (Y) of Range: above 1 gathers meshes there"))
     FVector2 Factor{1.0f, 1.0f};
 
     /** How far apart the noise's clumps are, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(100.0f), Units("cm"), EditCondition("Kind == Noise"))
     float NoiseSize = 2000.0f;
+
+    /** True when every setting is the same */
+    [[nodiscard]] bool operator==(const FScatterRule& Other) const = default;
 };
 
 // One kind of mesh a scatter places: how often it comes up, how large it is, how deep it sits
@@ -125,6 +138,13 @@ struct MSTRUCT(DisplayName("Scatter Mesh")) FScatterMesh final
     /** True to give each one a convex hull collider, so bodies stop at it */
     MPROPERTY(EditAnywhere, Tooltip("A convex hull collider of the mesh, so bodies stop at it"))
     bool bCollides = false;
+
+    /** How much bodies grip the placed meshes that collide: 0 slides freely */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("bCollides"))
+    float Friction = 0.9f;
+
+    /** True when every setting is the same */
+    [[nodiscard]] bool operator==(const FScatterMesh& Other) const = default;
 };
 
 // Places meshes, such as rocks, over the terrain under the entity, Size across around it, the
@@ -139,11 +159,15 @@ struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
     FVector2 Size{10000.0f, 10000.0f};
 
     /** How far in from the area's edge the meshes thin out to none, as a fraction of its half size; above 0 rounds the area */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("The outer part of the area where meshes thin out to none, as a fraction of its half size; above 0 makes the area round"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f),
+        Tooltip("The outer part of the area where meshes thin out to none, as a fraction of its half size; above 0 "
+                "makes the area round"))
     float Falloff = 0.0f;
 
     /** How many meshes it places per square meter, before its rules and areas */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(100.0f), Tooltip("Meshes per square meter before the rules and areas; the setting scatter.Density multiplies every scatter's"))
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(100.0f),
+        Tooltip("Meshes per square meter before the rules and areas; the setting scatter.Density multiplies every "
+                "scatter's"))
     float Density = 0.05f;
 
     /** The seed: the same seed places the same meshes in the same places */
@@ -155,7 +179,8 @@ struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
     TArray<FScatterRule> Rules{};
 
     /** How the sizes spread between each kind's smallest and largest: 1 evenly, above 1 more small ones */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f), Category("Placement"), Tooltip("1 spreads sizes evenly; above 1 makes small ones more common, as in nature"))
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Category("Placement"),
+        Tooltip("1 spreads sizes evenly; above 1 makes small ones more common, as in nature"))
     float SizeBias = 1.0f;
 
     /** How far each mesh leans with the ground: 0 stands upright, 1 follows the slope */
@@ -173,4 +198,7 @@ struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
     /** The kinds of mesh it places */
     MPROPERTY(EditAnywhere, Category("Meshes"))
     TArray<FScatterMesh> Meshes{};
+
+    /** True when every setting is the same */
+    [[nodiscard]] bool operator==(const FScatterComponent& Other) const = default;
 };

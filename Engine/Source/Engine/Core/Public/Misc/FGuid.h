@@ -32,6 +32,9 @@ struct FGuid final
     /** A new random identifier */
     [[nodiscard]] static FGuid NewGuid();
 
+    /** A valid identifier made from Hash alone: the same hash always gives the same identifier */
+    [[nodiscard]] static FGuid FromHash(uint64 Hash);
+
     /** Reads the standard text form. Accepts uppercase and lowercase hex digits. Empty when Text is not a GUID */
     [[nodiscard]] static TOptional<FGuid> Parse(FStringView Text);
 

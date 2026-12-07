@@ -476,6 +476,17 @@ ComponentType& MEntity::Edit() const
     return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
 }
 
+template <typename ComponentType, typename FieldType>
+bool MEntity::SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const
+{
+    if (Get<ComponentType>().*Field == Value)
+    {
+        return false;
+    }
+    Edit<ComponentType>().*Field = Value;
+    return true;
+}
+
 template <typename ComponentType>
 ComponentType* MEntity::FindToEdit() const
 {

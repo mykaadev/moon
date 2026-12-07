@@ -34,6 +34,9 @@ public: // Functions
     /** Starts Work over Count items, in batches of at least MinBatch, and returns at once */
     [[nodiscard]] FJobHandle Start(int32 Count, int32 MinBatch, FJobWork Work);
 
+    /** Starts Task once, keeps its handle in Handles until the caller empties them, and returns the handle */
+    FJobHandle* StartTask(TFunction<void()> Task, TArray<TUniquePtr<FJobHandle>>& Handles);
+
     /** Returns once the job is done, running its batches and others meanwhile */
     void Wait(const FJobHandle& Job);
 

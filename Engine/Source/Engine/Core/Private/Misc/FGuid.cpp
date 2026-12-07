@@ -23,6 +23,18 @@ FGuid FGuid::NewGuid()
     return Guid;
 }
 
+FGuid FGuid::FromHash(uint64 Hash)
+{
+    // A second hash fills the low half; its last bit is set so the identifier is never all zeros
+    const uint64 Second = HashCombine(Hash, 0x7E44A1);
+    FGuid Guid;
+    Guid.A = static_cast<uint32>(Hash >> 32);
+    Guid.B = static_cast<uint32>(Hash);
+    Guid.C = static_cast<uint32>(Second >> 32);
+    Guid.D = static_cast<uint32>(Second) | 1;
+    return Guid;
+}
+
 TOptional<FGuid> FGuid::Parse(FStringView Text)
 {
     // 8-4-4-4-12 hex digits, separated by dashes

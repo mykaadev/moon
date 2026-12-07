@@ -48,6 +48,9 @@ struct FVector final
     /** Every component divided by Divisor */
     [[nodiscard]] constexpr FVector operator/(float Divisor) const { return {X / Divisor, Y / Divisor, Z / Divisor}; }
 
+    /** Each component multiplied by the same component of Other */
+    [[nodiscard]] constexpr FVector operator*(const FVector& Other) const { return {X * Other.X, Y * Other.Y, Z * Other.Z}; }
+
     /** Adds Other */
     constexpr FVector& operator+=(const FVector& Other)
     {
@@ -94,6 +97,21 @@ struct FVector final
     [[nodiscard]] static constexpr FVector Max(const FVector& A, const FVector& B)
     {
         return {FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), FMath::Max(A.Z, B.Z)};
+    }
+
+    /** Every component made positive */
+    [[nodiscard]] constexpr FVector GetAbs() const { return {FMath::Abs(X), FMath::Abs(Y), FMath::Abs(Z)}; }
+
+    /** The smallest component */
+    [[nodiscard]] constexpr float GetMin() const { return FMath::Min(X, FMath::Min(Y, Z)); }
+
+    /** The largest component */
+    [[nodiscard]] constexpr float GetMax() const { return FMath::Max(X, FMath::Max(Y, Z)); }
+
+    /** Corner 0 to 7 of the box from minus this to this: bit 0 picks +X, bit 1 +Y and bit 2 +Z */
+    [[nodiscard]] constexpr FVector GetBoxCorner(int32 Corner) const
+    {
+        return {(Corner & 1) != 0 ? X : -X, (Corner & 2) != 0 ? Y : -Y, (Corner & 4) != 0 ? Z : -Z};
     }
 
     /** The component along Axis: 0 for X, 1 for Y, 2 for Z */

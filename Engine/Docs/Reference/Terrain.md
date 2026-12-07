@@ -91,7 +91,7 @@ Rocks.Meshes.Add({.Mesh = Rock01, .Weight = 3.0f, .MinScale = 1.0f, .MaxScale = 
 | `Density` | meshes per square meter before the rules and areas |
 | `Seed` | the same seed places the same meshes |
 | `Rules` | each multiplies the density: inside `Range` by a factor from `Factor.X` to `Factor.Y`, outside it by 0 |
-| `Meshes` | the kinds placed, by `Weight`; `Sink` sets them into the ground, `bCollides` gives each a hull collider |
+| `Meshes` | the kinds placed, by `Weight`; `Sink` sets them into the ground, `bCollides` gives each a hull collider with the kind's `Friction` (0.9) |
 | `SizeBias`, `GroundAlignment`, `MaxTilt`, `ShapeVariation` | how sizes spread, how far meshes lean with the slope and at random, how much each axis of their scale varies |
 
 A rule measures the ground's `Slope` in degrees, or a smooth random `Noise` from 0 to 1 that changes over `NoiseSize`. Every Clear area multiplies every scatter's density too: 0 inside it, rising to 1 over its falloff. Hole cells get no meshes.

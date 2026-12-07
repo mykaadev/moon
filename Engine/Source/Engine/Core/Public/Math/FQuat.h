@@ -17,6 +17,9 @@ public: // Functions
     /** The rotation that turns the X, Y and Z axes onto the unit axes X, Y and Z, which are square to each other */
     [[nodiscard]] static FQuat FromAxes(const FVector& X, const FVector& Y, const FVector& Z);
 
+    /** The shortest rotation that turns From onto To; both have length 1. Opposite vectors give half a turn about an axis across From */
+    [[nodiscard]] static FQuat FromTo(const FVector& From, const FVector& To);
+
     /** The rotation that applies Other first, then this one */
     [[nodiscard]] FQuat operator*(const FQuat& Other) const;
 

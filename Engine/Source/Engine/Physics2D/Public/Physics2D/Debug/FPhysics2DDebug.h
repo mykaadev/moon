@@ -19,7 +19,15 @@ public: // Functions
      * blended Alpha of the way from the last step to this one. It reads the components, so it
      * works in a world that never steps, such as an editor's
      */
-    static void AddColliderShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+    static void AddColliderShapes(
+        const class MDebugDraw& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
+    /** Draws in Debug, for a short while, a dot where Contact's bodies touched on Plane, with a line along the way from A to B */
+    static void DrawContact(class MDebugDraw& Debug, const struct FScenePlane& Plane, const struct FContact2D& Contact);
+
+    /** Draws in Debug the way a body at Location goes on Plane in a quarter of a second at Velocity */
+    static void DrawVelocity(
+        class MDebugDraw& Debug, const struct FScenePlane& Plane, const FVector& Location, FVector2 Velocity);
 
 public: // Variables
     /** The categories' names, as the console's show and the setting debug.Show write them */
