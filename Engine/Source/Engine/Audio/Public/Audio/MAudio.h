@@ -27,10 +27,12 @@ public: // Functions
     MAudio(const MAudio&) = delete;
     MAudio& operator=(const MAudio&) = delete;
 
-    /** The sound asset Id of Assets, loaded once: loading it again returns the same sound while anything still holds it */
+    /** The sound asset Id of Assets, loaded once: loading it again returns the same sound while anything still holds
+     *  it */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
 
-    /** Forgets the loaded sounds whose files changed, as Assets found them in this frame, so they load fresh the next time */
+    /** Forgets the loaded sounds whose files changed, as Assets found them in this frame, so they load fresh the next
+     *  time */
     void ForgetChanged(const class MAssetRegistry& Assets);
 
     /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
@@ -60,7 +62,8 @@ public: // Functions
     /** How loud every sound plays, from 0 to 1 */
     [[nodiscard]] float GetMasterVolume() const { return MasterVolume; }
 
-    /** The buses every application has, each with a volume setting: audio.MusicVolume, audio.EffectsVolume and audio.UIVolume */
+    /** The buses every application has, each with a volume setting: audio.MusicVolume, audio.EffectsVolume and
+     *  audio.UIVolume */
     static constexpr FStringView StandardBuses[] = {"Music", "Effects", "UI"};
 
     /** Sets how loud the sounds of the bus Bus play, from 0 to 1, such as "Music" */
@@ -69,7 +72,8 @@ public: // Functions
     /** How loud the bus Bus plays; 1 for a bus never set */
     [[nodiscard]] float GetBusVolume(FStringView Bus) const;
 
-    /** Places the listener, such as at the camera, in centimeters on the scene's plane; placed sounds are heard from there */
+    /** Places the listener, such as at the camera, in centimeters on the scene's plane; placed sounds are heard from
+     *  there */
     void SetListener(FVector2 Position) { Listener = Position; }
 
     /** Sets how far placed sounds carry */
@@ -81,7 +85,8 @@ public: // Functions
     /** True when sounds reach an audio device; false when they play silently */
     [[nodiscard]] bool HasDevice() const { return Device != 0; }
 
-    /** Keeps the loops going and lets finished sounds go; the application calls it every frame, with the frame's real time */
+    /** Keeps the loops going and lets finished sounds go; the application calls it every frame, with the frame's real
+     *  time */
     void Update(float DeltaTime);
 
 private: // Types
@@ -106,7 +111,8 @@ private: // Types
         /** Where it sounds, or unset for a sound with no place */
         TOptional<FVector2> Position{};
 
-        /** For a placed sound, its samples as 32-bit stereo with its side's speaker gains; empty plays the sound's own samples */
+        /** For a placed sound, its samples as 32-bit stereo with its side's speaker gains; empty plays the sound's own
+         *  samples */
         TArray<uint8> Placed{};
 
         /** True while it loops */

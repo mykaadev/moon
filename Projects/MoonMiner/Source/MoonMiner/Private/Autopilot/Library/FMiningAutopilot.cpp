@@ -4,7 +4,8 @@ FShipControls FMiningAutopilot::Decide(const MMiningRun& Run)
 {
     const FShip Ship = Run.GetShip();
     const float MetersFromBase = Ship.Position.Length() / 100.0f;
-    const bool bGoHome = Run.GetCarriedOre() >= FullHold || Run.GetOxygen() < OxygenReserve + MetersFromBase * OxygenPerMeter;
+    const float OxygenHome = OxygenReserve + MetersFromBase * OxygenPerMeter;
+    const bool bGoHome = Run.GetCarriedOre() >= FullHold || Run.GetOxygen() < OxygenHome;
 
     if (bGoHome || Run.GetRocks().IsEmpty())
     {

@@ -2,11 +2,13 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Input/InputTypes.h"
 
 // The sample game. A scene with a camera, as the light reference scene has, is flown through
-// by the camera's Free Camera. Without one, it moves a square with the arrow keys or WASD, and
-// Space changes its color. F1 shows the debug panel, Escape quits.
+// by the camera's Free Camera. Without one, it moves a square with the arrow keys, WASD or the
+// left stick, and Space changes its color. F1 shows the debug panel, Escape quits.
 //
 // To load the renderer, a scene can be filled with many meshes in a grid in front of the camera:
 //   -Crates=N    N crates and pillars
@@ -30,7 +32,10 @@ public: // Functions
     //~ End MApplicationClient
 
 private:
-    /** Moves the square one fixed step from the arrow keys or WASD, inside the window */
+    /** Adds the project's actions, checks that the game's are there, and turns on the Game context */
+    TResult<void> SetUpInput(MApplication& Application);
+
+    /** Moves the square one fixed step by its Move action, inside the window */
     void MoveSquare(MApplication& Application, float FixedDeltaTime);
 
     /** Bobs the -Moving meshes one fixed step */
@@ -39,7 +44,7 @@ private:
     /** Takes the -Churn meshes out and places them again as new entities, while frames to churn are left */
     void ChurnStressMeshes(MWorld& World);
 
-    /** Fills the world with the meshes that -Crates and -Spheres ask for and the wall of -Wall, and reads -Moving and -Churn */
+    /** Fills the world with the meshes of -Crates and -Spheres and the wall of -Wall, and reads -Moving and -Churn */
     void PlaceStressMeshes(MApplication& Application);
 
     /** Places the stress mesh Index of Total, Spheres of them spheres, in World */
@@ -80,6 +85,39 @@ private: // Variables
 
     /** The side of the square the placed meshes fill, in centimeters */
     static constexpr float StressArea = 40000.0f;
+
+    /** The most meshes that -Crates, -Spheres, -Moving and -Churn each ask for */
+    static constexpr int64 MaxStressCount = 1000000;
+
+    /** The id of the square's debug panel */
+    static constexpr FStringView PanelId = "Sandbox.Square";
+
+    /** The input context that is always on: Quit */
+    static constexpr FStringView GameContext = "Game";
+
+    /** The input context while the square shows: SquareMove, SquareColor */
+    static constexpr FStringView SquareContext = "Square";
+
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {"Quit", "SquareMove", "SquareColor"};
+
+    /** The crate mesh that -Crates and -Wall place */
+    FAssetId CrateMesh;
+
+    /** The pillar mesh that -Crates places beside the crates */
+    FAssetId PillarMesh;
+
+    /** The ten-sphere test mesh that -Spheres places */
+    FAssetId SpheresMesh;
+
+    /** Leaves the game */
+    FInputActionId QuitAction;
+
+    /** Moves the square */
+    FInputActionId MoveAction;
+
+    /** Changes the square's color */
+    FInputActionId ColorAction;
 
     /** True when the scene has a camera to fly, false in the square's mode */
     bool bSceneMode = false;

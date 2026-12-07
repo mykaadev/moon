@@ -250,7 +250,7 @@ private:
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
     }
 
-    /** Builds the description of the enum EnumType */
+    /** Builds the description of the enum EnumType. A value named Count only counts the others, so it is left out */
     template <typename EnumType>
     [[nodiscard]] static FEnumInfo DescribeEnum()
     {
@@ -259,8 +259,11 @@ private:
         Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^EnumType))));
         template for (constexpr std::meta::info Enumerator : std::define_static_array(std::meta::enumerators_of(^^EnumType)))
         {
-            Info.Names.Add(FString(FStringView(std::define_static_string(std::meta::identifier_of(Enumerator)))));
-            Info.Values.Add(static_cast<int64>([:Enumerator:]));
+            if constexpr (std::meta::identifier_of(Enumerator) != "Count")
+            {
+                Info.Names.Add(FString(FStringView(std::define_static_string(std::meta::identifier_of(Enumerator)))));
+                Info.Values.Add(static_cast<int64>([:Enumerator:]));
+            }
         }
 #endif
         for (const FString& Name : Info.Names)

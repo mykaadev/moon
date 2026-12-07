@@ -100,12 +100,17 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     };
     PlaceSamples(Voice);
 
-    // A stream that turns the samples' format into the device's. A loop starts with two copies, so it never runs dry between frames
+    // A stream that turns the samples' format into the device's. A loop starts with two copies, so it never runs dry
+    // between frames
     if (Device != 0)
     {
-        const SDL_AudioSpec Source = Voice.Placed.IsEmpty()
-            ? SDL_AudioSpec{.format = static_cast<SDL_AudioFormat>(Sound->FormatCode), .channels = Sound->Channels, .freq = Sound->SampleRate}
-            : SDL_AudioSpec{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound->SampleRate};
+        const SDL_AudioSpec Recorded{
+            .format = static_cast<SDL_AudioFormat>(Sound->FormatCode),
+            .channels = Sound->Channels,
+            .freq = Sound->SampleRate,
+        };
+        const SDL_AudioSpec Placed{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound->SampleRate};
+        const SDL_AudioSpec Source = Voice.Placed.IsEmpty() ? Recorded : Placed;
         SDL_AudioSpec Output{};
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
         {
@@ -181,7 +186,8 @@ void MAudio::QueueSamples(const FVoice& Voice)
 
 float MAudio::GetGain(const FVoice& Voice) const
 {
-    const float Distance = Voice.Position.IsSet() ? FAudioSpace::GetAttenuation(Listener, Voice.Position.GetValue(), Hearing) : 1.0f;
+    const float Distance =
+        Voice.Position.IsSet() ? FAudioSpace::GetAttenuation(Listener, Voice.Position.GetValue(), Hearing) : 1.0f;
     return Voice.Volume * GetBusVolume(Voice.Bus) * MasterVolume * Distance;
 }
 

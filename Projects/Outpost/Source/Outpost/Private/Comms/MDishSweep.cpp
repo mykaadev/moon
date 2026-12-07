@@ -16,7 +16,8 @@ void MDishSweep::OnStart()
 
 void MDishSweep::OnUpdate(float DeltaTime)
 {
-    // Sines of each phase, which wraps so it keeps its precision: the mount about up, the dish about the axle, which runs along right
+    // Sines of each phase, which wraps so it keeps its precision: the mount about up, the dish about the axle, which
+    // runs along right
     PanPhase += DeltaTime / PanPeriod;
     PanPhase -= FMath::Floor(PanPhase);
     TiltPhase += DeltaTime / TiltPeriod;

@@ -10,5 +10,6 @@ public: // Functions
     FMoonMinerContents() = delete;
 
     /** Loads the arrow and the sounds that View names, through Application */
-    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application, const struct FMoonMinerViewComponent& View);
+    [[nodiscard]] static TResult<FMoonMinerContent> Load(class MApplication& Application,
+        const struct FMoonMinerViewComponent& View);
 };

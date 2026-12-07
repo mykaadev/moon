@@ -35,6 +35,12 @@ TEST_CASE("Quaternions compose right to left, and the inverse undoes a rotation"
     CHECK(FQuat::Slerp(FQuat::Identity(), Yaw, 0.5f).Equals(FRotator{0.0f, 45.0f, 0.0f}.ToQuat()));
 }
 
+TEST_CASE("Keeping only the yaw drops the pitch and the roll")
+{
+    const FQuat Tilted = FRotator{20.0f, 70.0f, -15.0f}.ToQuat();
+    CHECK(Tilted.GetYawOnly().Equals(FRotator{0.0f, 70.0f, 0.0f}.ToQuat(), 1.0e-3f));
+}
+
 TEST_CASE("A child's local transform times its parent's world transform gives its world transform")
 {
     const FTransform Parent{{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), {2.0f, 2.0f, 2.0f}};

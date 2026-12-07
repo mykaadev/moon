@@ -20,7 +20,8 @@ public: // Functions
     /** True for an input with two axes, a gamepad stick */
     [[nodiscard]] bool Is2D() const;
 
-    /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or up */
+    /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or
+     *  up */
     [[nodiscard]] bool IsAnalog() const;
 
     /** The name of the input on its device as written in files, such as "W" or "LeftStick" */

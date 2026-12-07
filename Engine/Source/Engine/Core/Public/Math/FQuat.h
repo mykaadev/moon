@@ -29,6 +29,9 @@ public: // Functions
     /** The rotation as angles */
     [[nodiscard]] FRotator ToRotator() const;
 
+    /** Only the turn about Up of this rotation, with no pitch or roll */
+    [[nodiscard]] FQuat GetYawOnly() const;
+
     /** The rotation Alpha of the way from A to B, along the shorter arc */
     [[nodiscard]] static FQuat Slerp(const FQuat& A, const FQuat& B, float Alpha);
 

@@ -25,12 +25,12 @@ FOutpostHudState MOutpostGame::MakeHudState(const TOptional<FCameraView>& View, 
     const FVector Location = Rover.ComputeWorldTransform().Location;
     const FVector Base = GameWorld->FromUniverse(FDoubleVector{});
     const FVector ToBase{Base.X - Location.X, Base.Y - Location.Y, 0.0f};
-    State.SpeedKilometersPerHour = Controller->GetForwardSpeed() * 0.036f;
-    State.BaseDistanceMeters = ToBase.Length() / 100.0f;
+    State.SpeedKilometersPerHour = Controller->GetForwardSpeed() * KilometersPerHourPerCentimeterPerSecond;
+    State.BaseDistanceMeters = ToBase.Length() * MetersPerCentimeter;
     State.BaseBearing = GetBearing(Location, Base);
     if (View.IsSet())
     {
-        State.Heading = FMath::RadiansToDegrees(FMath::Atan2(View->Forward.Y, View->Forward.X));
+        State.Heading = GetBearing(FVector::Zero(), View->Forward);
     }
     AddNearestBay(State, Location, View, PictureSize);
     State.Delivered = Delivery->GetDeliveredCount();
@@ -44,7 +44,8 @@ FOutpostHudState MOutpostGame::MakeHudState(const TOptional<FCameraView>& View, 
     return State;
 }
 
-void MOutpostGame::AddNearestBay(FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View, FVector2 PictureSize) const
+void MOutpostGame::AddNearestBay(FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View,
+    FVector2 PictureSize) const
 {
     float Nearest = 0.0f;
     for (const MEntity Bay : Delivery->GetBays())
@@ -57,7 +58,7 @@ void MOutpostGame::AddNearestBay(FOutpostHudState& State, const FVector& Locatio
         }
         Nearest = Distance;
         State.BayBearing = GetBearing(Location, BayLocation);
-        State.BayDistanceMeters = Distance / 100.0f;
+        State.BayDistanceMeters = Distance * MetersPerCentimeter;
         const FCameraPoint OnPicture = View.IsSet() ? View->Project(BayLocation, PictureSize) : FCameraPoint{};
         State.BayOnScreen = OnPicture.Depth > 0.0f ? TOptional<FVector2>(OnPicture.Screen) : TOptional<FVector2>();
     }
@@ -65,7 +66,7 @@ void MOutpostGame::AddNearestBay(FOutpostHudState& State, const FVector& Locatio
 
 float MOutpostGame::GetBearing(const FVector& From, const FVector& To)
 {
-    return FMath::RadiansToDegrees(FMath::Atan2(To.Y - From.Y, To.X - From.X));
+    return FMath::RadiansToDegrees(FVector2{To.X - From.X, To.Y - From.Y}.GetAngle());
 }
 
 #if !ENGINE_BUILD_SHIPPING
@@ -93,13 +94,22 @@ void MOutpostGame::DrawDebugPanel() const
     const FTransform Placed = Rover.ComputeWorldTransform();
     const FRoverControls& Controls = Controller->GetControls();
     SUI::Property("Location");
-    SUI::TextMono(FString::Format("{:.0f}, {:.0f}, {:.0f} cm", Placed.Location.X, Placed.Location.Y, Placed.Location.Z));
+    const FVector& Location = Placed.Location;
+    SUI::TextMono(FString::Format("{:.0f}, {:.0f}, {:.0f} cm", Location.X, Location.Y, Location.Z));
     SUI::Property("Speed");
     SUI::Text(FString::Format("{:.0f} cm/s", Controller->GetForwardSpeed()));
     SUI::Property("Throttle, steer");
-    SUI::Text(FString::Format("{:.2f}, {:.2f}{}", Controls.Throttle, Controls.Steer, Controls.bHandbrake ? ", handbrake" : ""));
+    const FStringView Handbrake = Controls.bHandbrake ? ", handbrake" : "";
+    SUI::Text(FString::Format("{:.2f}, {:.2f}{}", Controls.Throttle, Controls.Steer, Handbrake));
     SUI::Property("Autopilot");
-    SUI::Text(Autopilot != nullptr ? FString::Format("waypoint {} of {}, lap {}, {} back-outs", Autopilot->GetNextWaypoint() + 1, Autopilot->GetWaypoints().Num(), Autopilot->GetLapCount() + 1, Autopilot->GetBackOutCount()) : FString("off"));
+    FString AutopilotText = "off";
+    if (Autopilot != nullptr)
+    {
+        AutopilotText = FString::Format("waypoint {} of {}, lap {}, {} back-outs", Autopilot->GetNextWaypoint() + 1,
+            Autopilot->GetWaypoints().Num(), Autopilot->GetLapCount() + 1,
+            Autopilot->GetBackOutCount());
+    }
+    SUI::Text(AutopilotText);
     SUI::Property("Cargo delivered");
     SUI::Text(FString::Format("{} / {}", Delivery->GetDeliveredCount(), Delivery->GetCargoCount()));
     if (const MPhysics3D* const Physics = GameWorld->GetSubsystem<MPhysics3D>())

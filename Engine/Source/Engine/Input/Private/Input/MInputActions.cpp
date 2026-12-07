@@ -19,8 +19,9 @@ TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
             const FInputActionId Existing = FindAction(ActionDesc.Name);
             if (Existing.IsValid() && Actions[Existing.Index].Type != ActionDesc.Type)
             {
-                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name,
-                    FInputActionFile::GetTypeName(Actions[Existing.Index].Type), FInputActionFile::GetTypeName(ActionDesc.Type));
+                const FStringView ExistingType = FInputActionFile::GetTypeName(Actions[Existing.Index].Type);
+                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name, ExistingType,
+                    FInputActionFile::GetTypeName(ActionDesc.Type));
             }
         }
     }
@@ -202,7 +203,13 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
     {
         const FAction& Action = Actions[Index];
         FInputActionInfo Info{
-            .Name = Action.Name, .Type = Action.Type, .Value = Action.Value, .bActive = Action.bActive, .bInActiveContext = false, .Bindings = {}};
+            .Name = Action.Name,
+            .Type = Action.Type,
+            .Value = Action.Value,
+            .bActive = Action.bActive,
+            .bInActiveContext = false,
+            .Bindings = {},
+        };
         for (const FContext& Context : Contexts)
         {
             for (const FMapping& Mapping : Context.Mappings)
@@ -244,10 +251,12 @@ FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDe
     if (Binding.Source.Is2D())
     {
         const float Length = Value.Length();
-        return Length <= Binding.DeadZone ? FVector2::Zero() : Value * (FMath::Min((Length - Binding.DeadZone) / Range, 1.0f) / Length);
+        const float Scaled = FMath::Min((Length - Binding.DeadZone) / Range, 1.0f);
+        return Length <= Binding.DeadZone ? FVector2::Zero() : Value * (Scaled / Length);
     }
     const float Magnitude = FMath::Abs(Value.X);
-    return {Magnitude <= Binding.DeadZone ? 0.0f : (Value.X > 0.0f ? 1.0f : -1.0f) * (Magnitude - Binding.DeadZone) / Range, 0.0f};
+    const float Sign = Value.X > 0.0f ? 1.0f : -1.0f;
+    return {Magnitude <= Binding.DeadZone ? 0.0f : Sign * (Magnitude - Binding.DeadZone) / Range, 0.0f};
 }
 
 TArray<FInputBinding> MInputActions::GetBindings(FInputActionId Action) const
@@ -272,7 +281,8 @@ TArray<FInputBinding> MInputActions::GetBindings(FInputActionId Action) const
 
 const MInputActions::FAction& MInputActions::GetAction(FInputActionId Id) const
 {
-    ENGINE_CHECKF(Id.Index >= 0 && Id.Index < Actions.Num(), "The input action id {} is not valid. Check FindAction's result.", Id.Index);
+    ENGINE_CHECKF(Id.Index >= 0 && Id.Index < Actions.Num(),
+        "The input action id {} is not valid. Check FindAction's result.", Id.Index);
     return Actions[Id.Index];
 }
 
@@ -301,7 +311,11 @@ TArray<MInputActions::FContext*> MInputActions::GetReadOrder()
     }
     Order.Sort([](const FContext* Left, const FContext* Right)
     {
-        return Left->Priority != Right->Priority ? Left->Priority > Right->Priority : Left->ActivationNumber > Right->ActivationNumber;
+        if (Left->Priority != Right->Priority)
+        {
+            return Left->Priority > Right->Priority;
+        }
+        return Left->ActivationNumber > Right->ActivationNumber;
     });
     return Order;
 }

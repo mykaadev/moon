@@ -74,11 +74,13 @@ void MCargoDelivery::ReportStart() const
 {
     if (Bays.IsEmpty())
     {
-        FLog::Warning(LogOutpost, "The world has no delivery bay, so no cargo can be delivered. Place the Hangar Bay prefab in the scene.");
+        FLog::Warning(LogOutpost, "The world has no delivery bay, so no cargo can be delivered. Place the Hangar Bay "
+                                  "prefab in the scene.");
     }
     if (CargoCount == 0)
     {
         FLog::Warning(LogOutpost, "The world has no cargo to deliver. Give the crates the Cargo component.");
     }
-    FLog::Info(LogOutpost, "{} pieces of cargo to bring to {} delivery bays; {} already in a bay are stock.", CargoCount, Bays.Num(), StockCount);
+    FLog::Info(LogOutpost, "{} pieces of cargo to bring to {} delivery bays; {} already in a bay are stock.", CargoCount,
+        Bays.Num(), StockCount);
 }

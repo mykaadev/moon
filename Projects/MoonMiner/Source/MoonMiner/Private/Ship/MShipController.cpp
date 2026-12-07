@@ -35,7 +35,12 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     }
     if (bReadsInput && Input != nullptr)
     {
-        Controls = {.Turn = Input->GetAxis(TurnAction), .bThrust = Input->IsActionActive(ThrustAction), .bBrake = Input->IsActionActive(BrakeAction), .bMine = Input->IsActionActive(MineAction)};
+        Controls = {
+            .Turn = Input->GetAxis(TurnAction),
+            .bThrust = Input->IsActionActive(ThrustAction),
+            .bBrake = Input->IsActionActive(BrakeAction),
+            .bMine = Input->IsActionActive(MineAction),
+        };
     }
 
     // The physics moves the ship, and bounces it off the walls and the rocks

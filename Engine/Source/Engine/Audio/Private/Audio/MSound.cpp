@@ -59,7 +59,8 @@ MSound::MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 I
     : Samples(InSamples), ByteCount(InByteCount), FormatCode(InFormatCode), Channels(InChannels), SampleRate(InSampleRate)
 {
     const int32 FrameBytes = static_cast<int32>(SDL_AUDIO_BYTESIZE(static_cast<SDL_AudioFormat>(FormatCode))) * Channels;
-    Duration = FrameBytes > 0 && SampleRate > 0 ? static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate) : 0.0f;
+    const bool bHasFrames = FrameBytes > 0 && SampleRate > 0;
+    Duration = bHasFrames ? static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate) : 0.0f;
 }
 
 TArray<float> MSound::GetPeaks(int32 Count) const

@@ -29,9 +29,12 @@ static constexpr FStringView GamepadInputNames[] = {
 };
 // clang-format on
 
-static_assert(GetArrayCount(KeyNames) == static_cast<int32>(EKey::Count), "Every key in EKey needs a file name, in the order of EKey.");
-static_assert(GetArrayCount(MouseButtonNames) == static_cast<int32>(EMouseButton::Count), "Every mouse button needs a file name.");
-static_assert(GetArrayCount(GamepadInputNames) == static_cast<int32>(EGamepadInput::Count), "Every gamepad input needs a file name.");
+static_assert(GetArrayCount(KeyNames) == static_cast<int32>(EKey::Count),
+    "Every key in EKey needs a file name, in the order of EKey.");
+static_assert(GetArrayCount(MouseButtonNames) == static_cast<int32>(EMouseButton::Count),
+    "Every mouse button needs a file name.");
+static_assert(GetArrayCount(GamepadInputNames) == static_cast<int32>(EGamepadInput::Count),
+    "Every gamepad input needs a file name.");
 
 /** The names of the devices in files, in the order of EInputDevice */
 static constexpr FStringView DeviceNames[] = {"Keyboard", "Mouse", "Gamepad"};

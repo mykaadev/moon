@@ -31,7 +31,8 @@ public: // Functions
     /** Places the listener at the world's camera, and lets go of sounds that ended */
     void OnUpdate(MWorld& World, float DeltaTime) override;
 
-    /** Starts Cue, at Position when set, at its volume times VolumeScale; an invalid handle when it has no sound or the sound cannot load */
+    /** Starts Cue, at Position when set, at its volume times VolumeScale; an invalid handle when it has no sound or the
+     *  sound cannot load */
     FSoundHandle Play(const FSoundCue& Cue, TOptional<FVector2> Position = {}, float VolumeScale = 1.0f);
 
     /** Starts Cue as a loop in Handle while bOn, and stops it when not */

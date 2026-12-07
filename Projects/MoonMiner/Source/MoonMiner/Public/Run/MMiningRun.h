@@ -6,9 +6,10 @@
 #include "World/MWorld.h"
 
 // One run of Moon Miner on a world, as a subsystem of the world: it makes the ship, the rocks,
-// the debris and the base from the prefabs in the scene's Mining Run settings, holds the clock, the oxygen and the ore, and ends the run. The
-// entities' behaviors steer them and mine; the 2D physics moves them. A run lies flat on the
-// world's XY plane, seen from above; its 2D positions have X to the right and Y up
+// the debris and the base from the prefabs in the scene's Mining Run settings, holds the clock,
+// the oxygen and the ore, and ends the run. The entities' behaviors steer them and mine; the 2D
+// physics moves them. A run lies flat on the world's XY plane, seen from above; its 2D positions
+// have X to the right and Y up
 //
 //     MMiningRun& Run = MMiningRun::AddSubsystems(World, Prefabs);
 //     Run.Reset(Seed);
@@ -27,7 +28,8 @@ public: // Functions
     /** Counts the clocks down, uses oxygen outside the base, counts the time, and ends the run */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
 
-    /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and debris. Fails when a prefab is missing */
+    /** Starts a new run, replacing the entities of the last one. The same Seed gives the same field of rocks and
+     *  debris. Fails when a prefab is missing */
     TResult<void> Reset(uint64 Seed);
 
     /** Gives the ship Controls for the next steps, instead of the player's */
@@ -66,7 +68,8 @@ public: // Functions
     /** The rock that the laser would mine, or nothing */
     [[nodiscard]] TOptional<FOreRock> GetRockInRange() const;
 
-    /** The entity of the rock that the laser would mine: the nearest within range, the later one of two equally near; or an invalid one */
+    /** The entity of the rock that the laser would mine: the nearest within range, the later one of two equally near;
+     *  or an invalid one */
     [[nodiscard]] MEntity FindRockInRange() const;
 
     /** Oxygen left, from 0 to the settings' MaxOxygen */
@@ -105,7 +108,8 @@ public: // Functions
     /** Takes a rock that ran out of ore out of the run, and destroys it */
     void RemoveRock(MEntity Rock);
 
-    /** Lets Piece hit the ship, when the hit cooldown allows: it costs oxygen and pushes the two apart. True when it hit */
+    /** Lets Piece hit the ship, when the hit cooldown allows: it costs oxygen and pushes the two apart. True when it
+     *  hit */
     bool HitShip(MEntity Piece);
 
     /** Refills oxygen for DeltaTime seconds, and banks the ore in the ship; returns the ore banked */
@@ -119,19 +123,21 @@ private:
     [[nodiscard]] FAssetId GetRockPrefab(ERockSize Size) const;
 
     /** Reads each rock size's radius and ore from its prefab, smallest first. Fails when a prefab is missing */
-    TResult<void> ReadRockSizes(float (&Radii)[RockSizeCount], int32 (&BaseOre)[RockSizeCount]) const;
+    [[nodiscard]] TResult<FRockSizes> ReadRockSizes() const;
 
     /** Makes the ship at the base, facing up */
     TResult<void> MakeShip(const struct FScenePlane& Plane);
 
-    /** Makes the field's rocks, whose sizes have Radii and BaseOre */
-    TResult<void> MakeRocks(const struct FScenePlane& Plane, const float (&Radii)[RockSizeCount], const int32 (&BaseOre)[RockSizeCount]);
+    /** Makes the field's rocks, whose sizes are Sizes */
+    TResult<void> MakeRocks(const struct FScenePlane& Plane, const FRockSizes& Sizes);
 
     /** Makes the debris pieces */
     TResult<void> MakeDebris(const struct FScenePlane& Plane);
 
-    /** Makes an entity from Prefab at Position and Angle, whose body moves at Velocity and turns at SpinRate radians per second */
-    TResult<MEntity> MakeMover(FAssetId Prefab, const struct FScenePlane& Plane, FVector2 Position, float Angle, FVector2 Velocity, float SpinRate);
+    /** Makes an entity from Prefab at Position and Angle, whose body moves at Velocity and turns at SpinRate radians
+     *  per second */
+    TResult<MEntity> MakeMover(FAssetId Prefab, const struct FScenePlane& Plane, FVector2 Position, float Angle,
+        FVector2 Velocity, float SpinRate);
 
     /** Makes the four walls just outside the world's edge */
     void MakeWalls(const struct FScenePlane& Plane);
