@@ -1,25 +1,19 @@
 #include "Game/MOutpostGame.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Benchmark/MBenchmark.h"
 #include "Camera/MChaseCamera.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "Delivery/MCargoDelivery.h"
 #include "Game/GameTypes.h"
-#include "Hud/Data/FOutpostHudState.h"
 #include "Hud/UI/SOutpostHud.h"
 #include "Input/MFreeCamera.h"
 #include "Input/MInput.h"
-#include "Physics3D/MPhysics3D.h"
-#include "Prefabs/MPrefabLibrary.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
 #include "Setup/Library/FOutpostSetup.h"
 #include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
-#include "UI/Widgets/SUIPainter.h"
 
 MOutpostGame::MOutpostGame() = default;
 
@@ -36,24 +30,8 @@ void MOutpostGame::OnStart(MApplication& Application)
         return;
     }
     bReady = true;
-
 #if !ENGINE_BUILD_SHIPPING
-    Application.GetUI().GetPanels().Register({
-        .Id = "Outpost.Rover",
-        .Title = "Outpost",
-        .Group = "Outpost",
-        .Icon = EUIIcon::Moon,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = false,
-        .Draw = [this]()
-        {
-            DrawDebugPanel();
-        },
-    });
-    if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
-    {
-        Debug->AddCategory({.Name = FString(RouteCategory), .Label = "Autopilot Route", .Group = "Outpost", .Color = FColor::FromHex(0xF0AC46)});
-    }
+    RegisterDebugTools(Application);
 #endif
     FLog::Info(LogOutpost, "Started. Push the crates into the hangar bay; Escape quits.");
 }
@@ -61,7 +39,6 @@ void MOutpostGame::OnStart(MApplication& Application)
 TResult<void> MOutpostGame::SetUp(MApplication& Application)
 {
     // The project's game settings name everything else
-    MPrefabLibrary& Prefabs = Application.GetPrefabs();
     TResult<FOutpostGameSettings> Read = Application.ReadGameSettings<FOutpostGameSettings>();
     if (Read.IsError())
     {
@@ -72,7 +49,8 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     {
         return InputReady.GetError();
     }
-    TResult<TUniquePtr<SOutpostHud>> Loaded = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
+    TResult<TUniquePtr<SOutpostHud>> Loaded =
+        SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -80,20 +58,59 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     Hud = Loaded.StealValue();
 
     // The scene brings its colliders, gravity, cargo and delivery bay; the game adds the job that counts them
-    MWorld& World = *GameWorld;
-    Delivery = &World.AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
+    Delivery = &GameWorld->AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
+    if (const TResult<void> Placed = PlaceRover(Application); Placed.IsError())
+    {
+        return Placed.GetError();
+    }
+    const TResult<int32> Dropped = DropCrates(Application);
+    if (Dropped.IsError())
+    {
+        return Dropped.GetError();
+    }
+    if (const TResult<void> Placed = PlaceCamera(Application); Placed.IsError())
+    {
+        return Placed.GetError();
+    }
+    SetUpAutopilot(Application, Dropped.GetValue());
+    return {};
+}
 
+TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
+{
+    if (const TResult<void> Added = Application.AddInputActions(Settings.InputActions); Added.IsError())
+    {
+        return Added.GetError();
+    }
+    MInput& Input = Application.GetInput();
+    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
+    {
+        return Required.GetError();
+    }
+    QuitAction = Input.FindAction("Quit");
+    PhotoModeAction = Input.FindAction("PhotoMode");
+    ResetAction = Input.FindAction("Reset");
+    Input.ActivateContext(GameContext);
+    Input.ActivateContext(DriveContext);
+    return {};
+}
+
+TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
+{
     // An editor's Play from Here starts the rover there; otherwise at the scene's player start
-    Start = FOutpostSetup::FindStart(World, Settings);
+    Start = FOutpostSetup::FindStart(*GameWorld, Settings);
     if (const TOptional<FVector>& PlayStart = Application.GetPlayStart(); PlayStart.IsSet())
     {
         Start.Location = PlayStart.GetValue();
     }
-    else if (!World.Find(Settings.PlayerStartName).IsValid())
+    else if (!GameWorld->Find(Settings.PlayerStartName).IsValid())
     {
-        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' Fallback Start.", Settings.PlayerStartName);
+        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' "
+                                  "Fallback Start.",
+            Settings.PlayerStartName);
     }
-    TResult<MEntity> Placed = FOutpostSetup::PlaceRover(World, Prefabs, Settings.Rover, Start, Settings.StartLift);
+    TResult<MEntity> Placed =
+        FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
     if (Placed.IsError())
     {
         return Placed.GetError();
@@ -104,21 +121,29 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     {
         return MakeError("The rover prefab has no Rover Controller on its root. Add one in the prefab editor.");
     }
+    return {};
+}
 
+TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
+{
     // -Crates=N drops a pile of crates beside the base, to load the physics
-    const MCommandLine& CommandLine = Application.GetCommandLine();
-    const TOptional<int64> Crates = CommandLine.GetInt("Crates");
-    if (Crates.IsSet())
+    const TOptional<int64> Crates = Application.GetCommandLine().GetInt("Crates");
+    if (!Crates.IsSet())
     {
-        const TResult<int32> Dropped = FOutpostSetup::DropCrates(World, Prefabs, Settings, static_cast<int32>(FMath::Clamp(Crates.GetValue(), int64{0}, int64{Settings.MaxCrates})));
-        if (Dropped.IsError())
-        {
-            return Dropped.GetError();
-        }
+        return 0;
+    }
+    const int32 Count = static_cast<int32>(FMath::Clamp(Crates.GetValue(), int64{0}, int64{Settings.MaxCrates}));
+    TResult<int32> Dropped = FOutpostSetup::DropCrates(*GameWorld, Application.GetPrefabs(), Settings, Count);
+    if (Dropped.IsOk())
+    {
         FLog::Info(LogOutpost, "Dropped {} crates.", Dropped.GetValue());
     }
+    return Dropped;
+}
 
-    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(World, Prefabs, Settings.ChaseCamera);
+TResult<void> MOutpostGame::PlaceCamera(MApplication& Application)
+{
+    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.GetPrefabs(), Settings.ChaseCamera);
     if (Camera.IsError())
     {
         return Camera.GetError();
@@ -131,88 +156,53 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     }
     Chase->Follow(Rover);
     FreeCamera->SetEnabled(false);
+    return {};
+}
 
+void MOutpostGame::SetUpAutopilot(MApplication& Application, int32 CrateCount)
+{
     // The autopilot drives for automated runs, and always for a benchmark
-    Benchmark = Application.GetBenchmark();
+    MBenchmark* const Benchmark = Application.GetBenchmark();
     bool bAutopilot = Benchmark != nullptr;
 #if !ENGINE_BUILD_SHIPPING
-    bAutopilot = bAutopilot || CommandLine.HasFlag("Autopilot");
+    bAutopilot = bAutopilot || Application.GetCommandLine().HasFlag("Autopilot");
 #endif
     if (bAutopilot)
     {
-        StartAutopilot();
+        const TArray<FVector> Route = FOutpostSetup::ReadRoute(*GameWorld);
+        if (Route.IsEmpty())
+        {
+            FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. "
+                                      "Add one, and its points, in the editor.");
+        }
+        Autopilot = &Rover.AddBehavior<MRoverAutopilot>();
+        Autopilot->FollowRoute(Route, true);
     }
     if (Benchmark != nullptr)
     {
-        Benchmark->AddNote("Crates", FString::Format("{}", Crates.IsSet() ? Crates.GetValue() : 0));
-        Benchmark->AddNote("Waypoints", FString::Format("{}", Autopilot != nullptr ? Autopilot->GetWaypoints().Num() : 0));
+        Benchmark->AddNote("Crates", FString::Format("{}", CrateCount));
+        const int32 Waypoints = Autopilot != nullptr ? Autopilot->GetWaypoints().Num() : 0;
+        Benchmark->AddNote("Waypoints", FString::Format("{}", Waypoints));
     }
-    return {};
 }
 
-TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
+void MOutpostGame::OnFixedUpdate(MApplication&, float)
 {
-    if (const TResult<void> Added = Application.AddInputActions(Settings.InputActions); Added.IsError())
-    {
-        return Added.GetError();
-    }
-    MInput& Input = Application.GetInput();
-    QuitAction = Input.FindAction("Quit");
-    PhotoModeAction = Input.FindAction("PhotoMode");
-    ResetAction = Input.FindAction("Reset");
-    for (const FStringView Name : {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"})
-    {
-        if (!Input.FindAction(Name).IsValid())
-        {
-            return MakeError("The input actions of Outpost need Quit, PhotoMode, Reset, Throttle, Steer and Handbrake; '{}' is missing.", Name);
-        }
-    }
-    (void)Input.ActivateContext(GameContext);
-    (void)Input.ActivateContext(DriveContext);
-    return {};
-}
-
-void MOutpostGame::StartAutopilot()
-{
-    const TArray<FVector> Route = FOutpostSetup::ReadRoute(*GameWorld);
-    if (Route.IsEmpty())
-    {
-        FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. Add one, and its points, in the editor.");
-    }
-    Autopilot = &Rover.AddBehavior<MRoverAutopilot>();
-    Autopilot->FollowRoute(Route, true);
-}
-
-void MOutpostGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
-{
-    (void)Application;
-    (void)FixedDeltaTime;
     if (!bReady)
     {
         return;
     }
 
     // A rover that fell out of the world goes back to where it started
-    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
-    if (Transform.Local.Location.Z < FallLimit)
+    if (Rover.Get<FTransformComponent>().Local.Location.Z < FallLimit)
     {
+        FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
         Transform.Local.Location = Start.Location;
         Transform.Local.Rotation = Start.Rotation;
         Controller->RequestReset();
     }
-
 #if !ENGINE_BUILD_SHIPPING
-    // The route the autopilot drives, when its debug category is on
-    MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>();
-    if (Autopilot != nullptr && Debug != nullptr && Debug->IsShown(RouteCategory))
-    {
-        const TArrayView<const FVector> Route = Autopilot->GetWaypoints();
-        for (int32 Index = 0; Index < Route.Num(); ++Index)
-        {
-            const FVector Lift = FVector::Up() * 50.0f;
-            Debug->Line3D(RouteCategory, Route[Index] + Lift, Route[(Index + 1) % Route.Num()] + Lift);
-        }
-    }
+    DrawRoute();
 #endif
 }
 
@@ -242,7 +232,8 @@ void MOutpostGame::OnUpdate(MApplication& Application, float DeltaTime)
 
 void MOutpostGame::TogglePhotoMode(MInput& Input)
 {
-    // In photo mode the camera flies, with its own controls, and the rover rolls on by itself, or as the autopilot drives it
+    // In photo mode the camera flies, with its own controls, and the rover rolls on by itself, or as the autopilot
+    // drives it
     bPhotoMode = !bPhotoMode;
     Chase->SetEnabled(!bPhotoMode);
     FreeCamera->SetEnabled(bPhotoMode);
@@ -252,7 +243,7 @@ void MOutpostGame::TogglePhotoMode(MInput& Input)
     }
     else
     {
-        (void)Input.ActivateContext(DriveContext);
+        Input.ActivateContext(DriveContext);
     }
     if (Autopilot == nullptr)
     {
@@ -261,95 +252,40 @@ void MOutpostGame::TogglePhotoMode(MInput& Input)
     }
 }
 
-void MOutpostGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
-{
-    if (!bReady)
-    {
-        return;
-    }
-    Hud->Draw(Painter, MakeHudState(View, Painter.GetSize()), *PlayerInput);
-}
-
-FOutpostHudState MOutpostGame::MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const
-{
-    FOutpostHudState State;
-    const FVector Location = Rover.ComputeWorldTransform().Location;
-    const FVector Base = GameWorld->FromUniverse(FDoubleVector{});
-    const auto BearingTo = [Location](const FVector& Target)
-    {
-        return FMath::RadiansToDegrees(FMath::Atan2(Target.Y - Location.Y, Target.X - Location.X));
-    };
-    const FVector ToBase{Base.X - Location.X, Base.Y - Location.Y, 0.0f};
-    State.SpeedKilometersPerHour = Controller->GetForwardSpeed() * 0.036f;
-    State.BaseDistanceMeters = ToBase.Length() / 100.0f;
-    State.BaseBearing = BearingTo(Base);
-    if (View.IsSet())
-    {
-        State.Heading = FMath::RadiansToDegrees(FMath::Atan2(View->Forward.Y, View->Forward.X));
-    }
-
-    // The nearest bay, on the compass and over the picture
-    float Nearest = 0.0f;
-    for (const MEntity Bay : Delivery->GetBays())
-    {
-        const FVector BayLocation = Bay.ComputeWorldTransform().Location;
-        const float Distance = (BayLocation - Location).Length();
-        if (State.BayBearing.IsSet() && Distance >= Nearest)
-        {
-            continue;
-        }
-        Nearest = Distance;
-        State.BayBearing = BearingTo(BayLocation);
-        State.BayDistanceMeters = Distance / 100.0f;
-        const FCameraPoint OnPicture = View.IsSet() ? View->Project(BayLocation, PictureSize) : FCameraPoint{};
-        State.BayOnScreen = OnPicture.Depth > 0.0f ? TOptional<FVector2>(OnPicture.Screen) : TOptional<FVector2>();
-    }
-
-    State.Delivered = Delivery->GetDeliveredCount();
-    State.CargoCount = Delivery->GetCargoCount();
-    State.ElapsedTime = Delivery->GetElapsedTime();
-    State.bComplete = Delivery->IsComplete();
-    State.bJustDelivered = Delivery->GetTimeSinceDelivery() < Settings.DeliveryMessageTime;
-    State.bShowHints = RunTime < Settings.HintTime;
-    State.bPhotoMode = bPhotoMode;
-    State.bAutopilot = Autopilot != nullptr;
-    return State;
-}
-
 void MOutpostGame::OnShutdown(MApplication& Application)
 {
 #if !ENGINE_BUILD_SHIPPING
-    Application.GetUI().GetPanels().Unregister("Outpost.Rover");
+    Application.GetUI().GetPanels().Unregister(PanelId);
 #else
     (void)Application;
 #endif
 }
 
 #if !ENGINE_BUILD_SHIPPING
-void MOutpostGame::DrawDebugPanel() const
+void MOutpostGame::RegisterDebugTools(MApplication& Application)
 {
-    if (!SUI::BeginProperties("Rover"))
+    const auto DrawPanel = [this]()
     {
-        return;
-    }
-    const FTransform Placed = Rover.ComputeWorldTransform();
-    const FRoverControls& Controls = Controller->GetControls();
-    SUI::Property("Location");
-    SUI::TextMono(FString::Format("{:.0f}, {:.0f}, {:.0f} cm", Placed.Location.X, Placed.Location.Y, Placed.Location.Z));
-    SUI::Property("Speed");
-    SUI::Text(FString::Format("{:.0f} cm/s", Controller->GetForwardSpeed()));
-    SUI::Property("Throttle, steer");
-    SUI::Text(FString::Format("{:.2f}, {:.2f}{}", Controls.Throttle, Controls.Steer, Controls.bHandbrake ? ", handbrake" : ""));
-    SUI::Property("Autopilot");
-    SUI::Text(Autopilot != nullptr ? FString::Format("waypoint {} of {}, lap {}, {} back-outs", Autopilot->GetNextWaypoint() + 1, Autopilot->GetWaypoints().Num(), Autopilot->GetLapCount() + 1, Autopilot->GetBackOutCount()) : FString("off"));
-    SUI::Property("Cargo delivered");
-    SUI::Text(FString::Format("{} / {}", Delivery->GetDeliveredCount(), Delivery->GetCargoCount()));
-    if (const MPhysics3D* const Physics = GameWorld->GetSubsystem<MPhysics3D>())
+        DrawDebugPanel();
+    };
+    Application.GetUI().GetPanels().Register({
+        .Id = FString(PanelId),
+        .Title = "Outpost",
+        .Group = "Outpost",
+        .Icon = EUIIcon::Moon,
+        .DefaultDock = EUIDock::Right,
+        .bOpenByDefault = false,
+        .Draw = DrawPanel,
+    });
+    if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
-        SUI::Property("Bodies");
-        SUI::Text(FString::Format("{}", Physics->GetBodyCount()));
+        Debug->AddCategory({
+            .Name = FString(RouteCategory),
+            .Label = "Autopilot Route",
+            .Group = "Outpost",
+            .Color = FColor::FromHex(0xF0AC46),
+        });
     }
-    SUI::EndProperties();
 }
 #endif
 

@@ -1,9 +1,9 @@
 #include "Content/Library/FMoonMinerContents.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "Run/Components/MiningComponents.h"
 
@@ -21,7 +21,8 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application, c
     const FAssetId SoundIds[] = {View.StartSound.Sound.Id, View.OverSound.Sound.Id};
     for (int32 Index = 0; Index < 2; ++Index)
     {
-        TResult<TSharedPtr<MSound>> Sound = Application.GetAudio().LoadSound(Application.GetAssetRegistry(), SoundIds[Index]);
+        TResult<TSharedPtr<MSound>> Sound =
+            Application.GetAudio().LoadSound(Application.GetAssetRegistry(), SoundIds[Index]);
         if (Sound.IsError())
         {
             return MakeError("The view's sounds: {}", Sound.GetError().Message);

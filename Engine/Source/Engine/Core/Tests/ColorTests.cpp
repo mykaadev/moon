@@ -29,6 +29,15 @@ TEST_CASE("Colors come from a hue, a saturation and a value")
     CHECK(FColor::FromHsv(0.0f, 0.0f, 0.5f, 10) == FColor{128, 128, 128, 10});
 }
 
+TEST_CASE("FColor reads and writes its hex text")
+{
+    CHECK(FColor{0x12, 0xAB, 0x00, 0xFF}.ToText() == FString("#12AB00FF"));
+    CHECK(FColor::FromText("#12AB00FF") == FColor{0x12, 0xAB, 0x00, 0xFF});
+    CHECK(FColor::FromText("#12ab00") == FColor{0x12, 0xAB, 0x00, 0xFF});
+    CHECK_FALSE(FColor::FromText("#12AB0G").IsSet());
+    CHECK_FALSE(FColor::FromText("12AB00").IsSet());
+}
+
 TEST_CASE("Display colors become linear light")
 {
     CHECK(FLinearColor::FromColor(FColor::White()).R == doctest::Approx(1.0f));

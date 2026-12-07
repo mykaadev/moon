@@ -9,14 +9,15 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/MWorldRenderer.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIPainter.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
-#include "Rendering/MWorldRenderer.h"
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -37,15 +38,15 @@ void SAssetViewerPanel::Start()
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 
 void SAssetViewerPanel::Stop()
 {
-    FAssetViewer::Stop(Data, Editor);
+    FAssetViewer::Stop(Data);
     Editor.GetApplication().GetUI().GetPanels().Unregister(FAssetViewer::PanelId);
     Picture.Reset();
     WorldRenderer.Reset();
@@ -53,43 +54,11 @@ void SAssetViewerPanel::Stop()
 
 void SAssetViewerPanel::Draw()
 {
-    // The bar: the asset's name, its warnings' chip that opens their table, then the Show menu at the right
-    const FString Title = FAssetViewer::GetTitle(Data, Editor);
     const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
-    if (Mesh.IsValid() && !Mesh->Warnings.IsEmpty())
-    {
-        SUI::SameLine();
-        const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
-        if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
-        {
-            bShowWarnings = !bShowWarnings;
-        }
-    }
-    const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
-    SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth(ShowLabel));
-    if (SUI::Button(ShowLabel, EUIButton::Ghost))
-    {
-        SUI::OpenPopupMenu("AssetViewer.Show");
-    }
-    if (SUI::BeginPopupMenu("AssetViewer.Show"))
-    {
-        const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
-        const FMenuChoice Choice = SMenuList::Draw(Items);
-        if (Choice.IsSet())
-        {
-            const FMenus::FRunResult Result = FAssetViewer::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
-            if (!Result.Message.IsEmpty())
-            {
-                SUI::Notify(Result.Kind, Result.Message);
-            }
-        }
-        SUI::EndPopupMenu();
-    }
+    DrawBar(Mesh.Get());
 
     // The picture
+    const FUIColors& Colors = SUI::GetStyle().Colors;
     const FVector2 Size = SUI::GetAvailableSize();
     const SUICanvas Canvas("AssetViewerPicture", Size);
     FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
@@ -116,7 +85,44 @@ void SAssetViewerPanel::Draw()
     {
         Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", Colors.TextFaint);
     }
+    HandleMouse(Canvas);
+}
 
+void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
+{
+    const FString Title = FAssetViewer::GetTitle(Data, Editor);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
+    if (Mesh != nullptr && !Mesh->Warnings.IsEmpty())
+    {
+        SUI::SameLine();
+        const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
+        if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
+        {
+            bShowWarnings = !bShowWarnings;
+        }
+    }
+    const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
+    SUI::SameLine();
+    SUI::AlignRight(SUI::GetButtonWidth(ShowLabel));
+    if (SUI::Button(ShowLabel, EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("AssetViewer.Show");
+    }
+    if (SUI::BeginPopupMenu("AssetViewer.Show"))
+    {
+        const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
+        {
+            return FAssetViewer::RunMenuItem(Data, Editor, Item, Choice);
+        };
+        const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
+        SMenuList::DrawAndRun(Items, Run);
+        SUI::EndPopupMenu();
+    }
+}
+
+void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
+{
     // The mouse moves the view, the left button orbiting without Alt. F over the picture fits the mesh again and runs no command
     FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     Input.bAlt = true;
@@ -172,18 +178,13 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     {
         return;
     }
-    if (!Picture.IsValid() || Picture->GetSize().X != PictureSize.X || Picture->GetSize().Y != PictureSize.Y)
+    if (!Renderer.FitRenderTarget(Picture, PictureSize))
     {
-        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateRenderTarget(PictureSize);
-        if (Created.IsError())
-        {
-            return;
-        }
-        Picture = Created.StealValue();
+        return;
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewport::GetMode(Editor));
+    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode, SUI::GetStyle().Colors.Base));
     Renderer.SetCamera(FCameraView());

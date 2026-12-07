@@ -32,6 +32,14 @@ public: // Functions
     /** Times something held the rover and it backed out, since the route was given */
     [[nodiscard]] int32 GetBackOutCount() const { return BackOutCount; }
 
+private:
+    /** How sharp the turn ahead is, from 0 to 1: the angle to the waypoint, or of the corner at it once ToTarget says
+     *  it is near */
+    [[nodiscard]] float GetSharpness(const FVector& ToTarget, float Angle) const;
+
+    /** Counts the time the rover is held at Speed, and starts backing out once it was held too long */
+    void CheckHeld(float Speed, float FixedDeltaTime);
+
 private: // Variables
     /** How near a waypoint counts as reached, in centimeters, on the ground */
     MPROPERTY(EditAnywhere, ClampMin(50.0f))
@@ -49,7 +57,8 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
     float TurnThrottle = 0.4f;
 
-    /** The fastest the rover goes into a sharp turn, in centimeters per second; faster, it brakes, since the Moon's grip cannot turn it */
+    /** The fastest the rover goes into a sharp turn, in centimeters per second; faster, it brakes, since the Moon's
+     *  grip cannot turn it */
     MPROPERTY(EditAnywhere, ClampMin(10.0f))
     float TurnSpeed = 150.0f;
 

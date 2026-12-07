@@ -24,8 +24,9 @@ public: // Functions
     /** A transform at a 2D position on Plane, facing a 2D angle */
     [[nodiscard]] static FTransform MakeTransform(const struct FScenePlane& Plane, FVector2 Position, float Angle);
 
-    /** The rocks of a new run as Settings ask, in order, from Random. Radii and BaseOre give each size's radius and ore, smallest first */
-    [[nodiscard]] static TArray<FOreRock> MakeRocks(MRandomStream& Random, const struct FMiningRunSettings& Settings, const float (&Radii)[3], const int32 (&BaseOre)[3]);
+    /** The rocks of a new run as Settings ask, in order, from Random, with each size's radius and ore from Sizes */
+    [[nodiscard]] static TArray<FOreRock> MakeRocks(MRandomStream& Random, const struct FMiningRunSettings& Settings,
+        const FRockSizes& Sizes);
 
     /** The debris of a new run as Settings ask, in order, from Random */
     [[nodiscard]] static TArray<FDebris> MakeDebris(MRandomStream& Random, const struct FMiningRunSettings& Settings);

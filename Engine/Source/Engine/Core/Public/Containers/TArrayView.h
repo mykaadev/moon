@@ -71,6 +71,19 @@ public: // Functions
         return TArrayView(Elements.data() + Start, Count);
     }
 
+    /** True when an element equals Item */
+    [[nodiscard]] constexpr bool Contains(const ElementType& Item) const
+    {
+        for (const ElementType& Element : Elements)
+        {
+            if (Element == Item)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The first element, for range-based for loops */
     [[nodiscard]] constexpr ElementType* begin() const { return Elements.data(); }
 

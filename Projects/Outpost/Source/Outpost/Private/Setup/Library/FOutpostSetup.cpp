@@ -15,16 +15,14 @@ FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameSettings& S
         return Fallback;
     }
     const FTransform Placed = Start.ComputeWorldTransform();
-    FRotator Heading = Placed.Rotation.ToRotator();
-    Heading.Pitch = 0.0f;
-    Heading.Roll = 0.0f;
     FTransform Result;
     Result.Location = Placed.Location;
-    Result.Rotation = Heading.ToQuat();
+    Result.Rotation = Placed.Rotation.GetYawOnly();
     return Result;
 }
 
-TResult<MEntity> FOutpostSetup::PlaceRover(MWorld& World, MPrefabLibrary& Prefabs, FAssetId Rover, const FTransform& Start, float Lift)
+TResult<MEntity> FOutpostSetup::PlaceRover(MWorld& World, MPrefabLibrary& Prefabs, FAssetId Rover,
+    const FTransform& Start, float Lift)
 {
     TResult<MEntity> Placed = Prefabs.Instantiate(World, Rover);
     if (Placed.IsError())
@@ -63,7 +61,8 @@ TResult<MEntity> FOutpostSetup::PlaceCamera(MWorld& World, MPrefabLibrary& Prefa
     return Placed;
 }
 
-TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs, const FOutpostGameSettings& Settings, int32 Count)
+TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs, const FOutpostGameSettings& Settings,
+    int32 Count)
 {
     // Layers of rows and columns, each crate turned a little differently, so the pile falls apart as it lands
     const int32 PerRow = FMath::Max(Settings.CratesPerRow, 1);
@@ -81,7 +80,12 @@ TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs,
         const int32 Row = (Index % PerLayer) / PerRow;
         const int32 Column = Index % PerRow;
         FTransformComponent& Transform = Placed.GetValue().FindOrAdd<FTransformComponent>();
-        Transform.Local.Location = Settings.CrateDropCenter + FVector{(static_cast<float>(Column) - Half) * Settings.CrateDropSpacing, (static_cast<float>(Row) - Half) * Settings.CrateDropSpacing, (static_cast<float>(Layer) + 1.0f) * Settings.CrateDropSpacing};
+        const FVector Cell{
+            static_cast<float>(Column) - Half,
+            static_cast<float>(Row) - Half,
+            static_cast<float>(Layer) + 1.0f,
+        };
+        Transform.Local.Location = Settings.CrateDropCenter + Cell * Settings.CrateDropSpacing;
         Transform.Local.Rotation = FRotator{.Pitch = 0.0f, .Yaw = static_cast<float>((Index * 37) % 90), .Roll = 0.0f}.ToQuat();
     }
     return Total;
@@ -92,16 +96,16 @@ TArray<FVector> FOutpostSetup::ReadRoute(MWorld& World)
     TArray<FVector> Points;
     World.Each<FAutopilotRouteComponent>(
         [&Points](MEntity Entity, const FAutopilotRouteComponent& Route)
+    {
+        if (!Points.IsEmpty() || Route.Points.IsEmpty())
         {
-            if (!Points.IsEmpty() || Route.Points.IsEmpty())
-            {
-                return;
-            }
-            const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
-            for (const FVector& Point : Route.Points)
-            {
-                Points.Add(Placed.TransformPosition(Point));
-            }
-        });
+            return;
+        }
+        const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
+        for (const FVector& Point : Route.Points)
+        {
+            Points.Add(Placed.TransformPosition(Point));
+        }
+    });
     return Points;
 }

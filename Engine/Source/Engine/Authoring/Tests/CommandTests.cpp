@@ -71,6 +71,10 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
     CHECK(*Arguments->Find("location") == "[1, 2, 3]");
     CHECK(*Arguments->Find("quiet") == "true");
     CHECK(Arguments->Find("parent") == nullptr);
+    CHECK(Arguments->IsOn("quiet"));
+    CHECK_FALSE(Arguments->IsOn("parent"));
+    MCommandArguments Off;
+    CHECK_FALSE(Off.Set("quiet", "false").IsOn("quiet"));
     CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
     const TArray<FString> Loose = FString("Rock").Split(" ");
     CHECK(MCommandArguments::Parse(Loose).IsError());

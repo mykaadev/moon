@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/FEntityRef.h"
-#include "World/MWorld.h"
+#include "World/MEntity.h"
 
 // What the player asks of the ship during one step
 struct FShipControls final
@@ -50,7 +49,21 @@ enum class ERockSize : uint8
     Small,
     Medium,
     Large,
+    Count, // The number of sizes, not a size
 };
+
+// What each rock of one size starts with, as its prefab says
+struct FRockSize final
+{
+    /** Collision radius, in centimeters */
+    float Radius = 0.0f;
+
+    /** Ore of a rock of this size nearest the base */
+    int32 BaseOre = 0;
+};
+
+// The radius and ore of each rock size, smallest first
+using FRockSizes = TStaticArray<FRockSize, static_cast<int32>(ERockSize::Count)>;
 
 // A moon rock that holds ore, as the run makes it and as it reads it from its entity
 struct FOreRock final

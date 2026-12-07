@@ -215,17 +215,11 @@ void SOutlinerPanel::DrawFoot(const FOutlinerList& List)
 
 void SOutlinerPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    // The library runs what was chosen; a command that answers says so
-    const FMenuChoice Choice = SMenuList::Draw(Items);
-    if (!Choice.IsSet())
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
     {
-        return;
-    }
-    const FMenus::FRunResult Result = FOutliner::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.Kind, Result.Message);
-    }
+        return FOutliner::RunMenuItem(Data, Editor, Item, Choice);
+    };
+    SMenuList::DrawAndRun(Items, Run);
 }
 
 void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)

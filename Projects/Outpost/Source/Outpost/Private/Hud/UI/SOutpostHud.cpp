@@ -41,7 +41,25 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Flags.Add("ShowHints", State.bShowHints && !State.bPhotoMode);
     Bindings.Flags.Add("Autopilot", State.bAutopilot && !State.bPhotoMode);
 
-    // The message at the bottom, by what just happened
+    AddMessage(Bindings, State, Time);
+
+    // The bay's place, while it is in front of the camera
+    Bindings.Flags.Add("HasCargo", !State.bComplete);
+    if (State.BayOnScreen.IsSet())
+    {
+        Bindings.Points.Add("Bay", State.BayOnScreen.GetValue());
+        Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
+    }
+    Screen->Draw(Painter, Bindings);
+
+    if (!State.bPhotoMode)
+    {
+        DrawCompass(Painter, State);
+    }
+}
+
+void SOutpostHud::AddMessage(FWidgetBindings& Bindings, const FOutpostHudState& State, FStringView Time) const
+{
     FString Message;
     FColor MessageColor = GetColor("Text");
     if (State.bComplete)
@@ -62,20 +80,6 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty() && !State.bPhotoMode);
-
-    // The bay's place, while it is in front of the camera
-    Bindings.Flags.Add("HasCargo", !State.bComplete);
-    if (State.BayOnScreen.IsSet())
-    {
-        Bindings.Points.Add("Bay", State.BayOnScreen.GetValue());
-        Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
-    }
-    Screen->Draw(Painter, Bindings);
-
-    if (!State.bPhotoMode)
-    {
-        DrawCompass(Painter, State);
-    }
 }
 
 void SOutpostHud::DrawCompass(SUIPainter& Painter, const FOutpostHudState& State) const
@@ -97,11 +101,15 @@ void SOutpostHud::DrawCompass(SUIPainter& Painter, const FOutpostHudState& State
         const float X = Corner.X + Size.X * (0.5f + Offset / CompassSpan);
         const bool bLetter = Degrees % 45 == 0;
         const float TickHeight = (bLetter ? 0.35f : 0.2f) * Size.Y;
-        Painter.FillRect({FMath::Floor(X), Corner.Y + Size.Y - TickHeight}, {FMath::Max(1.0f, Scale * 1.5f), TickHeight}, GetColor(bLetter ? "Text" : "MutedText"));
+        const FVector2 TickCorner{FMath::Floor(X), Corner.Y + Size.Y - TickHeight};
+        const FVector2 TickSize{FMath::Max(1.0f, Scale * 1.5f), TickHeight};
+        Painter.FillRect(TickCorner, TickSize, GetColor(bLetter ? "Text" : "MutedText"));
         if (bLetter)
         {
             const bool bCardinal = Degrees % 90 == 0;
-            DrawCenteredText(Painter, "Small", {X, Corner.Y + Size.Y * 0.38f}, Letters[Degrees / 45], GetColor(bCardinal ? "Text" : "MutedText"));
+            const FVector2 LetterCenter{X, Corner.Y + Size.Y * 0.38f};
+            const FColor LetterColor = GetColor(bCardinal ? "Text" : "MutedText");
+            DrawCenteredText(Painter, "Small", LetterCenter, Letters[Degrees / 45], LetterColor);
         }
     }
     DrawCompassMark(Painter, State.Heading, State.BaseBearing, 0, false, "BASE", GetColor("Base"));
@@ -113,10 +121,12 @@ void SOutpostHud::DrawCompass(SUIPainter& Painter, const FOutpostHudState& State
     }
 
     // The heading needle
-    Painter.FillRect({FMath::Floor(Corner.X + Size.X * 0.5f - Scale), Corner.Y - 4.0f * Scale}, {2.0f * Scale, Size.Y + 8.0f * Scale}, GetColor("Needle"));
+    const FVector2 NeedleCorner{FMath::Floor(Corner.X + Size.X * 0.5f - Scale), Corner.Y - 4.0f * Scale};
+    Painter.FillRect(NeedleCorner, {2.0f * Scale, Size.Y + 8.0f * Scale}, GetColor("Needle"));
 }
 
-void SOutpostHud::DrawCompassMark(SUIPainter& Painter, float Heading, float Bearing, int32 Slot, bool bLowerLabel, FStringView Label, FColor Color) const
+void SOutpostHud::DrawCompassMark(SUIPainter& Painter, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
+    FStringView Label, FColor Color) const
 {
     // A mark beyond the strip's edge stays at the edge, dimmed and without its label, so it still
     // says which way to turn; marks there step inward by Slot so they do not cover each other
@@ -137,12 +147,14 @@ void SOutpostHud::DrawCompassMark(SUIPainter& Painter, float Heading, float Bear
     }
 }
 
-void SOutpostHud::DrawCenteredText(SUIPainter& Painter, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const
+void SOutpostHud::DrawCenteredText(SUIPainter& Painter, FStringView Style, FVector2 Center, FStringView Text,
+    FColor Color) const
 {
     const FUIFont Font = Screen->GetStyleFont(Style);
     const float FontSize = Screen->GetStyleFontSize(Style, Painter.GetSize().Y);
     const FVector2 TextSize = SUIPainter::MeasureText(Font, FontSize, Text);
-    Painter.Text(Font, FontSize, {FMath::Floor(Center.X - TextSize.X * 0.5f), FMath::Floor(Center.Y - TextSize.Y * 0.5f)}, Text, Color);
+    const FVector2 TextCorner{FMath::Floor(Center.X - TextSize.X * 0.5f), FMath::Floor(Center.Y - TextSize.Y * 0.5f)};
+    Painter.Text(Font, FontSize, TextCorner, Text, Color);
 }
 
 FColor SOutpostHud::GetColor(FStringView Name) const

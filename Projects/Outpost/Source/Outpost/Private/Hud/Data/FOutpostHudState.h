@@ -21,12 +21,16 @@ struct FOutpostHudState final
     /** Where the nearest delivery bay is, seen from the rover; unset without one */
     TOptional<float> BayBearing;
 
-    /** Where the nearest delivery bay shows on the picture, in points, and how far it is in meters; unset when it is behind the camera */
+    /** Where the nearest delivery bay shows on the picture, in points; unset when it is behind the camera */
     TOptional<FVector2> BayOnScreen;
+
+    /** How far the nearest delivery bay is, in meters */
     float BayDistanceMeters = 0.0f;
 
-    /** Cargo delivered, and cargo in all */
+    /** Pieces of cargo delivered */
     int32 Delivered = 0;
+
+    /** Pieces of cargo in all */
     int32 CargoCount = 0;
 
     /** Seconds the delivery job has taken so far, or took */

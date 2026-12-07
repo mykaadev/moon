@@ -25,9 +25,6 @@ public: // Functions
     /** Destructor */
     ~MOutpostGame() override;
 
-    MOutpostGame(const MOutpostGame&) = delete;
-    MOutpostGame& operator=(const MOutpostGame&) = delete;
-
     //~ Begin MApplicationClient
     void OnStart(class MApplication& Application) override;
 
@@ -47,8 +44,17 @@ private:
     /** Adds the player's actions, checks that the game's are there, and turns on driving */
     TResult<void> SetUpInput(class MApplication& Application);
 
-    /** Starts the autopilot on the scene's route, for -Autopilot and -Benchmark */
-    void StartAutopilot();
+    /** Places the rover at the play start or the scene's player start, and finds its controller */
+    TResult<void> PlaceRover(class MApplication& Application);
+
+    /** Drops the crates of -Crates=N beside the base. Returns how many it dropped */
+    TResult<int32> DropCrates(class MApplication& Application);
+
+    /** Places the chase camera, following the rover, with its free camera off */
+    TResult<void> PlaceCamera(class MApplication& Application);
+
+    /** Starts the autopilot on the scene's route for -Autopilot and -Benchmark, and notes the run on the benchmark */
+    void SetUpAutopilot(class MApplication& Application, int32 CrateCount);
 
     /** Switches between the chase camera with the player driving, and photo mode with the camera flying */
     void TogglePhotoMode(class MInput& Input);
@@ -56,12 +62,49 @@ private:
     /** What the HUD shows this frame, as seen through View on a picture of PictureSize points */
     [[nodiscard]] struct FOutpostHudState MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const;
 
+    /** Sets State's bearing, distance and place on the picture of the delivery bay nearest to Location */
+    void AddNearestBay(struct FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View,
+        FVector2 PictureSize) const;
+
+    /** The bearing of To seen from From, in degrees from +X toward +Y */
+    [[nodiscard]] static float GetBearing(const FVector& From, const FVector& To);
+
 #if !ENGINE_BUILD_SHIPPING
+    /** Adds the Outpost panel and the autopilot route's debug drawing category */
+    void RegisterDebugTools(class MApplication& Application);
+
+    /** Draws the autopilot's route when its debug category is on */
+    void DrawRoute() const;
+
     /** Shows the rover and the delivery job, for development */
     void DrawDebugPanel() const;
 #endif
 
 private: // Variables
+    /** The input context that is always on: Quit, PhotoMode, Reset */
+    static constexpr FStringView GameContext = "Game";
+
+    /** The input context while the player drives */
+    static constexpr FStringView DriveContext = "Drive";
+
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
+
+    /** The name of the debug panel */
+    static constexpr FStringView PanelId = "Outpost.Rover";
+
+    /** The debug drawing category of the autopilot's route */
+    static constexpr FStringView RouteCategory = "outpost.route";
+
+    /** Meters in a centimeter */
+    static constexpr float MetersPerCentimeter = 0.01f;
+
+    /** Kilometers per hour in a centimeter per second */
+    static constexpr float KilometersPerHourPerCentimeterPerSecond = 0.036f;
+
+    /** The height below which the rover counts as fallen out of the world, in centimeters */
+    static constexpr float FallLimit = -10000.0f;
+
     /** The project's game settings */
     FOutpostGameSettings Settings;
 
@@ -77,36 +120,32 @@ private: // Variables
     /** The delivery job, on the world */
     class MCargoDelivery* Delivery = nullptr;
 
-    /** The rover and its controller */
+    /** The rover */
     MEntity Rover{};
+
+    /** The rover's controller */
     class MRoverController* Controller = nullptr;
 
     /** The rover's autopilot, or null while the player drives */
     class MRoverAutopilot* Autopilot = nullptr;
 
-    /** The camera's two ways of moving: chasing the rover, and flying free in photo mode */
+    /** The camera's behavior that chases the rover */
     class MChaseCamera* Chase = nullptr;
+
+    /** The camera's behavior that flies it free in photo mode */
     class MFreeCamera* FreeCamera = nullptr;
 
     /** Where the rover started, where a fall out of the world puts it back */
     FTransform Start{};
 
-    /** The input context that is always on: Quit, PhotoMode, Reset */
-    static constexpr FStringView GameContext = "Game";
-
-    /** The input context while the player drives */
-    static constexpr FStringView DriveContext = "Drive";
-
-    /** The always-on actions */
+    /** The action that quits the game */
     FInputActionId QuitAction;
+
+    /** The action that turns photo mode on and off */
     FInputActionId PhotoModeAction;
+
+    /** The action that puts the rover back on its wheels */
     FInputActionId ResetAction;
-
-    /** The debug drawing category of the autopilot's route */
-    static constexpr FStringView RouteCategory = "outpost.route";
-
-    /** The height below which the rover counts as fallen out of the world, in centimeters */
-    static constexpr float FallLimit = -10000.0f;
 
     /** Seconds since the game started, for the hints */
     float RunTime = 0.0f;
@@ -116,7 +155,4 @@ private: // Variables
 
     /** True while photo mode flies the camera */
     bool bPhotoMode = false;
-
-    /** The engine's benchmark when the run is one, or null */
-    class MBenchmark* Benchmark = nullptr;
 };

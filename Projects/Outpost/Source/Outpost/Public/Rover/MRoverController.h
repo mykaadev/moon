@@ -62,8 +62,18 @@ private:
     /** Sets each wheel's motor speed, motor torque and steering from the controls */
     void Drive(float FixedDeltaTime);
 
+    /** Turns the steering toward the controls' over FixedDeltaTime, less far the faster the rover goes at Speed */
+    void UpdateSteering(float Speed, float FixedDeltaTime);
+
+    /** Sets each wheel's motor to the speed of its own arc in the turn, as the rover's middle runs at WheelSpeed, with
+     *  Torque, and its steering */
+    void SetWheels(float WheelSpeed, float Torque);
+
     /** Stands the rover upright, lifted, with its wheels where they were placed, and stops it */
     void ResetUpright();
+
+    /** Stops the body of Entity, when it has one, moving and turning */
+    static void StopBody(MEntity Entity);
 
 private: // Variables
     /** The fastest the motors drive forward, in centimeters per second */
@@ -120,9 +130,13 @@ private: // Variables
     /** The player's input, or null in a world without it */
     class MInput* Input = nullptr;
 
-    /** The player's actions */
+    /** The player's action that drives forward and backward */
     FInputActionId ThrottleAction;
+
+    /** The player's action that steers */
     FInputActionId SteerAction;
+
+    /** The player's action that holds the handbrake */
     FInputActionId HandbrakeAction;
 
     /** Where the wheels are steered now, in degrees; positive turns the front right */

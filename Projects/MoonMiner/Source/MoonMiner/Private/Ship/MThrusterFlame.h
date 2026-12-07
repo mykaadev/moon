@@ -18,7 +18,7 @@ enum class EThrusterFiring : uint8
 class MThrusterFlame final : public MBehavior
 {
 public: // Functions
-    /** Draws after the ship has moved */
+    /** Runs after the ship has moved */
     MThrusterFlame();
 
     /** Finds the flame */

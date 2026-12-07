@@ -108,6 +108,32 @@ TArray<FTomlNode> FTomlNode::GetItems() const
     return Items;
 }
 
+TArray<FString> FTomlNode::GetStrings() const
+{
+    TArray<FString> Strings;
+    for (const FTomlNode& Item : GetItems())
+    {
+        if (const TOptional<FString> Text = Item.GetString())
+        {
+            Strings.Add(Text.GetValue());
+        }
+    }
+    return Strings;
+}
+
+TArray<double> FTomlNode::GetNumbers() const
+{
+    TArray<double> Numbers;
+    for (const FTomlNode& Item : GetItems())
+    {
+        if (const TOptional<double> Number = Item.GetNumber())
+        {
+            Numbers.Add(Number.GetValue());
+        }
+    }
+    return Numbers;
+}
+
 TArray<FString> FTomlNode::GetKeys() const
 {
     TArray<FString> Keys;

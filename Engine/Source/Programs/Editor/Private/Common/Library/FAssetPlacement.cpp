@@ -31,7 +31,7 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     case EAssetType::Prefab:
         return !Editor.IsPlaying();
     case EAssetType::Scene:
-        return !Editor.IsPlaying() && FPath::Normalize(Entry.SourcePath) != FPath::Normalize(Editor.GetScene().GetSceneFile());
+        return !Editor.IsPlaying() && FPath::Normalize(Entry.SourcePath) != FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
     default:
         return false;
     }
@@ -84,7 +84,7 @@ FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Ent
 
 MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
 {
-    if (Editor.IsPlaying() || !Editor.GetScene().IsPrefab())
+    if (Editor.IsPlaying() || !Editor.GetActiveFile().IsPrefab())
     {
         return {};
     }

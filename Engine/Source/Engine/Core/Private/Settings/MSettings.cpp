@@ -74,7 +74,9 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         Values.Add(Value);
     }
     Values.Sort([](const FLayerValue& Left, const FLayerValue& Right)
-    { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    {
+        return Left.Name.ToLower() < Right.Name.ToLower();
+    });
 
     FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n", GetLayerName(Layer));
     FString Area;
@@ -95,10 +97,6 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         Text += '\n';
     }
 
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Files[Index])); Created.IsError())
-    {
-        return Created.GetError();
-    }
     return FFileSystem::WriteTextFile(Files[Index], Text);
 }
 
@@ -202,7 +200,9 @@ TArray<FSettingInfo> MSettings::GetSettings() const
         Infos.Add(MakeInfo(*Entry));
     }
     Infos.Sort([](const FSettingInfo& Left, const FSettingInfo& Right)
-    { return Left.Name.ToLower() < Right.Name.ToLower(); });
+    {
+        return Left.Name.ToLower() < Right.Name.ToLower();
+    });
     return Infos;
 }
 

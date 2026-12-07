@@ -1,21 +1,18 @@
 #include "Run/MMiningRun.h"
 
-#include "Base/MBase.h"
 #include "Components/Data/Components.h"
-#include "Debris/MDebris.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Scenes/Library/FScene.h"
 #include "Rocks/MRock.h"
 #include "Run/Library/FMiningRules.h"
+#include "Scenes/Library/FScene.h"
 #include "Ship/MMiningLaser.h"
 #include "Ship/MShipController.h"
 #include "World/FScenePlane.h"
 
 MMiningRun::MMiningRun(MWorld& InWorld, MPrefabLibrary& InPrefabs)
-    : World(InWorld)
-    , Prefabs(InPrefabs)
+    : World(InWorld), Prefabs(InPrefabs)
 {
 }
 
@@ -40,7 +37,8 @@ void MMiningRun::OnFixedUpdate(MWorld&, float FixedDeltaTime)
     if (!IsShipInBase() && !Settings.bInfiniteOxygen)
     {
         const MShipController* const Controller = State.Ship.FindBehavior<MShipController>();
-        const float Use = Settings.OxygenUse + (Controller != nullptr && Controller->IsThrusting() ? Settings.ThrustOxygenUse : 0.0f);
+        const bool bThrusting = Controller != nullptr && Controller->IsThrusting();
+        const float Use = Settings.OxygenUse + (bThrusting ? Settings.ThrustOxygenUse : 0.0f);
         State.Oxygen = FMath::Max(0.0f, State.Oxygen - Use * FixedDeltaTime);
     }
     State.TimeLeft = FMath::Max(0.0f, State.TimeLeft - FixedDeltaTime);
@@ -60,102 +58,34 @@ void MMiningRun::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 
 TResult<void> MMiningRun::Reset(uint64 Seed)
 {
-    // The last run's entities go first, with their children
-    for (const MEntity Rock : State.Rocks)
-    {
-        Rock.Destroy();
-    }
-    for (const MEntity Piece : State.Debris)
-    {
-        Piece.Destroy();
-    }
-    for (const MEntity Wall : State.Walls)
-    {
-        Wall.Destroy();
-    }
-    if (State.Ship.IsValid())
-    {
-        State.Ship.Destroy();
-    }
-    if (State.Base.IsValid())
-    {
-        State.Base.Destroy();
-    }
+    DestroyEntities();
     Settings = FScene::GetSettings<FMiningRunSettings>(World);
-    State = FMiningRunState{.Random = MRandomStream(Seed), .Oxygen = Settings.MaxOxygen, .TimeLeft = Settings.RunLength};
+    State = FMiningRunState{
+        .Random = MRandomStream(Seed),
+        .Oxygen = Settings.MaxOxygen,
+        .TimeLeft = Settings.RunLength,
+    };
 
     // Each size of rock takes its radius and ore from its prefab
-    const FAssetId RockPrefabs[] = {Settings.SmallRock, Settings.MediumRock, Settings.LargeRock};
-    float Radii[3] = {};
-    int32 BaseOre[3] = {};
-    for (int32 Index = 0; Index < 3; ++Index)
+    const TResult<FRockSizes> Sizes = ReadRockSizes();
+    if (Sizes.IsError())
     {
-        const MEntity Template = Prefabs.FindPath(RockPrefabs[Index], "");
-        const MRock* const Rock = Template.IsValid() ? Template.FindBehavior<MRock>() : nullptr;
-        if (Rock == nullptr || !Template.Has<FCollider2DComponent>())
-        {
-            return MakeError("The Mining Run settings need three rock prefabs, each with a Rock behavior and a Collider 2D.");
-        }
-        Radii[Index] = Template.Get<FCollider2DComponent>().Radius;
-        BaseOre[Index] = Rock->BaseOre;
+        return Sizes.GetError();
     }
-
-    // The ship bounces off the rocks and the walls
-    TResult<MEntity> Ship = Prefabs.Instantiate(World, Settings.Ship);
-    if (Ship.IsError())
-    {
-        return MakeError("The Mining Run settings need a ship prefab: {}", Ship.GetError().Message);
-    }
-    State.Ship = *Ship;
     const FScenePlane Plane = FScenePlane::Of(World);
-    State.Ship.Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, FVector2::Zero(), FMath::Pi / 2.0f);
-
-    // The rocks drift as kinematic bodies: the ship bounces off them, and cannot push them
-    for (const FOreRock& Rock : FMiningRules::MakeRocks(State.Random, Settings, Radii, BaseOre))
+    if (const TResult<void> Made = MakeShip(Plane); Made.IsError())
     {
-        TResult<MEntity> Entity = Prefabs.Instantiate(World, RockPrefabs[static_cast<int32>(Rock.Size)]);
-        if (Entity.IsError())
-        {
-            return MakeError("{}", Entity.GetError().Message);
-        }
-        Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Rock.Position, Rock.Angle);
-        FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
-        Body.Velocity = Rock.Velocity;
-        Body.AngularVelocity = FMath::RadiansToDegrees(Rock.SpinRate);
-        MRock& Behavior = *Entity->FindBehavior<MRock>();
-        Behavior.Ore = Rock.Ore;
-        Behavior.StartOre = Rock.StartOre;
-        State.Rocks.Add(*Entity);
+        return Made.GetError();
     }
-
-    // The debris move as kinematic sensors, which touch nothing and notice the ship
-    for (const FDebris& Piece : FMiningRules::MakeDebris(State.Random, Settings))
+    if (const TResult<void> Made = MakeRocks(Plane, Sizes.GetValue()); Made.IsError())
     {
-        TResult<MEntity> Entity = Prefabs.Instantiate(World, Settings.Debris);
-        if (Entity.IsError())
-        {
-            return MakeError("The Mining Run settings need a debris prefab: {}", Entity.GetError().Message);
-        }
-        Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Piece.Position, Piece.Angle);
-        FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
-        Body.Velocity = Piece.Velocity;
-        Body.AngularVelocity = FMath::RadiansToDegrees(Piece.SpinRate);
-        State.Debris.Add(*Entity);
+        return Made.GetError();
     }
-
-    // Four walls just outside the world's edge. A box is as long as its facing: the side walls face up, the others to the right
-    static constexpr float WallThickness = 200.0f;
-    const float WallLength = 2.0f * (Settings.WorldHalfSize + WallThickness);
-    const float WallCenter = Settings.WorldHalfSize + WallThickness * 0.5f;
-    const FVector2 WallPlaces[] = {{WallCenter, 0.0f}, {-WallCenter, 0.0f}, {0.0f, WallCenter}, {0.0f, -WallCenter}};
-    for (int32 Index = 0; Index < 4; ++Index)
+    if (const TResult<void> Made = MakeDebris(Plane); Made.IsError())
     {
-        const MEntity Wall = World.CreateEntity("Wall");
-        Wall.Add<FTransformComponent>({.Local = FMiningRules::MakeTransform(Plane, WallPlaces[Index], Index < 2 ? FMath::Pi / 2.0f : 0.0f)});
-        Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {WallLength, WallThickness}});
-        State.Walls.Add(Wall);
+        return Made.GetError();
     }
-
+    MakeWalls(Plane);
     TResult<MEntity> Base = Prefabs.Instantiate(World, Settings.Base);
     if (Base.IsError())
     {
@@ -163,6 +93,130 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
     }
     State.Base = *Base;
     return {};
+}
+
+void MMiningRun::DestroyEntities()
+{
+    // Destroying an entity destroys its children too
+    for (const TArray<MEntity>* const Entities : {&State.Rocks, &State.Debris, &State.Walls})
+    {
+        for (const MEntity Entity : *Entities)
+        {
+            Entity.Destroy();
+        }
+    }
+    for (const MEntity Entity : {State.Ship, State.Base})
+    {
+        if (Entity.IsValid())
+        {
+            Entity.Destroy();
+        }
+    }
+}
+
+FAssetId MMiningRun::GetRockPrefab(ERockSize Size) const
+{
+    const FAssetId RockPrefabs[] = {Settings.SmallRock, Settings.MediumRock, Settings.LargeRock};
+    static_assert(GetArrayCount(RockPrefabs) == static_cast<int32>(ERockSize::Count), "One prefab for each rock size.");
+    return RockPrefabs[static_cast<int32>(Size)];
+}
+
+TResult<FRockSizes> MMiningRun::ReadRockSizes() const
+{
+    FRockSizes Sizes;
+    for (int32 Index = 0; Index < Sizes.Num(); ++Index)
+    {
+        const MEntity Template = Prefabs.FindPath(GetRockPrefab(static_cast<ERockSize>(Index)), "");
+        const MRock* const Rock = Template.IsValid() ? Template.FindBehavior<MRock>() : nullptr;
+        if (Rock == nullptr || !Template.Has<FCollider2DComponent>())
+        {
+            return MakeError("The Mining Run settings need three rock prefabs, each with a Rock behavior and a "
+                             "Collider 2D.");
+        }
+        Sizes[Index] = {.Radius = Template.Get<FCollider2DComponent>().Radius, .BaseOre = Rock->BaseOre};
+    }
+    return Sizes;
+}
+
+TResult<void> MMiningRun::MakeShip(const FScenePlane& Plane)
+{
+    // The ship bounces off the rocks and the walls
+    TResult<MEntity> Ship = Prefabs.Instantiate(World, Settings.Ship);
+    if (Ship.IsError())
+    {
+        return MakeError("The Mining Run settings need a ship prefab: {}", Ship.GetError().Message);
+    }
+    State.Ship = *Ship;
+    const FTransform Facing = FMiningRules::MakeTransform(Plane, FVector2::Zero(), FMath::Pi / 2.0f);
+    State.Ship.Edit<FTransformComponent>().Local = Facing;
+    return {};
+}
+
+TResult<void> MMiningRun::MakeRocks(const FScenePlane& Plane, const FRockSizes& Sizes)
+{
+    // The rocks drift as kinematic bodies: the ship bounces off them, and cannot push them
+    for (const FOreRock& Rock : FMiningRules::MakeRocks(State.Random, Settings, Sizes))
+    {
+        TResult<MEntity> Entity =
+            MakeMover(GetRockPrefab(Rock.Size), Plane, Rock.Position, Rock.Angle, Rock.Velocity, Rock.SpinRate);
+        if (Entity.IsError())
+        {
+            return Entity.GetError();
+        }
+        MRock& Behavior = *Entity->FindBehavior<MRock>();
+        Behavior.Ore = Rock.Ore;
+        Behavior.StartOre = Rock.StartOre;
+        State.Rocks.Add(*Entity);
+    }
+    return {};
+}
+
+TResult<void> MMiningRun::MakeDebris(const FScenePlane& Plane)
+{
+    // The debris move as kinematic sensors, which touch nothing and notice the ship
+    for (const FDebris& Piece : FMiningRules::MakeDebris(State.Random, Settings))
+    {
+        TResult<MEntity> Entity =
+            MakeMover(Settings.Debris, Plane, Piece.Position, Piece.Angle, Piece.Velocity, Piece.SpinRate);
+        if (Entity.IsError())
+        {
+            return MakeError("The Mining Run settings need a debris prefab: {}", Entity.GetError().Message);
+        }
+        State.Debris.Add(*Entity);
+    }
+    return {};
+}
+
+TResult<MEntity> MMiningRun::MakeMover(FAssetId Prefab, const FScenePlane& Plane, FVector2 Position, float Angle,
+    FVector2 Velocity, float SpinRate)
+{
+    TResult<MEntity> Entity = Prefabs.Instantiate(World, Prefab);
+    if (Entity.IsError())
+    {
+        return Entity;
+    }
+    Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Position, Angle);
+    FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
+    Body.Velocity = Velocity;
+    Body.AngularVelocity = FMath::RadiansToDegrees(SpinRate);
+    return Entity;
+}
+
+void MMiningRun::MakeWalls(const FScenePlane& Plane)
+{
+    // Four walls just outside the world's edge. A box is as long as its facing: the side walls face up, the others
+    // to the right
+    const float WallLength = 2.0f * (Settings.WorldHalfSize + WallThickness);
+    const float WallCenter = Settings.WorldHalfSize + WallThickness * 0.5f;
+    const FVector2 WallPlaces[] = {{WallCenter, 0.0f}, {-WallCenter, 0.0f}, {0.0f, WallCenter}, {0.0f, -WallCenter}};
+    for (int32 Index = 0; Index < GetArrayCount(WallPlaces); ++Index)
+    {
+        const MEntity Wall = World.CreateEntity("Wall");
+        const float Angle = Index < 2 ? FMath::Pi / 2.0f : 0.0f;
+        Wall.Add<FTransformComponent>({.Local = FMiningRules::MakeTransform(Plane, WallPlaces[Index], Angle)});
+        Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {WallLength, WallThickness}});
+        State.Walls.Add(Wall);
+    }
 }
 
 void MMiningRun::SetControls(const FShipControls& Controls)
@@ -237,8 +291,7 @@ TArray<FDebris> MMiningRun::GetDebris() const
 MEntity MMiningRun::GetMiningRock() const
 {
     const MMiningLaser* const Laser = State.Ship.IsValid() ? State.Ship.FindBehavior<MMiningLaser>() : nullptr;
-    const MEntity Rock = Laser != nullptr ? Laser->GetTarget() : MEntity();
-    return Rock.IsValid() ? Rock : MEntity();
+    return Laser != nullptr && Laser->GetTarget().IsValid() ? Laser->GetTarget() : MEntity();
 }
 
 TOptional<FOreRock> MMiningRun::GetMiningTarget() const
@@ -254,7 +307,8 @@ MEntity MMiningRun::FindRockInRange() const
     float ClosestGap = Settings.MiningRange;
     for (const MEntity Rock : State.Rocks)
     {
-        const float Gap = FVector2::Distance(ShipPosition, FMiningRules::GetPosition(Rock)) - Rock.FindBehavior<MRock>()->GetRadius();
+        const float Distance = FVector2::Distance(ShipPosition, FMiningRules::GetPosition(Rock));
+        const float Gap = Distance - Rock.FindBehavior<MRock>()->GetRadius();
         if (Gap <= ClosestGap)
         {
             ClosestGap = Gap;
@@ -272,7 +326,8 @@ TOptional<FOreRock> MMiningRun::GetRockInRange() const
 
 bool MMiningRun::IsShipInBase() const
 {
-    return State.Ship.IsValid() && FMiningRules::GetPosition(State.Ship).LengthSquared() <= Settings.BaseRadius * Settings.BaseRadius;
+    const float BaseRadiusSquared = Settings.BaseRadius * Settings.BaseRadius;
+    return State.Ship.IsValid() && FMiningRules::GetPosition(State.Ship).LengthSquared() <= BaseRadiusSquared;
 }
 
 void MMiningRun::RemoveRock(MEntity Rock)
@@ -307,7 +362,8 @@ bool MMiningRun::HitShip(MEntity Piece)
         const FScenePlane Plane = FScenePlane::Of(World);
         const FVector2 At = FMiningRules::GetPosition(State.Ship);
         Debug->Circle(DebrisHitsCategory, Plane.FromPlane(At), 60.0f, 1.5f);
-        Debug->Text(DebrisHitsCategory, Plane.FromPlane(At + FVector2{0.0f, 90.0f}), FString::Format("-{:.0f} oxygen", Settings.DebrisHitOxygen), 1.5f);
+        const FString Label = FString::Format("-{:.0f} oxygen", Settings.DebrisHitOxygen);
+        Debug->Text(DebrisHitsCategory, Plane.FromPlane(At + FVector2{0.0f, 90.0f}), Label, 1.5f);
     }
     return true;
 }

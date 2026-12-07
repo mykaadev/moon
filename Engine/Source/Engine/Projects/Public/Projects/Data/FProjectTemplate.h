@@ -26,4 +26,7 @@ public: // Variables
 
     /** The template folder */
     FString Directory;
+
+    /** The files a project gets, relative to Directory and sorted, such as "Source/__ProjectName__/CMakeLists.txt" */
+    TArray<FString> Files;
 };

@@ -8,10 +8,12 @@ void MCargoDelivery::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     // Cargo can come and go, such as crates dropped by a stress test, so it is counted again each step
     int32 Cargo = 0;
     int32 Delivered = 0;
-    World.Each<FCargoComponent>([&Cargo, &Delivered](MEntity, const FCargoComponent& Piece)
-        {
+    const auto Count = [&Cargo, &Delivered](MEntity, const FCargoComponent& Piece)
+    {
         ++Cargo;
-        Delivered += Piece.bDelivered ? 1 : 0; });
+        Delivered += Piece.bDelivered ? 1 : 0;
+    };
+    World.Each<FCargoComponent>(Count);
     CargoCount = Cargo;
     DeliveredCount = Delivered;
     if (!bStarted)
@@ -72,11 +74,13 @@ void MCargoDelivery::ReportStart() const
 {
     if (Bays.IsEmpty())
     {
-        FLog::Warning(LogOutpost, "The world has no delivery bay, so no cargo can be delivered. Place the Hangar Bay prefab in the scene.");
+        FLog::Warning(LogOutpost, "The world has no delivery bay, so no cargo can be delivered. Place the Hangar Bay "
+                                  "prefab in the scene.");
     }
     if (CargoCount == 0)
     {
         FLog::Warning(LogOutpost, "The world has no cargo to deliver. Give the crates the Cargo component.");
     }
-    FLog::Info(LogOutpost, "{} pieces of cargo to bring to {} delivery bays; {} already in a bay are stock.", CargoCount, Bays.Num(), StockCount);
+    FLog::Info(LogOutpost, "{} pieces of cargo to bring to {} delivery bays; {} already in a bay are stock.", CargoCount,
+        Bays.Num(), StockCount);
 }

@@ -51,7 +51,7 @@ A 2D scene is a 3D scene seen from above, or from the front for a side view. The
 
 The flat views keep the 2D controls: right or middle drag pans, the wheel zooms. While a mouse button is held over the view, the command keys wait, so W, E and R fly or do nothing instead of switching tools. Flying, orbiting and panning in perspective hold the mouse: the cursor hides, stays where the drag began, and comes back there on release. Panning a flat view keeps the cursor, so the world stays under it.
 
-Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the triangles' edges, **Lighting** the light alone on gray, **Complexity** how many layers each pixel drew. The bar holds the common view modes and the **Show** menu's **View Mode** section holds them all; one mode is on for every view, game and editor alike, as the console's `show unlit` or the command `view.mode --mode=unlit` choose it, and a mode with a ramp of colors shows its legend. A mode is never saved, so the editor always opens in **Lit**. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
+Meshes draw lit by the scene's lights and with its camera's exposure; a scene with no lights gets a sun, a sky and automatic exposure, so it is never black. **Unlit** shows the base colors, **Wireframe** the triangles' edges, **Lighting** the light alone on gray, **Complexity** how many layers each pixel drew. The bar holds the common view modes and the **Show** menu's **View Mode** section holds them all; one mode is on for every view, game and editor alike, as the console's `show unlit` or the command `view.mode --mode=unlit` choose it, and a mode with a ramp of colors shows its legend. While the game plays, the viewport shows the same view tools over its picture as the game's window: the legend, the textures view and the light probe. A mode is never saved, so the editor always opens in **Lit**. A click picks the nearest mesh under the mouse, by its triangles. Lights and cameras show as round badges; a selected camera shows its frustum, a selected sun its direction, a selected mesh its box.
 
 The grid, badges, dots and selection lines are drawn in the scene, so walls hide them:
 
@@ -86,6 +86,8 @@ A command is an id with `--name=value` inputs:
 entity.create --name=Rock --location=[0, 120, 0]
 property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
 ```
+
+A switch, such as `play.start --simulate`, is on when given alone or with any value but `false`. A menu item that a command can do runs that command, so the menu, the palette and the console never drift apart.
 
 A transaction keeps each touched entity's saved values before and after; undo puts the "before" back. An entity that undo brings back keeps its id, so references to it still work. The play world keeps no history.
 

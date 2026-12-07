@@ -45,40 +45,56 @@ struct FProjectEntry final
 // A project's state as the list shows it: a word and its tone
 struct FProjectStatus final
 {
+    /** The word, such as "Not built" */
     FString Text;
+
+    /** The tone it is shown in */
     EUITone Tone = EUITone::Faint;
 };
 
 // A message for the person, shown as a notification
 struct FBrowserNotice final
 {
+    /** How serious it is */
     EUINotify Kind = EUINotify::Info;
+
+    /** What it says */
     FString Text;
 };
 
 // A line of the toolchain card: what built the launcher, and whether it is as it should be
 struct FToolchainLine final
 {
+    /** What it says, such as "ccache found" */
     FString Text;
+
+    /** True when it is as it should be */
     bool bGood = false;
 };
 
 // One line of the build output, with the tone it is shown in
 struct FOutputLine final
 {
+    /** The line's text */
     FString Text;
+
+    /** The tone it is shown in */
     EUITone Tone = EUITone::Muted;
 };
 
 // The Output panel's header and its lines
 struct FOutputView final
 {
-    /** What the build is doing, in the State's tone */
+    /** What the build is doing */
     FString State = "Idle";
+
+    /** The tone State is shown in */
     EUITone StateTone = EUITone::Faint;
 
-    /** How far it got, from 0 to 1, and the tone of the bar */
+    /** How far it got, from 0 to 1 */
     float Progress = 0.0f;
+
+    /** The tone of the progress bar */
     EUITone BarTone = EUITone::Accent;
 
     /** True while a build runs, so it can be canceled */

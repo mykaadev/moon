@@ -122,7 +122,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         Items.Add(FContentBrowserSteps::Action("Open Scene", EContentAction::OpenScene, bCanEdit));
 
         // A scene goes into another as an instance; not into itself
-        const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetScene().GetSceneFile());
+        const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
         Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit && !bOpen, false,
             bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place"));
     }

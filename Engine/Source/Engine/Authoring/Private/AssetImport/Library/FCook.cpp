@@ -51,7 +51,11 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     // Each file goes in whole or not at all, so a load never takes half of one
     const TArray<uint8> MeshBytes = FCookedFile::WriteMesh(Data.GetValue(), Key.GetValue());
     const TArray<uint8> ImageBytes = FCookedFile::WriteImages(Images.GetValue(), Warnings, Key.GetValue());
-    if (const TResult<void> Written = WriteFiles(MeshPath, MeshBytes, ImagesPath, ImageBytes); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
+    {
+        return Written.GetError();
+    }
+    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes); Written.IsError())
     {
         return Written.GetError();
     }
@@ -122,20 +126,6 @@ TResult<void> FCook::CompressImages(TArray<FImage>& Images, FStringView SourcePa
         Image = Encoded.StealValue();
     }
     return {};
-}
-
-TResult<void> FCook::WriteFiles(
-    FStringView MeshPath, TArrayView<const uint8> MeshBytes, FStringView ImagesPath, TArrayView<const uint8> ImageBytes)
-{
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(MeshPath)); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
-    {
-        return Written.GetError();
-    }
-    return FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes);
 }
 
 void FCook::EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blocks,

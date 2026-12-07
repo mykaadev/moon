@@ -9,14 +9,8 @@ class FProjectBrowser final
 public: // Functions
     FProjectBrowser() = delete;
 
-    /** The build configurations a project can be built in */
-    static constexpr FStringView Configurations[] = {"Debug", "Development", "Shipping"};
-
     /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates */
     static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath);
-
-    /** Cancels a build that still runs */
-    static void Stop(FProjectBrowserData& Data);
 
     /** Takes what the dialogs chose and follows the build. True when the project's program started and the launcher's work is done */
     [[nodiscard]] static bool Update(FProjectBrowserData& Data);
@@ -27,23 +21,31 @@ public: // Functions
     /** Shows a page; the templates are found again on the pages that show them */
     static void SetView(FProjectBrowserData& Data, EBrowserView View);
 
-    /** Selects a project, or a template */
+    /** Selects the project at Index */
     static void SelectProject(FProjectBrowserData& Data, int32 Index);
+
+    /** Selects the template at Index */
     static void SelectTemplate(FProjectBrowserData& Data, int32 Index);
 
     /** Filters the project list by name */
     static void SetSearch(FProjectBrowserData& Data, FStringView Search);
 
-    /** Fills in the new-project form */
+    /** Sets the new project's name */
     static void SetNewProjectName(FProjectBrowserData& Data, FStringView Name);
+
+    /** Sets the folder the new project goes in */
     static void SetNewProjectFolder(FProjectBrowserData& Data, FStringView Folder);
+
+    /** Sets the new project's description */
     static void SetNewProjectDescription(FProjectBrowserData& Data, FStringView Description);
 
     /** True when the project matches the search */
     [[nodiscard]] static bool IsShown(const FProjectBrowserData& Data, const FProjectEntry& Project);
 
-    /** The index of the chosen build configuration, and chooses another */
+    /** The index of the chosen build configuration */
     [[nodiscard]] static int32 GetConfiguration(const FProjectBrowserData& Data);
+
+    /** Chooses the build configuration at Index, unless a build runs */
     static void SetConfiguration(FProjectBrowserData& Data, int32 Index);
 
     /** Builds the project and starts its game, or its editor */
@@ -58,7 +60,7 @@ public: // Functions
     /** Asks for the folder of a new project */
     static void BrowseNewProjectFolder(FProjectBrowserData& Data, class MApplication& Application);
 
-    /** Stops the build */
+    /** Stops the build, when one runs */
     static void CancelBuild(FProjectBrowserData& Data);
 
     /** Makes the project of the form from the chosen template, and lists it first */
@@ -67,15 +69,19 @@ public: // Functions
     /** Forgets the selected project; its files stay */
     static void RemoveSelectedProject(FProjectBrowserData& Data);
 
-    /** Opens the selected project's folder, or the engine's documentation, in the system's viewer */
+    /** Opens the selected project's folder in the system's file viewer */
     static void ShowSelectedInFolder(FProjectBrowserData& Data);
+
+    /** Opens the engine's documentation in the system's viewer */
     static void OpenDocumentation(FProjectBrowserData& Data);
 
     /** True while a build runs */
     [[nodiscard]] static bool IsBuilding(const FProjectBrowserData& Data);
 
-    /** True while a file or folder dialog is open */
+    /** True while the dialog that picks a project file is open */
     [[nodiscard]] static bool IsChoosingProject(const FProjectBrowserData& Data);
+
+    /** True while the dialog that picks a folder is open */
     [[nodiscard]] static bool IsChoosingFolder(const FProjectBrowserData& Data);
 
     /** The selected project, or null */
@@ -87,33 +93,13 @@ public: // Functions
     /** Whether the form's name can become a project; the error says why not */
     [[nodiscard]] static TResult<void> ValidateNewProject(const FProjectBrowserData& Data);
 
-    /** The Output panel: the build's state, its progress and its log */
-    [[nodiscard]] static FOutputView GetOutput(const FProjectBrowserData& Data);
-
-    /** The command line that builds and runs the project, and the one that makes the form's project */
-    [[nodiscard]] static FString GetBuildCommand(const FProjectBrowserData& Data, const FProjectEntry& Project);
-    [[nodiscard]] static FString GetCreateCommand(const FProjectBrowserData& Data);
-
-    /** The folders and files a new project gets, as a tree of text */
-    [[nodiscard]] static FString GetNewProjectTree(const FProjectBrowserData& Data);
-
     /** What built the launcher: the compiler, CMake and ccache */
     [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
 
-    /** The configuration the launcher itself was built in */
-    [[nodiscard]] static FStringView GetBuildName();
-
-    /** A path from the folder above the engine, when it is inside it */
-    [[nodiscard]] static FString ShortenPath(const FProjectBrowserData& Data, FStringView Path);
-
-    /** When a project was opened, as "Today, 14:05", "Yesterday", "3 days ago" and so on */
-    [[nodiscard]] static FString FormatOpenedTime(int64 OpenedAt);
-
-    /** A project's tile: its color, picked from its name, and up to two initials */
+    /** A project tile's color, picked from the project's name */
     [[nodiscard]] static FColor GetTileColor(FStringView Name);
-    [[nodiscard]] static FString GetInitials(FStringView Name);
 
-private:
+private: // Functions
     /** Lists the projects of the settings again, keeping the selection when it is still valid */
     static void RefreshProjects(FProjectBrowserData& Data);
 
@@ -137,7 +123,4 @@ private:
 
     /** Where a new project goes when the form has no folder yet */
     [[nodiscard]] static FString GetDefaultNewProjectFolder(const FProjectBrowserData& Data);
-
-    /** How far the build got, from its "[step/steps]" lines */
-    [[nodiscard]] static float GetBuildProgress(const FProjectBrowserData& Data);
 };

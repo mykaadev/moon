@@ -31,26 +31,33 @@ FTransform FMiningRules::MakeTransform(const FScenePlane& Plane, FVector2 Positi
     return {Plane.FromPlane(Position), Plane.FromPlaneAngle(Angle), FVector::One()};
 }
 
-TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRunSettings& Settings, const float (&Radii)[3], const int32 (&BaseOre)[3])
+TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRunSettings& Settings,
+    const FRockSizes& Sizes)
 {
     TArray<FOreRock> Rocks;
     Rocks.Reserve(Settings.RockCount);
 
     // The rocks placed so far, by cells as wide as the widest gap, so a new rock is checked only against its neighbors
-    const float CellSize = FMath::Max(2.0f * FMath::Max(Radii[0], FMath::Max(Radii[1], Radii[2])) + Settings.RockSpacing, 1.0f);
+    float LargestRadius = 0.0f;
+    for (const FRockSize& Size : Sizes)
+    {
+        LargestRadius = FMath::Max(LargestRadius, Size.Radius);
+    }
+    const float CellSize = FMath::Max(2.0f * LargestRadius + Settings.RockSpacing, 1.0f);
     const int32 Cells = FMath::Max(1, static_cast<int32>(FMath::Ceil(2.0f * Settings.WorldHalfSize / CellSize)));
     TArray<TArray<int32>> Grid;
     Grid.SetNum(Cells * Cells);
     const auto GetCell = [&Settings, CellSize, Cells](float Coordinate)
     {
-        return FMath::Clamp(static_cast<int32>(FMath::Floor((Coordinate + Settings.WorldHalfSize) / CellSize)), 0, Cells - 1);
+        const int32 Cell = static_cast<int32>(FMath::Floor((Coordinate + Settings.WorldHalfSize) / CellSize));
+        return FMath::Clamp(Cell, 0, Cells - 1);
     };
 
     for (int32 Count = 0; Count < Settings.RockCount; ++Count)
     {
         FOreRock Rock;
-        Rock.Size = static_cast<ERockSize>(Random.IntInRange(0, 2));
-        Rock.Radius = Radii[static_cast<int32>(Rock.Size)];
+        Rock.Size = static_cast<ERockSize>(Random.IntInRange(0, Sizes.Num() - 1));
+        Rock.Radius = Sizes[static_cast<int32>(Rock.Size)].Radius;
 
         // A few tries to keep a gap to the other rocks; a crowded spot is fine after that
         for (int32 Attempt = 0; Attempt < 20; ++Attempt)
@@ -82,10 +89,12 @@ TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRun
         Grid[GetCell(Rock.Position.Y) * Cells + GetCell(Rock.Position.X)].Add(Rocks.Num());
 
         const float Distance = Rock.Position.Length();
-        const float DistanceFraction = FMath::Clamp((Distance - Settings.RockClearRadius) / (Settings.WorldHalfSize - Settings.RockClearRadius), 0.0f, 1.0f);
+        const float ClearWidth = Settings.WorldHalfSize - Settings.RockClearRadius;
+        const float DistanceFraction = FMath::Clamp((Distance - Settings.RockClearRadius) / ClearWidth, 0.0f, 1.0f);
         // Rocks at the world edge hold three times as much as those near the base
-        const int32 Ore = BaseOre[static_cast<int32>(Rock.Size)];
-        Rock.StartOre = Ore + static_cast<int32>(FMath::Floor(static_cast<float>(Ore) * 2.0f * DistanceFraction + 0.5f));
+        const int32 Ore = Sizes[static_cast<int32>(Rock.Size)].BaseOre;
+        const float ExtraOre = static_cast<float>(Ore) * 2.0f * DistanceFraction;
+        Rock.StartOre = Ore + static_cast<int32>(FMath::Floor(ExtraOre + 0.5f));
         Rock.Ore = Rock.StartOre;
 
         Rock.Velocity = FVector2::FromAngle(Random.FloatInRange(0.0f, 2.0f * FMath::Pi)) * Random.FloatInRange(0.0f, Settings.RockMaxDrift);

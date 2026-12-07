@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/UITypes.h"
 #include "UI/Data/FUIPanelDesc.h"
+#include "UI/UITypes.h"
 
 struct FUIPanel final
 {

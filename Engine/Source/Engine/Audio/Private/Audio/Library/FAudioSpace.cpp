@@ -1,8 +1,5 @@
 #include "Audio/Library/FAudioSpace.h"
 
-
-#include <cmath>
-
 float FAudioSpace::GetAttenuation(FVector2 Listener, FVector2 Position, const FAudioHearing& Hearing)
 {
     const float Distance = (Position - Listener).Length();
@@ -21,6 +18,6 @@ void FAudioSpace::GetSpeakerGains(float Pan, float& OutLeft, float& OutRight)
 {
     // Equal power: the two gains' squares add up to 1
     const float Angle = (FMath::Clamp(Pan, -1.0f, 1.0f) + 1.0f) * FMath::Pi * 0.25f;
-    OutLeft = std::cos(Angle);
-    OutRight = std::sin(Angle);
+    OutLeft = FMath::Cos(Angle);
+    OutRight = FMath::Sin(Angle);
 }

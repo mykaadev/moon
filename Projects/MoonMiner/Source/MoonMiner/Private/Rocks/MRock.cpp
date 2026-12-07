@@ -27,7 +27,8 @@ void MRock::OnFixedUpdate(float)
 
     // Rocks turn back before they reach the base, so the way home stays open
     const float ClearDistance = Run->GetSettings().BaseRadius + Radius + 150.0f;
-    if (Position.LengthSquared() < ClearDistance * ClearDistance && FVector2::DotProduct(Body.Velocity, Position) < 0.0f)
+    const bool bTowardBase = FVector2::DotProduct(Body.Velocity, Position) < 0.0f;
+    if (Position.LengthSquared() < ClearDistance * ClearDistance && bTowardBase)
     {
         const FVector2 Outward = Position.GetSafeNormal();
         Body.Velocity -= Outward * (2.0f * FVector2::DotProduct(Body.Velocity, Outward));

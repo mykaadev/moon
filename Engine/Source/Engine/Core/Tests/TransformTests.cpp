@@ -35,6 +35,12 @@ TEST_CASE("Quaternions compose right to left, and the inverse undoes a rotation"
     CHECK(FQuat::Slerp(FQuat::Identity(), Yaw, 0.5f).Equals(FRotator{0.0f, 45.0f, 0.0f}.ToQuat()));
 }
 
+TEST_CASE("Keeping only the yaw drops the pitch and the roll")
+{
+    const FQuat Tilted = FRotator{20.0f, 70.0f, -15.0f}.ToQuat();
+    CHECK(Tilted.GetYawOnly().Equals(FRotator{0.0f, 70.0f, 0.0f}.ToQuat(), 1.0e-3f));
+}
+
 TEST_CASE("A child's local transform times its parent's world transform gives its world transform")
 {
     const FTransform Parent{{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), {2.0f, 2.0f, 2.0f}};
@@ -66,4 +72,14 @@ TEST_CASE("InverseTransformPosition undoes TransformPosition")
     const FTransform Transform{{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), {2.0f, 2.0f, 2.0f}};
     CHECK(Transform.InverseTransformPosition({100.0f, 20.0f, 0.0f}).Equals({10.0f, 0.0f, 0.0f}));
     CHECK(Transform.InverseTransformPosition(Transform.TransformPosition({3.0f, -4.0f, 5.0f})).Equals({3.0f, -4.0f, 5.0f}));
+}
+
+TEST_CASE("A box moved by a transform is wrapped by the box of its turned corners")
+{
+    const FTransform Transform{{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}};
+    FVector Min;
+    FVector Max;
+    Transform.TransformBox({-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
+    CHECK(Min.Equals({80.0f, -10.0f, 0.0f}, 0.01f));
+    CHECK(Max.Equals({120.0f, 10.0f, 5.0f}, 0.01f));
 }

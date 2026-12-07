@@ -86,3 +86,52 @@ FString FWidgetLayout::ResolveText(FStringView Text, const FWidgetBindings& Bind
     }
     return Out;
 }
+
+TArray<int32> FWidgetLayout::GetShownButtons(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects)
+{
+    TArray<int32> Buttons;
+    for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
+    {
+        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
+        {
+            Buttons.Add(Index);
+        }
+    }
+    return Buttons;
+}
+
+int32 FWidgetLayout::FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point)
+{
+    for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
+    {
+        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
+        {
+            return Index;
+        }
+    }
+    return -1;
+}
+
+const FWidgetStyle& FWidgetLayout::FindStyle(const FWidgetStyleSet& Styles, FStringView Name)
+{
+    static const FWidgetStyle Plain;
+    for (const FWidgetStyle& Style : Styles.Styles)
+    {
+        if (Style.Name == Name)
+        {
+            return Style;
+        }
+    }
+    return Plain;
+}
+
+float FWidgetLayout::GetAlignOffset(EWidgetAlign Align, float Room)
+{
+    switch (Align)
+    {
+    case EWidgetAlign::Left:   return 0.0f;
+    case EWidgetAlign::Center: return Room * 0.5f;
+    case EWidgetAlign::Right:  return Room;
+    }
+    return 0.0f;
+}

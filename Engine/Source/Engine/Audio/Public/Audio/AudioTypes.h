@@ -25,7 +25,8 @@ struct FSoundParams final
     /** The bus it plays on, whose volume it follows, such as "Effects", "Music" or "UI" */
     FString Bus = "Effects";
 
-    /** Where it sounds, in centimeters on the scene's plane; unset for a sound with no place, such as music or a click */
+    /** Where it sounds, in centimeters on the scene's plane; unset for a sound with no place, such as music or a
+     *  click */
     TOptional<FVector2> Position{};
 };
 

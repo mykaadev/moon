@@ -5,12 +5,12 @@
 #include "Math/FTransform.h"
 #include "Rendering/FCameraView.h"
 #include "Settings/MSettings.h"
-#include "UI/UITypes.h"
 #include "UI/Data/FUIStyle.h"
+#include "UI/UITypes.h"
 #include "ViewportPanel/Data/FViewportPane.h"
 #include "ViewportPanel/MEditorViewCamera.h"
-#include "World/MWorld.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
+#include "World/MWorld.h"
 
 // The viewport's state: the one source of truth for the tool, which only its library reads and writes
 struct FViewportData final

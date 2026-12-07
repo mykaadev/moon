@@ -20,14 +20,21 @@ public: // Functions
     /** True for an input with two axes, a gamepad stick */
     [[nodiscard]] bool Is2D() const;
 
-    /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or up */
+    /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or
+     *  up */
     [[nodiscard]] bool IsAnalog() const;
+
+    /** The name of the input on its device as written in files, such as "W" or "LeftStick" */
+    [[nodiscard]] FStringView GetInputName() const;
 
     /** The name as written in files, such as "Keyboard.W" */
     [[nodiscard]] FString GetName() const;
 
     /** The input with the name Name, compared without regard to case. Empty for an unknown name */
     [[nodiscard]] static TOptional<FInputSource> FromName(FStringView Name);
+
+    /** The index of Name in Names, compared without regard to case, or IndexNone */
+    [[nodiscard]] static int32 FindName(TArrayView<const FStringView> Names, FStringView Name);
 
     /** Equal when the device and the input are */
     [[nodiscard]] constexpr bool operator==(const FInputSource& Other) const = default;

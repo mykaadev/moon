@@ -53,7 +53,8 @@ private: // Variables
     MPROPERTY(EditAnywhere, Category("Lag"), ClampMin(0.1f))
     float SwingRate = 2.5f;
 
-    /** The radius of the ball cast from the target to the eye, which keeps the eye off walls and the ground, in centimeters */
+    /** The radius of the ball cast from the target to the eye, which keeps the eye off walls and the ground, in
+     *  centimeters */
     MPROPERTY(EditAnywhere, Category("Collision"), ClampMin(1.0f))
     float CollisionRadius = 35.0f;
 
@@ -67,7 +68,6 @@ private: // Variables
 
     /** The vehicle it follows */
     MEntity Target{};
-
 
     /** Where the eye would be with nothing in the way, in centimeters */
     FVector FreeEye{};

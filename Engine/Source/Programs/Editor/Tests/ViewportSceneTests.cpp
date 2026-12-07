@@ -4,6 +4,7 @@
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportBadges.h"
+#include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportScene.h"
@@ -49,15 +50,6 @@ TEST_CASE("A mesh is hit through its place, turn and scale, at the world's dista
     CHECK_FALSE(FViewportScene::IntersectMesh(Beside, Transform, BoundsMin, BoundsMax, &Square).IsSet());
 }
 
-TEST_CASE("A box placed in the world is wrapped by the box of its turned corners")
-{
-    FVector Min;
-    FVector Max;
-    FViewportScene::TransformBox({{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}}, {-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
-    CHECK(Min.Equals({80.0f, -10.0f, 0.0f}, 0.01f));
-    CHECK(Max.Equals({120.0f, 10.0f, 5.0f}, 0.01f));
-}
-
 TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's height, and fades the finer step out as the eye rises")
 {
     FViewportData Data;
@@ -68,7 +60,7 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
     const auto Grid = [&Data, LineColor](float Height)
     {
         Data.View.MoveTo({.View = EEditorView::Perspective, .Pitch = 60.0f, .Distance = Height / FMath::Sin(FMath::DegreesToRadians(60.0f))});
-        return FViewport::GetGridLines(Data, FScenePlane{}, LineColor);
+        return FViewportDrawing::GetGridLines(Data, FScenePlane{}, LineColor);
     };
     const auto AlphaAt = [](const TArray<FDebugShape>& Lines, float Value)
     {

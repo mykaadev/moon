@@ -7,6 +7,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
+#include "ProjectBrowser/Library/FProjectBrowserText.h"
 #include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogLauncher{"Launcher"};
@@ -31,11 +32,6 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
     RefreshTemplates(Data);
     Data.NewProjectFolder = GetDefaultNewProjectFolder(Data);
     FLog::Info(LogLauncher, "The engine folder is '{}'.", Data.EngineDirectory);
-}
-
-void FProjectBrowser::Stop(FProjectBrowserData& Data)
-{
-    CancelBuild(Data);
 }
 
 bool FProjectBrowser::Update(FProjectBrowserData& Data)
@@ -124,9 +120,10 @@ bool FProjectBrowser::IsShown(const FProjectBrowserData& Data, const FProjectEnt
 
 int32 FProjectBrowser::GetConfiguration(const FProjectBrowserData& Data)
 {
-    for (int32 Index = 0; Index < 3; ++Index)
+    const TArrayView<const FStringView> Names(MProjectBuildTask::Configurations);
+    for (int32 Index = 0; Index < Names.Num(); ++Index)
     {
-        if (Data.Settings.BuildConfiguration == Configurations[Index])
+        if (Data.Settings.BuildConfiguration == Names[Index])
         {
             return Index;
         }
@@ -136,11 +133,11 @@ int32 FProjectBrowser::GetConfiguration(const FProjectBrowserData& Data)
 
 void FProjectBrowser::SetConfiguration(FProjectBrowserData& Data, int32 Index)
 {
-    if (Index < 0 || Index >= 3 || IsBuilding(Data))
+    if (!TArrayView<const FStringView>(MProjectBuildTask::Configurations).IsValidIndex(Index) || IsBuilding(Data))
     {
         return;
     }
-    Data.Settings.BuildConfiguration = FString(Configurations[Index]);
+    Data.Settings.BuildConfiguration = FString(MProjectBuildTask::Configurations[Index]);
     SaveSettings(Data);
 }
 
@@ -241,7 +238,7 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
     Data.OpenTask.Reset();
     Data.LogLines.Clear();
     Data.LogLength = 0;
-    Data.OutputNote = FString::Format("Created {} in {}. Press Build & Run to play it.", Data.NewProjectName, ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
+    Data.OutputNote = FString::Format("Created {} in {}. Press Build & Run to play it.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
     Data.NewProjectName = "MyGame";
     Data.NewProjectDescription.Clear();
     Data.View = EBrowserView::Projects;
@@ -309,14 +306,14 @@ FProjectStatus FProjectBrowser::GetStatus(const FProjectBrowserData& Data, const
     }
     if (IsBuilding(Data) && Data.OpenTask->GetProjectDirectory() == Project.Directory)
     {
-        return {"Building\xE2\x80\xA6", EUITone::Accent};
+        return {"Building…", EUITone::Accent};
     }
     if (Data.FailedProjectDirectory == Project.Directory)
     {
         return {"Build failed", EUITone::Error};
     }
-    const FString Executable = FPath::Combine(Project.Directory, FString::Format("Binaries/{}/{}", Data.Settings.BuildConfiguration, Project.Name));
-    if (FFileSystem::IsFile(Executable) || FFileSystem::IsFile(Executable + ".exe"))
+    const FString Executable = FPath::Combine(Project.Directory, FString::Format("Binaries/{}/{}", Data.Settings.BuildConfiguration, FPlatformPaths::GetExecutableFileName(Project.Name)));
+    if (FFileSystem::IsFile(Executable))
     {
         return {FString::Format("Built · {}", Data.Settings.BuildConfiguration), EUITone::Ok};
     }
@@ -345,201 +342,6 @@ TResult<void> FProjectBrowser::ValidateNewProject(const FProjectBrowserData& Dat
         return MakeError("There is already a folder named {} in that folder.", Data.NewProjectName);
     }
     return {};
-}
-
-FOutputView FProjectBrowser::GetOutput(const FProjectBrowserData& Data)
-{
-    // The header: the state in its tone, and the progress
-    FOutputView Output;
-    if (Data.OpenTask.IsValid())
-    {
-        Output.Progress = GetBuildProgress(Data);
-        Output.bCanCancel = IsBuilding(Data);
-        switch (Data.OpenTask->GetState())
-        {
-        case EBuildState::Building:
-            Output.State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(Data.OpenTask->GetProjectDirectory()), Data.OpenTask->GetConfiguration());
-            Output.StateTone = EUITone::Normal;
-            break;
-        case EBuildState::Succeeded:
-        case EBuildState::Launched:
-            Output.State = Data.OpenTask->GetTarget() == EBuildTarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
-            Output.StateTone = EUITone::Ok;
-            Output.BarTone = EUITone::Ok;
-            Output.Progress = 1.0f;
-            break;
-        case EBuildState::Failed:
-            Output.State = "Build failed";
-            Output.StateTone = EUITone::Error;
-            Output.BarTone = EUITone::Error;
-            break;
-        case EBuildState::Canceled:
-            Output.State = "Canceled";
-            Output.StateTone = EUITone::Warning;
-            Output.BarTone = EUITone::Warning;
-            break;
-        }
-    }
-
-    // The lines, each in the tone of what it tells; a note while there are none
-    if (!Data.OpenTask.IsValid() || Data.LogLines.IsEmpty())
-    {
-        if (Data.OutputNote.IsEmpty())
-        {
-            Output.Lines.Add({"Opening a project builds it first; the build output appears here.", EUITone::Faint});
-        }
-        else
-        {
-            Output.Lines.Add({Data.OutputNote, EUITone::Ok});
-        }
-    }
-    for (const FString& Line : Data.LogLines)
-    {
-        EUITone Tone = EUITone::Muted;
-        if (Line.StartsWith("> ") || Line.StartsWith("$ "))
-        {
-            Tone = EUITone::Accent;
-        }
-        else if (Line.Contains("error", ECaseSensitivity::Insensitive) || Line.Contains("failed", ECaseSensitivity::Insensitive))
-        {
-            Tone = EUITone::Error;
-        }
-        else if (Line.Contains("warning", ECaseSensitivity::Insensitive))
-        {
-            Tone = EUITone::Warning;
-        }
-        else if (Line.Contains("succeeded", ECaseSensitivity::Insensitive) || Line.StartsWith("Started") || Line.StartsWith("Imported"))
-        {
-            Tone = EUITone::Ok;
-        }
-        else if (Line.StartsWith("["))
-        {
-            Tone = EUITone::Normal;
-        }
-        Output.Lines.Add({Line, Tone});
-    }
-    return Output;
-}
-
-FString FProjectBrowser::GetBuildCommand(const FProjectBrowserData& Data, const FProjectEntry& Project)
-{
-    return FString::Format("{} {} --project {} --run", ShortenPath(Data, FPath::Combine(Data.EngineDirectory, "Build.sh")), Data.Settings.BuildConfiguration, ShortenPath(Data, Project.Directory));
-}
-
-FString FProjectBrowser::GetCreateCommand(const FProjectBrowserData& Data)
-{
-    const FString Launcher = ShortenPath(Data, FPath::Combine(Data.EngineDirectory, FString::Format("Binaries/{}/Launcher", Data.Settings.BuildConfiguration)));
-    const FStringView Template = Data.Templates.IsValidIndex(Data.SelectedTemplate) ? FStringView(Data.Templates[Data.SelectedTemplate].Name) : FStringView("Blank");
-    const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
-    return FString::Format("{} -NewProject={} -Location={} -Template={}", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
-}
-
-FString FProjectBrowser::GetNewProjectTree(const FProjectBrowserData& Data)
-{
-    const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
-    return FString::Format(
-        "{0}/\n"
-        "\xE2\x94\x9C\xE2\x94\x80 {0}.project\n"
-        "\xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "\xE2\x94\x9C\xE2\x94\x80 CMakePresets.json\n"
-        "\xE2\x94\x9C\xE2\x94\x80 Content/\n"
-        "\xE2\x94\x94\xE2\x94\x80 Source/{0}/\n"
-        "   \xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "   \xE2\x94\x94\xE2\x94\x80 Private/Game/M{0}Game.h, .cpp   class M{0}Game",
-        Name);
-}
-
-TArray<FToolchainLine> FProjectBrowser::GetToolchain()
-{
-#if defined(__cpp_impl_reflection)
-    static constexpr FStringView Reflection = "reflection on";
-    static constexpr bool bReflection = true;
-#else
-    static constexpr FStringView Reflection = "reflection off";
-    static constexpr bool bReflection = false;
-#endif
-    TArray<FToolchainLine> Lines;
-    Lines.Add({FString::Format("GCC {}.{} \xC2\xB7 {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
-    Lines.Add({FString::Format("CMake {} \xC2\xB7 {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
-    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
-    return Lines;
-}
-
-FStringView FProjectBrowser::GetBuildName()
-{
-#if ENGINE_BUILD_DEBUG
-    return "Debug";
-#elif ENGINE_BUILD_DEVELOPMENT
-    return "Development";
-#else
-    return "Shipping";
-#endif
-}
-
-FString FProjectBrowser::ShortenPath(const FProjectBrowserData& Data, FStringView Path)
-{
-    const FString Root = FPath::Normalize(FPath::Combine(Data.EngineDirectory, ".."));
-    const FString Prefix = Root + "/";
-    if (Path.StartsWith(Prefix))
-    {
-        return FString(Path.RightChop(Prefix.Len()));
-    }
-    return FString(Path);
-}
-
-FString FProjectBrowser::FormatOpenedTime(int64 OpenedAt)
-{
-    if (OpenedAt <= 0)
-    {
-        return "\xE2\x80\x94";
-    }
-
-    // Days are counted in local time, so "Yesterday" means the calendar day before today
-    const FLocalTime Opened = FSystem::ToLocalTime(OpenedAt);
-    const int64 Days = FSystem::ToLocalTime(FSystem::GetUnixSeconds()).DayNumber - Opened.DayNumber;
-    if (Days <= 0)
-    {
-        return FString::Format("Today, {:02}:{:02}", Opened.Hour, Opened.Minute);
-    }
-    if (Days == 1)
-    {
-        return "Yesterday";
-    }
-    if (Days < 14)
-    {
-        return FString::Format("{} days ago", Days);
-    }
-    if (Days < 60)
-    {
-        return FString::Format("{} weeks ago", Days / 7);
-    }
-    return FString::Format("{} months ago", Days / 30);
-}
-
-FColor FProjectBrowser::GetTileColor(FStringView Name)
-{
-    static constexpr uint32 Palette[] = {0x2C4A7A, 0x4A3A1C, 0x2E5A48, 0x4A2E5A, 0x5A2E36, 0x2E4F5A};
-    uint64 Hash = 1469598103934665603ull;
-    for (const char Character : Name)
-    {
-        Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
-    }
-    return FColor::FromHex(Palette[Hash % 6]);
-}
-
-FString FProjectBrowser::GetInitials(FStringView Name)
-{
-    FString Initials;
-    for (int32 Index = 0; Index < Name.Len() && Initials.Len() < 2; ++Index)
-    {
-        const char Character = Name[Index];
-        const bool bUpper = Character >= 'A' && Character <= 'Z';
-        if (Index == 0 || bUpper)
-        {
-            Initials.AppendChar(Character);
-        }
-    }
-    return Initials.ToUpper();
 }
 
 void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
@@ -680,24 +482,29 @@ FString FProjectBrowser::GetDefaultNewProjectFolder(const FProjectBrowserData& D
     return FPlatformPaths::GetHomeDirectory();
 }
 
-float FProjectBrowser::GetBuildProgress(const FProjectBrowserData& Data)
+TArray<FToolchainLine> FProjectBrowser::GetToolchain()
 {
-    // The newest "[step/steps]" line of the build tool tells how far it got
-    for (int32 Index = Data.LogLines.Num() - 1; Index >= 0; --Index)
+#if defined(__cpp_impl_reflection)
+    static constexpr FStringView Reflection = "reflection on";
+    static constexpr bool bReflection = true;
+#else
+    static constexpr FStringView Reflection = "reflection off";
+    static constexpr bool bReflection = false;
+#endif
+    TArray<FToolchainLine> Lines;
+    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
+    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
+    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
+    return Lines;
+}
+
+FColor FProjectBrowser::GetTileColor(FStringView Name)
+{
+    static constexpr uint32 Palette[] = {0x2C4A7A, 0x4A3A1C, 0x2E5A48, 0x4A2E5A, 0x5A2E36, 0x2E4F5A};
+    uint64 Hash = 1469598103934665603ull;
+    for (const char Character : Name)
     {
-        const FStringView Line = Data.LogLines[Index];
-        const int32 Slash = Line.Find("/");
-        const int32 Close = Line.Find("]");
-        if (!Line.StartsWith("[") || Slash == IndexNone || Close == IndexNone || Slash > Close)
-        {
-            continue;
-        }
-        const TOptional<int64> Step = Line.Mid(1, Slash - 1).ToInt64();
-        const TOptional<int64> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt64();
-        if (Step.IsSet() && Steps.IsSet() && Steps.GetValue() > 0)
-        {
-            return static_cast<float>(Step.GetValue()) / static_cast<float>(Steps.GetValue());
-        }
+        Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
     }
-    return 0.0f;
+    return FColor::FromHex(Palette[Hash % 6]);
 }

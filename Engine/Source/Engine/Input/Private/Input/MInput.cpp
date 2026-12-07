@@ -1,6 +1,5 @@
 #include "Input/MInput.h"
 
-#include "Input/Data/FInputDeviceState.h"
 #include "Input/Library/FInputActionFile.h"
 #include "Platform/MWindow.h"
 #include "UI/MUIContext.h"
@@ -10,9 +9,6 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
-
-#include <cstddef>
-#include <iterator>
 
 static constexpr FLogCategory LogInput{"Input"};
 
@@ -69,6 +65,18 @@ FInputActionId MInput::FindAction(FStringView Name) const
     return Actions.FindAction(Name);
 }
 
+TResult<void> MInput::RequireActions(TArrayView<const FStringView> Names) const
+{
+    for (const FStringView Name : Names)
+    {
+        if (!FindAction(Name).IsValid())
+        {
+            return MakeError("The input actions have no '{}'. Add it to the game's .input file.", Name);
+        }
+    }
+    return {};
+}
+
 bool MInput::ActivateContext(FStringView Name)
 {
     return Actions.ActivateContext(Name);
@@ -115,13 +123,9 @@ FString MInput::GetActionKeys(FInputActionId Action) const
     TArray<FString> Names;
     for (const FInputBinding& Binding : Actions.GetBindings(Action))
     {
-        // A source's name is its device, a dot, then the input
-        const FString Name = Binding.Source.GetName();
-        const int32 Dot = Name.Find(".");
-        const FString Input(Dot == IndexNone ? Name.View() : Name.View().RightChop(Dot + 1));
-        if (Binding.Source.Device == Device && !Names.Contains(Input))
+        if (Binding.Source.Device == Device)
         {
-            Names.Add(Input);
+            Names.AddUnique(FString(Binding.Source.GetInputName()));
         }
     }
     return FString::Join(Names, " / ");
@@ -141,7 +145,7 @@ FStringView MInput::GetKeyName(EKey Key)
         "Left Shift", "Right Shift", "Left Ctrl", "Right Ctrl", "Left Alt", "Right Alt",
     };
     // clang-format on
-    static_assert(std::size(Names) == static_cast<std::size_t>(KeyCount), "Every key in EKey needs a name, in the order of EKey.");
+    static_assert(GetArrayCount(Names) == KeyCount, "Every key in EKey needs a name, in the order of EKey.");
     return Names[ToIndex(Key)];
 }
 
@@ -175,7 +179,8 @@ bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const TOptio
         case SDL_EVENT_KEY_UP:
             // Keys typed into a text field do not reach gameplay, except the tool keys, which close
             // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
-            if (!Event.key.repeat && (!SUI::WantsKeyboard() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode), ToolKeys)))
+            if (!Event.key.repeat
+                && (!SUI::WantsKeyboard() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode), ToolKeys)))
             {
                 OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
             }
@@ -246,8 +251,9 @@ void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
 void MInput::OnMouseButtonEvent(uint8 Button, bool bIsDown)
 {
     // The platform numbers the buttons from 1: left, middle, right, then the two side buttons
-    static constexpr EMouseButton Buttons[] = {EMouseButton::Left, EMouseButton::Middle, EMouseButton::Right, EMouseButton::Back, EMouseButton::Forward};
-    if (Button >= 1 && Button <= std::size(Buttons))
+    static constexpr EMouseButton Buttons[] = {
+        EMouseButton::Left, EMouseButton::Middle, EMouseButton::Right, EMouseButton::Back, EMouseButton::Forward};
+    if (Button >= 1 && Button <= GetArrayCount(Buttons))
     {
         Current.MouseButtons[static_cast<int32>(Buttons[Button - 1])] = bIsDown;
     }
@@ -336,11 +342,7 @@ void MInput::UpdateActions(float DeltaTime)
     // Muted actions see devices at rest, so held actions end as if released
     if (bActionsMuted)
     {
-        FInputDeviceState Idle = Current;
-        Idle.Keys.Fill(false);
-        Idle.MouseButtons.Fill(false);
-        Idle.GamepadButtons.Fill(false);
-        Idle.GamepadAxes.Fill(0.0f);
+        const FInputDeviceState Idle;
         Actions.Update(Idle, Idle, DeltaTime);
         return;
     }
@@ -395,8 +397,7 @@ TOptional<EKey> MInput::FindKey(uint32 Scancode)
     // clang-format on
 
     // A key added to EKey without an entry here is a build error
-    static_assert(std::size(KeyMappings) == static_cast<std::size_t>(KeyCount),
-        "Every EKey needs exactly one entry in KeyMappings.");
+    static_assert(GetArrayCount(KeyMappings) == KeyCount, "Every EKey needs exactly one entry in KeyMappings.");
 
     for (const FKeyMapping& Mapping : KeyMappings)
     {

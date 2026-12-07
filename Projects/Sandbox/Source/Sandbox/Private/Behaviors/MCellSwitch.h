@@ -8,8 +8,9 @@
 class MCellSwitch final : public MBehavior
 {
 public: // Functions
-    /** Counts the time and switches the cell once it has passed */
+    //~ Begin MBehavior
     void OnUpdate(float DeltaTime) override;
+    //~ End MBehavior
 
 private: // Variables
     /** The cell to show, counted across then down from 0 */

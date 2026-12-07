@@ -64,7 +64,9 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     TAtomic<int32> ForeignThread;
     ForeignThread.Store(-1);
     const FJobHandle Foreign = Jobs.Start(1, 1, [&ForeignThread](int32, int32, int32 WorkerIndex)
-    { ForeignThread.Store(WorkerIndex); });
+    {
+        ForeignThread.Store(WorkerIndex);
+    });
 
     Jobs.WaitOwn(Own);
     CHECK(MJobSystem::IsDone(Own));
@@ -99,7 +101,9 @@ TEST_CASE("Waiting on its own job runs its queued batches on the waiting thread 
     TAtomic<int32> OwnThread;
     OwnThread.Store(-1);
     const FJobHandle Own = Jobs.Start(1, 1, [&OwnThread](int32, int32, int32 WorkerIndex)
-    { OwnThread.Store(WorkerIndex); });
+    {
+        OwnThread.Store(WorkerIndex);
+    });
 
     Jobs.WaitOwn(Own);
     CHECK(OwnThread.Load() == 0);

@@ -37,7 +37,6 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
         return 1;
     }
 
-
     // Declared after the application, so that it is destroyed first
     MEditor Editor(ProjectName, CreateGameFunction, StartupScene);
     return Application.GetValue()->Run(Editor);

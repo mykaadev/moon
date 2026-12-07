@@ -147,7 +147,7 @@ bool FOutliner::HasFilters(const FOutlinerData& Data)
 
 FStringView FOutliner::GetWorldTag(MEditor& Editor)
 {
-    return Editor.IsPlaying() ? FStringView("Play world") : (Editor.GetScene().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
+    return Editor.IsPlaying() ? FStringView("Play world") : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
 }
 
 EUITone FOutliner::GetWorldTagTone(MEditor& Editor)
@@ -288,7 +288,7 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
 
 TArray<FOutlinerScene> FOutliner::GetScenes(MEditor& Editor)
 {
-    MSceneDocument& Scene = Editor.GetScene();
+    MSceneDocument& Scene = Editor.GetActiveFile();
     TArray<FOutlinerScene> Scenes;
     for (const FString& Reference : Scene.ListScenes())
     {
@@ -304,7 +304,7 @@ FString FOutliner::DescribeScenes(TArrayView<const FOutlinerScene> Scenes)
 
 FStringView FOutliner::GetScenesNote(MEditor& Editor)
 {
-    return Editor.GetScene().IsUntitled() ? FStringView("The open scene is not saved yet.") : FStringView();
+    return Editor.GetActiveFile().IsUntitled() ? FStringView("The open scene is not saved yet.") : FStringView();
 }
 
 bool FOutliner::CanChangeScene(MEditor& Editor)
@@ -314,7 +314,7 @@ bool FOutliner::CanChangeScene(MEditor& Editor)
 
 void FOutliner::OpenScene(MEditor& Editor, FStringView Reference)
 {
-    if (Reference != Editor.GetScene().GetReference())
+    if (Reference != Editor.GetActiveFile().GetReference())
     {
         FSceneDialogs::Open(Editor, Reference);
     }

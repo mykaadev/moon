@@ -1,82 +1,84 @@
 #include "Projects/Library/FProjects.h"
-#include "Toml/Library/FTomlWriter.h"
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
-#include <toml.hpp>
+// The start of a .git/HEAD that names a branch
+static constexpr FStringView BranchPrefix = "ref: refs/heads/";
 
-#include <optional>
-#include <string>
+FString FProjects::FindSourceBranch(FStringView Directory)
+{
+    FString Folder(Directory);
+    for (int32 Depth = 0; Depth < 16 && !Folder.IsEmpty(); ++Depth)
+    {
+        const FString Head = FPath::Combine(Folder, ".git/HEAD");
+        if (FFileSystem::IsFile(Head))
+        {
+            const TResult<FString> Text = FFileSystem::ReadTextFile(Head);
+            if (Text.IsError())
+            {
+                return FString();
+            }
+            const FString Line = Text->TrimStartAndEnd();
+            return Line.StartsWith(BranchPrefix) ? Line.Mid(BranchPrefix.Len()) : Line.Left(8);
+        }
+        const FString Parent = FPath::GetDirectory(Folder);
+        if (Parent == Folder)
+        {
+            break;
+        }
+        Folder = Parent;
+    }
+    return FString();
+}
 
 TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(FilePath);
-    if (Text.IsError())
+    const TResult<FTomlNode> Root = FTomlNode::ReadFile(FilePath);
+    if (Root.IsError())
     {
-        return Text.GetError();
+        return Root.GetError();
     }
 
-    const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), FString(FilePath).ToStdString());
-    if (!Parsed)
-    {
-        const toml::parse_error& Error = Parsed.error();
-        return MakeError("{}:{}: {}.", FilePath, Error.source().begin.line, Error.description());
-    }
-
-    const toml::node_view<const toml::node> Project = Parsed.table()["Project"];
-    if (!Project.is_table())
+    const FTomlNode Project = Root.GetValue()["Project"];
+    if (!Project.IsTable())
     {
         return MakeError("'{}' has no [Project] section. Add one with at least a Name.", FilePath);
     }
 
-    FProjectDescriptor Descriptor;
-
-    const std::optional<std::string> Name = Project["Name"].value<std::string>();
-    if (!Name.has_value())
+    const TOptional<FString> Name = Project["Name"].GetString();
+    if (!Name.IsSet())
     {
         return MakeError("'{}' has no Name in its [Project] section. Add the project name.", FilePath);
     }
-    Descriptor.Name = FString(*Name);
 
-    if (const std::optional<std::string> IdText = Project["Id"].value<std::string>())
+    FProjectDescriptor Descriptor;
+    Descriptor.Name = Name.GetValue();
+    Descriptor.Version = Project["Version"].GetString().Get(Descriptor.Version);
+    Descriptor.Description = Project["Description"].GetString().Get(FString());
+
+    if (const TOptional<FString> IdText = Project["Id"].GetString())
     {
-        const TOptional<FGuid> Id = FGuid::Parse(FStringView(IdText->c_str()));
+        const TOptional<FGuid> Id = FGuid::Parse(IdText.GetValue());
         if (!Id.IsSet())
         {
-            return MakeError("'{}': the Id '{}' is not a valid GUID.", FilePath, *IdText);
+            return MakeError("'{}': the Id '{}' is not a valid GUID.", FilePath, IdText.GetValue());
         }
         Descriptor.Id = Id.GetValue();
     }
 
-    if (const std::optional<std::string> Version = Project["Version"].value<std::string>())
+    const FString Where = FString::Format("'{}'", FilePath);
+    const TResult<void> GameSettings = FAssetId::Read(Project, "GameSettings", Where, Descriptor.GameSettings);
+    if (GameSettings.IsError())
     {
-        Descriptor.Version = FString(*Version);
+        return GameSettings.GetError();
     }
-
-    if (const std::optional<std::string> Description = Project["Description"].value<std::string>())
+    const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
+    if (StartupScene.IsError())
     {
-        Descriptor.Description = FString(*Description);
-    }
-
-    if (const std::optional<std::string> GameSettings = Project["GameSettings"].value<std::string>())
-    {
-        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(GameSettings->c_str()));
-        if (!Id.IsSet())
-        {
-            return MakeError("'{}': the GameSettings '{}' is not an asset id.", FilePath, *GameSettings);
-        }
-        Descriptor.GameSettings = Id.GetValue();
-    }
-
-    if (const std::optional<std::string> StartupScene = Project["StartupScene"].value<std::string>())
-    {
-        const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(StartupScene->c_str()));
-        if (!Id.IsSet())
-        {
-            return MakeError("'{}': the StartupScene '{}' is not an asset id.", FilePath, *StartupScene);
-        }
-        Descriptor.StartupScene = Id.GetValue();
+        return StartupScene.GetError();
     }
 
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
@@ -142,12 +144,9 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     // Build target names that the engine already uses: its modules, its programs and the
     // libraries it registers, since a project's gameplay module takes the project's name
     static constexpr FStringView ReservedNames[] = {
-        "Core", "Assets", "World", "Physics2D", "Physics3D", "UI", "Engine", "Projects",
-        "Authoring", "ProjectBuild",
-        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights",
-        "EngineSettings",
-        "SDL3", "ImGui", "EnTT", "Box2D", "Box3D", "stb_vorbis", "stb_image", "doctest", "doctest_main",
-    };
+        "Core", "Platform", "Input", "Audio", "Assets", "World", "Physics2D", "Physics3D", "Rendering", "Terrain", "UI", "GameUI", "Application", "Engine", "Projects", "Authoring", "ProjectBuild",
+        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights", "EngineSettings",
+        "SDL3", "ImGui", "EnTT", "Box2D", "Box3D", "stb_vorbis", "stb_image", "doctest", "doctest_main"};
     for (const FStringView Reserved : ReservedNames)
     {
         if (Name.Equals(Reserved, ECaseSensitivity::Insensitive))
@@ -157,6 +156,11 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     }
 
     return {};
+}
+
+FString FProjects::GetEditorTargetName(FStringView ProjectName)
+{
+    return FString::Format("{}Editor", ProjectName);
 }
 
 TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView TemplatesDirectory)
@@ -176,28 +180,39 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
             continue;
         }
 
-        const TResult<FString> Text = FFileSystem::ReadTextFile(DescriptionPath);
-        if (Text.IsError())
+        const TResult<FTomlNode> Root = FTomlNode::ReadFile(DescriptionPath);
+        if (Root.IsError())
         {
-            return Text.GetError();
+            return Root.GetError();
         }
 
-        const toml::parse_result Parsed = toml::parse(Text.GetValue().ToStdString(), DescriptionPath.ToStdString());
-        if (!Parsed)
-        {
-            return MakeError("{}:{}: {}.", DescriptionPath, Parsed.error().source().begin.line, Parsed.error().description());
-        }
-
-        const toml::node_view<const toml::node> Section = Parsed.table()["Template"];
+        const FTomlNode Section = Root.GetValue()["Template"];
         FProjectTemplate Template;
         Template.Directory = Directory;
-        Template.Name = FString(Section["Name"].value_or(std::string(FPath::GetFileName(Directory).ToStdString())));
-        Template.Description = FString(Section["Description"].value_or(std::string()));
+        Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
+        Template.Description = Section["Description"].GetString().Get(FString());
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
+        if (Files.IsError())
+        {
+            return Files.GetError();
+        }
+        const FString TemplateRoot = FPath::Normalize(Directory);
+        for (const FString& File : Files.GetValue())
+        {
+            const FString RelativePath = FPath::Normalize(File).RightChop(TemplateRoot.Len() + 1);
+            if (RelativePath != TemplateFileName)
+            {
+                Template.Files.Add(RelativePath);
+            }
+        }
+        Template.Files.Sort();
         Templates.Add(MoveTemp(Template));
     }
 
     Templates.Sort([](const FProjectTemplate& A, const FProjectTemplate& B)
-        { return A.Name < B.Name; });
+    {
+        return A.Name < B.Name;
+    });
     return Templates;
 }
 
@@ -250,26 +265,10 @@ void FProjects::RemoveCopiedFiles(FStringView ProjectDirectory, bool bDirectoryE
 
 TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory)
 {
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Template.Directory, true);
-    if (Files.IsError())
+    for (const FString& RelativePath : Template.Files)
     {
-        return Files.GetError();
-    }
-
-    const FString TemplateRoot = FPath::Normalize(Template.Directory);
-    for (const FString& SourceFile : Files.GetValue())
-    {
-        const FString RelativePath = FPath::Normalize(SourceFile).RightChop(TemplateRoot.Len() + 1);
-        if (RelativePath == TemplateFileName)
-        {
-            continue;
-        }
-
+        const FString SourceFile = FPath::Combine(Template.Directory, RelativePath);
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
-        if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(TargetFile)); Created.IsError())
-        {
-            return Created.GetError();
-        }
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);
         if (Contents.IsError())

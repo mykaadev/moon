@@ -8,7 +8,8 @@
 // the hangar bay from its widget file, and a compass strip that it draws itself, as a widget
 // file cannot turn with the view
 //
-//     TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
+//    TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(),
+// Settings.Hud);
 //     Hud.GetValue()->Draw(Painter, State, Application.GetInput());
 class SOutpostHud final
 {
@@ -29,11 +30,16 @@ private:
     /** Constructor */
     explicit SOutpostHud(TUniquePtr<class MWidgetScreen> InScreen);
 
+    /** Adds the message at the bottom of State, by what just happened, to Bindings; Time is the job's clock */
+    void AddMessage(struct FWidgetBindings& Bindings, const FOutpostHudState& State, FStringView Time) const;
+
     /** Draws the compass strip at the top: the heading's ticks and letters, and the base and the bay as marks */
     void DrawCompass(class SUIPainter& Painter, const FOutpostHudState& State) const;
 
-    /** Draws a mark on the compass at Bearing, in Color, with Label under it, a line lower with bLowerLabel; Slot sets it apart from the others at the strip's edge */
-    void DrawCompassMark(class SUIPainter& Painter, float Heading, float Bearing, int32 Slot, bool bLowerLabel, FStringView Label, FColor Color) const;
+    /** Draws a mark on the compass at Bearing, in Color, with Label under it, a line lower with bLowerLabel; Slot sets
+     *  it apart from the others at the strip's edge */
+    void DrawCompassMark(class SUIPainter& Painter, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
+        FStringView Label, FColor Color) const;
 
     /** Draws Text in the style Style, centered on Center */
     void DrawCenteredText(class SUIPainter& Painter, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const;

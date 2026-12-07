@@ -35,15 +35,15 @@ void MThrusterFlame::OnUpdate(float DeltaTime)
     {
         switch (FiresWhen)
         {
-            case EThrusterFiring::Thrust:
-                bFiring = Ship->IsThrusting();
-                break;
-            case EThrusterFiring::TurnLeft:
-                bFiring = Ship->GetTurning() > 0.1f;
-                break;
-            case EThrusterFiring::TurnRight:
-                bFiring = Ship->GetTurning() < -0.1f;
-                break;
+        case EThrusterFiring::Thrust:
+            bFiring = Ship->IsThrusting();
+            break;
+        case EThrusterFiring::TurnLeft:
+            bFiring = Ship->GetTurning() > 0.1f;
+            break;
+        case EThrusterFiring::TurnRight:
+            bFiring = Ship->GetTurning() < -0.1f;
+            break;
         }
     }
     ShownFor = bFiring ? Linger + DeltaTime : FMath::Max(0.0f, ShownFor - DeltaTime);

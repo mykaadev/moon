@@ -1,90 +1,170 @@
 #include "Look/MMoonMinerLook.h"
 
+#include "Components/Data/Components.h"
+#include "Debug/MDebugDraw.h"
 #include "Rocks/MRock.h"
-
-#include "Game/GameTypes.h"
-
-MMoonMinerLook::MMoonMinerLook(FMoonMinerLookState& InLook)
-    : Look(InLook)
-{
-}
+#include "Run/MMiningRun.h"
+#include "Tweens/MTweens.h"
+#include "World/FScenePlane.h"
 
 void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
 {
-    const FScenePlane Plane = FScenePlane::Of(World);
-    if (Look.Run == nullptr)
+    if (Run == nullptr)
     {
         return;
     }
-    const FMiningRunState& RunState = Look.Run->GetState();
-    const FShip Ship = Look.Run->GetShip();
-
-    FTransformComponent& Camera = Look.Camera.Edit<FTransformComponent>();
-    Camera.Local.Location = Look.bFollowShip ? Plane.FromPlane(Ship.Position) : FVector::Zero();
-    Camera.bTeleport = Look.bCameraJump;
-    Look.bCameraJump = false;
-    Look.Camera.Edit<FCameraComponent>().ViewSize = Look.ViewSize * (Look.bFollowShip && !Look.SpeedZoom.Keys.IsEmpty() ? Look.SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
-
-    Look.ShipLook.Edit<FSpriteComponent>().bVisible = Look.bShowShip;
-
-    // The crystal shrinks as the rock runs out of ore, and stays upright while the rock spins
-    const FQuat Upright = Plane.FromPlaneAngle(0.0f);
-    for (const MEntity RockEntity : RunState.Rocks)
-    {
-        const MRock& Rock = *RockEntity.FindBehavior<MRock>();
-        const MEntity Crystal = RockEntity.FindChild("Crystal");
-        const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
-        const float Scale = 0.5f + 0.5f * OreFraction;
-        Crystal.Edit<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
-        Crystal.Edit<FTransformComponent>().Local.Rotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
-    }
+    const FScenePlane Plane = FScenePlane::Of(World);
+    const FShip Ship = Run->GetShip();
+    MoveCamera(Plane, Ship);
+    ShowShip();
+    ShapeCrystals(Plane);
 
     // Juice: the base pulses when ore is banked, and the ship squashes and springs back when debris hits it
     if (MTweens* const Tweens = World.GetSubsystem<MTweens>())
     {
-        PlayJuice(*Tweens, RunState);
+        PlayJuice(*Tweens, Run->GetState());
     }
-
-    // The mining range, for development: how far the laser reaches from the ship, and a line to the rock it would mine
     MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
-    if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && Look.bShowShip)
+    if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && bFlying)
     {
-        const FVector ShipLocation = Plane.FromPlane(Ship.Position);
-        Debug->Circle(MiningRangeCategory, ShipLocation, Look.Run->GetSettings().MiningRange);
-        if (const TOptional<FOreRock> Rock = Look.Run->GetRockInRange(); Rock.IsSet())
+        DrawMiningRange(*Debug, Plane, Ship);
+    }
+}
+
+void MMoonMinerLook::Follow(const MMiningRun& InRun, MEntity InCamera, const FCurve& InSpeedZoom)
+{
+    Run = &InRun;
+    Camera = InCamera;
+    SpeedZoom = InSpeedZoom;
+    bCameraJump = true;
+}
+
+void MMoonMinerLook::ShowScreen(bool bInFlying, float InViewSize)
+{
+    bCameraJump = bCameraJump || bInFlying != bFlying;
+    bFlying = bInFlying;
+    ViewSize = InViewSize;
+    ShowShip();
+}
+
+void MMoonMinerLook::SetShipLook(MEntity InShipLook)
+{
+    ShipLook = InShipLook;
+    ShowShip();
+}
+
+void MMoonMinerLook::JumpCamera()
+{
+    bCameraJump = true;
+}
+
+void MMoonMinerLook::MoveCamera(const FScenePlane& Plane, const FShip& Ship)
+{
+    const FVector Location = bFlying ? Plane.FromPlane(Ship.Position) : FVector::Zero();
+    if (bCameraJump || Camera.Get<FTransformComponent>().Local.Location != Location)
+    {
+        FTransformComponent& Transform = Camera.Edit<FTransformComponent>();
+        Transform.Local.Location = Location;
+        Transform.bTeleport = bCameraJump;
+        bCameraJump = false;
+    }
+    const bool bZooms = bFlying && !SpeedZoom.Keys.IsEmpty();
+    const float Size = ViewSize * (bZooms ? SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
+    if (Camera.Get<FCameraComponent>().ViewSize != Size)
+    {
+        Camera.Edit<FCameraComponent>().ViewSize = Size;
+    }
+}
+
+void MMoonMinerLook::ShowShip()
+{
+    if (ShipLook.IsValid() && ShipLook.Get<FSpriteComponent>().bVisible != bFlying)
+    {
+        ShipLook.Edit<FSpriteComponent>().bVisible = bFlying;
+    }
+}
+
+void MMoonMinerLook::ShapeCrystals(const FScenePlane& Plane)
+{
+    const FQuat Upright = Plane.FromPlaneAngle(0.0f);
+    for (const MEntity RockEntity : Run->GetState().Rocks)
+    {
+        const MRock& Rock = *RockEntity.FindBehavior<MRock>();
+        const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
+        const float Scale = 0.5f + 0.5f * OreFraction;
+        const FVector CrystalScale(Scale, Scale, 1.0f);
+        const FQuat CrystalRotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
+        const MEntity CrystalEntity = RockEntity.FindChild("Crystal");
+        const FTransformComponent& Current = CrystalEntity.Get<FTransformComponent>();
+        if (Current.Local.Scale != CrystalScale || Current.Local.Rotation != CrystalRotation)
         {
-            Debug->Line(MiningRangeCategory, ShipLocation, Plane.FromPlane(Rock->Position));
-            Debug->Text(MiningRangeCategory, Plane.FromPlane(Rock->Position + FVector2{0.0f, Rock->Radius + 30.0f}), FString::Format("{} ore", Rock->Ore));
+            FTransformComponent& Crystal = CrystalEntity.Edit<FTransformComponent>();
+            Crystal.Local.Scale = CrystalScale;
+            Crystal.Local.Rotation = CrystalRotation;
         }
+    }
+}
+
+void MMoonMinerLook::DrawMiningRange(MDebugDraw& Debug, const FScenePlane& Plane, const FShip& Ship) const
+{
+    const FVector ShipLocation = Plane.FromPlane(Ship.Position);
+    Debug.Circle(MiningRangeCategory, ShipLocation, Run->GetSettings().MiningRange);
+    if (const TOptional<FOreRock> Rock = Run->GetRockInRange(); Rock.IsSet())
+    {
+        const FVector RockLocation = Plane.FromPlane(Rock->Position);
+        const FVector LabelLocation = Plane.FromPlane(Rock->Position + FVector2{0.0f, Rock->Radius + 30.0f});
+        Debug.Line(MiningRangeCategory, ShipLocation, RockLocation);
+        Debug.Text(MiningRangeCategory, LabelLocation, FString::Format("{} ore", Rock->Ore));
     }
 }
 
 void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunState& RunState)
 {
     // A new run starts counting again
-    Look.SeenBankedOre = FMath::Min(Look.SeenBankedOre, RunState.BankedOre);
-    if (RunState.BankedOre > Look.SeenBankedOre)
+    SeenBankedOre = FMath::Min(SeenBankedOre, RunState.BankedOre);
+    if (RunState.BankedOre > SeenBankedOre)
     {
-        const MEntity Base = Look.Run->GetBase();
-        if (Base.IsValid() && Base.Has<FSpriteComponent>())
-        {
-            if (!Tweens.IsActive(Look.BasePulse))
-            {
-                Look.BaseRestSize = Base.Get<FSpriteComponent>().Size;
-            }
-            Tweens.Cancel(Look.BasePulse);
-            const FVector2 Rest = Look.BaseRestSize;
-            Look.BasePulse = Tweens.Create(1.0f, 1.12f, 0.12f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base).Bind([Base, Rest](float Scale)
-                { Base.Edit<FSpriteComponent>().Size = Rest * Scale; });
-        }
+        PulseBase(Tweens);
     }
-    if (RunState.HitFlashTime > Look.SeenHitFlash && Look.ShipLook.IsValid())
+    if (RunState.HitFlashTime > SeenHitFlash && ShipLook.IsValid())
     {
-        const MEntity Ship = Look.ShipLook;
-        Tweens.CancelAll(Ship);
-        Tweens.Create(0.7f, 1.0f, 0.45f).WithEase(EEase::OutElastic).WithEntity(Ship).Bind([Ship](float Scale)
-            { Ship.Edit<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f); });
+        SquashShip(Tweens);
     }
-    Look.SeenBankedOre = RunState.BankedOre;
-    Look.SeenHitFlash = RunState.HitFlashTime;
+    SeenBankedOre = RunState.BankedOre;
+    SeenHitFlash = RunState.HitFlashTime;
+}
+
+void MMoonMinerLook::PulseBase(MTweens& Tweens)
+{
+    const MEntity Base = Run->GetBase();
+    if (!Base.IsValid() || !Base.Has<FSpriteComponent>())
+    {
+        return;
+    }
+    if (!Tweens.IsActive(BasePulse))
+    {
+        BaseRestSize = Base.Get<FSpriteComponent>().Size;
+    }
+    Tweens.Cancel(BasePulse);
+    const FVector2 Rest = BaseRestSize;
+    const auto SetSize = [Base, Rest](float Scale)
+    {
+        Base.Edit<FSpriteComponent>().Size = Rest * Scale;
+    };
+    BasePulse = Tweens.Create(1.0f, 1.12f, 0.12f)
+                    .WithEase(EEase::OutQuad)
+                    .WithLoops(2, ETweenLoop::Yoyo)
+                    .WithEntity(Base)
+                    .Bind(SetSize);
+}
+
+void MMoonMinerLook::SquashShip(MTweens& Tweens)
+{
+    const MEntity Ship = ShipLook;
+    Tweens.CancelAll(Ship);
+    const auto SetScale = [Ship](float Scale)
+    {
+        Ship.Edit<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
+    };
+    Tweens.Create(0.7f, 1.0f, 0.45f).WithEase(EEase::OutElastic).WithEntity(Ship).Bind(SetScale);
 }

@@ -22,6 +22,9 @@ public: // Functions
     /** The value of Name, or null when it was not given */
     [[nodiscard]] const FString* Find(FStringView Name) const;
 
+    /** True when the switch Name was given, as --name alone or with any value but "false" */
+    [[nodiscard]] bool IsOn(FStringView Name) const;
+
     /** Every argument, in the order they were given */
     [[nodiscard]] const TArray<FCommandArgument>& GetValues() const { return Values; }
 

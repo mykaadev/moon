@@ -2,163 +2,53 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Rendering/MRenderAssets.h"
 #include "Commands/MCommandArguments.h"
-#include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Projects/Library/FProjects.h"
+#include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
-
-// The steps the public functions share
-class FMainWindowSteps final
-{
-public: // Functions
-    FMainWindowSteps() = delete;
-
-    /** An item of the main window's own */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {}, bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {})
-    {
-        FMenuItem Item = FMenus::Action(Label, static_cast<int32>(Action), bChecked, bEnabled, Value);
-        Item.Shortcut = FString(Shortcut);
-        return Item;
-    }
-
-    /** The nearest .git/HEAD above the folder: "ref: refs/heads/<branch>", or a commit when detached */
-    [[nodiscard]] static FString FindBranch(FStringView Directory)
-    {
-        FString Folder(Directory);
-        for (int32 Depth = 0; Depth < 16 && !Folder.IsEmpty(); ++Depth)
-        {
-            const FString Head = FPath::Combine(Folder, ".git/HEAD");
-            if (FFileSystem::IsFile(Head))
-            {
-                const TResult<FString> Text = FFileSystem::ReadTextFile(Head);
-                if (Text.IsError())
-                {
-                    return FString();
-                }
-                const FString Line = Text->TrimStartAndEnd();
-                static constexpr FStringView Prefix = "ref: refs/heads/";
-                return Line.StartsWith(Prefix) ? Line.Mid(Prefix.Len()) : Line.Left(8);
-            }
-            const FString Parent = FPath::GetDirectory(Folder);
-            if (Parent == Folder)
-            {
-                break;
-            }
-            Folder = Parent;
-        }
-        return FString();
-    }
-};
+#include "UI/Widgets/SUI.h"
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
-    TArray<FMenuItem> Items;
     switch (Menu)
     {
     case EMainMenu::File:
-    {
-        // The scene: a new one, one of the project's, saving it
-        MSceneDocument& Scene = Editor.GetScene();
-        const bool bCanEdit = !Editor.IsPlaying();
-        Items.Add(FMainWindowSteps::Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit));
-        Items.Add(FMenus::SubmenuBegin("Open Scene", bCanEdit));
-        const TArray<FString> Scenes = Scene.ListScenes();
-        for (const FString& Reference : Scenes)
-        {
-            Items.Add(FMainWindowSteps::Action(Reference, EMainWindowAction::OpenScene, Reference, true, Reference == Scene.GetReference()));
-        }
-        if (Scenes.IsEmpty())
-        {
-            Items.Add(FMenus::Unavailable("No scenes yet", "Save the open scene with Save Scene as"));
-        }
-        Items.Add(FMenus::Separator());
-        Items.Add(FMainWindowSteps::Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, true, false, "Ctrl O"));
-        Items.Add(FMenus::SubmenuEnd());
-        Items.Add(FMainWindowSteps::Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
-        Items.Add(FMainWindowSteps::Action("Save Scene as\xE2\x80\xA6", EMainWindowAction::SaveSceneAs, {}, bCanEdit));
-        Items.Add(FMenus::Command(Editor, "scene.setStartup"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "file.quit"));
-        break;
-    }
+        return BuildFileMenu(Editor);
     case EMainMenu::Edit:
-    {
-        // Undo and Redo name what they take back or make again
-        const MTransactions& Transactions = Editor.GetTransactions();
-        Items.Add(FMenus::Command(Editor, "edit.undo", {}, Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title) : FString("Undo")));
-        Items.Add(FMenus::Command(Editor, "edit.redo", {}, Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title) : FString("Redo")));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "edit.copy", {}, "Copy"));
-        Items.Add(FMenus::Command(Editor, "edit.paste", {}, "Paste"));
-        Items.Add(FMenus::Command(Editor, "entity.duplicate", {}, "Duplicate"));
-        Items.Add(FMenus::Command(Editor, "entity.delete", {}, "Delete"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
-        Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
-        Items.Add(FMainWindowSteps::Action("History", EMainWindowAction::FocusPanel, "Scene.History"));
-        break;
-    }
+        return BuildEditMenu(Editor);
     case EMainMenu::Entity:
-        Items.Add(FMenus::Command(Editor, "entity.create"));
-        Items.Add(FMenus::Command(Editor, "entity.duplicate"));
-        Items.Add(FMenus::Command(Editor, "entity.delete"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "component.add"));
-        Items.Add(FMenus::Command(Editor, "component.remove"));
-        break;
+        return BuildEntityMenu(Editor);
     case EMainMenu::Build:
-        Items.Add(FMenus::Command(Editor, "build.run"));
-        Items.Add(FMenus::Command(Editor, "build.build"));
-        Items.Add(FMenus::Command(Editor, "build.cancel"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
-        Items.Add(FMenus::Command(Editor, "editor.restart"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Section("Configuration"));
-        Items.Append(BuildConfigurationItems(Editor));
-        break;
+        return BuildBuildMenu(Editor);
     case EMainMenu::Tools:
-        Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-        for (const FStringView Panel : {"Scene.History", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
-        {
-            if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel))
-            {
-                Items.Add(FMainWindowSteps::Action(Desc->Title, EMainWindowAction::FocusPanel, Panel));
-            }
-        }
-        break;
+        return BuildToolsMenu(Editor);
     case EMainMenu::Help:
-        Items.Add(FMainWindowSteps::Action("Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
-        Items.Add(FMainWindowSteps::Action("Getting Started", EMainWindowAction::OpenDocument, "Docs/Guides/01-GettingStarted.md"));
-        Items.Add(FMainWindowSteps::Action("Keyboard Shortcuts", EMainWindowAction::OpenPalette, {}, true, false, "Ctrl K"));
-        Items.Add(FMenus::Separator());
-        Items.Add(FMainWindowSteps::Action("About Moon", EMainWindowAction::ShowAbout));
-        break;
+        return BuildHelpMenu(Editor);
     }
-    return Items;
+    return {};
 }
 
 TArray<FMenuItem> FMainWindow::BuildViewItems(MEditor& Editor)
 {
-    return {FMainWindowSteps::Action("Content Browser", EMainWindowAction::ToggleContent, {}, true, Editor.GetApplication().GetUI().GetPanels().IsOpen("Assets.ContentBrowser"), "Ctrl Space")};
+    FMenuItem Content = FMenus::Command(Editor, "content.toggle", {}, "Content Browser");
+    Content.bChecked = Editor.GetApplication().GetUI().GetPanels().IsOpen("Assets.ContentBrowser");
+    return {Content};
 }
 
 TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    for (const FStringView Configuration : {"Debug", "Development", "Shipping"})
+    for (const FStringView Configuration : MProjectBuildTask::Configurations)
     {
-        Items.Add(FMainWindowSteps::Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true, Editor.GetBuildConfiguration() == Configuration));
+        Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true, Editor.GetBuildConfiguration() == Configuration));
     }
     return Items;
 }
@@ -178,7 +68,9 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     {
         const TOptional<double> Parsed = FString(Scale).ToDouble();
         const float Value = Parsed.IsSet() ? static_cast<float>(Parsed.GetValue()) : 1.0f;
-        Items.Add(FMainWindowSteps::Action(FString::Format("{}\xC3\x97", Scale), EMainWindowAction::SetTimeScale, Scale, true, FMath::Abs(Current - Value) < 0.001f));
+        FMenuItem Item = FMenus::Command(Editor, "play.timeScale", MCommandArguments().Set("scale", Scale), FString::Format("{}\xC3\x97", Scale));
+        Item.bChecked = FMath::Abs(Current - Value) < 0.001f;
+        Items.Add(Item);
     }
     return Items;
 }
@@ -209,23 +101,14 @@ FMenus::FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& It
     case EMainWindowAction::FocusPanel:
         Editor.GetApplication().GetUI().FocusPanel(Item.Value);
         break;
-    case EMainWindowAction::ToggleContent:
-        Editor.RunCommand("content.toggle");
-        break;
     case EMainWindowAction::SetConfiguration:
         Editor.SetBuildConfiguration(Item.Value);
-        break;
-    case EMainWindowAction::SetTimeScale:
-        (void)Editor.RunCommand("play.timeScale", MCommandArguments().Set("scale", Item.Value));
         break;
     case EMainWindowAction::OpenDocument:
         if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)); Opened.IsError())
         {
             return {.Message = Opened.GetError().Message, .Kind = EUINotify::Warning};
         }
-        break;
-    case EMainWindowAction::OpenPalette:
-        Editor.OpenCommandPalette();
         break;
     case EMainWindowAction::ShowAbout:
         Editor.GetMainWindowData().bOpenAbout = true;
@@ -238,11 +121,14 @@ FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
 {
     const bool bPlaying = Editor.IsPlaying();
     const bool bPaused = Editor.IsPaused();
+    const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)";
+    const FStringView PauseOnTip = "Pause the game";
+    const FStringView PauseOffTip = "Let the game run again";
     return {
         .PlayLabel = FString(bPlaying && !bPaused ? FStringView("Pause") : (bPaused ? FStringView("Resume") : FStringView("Play"))),
         .PlayIcon = bPlaying && !bPaused ? EUIIcon::Pause : EUIIcon::Play,
         .PlayTone = bPlaying ? EUITone::Warning : EUITone::Ok,
-        .PlayTooltip = FString(bPlaying ? (bPaused ? FStringView("Let the game run again") : FStringView("Pause the game")) : FStringView("Play the game in the viewport, in a world of its own (Alt P)")),
+        .PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip),
         .bCanStep = Editor.GetCommands().CanRun("play.step"),
         .bCanStop = Editor.GetCommands().CanRun("play.stop"),
         .bPlaying = bPlaying,
@@ -254,24 +140,14 @@ void FMainWindow::PressPlay(MEditor& Editor)
     Editor.RunCommand(Editor.IsPlaying() ? "play.pause" : "play.start");
 }
 
-void FMainWindow::PressStep(MEditor& Editor)
-{
-    Editor.RunCommand("play.step");
-}
-
-void FMainWindow::PressStop(MEditor& Editor)
-{
-    Editor.RunCommand("play.stop");
-}
-
 FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
-    const int32 Unsaved = Editor.GetScene().GetUnsavedCount();
-    const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
+    const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
+    const bool bBuilding = Editor.IsBuilding();
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetScene().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetScene().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} {} changed (Ctrl S)", Editor.GetActiveFile().GetName(), Unsaved, Unsaved == 1 ? "object" : "objects") : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
@@ -279,25 +155,10 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     };
 }
 
-void FMainWindow::PressSave(MEditor& Editor)
-{
-    FSceneDialogs::SaveAll(Editor);
-}
-
 void FMainWindow::PressBuild(MEditor& Editor)
 {
-    const bool bBuilding = Editor.GetBuild() != nullptr && Editor.GetBuild()->IsBuilding();
+    const bool bBuilding = Editor.IsBuilding();
     Editor.RunCommand(bBuilding ? "build.cancel" : "build.run");
-}
-
-void FMainWindow::ShowInsights(MEditor& Editor)
-{
-    Editor.GetApplication().GetUI().FocusPanel("Debug.Insights");
-}
-
-void FMainWindow::OpenPalette(MEditor& Editor)
-{
-    Editor.OpenCommandPalette();
 }
 
 FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
@@ -320,15 +181,15 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     }
 
     // The scene and its entities; its settings object is not one of the entities people placed
-    const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetScene().GetSettings().IsValid() ? 1 : 0);
-    View.Scene = FString::Format("{} \xC2\xB7 {} {}", Editor.GetScene().GetName(), Entities, Entities == 1 ? "entity" : "entities");
+    const int32 Entities = Editor.GetTransactions().GetWorld().GetEntityCount() - (Editor.GetActiveFile().GetSettings().IsValid() ? 1 : 0);
+    View.Scene = FString::Format("{} \xC2\xB7 {} {}", Editor.GetActiveFile().GetName(), Entities, Entities == 1 ? "entity" : "entities");
     View.BuildText = GetBuildText();
 
     // The branch is found once
     FMainWindowData& Data = Editor.GetMainWindowData();
     if (!Data.bBranchFound)
     {
-        Data.Branch = FMainWindowSteps::FindBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
+        Data.Branch = FProjects::FindSourceBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
         Data.bBranchFound = true;
     }
     View.Branch = Data.Branch;
@@ -387,12 +248,113 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
     return View;
 }
 
-void FMainWindow::ShowOutput(MEditor& Editor)
-{
-    Editor.GetApplication().GetUI().FocusPanel("Debug.Output");
-}
-
 FAboutView FMainWindow::GetAbout(MEditor& Editor)
 {
     return {.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText()), .Project = FString(Editor.GetProjectName()), .EngineFolder = FString(ENGINE_DIRECTORY)};
+}
+
+FMenuItem FMainWindow::Action(FStringView Label, EMainWindowAction Action, FStringView Value, bool bEnabled, bool bChecked, FStringView Shortcut)
+{
+    FMenuItem Item = FMenus::Action(Label, static_cast<int32>(Action), bChecked, bEnabled, Value);
+    Item.Shortcut = FString(Shortcut);
+    return Item;
+}
+
+TArray<FMenuItem> FMainWindow::BuildFileMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    MSceneDocument& Scene = Editor.GetActiveFile();
+    const bool bCanEdit = !Editor.IsPlaying();
+    Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit));
+    Items.Add(FMenus::SubmenuBegin("Open Scene", bCanEdit));
+    const TArray<FString> Scenes = Scene.ListScenes();
+    for (const FString& Reference : Scenes)
+    {
+        Items.Add(Action(Reference, EMainWindowAction::OpenScene, Reference, true, Reference == Scene.GetReference()));
+    }
+    if (Scenes.IsEmpty())
+    {
+        Items.Add(FMenus::Unavailable("No scenes yet", "Save the open scene with Save Scene as"));
+    }
+    Items.Add(FMenus::Separator());
+    Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, true, false, "Ctrl O"));
+    Items.Add(FMenus::SubmenuEnd());
+    Items.Add(Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
+    Items.Add(Action("Save Scene as\xE2\x80\xA6", EMainWindowAction::SaveSceneAs, {}, bCanEdit));
+    Items.Add(FMenus::Command(Editor, "scene.setStartup"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "file.quit"));
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    const MTransactions& Transactions = Editor.GetTransactions();
+    Items.Add(FMenus::Command(Editor, "edit.undo", {}, Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title) : FString("Undo")));
+    Items.Add(FMenus::Command(Editor, "edit.redo", {}, Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title) : FString("Redo")));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "edit.copy", {}, "Copy"));
+    Items.Add(FMenus::Command(Editor, "edit.paste", {}, "Paste"));
+    Items.Add(FMenus::Command(Editor, "entity.duplicate", {}, "Duplicate"));
+    Items.Add(FMenus::Command(Editor, "entity.delete", {}, "Delete"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
+    Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
+    Items.Add(Action("History", EMainWindowAction::FocusPanel, "Scene.History"));
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Command(Editor, "entity.create"));
+    Items.Add(FMenus::Command(Editor, "entity.duplicate"));
+    Items.Add(FMenus::Command(Editor, "entity.delete"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "component.add"));
+    Items.Add(FMenus::Command(Editor, "component.remove"));
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Command(Editor, "build.run"));
+    Items.Add(FMenus::Command(Editor, "build.build"));
+    Items.Add(FMenus::Command(Editor, "build.cancel"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
+    Items.Add(FMenus::Command(Editor, "editor.restart"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Section("Configuration"));
+    Items.Append(FMainWindow::BuildConfigurationItems(Editor));
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildToolsMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
+    for (const FStringView Panel : {"Scene.History", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
+    {
+        if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel))
+        {
+            Items.Add(Action(Desc->Title, EMainWindowAction::FocusPanel, Panel));
+        }
+    }
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildHelpMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(Action("Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
+    Items.Add(Action("Getting Started", EMainWindowAction::OpenDocument, "Docs/Guides/01-GettingStarted.md"));
+    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Keyboard Shortcuts"));
+    Items.Add(FMenus::Separator());
+    Items.Add(Action("About Moon", EMainWindowAction::ShowAbout));
+    return Items;
 }

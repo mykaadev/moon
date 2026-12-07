@@ -60,6 +60,20 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
     return Choice;
 }
 
+void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FMenus::FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
+{
+    const FMenuChoice Choice = Draw(Items);
+    if (!Choice.IsSet())
+    {
+        return;
+    }
+    const FMenus::FRunResult Result = Run(Items[Choice.Index], Choice);
+    if (!Result.Message.IsEmpty())
+    {
+        SUI::Notify(Result.Kind, Result.Message);
+    }
+}
+
 bool SMenuList::DrawChoosable(const FMenuItem& Item)
 {
     const bool bChosen = Item.Tone == EUITone::Normal ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled) : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);

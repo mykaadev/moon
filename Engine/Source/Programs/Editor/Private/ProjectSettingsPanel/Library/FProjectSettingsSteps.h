@@ -142,7 +142,6 @@ public: // Functions
         {
             return {};
         }
-        (void)FFileSystem::CreateDirectories(FPath::GetDirectory(File));
         if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
         {
             return Fail(Saved.GetError());

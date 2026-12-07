@@ -6,7 +6,8 @@
 
 void MRoverController::OnSetup()
 {
-    // The wheels are the children with a Wheel 3D; a wheel in front of the middle steers one way, one behind it the other
+    // The wheels are the children with a Wheel 3D; a wheel in front of the middle steers one way, one behind it the
+    // other
     Wheels.Clear();
     SteeringReach = 0.0f;
     for (const MEntity Child : GetEntity().GetChildren())
@@ -19,7 +20,13 @@ void MRoverController::OnSetup()
         }
         const FTransform& Rest = Child.Get<FTransformComponent>().Local;
         const float SteeringSign = !Wheel->bSteering ? 0.0f : (Rest.Location.X >= 0.0f ? 1.0f : -1.0f);
-        Wheels.Add({.Entity = Child, .Rest = Rest, .DegreesPerCentimeter = 360.0f / (2.0f * FMath::Pi * FMath::Max(Collider->Radius, 1.0f)), .SteeringSign = SteeringSign});
+        const float Circumference = 2.0f * FMath::Pi * FMath::Max(Collider->Radius, 1.0f);
+        Wheels.Add({
+            .Entity = Child,
+            .Rest = Rest,
+            .DegreesPerCentimeter = 360.0f / Circumference,
+            .SteeringSign = SteeringSign,
+        });
         SteeringReach = Wheel->bSteering ? FMath::Max(SteeringReach, FMath::Abs(Rest.Location.X)) : SteeringReach;
     }
 
@@ -41,7 +48,11 @@ void MRoverController::OnFixedUpdate(float FixedDeltaTime)
     }
     if (bReadsInput && Input != nullptr && ThrottleAction.IsValid() && SteerAction.IsValid() && HandbrakeAction.IsValid())
     {
-        Controls = {.Throttle = Input->GetAxis(ThrottleAction), .Steer = Input->GetAxis(SteerAction), .bHandbrake = Input->IsActionActive(HandbrakeAction)};
+        Controls = {
+            .Throttle = Input->GetAxis(ThrottleAction),
+            .Steer = Input->GetAxis(SteerAction),
+            .bHandbrake = Input->IsActionActive(HandbrakeAction),
+        };
     }
     Drive(FixedDeltaTime);
 }
@@ -65,13 +76,8 @@ float MRoverController::GetForwardSpeed() const
 
 void MRoverController::Drive(float FixedDeltaTime)
 {
-    // Steering narrows as the rover speeds up, so a full turn at speed does not roll it over
     const float Speed = GetForwardSpeed();
-    const float SpeedShare = FMath::Clamp(FMath::Abs(Speed) / TopSpeed, 0.0f, 1.0f);
-    const float AngleLimit = MaxSteeringAngle * FMath::Lerp(1.0f, SteeringAtTopSpeed, SpeedShare);
-    const float WantedAngle = FMath::Clamp(Controls.Steer, -1.0f, 1.0f) * AngleLimit;
-    const float MaxTurn = SteeringRate * FixedDeltaTime;
-    SteeringAngle += FMath::Clamp(WantedAngle - SteeringAngle, -MaxTurn, MaxTurn);
+    UpdateSteering(Speed, FixedDeltaTime);
 
     // Forward pushes; backward brakes while the rover still rolls forward, then reverses
     const float Throttle = FMath::Clamp(Controls.Throttle, -1.0f, 1.0f);
@@ -99,11 +105,25 @@ void MRoverController::Drive(float FixedDeltaTime)
         WheelSpeed = ReverseSpeed * Throttle;
         Torque = DriveTorque;
     }
+    SetWheels(WheelSpeed, Torque);
+}
 
-    // In a turn each motor runs at the speed of its own wheel's arc, as the rover's middle runs at WheelSpeed:
-    // with one speed for all, the wheels would fight the turn and the rover would plough wide on the Moon's grip
+void MRoverController::UpdateSteering(float Speed, float FixedDeltaTime)
+{
+    // Steering narrows as the rover speeds up, so a full turn at speed does not roll it over
+    const float SpeedShare = FMath::Clamp(FMath::Abs(Speed) / TopSpeed, 0.0f, 1.0f);
+    const float AngleLimit = MaxSteeringAngle * FMath::Lerp(1.0f, SteeringAtTopSpeed, SpeedShare);
+    const float WantedAngle = FMath::Clamp(Controls.Steer, -1.0f, 1.0f) * AngleLimit;
+    const float MaxTurn = SteeringRate * FixedDeltaTime;
+    SteeringAngle += FMath::Clamp(WantedAngle - SteeringAngle, -MaxTurn, MaxTurn);
+}
+
+void MRoverController::SetWheels(float WheelSpeed, float Torque)
+{
+    // With one speed for all, the wheels would fight the turn and the rover would plough wide on the Moon's grip
     const float Steered = FMath::DegreesToRadians(FMath::Abs(SteeringAngle));
-    const float TurnRadius = Steered > 1.0e-3f && SteeringReach > 0.0f ? SteeringReach * FMath::Cos(Steered) / FMath::Sin(Steered) : 0.0f;
+    const bool bTurning = Steered > 1.0e-3f && SteeringReach > 0.0f;
+    const float TurnRadius = bTurning ? SteeringReach * FMath::Cos(Steered) / FMath::Sin(Steered) : 0.0f;
     const float TurnSide = SteeringAngle >= 0.0f ? 1.0f : -1.0f;
     for (const FWheel& Wheel : Wheels)
     {
@@ -125,27 +145,25 @@ void MRoverController::ResetUpright()
 {
     // Only the heading is kept: the rover stands level, a little above where it was, and stops
     FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
-    FRotator Heading = Transform.Local.Rotation.ToRotator();
-    Heading.Pitch = 0.0f;
-    Heading.Roll = 0.0f;
-    Transform.Local.Rotation = Heading.ToQuat();
+    Transform.Local.Rotation = Transform.Local.Rotation.GetYawOnly();
     Transform.Local.Location += FVector::Up() * ResetLift;
     Transform.bTeleport = true;
-    if (FBody3DComponent* const Body = GetEntity().FindToEdit<FBody3DComponent>())
-    {
-        Body->Velocity = FVector::Zero();
-        Body->AngularVelocity = FVector::Zero();
-    }
+    StopBody(GetEntity());
     for (const FWheel& Wheel : Wheels)
     {
         FTransformComponent& WheelTransform = Wheel.Entity.Edit<FTransformComponent>();
         WheelTransform.Local = Wheel.Rest;
         WheelTransform.bTeleport = true;
-        if (FBody3DComponent* const Body = Wheel.Entity.FindToEdit<FBody3DComponent>())
-        {
-            Body->Velocity = FVector::Zero();
-            Body->AngularVelocity = FVector::Zero();
-        }
+        StopBody(Wheel.Entity);
     }
     SteeringAngle = 0.0f;
+}
+
+void MRoverController::StopBody(MEntity Entity)
+{
+    if (FBody3DComponent* const Body = Entity.FindToEdit<FBody3DComponent>())
+    {
+        Body->Velocity = FVector::Zero();
+        Body->AngularVelocity = FVector::Zero();
+    }
 }

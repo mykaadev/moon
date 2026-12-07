@@ -87,6 +87,21 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
         new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
 }
 
+bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)
+{
+    if (Texture.IsValid() && Texture->GetSize().X == Size.X && Texture->GetSize().Y == Size.Y)
+    {
+        return true;
+    }
+    TResult<TUniquePtr<MTexture>> Created = CreateRenderTarget(Size);
+    if (Created.IsError())
+    {
+        return false;
+    }
+    Texture = Created.StealValue();
+    return true;
+}
+
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images,
     const FFindAssetTexture& FindAssetTexture, FStringView Name)
 {

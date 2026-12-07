@@ -1,5 +1,6 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FPath splits and joins path text")
@@ -78,6 +79,24 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     const TResult<TArray<FString>> Directories = FFileSystem::ListDirectories(Temporary.GetPath());
     REQUIRE(Directories.IsOk());
     CHECK(Directories.GetValue() == TArray<FString>{FPath::Combine(Temporary.GetPath(), "Nested")});
+}
+
+TEST_CASE("FFileSystem writes a file into a folder it creates")
+{
+    const MTemporaryDirectory Temporary;
+    const FString File = FPath::Combine(Temporary.GetPath(), "Made/On/Write.txt");
+    REQUIRE(FFileSystem::WriteTextFile(File, "made").IsOk());
+    CHECK(FFileSystem::ReadTextFile(File).GetValue() == FString("made"));
+}
+
+TEST_CASE("FPath shows the home folder as ~")
+{
+    const FString Home = FPath::Normalize(FSystem::GetEnvironmentValue("HOME").IsEmpty() ? FSystem::GetEnvironmentValue("USERPROFILE") : FSystem::GetEnvironmentValue("HOME"));
+    if (Home.Len() > 1)
+    {
+        CHECK(FPath::ToDisplayPath(FPath::Combine(Home, "Moon/Layout.toml")) == FString("~/Moon/Layout.toml"));
+    }
+    CHECK(FPath::ToDisplayPath("/elsewhere/Layout.toml") == FString("/elsewhere/Layout.toml"));
 }
 
 TEST_CASE("FFileSystem reports errors instead of failing silently")

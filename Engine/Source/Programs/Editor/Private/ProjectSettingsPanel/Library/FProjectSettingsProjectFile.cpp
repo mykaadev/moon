@@ -153,10 +153,6 @@ FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsD
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = EAssetType::Data;
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
-    {
-        return FProjectSettingsSteps::Fail(Made.GetError());
-    }
     if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
     {
         return FProjectSettingsSteps::Fail(Written.GetError());

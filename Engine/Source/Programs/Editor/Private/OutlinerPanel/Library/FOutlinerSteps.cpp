@@ -50,7 +50,7 @@ void FOutlinerSteps::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutli
     const TMap<uint32, FString> Problems = GetProblems(Editor);
     for (FOutlinerRow& Row : List.Rows)
     {
-        Row.bUnsaved = !Editor.IsPlaying() && Editor.GetScene().IsUnsaved(Row.Entity);
+        Row.bUnsaved = !Editor.IsPlaying() && Editor.GetActiveFile().IsUnsaved(Row.Entity);
         if (const FString* const Problem = Problems.Find(Row.Entity.GetNumber()))
         {
             Row.Problem = *Problem;

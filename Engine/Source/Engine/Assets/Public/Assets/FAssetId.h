@@ -23,6 +23,12 @@ public: // Functions
         return Guid.IsSet() ? TOptional<FAssetId>(FAssetId{Guid.GetValue()}) : TOptional<FAssetId>();
     }
 
+    /**
+     * The asset id under Key of Table into OutId, leaving OutId as it is when the key is missing. Fails when the
+     * key holds something that is not an asset id; the error starts with Where
+     */
+    [[nodiscard]] static TResult<void> Read(const class FTomlNode& Table, FStringView Key, FStringView Where, FAssetId& OutId);
+
     /** False for the default, all-zero id */
     [[nodiscard]] constexpr bool IsValid() const { return Guid.IsValid(); }
 
