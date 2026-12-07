@@ -62,7 +62,7 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
     }
 
     // Drop whole characters from the end until the text and the ellipsis fit
-    static constexpr FStringView Ellipsis = "\xE2\x80\xA6";
+    static constexpr FStringView Ellipsis = "…";
     const float EllipsisWidth = ImGui::CalcTextSize(FUIImGui::Begin(Ellipsis), FUIImGui::End(Ellipsis)).x;
     int32 Length = Text.Len();
     while (Length > 0)
@@ -192,6 +192,11 @@ FString SUI::IconText(EUIIcon Icon)
         static_cast<char>(0x80 | (Code & 0x3F)),
     };
     return FString(FStringView(Bytes, 3));
+}
+
+FString SUI::IconLabel(EUIIcon Icon, FStringView Label)
+{
+    return Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
 }
 
 const FUIStyle& SUI::GetStyle()

@@ -87,6 +87,10 @@ EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Tex
         SUIDraw::ColoredText(Text, GetStyle().Colors.TextMuted);
         ImGui::PopTextWrapPos();
         Result = DialogButtons(ConfirmLabel, ConfirmKind);
+        if (Result != EUIConfirm::Waiting)
+        {
+            CloseDialog();
+        }
         EndDialog();
     }
     return Result;
@@ -127,7 +131,7 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, b
     {
         const SUIFontScope Scope(EUIFont::Small);
         ImGui::AlignTextToFramePadding();
-        SUIDraw::ColoredText("Enter = default \xC2\xB7 Esc = cancel", GetStyle().Colors.TextFaint);
+        SUIDraw::ColoredText("Enter = default · Esc = cancel", GetStyle().Colors.TextFaint);
     }
     const float ButtonsWidth = GetButtonWidth("Cancel") + GetButtonWidth(ConfirmLabel) + ImGui::GetStyle().ItemSpacing.x;
     ImGui::SameLine(FMath::Max(Left + Scaled(DialogWidth) - ButtonsWidth, ImGui::GetCursorPosX()));
@@ -145,10 +149,6 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, b
     if (Button("Cancel", EUIButton::Ghost) || ImGui::IsKeyPressed(ImGuiKey_Escape) || (bEnter && !bConfirmIsDefault))
     {
         Result = EUIConfirm::Cancelled;
-    }
-    if (Result != EUIConfirm::Waiting)
-    {
-        ImGui::CloseCurrentPopup();
     }
     return Result;
 }

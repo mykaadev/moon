@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -11,6 +10,7 @@
 #include "MEditor.h"
 #include "Projects/Library/FProjects.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Rendering/MRenderAssets.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
@@ -138,7 +138,6 @@ public: // Functions
         {
             return {};
         }
-        (void)FFileSystem::CreateDirectories(FPath::GetDirectory(File));
         if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
         {
             return {.Message = Saved.GetError().Message, .bFailed = true};
@@ -209,11 +208,11 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
         .Description = "Opens Project Settings and Editor Preferences, on a section such as --section=Rendering or --section=\"Keyboard Shortcuts\".",
         .Inputs = {{.Name = "section", .Type = "FString", .Description = "The section to show; left out, General"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
-        {
-            const FString* const Wanted = Arguments.Find("section");
-            Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
-            return FCommandResult{};
-        },
+    {
+        const FString* const Wanted = Arguments.Find("section");
+        Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
+        return FCommandResult{};
+    },
     });
 }
 
@@ -593,17 +592,18 @@ FProjectSettings::FResult FProjectSettings::EditGameSettings(FProjectSettingsDat
     }
     FResult Result;
     Struct->WithNew([&Data, &Result, &DrawGrid, Struct](void* Object)
+    {
+        if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
         {
-            if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
-            {
-                Result = {.Message = Read.GetError().Message, .bFailed = true};
-                return;
-            }
-            if (DrawGrid(*Struct, Object))
-            {
-                Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
-                Data.bGameSettingsChanged = true;
-            } });
+            Result = {.Message = Read.GetError().Message, .bFailed = true};
+            return;
+        }
+        if (DrawGrid(*Struct, Object))
+        {
+            Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
+            Data.bGameSettingsChanged = true;
+        }
+    });
 
     // Saved once the field lets go, so a drag writes the file once
     if (Data.bGameSettingsChanged && !bEditing)
@@ -641,10 +641,6 @@ FProjectSettings::FResult FProjectSettings::CreateGameSettings(FProjectSettingsD
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = EAssetType::Data;
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
-    {
-        return {.Message = Made.GetError().Message, .bFailed = true};
-    }
     if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
     {
         return {.Message = Written.GetError().Message, .bFailed = true};

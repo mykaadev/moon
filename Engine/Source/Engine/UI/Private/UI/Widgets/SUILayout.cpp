@@ -230,7 +230,7 @@ float SUI::GetFieldHeight(EUIFont Font)
 
 float SUI::GetButtonWidth(FStringView Label, EUIIcon Icon)
 {
-    const FString Text = Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
+    const FString Text = IconLabel(Icon, Label);
     return MeasureText(Text) + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
@@ -242,4 +242,30 @@ FVector2 SUI::GetItemSpacing()
 float SUI::GetPanelMargin()
 {
     return Scaled(GetStyle().Metrics.WindowPadding.X);
+}
+
+FVector2 SUI::GetCentralPosition()
+{
+    const MUIContext& Context = MUIContext::Get();
+    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
+    {
+        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
+        {
+            return FUIImGui::FromVec2(Central->Pos);
+        }
+    }
+    return GetWorkPosition();
+}
+
+FVector2 SUI::GetCentralSize()
+{
+    const MUIContext& Context = MUIContext::Get();
+    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
+    {
+        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
+        {
+            return FUIImGui::FromVec2(Central->Size);
+        }
+    }
+    return GetWorkSize();
 }

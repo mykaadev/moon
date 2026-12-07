@@ -11,7 +11,14 @@
 //     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game);
 class MProjectBuildTask final
 {
+public: // Variables
+    /** The build configurations, in menu order */
+    static constexpr FStringView Configurations[] = {"Debug", "Development", "Shipping"};
+
 public: // Functions
+    /** The command line that builds the project in ProjectDirectory in Configuration with the engine in EngineDirectory. With GameTarget, only that target is built */
+    [[nodiscard]] static TArray<FString> GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget = {});
+
     /** Validates the project file and starts its build with the given configuration; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
     [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 

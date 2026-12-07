@@ -61,10 +61,10 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | --- | --- |
 | `FLog::Info`, `Warning`, `Error`, `Verbose` | writes `[   1.234] Rocks: Warning: …`; safe from any thread; Insights records it too |
 | `ENGINE_CHECK(Expr)`, `ENGINE_CHECKF(Expr, Format, …)` | stops the program when code is wrong; compiled out of Shipping, so no side effects inside |
-| `FFileSystem` | `ReadTextFile`, `WriteTextFile` (through a temporary file), `ListFiles`, `CreateDirectories`, `Move`, `Replace`, `DeleteFile`… all returning `TResult` |
-| `FPath` | `Combine`, `GetFileName`, `GetExtension`, `GetDirectory`, `Normalize`; paths always use `/` |
+| `FFileSystem` | `ReadTextFile`, `WriteTextFile` (through a temporary file, creating the folder when missing), `ListFiles`, `CreateDirectories`, `Move`, `Replace`, `DeleteFile`… all returning `TResult` |
+| `FPath` | `Combine`, `GetFileName`, `GetExtension`, `GetDirectory`, `Normalize`, `ToDisplayPath` (the home folder as `~`); paths always use `/` |
 | `MFileWatcher` | reports files added, changed or removed under a folder |
-| `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
+| `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `GetStrings()` and `GetNumbers()` read a whole array of one kind, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |

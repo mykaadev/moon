@@ -177,13 +177,12 @@ FUIFont MUIContext::FindOrAddFont(FStringView Path)
     {
         return *Found;
     }
-    TResult<TArray<uint8>> Data = FFileSystem::ReadBinaryFile(Path);
+    const TResult<TArray<uint8>> Data = FFileSystem::ReadBinaryFile(Path);
     if (Data.IsError())
     {
         return {};
     }
-    FileFontData.Add(MakeUnique<TArray<uint8>>(Data.StealValue()));
-    const FUIFont Font{.Font = FUIFonts::AddFileFont(*FileFontData.Last())};
+    const FUIFont Font{.Font = FUIFonts::AddFileFont(Data.GetValue())};
     FileFonts.Add(FString(Path), Font);
     return Font;
 }

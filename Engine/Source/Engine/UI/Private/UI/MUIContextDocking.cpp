@@ -187,7 +187,9 @@ bool MUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
         return true;
     }
     return Panels.GetPanels().ContainsByPredicate([Node](const FUIPanel& Panel)
-    { return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock); });
+    {
+        return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock);
+    });
 }
 
 uint32 MUIContext::EnsureDockNode(uint32 DockSpaceId, EUIDock Dock)

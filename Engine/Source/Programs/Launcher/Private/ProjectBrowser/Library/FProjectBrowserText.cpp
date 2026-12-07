@@ -14,12 +14,12 @@ FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
         switch (Data.OpenTask->GetState())
         {
         case EBuildState::Building:
-            Output.State = FString::Format("Building {} ({})\xE2\x80\xA6", FPath::GetFileName(Data.OpenTask->GetProjectDirectory()), Data.OpenTask->GetConfiguration());
+            Output.State = FString::Format("Building {} ({})…", FPath::GetFileName(Data.OpenTask->GetProjectDirectory()), Data.OpenTask->GetConfiguration());
             Output.StateTone = EUITone::Normal;
             break;
         case EBuildState::Succeeded:
         case EBuildState::Launched:
-            Output.State = Data.OpenTask->GetTarget() == EBuildTarget::Editor ? "Build succeeded \xC2\xB7 editor started" : "Build succeeded \xC2\xB7 game started";
+            Output.State = Data.OpenTask->GetTarget() == EBuildTarget::Editor ? "Build succeeded · editor started" : "Build succeeded · game started";
             Output.StateTone = EUITone::Ok;
             Output.BarTone = EUITone::Ok;
             Output.Progress = 1.0f;
@@ -79,7 +79,12 @@ EUITone FProjectBrowserText::GetLineTone(FStringView Line)
 
 FString FProjectBrowserText::GetBuildCommand(const FProjectBrowserData& Data, const FProjectEntry& Project)
 {
-    return FString::Format("{} {} --project {} --run", ShortenPath(Data, FPath::Combine(Data.EngineDirectory, "Build.sh")), Data.Settings.BuildConfiguration, ShortenPath(Data, Project.Directory));
+    TArray<FString> Arguments = MProjectBuildTask::GetBuildArguments(Data.EngineDirectory, Project.Directory, Data.Settings.BuildConfiguration);
+    for (FString& Argument : Arguments)
+    {
+        Argument = ShortenPath(Data, Argument);
+    }
+    return FString::Join(Arguments, " ");
 }
 
 FString FProjectBrowserText::GetCreateCommand(const FProjectBrowserData& Data)
@@ -95,13 +100,13 @@ FString FProjectBrowserText::GetNewProjectTree(const FProjectBrowserData& Data)
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
     return FString::Format(
         "{0}/\n"
-        "\xE2\x94\x9C\xE2\x94\x80 {0}.project\n"
-        "\xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "\xE2\x94\x9C\xE2\x94\x80 CMakePresets.json\n"
-        "\xE2\x94\x9C\xE2\x94\x80 Content/\n"
-        "\xE2\x94\x94\xE2\x94\x80 Source/{0}/\n"
-        "   \xE2\x94\x9C\xE2\x94\x80 CMakeLists.txt\n"
-        "   \xE2\x94\x94\xE2\x94\x80 Private/Game/M{0}Game.h, .cpp   class M{0}Game",
+        "├─ {0}.project\n"
+        "├─ CMakeLists.txt\n"
+        "├─ CMakePresets.json\n"
+        "├─ Content/\n"
+        "└─ Source/{0}/\n"
+        "   ├─ CMakeLists.txt\n"
+        "   └─ Private/Game/M{0}Game.h, .cpp   class M{0}Game",
         Name);
 }
 
@@ -115,8 +120,8 @@ TArray<FToolchainLine> FProjectBrowserText::GetToolchain()
     static constexpr bool bReflection = false;
 #endif
     TArray<FToolchainLine> Lines;
-    Lines.Add({FString::Format("GCC {}.{} \xC2\xB7 {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
-    Lines.Add({FString::Format("CMake {} \xC2\xB7 {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
+    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
+    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
     Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
     return Lines;
 }
@@ -136,7 +141,7 @@ FString FProjectBrowserText::FormatOpenedTime(int64 OpenedAt)
 {
     if (OpenedAt <= 0)
     {
-        return "\xE2\x80\x94";
+        return "—";
     }
 
     // Days are counted in local time, so "Yesterday" means the calendar day before today

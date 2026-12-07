@@ -1,6 +1,7 @@
 #include "FileSystem/Library/FPath.h"
 
 #include "FileSystem/Library/FStdPathConversion.h"
+#include "Misc/Library/FSystem.h"
 
 #include <system_error>
 
@@ -93,4 +94,21 @@ FString FPath::MakeAbsolute(FStringView Path)
         return Normalize(Path);
     }
     return Normalize(FStdPathConversion::FromStdPath(Absolute));
+}
+
+FString FPath::ToDisplayPath(FStringView Path)
+{
+    // Windows keeps the home folder in USERPROFILE, other systems in HOME
+    FString Home = FSystem::GetEnvironmentValue("HOME");
+    if (Home.IsEmpty())
+    {
+        Home = FSystem::GetEnvironmentValue("USERPROFILE");
+    }
+    const FString Normalized = Normalize(Path);
+    Home = Normalize(Home);
+    if (Home.Len() <= 1 || !Normalized.StartsWith(FString::Format("{}/", Home)))
+    {
+        return Normalized;
+    }
+    return FString::Format("~{}", Normalized.View().RightChop(Home.Len()));
 }

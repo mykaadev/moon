@@ -24,6 +24,9 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
+    /** The name of the editor program built for the project ProjectName, such as "SandboxEditor" */
+    [[nodiscard]] static FString GetEditorTargetName(FStringView ProjectName);
+
     /** Every template directly in TemplatesDirectory, sorted by name */
     [[nodiscard]] static TResult<TArray<FProjectTemplate>> FindTemplates(FStringView TemplatesDirectory);
 
@@ -36,9 +39,6 @@ public: // Functions
     [[nodiscard]] static TResult<FString> CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory);
 
 private: // Functions
-    /** Reads the asset id under Key into OutId; fails when it is there but is not an asset id */
-    [[nodiscard]] static TResult<void> ReadAssetId(const class FTomlNode& Project, FStringView Key, FStringView FilePath, FAssetId& OutId);
-
     /** Copies Template's files into ProjectDirectory and fills in the placeholders */
     static TResult<void> CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory);
 

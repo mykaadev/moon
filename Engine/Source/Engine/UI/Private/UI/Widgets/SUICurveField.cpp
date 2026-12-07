@@ -331,8 +331,8 @@ bool SUI::CurveField(FStringView Id, FCurve& Value, float Width)
     }
 
     FCurveFieldSteps::FEditorState State = FCurveFieldSteps::LoadState(Value);
-    TextInFont(FString::Format("Curve \xC2\xB7 {}", FCurveFieldSteps::CountKeys(Value)), EUIFont::Strong);
-    TextInFont("Double-click adds a key \xC2\xB7 drag moves one \xC2\xB7 right-click for its mode", EUIFont::Small, EUITone::Faint);
+    TextInFont(FString::Format("Curve · {}", FCurveFieldSteps::CountKeys(Value)), EUIFont::Strong);
+    TextInFont("Double-click adds a key · drag moves one · right-click for its mode", EUIFont::Small, EUITone::Faint);
     bool bChanged = false;
     // The graph ends before the controls below it, so they are not clipped
     {

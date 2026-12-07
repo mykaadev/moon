@@ -227,9 +227,6 @@ private: // Functions
     /** Saves the layout under the typed name and reports it. On failure keeps the reason to show and returns false */
     [[nodiscard]] bool SaveTypedLayout();
 
-    /** Where the saved layout Name is written, with the home folder as ~ */
-    [[nodiscard]] FString GetSavedLayoutPath(FStringView Name) const;
-
     /** The tone of a notification's dot */
     [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
 
@@ -266,9 +263,6 @@ private: // Functions
     /** Fills Leaf from the dock node Node that holds tabs: the central flag, the panels' tabs, the front tab and the dock positions */
     void CaptureLayoutLeaf(const struct ImGuiDockNode& Node, FUILayoutNode& Leaf) const;
 
-    /** What the layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
-    [[nodiscard]] FString GetLayoutShape() const;
-
     /** The dock position that the panel is in now, Floating when it floats, or empty when it is elsewhere */
     [[nodiscard]] TOptional<EUIDock> GetPanelDock(const FUIPanelDesc& Desc) const;
 
@@ -296,9 +290,6 @@ private: // Variables
 
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
-
-    /** The bytes of the font files, which the atlas reads from */
-    TArray<TUniquePtr<TArray<uint8>>> FileFontData;
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;

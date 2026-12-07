@@ -32,14 +32,14 @@ TResult<void> MWidgetScreen::Reload()
     // The widgets, then the styles they name, then a font for each style
     const MAssetRegistry& Registry = Assets.GetRegistry();
     const TResult<FString> Path = Registry.FindSourcePath(WidgetId, EAssetType::Widget);
+    if (Path.IsError())
+    {
+        return Path.GetError();
+    }
     const TResult<FString> Text = Registry.LoadText(WidgetId, EAssetType::Widget);
     if (Text.IsError())
     {
         return Text.GetError();
-    }
-    if (Path.IsError())
-    {
-        return Path.GetError();
     }
     TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(Text.GetValue(), FPath::GetFileName(Path.GetValue()));
     if (Parsed.IsError())

@@ -40,12 +40,13 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
         Descriptor.Id = Id.GetValue();
     }
 
-    const TResult<void> GameSettings = ReadAssetId(Project, "GameSettings", FilePath, Descriptor.GameSettings);
+    const FString Where = FString::Format("'{}'", FilePath);
+    const TResult<void> GameSettings = FAssetId::Read(Project, "GameSettings", Where, Descriptor.GameSettings);
     if (GameSettings.IsError())
     {
         return GameSettings.GetError();
     }
-    const TResult<void> StartupScene = ReadAssetId(Project, "StartupScene", FilePath, Descriptor.StartupScene);
+    const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
     if (StartupScene.IsError())
     {
         return StartupScene.GetError();
@@ -64,22 +65,6 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
     }
 
     return Descriptor;
-}
-
-TResult<void> FProjects::ReadAssetId(const FTomlNode& Project, FStringView Key, FStringView FilePath, FAssetId& OutId)
-{
-    const TOptional<FString> Text = Project[Key].GetString();
-    if (!Text.IsSet())
-    {
-        return {};
-    }
-    const TOptional<FAssetId> Id = FAssetId::Parse(Text.GetValue());
-    if (!Id.IsSet())
-    {
-        return MakeError("'{}': the {} '{}' is not an asset id.", FilePath, Key, Text.GetValue());
-    }
-    OutId = Id.GetValue();
-    return {};
 }
 
 TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FStringView FilePath)
@@ -144,6 +129,11 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     return {};
 }
 
+FString FProjects::GetEditorTargetName(FStringView ProjectName)
+{
+    return FString::Format("{}Editor", ProjectName);
+}
+
 TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView TemplatesDirectory)
 {
     const TResult<TArray<FString>> Directories = FFileSystem::ListDirectories(TemplatesDirectory);
@@ -176,7 +166,9 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
     }
 
     Templates.Sort([](const FProjectTemplate& A, const FProjectTemplate& B)
-    { return A.Name < B.Name; });
+    {
+        return A.Name < B.Name;
+    });
     return Templates;
 }
 
@@ -245,10 +237,6 @@ TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FSt
         }
 
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
-        if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(TargetFile)); Created.IsError())
-        {
-            return Created.GetError();
-        }
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);
         if (Contents.IsError())

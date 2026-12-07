@@ -21,6 +21,12 @@ public: // Functions
     /** True when the panel Id is registered and open */
     [[nodiscard]] bool IsOpen(FStringView Id) const;
 
+    /** The registered panel Id, or under one of its old ids, or null */
+    [[nodiscard]] const FUIPanel* Find(FStringView Id) const;
+
+    /** The registered panel Id, or under one of its old ids, or null, to change */
+    [[nodiscard]] FUIPanel* Find(FStringView Id);
+
     /** The description of the registered panel Id, or null */
     [[nodiscard]] const FUIPanelDesc* FindDesc(FStringView Id) const;
 

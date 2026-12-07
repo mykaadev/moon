@@ -35,8 +35,8 @@ public: // Functions
     [[nodiscard]] static TResult<FString> ReadTextFile(FStringView Path);
 
     /**
-     * Replaces the contents of the file with Text. The new contents go to a temporary file
-     * first, which then replaces the file, so a crash never leaves a half-written file
+     * Replaces the contents of the file with Text, creating its folder when it is missing. The new contents go to a
+     * temporary file first, which then replaces the file, so a crash never leaves a half-written file
      */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 

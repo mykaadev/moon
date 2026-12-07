@@ -60,10 +60,6 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     // Each file goes in whole or not at all, so a load never takes half of one
     const TArray<uint8> MeshBytes = FCookedFile::WriteMesh(Data.GetValue(), Key.GetValue());
     const TArray<uint8> ImageBytes = FCookedFile::WriteImages(Images.GetValue(), Warnings, Key.GetValue());
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(MeshPath)); Made.IsError())
-    {
-        return Made.GetError();
-    }
     if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
     {
         return Written.GetError();

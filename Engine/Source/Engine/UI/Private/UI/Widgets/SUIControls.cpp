@@ -75,13 +75,13 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
 
 bool SUI::Button(FStringView Label, EUIButton Kind, EUIIcon Icon)
 {
-    const FString Text = Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
+    const FString Text = IconLabel(Icon, Label);
     return SUIDraw::StyledButton(Text, Kind, FVector2::Zero());
 }
 
 bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth)
 {
-    const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : FString::Format("{}  {}", IconText(Icon), Label);
+    const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : IconLabel(Icon, Label);
     const FUIColors& Colors = GetStyle().Colors;
     const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : FUIStyles::GetToneColor(GetStyle(), Tone);
     ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(FColor::Transparent()));
@@ -98,7 +98,7 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
 
 bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Reserve)
 {
-    const FString Text = Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
+    const FString Text = IconLabel(Icon, Label);
     return SUIDraw::StyledButton(Text, Kind, FVector2{Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f});
 }
 
@@ -327,7 +327,7 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     const bool bHasText = !Text.IsEmpty();
     const float ClearWidth = bHasText ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
     ImGui::SetNextItemWidth(ImGui::CalcItemWidth() - ClearWidth);
-    bool bChanged = TextField(Id, Text, FString::Format("{}  {}", IconText(EUIIcon::Search), Hint));
+    bool bChanged = TextField(Id, Text, IconLabel(EUIIcon::Search, Hint));
     if (bHasText)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
@@ -352,16 +352,12 @@ bool SUI::DragInt(FStringView Id, int32& Value, int32 Min, int32 Max)
 bool SUI::ColorField(FStringView Id, FColor& Value)
 {
     const FString Label = FString::Format("##{}", Id);
-    float Channels[4] = {Value.R / 255.0f, Value.G / 255.0f, Value.B / 255.0f, Value.A / 255.0f};
-    if (!ImGui::ColorEdit4(Label.GetCStr(), Channels, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
+    ImVec4 Channels = FUIImGui::ToVec4(Value);
+    if (!ImGui::ColorEdit4(Label.GetCStr(), &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
     {
         return false;
     }
-    const auto ToByte = [](float Channel)
-    {
-        return static_cast<uint8>(FMath::Clamp(FMath::Round(Channel * 255.0f), 0.0f, 255.0f));
-    };
-    Value = FColor{ToByte(Channels[0]), ToByte(Channels[1]), ToByte(Channels[2]), ToByte(Channels[3])};
+    Value = FUIImGui::FromVec4(Channels);
     return true;
 }
 
@@ -396,50 +392,29 @@ bool SUI::ColorHexField(FStringView Id, FColor& Value)
     bool bChanged = false;
     const float Width = ImGui::CalcItemWidth();
     const float Swatch = ImGui::GetFrameHeight();
-    float Channels[4] = {Value.R / 255.0f, Value.G / 255.0f, Value.B / 255.0f, Value.A / 255.0f};
-    if (ImGui::ColorButton("##Swatch", ImVec4(Channels[0], Channels[1], Channels[2], Channels[3]), ImGuiColorEditFlags_AlphaPreviewHalf, ImVec2(Swatch, Swatch)))
+    ImVec4 Channels = FUIImGui::ToVec4(Value);
+    if (ImGui::ColorButton("##Swatch", Channels, ImGuiColorEditFlags_AlphaPreviewHalf, ImVec2(Swatch, Swatch)))
     {
         ImGui::OpenPopup("##Picker");
     }
     if (ImGui::BeginPopup("##Picker"))
     {
-        if (ImGui::ColorPicker4("##Wheel", Channels, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
+        if (ImGui::ColorPicker4("##Wheel", &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
         {
-            const auto ToByte = [](float Channel)
-            {
-                return static_cast<uint8>(FMath::Clamp(FMath::Round(Channel * 255.0f), 0.0f, 255.0f));
-            };
-            Value = FColor{ToByte(Channels[0]), ToByte(Channels[1]), ToByte(Channels[2]), ToByte(Channels[3])};
+            Value = FUIImGui::FromVec4(Channels);
             bChanged = true;
         }
         ImGui::EndPopup();
     }
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::SetNextItemWidth(FMath::Max(Width - Swatch - ImGui::GetStyle().ItemInnerSpacing.x, 1.0f));
-    FString Text = FString::Format("#{:02X}{:02X}{:02X}{:02X}", Value.R, Value.G, Value.B, Value.A);
+    FString Text = Value.ToText();
     if (TextField("Hex", Text, "", EUIFont::Mono))
     {
-        const FStringView Typed = Text.View().TrimStartAndEnd();
-        if (Typed.StartsWith("#") && (Typed.Len() == 7 || Typed.Len() == 9))
+        if (const TOptional<FColor> Typed = FColor::FromText(Text.View().TrimStartAndEnd()))
         {
-            uint8 Bytes[4] = {0, 0, 0, 255};
-            bool bValid = true;
-            const auto Digit = [](char Character) -> int32
-            {
-                return Character >= '0' && Character <= '9' ? Character - '0' : (Character >= 'a' && Character <= 'f' ? Character - 'a' + 10 : (Character >= 'A' && Character <= 'F' ? Character - 'A' + 10 : -1));
-            };
-            for (int32 Index = 0; Index * 2 + 1 < Typed.Len(); ++Index)
-            {
-                const int32 High = Digit(Typed[1 + Index * 2]);
-                const int32 Low = Digit(Typed[2 + Index * 2]);
-                bValid = bValid && High >= 0 && Low >= 0;
-                Bytes[Index] = static_cast<uint8>(FMath::Max(High, 0) * 16 + FMath::Max(Low, 0));
-            }
-            if (bValid)
-            {
-                Value = FColor{Bytes[0], Bytes[1], Bytes[2], Bytes[3]};
-                bChanged = true;
-            }
+            Value = *Typed;
+            bChanged = true;
         }
     }
     ImGui::PopID();

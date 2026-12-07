@@ -44,6 +44,8 @@ Color = "OxygenFill"
 
 Sizes and offsets are in units of a screen 720 tall (change it with `Height` under `[Widget]`), so a screen looks the same in any window: it is scaled to fill the picture's height.
 
+A file that is not valid TOML, or a value of the wrong kind (a color that is not `#RRGGBBAA`, an `Image` or `Font` that is not an asset id), fails to load with the file, line or widget, and the reason: `Hud.widget:3: expected '='.` A screen being edited keeps its last good version until the file loads again.
+
 ## A style file
 
 ```toml

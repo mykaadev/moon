@@ -27,148 +27,6 @@ static constexpr unsigned char InsightsLayoutData[] = {
 #embed "../../../../../../Config/Layouts/Insights.toml"
 };
 
-// Reads and writes the parts of a layout file
-class FUILayoutToml final
-{
-public: // Functions
-    FUILayoutToml() = delete;
-
-    /** The strings of an array, skipping anything that is not a string */
-    [[nodiscard]] static TArray<FString> ReadStrings(const FTomlNode& Array)
-    {
-        TArray<FString> Result;
-        for (const FTomlNode& Item : Array.GetItems())
-        {
-            if (const TOptional<FString> Text = Item.GetString())
-            {
-                Result.Add(Text.GetValue());
-            }
-        }
-        return Result;
-    }
-
-    /** The numbers of an array, whole or not, skipping anything else */
-    [[nodiscard]] static TArray<double> ReadNumbers(const FTomlNode& Array)
-    {
-        TArray<double> Result;
-        for (const FTomlNode& Item : Array.GetItems())
-        {
-            if (const TOptional<double> Value = Item.GetNumber())
-            {
-                Result.Add(Value.GetValue());
-            }
-        }
-        return Result;
-    }
-
-    /** One [[Node]] table */
-    [[nodiscard]] static TResult<FUILayoutNode> ReadNode(const FTomlNode& Table, FStringView FileName)
-    {
-        FUILayoutNode Node;
-        Node.Id = Table["Id"].GetInt32().Get(0);
-        if (Node.Id <= 0)
-        {
-            return MakeError("'{}': every [[Node]] needs a positive Id.", FileName);
-        }
-        if (const TOptional<FString> Split = Table["Split"].GetString())
-        {
-            Node.bSplit = true;
-            Node.Axis = Split.GetValue() == "Y" ? 'Y' : 'X';
-            Node.Ratio = Table["Ratio"].GetFloat().Get(0.5f);
-            const TArray<double> Children = ReadNumbers(Table["Children"]);
-            if (Children.Num() != 2)
-            {
-                return MakeError("'{}': the split node {} needs two Children.", FileName, Node.Id);
-            }
-            Node.Children[0] = static_cast<int32>(Children[0]);
-            Node.Children[1] = static_cast<int32>(Children[1]);
-            return Node;
-        }
-        Node.Tabs = ReadStrings(Table["Tabs"]);
-        Node.Active = Table["Active"].GetString().Get(FString());
-        Node.bCentral = Table["Central"].GetBool().Get(false);
-        for (const FString& DockName : ReadStrings(Table["Docks"]))
-        {
-            if (const TOptional<EUIDock> Dock = FUILayouts::FindDock(DockName))
-            {
-                Node.Docks.Add(Dock.GetValue());
-            }
-        }
-        return Node;
-    }
-
-    /** One [[Floating]] table */
-    [[nodiscard]] static TResult<FUILayoutFloating> ReadFloating(const FTomlNode& Table, FStringView FileName)
-    {
-        const TArray<double> Rect = ReadNumbers(Table["Rect"]);
-        const TOptional<FString> Panel = Table["Panel"].GetString();
-        if (!Panel.IsSet() || Rect.Num() != 4)
-        {
-            return MakeError("'{}': every [[Floating]] needs a Panel and a Rect of four numbers.", FileName);
-        }
-        return FUILayoutFloating{
-            .Panel = Panel.GetValue(),
-            .Position = {static_cast<float>(Rect[0]), static_cast<float>(Rect[1])},
-            .Size = {static_cast<float>(Rect[2]), static_cast<float>(Rect[3])},
-        };
-    }
-
-    /** An error when a split of Layout names a child that does not exist */
-    [[nodiscard]] static TResult<void> CheckChildren(const FUILayout& Layout, FStringView FileName)
-    {
-        for (const FUILayoutNode& Node : Layout.Nodes)
-        {
-            for (const int32 Child : Node.Children)
-            {
-                if (Node.bSplit && FUILayouts::FindNode(Layout, Child) == nullptr)
-                {
-                    return MakeError("'{}': the split node {} names the child {}, which does not exist.", FileName, Node.Id, Child);
-                }
-            }
-        }
-        return {};
-    }
-
-    /** Value rounded to three decimals and written, so files stay short and stable */
-    [[nodiscard]] static FString Number(double Value)
-    {
-        return FString::Format("{}", static_cast<double>(static_cast<int64>(Value * 1000.0 + (Value >= 0.0 ? 0.5 : -0.5))) / 1000.0);
-    }
-
-    /** One [[Node]] table as text */
-    [[nodiscard]] static FString WriteNode(const FUILayoutNode& Node)
-    {
-        FString Text = "\n[[Node]]\n";
-        Text += FTomlWriter::Line("Id", FTomlWriter::Integer(Node.Id));
-        if (Node.bSplit)
-        {
-            Text += FTomlWriter::Line("Split", FTomlWriter::String(Node.Axis == 'Y' ? "Y" : "X"));
-            Text += FTomlWriter::Line("Ratio", Number(Node.Ratio));
-            Text += FTomlWriter::Line("Children", FString::Format("[{}, {}]", Node.Children[0], Node.Children[1]));
-            return Text;
-        }
-        Text += FTomlWriter::Line("Tabs", FTomlWriter::Strings(Node.Tabs));
-        if (!Node.Active.IsEmpty())
-        {
-            Text += FTomlWriter::Line("Active", FTomlWriter::String(Node.Active));
-        }
-        if (Node.bCentral)
-        {
-            Text += FTomlWriter::Line("Central", FTomlWriter::Bool(true));
-        }
-        if (!Node.Docks.IsEmpty())
-        {
-            TArray<FString> DockNames;
-            for (const EUIDock Dock : Node.Docks)
-            {
-                DockNames.Add(FString(FUILayouts::GetDockName(Dock)));
-            }
-            Text += FTomlWriter::Line("Docks", FTomlWriter::Strings(DockNames));
-        }
-        return Text;
-    }
-};
-
 TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Parsed = FTomlNode::Parse(Text, FileName);
@@ -193,21 +51,21 @@ TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
         {
             continue;
         }
-        TResult<FUILayoutNode> Node = FUILayoutToml::ReadNode(Table, FileName);
+        TResult<FUILayoutNode> Node = ReadNode(Table, FileName);
         if (Node.IsError())
         {
             return Node.GetError();
         }
         Layout.Nodes.Add(Node.StealValue());
     }
-    if (const TResult<void> Checked = FUILayoutToml::CheckChildren(Layout, FileName); Checked.IsError())
+    if (const TResult<void> Checked = CheckChildren(Layout, FileName); Checked.IsError())
     {
         return Checked.GetError();
     }
 
     for (const FTomlNode& Table : Root["Floating"].GetItems())
     {
-        TResult<FUILayoutFloating> Window = FUILayoutToml::ReadFloating(Table, FileName);
+        TResult<FUILayoutFloating> Window = ReadFloating(Table, FileName);
         if (Window.IsError())
         {
             return Window.GetError();
@@ -215,8 +73,8 @@ TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
         Layout.Floating.Add(Window.StealValue());
     }
 
-    Layout.Panels.Open = FUILayoutToml::ReadStrings(Root["Panels"]["Open"]);
-    Layout.Panels.Closed = FUILayoutToml::ReadStrings(Root["Panels"]["Closed"]);
+    Layout.Panels.Open = Root["Panels"]["Open"].GetStrings();
+    Layout.Panels.Closed = Root["Panels"]["Closed"].GetStrings();
     return Layout;
 }
 
@@ -233,13 +91,13 @@ FString FUILayouts::ToToml(const FUILayout& Layout)
     }
     for (const FUILayoutNode& Node : Layout.Nodes)
     {
-        Text += FUILayoutToml::WriteNode(Node);
+        Text += WriteNode(Node);
     }
     for (const FUILayoutFloating& Window : Layout.Floating)
     {
         Text += "\n[[Floating]]\n";
         Text += FTomlWriter::Line("Panel", FTomlWriter::String(Window.Panel));
-        Text += FTomlWriter::Line("Rect", FString::Format("[{}, {}, {}, {}]", FUILayoutToml::Number(Window.Position.X), FUILayoutToml::Number(Window.Position.Y), FUILayoutToml::Number(Window.Size.X), FUILayoutToml::Number(Window.Size.Y)));
+        Text += FTomlWriter::Line("Rect", FString::Format("[{}, {}, {}, {}]", FormatNumber(Window.Position.X), FormatNumber(Window.Position.Y), FormatNumber(Window.Size.X), FormatNumber(Window.Size.Y)));
     }
     Text += FTomlWriter::Table("Panels");
     Text += FTomlWriter::Line("Open", FTomlWriter::Strings(Layout.Panels.Open));
@@ -279,45 +137,46 @@ FStringView FUILayouts::GetDockName(EUIDock Dock)
 TOptional<EUIDock> FUILayouts::FindDock(FStringView Name)
 {
     const FEnumInfo& Docks = FReflection::GetEnum<EUIDock>();
-    for (int32 Index = 0; Index < Docks.Names.Num(); ++Index)
+    const int32 Index = Docks.FindName(Name, ECaseSensitivity::Insensitive);
+    if (Index == IndexNone)
     {
-        if (Docks.Names[Index].Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return static_cast<EUIDock>(Docks.Values[Index]);
-        }
+        return {};
     }
-    return {};
+    return static_cast<EUIDock>(Docks.Values[Index]);
 }
 
 TResult<FUILayout> FUILayouts::Find(FStringView Name, FStringView Directory)
 {
-    for (const FStringView Preset : GetPresetNames())
+    if (const FPreset* const Preset = FindPreset(Name))
     {
-        if (Preset.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return Parse(GetPresetText(Preset), FString::Format("{} (preset)", Preset));
-        }
+        return Parse(Preset->Text, FString::Format("{} (preset)", Preset->Name));
     }
     const FString File = GetFilePath(Name, Directory);
     if (Directory.IsEmpty() || !FFileSystem::IsFile(File))
     {
         return MakeError("There is no layout named '{}'.", Name);
     }
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
-    return Parse(Text.GetValue(), File);
+    return ReadFile(File);
 }
 
 TResult<void> FUILayouts::Save(const FUILayout& Layout, FStringView Directory)
 {
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(Directory); Created.IsError())
+    return WriteFile(Layout, GetFilePath(Layout.Name, Directory));
+}
+
+TResult<FUILayout> FUILayouts::ReadFile(FStringView Path)
+{
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError())
     {
-        return Created.GetError();
+        return Text.GetError();
     }
-    return FFileSystem::WriteTextFile(GetFilePath(Layout.Name, Directory), ToToml(Layout));
+    return Parse(Text.GetValue(), Path);
+}
+
+TResult<void> FUILayouts::WriteFile(const FUILayout& Layout, FStringView Path)
+{
+    return FFileSystem::WriteTextFile(Path, ToToml(Layout));
 }
 
 TArray<FString> FUILayouts::GetNames(FStringView Directory)
@@ -339,9 +198,9 @@ TArray<FString> FUILayouts::GetNames(FStringView Directory)
     Saved.Sort();
 
     TArray<FString> Names;
-    for (const FStringView Name : GetPresetNames())
+    for (const FPreset& Preset : GetPresets())
     {
-        Names.Add(FString(Name));
+        Names.Add(FString(Preset.Name));
     }
     Names.Append(Saved);
     return Names;
@@ -349,14 +208,7 @@ TArray<FString> FUILayouts::GetNames(FStringView Directory)
 
 bool FUILayouts::IsPreset(FStringView Name)
 {
-    for (const FStringView Preset : GetPresetNames())
-    {
-        if (Preset.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            return true;
-        }
-    }
-    return false;
+    return FindPreset(Name) != nullptr;
 }
 
 TResult<void> FUILayouts::CheckName(FStringView Name)
@@ -375,33 +227,166 @@ TResult<void> FUILayouts::CheckName(FStringView Name)
     }
     if (IsPreset(Name))
     {
-        return MakeError("\xE2\x80\x9C{}\xE2\x80\x9D is a preset name. Pick another.", Name);
+        return MakeError("'{}' is a preset name. Pick another.", Name);
     }
     return {};
 }
 
-TArrayView<const FStringView> FUILayouts::GetPresetNames()
+FString FUILayouts::GetShape(const FUILayout& Layout)
 {
-    static constexpr FStringView Names[] = {"Default", "Level design", "Debug", "Minimal", "Insights"};
-    return Names;
-}
-
-FStringView FUILayouts::GetPresetText(FStringView Name)
-{
-    // In the order of the names
-    static const TArrayView<const unsigned char> Texts[] = {DefaultLayoutData, LevelDesignLayoutData, DebugLayoutData, MinimalLayoutData, InsightsLayoutData};
-    const TArrayView<const FStringView> Names = GetPresetNames();
-    for (int32 Index = 0; Index < Names.Num(); ++Index)
+    FString Shape;
+    for (const FUILayoutNode& Node : Layout.Nodes)
     {
-        if (Names[Index] == Name)
+        if (Node.bSplit)
         {
-            return FStringView(reinterpret_cast<const char*>(Texts[Index].GetData()), Texts[Index].Num());
+            Shape += FString::Format("{}:{}{},{};", Node.Id, Node.Axis, Node.Children[0], Node.Children[1]);
+        }
+        else
+        {
+            Shape += FString::Format("{}:[{}];", Node.Id, FString::Join(Node.Tabs, ","));
         }
     }
-    return {};
+    TArray<FString> FloatingIds;
+    for (const FUILayoutFloating& Floating : Layout.Floating)
+    {
+        FloatingIds.Add(Floating.Panel);
+    }
+    FloatingIds.Sort();
+    Shape += FString::Format("F[{}];O[{}]", FString::Join(FloatingIds, ","), FString::Join(Layout.Panels.Open, ","));
+    return Shape;
+}
+
+TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
+{
+    const auto AsText = [](TArrayView<const unsigned char> Bytes)
+    {
+        return FStringView(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num());
+    };
+    static const FPreset Presets[] = {
+        {"Default", AsText(DefaultLayoutData)},
+        {"Level design", AsText(LevelDesignLayoutData)},
+        {"Debug", AsText(DebugLayoutData)},
+        {"Minimal", AsText(MinimalLayoutData)},
+        {"Insights", AsText(InsightsLayoutData)},
+    };
+    return Presets;
+}
+
+const FUILayouts::FPreset* FUILayouts::FindPreset(FStringView Name)
+{
+    for (const FPreset& Preset : GetPresets())
+    {
+        if (Preset.Name.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return &Preset;
+        }
+    }
+    return nullptr;
 }
 
 FString FUILayouts::GetFilePath(FStringView Name, FStringView Directory)
 {
     return FPath::Combine(Directory, FString::Format("{}.toml", Name));
+}
+
+TResult<FUILayoutNode> FUILayouts::ReadNode(const FTomlNode& Table, FStringView FileName)
+{
+    FUILayoutNode Node;
+    Node.Id = Table["Id"].GetInt32().Get(0);
+    if (Node.Id <= 0)
+    {
+        return MakeError("'{}': every [[Node]] needs a positive Id.", FileName);
+    }
+    if (const TOptional<FString> Split = Table["Split"].GetString())
+    {
+        Node.bSplit = true;
+        Node.Axis = Split.GetValue() == "Y" ? 'Y' : 'X';
+        Node.Ratio = Table["Ratio"].GetFloat().Get(0.5f);
+        const TArray<double> Children = Table["Children"].GetNumbers();
+        if (Children.Num() != 2)
+        {
+            return MakeError("'{}': the split node {} needs two Children.", FileName, Node.Id);
+        }
+        Node.Children[0] = static_cast<int32>(Children[0]);
+        Node.Children[1] = static_cast<int32>(Children[1]);
+        return Node;
+    }
+    Node.Tabs = Table["Tabs"].GetStrings();
+    Node.Active = Table["Active"].GetString().Get(FString());
+    Node.bCentral = Table["Central"].GetBool().Get(false);
+    for (const FString& DockName : Table["Docks"].GetStrings())
+    {
+        if (const TOptional<EUIDock> Dock = FindDock(DockName))
+        {
+            Node.Docks.Add(Dock.GetValue());
+        }
+    }
+    return Node;
+}
+
+TResult<FUILayoutFloating> FUILayouts::ReadFloating(const FTomlNode& Table, FStringView FileName)
+{
+    const TArray<double> Rect = Table["Rect"].GetNumbers();
+    const TOptional<FString> Panel = Table["Panel"].GetString();
+    if (!Panel.IsSet() || Rect.Num() != 4)
+    {
+        return MakeError("'{}': every [[Floating]] needs a Panel and a Rect of four numbers.", FileName);
+    }
+    return FUILayoutFloating{
+        .Panel = Panel.GetValue(),
+        .Position = {static_cast<float>(Rect[0]), static_cast<float>(Rect[1])},
+        .Size = {static_cast<float>(Rect[2]), static_cast<float>(Rect[3])},
+    };
+}
+
+TResult<void> FUILayouts::CheckChildren(const FUILayout& Layout, FStringView FileName)
+{
+    for (const FUILayoutNode& Node : Layout.Nodes)
+    {
+        for (const int32 Child : Node.Children)
+        {
+            if (Node.bSplit && FindNode(Layout, Child) == nullptr)
+            {
+                return MakeError("'{}': the split node {} names the child {}, which does not exist.", FileName, Node.Id, Child);
+            }
+        }
+    }
+    return {};
+}
+
+FString FUILayouts::FormatNumber(double Value)
+{
+    return FString::Format("{}", FMath::Round(Value * 1000.0) / 1000.0);
+}
+
+FString FUILayouts::WriteNode(const FUILayoutNode& Node)
+{
+    FString Text = "\n[[Node]]\n";
+    Text += FTomlWriter::Line("Id", FTomlWriter::Integer(Node.Id));
+    if (Node.bSplit)
+    {
+        Text += FTomlWriter::Line("Split", FTomlWriter::String(Node.Axis == 'Y' ? "Y" : "X"));
+        Text += FTomlWriter::Line("Ratio", FormatNumber(Node.Ratio));
+        Text += FTomlWriter::Line("Children", FString::Format("[{}, {}]", Node.Children[0], Node.Children[1]));
+        return Text;
+    }
+    Text += FTomlWriter::Line("Tabs", FTomlWriter::Strings(Node.Tabs));
+    if (!Node.Active.IsEmpty())
+    {
+        Text += FTomlWriter::Line("Active", FTomlWriter::String(Node.Active));
+    }
+    if (Node.bCentral)
+    {
+        Text += FTomlWriter::Line("Central", FTomlWriter::Bool(true));
+    }
+    if (!Node.Docks.IsEmpty())
+    {
+        TArray<FString> DockNames;
+        for (const EUIDock Dock : Node.Docks)
+        {
+            DockNames.Add(FString(GetDockName(Dock)));
+        }
+        Text += FTomlWriter::Line("Docks", FTomlWriter::Strings(DockNames));
+    }
+    return Text;
 }

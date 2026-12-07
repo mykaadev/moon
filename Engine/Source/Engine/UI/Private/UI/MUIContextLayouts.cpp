@@ -2,7 +2,6 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Misc/Library/FSystem.h"
 #include "Misc/MCommandLine.h"
 #include "UI/Data/FUIPanelState.h"
 #include "UI/Library/FUIImGui.h"
@@ -75,7 +74,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     }
     LayoutName = Trimmed;
     bLayoutModified = false;
-    LayoutBaseline = GetLayoutShape();
+    LayoutBaseline = FUILayouts::GetShape(CaptureLayout());
     bSettingsDirty = true;
     return {};
 }
@@ -111,12 +110,7 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
         return {};
     }
 
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
-    TResult<FUILayout> Layout = FUILayouts::Parse(Text.GetValue(), Path);
+    TResult<FUILayout> Layout = FUILayouts::ReadFile(Path);
     if (Layout.IsError())
     {
         return MakeError("{} Delete the file to start with the default layout.", Layout.GetError().Message);
@@ -146,14 +140,14 @@ void MUIContext::UpdateLayoutModified()
     }
     if (LayoutBaseline.IsEmpty())
     {
-        LayoutBaseline = GetLayoutShape();
+        LayoutBaseline = FUILayouts::GetShape(CaptureLayout());
         return;
     }
     if (bTreeChanged || Panels.GetRevision() != SavedPanelRevision)
     {
         // Sizes are saved too, but they do not make the layout modified
         bSettingsDirty = true;
-        if (!bLayoutModified && GetLayoutShape() != LayoutBaseline)
+        if (!bLayoutModified && FUILayouts::GetShape(CaptureLayout()) != LayoutBaseline)
         {
             bLayoutModified = true;
         }
@@ -182,7 +176,7 @@ void MUIContext::DrawSaveLayoutDialog()
     if (Choice == EUIConfirm::Cancelled || (Choice == EUIConfirm::Confirmed && SaveTypedLayout()))
     {
         bSaveLayoutDialogOpen = false;
-        ImGui::CloseCurrentPopup();
+        SUI::CloseDialog();
     }
     SUI::EndDialog();
 }
@@ -205,22 +199,7 @@ EUIConfirm MUIContext::DrawSaveLayoutForm()
     {
         SUI::TextInFont(SaveLayoutError, EUIFont::Small, EUITone::Error);
     }
-    SUI::Space(4.0f);
-    {
-        const SUIFontScope Small(EUIFont::Small);
-        SUI::AlignToFields();
-        SUI::Text("Enter saves \xC2\xB7 Esc cancels", EUITone::Faint);
-    }
-    SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth("Cancel") + SUI::GetButtonWidth("Save") + SUI::GetItemSpacing().X);
-    const bool bCancel = SUI::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
-    SUI::SameLine();
-    const bool bSave = SUI::Button("Save", EUIButton::Primary) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
-    if (bCancel)
-    {
-        return EUIConfirm::Cancelled;
-    }
-    return bSave ? EUIConfirm::Confirmed : EUIConfirm::Waiting;
+    return SUI::DialogButtons("Save", EUIButton::Primary, true);
 }
 
 bool MUIContext::SaveTypedLayout()
@@ -230,45 +209,9 @@ bool MUIContext::SaveTypedLayout()
         SaveLayoutError = Saved.GetError().Message;
         return false;
     }
-    Notify(EUINotify::Success, FString::Format("Saved \xE2\x80\x9C{}\xE2\x80\x9D to {}.", LayoutName, GetSavedLayoutPath(LayoutName)));
+    const FString Path = FPath::ToDisplayPath(FUILayouts::GetFilePath(LayoutName, GetSavedLayoutDirectory()));
+    Notify(EUINotify::Success, FString::Format("Saved '{}' to {}.", LayoutName, Path));
     return true;
-}
-
-FString MUIContext::GetSavedLayoutPath(FStringView Name) const
-{
-    // The home folder reads as ~, as people write it
-    const FString Path = FPath::Combine(GetSavedLayoutDirectory(), FString::Format("{}.toml", Name));
-    const FString Home = FSystem::GetEnvironmentValue("HOME");
-    if (!Home.IsEmpty() && Path.StartsWith(FString::Format("{}/", Home)))
-    {
-        return FString::Format("~{}", FStringView(Path).RightChop(Home.Len()));
-    }
-    return Path;
-}
-
-FString MUIContext::GetLayoutShape() const
-{
-    const FUILayout Layout = CaptureLayout();
-    FString Shape;
-    for (const FUILayoutNode& Node : Layout.Nodes)
-    {
-        if (Node.bSplit)
-        {
-            Shape += FString::Format("{}:{}{},{};", Node.Id, Node.Axis, Node.Children[0], Node.Children[1]);
-        }
-        else
-        {
-            Shape += FString::Format("{}:[{}];", Node.Id, FString::Join(Node.Tabs, ","));
-        }
-    }
-    TArray<FString> FloatingIds;
-    for (const FUILayoutFloating& Floating : Layout.Floating)
-    {
-        FloatingIds.Add(Floating.Panel);
-    }
-    FloatingIds.Sort();
-    Shape += FString::Format("F[{}];O[{}]", FString::Join(FloatingIds, ","), FString::Join(Layout.Panels.Open, ","));
-    return Shape;
 }
 
 FString MUIContext::GetSavedLayoutDirectory() const
@@ -291,12 +234,7 @@ void MUIContext::SaveSettings()
 
     const FUILayout Layout = CaptureLayout();
     KnownLayout = Layout;
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(SettingsPath)); Created.IsError())
-    {
-        FLog::Warning(LogUI, "{}", Created.GetError().Message);
-        return;
-    }
-    if (const TResult<void> Saved = FFileSystem::WriteTextFile(SettingsPath, FUILayouts::ToToml(Layout)); Saved.IsError())
+    if (const TResult<void> Saved = FUILayouts::WriteFile(Layout, SettingsPath); Saved.IsError())
     {
         FLog::Warning(LogUI, "{}", Saved.GetError().Message);
         return;

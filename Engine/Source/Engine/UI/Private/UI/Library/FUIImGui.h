@@ -21,6 +21,12 @@ public: // Functions
         return {static_cast<float>(Color.R) / 255.0f, static_cast<float>(Color.G) / 255.0f, static_cast<float>(Color.B) / 255.0f, static_cast<float>(Color.A) / 255.0f};
     }
 
+    /** ImGui's floating-point color as a color, each channel rounded and clamped to 0..255 */
+    [[nodiscard]] static FColor FromVec4(const ImVec4& Color)
+    {
+        return {ToByte(Color.x), ToByte(Color.y), ToByte(Color.z), ToByte(Color.w)};
+    }
+
     /** Color as ImGui's packed color, for draw lists */
     [[nodiscard]] static ImU32 ToU32(FColor Color) { return IM_COL32(Color.R, Color.G, Color.B, Color.A); }
 
@@ -40,6 +46,12 @@ public: // Functions
     [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
 
 private: // Functions
+    /** A 0..1 channel as a 0..255 byte, rounded and clamped */
+    [[nodiscard]] static uint8 ToByte(float Channel)
+    {
+        return static_cast<uint8>(Channel <= 0.0f ? 0.0f : (Channel >= 1.0f ? 255.0f : Channel * 255.0f + 0.5f));
+    }
+
     /** Writes the paddings, spacings, roundings and borders of Metrics into Target */
     static void SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target);
 

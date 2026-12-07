@@ -50,7 +50,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
         SUI::SameLine(10.0f);
         SUI::BeginGroup();
         SUI::Heading("Moon");
-        SUI::TextInFont(FString::Format("Engine {} \xC2\xB7 {}", ENGINE_VERSION_TEXT, FBuild::GetConfigurationName()), EUIFont::Small, EUITone::Faint);
+        SUI::TextInFont(FString::Format("Engine {} · {}", ENGINE_VERSION_TEXT, FBuild::GetConfigurationName()), EUIFont::Small, EUITone::Faint);
         SUI::EndGroup();
         SUI::Unindent(6.0f);
     }
@@ -116,7 +116,7 @@ void SProjectBrowser::DrawToolchain(const FProjectBrowserData& Data)
 void SProjectBrowser::DrawProjectsView(FProjectBrowserData& Data, MApplication& Application)
 {
     // One row: the title and the count, then the search and the actions on the right
-    static constexpr FStringView OpenOtherLabel = "Open Other\xE2\x80\xA6";
+    static constexpr FStringView OpenOtherLabel = "Open Other…";
     SUI::Space(4.0f);
     SUI::Title("Projects");
     SUI::SameLine(10.0f);
@@ -181,7 +181,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
     if (Data.Projects.IsEmpty())
     {
         SUI::Space(8.0f);
-        SUI::TextWrapped("No projects yet. Create one with New Project, or open an existing .project file with Open Other\xE2\x80\xA6", EUITone::Muted);
+        SUI::TextWrapped("No projects yet. Create one with New Project, or open an existing .project file with Open Other…", EUITone::Muted);
         SUI::EndPanel();
         return;
     }
@@ -203,7 +203,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
         if (Shown == 0)
         {
             SUI::Space(16.0f);
-            SUI::Text(FString::Format("No project matches \xE2\x80\x9C{}\xE2\x80\x9D.", Data.Search), EUITone::Faint);
+            SUI::Text(FString::Format("No project matches '{}'.", Data.Search), EUITone::Faint);
         }
     }
     SUI::EndPanel();
@@ -277,7 +277,7 @@ void SProjectBrowser::DrawProjectProperties(const FProjectBrowserData& Data, con
 {
     if (SUI::BeginProperties("ProjectProperties"))
     {
-        const FStringView Dash = "\xE2\x80\x94";
+        const FStringView Dash = "—";
         SUI::Property("Id");
         SUI::TextInFont(Project.Id.IsEmpty() ? Dash : FStringView(Project.Id), EUIFont::MonoSmall);
         SUI::Property("Version");
@@ -302,7 +302,7 @@ void SProjectBrowser::DrawConfiguration(FProjectBrowserData& Data)
     };
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
-        if (SUI::Segmented("Configuration", FProjectBrowser::Configurations, Configuration, ConfigurationTips, SUI::GetAvailableSize().X))
+        if (SUI::Segmented("Configuration", MProjectBuildTask::Configurations, Configuration, ConfigurationTips, SUI::GetAvailableSize().X))
         {
             FProjectBrowser::SetConfiguration(Data, Configuration);
         }
@@ -315,7 +315,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     if (!Project.bExists)
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsChoosingProject(Data));
-        if (SUI::WideButton("Locate Folder\xE2\x80\xA6"))
+        if (SUI::WideButton("Locate Folder…"))
         {
             FProjectBrowser::LocateSelectedProject(Data, Application);
         }
@@ -324,7 +324,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     else
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
-        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building\xE2\x80\xA6" : "Build & Run", EUIButton::Primary, EUIIcon::Play))
+        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : "Build & Run", EUIButton::Primary, EUIIcon::Play))
         {
             FProjectBrowser::OpenProject(Data, Project.File);
         }
@@ -356,7 +356,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
         SUI::EndPopupMenu();
     }
     if (SUI::ConfirmDialog("RemoveProject", FString::Format("Remove {} from the list?", Project.Name),
-            "The launcher forgets the project. Its files stay where they are, and Open Other\xE2\x80\xA6 brings it back.", "Remove", EUIButton::Danger)
+            "The launcher forgets the project. Its files stay where they are, and Open Other… brings it back.", "Remove", EUIButton::Danger)
         == EUIConfirm::Confirmed)
     {
         FProjectBrowser::RemoveSelectedProject(Data);
@@ -390,7 +390,7 @@ void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
     Canvas.FillRect(SquareMin, SquareMin + FVector2{Square, Square}, Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
 
     const SUIFontScope Small(EUIFont::Small);
-    const FStringView Note = Project.bExists ? FStringView("No screenshot yet \xC2\xB7 game thumbnails come later") : FStringView("The folder was moved or deleted");
+    const FStringView Note = Project.bExists ? FStringView("No screenshot yet · game thumbnails come later") : FStringView("The folder was moved or deleted");
     Canvas.Text({SUI::Scaled(8.0f), Size.Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(6.0f)}, Note, Colors.TextFaint);
 }
 

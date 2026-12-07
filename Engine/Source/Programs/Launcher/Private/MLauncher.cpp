@@ -25,5 +25,5 @@ void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
 
 void MLauncher::OnShutdown(MApplication& /*Application*/)
 {
-    FProjectBrowser::Stop(Data);
+    FProjectBrowser::CancelBuild(Data);
 }

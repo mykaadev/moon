@@ -95,6 +95,32 @@ TEST_CASE("Names with quotes and backslashes are written in double quotes and re
     CHECK(Loaded->Name == Layout.Name);
 }
 
+TEST_CASE("Layout numbers are written to three decimals and read back as written")
+{
+    FUILayout Layout = MakeDebugLayout();
+    Layout.Nodes[0].Ratio = 0.333333f;
+    Layout.Floating[0].Position = {-1920.25f, 12345.678f};
+    Layout.Floating[0].Size = {2000000.0f, 0.0004f};
+    const FString Text = FUILayouts::ToToml(Layout);
+    CHECK(Text.Contains("Ratio = 0.333\n"));
+
+    const TResult<FUILayout> Loaded = FUILayouts::Parse(Text, "Numbers.toml");
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->Nodes[0].Ratio == doctest::Approx(0.333f));
+    CHECK(Loaded->Floating[0].Position.Equals({-1920.25f, 12345.678f}));
+    CHECK(Loaded->Floating[0].Size.Equals({2000000.0f, 0.0f}));
+    CHECK(FUILayouts::ToToml(*Loaded) == Text);
+}
+
+TEST_CASE("A layout's shape names its splits, tabs, floating and open panels, without sizes")
+{
+    FUILayout Layout = MakeDebugLayout();
+    const FString Shape = FUILayouts::GetShape(Layout);
+    CHECK(Shape == FString("1:Y2,3;2:[];3:[Debug.Output,Debug.Insights];F[Debug.Stats];O[Debug.Insights,Debug.Output,Debug.Stats]"));
+    Layout.Nodes[0].Ratio = 0.2f;
+    CHECK(FUILayouts::GetShape(Layout) == Shape);
+}
+
 TEST_CASE("Every preset layout parses, and its name cannot name a saved layout")
 {
     const TArray<FString> Names = FUILayouts::GetNames("");

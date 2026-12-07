@@ -13,8 +13,7 @@ void MUIContext::SetPanelsVisible(bool bVisible)
 
 const FUIPanel* MUIContext::FindPanel(FStringView Id) const
 {
-    return Panels.GetPanels().FindByPredicate([Id](const FUIPanel& Panel)
-    { return Panel.Desc.HasId(Id); });
+    return Panels.Find(Id);
 }
 
 void MUIContext::FocusPanel(FStringView Id)
@@ -142,8 +141,10 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     DrawTabMenu(Panel);
     if (bVisible && Desc.Draw)
     {
+        // A copy: registering a panel while drawing may move the registry's list, and Desc with it
+        const TFunction<void()> Draw = Desc.Draw;
         ImGui::PushItemWidth(FUIImGui::FillWidth);
-        Desc.Draw();
+        Draw();
         ImGui::PopItemWidth();
     }
     ImGui::End();
@@ -218,7 +219,9 @@ uint32 MUIContext::TakeKeptNode(const FUIPanelDesc& Desc)
     for (auto& [Node, Tabs] : UnknownTabs)
     {
         const int32 Index = Tabs.IndexOfByPredicate([&Desc](const FString& Tab)
-        { return Desc.HasId(Tab); });
+        {
+            return Desc.HasId(Tab);
+        });
         if (Index != IndexNone && ImGui::DockBuilderGetNode(Node) != nullptr)
         {
             Tabs.RemoveAt(Index);
@@ -351,32 +354,6 @@ FStringView MUIContext::GetPanelId(FStringView WindowName)
 {
     const int32 Separator = WindowName.Find("###");
     return Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
-}
-
-FVector2 SUI::GetCentralPosition()
-{
-    const MUIContext& Context = MUIContext::Get();
-    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
-    {
-        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
-        {
-            return FUIImGui::FromVec2(Central->Pos);
-        }
-    }
-    return GetWorkPosition();
-}
-
-FVector2 SUI::GetCentralSize()
-{
-    const MUIContext& Context = MUIContext::Get();
-    if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
-    {
-        if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
-        {
-            return FUIImGui::FromVec2(Central->Size);
-        }
-    }
-    return GetWorkSize();
 }
 
 uint32 MUIContext::GetDockSpaceId()

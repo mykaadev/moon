@@ -9,7 +9,7 @@
 void SProjectBrowser::DrawNewProjectView(FProjectBrowserData& Data, MApplication& Application)
 {
     SUI::Space(4.0f);
-    if (SUI::Button("\xE2\x80\xB9"))
+    if (SUI::Button("‹"))
     {
         FProjectBrowser::SetView(Data, EBrowserView::Projects);
     }
@@ -20,7 +20,7 @@ void SProjectBrowser::DrawNewProjectView(FProjectBrowserData& Data, MApplication
 
     if (Data.Templates.IsEmpty())
     {
-        SUI::Message(EUITone::Error, FString::Format("No templates found in \xE2\x80\x9C{}/Templates\xE2\x80\x9D.", Data.EngineDirectory));
+        SUI::Message(EUITone::Error, FString::Format("No templates found in '{}/Templates'.", Data.EngineDirectory));
         return;
     }
 
@@ -97,7 +97,7 @@ void SProjectBrowser::DrawNewProjectName(FProjectBrowserData& Data, const TResul
 void SProjectBrowser::DrawNewProjectFolder(FProjectBrowserData& Data, MApplication& Application)
 {
     SUI::TextInFont("Folder", EUIFont::Strong, EUITone::Muted);
-    static constexpr FStringView BrowseLabel = "Browse\xE2\x80\xA6";
+    static constexpr FStringView BrowseLabel = "Browse…";
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetButtonWidth(BrowseLabel) - SUI::GetItemSpacing().X);
     FString Folder = Data.NewProjectFolder;
     if (SUI::TextField("Folder", Folder, "", EUIFont::Mono))

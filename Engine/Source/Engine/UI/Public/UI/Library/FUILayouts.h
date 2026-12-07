@@ -15,6 +15,15 @@ public: // Functions
     /** Layout as TOML, in a fixed order */
     [[nodiscard]] static FString ToToml(const FUILayout& Layout);
 
+    /** Reads the layout file at Path */
+    [[nodiscard]] static TResult<FUILayout> ReadFile(FStringView Path);
+
+    /** Writes Layout to the file at Path, creating its folder when missing */
+    [[nodiscard]] static TResult<void> WriteFile(const FUILayout& Layout, FStringView Path);
+
+    /** The path of the file of the saved layout Name in Directory */
+    [[nodiscard]] static FString GetFilePath(FStringView Name, FStringView Directory);
+
     /** The layout Name: a preset, or else the file Name.toml in Directory. Directory may be empty */
     [[nodiscard]] static TResult<FUILayout> Find(FStringView Name, FStringView Directory);
 
@@ -43,13 +52,39 @@ public: // Functions
     /** The dock with the name Name, compared without regard to case. Empty for an unknown name */
     [[nodiscard]] static TOptional<EUIDock> FindDock(FStringView Name);
 
+    /** What Layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
+    [[nodiscard]] static FString GetShape(const FUILayout& Layout);
+
+private: // Types
+    // A layout compiled into the program
+    struct FPreset final
+    {
+        /** The name shown in menus */
+        FStringView Name;
+
+        /** The layout file's text */
+        FStringView Text;
+    };
+
 private: // Functions
-    /** The names of the presets, in menu order */
-    [[nodiscard]] static TArrayView<const FStringView> GetPresetNames();
+    /** The presets, in menu order */
+    [[nodiscard]] static TArrayView<const FPreset> GetPresets();
 
-    /** The text of the preset Name, or empty */
-    [[nodiscard]] static FStringView GetPresetText(FStringView Name);
+    /** The preset Name, compared without regard to case, or null */
+    [[nodiscard]] static const FPreset* FindPreset(FStringView Name);
 
-    /** The path of the file of the saved layout Name in Directory */
-    [[nodiscard]] static FString GetFilePath(FStringView Name, FStringView Directory);
+    /** One [[Node]] table. FileName is used in error messages */
+    [[nodiscard]] static TResult<FUILayoutNode> ReadNode(const class FTomlNode& Table, FStringView FileName);
+
+    /** One [[Floating]] table. FileName is used in error messages */
+    [[nodiscard]] static TResult<FUILayoutFloating> ReadFloating(const class FTomlNode& Table, FStringView FileName);
+
+    /** An error when a split of Layout names a child that does not exist */
+    [[nodiscard]] static TResult<void> CheckChildren(const FUILayout& Layout, FStringView FileName);
+
+    /** Value rounded to three decimals and written, so files stay short and stable */
+    [[nodiscard]] static FString FormatNumber(double Value);
+
+    /** One [[Node]] table as text */
+    [[nodiscard]] static FString WriteNode(const FUILayoutNode& Node);
 };

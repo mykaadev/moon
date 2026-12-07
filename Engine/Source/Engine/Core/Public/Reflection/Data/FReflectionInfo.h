@@ -174,11 +174,11 @@ struct FEnumInfo final
     }
 
     /** The index of the value named ValueName, or IndexNone */
-    [[nodiscard]] int32 FindName(FStringView ValueName) const
+    [[nodiscard]] int32 FindName(FStringView ValueName, ECaseSensitivity Case = ECaseSensitivity::Sensitive) const
     {
         for (int32 Index = 0; Index < Names.Num(); ++Index)
         {
-            if (Names[Index] == ValueName)
+            if (Names[Index].Equals(ValueName, Case))
             {
                 return Index;
             }

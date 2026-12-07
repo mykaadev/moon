@@ -493,7 +493,7 @@ public: // Functions
     /** Closes the dialog being drawn, between BeginDialog and EndDialog */
     static void CloseDialog();
 
-    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels; the dialog closes on either choice */
+    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels. The caller closes the dialog with CloseDialog */
     [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);
 
     /** The width of a dialog's content, in pixels before scaling */
@@ -512,6 +512,9 @@ private: // Functions
 
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
+
+    /** Label with Icon in front of it, or Label alone when Icon is None */
+    [[nodiscard]] static FString IconLabel(EUIIcon Icon, FStringView Label);
 
     /** Ends PushFont */
     static void PopFont();

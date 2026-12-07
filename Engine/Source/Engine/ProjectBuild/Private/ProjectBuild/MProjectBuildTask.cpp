@@ -9,6 +9,21 @@
 
 static constexpr FLogCategory LogProjectBuild{"Build"};
 
+TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget)
+{
+#if defined(_WIN32)
+    TArray<FString> Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
+#else
+    TArray<FString> Arguments = {FPath::Combine(EngineDirectory, "Build.sh")};
+#endif
+    Arguments.Append({FString(Configuration), "--project", FString(ProjectDirectory)});
+    if (!GameTarget.IsEmpty())
+    {
+        Arguments.Append({"--target", FString(GameTarget)});
+    }
+    return Arguments;
+}
+
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
@@ -31,16 +46,7 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     }
 
     FProcessDesc Build;
-#if defined(_WIN32)
-    Build.Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat"), Task->Configuration, "--project", Task->ProjectDirectory};
-#else
-    Build.Arguments = {FPath::Combine(EngineDirectory, "Build.sh"), Task->Configuration, "--project", Task->ProjectDirectory};
-#endif
-    if (bOnlyTheGame)
-    {
-        Build.Arguments.Add("--target");
-        Build.Arguments.Add(Task->ProjectName);
-    }
+    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, bOnlyTheGame ? FStringView(Task->ProjectName) : FStringView());
     Build.WorkingDirectory = FString(EngineDirectory);
 
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);
@@ -146,7 +152,7 @@ void MProjectBuildTask::Cancel()
 
 void MProjectBuildTask::LaunchTarget()
 {
-    const FString BaseName = Target == EBuildTarget::Editor ? FString::Format("{}Editor", ProjectName) : ProjectName;
+    const FString BaseName = Target == EBuildTarget::Editor ? FProjects::GetEditorTargetName(ProjectName) : ProjectName;
     const FString ExecutableName = FPlatformPaths::GetExecutableFileName(BaseName);
     const FString Executable = FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName));
     if (!FFileSystem::IsFile(Executable))

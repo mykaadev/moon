@@ -34,18 +34,24 @@ ImFont* FUIFonts::AddStrongFont()
 ImFont* FUIFonts::AddMonoFont()
 {
     ImFontConfig Config;
+    Config.FontDataOwnedByAtlas = false;
     return Add(MonoData, "JetBrains Mono", ReferenceSize, Config);
 }
 
-ImFont* FUIFonts::AddFileFont(const TArray<uint8>& Bytes)
+ImFont* FUIFonts::AddFileFont(TArrayView<const uint8> Bytes)
 {
+    // The atlas keeps its own copy of the bytes and frees it with itself
+    void* const Copy = IM_ALLOC(static_cast<size_t>(Bytes.Num()));
+    FMemory::Copy(Copy, Bytes.GetData(), static_cast<size_t>(Bytes.Num()));
     ImFontConfig Config;
-    return Add(Bytes, "Game", ReferenceSize, Config);
+    Config.FontDataOwnedByAtlas = true;
+    return Add(TArrayView<const uint8>(static_cast<const uint8*>(Copy), Bytes.Num()), "Game", ReferenceSize, Config);
 }
 
 ImFont* FUIFonts::AddWithIcons(TArrayView<const uint8> Data, FStringView Name)
 {
     ImFontConfig TextConfig;
+    TextConfig.FontDataOwnedByAtlas = false;
     ImFont* const Font = Add(Data, Name, ReferenceSize, TextConfig);
     if (Font == nullptr)
     {
@@ -55,6 +61,7 @@ ImFont* FUIFonts::AddWithIcons(TArrayView<const uint8> Data, FStringView Name)
     // Icons are as tall as the text's capitals and descenders together, centered on the line
     ImFontConfig IconConfig;
     IconConfig.MergeMode = true;
+    IconConfig.FontDataOwnedByAtlas = false;
     IconConfig.GlyphOffset = ImVec2(0.0f, IconOffsetPerLine * ReferenceSize);
     IconConfig.GlyphMinAdvanceX = IconSizePerLine * ReferenceSize;
     return Add(IconData, "Icons", IconSizePerLine * ReferenceSize, IconConfig) == nullptr ? nullptr : Font;
@@ -62,7 +69,6 @@ ImFont* FUIFonts::AddWithIcons(TArrayView<const uint8> Data, FStringView Name)
 
 ImFont* FUIFonts::Add(TArrayView<const uint8> Data, FStringView Name, float SizePixels, ImFontConfig& Config)
 {
-    Config.FontDataOwnedByAtlas = false;
     const int32 Length = FMath::Min(Name.Len(), static_cast<int32>(sizeof(Config.Name)) - 1);
     FMemory::Copy(Config.Name, Name.GetData(), static_cast<size_t>(Length));
     Config.Name[Length] = '\0';

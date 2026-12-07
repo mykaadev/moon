@@ -16,15 +16,6 @@ public: // Functions
         return Table[Key].GetString().Get(FString());
     }
 
-    /** The asset id of Table's Key into OutId, when it is one */
-    static void ReadAssetId(const FTomlNode& Table, FStringView Key, FAssetId& OutId)
-    {
-        if (const TOptional<FAssetId> Id = FAssetId::Parse(ReadString(Table, Key)))
-        {
-            OutId = Id.GetValue();
-        }
-    }
-
     /** Two numbers of Table's Key, such as Offset = [24, 48] */
     [[nodiscard]] static TResult<void> ReadPair(const FTomlNode& Table, FStringView Key, FStringView Where, FVector2& OutPair)
     {
@@ -33,12 +24,12 @@ public: // Functions
         {
             return {};
         }
-        const TArray<FTomlNode> Items = Value.GetItems();
-        if (Items.Num() != 2 || !Items[0].GetNumber().IsSet() || !Items[1].GetNumber().IsSet())
+        const TArray<double> Numbers = Value.GetNumbers();
+        if (Numbers.Num() != 2 || Value.GetItems().Num() != 2)
         {
             return MakeError("{}: {} takes two numbers, such as {} = [24, 48].", Where, Key, Key);
         }
-        OutPair = FVector2{static_cast<float>(Items[0].GetNumber().GetValue()), static_cast<float>(Items[1].GetNumber().GetValue())};
+        OutPair = FVector2{static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1])};
         return {};
     }
 
@@ -52,13 +43,11 @@ public: // Functions
             return {};
         }
         const FEnumInfo& Enum = FReflection::GetEnum<EnumType>();
-        for (int32 Index = 0; Index < Enum.Names.Num(); ++Index)
+        const int32 Index = Enum.FindName(Text.GetValue(), ECaseSensitivity::Insensitive);
+        if (Index != IndexNone)
         {
-            if (Enum.Names[Index].Equals(Text.GetValue(), ECaseSensitivity::Insensitive))
-            {
-                OutValue = static_cast<EnumType>(Enum.Values[Index]);
-                return {};
-            }
+            OutValue = static_cast<EnumType>(Enum.Values[Index]);
+            return {};
         }
         return MakeError("{}: '{}' is not a {}. Use {}.", Where, Text.GetValue(), Key, FString::Join(Enum.Names, ", "));
     }
@@ -125,6 +114,7 @@ public: // Functions
             ReadEnum(Table, "Align", Where, Node.Align),
             ReadPair(Table, "Offset", Where, Node.Offset),
             ReadPair(Table, "Size", Where, Node.Size),
+            FAssetId::Read(Table, "Image", Where, Node.Image),
         };
         if (const TResult<void> Read = FirstError(Reads); Read.IsError())
         {
@@ -136,16 +126,15 @@ public: // Functions
         Node.Visible = ReadString(Table, "Visible");
         Node.Color = ReadString(Table, "Color");
         Node.Follow = ReadString(Table, "Follow");
-        ReadAssetId(Table, "Image", Node.Image);
         return {};
     }
 
     /** One [[Style]] table into Style, whose Name is already read */
     [[nodiscard]] static TResult<void> ReadStyle(const FTomlNode& Table, FStringView Where, FWidgetStyle& Style)
     {
-        ReadAssetId(Table, "Font", Style.Font);
         Style.FontSize = Table["FontSize"].GetFloat().Get(Style.FontSize);
         const TResult<void> Reads[] = {
+            FAssetId::Read(Table, "Font", Where, Style.Font),
             ReadColor(Table, "Color", Where, Style.Color),
             ReadColor(Table, "Background", Where, Style.Background),
             ReadColor(Table, "Fill", Where, Style.Fill),
@@ -165,7 +154,10 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
     }
     FWidgetTree Tree;
     const FTomlNode Header = Root.GetValue()["Widget"];
-    FWidgetFileReader::ReadAssetId(Header, "Styles", Tree.Styles);
+    if (const TResult<void> Styles = FAssetId::Read(Header, "Styles", FileName, Tree.Styles); Styles.IsError())
+    {
+        return Styles.GetError();
+    }
     if (const float Height = Header["Height"].GetFloat().Get(0.0f); Height > 0.0f)
     {
         Tree.Height = Height;

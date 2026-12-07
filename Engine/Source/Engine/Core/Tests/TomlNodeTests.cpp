@@ -62,3 +62,12 @@ TEST_CASE("A TOML value parses alone, and text with more than one value is empty
     CHECK_FALSE(FTomlNode::ParseValue("1\nOther = 2").IsValid());
     CHECK_FALSE(FTomlNode::ParseValue("[1,").IsValid());
 }
+
+TEST_CASE("A TOML array reads as strings or numbers, skipping other items")
+{
+    const TResult<FTomlNode> Root = FTomlNode::Parse("Tabs = [\"Scene\", 3, \"Details\"]\nRect = [1, 2.5, \"x\", -4]\n");
+    REQUIRE(Root.IsOk());
+    CHECK((*Root)["Tabs"].GetStrings() == TArray<FString>{"Scene", "Details"});
+    CHECK((*Root)["Rect"].GetNumbers() == TArray<double>{1.0, 2.5, -4.0});
+    CHECK((*Root)["Missing"].GetStrings().IsEmpty());
+}

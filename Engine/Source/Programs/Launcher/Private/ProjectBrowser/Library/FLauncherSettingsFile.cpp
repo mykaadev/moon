@@ -22,13 +22,7 @@ FLauncherSettings FLauncherSettingsFile::Load(FStringView FilePath)
         return Settings;
     }
 
-    for (const FTomlNode& Entry : Root.GetValue()["RecentProjects"].GetItems())
-    {
-        if (const TOptional<FString> Path = Entry.GetString())
-        {
-            Settings.RecentProjects.Add(Path.GetValue());
-        }
-    }
+    Settings.RecentProjects = Root.GetValue()["RecentProjects"].GetStrings();
     const FTomlNode Opened = Root.GetValue()["OpenedTimes"];
     for (const FString& Path : Opened.GetKeys())
     {
@@ -56,10 +50,6 @@ TResult<void> FLauncherSettingsFile::Save(const FLauncherSettings& Settings, FSt
         }
     }
 
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(FilePath)); Created.IsError())
-    {
-        return Created;
-    }
     return FFileSystem::WriteTextFile(FilePath, Text);
 }
 

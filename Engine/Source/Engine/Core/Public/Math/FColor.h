@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreTypes.h"
+#include "Strings/FString.h"
 #include "Strings/FStringView.h"
 #include "Templates/TOptional.h"
 
@@ -48,6 +49,9 @@ struct FColor final
 
     /** The color that "#RRGGBB" or "#RRGGBBAA" writes, or nothing for other text */
     [[nodiscard]] static TOptional<FColor> FromText(FStringView Text);
+
+    /** The color as "#RRGGBBAA" */
+    [[nodiscard]] FString ToText() const;
 
     /**
      * The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value

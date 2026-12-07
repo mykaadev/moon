@@ -49,6 +49,11 @@ TOptional<FColor> FColor::FromText(FStringView Text)
     return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
 }
 
+FString FColor::ToText() const
+{
+    return FString::Format("#{:02X}{:02X}{:02X}{:02X}", R, G, B, A);
+}
+
 FColor FColor::FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha)
 {
     const float Hue = FMath::Clamp(HueDegrees - FMath::Floor(HueDegrees / 360.0f) * 360.0f, 0.0f, 359.999f) / 60.0f;

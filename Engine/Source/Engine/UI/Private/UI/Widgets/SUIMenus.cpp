@@ -173,7 +173,7 @@ void SUI::LayoutMenuItems()
             Context.ApplyLayout(Name);
         }
     }
-    if (MenuItem("Save Layout as\xE2\x80\xA6"))
+    if (MenuItem("Save Layout as…"))
     {
         Context.OpenSaveLayoutDialog();
     }
@@ -190,7 +190,7 @@ float SUI::GetLayoutStatusWidth()
     float Width = MeasureText("Layout:", EUIFont::Small) + Scaled(4.0f) + MeasureText(Context.GetLayoutName(), EUIFont::Small) + ImGui::GetStyle().ItemSpacing.x;
     if (Context.IsLayoutModified())
     {
-        Width += Scaled(4.0f) + MeasureText("\xC2\xB7 modified", EUIFont::Small);
+        Width += Scaled(4.0f) + MeasureText("· modified", EUIFont::Small);
     }
     return Width;
 }
@@ -199,7 +199,7 @@ void SUI::LayoutStatus()
 {
     const MUIContext& Context = MUIContext::Get();
     const FString Name = Context.GetLayoutName();
-    const FStringView Modified = "\xC2\xB7 modified";
+    const FStringView Modified = "· modified";
     const float Width = GetLayoutStatusWidth();
     const float Right = ImGui::GetWindowContentRegionMax().x;
     if (ImGui::GetCursorPosX() < Right - Width)

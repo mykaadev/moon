@@ -34,11 +34,6 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
     FLog::Info(LogLauncher, "The engine folder is '{}'.", Data.EngineDirectory);
 }
 
-void FProjectBrowser::Stop(FProjectBrowserData& Data)
-{
-    CancelBuild(Data);
-}
-
 bool FProjectBrowser::Update(FProjectBrowserData& Data)
 {
     TakeDialogResults(Data);
@@ -125,7 +120,7 @@ bool FProjectBrowser::IsShown(const FProjectBrowserData& Data, const FProjectEnt
 
 int32 FProjectBrowser::GetConfiguration(const FProjectBrowserData& Data)
 {
-    const TArrayView<const FStringView> Names(Configurations);
+    const TArrayView<const FStringView> Names(MProjectBuildTask::Configurations);
     for (int32 Index = 0; Index < Names.Num(); ++Index)
     {
         if (Data.Settings.BuildConfiguration == Names[Index])
@@ -138,11 +133,11 @@ int32 FProjectBrowser::GetConfiguration(const FProjectBrowserData& Data)
 
 void FProjectBrowser::SetConfiguration(FProjectBrowserData& Data, int32 Index)
 {
-    if (!TArrayView<const FStringView>(Configurations).IsValidIndex(Index) || IsBuilding(Data))
+    if (!TArrayView<const FStringView>(MProjectBuildTask::Configurations).IsValidIndex(Index) || IsBuilding(Data))
     {
         return;
     }
-    Data.Settings.BuildConfiguration = FString(Configurations[Index]);
+    Data.Settings.BuildConfiguration = FString(MProjectBuildTask::Configurations[Index]);
     SaveSettings(Data);
 }
 
@@ -311,7 +306,7 @@ FProjectStatus FProjectBrowser::GetStatus(const FProjectBrowserData& Data, const
     }
     if (IsBuilding(Data) && Data.OpenTask->GetProjectDirectory() == Project.Directory)
     {
-        return {"Building\xE2\x80\xA6", EUITone::Accent};
+        return {"Building…", EUITone::Accent};
     }
     if (Data.FailedProjectDirectory == Project.Directory)
     {

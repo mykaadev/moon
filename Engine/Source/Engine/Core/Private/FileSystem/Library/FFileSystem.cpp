@@ -92,6 +92,15 @@ TResult<TArray<uint8>> FFileSystem::ReadBinaryFile(FStringView Path)
 TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
 {
     const std::filesystem::path Target = FStdPathConversion::ToStdPath(Path);
+    if (Target.has_parent_path())
+    {
+        std::error_code Error;
+        std::filesystem::create_directories(Target.parent_path(), Error);
+        if (Error)
+        {
+            return MakeError("Cannot create the directory of '{}': {}.", Path, Error.message());
+        }
+    }
     std::filesystem::path Temporary = Target;
     Temporary += FStdPathConversion::ToStdPath(FString::Format(".{}.tmp", FGuid::NewGuid()));
 

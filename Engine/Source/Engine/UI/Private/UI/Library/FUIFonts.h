@@ -21,8 +21,8 @@ public: // Functions
     /** Adds the monospace font. Null when the atlas refuses the data */
     [[nodiscard]] static ImFont* AddMonoFont();
 
-    /** Adds the font in Bytes, which must outlive the atlas. Null when the atlas refuses the data */
-    [[nodiscard]] static ImFont* AddFileFont(const TArray<uint8>& Bytes);
+    /** Adds the font in Bytes, of which the atlas keeps a copy. Null when the atlas refuses the data */
+    [[nodiscard]] static ImFont* AddFileFont(TArrayView<const uint8> Bytes);
 
     /** Line height of a text font for an em size, in the same units */
     [[nodiscard]] static float TextLineHeight(float EmSize) { return EmSize * InterLinePerEm; }
