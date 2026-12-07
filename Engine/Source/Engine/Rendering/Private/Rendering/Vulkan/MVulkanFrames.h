@@ -173,15 +173,6 @@ private:
     /** Creates the slots and the sprite pipeline */
     TResult<void> CreateObjects();
 
-    /** Creates the layout of the pipeline that draws every pass */
-    TResult<void> CreatePipelineLayout();
-
-    /** Creates the pipeline that draws every pass, with the shader Spirv; with bLayers, the one that adds each layer's
-     *  color instead */
-    [[nodiscard]] TResult<VkPipeline> CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers);
-
-    /** Creates both sprite pipelines from the shader Spirv, in place of the ones there were */
-    TResult<void> CreatePipelines(TArrayView<const uint32> Spirv);
 
     /** Copies List's vertices and indices into Slot's buffers, which grow to hold them */
     void UploadDrawList(FFrameSlot& Slot, const struct FDrawList& List);
@@ -241,12 +232,6 @@ private: // Variables
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;
 
-    /** The sprite pipeline */
-    VkPipelineLayout PipelineLayout = VK_NULL_HANDLE;
-    VkPipeline Pipeline = VK_NULL_HANDLE;
-
-    /** The sprite pipeline that adds each layer's color, for the view of how many layers each pixel drew */
-    VkPipeline LayersPipeline = VK_NULL_HANDLE;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

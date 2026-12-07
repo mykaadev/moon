@@ -62,6 +62,9 @@ public: // Functions
      *  when no pipeline uses Name */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
+    /** The pipelines every pass draws with, the 2D sprites' too */
+    [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const { return *Pipelines; }
+
 private:
     /** Constructor */
     MVulkanScene(class MVulkanDevice& InDevice, TUniquePtr<class MVulkanScenePipelines> InPipelines);

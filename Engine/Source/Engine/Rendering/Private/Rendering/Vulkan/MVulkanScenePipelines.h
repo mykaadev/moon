@@ -1,10 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 
 #include <volk.h>
 
-/** The 3D scene's pipelines */
+/** The renderer's pipelines */
 enum class EScenePipeline : uint8
 {
     /** Lit meshes, and lit meshes that cut out pixels by their texture */
@@ -36,13 +37,17 @@ enum class EScenePipeline : uint8
     /** Lines, points and billboards over the scene */
     Shapes,
 
+    /** 2D sprites drawn over what is there, and 2D layers added to it */
+    Sprites,
+    SpriteLayers,
+
     /** How many pipelines there are; not a pipeline */
     Count,
 };
 
-// The 3D scene's pipelines and the layout they share: the texture array, and push constants for
-// every stage. Each pipeline is made from a shader built into the program, and made again when
-// that shader is reloaded
+// The renderer's pipelines, 3D and 2D, and the layout they share: the texture array, and push
+// constants for every stage. Each pipeline is made from a shader built into the program, and made
+// again when that shader is reloaded
 //
 //     Pipelines.Bind(Commands, EScenePipeline::Tonemap);
 //     Pipelines.PushConstants(Commands, &Constants, sizeof(Constants));
@@ -75,68 +80,12 @@ public: // Functions
     /** The format of depth: 1 at the near plane, toward 0 far away. Shadow maps use it too, 1 nearest the sun */
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
 
-private: // Types
-    /** The vertices a graphics pipeline reads */
-    enum class EVertexInput : uint8
-    {
-        /** None: the shader makes them */
-        None,
+    /** The bytes of push constants the layout takes */
+    static constexpr uint32 PushConstantBytes = 128;
 
-        /** A mesh's whole vertex */
-        Mesh,
-
-        /** Only a mesh vertex's position */
-        Position,
-    };
-
-    /** How a graphics pipeline writes its color */
-    enum class EBlend : uint8
-    {
-        /** Replaces what is there */
-        None,
-
-        /** Premultiplied: adds the color over what is there, kept by one minus alpha */
-        Over,
-
-        /** Adds the color to what is there */
-        Add,
-    };
-
-    /** How one pipeline is made, and the pipeline itself */
-    struct FPipeline final
-    {
-        /** The pipeline, made again when its shader is reloaded */
-        VkPipeline Handle = VK_NULL_HANDLE;
-
-        /** Its shader file's name, without extension */
-        const char* Shader = "";
-
-        /** The entry points of a graphics pipeline; no fragment entry for depth only */
-        const char* Vertex = nullptr;
-        const char* Fragment = nullptr;
-
-        /** The entry point of a compute pipeline */
-        const char* Compute = nullptr;
-
-        /** The vertices a graphics pipeline reads */
-        EVertexInput Input = EVertexInput::None;
-
-        /** What a graphics pipeline draws into; undefined for none */
-        VkFormat Color = VK_FORMAT_UNDEFINED;
-        VkFormat Depth = VK_FORMAT_UNDEFINED;
-
-        /** How a graphics pipeline writes its color */
-        EBlend Blend = EBlend::None;
-
-        /** True to draw the edges of the triangles instead of filling them */
-        bool bWire = false;
-
-        /** False to draw every triangle over the depth target without testing or writing depth */
-        bool bDepthTest = true;
-
-        /** Its name in GPU debuggers */
-        const char* Label = "";
-    };
+    /** True when every one of Types fits the push constants */
+    template <typename... Types>
+    static constexpr bool FitPushConstants = ((sizeof(Types) <= PushConstantBytes) && ...);
 
 private: // Functions
     /** Constructor */
@@ -145,24 +94,7 @@ private: // Functions
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreateAll();
 
-    /** The pipeline that Pipeline describes, from the shader Spirv */
-    [[nodiscard]] TResult<VkPipeline> CreatePipeline(const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const;
-
-    /** The graphics pipeline that Pipeline describes, from the shader Spirv */
-    [[nodiscard]] TResult<VkPipeline> CreateGraphicsPipeline(
-        const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const;
-
-    /** How Pipeline is described */
-    [[nodiscard]] FPipeline& Get(EScenePipeline Pipeline) { return Pipelines[static_cast<int32>(Pipeline)]; }
-    [[nodiscard]] const FPipeline& Get(EScenePipeline Pipeline) const
-    {
-        return Pipelines[static_cast<int32>(Pipeline)];
-    }
-
 private: // Variables
-    /** The bytes of push constants the layout takes */
-    static constexpr uint32 PushConstantBytes = 128;
-
     /** The stages that read push constants */
     static constexpr VkShaderStageFlags PushStages =
         VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
@@ -173,6 +105,7 @@ private: // Variables
     /** The layout every pipeline shares */
     VkPipelineLayout Layout = VK_NULL_HANDLE;
 
-    /** Every pipeline and how it is made, by EScenePipeline */
-    FPipeline Pipelines[static_cast<int32>(EScenePipeline::Count)];
+    /** How every pipeline is made, and the pipeline, made again when its shader is reloaded; by EScenePipeline */
+    FPipelineDesc Descs[static_cast<int32>(EScenePipeline::Count)];
+    VkPipeline Handles[static_cast<int32>(EScenePipeline::Count)] = {};
 };

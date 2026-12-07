@@ -91,7 +91,8 @@
 | Insights' live link goes through files | `FInsightsLink` | a socket stream of new frames |
 | Insights has no Assets or Memory channels | `FInsights::GetChannels` | asset-load zones, a memory tracker |
 | Each texture upload waits for the GPU | `MVulkanDevice::UploadImage` | gather uploads and send them with the frame |
-| The copy of the frame into the window's image waits for everything before it | `MVulkanDevice::TransitionImage` | the window's images tracked like the others |
+| The window's image waits for all earlier work before the frame is copied into it, as the wait for the acquired image covers every stage | `FVulkanBarriers::UseUntracked` | the acquire wait at the transfer stage only |
+| Work sent at once (uploads, mipmaps) ends with a barrier that makes every write visible to every later use | `MVulkanDevice::SubmitNow` | each caller names what it wrote, through `FVulkanBarriers` |
 | An image's first use in a frame waits for all of its last use in an earlier frame, as the last use is kept per image, not per frame slot | `FVulkanBarriers::Use` | none planned: the cost is one barrier per kept image per frame |
 | The Vulkan renderer was never run under the validation layer | this machine has no layer installed | install `vulkan-validation-layers`, run Moon Miner and the editor with `-Validation` |
 | The Vulkan renderer is not built or run on Windows yet | `MVulkanDevice::GetTraceOffset`, the Slang download | build and run it with MinGW on Windows |
@@ -120,7 +121,7 @@
 | A node's place in the mesh is exact only while the nodes above it have even scale; import warns otherwise | `FMeshes::GetNodeTransform` | full matrices per node |
 | The CPU data of meshes is freed only when a scene loads | `MAssetLoader::ReleaseUnused` | a scene that holds the assets it uses |
 | Auto exposure puts the scene's average at 0.18, so an auto-exposed EV reads 0.79 stops below a light meter's; manual EV values follow the meter | `Exposure.slang` | a choice between the two calibrations, or a compensation default |
-| Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `MVulkanScenePipelines::CreateGraphicsPipeline` | the winding stored with each mesh at import |
+| Front faces are taken as counterclockwise, which holds for imported glTF because its axis change mirrors and the view mirrors back; a mesh made another way with the other winding is lit from behind | `FVulkanPipelines::CreateGraphics` | the winding stored with each mesh at import |
 | Glass and other see-through materials draw as cut-outs: a glTF BLEND material imports as MASK at 0.5, with a warning | `FGltfFile::AddMaterials` | a translucent pass after the opaque one, sorted back to front, with its own lighting |
 | Cells share one image with no padding, so smaller mip sizes and the wrap at the edges mix neighboring cells into each other | `Mesh.slang` | reads clamped to the cell, inset by half a texel of the mip read, or a padded atlas made at import |
 | A material reads only the first texture coordinates and no texture transforms; the importer warns when a file uses either | `FGltfFile::AddMaterials`, `Mesh.slang` | a second coordinate in the attribute stream and a transform per image slot in the material buffer |
@@ -146,7 +147,7 @@
 | The tonemap's four ways of showing the image are numbered twice, in C++ and in the shader, with nothing checking they agree (the debug modes have a test) | `ETonemapMode`, `Tonemap.slang` | one shared numbering, or a test as the debug modes have |
 | Wireframe draws every edge, front and back, since nothing fills depth first | `MVulkanScenePipelines` wire pipeline | a depth-only fill before the lines, or lines tested against the lit depth |
 | `Render.VisibleInstances` has no test of its own; only the frozen-culling picture shows culling at work | `FVulkanCulling::ReadCounts` | a headless engine test that draws a scene with known kept and culled meshes and reads the counter |
-| The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `FVulkanPostProcess::ReadProbes` | an averaged area, and a probe per request |
+| The brightness probe reads one pixel, a frame or two late, and only the last scene drawn into each target | `FVulkanPostProcess::ReadProbe` | an averaged area, and a probe per request |
 | Bloom has fixed weights: no threshold, no lens dirt, the same spread at every resolution | `Bloom.slang`, `FVulkanPostProcess::RecordBloom` | a per-level radius, set from the camera |
 | The first bloom step damps bright pixels by their brightness (a "Karis average"), which also darkens a small bright lamp's glow a little | `Bloom.slang` | measure against a reference and keep it only on the first level |
 | Bloom images are separate images per level, made per view | `FVulkanPostProcess::ReserveBloom` | one image with mips, shared memory between views |

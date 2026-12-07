@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
 #include "Meshes/MeshesTypes.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cstring>
 

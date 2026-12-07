@@ -11,7 +11,6 @@
 
 #include "Profiling/Library/FTrace.h"
 
-#include "Shaders/Sprite.spv.h"
 
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
@@ -47,9 +46,6 @@ MVulkanFrames::~MVulkanFrames()
     vkDeviceWaitIdle(Handle);
     StopUI();
     Scene.Reset();
-    vkDestroyPipeline(Handle, Pipeline, nullptr);
-    vkDestroyPipeline(Handle, LayersPipeline, nullptr);
-    vkDestroyPipelineLayout(Handle, PipelineLayout, nullptr);
     for (FFrameSlot& Slot : Slots)
     {
         vkDestroyCommandPool(Handle, Slot.Pool, nullptr);
@@ -413,14 +409,6 @@ TResult<void> MVulkanFrames::CreateObjects()
         {
             return MakeError("Cannot allocate a frame's command buffer.");
         }
-    }
-    if (const TResult<void> Layout = CreatePipelineLayout(); Layout.IsError())
-    {
-        return Layout;
-    }
-    if (const TResult<void> Created = CreatePipelines(SpriteSpirv); Created.IsError())
-    {
-        return Created;
     }
     TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device);
     if (CreatedScene.IsError())

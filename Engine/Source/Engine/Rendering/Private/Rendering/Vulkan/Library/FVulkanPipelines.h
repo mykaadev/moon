@@ -4,50 +4,64 @@
 
 #include <volk.h>
 
-// How a graphics pipeline draws: its shaders, its vertex streams, how it blends and what it draws into
-struct FGraphicsPipelineDesc final
+// The vertices a graphics pipeline reads
+enum class EVertexInput : uint8
 {
-    /** The SPIR-V of the shader file holding both entry points */
+    None,     // The shader makes them
+    Mesh,     // A mesh's whole vertex, from its stream of positions and the stream beside it
+    Position, // Only a mesh vertex's position
+    Sprite,   // A 2D vertex: position, texture point, color and texture
+};
+
+// How a graphics pipeline writes its color
+enum class EBlend : uint8
+{
+    None,      // Replaces what is there
+    Over,      // Premultiplied: adds the color over what is there, kept by one minus alpha
+    Add,       // Adds the color to what is there
+    AlphaOver, // Straight alpha: the color by its alpha over what is there, kept by one minus alpha
+    AlphaAdd,  // Straight alpha: the color by its alpha added to what is there
+};
+
+// How one pipeline is made: its shader file and entry points, the vertices it reads, how it blends
+// and what it draws into. A row with a compute entry is a compute pipeline
+struct FPipelineDesc final
+{
+    /** The shader file's name, without extension, and its SPIR-V built into the program */
+    const char* Shader = "";
     TArrayView<const uint32> Spirv;
 
-    /** The vertex shader's entry point */
+    /** The entry points of a graphics pipeline; no fragment entry for depth only */
     const char* Vertex = nullptr;
-
-    /** The fragment shader's entry point; none for a pass that only writes depth */
     const char* Fragment = nullptr;
 
-    /** The vertex streams read, one per binding */
-    TArrayView<const VkVertexInputBindingDescription> Bindings;
+    /** The entry point of a compute pipeline */
+    const char* Compute = nullptr;
 
-    /** Where each vertex input is read from */
-    TArrayView<const VkVertexInputAttributeDescription> Attributes;
+    /** The vertices a graphics pipeline reads */
+    EVertexInput Input = EVertexInput::None;
 
-    /** How the color is blended over the target */
-    VkPipelineColorBlendAttachmentState Blend{};
-
-    /** The color target's format; undefined for none */
+    /** What a graphics pipeline draws into; undefined for none */
     VkFormat Color = VK_FORMAT_UNDEFINED;
-
-    /** The depth target's format; undefined for none */
     VkFormat Depth = VK_FORMAT_UNDEFINED;
 
-    /** Tests and writes depth, nearer being larger */
-    bool bDepthTest = false;
+    /** How a graphics pipeline writes its color */
+    EBlend Blend = EBlend::None;
 
-    /** Draws the triangles' edges only */
+    /** True to draw the edges of the triangles instead of filling them */
     bool bWire = false;
 
-    /** Sets the culled faces and the front face's winding per draw */
-    bool bDynamicFaces = false;
+    /** False to draw every triangle over the depth target without testing or writing depth */
+    bool bDepthTest = true;
 
-    /** The layout of what the shaders read */
-    VkPipelineLayout Layout = VK_NULL_HANDLE;
+    /** Its name in GPU debuggers */
+    const char* Label = "";
 };
 
 // Makes Vulkan pipelines from SPIR-V, each named for tools and GPU debuggers, and starts the
 // drawing into the images they draw into
 //
-//     const TResult<VkPipeline> Pipeline = FVulkanPipelines::CreateGraphics(Device, Desc, "Sprites");
+//     const TResult<VkPipeline> Pipeline = FVulkanPipelines::Create(Device, Desc, Desc.Spirv, Layout);
 //     FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
 //         VK_ATTACHMENT_LOAD_OP_LOAD);
 class FVulkanPipelines final
@@ -55,13 +69,9 @@ class FVulkanPipelines final
 public: // Functions
     FVulkanPipelines() = delete;
 
-    /** The graphics pipeline that Desc describes, named Label */
-    [[nodiscard]] static TResult<VkPipeline> CreateGraphics(
-        const class MVulkanDevice& Device, const FGraphicsPipelineDesc& Desc, FStringView Label);
-
-    /** The compute pipeline of Spirv's entry point Entry with Layout, named Label */
-    [[nodiscard]] static TResult<VkPipeline> CreateCompute(const class MVulkanDevice& Device,
-        TArrayView<const uint32> Spirv, const char* Entry, VkPipelineLayout Layout, FStringView Label);
+    /** The pipeline that Desc describes, made from Spirv with Layout */
+    [[nodiscard]] static TResult<VkPipeline> Create(const class MVulkanDevice& Device, const FPipelineDesc& Desc,
+        TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
 
     /** Starts drawing into Area of the color view Color and the depth view Depth, either VK_NULL_HANDLE for none;
      *  each loaded with Load, a cleared color set to Clear and a cleared depth to 0, the far plane */
@@ -69,6 +79,17 @@ public: // Functions
         VkAttachmentLoadOp Load, const VkClearColorValue& Clear = {});
 
 private:
+    /** The graphics pipeline that Desc describes, made from Spirv with Layout */
+    [[nodiscard]] static TResult<VkPipeline> CreateGraphics(const class MVulkanDevice& Device,
+        const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
+
+    /** The compute pipeline that Desc describes, made from Spirv with Layout */
+    [[nodiscard]] static TResult<VkPipeline> CreateCompute(const class MVulkanDevice& Device,
+        const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
+
+    /** How Blend writes a color */
+    [[nodiscard]] static VkPipelineColorBlendAttachmentState GetBlend(EBlend Blend);
+
     /** The shader module of Spirv; the caller destroys it */
     [[nodiscard]] static TResult<VkShaderModule> CreateModule(
         const class MVulkanDevice& Device, TArrayView<const uint32> Spirv, FStringView Label);

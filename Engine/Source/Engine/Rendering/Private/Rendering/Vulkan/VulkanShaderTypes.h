@@ -430,3 +430,63 @@ struct FExposureState final
     /** The exposure value that gives the exposure Exposure */
     [[nodiscard]] static float ToEv100(float Exposure) { return FMath::Log2(1.0f / (Calibration * Exposure)); }
 };
+
+// How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
+struct FGpuMaterial final
+{
+    /** Linear base color and opacity */
+    float BaseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    /** The light the surface gives off itself, in nits */
+    float Emissive[3] = {};
+
+    /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
+    float AlphaCutoff = 0.0f;
+
+    /** 0 for non-metals, 1 for metals */
+    float Metallic = 0.0f;
+
+    /** 0 for a mirror, 1 for chalk */
+    float Roughness = 0.5f;
+
+    /** How strongly the normal image tilts the surface */
+    float NormalScale = 1.0f;
+
+    /** How much of the occlusion image applies */
+    float OcclusionStrength = 1.0f;
+
+    /** The base color image's place among all textures; 0 for none, which reads as plain white */
+    uint32 BaseColorTexture = 0;
+
+    /** The normal image's place among all textures; 0 for none */
+    uint32 NormalTexture = 0;
+
+    /** The metal (blue) and roughness (green) image's place among all textures; 0 for none */
+    uint32 MetalRoughTexture = 0;
+
+    /** The occlusion image's place among all textures; 0 for none */
+    uint32 OcclusionTexture = 0;
+
+    /** The emissive image's place among all textures; 0 for none */
+    uint32 EmissiveTexture = 0;
+
+    /** How many cells across the images are split into */
+    uint32 CellColumns = 1;
+
+    /** How many cells down the images are split into */
+    uint32 CellRows = 1;
+
+    /** For a layer, how many times its images repeat across the texture coordinates */
+    float Tiling = 1.0f;
+
+    /** How many layers follow in the next slots, each a material of its own whose images blend in; 0 for a plain
+     *  material */
+    uint32 LayerCount = 0;
+
+    /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
+    uint32 LayerWeightsTexture = 0;
+
+    /** Pads the material to 96 bytes */
+    uint32 Unused[2] = {};
+};
+static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");

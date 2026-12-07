@@ -1,5 +1,7 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
+
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 

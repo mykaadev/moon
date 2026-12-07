@@ -24,6 +24,7 @@
 #include "Shaders/Shadow.spv.h"
 #include "Shaders/Shapes.layout.h"
 #include "Shaders/Shapes.spv.h"
+#include "Shaders/Sprite.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 
@@ -76,20 +77,20 @@ MVulkanScenePipelines::MVulkanScenePipelines(MVulkanDevice& InDevice)
 MVulkanScenePipelines::~MVulkanScenePipelines()
 {
     const VkDevice Handle = Device.GetDevice();
-    for (const FPipeline& Pipeline : Pipelines)
+    for (const VkPipeline Pipeline : Handles)
     {
-        vkDestroyPipeline(Handle, Pipeline.Handle, nullptr);
+        vkDestroyPipeline(Handle, Pipeline, nullptr);
     }
     vkDestroyPipelineLayout(Handle, Layout, nullptr);
 }
 
 void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeline) const
 {
-    const FPipeline& Bound = Get(Pipeline);
+    const int32 Index = static_cast<int32>(Pipeline);
     const VkPipelineBindPoint BindPoint =
-        Bound.Compute != nullptr ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
+        Descs[Index].Compute != nullptr ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, BindPoint, Bound.Handle);
+    vkCmdBindPipeline(Commands, BindPoint, Handles[Index]);
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
@@ -101,22 +102,22 @@ void MVulkanScenePipelines::PushConstants(VkCommandBuffer Commands, const void* 
 TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const uint32> Spirv)
 {
     // Every pipeline of the file is made again, and all of them change, or none
-    TArray<FPipeline*> Matching;
+    TArray<int32> Matching;
     TArray<VkPipeline> Created;
     TResult<void> Result;
-    for (FPipeline& Pipeline : Pipelines)
+    for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
-        if (FStringView(Pipeline.Shader) != Name)
+        if (FStringView(Descs[Index].Shader) != Name)
         {
             continue;
         }
-        TResult<VkPipeline> Made = CreatePipeline(Pipeline, Spirv);
+        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Descs[Index], Spirv, Layout);
         if (Made.IsError())
         {
             Result = Made.GetError();
             break;
         }
-        Matching.Add(&Pipeline);
+        Matching.Add(Index);
         Created.Add(Made.GetValue());
     }
     const VkDevice Handle = Device.GetDevice();
@@ -133,10 +134,10 @@ TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const u
         return MakeError("No pipeline uses the shader {}.", Name);
     }
     vkDeviceWaitIdle(Handle);
-    for (int32 Index = 0; Index < Matching.Num(); ++Index)
+    for (int32 Made = 0; Made < Matching.Num(); ++Made)
     {
-        vkDestroyPipeline(Handle, Matching[Index]->Handle, nullptr);
-        Matching[Index]->Handle = Created[Index];
+        vkDestroyPipeline(Handle, Handles[Matching[Made]], nullptr);
+        Handles[Matching[Made]] = Created[Made];
     }
     return {};
 }
@@ -156,150 +157,63 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     {
         return MakeError("Cannot create the 3D pipelines' layout.");
     }
-    static_assert(sizeof(FMeshConstants) <= PushConstantBytes && sizeof(FShadowConstants) <= PushConstantBytes
-            && sizeof(FCullConstants) <= PushConstantBytes && sizeof(FHzbConstants) <= PushConstantBytes
-            && sizeof(FTonemapConstants) <= PushConstantBytes && sizeof(FShapeConstants) <= PushConstantBytes
-            && sizeof(FBloomConstants) <= PushConstantBytes && sizeof(FExposureConstants) <= PushConstantBytes
-            && sizeof(FProbeConstants) <= PushConstantBytes,
-        "Push constants fit the layout");
+    static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
+        FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
     static constexpr VkFormat Depth = DepthFormat;
     static constexpr VkFormat Target = MVulkanFrames::ColorFormat;
-    Get(EScenePipeline::Mesh) = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentMain",
-        .Input = EVertexInput::Mesh, .Color = Light, .Depth = Depth, .Label = "Meshes"};
-    Get(EScenePipeline::MaskedMesh) = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "MaskedMain",
-        .Input = EVertexInput::Mesh, .Color = Light, .Depth = Depth, .Label = "Masked meshes"};
-    Get(EScenePipeline::Shadow) = {.Shader = "Shadow", .Vertex = "VertexMain",
-        .Input = EVertexInput::Position, .Depth = Depth, .Label = "Shadows"};
-    Get(EScenePipeline::MaskedShadow) = {.Shader = "Shadow", .Vertex = "MaskedVertexMain",
-        .Fragment = "MaskedFragmentMain", .Input = EVertexInput::Mesh, .Depth = Depth, .Label = "Cut-out shadows"};
-    Get(EScenePipeline::MeshDebug) = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug",
-        .Input = EVertexInput::Mesh, .Color = Light, .Depth = Depth, .Label = "Meshes in a view mode"};
-    Get(EScenePipeline::MeshWire) = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug",
-        .Input = EVertexInput::Mesh, .Color = Light, .Depth = Depth, .bWire = true, .Label = "Meshes' edges"};
-    Get(EScenePipeline::MeshComplexity) = {.Shader = "Mesh", .Vertex = "VertexMain", .Fragment = "FragmentDebug",
-        .Input = EVertexInput::Mesh, .Color = Light, .Depth = Depth, .Blend = EBlend::Add, .bDepthTest = false,
-        .Label = "Meshes' layers"};
-    Get(EScenePipeline::Tonemap) = {.Shader = "Tonemap", .Vertex = "VertexMain", .Fragment = "FragmentMain",
-        .Color = Target, .Blend = EBlend::Over, .Label = "Tonemap"};
-    Get(EScenePipeline::Downsample) = {.Shader = "Bloom", .Vertex = "VertexMain",
-        .Fragment = "DownsampleMain", .Color = Light, .Label = "Bloom down"};
-    Get(EScenePipeline::Upsample) = {.Shader = "Bloom", .Vertex = "VertexMain", .Fragment = "UpsampleMain",
-        .Color = Light, .Blend = EBlend::Add, .Label = "Bloom up"};
-    Get(EScenePipeline::Cull) = {.Shader = "Cull", .Compute = "CullMain", .Label = "Culling"};
-    Get(EScenePipeline::Hzb) = {.Shader = "Hzb", .Compute = "HzbMain", .Label = "Depth pyramid"};
-    Get(EScenePipeline::Exposure) = {.Shader = "Exposure", .Compute = "MeasureMain", .Label = "Exposure"};
-    Get(EScenePipeline::Probe) = {.Shader = "Probe", .Compute = "ProbeMain", .Label = "Probe"};
-    Get(EScenePipeline::Shapes) = {.Shader = "Shapes", .Vertex = "VertexMain", .Fragment = "FragmentMain",
-        .Color = Target, .Blend = EBlend::Over, .Label = "Shapes"};
+    static constexpr EVertexInput MeshInput = EVertexInput::Mesh;
+    const auto Set = [this](EScenePipeline Pipeline, const FPipelineDesc& Desc)
+    {
+        Descs[static_cast<int32>(Pipeline)] = Desc;
+    };
+    Set(EScenePipeline::Mesh, {.Shader = "Mesh", .Spirv = MeshSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Input = MeshInput, .Color = Light, .Depth = Depth, .Label = "Meshes"});
+    Set(EScenePipeline::MaskedMesh, {.Shader = "Mesh", .Spirv = MeshSpirv, .Vertex = "VertexMain",
+        .Fragment = "MaskedMain", .Input = MeshInput, .Color = Light, .Depth = Depth, .Label = "Masked meshes"});
+    Set(EScenePipeline::Shadow, {.Shader = "Shadow", .Spirv = ShadowSpirv, .Vertex = "VertexMain",
+        .Input = EVertexInput::Position, .Depth = Depth, .Label = "Shadows"});
+    Set(EScenePipeline::MaskedShadow, {.Shader = "Shadow", .Spirv = ShadowSpirv, .Vertex = "MaskedVertexMain",
+        .Fragment = "MaskedFragmentMain", .Input = MeshInput, .Depth = Depth, .Label = "Cut-out shadows"});
+    Set(EScenePipeline::MeshDebug, {.Shader = "Mesh", .Spirv = MeshSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentDebug", .Input = MeshInput, .Color = Light, .Depth = Depth,
+        .Label = "Meshes in a view mode"});
+    Set(EScenePipeline::MeshWire, {.Shader = "Mesh", .Spirv = MeshSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentDebug", .Input = MeshInput, .Color = Light, .Depth = Depth, .bWire = true,
+        .Label = "Meshes' edges"});
+    Set(EScenePipeline::MeshComplexity, {.Shader = "Mesh", .Spirv = MeshSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentDebug", .Input = MeshInput, .Color = Light, .Depth = Depth, .Blend = EBlend::Add,
+        .bDepthTest = false, .Label = "Meshes' layers"});
+    Set(EScenePipeline::Tonemap, {.Shader = "Tonemap", .Spirv = TonemapSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Tonemap"});
+    Set(EScenePipeline::Downsample, {.Shader = "Bloom", .Spirv = BloomSpirv, .Vertex = "VertexMain",
+        .Fragment = "DownsampleMain", .Color = Light, .Label = "Bloom down"});
+    Set(EScenePipeline::Upsample, {.Shader = "Bloom", .Spirv = BloomSpirv, .Vertex = "VertexMain",
+        .Fragment = "UpsampleMain", .Color = Light, .Blend = EBlend::Add, .Label = "Bloom up"});
+    Set(EScenePipeline::Cull, {.Shader = "Cull", .Spirv = CullSpirv, .Compute = "CullMain", .Label = "Culling"});
+    Set(EScenePipeline::Hzb, {.Shader = "Hzb", .Spirv = HzbSpirv, .Compute = "HzbMain", .Label = "Depth pyramid"});
+    Set(EScenePipeline::Exposure, {.Shader = "Exposure", .Spirv = ExposureSpirv, .Compute = "MeasureMain",
+        .Label = "Exposure"});
+    Set(EScenePipeline::Probe, {.Shader = "Probe", .Spirv = ProbeSpirv, .Compute = "ProbeMain", .Label = "Probe"});
+    Set(EScenePipeline::Shapes, {.Shader = "Shapes", .Spirv = ShapesSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Shapes"});
+    Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
+        .Label = "Sprites"});
+    Set(EScenePipeline::SpriteLayers, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentLayers", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaAdd,
+        .Label = "Sprites' layers"});
     // clang-format on
-
-    // Each shader file built into the program makes its pipelines as a reload would
-    struct FShader final
+    for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
-        /** The file's name */
-        FStringView Name;
-
-        /** Its SPIR-V */
-        TArrayView<const uint32> Spirv;
-    };
-    const FShader Shaders[] = {
-        {"Mesh", MeshSpirv},
-        {"Shadow", ShadowSpirv},
-        {"Tonemap", TonemapSpirv},
-        {"Bloom", BloomSpirv},
-        {"Cull", CullSpirv},
-        {"Hzb", HzbSpirv},
-        {"Exposure", ExposureSpirv},
-        {"Probe", ProbeSpirv},
-        {"Shapes", ShapesSpirv},
-    };
-    for (const FShader& Shader : Shaders)
-    {
-        if (const TResult<void> Result = Reload(Shader.Name, Shader.Spirv); Result.IsError())
+        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Descs[Index], Descs[Index].Spirv, Layout);
+        if (Made.IsError())
         {
-            return Result;
+            return Made.GetError();
         }
+        Handles[Index] = Made.GetValue();
     }
     return {};
-}
-
-TResult<VkPipeline> MVulkanScenePipelines::CreatePipeline(
-    const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const
-{
-    if (Pipeline.Compute != nullptr)
-    {
-        return FVulkanPipelines::CreateCompute(Device, Spirv, Pipeline.Compute, Layout, Pipeline.Label);
-    }
-    return CreateGraphicsPipeline(Pipeline, Spirv);
-}
-
-TResult<VkPipeline> MVulkanScenePipelines::CreateGraphicsPipeline(
-    const FPipeline& Pipeline, TArrayView<const uint32> Spirv) const
-{
-    // A mesh's vertex: the position from the stream of positions, then normal, texture point and
-    // tangent from the stream beside it; depth reads the positions alone
-    const VkVertexInputBindingDescription Bindings[] = {
-        {.binding = 0, .stride = static_cast<uint32>(sizeof(FVector)), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
-        {.binding = 1,
-            .stride = static_cast<uint32>(sizeof(FMeshAttributes)),
-            .inputRate = VK_VERTEX_INPUT_RATE_VERTEX},
-    };
-    const VkVertexInputAttributeDescription Attributes[] = {
-        {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = 0},
-        {.location = 1,
-            .binding = 1,
-            .format = VK_FORMAT_R32G32B32_SFLOAT,
-            .offset = offsetof(FMeshAttributes, Normal)},
-        {.location = 2,
-            .binding = 1,
-            .format = VK_FORMAT_R32G32_SFLOAT,
-            .offset = offsetof(FMeshAttributes, TextureCoordinate)},
-        {.location = 3,
-            .binding = 1,
-            .format = VK_FORMAT_R32G32B32A32_SFLOAT,
-            .offset = offsetof(FMeshAttributes, Tangent)},
-    };
-    static_assert(offsetof(FMeshAttributes, TangentSign) == offsetof(FMeshAttributes, Tangent) + sizeof(FVector),
-        "The tangent and its sign are read as one float4");
-    const bool bMesh = Pipeline.Input == EVertexInput::Mesh;
-    const int32 Streams = bMesh ? 2 : (Pipeline.Input == EVertexInput::Position ? 1 : 0);
-    const int32 Inputs = bMesh ? 4 : Streams;
-
-    // Premultiplied over keeps what is there by one minus alpha; added keeps all of it
-    const bool bBlend = Pipeline.Blend != EBlend::None;
-    const VkBlendFactor Kept =
-        Pipeline.Blend == EBlend::Over ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : VK_BLEND_FACTOR_ONE;
-    const VkPipelineColorBlendAttachmentState Blending{
-        .blendEnable = bBlend,
-        .srcColorBlendFactor = bBlend ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ZERO,
-        .dstColorBlendFactor = bBlend ? Kept : VK_BLEND_FACTOR_ZERO,
-        .colorBlendOp = VK_BLEND_OP_ADD,
-        .srcAlphaBlendFactor = bBlend ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ZERO,
-        .dstAlphaBlendFactor = bBlend ? Kept : VK_BLEND_FACTOR_ZERO,
-        .alphaBlendOp = VK_BLEND_OP_ADD,
-        .colorWriteMask =
-            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
-    };
-
-    // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the
-    // engine's axes mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise.
-    // Lit meshes set which faces they cull, and which way front faces wind, per run of draws
-    const FGraphicsPipelineDesc Desc{
-        .Spirv = Spirv,
-        .Vertex = Pipeline.Vertex,
-        .Fragment = Pipeline.Fragment,
-        .Bindings = TArrayView<const VkVertexInputBindingDescription>(Bindings, Streams),
-        .Attributes = TArrayView<const VkVertexInputAttributeDescription>(Attributes, Inputs),
-        .Blend = Blending,
-        .Color = Pipeline.Color,
-        .Depth = Pipeline.Depth,
-        .bDepthTest = Pipeline.Depth != VK_FORMAT_UNDEFINED && Pipeline.bDepthTest,
-        .bWire = Pipeline.bWire,
-        .bDynamicFaces = bMesh,
-        .Layout = Layout,
-    };
-    return FVulkanPipelines::CreateGraphics(Device, Desc, Pipeline.Label);
 }

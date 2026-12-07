@@ -6,94 +6,11 @@
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
-
-#include <cstddef>
+#include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
 TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {
-    if (Name != "Sprite")
-    {
-        return Scene->ReloadShader(Name, Spirv);
-    }
-    return CreatePipelines(Spirv);
-}
-
-TResult<void> MVulkanFrames::CreatePipelines(TArrayView<const uint32> Spirv)
-{
-    TResult<VkPipeline> Drawn = CreatePipeline(Spirv, false);
-    if (Drawn.IsError())
-    {
-        return Drawn.GetError();
-    }
-    TResult<VkPipeline> Layers = CreatePipeline(Spirv, true);
-    if (Layers.IsError())
-    {
-        vkDestroyPipeline(Device.GetDevice(), Drawn.GetValue(), nullptr);
-        return Layers.GetError();
-    }
-    vkDeviceWaitIdle(Device.GetDevice());
-    vkDestroyPipeline(Device.GetDevice(), Pipeline, nullptr);
-    vkDestroyPipeline(Device.GetDevice(), LayersPipeline, nullptr);
-    Pipeline = Drawn.GetValue();
-    LayersPipeline = Layers.GetValue();
-    return {};
-}
-
-TResult<void> MVulkanFrames::CreatePipelineLayout()
-{
-    const VkDevice Handle = Device.GetDevice();
-    const VkPushConstantRange Constants{
-        .stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(FSpriteConstants)};
-    const VkDescriptorSetLayout TextureLayout = Device.GetTextureLayout();
-    const VkPipelineLayoutCreateInfo LayoutInfo{.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount = 1,
-        .pSetLayouts = &TextureLayout,
-        .pushConstantRangeCount = 1,
-        .pPushConstantRanges = &Constants};
-    if (vkCreatePipelineLayout(Handle, &LayoutInfo, nullptr, &PipelineLayout) != VK_SUCCESS)
-    {
-        return MakeError("Cannot create the sprite pipeline's layout.");
-    }
-    return {};
-}
-
-TResult<VkPipeline> MVulkanFrames::CreatePipeline(TArrayView<const uint32> Spirv, bool bLayers)
-{
-    const VkVertexInputBindingDescription Binding{
-        .binding = 0, .stride = sizeof(FDrawVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX};
-    const VkVertexInputAttributeDescription Attributes[] = {
-        {.location = 0, .binding = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(FDrawVertex, Position)},
-        {.location = 1,
-            .binding = 0,
-            .format = VK_FORMAT_R32G32_SFLOAT,
-            .offset = offsetof(FDrawVertex, TextureCoordinate)},
-        {.location = 2, .binding = 0, .format = VK_FORMAT_R8G8B8A8_UNORM, .offset = offsetof(FDrawVertex, Color)},
-        {.location = 3, .binding = 0, .format = VK_FORMAT_R32_UINT, .offset = offsetof(FDrawVertex, Texture)},
-    };
-
-    // Over what is there, by the source's alpha; or added to it, by the source's alpha
-    const FGraphicsPipelineDesc Desc{
-        .Spirv = Spirv,
-        .Vertex = "VertexMain",
-        .Fragment = bLayers ? "FragmentLayers" : "FragmentMain",
-        .Bindings = TArrayView<const VkVertexInputBindingDescription>(&Binding, 1),
-        .Attributes = Attributes,
-        .Blend =
-            {
-                .blendEnable = VK_TRUE,
-                .srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA,
-                .dstColorBlendFactor = bLayers ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-                .colorBlendOp = VK_BLEND_OP_ADD,
-                .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
-                .dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
-                .alphaBlendOp = VK_BLEND_OP_ADD,
-                .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT
-                    | VK_COLOR_COMPONENT_A_BIT,
-            },
-        .Color = ColorFormat,
-        .Layout = PipelineLayout,
-    };
-    return FVulkanPipelines::CreateGraphics(Device, Desc, bLayers ? "Sprites' layers" : "Sprites");
+    return Scene->ReloadShader(Name, Spirv);
 }
 
 void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List)
@@ -158,21 +75,22 @@ void MVulkanFrames::RecordPass(
 void MVulkanFrames::RecordBatches(
     VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target)
 {
-    const VkDescriptorSet TextureSet = Device.GetTextureSet();
+    static_assert(MVulkanScenePipelines::FitPushConstants<FSpriteConstants>);
+    const MVulkanScenePipelines& Pipelines = Scene->GetPipelines();
     const VkDeviceSize Offset = 0;
-    VkPipeline Bound = Pipeline;
-    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Bound);
-    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PipelineLayout, 0, 1, &TextureSet, 0, nullptr);
+    EScenePipeline Bound = EScenePipeline::Sprites;
+    Pipelines.Bind(Commands, Bound);
     vkCmdBindVertexBuffers(Commands, 0, 1, &Slot.Vertices->Buffer, &Offset);
     vkCmdBindIndexBuffer(Commands, Slot.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
     const int32 TargetWidth = static_cast<int32>(Target.Extent.width);
     const int32 TargetHeight = static_cast<int32>(Target.Extent.height);
     for (const FDrawBatch& Batch : Pass.Batches)
     {
-        if (const VkPipeline Wanted = Batch.bLayers ? LayersPipeline : Pipeline; Wanted != Bound)
+        if (const EScenePipeline Wanted = Batch.bLayers ? EScenePipeline::SpriteLayers : EScenePipeline::Sprites;
+            Wanted != Bound)
         {
             Bound = Wanted;
-            vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Bound);
+            Pipelines.Bind(Commands, Bound);
         }
         const FVector2 Size{FMath::Max(Batch.ViewportSize.X, 1.0f), FMath::Max(Batch.ViewportSize.Y, 1.0f)};
         const VkViewport Viewport{Batch.ViewportPosition.X, Batch.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f};
@@ -187,7 +105,7 @@ void MVulkanFrames::RecordBatches(
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
 
         const FSpriteConstants Constants{.Scale = {2.0f / Size.X, 2.0f / Size.Y}, .Offset = {-1.0f, -1.0f}};
-        vkCmdPushConstants(Commands, PipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(Constants), &Constants);
+        Pipelines.PushConstants(Commands, &Constants, sizeof(Constants));
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         CountDraws(1);
     }
