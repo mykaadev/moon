@@ -177,7 +177,7 @@ public: // Functions
         Elements.erase(Elements.begin() + Index);
     }
 
-    /** Removes the element at Index by moving the last element into its place. Faster than RemoveAt, but changes the order */
+    /** Removes the element at Index by moving the last one into its place: faster than RemoveAt, changes the order */
     void RemoveAtSwap(int32 Index)
     {
         CheckIndex(Index);
@@ -268,7 +268,19 @@ public: // Functions
         std::stable_sort(Elements.begin(), Elements.end(), Less);
     }
 
-    /** Reorders the elements from First up to End so the one at Nth is the one a sort by Less puts there, with no later one before it */
+    /** Sorts by Less, then keeps one of each run of equal elements */
+    template <typename LessType>
+    void SortUnique(LessType Less)
+        requires std::equality_comparable<ElementType>
+    {
+        std::sort(Elements.begin(), Elements.end(), Less);
+        Elements.erase(std::unique(Elements.begin(), Elements.end()), Elements.end());
+    }
+
+    /**
+     * Reorders the elements from First up to End so the one at Nth is the one a sort by Less puts there, with no
+     * later one before it
+     */
     template <typename LessType>
     void SelectNth(int32 First, int32 Nth, int32 End, LessType Less)
     {

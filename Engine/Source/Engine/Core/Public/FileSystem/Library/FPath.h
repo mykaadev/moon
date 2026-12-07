@@ -24,6 +24,9 @@ public: // Functions
     /** "Content/Maps/Main.scene" gives "scene", without the dot. Empty when there is no extension */
     [[nodiscard]] static FString GetExtension(FStringView Path);
 
+    /** "Content/Maps/Main.scene" gives ".scene", with the dot. Empty when there is no extension */
+    [[nodiscard]] static FString GetDottedExtension(FStringView Path);
+
     /** "Content/Maps/Main.scene" gives "Content/Maps". Empty when there is no directory part */
     [[nodiscard]] static FString GetDirectory(FStringView Path);
 

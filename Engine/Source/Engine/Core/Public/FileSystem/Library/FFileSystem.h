@@ -49,6 +49,10 @@ public: // Functions
     /** Copies a file, and replaces Destination when it exists */
     static TResult<void> CopyFile(FStringView Source, FStringView Destination);
 
+    /** Copies the directory Source with everything in it to Destination, making its parents. Fails when Destination
+     *  exists */
+    static TResult<void> CopyDirectory(FStringView Source, FStringView Destination);
+
     /** Moves or renames the file or directory Source to Destination, whose directory must exist. Fails when Destination exists */
     static TResult<void> Move(FStringView Source, FStringView Destination);
 

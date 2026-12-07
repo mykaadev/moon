@@ -141,9 +141,9 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         return;
     }
 
-    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops; a corner
-    // whose
-    // normal meets no surface either way tells nothing, and a level where none meets counts as off by the whole mesh
+    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops;
+    // a corner whose normal meets no surface either way tells nothing, and a level where none meets counts as off
+    // by the whole mesh
     const float Reach = FMath::Max((Data.BoundsMax - Data.BoundsMin).Length(), 1.0f);
     Data.LodErrors.Clear();
     Data.LodErrors.SetNum(LevelCount);

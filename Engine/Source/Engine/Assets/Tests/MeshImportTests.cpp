@@ -4,8 +4,8 @@
 
 TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its material")
 {
-    // One triangle with the corners (0, 0, 1), (1, 0, 0) and (0, 1, 0), lifted 2 m; orange, half metal, rough, glowing
-    // faintly
+    // One triangle with the corners (0, 0, 1), (1, 0, 0) and (0, 1, 0), lifted 2 m;
+    // orange, half metal, rough, glowing faintly
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({0, 0, 1, 1, 0, 0, 0, 1, 0}, 3);
@@ -14,7 +14,8 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}],
         "nodes": [{{"mesh": 0, "translation": [0, 2, 0]}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "indices": {}, "material": 0}}]}}],
-        "materials": [{{"pbrMetallicRoughness": {{"baseColorFactor": [1, 0.5, 0, 1], "metallicFactor": 0.5, "roughnessFactor": 0.75}}, "emissiveFactor": [0.01, 0, 0]}}])",
+        "materials": [{{"pbrMetallicRoughness": {{"baseColorFactor": [1, 0.5, 0, 1], "metallicFactor": 0.5,
+        "roughnessFactor": 0.75}}, "emissiveFactor": [0.01, 0, 0]}}])",
             Positions, Indices));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
@@ -107,13 +108,15 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
     const FString Path = Model.Save(Directory.GetPath(), "Lamps",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}],
         "nodes": [{{"name": "Body", "mesh": 0, "translation": [0, 1, 0], "children": [1, 2, 3, 4]}},
-            {{"name": "Spot", "translation": [0, 0, 0.5], "rotation": [-0.7071068, 0, 0, 0.7071068], "extensions": {{"KHR_lights_punctual": {{"light": 0}}}}}},
+            {{"name": "Spot", "translation": [0, 0, 0.5], "rotation": [-0.7071068, 0, 0, 0.7071068],
+            "extensions": {{"KHR_lights_punctual": {{"light": 0}}}}}},
             {{"name": "Lamp", "translation": [1, 0, 0], "extensions": {{"KHR_lights_punctual": {{"light": 1}}}}}},
             {{"name": "Sun", "extensions": {{"KHR_lights_punctual": {{"light": 2}}}}}},
             {{"name": "Far_LOD1", "extensions": {{"KHR_lights_punctual": {{"light": 1}}}}}}],
         "extensionsUsed": ["KHR_lights_punctual"],
         "extensions": {{"KHR_lights_punctual": {{"lights": [
-            {{"type": "spot", "color": [1, 0.5, 0.25], "intensity": 2000, "range": 5, "spot": {{"innerConeAngle": 0.17453293, "outerConeAngle": 0.52359878}}}},
+            {{"type": "spot", "color": [1, 0.5, 0.25], "intensity": 2000, "range": 5,
+            "spot": {{"innerConeAngle": 0.17453293, "outerConeAngle": 0.52359878}}}},
             {{"type": "point", "intensity": 100}},
             {{"type": "directional", "intensity": 3}}]}}}},
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
@@ -201,9 +204,12 @@ TEST_CASE("Triangles with the same level of detail and material share one sectio
     const int32 Box = Model.AddFloats({-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, 1}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Rock",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 2, 3, 4]}}],
-        "nodes": [{{"name": "Rock_LOD1", "mesh": 0}}, {{"name": "A", "mesh": 0}}, {{"name": "B", "mesh": 1}}, {{"name": "C", "mesh": 0, "translation": [0, 1, 0]}}, {{"name": "COL_Box_Rock", "mesh": 2, "translation": [0, 5, 0]}}],
+        "nodes": [{{"name": "Rock_LOD1", "mesh": 0}}, {{"name": "A", "mesh": 0}}, {{"name": "B", "mesh": 1}},
+        {{"name": "C", "mesh": 0, "translation": [0, 1, 0]}}, {{"name": "COL_Box_Rock", "mesh": 2,
+        "translation": [0, 5, 0]}}],
         "materials": [{{"name": "Stone"}}, {{"name": "Moss"}}],
-        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 1}}]}},
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}},
+        {{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 1}}]}},
             {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Positions, Box));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
@@ -249,9 +255,11 @@ TEST_CASE(
     const int32 Shared = Model.AddFloats({0, 0, 0, 1, 0, 0, 0, 0, 0}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Rock",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 3, 5]}}],
-        "nodes": [{{"name": "Rock", "mesh": 0}}, {{"name": "rock_lod1", "children": [2]}}, {{"name": "Piece", "mesh": 0}},
+        "nodes": [{{"name": "Rock", "mesh": 0}}, {{"name": "rock_lod1", "children": [2]}}, {{"name": "Piece",
+        "mesh": 0}},
             {{"name": "col_box_Rock", "children": [4]}}, {{"name": "Part", "mesh": 1}}, {{"name": "Hand"}}],
-        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}},
+        {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Shared));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     CHECK(Mesh.Warnings.IsEmpty());
@@ -281,10 +289,12 @@ TEST_CASE("What a model leaves out is warned about, each once")
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Odd",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 2, 3, 4]}}],
-        "nodes": [{{"name": "Body", "mesh": 0}}, {{"name": "Body_LOD2", "mesh": 0}}, {{"name": "COL_Hull_Empty"}}, {{"name": "Dots", "mesh": 1}}, {{"name": "Again", "mesh": 0}}],
+        "nodes": [{{"name": "Body", "mesh": 0}}, {{"name": "Body_LOD2", "mesh": 0}}, {{"name": "COL_Hull_Empty"}},
+        {{"name": "Dots", "mesh": 1}}, {{"name": "Again", "mesh": 0}}],
         "images": [{{"name": "Paint", "uri": "data:image/png;base64,AAAA"}}], "textures": [{{"source": 0}}],
         "materials": [{{"pbrMetallicRoughness": {{"baseColorTexture": {{"index": 0}}}}}}],
-        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 0}}]}}])",
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}},
+        {{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 0}}]}}])",
             Positions, Positions));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
@@ -321,18 +331,22 @@ TEST_CASE("What a model leaves out is warned about, each once")
 TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, "
           "and collision under a part moves with it")
 {
-    // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree, and two
-    // boxes
+    // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree,
+    // and two boxes
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
     const int32 Box = Model.AddFloats({-1, -1, -1, 1, -1, -1, 1, 1, -1, -1, 1, 1}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Antenna",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 5, 6]}}],
-        "nodes": [{{"name": "Base", "mesh": 0}}, {{"name": "PART_Mount", "mesh": 0, "translation": [0, 1, 0], "children": [2, 4]}},
-            {{"name": "PART_Dish", "mesh": 0, "translation": [0, 0, 1], "children": [3]}}, {{"name": "COL_Box_Dish", "mesh": 1}},
-            {{"name": "Bolt", "mesh": 0}}, {{"name": "part_dish_LOD1", "mesh": 0}}, {{"name": "COL_Box_Base", "mesh": 1}}],
-        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}, {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
+        "nodes": [{{"name": "Base", "mesh": 0}}, {{"name": "PART_Mount", "mesh": 0, "translation": [0, 1, 0],
+        "children": [2, 4]}},
+            {{"name": "PART_Dish", "mesh": 0, "translation": [0, 0, 1], "children": [3]}}, {{"name": "COL_Box_Dish",
+            "mesh": 1}},
+            {{"name": "Bolt", "mesh": 0}}, {{"name": "part_dish_LOD1", "mesh": 0}}, {{"name": "COL_Box_Base",
+            "mesh": 1}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}},
+        {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Box));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
 

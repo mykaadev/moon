@@ -10,7 +10,7 @@
 // glTF gives emission in watts per square meter per steradian; lumens per watt at the eye's peak
 static constexpr float LumensPerWatt = 683.0f;
 
-void FGltfFile::AddMaterials(FGltfImport& Import)
+void FGltfReader::AddMaterials(FGltfImport& Import)
 {
     const cgltf_data& Data = *Import.Data;
     for (cgltf_size Index = 0; Index < Data.materials_count; ++Index)
@@ -22,7 +22,7 @@ void FGltfFile::AddMaterials(FGltfImport& Import)
     Import.Mesh.Materials.Add(FMeshMaterial());
 }
 
-FMeshMaterial FGltfFile::ReadMaterial(FGltfImport& Import, const cgltf_material& Source, FStringView Name)
+FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_material& Source, FStringView Name)
 {
     FMeshMaterial Material;
     if (Source.alpha_mode == cgltf_alpha_mode_mask)
@@ -70,7 +70,7 @@ FMeshMaterial FGltfFile::ReadMaterial(FGltfImport& Import, const cgltf_material&
     return Material;
 }
 
-void FGltfFile::WarnIgnoredFeatures(FGltfImport& Import, const cgltf_material& Source)
+void FGltfReader::WarnIgnoredFeatures(FGltfImport& Import, const cgltf_material& Source)
 {
     // A feature the engine does not draw
     struct FFeature final
@@ -103,7 +103,7 @@ void FGltfFile::WarnIgnoredFeatures(FGltfImport& Import, const cgltf_material& S
     }
 }
 
-int32 FGltfFile::AddImage(
+int32 FGltfReader::AddImage(
     FGltfImport& Import, const cgltf_texture_view& View, bool bSrgb, float Cutoff, FStringView Name)
 {
     if (View.texture == nullptr)
@@ -118,17 +118,17 @@ int32 FGltfFile::AddImage(
     }
     if (View.texcoord != 0)
     {
-        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: second texture coordinates."));
+        Import.Mesh.Warnings.AddUnique("Material feature ignored: second texture coordinates.");
     }
     if (View.has_transform != 0)
     {
-        Import.Mesh.Warnings.AddUnique(FString("Material feature ignored: texture transforms."));
+        Import.Mesh.Warnings.AddUnique("Material feature ignored: texture transforms.");
     }
     const int32 FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image));
     return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = FileImage, .bSrgb = bSrgb, .Cutoff = Cutoff});
 }
 
-bool FGltfFile::ReadCells(FStringView Extras, FMeshMaterial& Material)
+bool FGltfReader::ReadCells(FStringView Extras, FMeshMaterial& Material)
 {
     const int32 Value = FindTopKey(Extras, "Cells");
     if (Value < 0)
@@ -141,12 +141,12 @@ bool FGltfFile::ReadCells(FStringView Extras, FMeshMaterial& Material)
     int32 Counts[2] = {};
     for (int32 Index = 0; Index < 2; ++Index)
     {
-        Rest = SkipSpaces(Rest);
+        Rest = Rest.TrimStart();
         if (Rest.IsEmpty() || Rest[0] != (Index == 0 ? '[' : ','))
         {
             return false;
         }
-        Rest = SkipSpaces(Rest.RightChop(1));
+        Rest = Rest.RightChop(1).TrimStart();
         int32 Digits = 0;
         while (Digits < Rest.Len() && FChar::IsDigit(Rest[Digits]))
         {
@@ -160,7 +160,7 @@ bool FGltfFile::ReadCells(FStringView Extras, FMeshMaterial& Material)
         Counts[Index] = static_cast<int32>(Count.GetValue());
         Rest = Rest.RightChop(Digits);
     }
-    Rest = SkipSpaces(Rest);
+    Rest = Rest.TrimStart();
     if (Rest.IsEmpty() || Rest[0] != ']')
     {
         return false;
@@ -170,7 +170,7 @@ bool FGltfFile::ReadCells(FStringView Extras, FMeshMaterial& Material)
     return true;
 }
 
-int32 FGltfFile::FindTopKey(FStringView Json, FStringView Key)
+int32 FGltfReader::FindTopKey(FStringView Json, FStringView Key)
 {
     // Only the object's own key counts, not the same text in a string value or a nested object
     int32 Depth = 0;
@@ -196,7 +196,7 @@ int32 FGltfFile::FindTopKey(FStringView Json, FStringView Key)
             {
                 return -1;
             }
-            const FStringView After = SkipSpaces(Json.RightChop(At + 1));
+            const FStringView After = Json.RightChop(At + 1).TrimStart();
             if (Depth == 1 && Json.Mid(Start, At - Start) == Key && !After.IsEmpty() && After[0] == ':')
             {
                 return Json.Len() - After.Len() + 1;
@@ -206,17 +206,7 @@ int32 FGltfFile::FindTopKey(FStringView Json, FStringView Key)
     return -1;
 }
 
-FStringView FGltfFile::SkipSpaces(FStringView Text)
-{
-    int32 Count = 0;
-    while (Count < Text.Len() && FChar::IsWhitespace(Text[Count]))
-    {
-        ++Count;
-    }
-    return Text.RightChop(Count);
-}
-
-TResult<FImage> FGltfFile::ReadImage(const cgltf_image& Image, FStringView Directory)
+TResult<FImage> FGltfReader::ReadImage(const cgltf_image& Image, FStringView Directory)
 {
     if (Image.buffer_view != nullptr)
     {

@@ -83,7 +83,8 @@ public: // Functions
         const FString Binary = FString::Format("{}.bin", Name);
         REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Directory, Binary), Bytes).IsOk());
         const FString Text = FString::Format(
-            R"({{"asset": {{"version": "2.0"}}, {}, "buffers": [{{"byteLength": {}, "uri": "{}"}}], "bufferViews": [{}], "accessors": [{}]}})",
+            R"({{"asset": {{"version": "2.0"}}, {}, "buffers": [{{"byteLength": {}, "uri": "{}"}}],
+              "bufferViews": [{}], "accessors": [{}]}})",
             Json, Bytes.Num(), Binary, FString::Join(Views, ", "), FString::Join(Accessors, ", "));
         const FString Path = FPath::Combine(Directory, FString::Format("{}.gltf", Name));
         REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
@@ -153,8 +154,10 @@ public: // Functions
         const FString Attributes = bTangent ? FString::Format(R"(, "TANGENT": {})", Tangents) : FString();
         return Model.Save(Directory.GetPath(), "Square",
             FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{}],
-            "images": [{{"uri": "Bumps.png"}}], "textures": [{{"source": 0}}], "materials": [{{"normalTexture": {{"index": 0}}}}],
-            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "NORMAL": {}, "TEXCOORD_0": {}{}}}, "indices": {}, "material": 0}}]}}])",
+            "images": [{{"uri": "Bumps.png"}}], "textures": [{{"source": 0}}],
+            "materials": [{{"normalTexture": {{"index": 0}}}}],
+            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "NORMAL": {}, "TEXCOORD_0": {}{}}},
+            "indices": {}, "material": 0}}]}}])",
                 Node, Positions, Normals, Coordinates, Attributes, Indices));
     }
 

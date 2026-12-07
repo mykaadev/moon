@@ -1,6 +1,6 @@
 #include "Commands/MWorldCommandRunner.h"
 
-#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FAssetFiles.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -269,7 +269,7 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
             continue;
         }
         const FString Text = FScene::WriteObject(Entity, *Context.Types);
-        for (const FAssetCommands::FTextReference& Found : FAssetCommands::FindInText(Text, IdText))
+        for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
         {
             if (!Found.Field.StartsWith("Object."))
             {

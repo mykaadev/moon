@@ -1,0 +1,92 @@
+#pragma once
+
+#include "Commands/Library/FAssetCommands.h"
+#include "CoreMinimal.h"
+
+// The steps of the asset commands: each command's work on files, and the reading of texts that name assets
+class FAssetFiles final
+{
+public: // Types
+    /** One place in a text where an id appears */
+    struct FTextReference final
+    {
+        /** The name of the object, when the text is an object file */
+        FString ObjectName;
+
+        /** The field that holds the id, such as "Sprite.Texture" */
+        FString Field;
+    };
+
+public: // Functions
+    FAssetFiles() = delete;
+
+    /** The places in Text, a TOML file such as an object file, where IdText appears */
+    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
+
+    /** The texts that may name other assets: a scene's objects (the open scene's entities as they are now), or a data
+     *  or input file; none for other assets */
+    [[nodiscard]] static TArray<FString> ReadTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+
+    /** True when Entry is the open scene */
+    [[nodiscard]] static bool IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+
+    /** asset.import */
+    [[nodiscard]] static TResult<FCommandResult> Import(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.rename */
+    [[nodiscard]] static TResult<FCommandResult> Rename(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.duplicate */
+    [[nodiscard]] static TResult<FCommandResult> Duplicate(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** Copies Entry's files beside them under a free name; the new source path */
+    [[nodiscard]] static TResult<FString> CopyBeside(const FAssetEntry& Entry);
+
+    /** asset.move */
+    [[nodiscard]] static TResult<FCommandResult> Move(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.delete */
+    [[nodiscard]] static TResult<FCommandResult> Delete(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** asset.cook */
+    [[nodiscard]] static TResult<FCommandResult> Cook(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** The source files of the models that asset.cook cooks: the one --asset names, or every .glb model */
+    [[nodiscard]] static TResult<TArray<FString>> GetModelsToCook(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** The folder in Content that --folder names, as a full path; an error for a path that leaves Content */
+    [[nodiscard]] static TResult<FString> GetFolder(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
+    /** The asset that --asset names, refused for the open scene when bNotOpenScene */
+    [[nodiscard]] static TResult<FAssetEntry> GetAsset(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
+
+    /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
+    [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
+
+    /** Moves the folder of the folder asset Entry so its source becomes NewSource */
+    [[nodiscard]] static TResult<void> MoveFolder(const FAssetEntry& Entry, FStringView NewSource);
+
+    /** Gives the asset at Source a .meta file with a new id and Type; the id */
+    [[nodiscard]] static TResult<FAssetId> SaveNewMeta(FStringView Source, EAssetType Type);
+
+    /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base,
+     *  then "Base_2", "Base_3"... with a number Base ends in counting on */
+    [[nodiscard]] static FString FindFreePath(FStringView Directory, FStringView Base, FStringView Extension);
+
+    /** Tells the tool that the assets' files changed */
+    static void NotifyChanged(const FAssetCommandContext& Context);
+
+private: // Functions
+    /** Adds to OutFields the field of each string under Node, at Field, that holds IdText */
+    static void FindInNode(
+        const class FTomlNode& Node, const FString& Field, FStringView IdText, TArray<FString>& OutFields);
+};

@@ -58,12 +58,14 @@ public: // Functions
     /** The object files of the scene Arena */
     [[nodiscard]] int32 CountObjectFiles() const
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(MSceneDocument::GetSceneFile(Content, "Scenes/Arena")));
+        const TResult<TArray<FString>> Files =
+            FFileSystem::ListFiles(FScene::GetObjectsDirectory(MSceneDocument::GetSceneFile(Content, "Scenes/Arena")));
         return Files.IsOk() ? Files->Num() : -1;
     }
 
 public: // Variables
-    FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    FString Content =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};

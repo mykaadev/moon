@@ -7,7 +7,8 @@
 
 TEST_CASE("Importing gives each new content file an id once, and keeps existing ids")
 {
-    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    const FString Root =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Root, "Sprites")).IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Root, "Sprites/Ship.png"), "image").IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Root, "Font.ttf"), "font").IsOk());

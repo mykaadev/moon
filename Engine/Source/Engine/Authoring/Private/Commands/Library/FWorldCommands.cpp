@@ -123,7 +123,14 @@ TResult<void> FWorldCommands::EnterElement(FPropertyTarget& Target, FStringView 
 
 FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
-    if (!World.Find(Base).IsValid())
+    return FindFreeName(Base, ' ', [&World](FStringView Name)
+    { return World.Find(Name).IsValid(); });
+}
+
+FString FWorldCommands::FindFreeName(
+    FStringView Base, char Separator, const TFunction<bool(FStringView)>& IsTaken)
+{
+    if (!IsTaken(Base))
     {
         return FString(Base);
     }
@@ -136,15 +143,15 @@ FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
     }
     FStringView Stem = Base;
     int32 Number = 2;
-    if (Digits > 0 && Digits < Base.Len() && Base[Base.Len() - 1 - Digits] == ' ')
+    if (Digits > 0 && Digits < Base.Len() && Base[Base.Len() - 1 - Digits] == Separator)
     {
         Number = static_cast<int32>(Base.Right(Digits).ToInt64().Get(1)) + 1;
         Stem = Base.Left(Base.Len() - Digits - 1);
     }
     for (;; ++Number)
     {
-        const FString Name = FString::Format("{} {}", Stem, Number);
-        if (!World.Find(Name).IsValid())
+        const FString Name = FString::Format("{}{}{}", Stem, Separator, Number);
+        if (!IsTaken(Name))
         {
             return Name;
         }

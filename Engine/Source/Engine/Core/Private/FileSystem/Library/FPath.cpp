@@ -45,6 +45,12 @@ FString FPath::GetExtension(FStringView Path)
     return Dot <= 0 ? FString() : FileName.RightChop(Dot + 1);
 }
 
+FString FPath::GetDottedExtension(FStringView Path)
+{
+    const FString Extension = GetExtension(Path);
+    return Extension.IsEmpty() ? FString() : FString::Format(".{}", Extension);
+}
+
 FString FPath::GetDirectory(FStringView Path)
 {
     const FString Generic = FStdPathConversion::FromStdPath(FStdPathConversion::ToStdPath(Path));

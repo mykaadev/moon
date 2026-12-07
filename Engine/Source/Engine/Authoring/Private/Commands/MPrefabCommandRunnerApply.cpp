@@ -123,7 +123,8 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
 void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
 {
     // References between the instance's entities follow into the prefab's ids
-    const TMap<FString, FString> InstanceToPrefab = FPrefabInstances::GetIds(*Context.Prefabs, Prefab, Root.GetId(), true);
+    const TMap<FString, FString> InstanceToPrefab =
+        FPrefabInstances::GetIds(*Context.Prefabs, Prefab, Root.GetId(), true);
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
         const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
@@ -221,8 +222,8 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
     }
 
-    // One level: an entity of an instance nested in the prefab stays part of that instance; the rest become plain
-    // entities
+    // One level: an entity of an instance nested in the prefab stays part of that instance;
+    // the rest become plain entities
     const FAssetId Prefab = Root.Get<FPrefabLinkComponent>().Prefab;
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
     int32 Plain = 0;

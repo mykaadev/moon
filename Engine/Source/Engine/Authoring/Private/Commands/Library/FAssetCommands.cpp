@@ -1,18 +1,11 @@
 #include "Commands/Library/FAssetCommands.h"
 
-#include "AssetImport/Library/FCook.h"
-#include "Assets/Library/FCookedFile.h"
+#include "Commands/Library/FAssetFiles.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Jobs/MJobSystem.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
-
-static constexpr FLogCategory LogCook{"Cook"};
-
-/** The bytes in a megabyte, for the cook's summary */
-static constexpr double BytesPerMegabyte = 1048576.0;
 
 /** The mark between a scene and one of its objects in a reference's place */
 static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
@@ -33,7 +26,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
                        "sound, a font, a data or an input file.",
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
         .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&Import, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Import, Context)});
     Commands.Register({.Id = "asset.rename",
         .Title = "Rename Asset",
         .Category = "Asset",
@@ -45,21 +38,21 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
                 .bRequired = true,
                 .Description = "The new name, without the extension"}},
         .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&Rename, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Rename, Context)});
     Commands.Register({.Id = "asset.duplicate",
         .Title = "Duplicate Asset",
         .Category = "Asset",
         .Description = "Copies an asset beside it, named with _2 after it, with a new id.",
         .Inputs = {Asset},
         .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&Duplicate, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Duplicate, Context)});
     Commands.Register({.Id = "asset.move",
         .Title = "Move Asset",
         .Category = "Asset",
         .Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.",
         .Inputs = {Asset, Folder},
         .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&Move, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Move, Context)});
     Commands.Register({.Id = "asset.delete",
         .Title = "Delete Asset",
         .Category = "Asset",
@@ -68,7 +61,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {Asset, {.Name = "force", .Type = "bool", .Description = "Delete even when references will break"}},
         .bDestructive = true,
         .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&Delete, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Delete, Context)});
     Commands.Register({.Id = "asset.cook",
         .Title = "Cook Assets",
         .Category = "Asset",
@@ -78,7 +71,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {{.Name = "asset",
             .Type = "asset id or path",
             .Description = "The model's id, or its path in Content; left out, every model"}},
-        .Run = MCommands::Bind(&Cook, Context)});
+        .Run = MCommands::Bind(&FAssetFiles::Cook, Context)});
 }
 
 FString FAssetCommands::GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets)
@@ -117,73 +110,6 @@ bool FAssetCommands::IsFolderAsset(EAssetType Type)
     return Type == EAssetType::Scene || Type == EAssetType::Prefab;
 }
 
-bool FAssetCommands::IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context)
-{
-    return Entry.Type == EAssetType::Scene && Context.Scene != nullptr && !Context.Scene->IsUntitled()
-        && FPath::Normalize(Context.Scene->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
-}
-
-TArray<FAssetCommands::FTextReference> FAssetCommands::FindInText(FStringView Text, FStringView IdText)
-{
-    // Line by line: a [Table] header names the section, Name in [Object] names the object
-    TArray<FTextReference> Found;
-    FString Section;
-    FString ObjectName;
-    for (const FString& Line : FString(Text).Split("\n"))
-    {
-        const FStringView Trimmed = Line.View().TrimStartAndEnd();
-        if (Trimmed.StartsWith("["))
-        {
-            const FString Header = FString(Trimmed).Replace("[", "").Replace("]", "");
-            Section = Header.StartsWith("Components.") ? FString(Header.View().Mid(11)) : Header;
-            continue;
-        }
-        const int32 Equals = Trimmed.Find("=");
-        if (Equals == IndexNone)
-        {
-            continue;
-        }
-        const FStringView Key = Trimmed.Left(Equals).TrimStartAndEnd();
-        if (Section == "Object" && Key == "Name")
-        {
-            ObjectName = FString(Trimmed.Mid(Equals + 1).TrimStartAndEnd()).Replace("\"", "");
-        }
-        if (Trimmed.Contains(IdText, ECaseSensitivity::Insensitive))
-        {
-            Found.Add({ObjectName, Section.IsEmpty() ? FString(Key) : FString::Format("{}.{}", Section, Key)});
-        }
-    }
-    return Found;
-}
-
-TArray<FString> FAssetCommands::ReadTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context)
-{
-    // The open scene as it is now, with its unsaved changes; any other scene from its files
-    TArray<FString> Texts;
-    if (IsOpenScene(Entry, Context) && Context.Types != nullptr)
-    {
-        for (const MEntity Entity : FScene::GetObjectEntities(Context.Scene->GetWorld()))
-        {
-            Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Scene->GetPrefabs()));
-        }
-    }
-    else if (IsFolderAsset(Entry.Type))
-    {
-        if (TResult<TArray<FString>> Read = FScene::ReadObjectFiles(Entry.SourcePath); Read.IsOk())
-        {
-            Texts = Read.StealValue();
-        }
-    }
-    else if (Entry.Type == EAssetType::Data || Entry.Type == EAssetType::InputActions)
-    {
-        if (TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath); Text.IsOk())
-        {
-            Texts.Add(Text.StealValue());
-        }
-    }
-    return Texts;
-}
-
 TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAssetCommandContext& Context)
 {
     TArray<FAssetReference> References;
@@ -201,13 +127,15 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
             continue;
         }
         const FString Path = GetContentPath(Entry, *Context.Assets);
-        const FString Scene = IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Path) : FString();
-        for (const FString& Text : ReadTexts(Entry, Context))
+        const bool bFolderAsset = IsFolderAsset(Entry.Type);
+        for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
-            for (const FTextReference& Found : FindInText(Text, IdText))
+            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
             {
-                References.Add({Scene.IsEmpty() ? Path : FString::Format("{}{}{}", Scene, ObjectMark, Found.ObjectName),
-                    Found.Field});
+                const FString Place = bFolderAsset
+                    ? FString::Format("{}{}{}", FPath::GetDirectory(Path), ObjectMark, Found.ObjectName)
+                    : Path;
+                References.Add({Place, Found.Field});
             }
         }
     }
@@ -217,7 +145,8 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     {
         for (const MEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
         {
-            for (const FTextReference& Found : FindInText(FScene::WriteObject(Entity, *Context.Types), IdText))
+            const FString Text = FScene::WriteObject(Entity, *Context.Types);
+            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
             {
                 References.Add({FString::Format("Untitled scene{}{}", ObjectMark, Found.ObjectName), Found.Field});
             }
@@ -231,7 +160,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     }
     if (const TResult<FString> Text = FFileSystem::ReadTextFile(Context.ProjectFile); Text.IsOk())
     {
-        for (const FTextReference& Found : FindInText(Text.GetValue(), IdText))
+        for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text.GetValue(), IdText))
         {
             References.Add({FPath::GetFileName(Context.ProjectFile), Found.Field});
         }
@@ -247,7 +176,7 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetComma
     {
         return Dependencies;
     }
-    const TArray<FString> Texts = ReadTexts(*Entry, Context);
+    const TArray<FString> Texts = FAssetFiles::ReadTexts(*Entry, Context);
     for (const FAssetEntry& Other : Context.Assets->GetEntries())
     {
         const FString OtherId = Other.Id.ToString();
@@ -263,76 +192,23 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetComma
     return Dependencies;
 }
 
-TResult<FCommandResult> FAssetCommands::Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
 {
-    const TResult<TArray<FString>> Models = GetModelsToCook(Arguments, Context);
-    if (Models.IsError())
+    const FStringView Trimmed = Name.TrimStartAndEnd();
+    if (Trimmed.IsEmpty() || Trimmed != Name || Name == "." || Name == ".." || Name.Contains("/") || Name.Contains("\\")
+        || Name.Contains(":"))
     {
-        return Models.GetError();
+        return MakeError("'{}' cannot name {}: give a name without slashes or colons.", Name, Noun);
     }
-
-    // A model that cannot be cooked does not stop the others; every failure is reported at the end
-    MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
-    const FString Directory = FCookedFile::GetDirectory(Context.Assets->GetContentDirectory());
-    TArray<FString> Failures;
-    int32 Cooked = 0;
-    int64 SourceBytes = 0;
-    int64 CookedBytes = 0;
-    double Milliseconds = 0.0;
-    for (const FString& Model : *Models)
-    {
-        const TResult<FCook::FReport> Report = FCook::CookModel(Model, Directory, Jobs);
-        if (Report.IsError())
-        {
-            Failures.Add(FString::Format("{}: {}", FPath::GetFileName(Model), Report.GetError().Message));
-            continue;
-        }
-        FLog::Info(LogCook, "{}", FCook::Describe(*Report));
-        Cooked += Report->bUpToDate ? 0 : 1;
-        SourceBytes += Report->bUpToDate ? 0 : Report->SourceBytes;
-        CookedBytes += Report->CookedBytes;
-        Milliseconds += Report->Milliseconds;
-    }
-    const int32 UpToDate = Models->Num() - Cooked - Failures.Num();
-    const FString Summary = FString::Format(
-        "Cooked {} of {} models ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models->Num(), UpToDate,
-        static_cast<double>(SourceBytes) / BytesPerMegabyte, static_cast<double>(CookedBytes) / BytesPerMegabyte,
-        Milliseconds / 1000.0);
-    if (!Failures.IsEmpty())
-    {
-        return MakeError("{}; {} could not be cooked: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
-    }
-    return FCommandResult{.Message = Summary};
+    return {};
 }
 
-TResult<TArray<FString>> FAssetCommands::GetModelsToCook(
-    const MCommandArguments& Arguments, const FAssetCommandContext& Context)
+TResult<FString> FAssetCommands::CheckFolder(FStringView Folder)
 {
-    if (Context.Assets == nullptr)
+    FString Normalized = FPath::Normalize(Folder);
+    if (Normalized.Contains("..") || Normalized.Contains(":") || Normalized.StartsWith("/"))
     {
-        return MakeError("There is no project, so there is nothing to cook.");
+        return MakeError("'{}' is not a folder in Content: give a path such as Sprites/Ships.", Normalized);
     }
-    TArray<FString> Models;
-    if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
-    {
-        const TResult<FAssetEntry> Entry = FindAsset(*Asset, *Context.Assets);
-        if (Entry.IsError())
-        {
-            return Entry.GetError();
-        }
-        if (Entry->Type != EAssetType::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
-        {
-            return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
-        }
-        Models.Add(Entry->SourcePath);
-        return Models;
-    }
-    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
-    {
-        if (Entry.Type == EAssetType::Mesh && FCookedFile::CanCook(Entry.SourcePath))
-        {
-            Models.Add(Entry.SourcePath);
-        }
-    }
-    return Models;
+    return Normalized;
 }

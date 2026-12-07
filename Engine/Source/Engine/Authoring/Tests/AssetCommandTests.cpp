@@ -26,10 +26,14 @@ public: // Functions
         REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
         Rescan();
         FWorldCommands::Register(Commands, {.Types = &Types});
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        FSceneCommands::Register(Commands,
+            {.GetScene = [this]() -> MSceneDocument&
         { return Scene; },
-                                               .OnSceneAdded = [this]()
-        { (void)FAssetImporter::ImportNewFiles(Content); Rescan(); }});
+                .OnSceneAdded = [this]()
+        {
+            (void)FAssetImporter::ImportNewFiles(Content);
+            Rescan();
+        }});
         FAssetCommands::Register(Commands, GetContext());
 
         // The scene Arena: a ship whose sprite is the picture; then a new scene, so Arena is not the open one
@@ -38,7 +42,9 @@ public: // Functions
         Run(FString::Format("property.set --entity=Ship --path=Sprite.Texture --value=\"{}\"", GetShipId().ToString()));
         Run("scene.saveAs --name=Arena");
         Run("scene.new");
-        REQUIRE(FFileSystem::WriteTextFile(ProjectFile, FString::Format("[Project]\nStartupScene = \"{}\"\n", Find("Scenes/Arena").Id.ToString())).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(
+            ProjectFile, FString::Format("[Project]\nStartupScene = \"{}\"\n", Find("Scenes/Arena").Id.ToString()))
+                .IsOk());
     }
 
     ~FAssetCommandTest() { (void)FFileSystem::DeleteDirectoryRecursively(Project); }
@@ -49,7 +55,11 @@ public: // Functions
     /** What the commands use */
     [[nodiscard]] FAssetCommandContext GetContext()
     {
-        return {.Assets = Registry.Get(), .Scene = &Scene, .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = [this]()
+        return {.Assets = Registry.Get(),
+            .Scene = &Scene,
+            .Types = &Types,
+            .ProjectFile = ProjectFile,
+            .OnChanged = [this]()
         { Rescan(); }};
     }
 
@@ -100,7 +110,8 @@ public: // Functions
     }
 
 public: // Variables
-    FString Project = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    FString Project =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     FString Content = FPath::Combine(Project, "Content");
     FString ProjectFile = FPath::Combine(Project, "Test.project");
     TUniquePtr<MAssetRegistry> Registry;
@@ -161,7 +172,8 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     CHECK(Test.Fail("asset.delete --asset=Sprites/Ship.png").Contains("2 references will break"));
     Test.Run("asset.delete --asset=Sprites/Ship_2.png");
     CHECK(FFileSystem::IsFile(FPath::Combine(Test.Project, "Saved/Deleted/Sprites/Ship_2.png.meta")));
-    CHECK(Test.Run("asset.delete --asset=Sprites/Ship.png --force").Message.Contains("2 references now point at nothing"));
+    CHECK(Test.Run("asset.delete --asset=Sprites/Ship.png --force")
+            .Message.Contains("2 references now point at nothing"));
     CHECK(Test.Fail("asset.rename --asset=Sprites/Ship.png --name=Other").Contains("No asset"));
 }
 
@@ -170,10 +182,12 @@ TEST_CASE("Importing copies a file into Content with a new id")
     FAssetCommandTest Test;
     const FString Outside = FPath::Combine(Test.Project, "Rock.png");
     REQUIRE(FFileSystem::WriteTextFile(Outside, "not a real picture").IsOk());
-    CHECK(Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside)).Message.Contains("as Texture"));
+    CHECK(Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside))
+            .Message.Contains("as Texture"));
     CHECK(Test.Find("Sprites/Rocks/Rock.png").Id.IsValid());
     Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside));
     CHECK(Test.Find("Sprites/Rocks/Rock_2.png").Id != Test.Find("Sprites/Rocks/Rock.png").Id);
     CHECK(Test.Fail(FString::Format("asset.import --file={}", Test.ProjectFile)).Contains("not a kind of file"));
-    CHECK(Test.Fail(FString::Format("asset.import --file={} --folder=../Outside", Outside)).Contains("not a folder in Content"));
+    CHECK(Test.Fail(FString::Format("asset.import --file={} --folder=../Outside", Outside))
+            .Contains("not a folder in Content"));
 }

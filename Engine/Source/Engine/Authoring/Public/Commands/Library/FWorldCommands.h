@@ -36,10 +36,15 @@ public: // Functions
      *  as "Rock 2" */
     [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
 
+    /** Base when IsTaken says it is free, otherwise Base, Separator and the first number that makes it free; a number
+     *  Base ends in after Separator counts on, so "Rock 2" gives "Rock 3" */
+    [[nodiscard]] static FString FindFreeName(
+        FStringView Base, char Separator, const TFunction<bool(FStringView)>& IsTaken);
+
     /** Gives Entity a free name close to its own, which its own name does not count against */
     static void GiveFreeName(MEntity Entity);
 
-    /** Why the value of Property in Value, at Path, cannot be kept: outside its ClampMin and ClampMax, or not a number */
+    /** Why the value of Property in Value, at Path, cannot be kept: outside its limits, or not a number */
     [[nodiscard]] static TResult<void> CheckLimits(const FPropertyInfo& Property, const void* Value, FStringView Path);
 
     /** The entity that --Input names in World, or the one GetSelection gives without it */

@@ -54,11 +54,13 @@ private: // Functions
     [[nodiscard]] static bool IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key);
 
     /** Compresses each RGBA image of a model read from SourcePath to BC7 in place */
-    [[nodiscard]] static TResult<void> CompressImages(TArray<FImage>& Images, FStringView SourcePath, class MJobSystem& Jobs);
+    [[nodiscard]] static TResult<void> CompressImages(
+        TArray<FImage>& Images, FStringView SourcePath, class MJobSystem& Jobs);
 
     /** Writes the cooked mesh and images files, making their folder first */
     [[nodiscard]] static TResult<void> WriteFiles(
-        FStringView MeshPath, TArrayView<const uint8> MeshBytes, FStringView ImagesPath, TArrayView<const uint8> ImageBytes);
+        FStringView MeshPath, TArrayView<const uint8> MeshBytes, FStringView ImagesPath,
+        TArrayView<const uint8> ImageBytes);
 
     /** Compresses one size of an image, Width by Height RGBA pixels, into BC7 blocks */
     static void EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blocks,

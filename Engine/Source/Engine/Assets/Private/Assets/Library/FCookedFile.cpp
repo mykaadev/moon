@@ -54,16 +54,12 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else if constexpr (IsBlock<Type>())
     {
-        const int32 Start = Bytes.Num();
-        Bytes.SetNum(Start + static_cast<int32>(sizeof(Type)));
-        FMemory::Copy(Bytes.GetData() + Start, &Value, sizeof(Type));
+        Bytes.Append(reinterpret_cast<const uint8*>(&Value), static_cast<int32>(sizeof(Type)));
     }
     else if constexpr (std::is_same_v<Type, FString>)
     {
         Write(Bytes, Value.Len());
-        const int32 Start = Bytes.Num();
-        Bytes.SetNum(Start + Value.Len());
-        FMemory::Copy(Bytes.GetData() + Start, Value.GetCStr(), static_cast<size_t>(Value.Len()));
+        Bytes.Append(reinterpret_cast<const uint8*>(Value.GetCStr()), Value.Len());
     }
     else if constexpr (IsList<Type>())
     {
@@ -72,12 +68,7 @@ void FCookedFile::Write(TArray<uint8>& Bytes, const Type& Value)
         if constexpr (IsBlock<ElementType>())
         {
             const int32 Size = Value.Num() * static_cast<int32>(sizeof(ElementType));
-            const int32 Start = Bytes.Num();
-            Bytes.SetNum(Start + Size);
-            if (Size > 0)
-            {
-                FMemory::Copy(Bytes.GetData() + Start, Value.GetData(), static_cast<size_t>(Size));
-            }
+            Bytes.Append(reinterpret_cast<const uint8*>(Value.GetData()), Size);
         }
         else
         {
@@ -405,7 +396,7 @@ TResult<TArray<FImage>> FCookedFile::ReadImages(TArrayView<const uint8> Bytes, u
     {
         return MakeError("The cooked images are cut short or damaged.");
     }
-    OutWarnings.Append(std::move(Warnings));
+    OutWarnings.Append(MoveTemp(Warnings));
     return Images;
 }
 

@@ -36,10 +36,14 @@ public: // Functions
      */
     static TResult<void> MakeMips(FImage& Image, float Cutoff = 0.0f);
 
-private:
-    /** Adds the size half of the Width by Height one at SourceStart in Image's pixels, averaged as the image's color
-     *  space asks */
-    static void AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 Height, const struct FSrgbTable& Srgb);
+private: // Types
+    /** The tables that turn stored sRGB values into linear light and back */
+    struct FSrgbTable;
+
+private: // Functions
+    /** Adds the size half of the Width by Height one at SourceStart in Image's pixels, averaged in linear light with
+     *  Srgb or as stored without it */
+    static void AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 Height, const FSrgbTable* Srgb);
 
     /** Fills the source pixels and their weights for each of NextSize pixels from a side of Size, three per pixel, and
      *  gives how many of them count */

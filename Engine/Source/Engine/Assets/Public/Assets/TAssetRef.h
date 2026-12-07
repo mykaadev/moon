@@ -3,8 +3,6 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-#include <type_traits>
-
 // The kind of asset, as .meta files name it, that a class loads from; each loadable class gives its own
 template <typename AssetClass>
 struct TAssetTypeName;

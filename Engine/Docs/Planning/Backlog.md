@@ -85,9 +85,10 @@
 | Details resets several entities to type defaults, not prefab values | `SDetailsPanel::DrawMany` | a base per entity |
 | Prefab apply copies components through text | `CopyComponents` in the prefab commands | copy through reflection, as paste does |
 | Apply changes other instances outside undo | `prefab.apply` | record its changes in the transaction |
-| References between assets are found by searching text | `FAssetCommands::FindInText`, `entity.references` | an index of references built from reflection |
+| References between assets are found by reading every text that may name them | `FAssetFiles::FindInText` (walks the TOML tree), `entity.references` | an index of references built from reflection |
+| A material's `"Cells"` is read by a small JSON key scanner in the mesh reader | `FGltfReader::ReadCells`, `FindTopKey` | a Core JSON reader, once a second reader needs one |
 | A name is cleared so the uniqueness check skips the entity | `MakeUniqueName`, `edit.paste`, `prefab.place` | pass the entity to leave out; a name index |
-| `property.set` writes first and rolls back from text; limits read vectors as float arrays | `SetOrReset`, `IsWithinLimits` | read into a temporary, check, then assign |
+| `property.set` writes first and rolls back from text; limits read vectors as float arrays | `MWorldCommandRunner::SetProperty`, `FWorldCommands::CheckLimits` | read into a temporary, check, then assign |
 | The unsaved count writes the whole scene as text after each change | `MSceneDocument::GetUnsavedCount` | dirty marks from transactions |
 | Play in the editor repeats the game's draw sequence; no scene background | `SViewportPanel` Play, `MEditor::Play` | one shared world-frame draw |
 | A prefab tab with unsaved changes keeps old values when its files change | `MEditor::FollowContentChanges` | merge the outside change, or offer to reopen |

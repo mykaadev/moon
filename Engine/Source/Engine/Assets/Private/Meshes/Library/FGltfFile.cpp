@@ -11,33 +11,29 @@
 TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
 {
     ENGINE_TRACE_SCOPE("Gltf.Load");
-    TResult<cgltf_data*> Opened = Open(FilePath);
-    if (Opened.IsError())
+    MGltfData Data;
+    if (TResult<void> Opened = Data.Open(FilePath); Opened.IsError())
     {
         return Opened.GetError();
     }
-    cgltf_data* const Data = Opened.GetValue();
-    FGltfImport Import{.Data = Data};
-    AddMaterials(Import);
-    const cgltf_scene* const Scene =
-        Data->scene != nullptr ? Data->scene : (Data->scenes_count > 0 ? &Data->scenes[0] : nullptr);
-    TResult<void> Result;
-    for (cgltf_size Index = 0; Scene != nullptr && Index < Scene->nodes_count && Result.IsOk(); ++Index)
+    FGltfImport Import{.Data = &Data.Get()};
+    FGltfReader::AddMaterials(Import);
+    const cgltf_scene* const Scene = Data.Get().scene != nullptr
+        ? Data.Get().scene
+        : (Data.Get().scenes_count > 0 ? &Data.Get().scenes[0] : nullptr);
+    for (cgltf_size Index = 0; Scene != nullptr && Index < Scene->nodes_count; ++Index)
     {
-        Result = AddNode(Import, *Scene->nodes[Index], -1, 0, -1, {});
-    }
-    cgltf_free(Data);
-    Import.Data = nullptr;
-    if (Result.IsError())
-    {
-        return MakeError("The glTF model '{}': {}", FilePath, Result.GetError().Message);
+        if (TResult<void> Added = FGltfReader::AddNode(Import, *Scene->nodes[Index], -1, 0, -1, {}); Added.IsError())
+        {
+            return MakeError("The glTF model '{}': {}", FilePath, Added.GetError().Message);
+        }
     }
 
-    CloseLodGaps(Import);
-    AddSections(Import);
+    FGltfReader::CloseLodGaps(Import);
+    FGltfReader::AddSections(Import);
     if (Import.bTangents)
     {
-        MakeTangents(Import);
+        FGltfReader::MakeTangents(Import);
     }
     FMeshes::Finish(Import.Mesh);
     if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty() && Import.Mesh.Parts.IsEmpty())
@@ -51,12 +47,12 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(
     FStringView FilePath, const TArray<FMeshImage>& MeshImages, TArray<FString>& OutWarnings)
 {
     ENGINE_TRACE_SCOPE("Gltf.LoadImages");
-    TResult<cgltf_data*> Opened = Open(FilePath);
-    if (Opened.IsError())
+    MGltfData File;
+    if (TResult<void> Opened = File.Open(FilePath); Opened.IsError())
     {
         return Opened.GetError();
     }
-    const cgltf_data& Data = *Opened.GetValue();
+    const cgltf_data& Data = File.Get();
     const FString Directory = FPath::GetDirectory(FilePath);
     TArray<FImage> Images;
     Images.SetNum(MeshImages.Num());
@@ -68,7 +64,7 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(
             OutWarnings.AddUnique(FString::Format("The image {} is not in the file, so it is left out.", FileImage));
             continue;
         }
-        TResult<FImage> Decoded = ReadImage(Data.images[FileImage], Directory);
+        TResult<FImage> Decoded = FGltfReader::ReadImage(Data.images[FileImage], Directory);
         if (Decoded.IsError())
         {
             const char* const Name = Data.images[FileImage].name;
@@ -85,28 +81,30 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(
                 FString::Format("The smaller sizes of image {} cannot be made: {}", Index, Made.GetError().Message));
         }
     }
-    cgltf_free(Opened.GetValue());
     return Images;
 }
 
-TResult<cgltf_data*> FGltfFile::Open(FStringView FilePath)
+MGltfData::~MGltfData()
+{
+    cgltf_free(Data);
+}
+
+TResult<void> MGltfData::Open(FStringView FilePath)
 {
     const FString Path(FilePath);
     cgltf_options Options{};
-    cgltf_data* Data = nullptr;
     if (cgltf_parse_file(&Options, Path.GetCStr(), &Data) != cgltf_result_success)
     {
         return MakeError("Cannot read the glTF model '{}'.", FilePath);
     }
     if (cgltf_load_buffers(&Options, Data, Path.GetCStr()) != cgltf_result_success)
     {
-        cgltf_free(Data);
         return MakeError("Cannot read the data files of the glTF model '{}'.", FilePath);
     }
-    return Data;
+    return {};
 }
 
-void FGltfFile::CloseLodGaps(FGltfImport& Import)
+void FGltfReader::CloseLodGaps(FGltfImport& Import)
 {
     for (int32 Lod = 1; (Import.LodMask >> Lod) != 0; ++Lod)
     {
@@ -129,7 +127,7 @@ void FGltfFile::CloseLodGaps(FGltfImport& Import)
     }
 }
 
-TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod,
+TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod,
     int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision)
 {
     const int32 Index = Import.Mesh.Nodes.Num();
@@ -193,7 +191,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
     return {};
 }
 
-int32 FGltfFile::GetPart(
+int32 FGltfReader::GetPart(
     FGltfImport& Import, FStringView Name, int32 NodeIndex, int32 ParentPart, const FMatrix44& World)
 {
     if (!Name.StartsWith(FMeshes::PartPrefix, ECaseSensitivity::Insensitive))
@@ -212,7 +210,7 @@ int32 FGltfFile::GetPart(
     return Import.Mesh.Parts.Num() - 1;
 }
 
-void FGltfFile::WarnIfSheared(FGltfImport& Import, const FMatrix44& World, FStringView Name)
+void FGltfReader::WarnIfSheared(FGltfImport& Import, const FMatrix44& World, FStringView Name)
 {
     for (int32 First = 0; First < 3; ++First)
     {
@@ -227,21 +225,16 @@ void FGltfFile::WarnIfSheared(FGltfImport& Import, const FMatrix44& World, FStri
     }
 }
 
-void FGltfFile::WarnIfMirrored(FGltfImport& Import, const FMatrix44& World, FStringView Name)
+void FGltfReader::WarnIfMirrored(FGltfImport& Import, const FMatrix44& World, FStringView Name)
 {
-    if (GetDeterminant(World) < 0.0f)
+    if (World.GetDeterminant3() < 0.0f)
     {
         Import.Mesh.Warnings.AddUnique(FString::Format(
             "The node '{}' is mirrored; its triangles are turned around so they face the way their normals do.", Name));
     }
 }
 
-float FGltfFile::GetDeterminant(const FMatrix44& Matrix)
-{
-    return FVector::DotProduct(Matrix.GetColumn(0), FVector::CrossProduct(Matrix.GetColumn(1), Matrix.GetColumn(2)));
-}
-
-void FGltfFile::AddLight(
+void FGltfReader::AddLight(
     FGltfImport& Import, const cgltf_light& Light, const FMatrix44& World, int32 Lod, FStringView Name)
 {
     if (Light.type != cgltf_light_type_point && Light.type != cgltf_light_type_spot)
@@ -273,7 +266,7 @@ void FGltfFile::AddLight(
         .OuterConeAngle = Outer});
 }
 
-void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex,
+void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex,
     int32 Part, FStringView Name)
 {
     FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex, .Part = Part};
@@ -288,18 +281,9 @@ void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshC
         }
     }
 
-    // Corners that triangles share appear once: sorted, so that equal corners sit side by side
-    Collision.Points.Sort([](const FVector& A, const FVector& B)
+    // Corners that triangles share appear once
+    Collision.Points.SortUnique([](const FVector& A, const FVector& B)
     { return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : A.Z < B.Z); });
-    int32 Kept = 0;
-    for (int32 Point = 0; Point < Collision.Points.Num(); ++Point)
-    {
-        if (Kept == 0 || Collision.Points[Point] != Collision.Points[Kept - 1])
-        {
-            Collision.Points[Kept++] = Collision.Points[Point];
-        }
-    }
-    Collision.Points.SetNum(Kept);
     if (Collision.Points.IsEmpty())
     {
         Import.Mesh.Warnings.AddUnique(
@@ -309,7 +293,7 @@ void FGltfFile::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshC
     Import.Mesh.Collision.Add(MoveTemp(Collision));
 }
 
-TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
+TOptional<EMeshCollisionShape> FGltfReader::GetCollisionShape(FStringView Name)
 {
     // The name prefix of each collision shape
     struct FCollisionPrefix final
@@ -336,7 +320,7 @@ TOptional<EMeshCollisionShape> FGltfFile::GetCollisionShape(FStringView Name)
     return {};
 }
 
-FTransform FGltfFile::ToEngineTransform(const FMatrix44& Matrix)
+FTransform FGltfReader::ToEngineTransform(const FMatrix44& Matrix)
 {
     // The engine's axes are glTF's turned and mirrored: its X, Y and Z are glTF's Z, -X and Y
     const FVector Columns[3] = {
@@ -357,7 +341,7 @@ FTransform FGltfFile::ToEngineTransform(const FMatrix44& Matrix)
     return Transform;
 }
 
-FVector FGltfFile::ToEngine(const FVector& Vector, float Scale)
+FVector FGltfReader::ToEngine(const FVector& Vector, float Scale)
 {
     // glTF: +Z forward, -X right, +Y up
     return {Vector.Z * Scale, -Vector.X * Scale, Vector.Y * Scale};

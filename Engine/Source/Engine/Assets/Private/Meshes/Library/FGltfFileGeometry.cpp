@@ -5,7 +5,7 @@
 #include <cgltf.h>
 #include <mikktspace.h>
 
-TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const FMatrix44& World,
+TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const FMatrix44& World,
     int32 Lod, int32 Part, FStringView Name)
 {
     FMeshData& Mesh = Import.Mesh;
@@ -51,7 +51,7 @@ TResult<void> FGltfFile::AddPrimitive(FGltfImport& Import, const cgltf_primitive
     return {};
 }
 
-FGltfAttributes FGltfFile::FindAttributes(const cgltf_primitive& Primitive)
+FGltfAttributes FGltfReader::FindAttributes(const cgltf_primitive& Primitive)
 {
     FGltfAttributes Attributes;
     for (cgltf_size Index = 0; Index < Primitive.attributes_count; ++Index)
@@ -71,14 +71,13 @@ FGltfAttributes FGltfFile::FindAttributes(const cgltf_primitive& Primitive)
     return Attributes;
 }
 
-void FGltfFile::AddVertices(FGltfImport& Import, const FGltfAttributes& Attributes, const FMatrix44& World)
+void FGltfReader::AddVertices(FGltfImport& Import, const FGltfAttributes& Attributes, const FMatrix44& World)
 {
-    // Positions and tangents move with the node's matrix; normals with its inverse transpose,
-    // whose columns are the cross products of the matrix's columns over its determinant
+    // Positions and tangents move with the node's matrix; normals with its normal matrix
     const FVector Columns[3] = {World.GetColumn(0), World.GetColumn(1), World.GetColumn(2)};
-    const FVector Cofactors[3] = {FVector::CrossProduct(Columns[1], Columns[2]),
-        FVector::CrossProduct(Columns[2], Columns[0]), FVector::CrossProduct(Columns[0], Columns[1])};
-    const float Side = GetDeterminant(World) < 0.0f ? -1.0f : 1.0f;
+    const FMatrix44 NormalMatrix = World.GetNormalMatrix();
+    const FVector NormalAxes[3] = {NormalMatrix.GetColumn(0), NormalMatrix.GetColumn(1), NormalMatrix.GetColumn(2)};
+    const float Side = World.GetDeterminant3() < 0.0f ? -1.0f : 1.0f;
     const cgltf_size Count = Attributes.Positions->count;
     for (cgltf_size Index = 0; Index < Count; ++Index)
     {
@@ -96,7 +95,7 @@ void FGltfFile::AddVertices(FGltfImport& Import, const FGltfAttributes& Attribut
         }
         const FVector Moved =
             Columns[0] * Position[0] + Columns[1] * Position[1] + Columns[2] * Position[2] + World.GetColumn(3);
-        const FVector Turned = (Cofactors[0] * Normal[0] + Cofactors[1] * Normal[1] + Cofactors[2] * Normal[2]) * Side;
+        const FVector Turned = NormalAxes[0] * Normal[0] + NormalAxes[1] * Normal[1] + NormalAxes[2] * Normal[2];
         Import.Mesh.Vertices.Add({.Position = ToEngine(Moved, CentimetersPerMeter),
             .Normal = ToEngine(Turned, 1.0f).GetSafeNormal(),
             .TextureCoordinate = {Coordinate[0], Coordinate[1]}});
@@ -118,11 +117,11 @@ void FGltfFile::AddVertices(FGltfImport& Import, const FGltfAttributes& Attribut
     }
 }
 
-TResult<void> FGltfFile::AddTriangles(
+TResult<void> FGltfReader::AddTriangles(
     const cgltf_primitive& Primitive, const FMatrix44& World, FGltfRun& Run, FStringView Name)
 {
     // A mirrored node turns its triangles around, so their front still faces the way their normals do
-    const bool bMirrored = GetDeterminant(World) < 0.0f;
+    const bool bMirrored = World.GetDeterminant3() < 0.0f;
     const int32 IndexCount =
         Primitive.indices != nullptr ? static_cast<int32>(Primitive.indices->count) : Run.VertexCount;
     for (int32 Index = 0; Index + 2 < IndexCount; Index += 3)
@@ -146,7 +145,7 @@ TResult<void> FGltfFile::AddTriangles(
     return {};
 }
 
-void FGltfFile::AverageNormals(FMeshData& Mesh, const FGltfRun& Run)
+void FGltfReader::AverageNormals(FMeshData& Mesh, const FGltfRun& Run)
 {
     const int32 End = Run.FirstVertex + Run.VertexCount;
     for (int32 Index = Run.FirstVertex; Index < End; ++Index)
@@ -169,7 +168,7 @@ void FGltfFile::AverageNormals(FMeshData& Mesh, const FGltfRun& Run)
     }
 }
 
-void FGltfFile::AddSections(FGltfImport& Import)
+void FGltfReader::AddSections(FGltfImport& Import)
 {
     FMeshData& Mesh = Import.Mesh;
     Import.Runs.StableSort([](const FGltfRun& Left, const FGltfRun& Right)
@@ -222,7 +221,7 @@ void FGltfFile::AddSections(FGltfImport& Import)
     Import.FileTangents = MoveTemp(FileTangents);
 }
 
-void FGltfFile::MakeTangents(FGltfImport& Import)
+void FGltfReader::MakeTangents(FGltfImport& Import)
 {
     FGltfTangents Tangents{
         .Mesh = Import.Mesh, .FileTangents = Import.FileTangents, .Faces = FGltfTangents::FindFaces(Import)};
@@ -240,8 +239,7 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
     SMikkTSpaceContext Mikk{.m_pInterface = &Interface, .m_pUserData = &Tangents};
     if (genTangSpaceDefault(&Mikk) == 0)
     {
-        Import.Mesh.Warnings.AddUnique(
-            FString("The tangents for normal maps cannot be made; normal maps will look flat."));
+        Import.Mesh.Warnings.AddUnique("The tangents for normal maps cannot be made; normal maps will look flat.");
     }
 }
 
@@ -317,7 +315,7 @@ void FGltfTangents::SetTangent(const SMikkTSpaceContext* Mikk, const float Tange
     const int32 Index = static_cast<int32>(Into.Faces[Face * 3 + Vertex]);
     if (Into.FileTangents[Index] == 0)
     {
-        Into.Mesh.Tangents[Index] = {
-            .Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal(), .Sign = Sign < 0.0f ? -1.0f : 1.0f};
+        Into.Mesh.Tangents[Index] = {.Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal(),
+            .Sign = Sign < 0.0f ? -1.0f : 1.0f};
     }
 }

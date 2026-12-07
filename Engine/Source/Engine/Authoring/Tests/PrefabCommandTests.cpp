@@ -39,9 +39,10 @@ public: // Functions
         Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
         Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs.Get());
         FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        FSceneCommands::Register(Commands,
+            {.GetScene = [this]() -> MSceneDocument&
         { return *Scene; },
-                                               .OnSceneAdded = [this]()
+                .OnSceneAdded = [this]()
         { REQUIRE(Registry->Rescan().IsOk()); }});
         FPrefabCommands::Register(Commands,
             {
@@ -97,7 +98,8 @@ public: // Functions
     }
 
 public: // Variables
-    FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    FString Content =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};
@@ -205,7 +207,8 @@ TEST_CASE("Reverting and applying a child's place moves its world transform with
     // Applied, the other instance's child follows it
     Test.Run(FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[0, 20, 0]", Reference));
     Test.Run(FString::Format("prefab.apply --entity={}", Reference));
-    CHECK(Test.Find("Rock").FindChild("Crystal").Get<FTransformComponent>().World.Location == FVector{40.0f, 20.0f, 0.0f});
+    CHECK(Test.Find("Rock").FindChild("Crystal").Get<FTransformComponent>().World.Location
+        == FVector{40.0f, 20.0f, 0.0f});
     CHECK(!Test.World->FindStaleTransform().IsValid());
 }
 
@@ -231,7 +234,8 @@ TEST_CASE("A scene saves an instance as differences from its prefab, and opens i
     CHECK(Test.Scene->GetUnsavedCount() == 0);
 
     // Changing an entity inside the instance makes the instance's root unsaved
-    Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard", MPrefabLibrary::GetInstanceEntities(Opened)[1].GetNumber()));
+    Test.Run(FString::Format(
+        "entity.rename --entity=#{} --name=Shard", MPrefabLibrary::GetInstanceEntities(Opened)[1].GetNumber()));
     CHECK(Test.Scene->GetUnsavedCount() == 1);
     CHECK(Test.Scene->IsUnsaved(MPrefabLibrary::GetInstanceEntities(Opened)[1]));
 }
@@ -240,7 +244,8 @@ TEST_CASE("Duplicating and pasting an instance make new instances with their own
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard", MPrefabLibrary::GetInstanceEntities(Test.Find("Rock"))[1].GetNumber()));
+    Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard",
+        MPrefabLibrary::GetInstanceEntities(Test.Find("Rock"))[1].GetNumber()));
     const MEntity Copy = Test.Run("entity.duplicate --entity=Rock").Entity;
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Copy);
     REQUIRE(Members.Num() == 2);
@@ -257,7 +262,8 @@ TEST_CASE("Duplicating and pasting an instance make new instances with their own
     CHECK(Test.World->GetAuthoredEntities().Num() == 4);
 }
 
-TEST_CASE("Prefabs nest, a variant starts from an instance, unpacking goes one level, and a scene places as an instance")
+TEST_CASE(
+    "Prefabs nest, a variant starts from an instance, unpacking goes one level, and a scene places as an instance")
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
@@ -276,7 +282,8 @@ TEST_CASE("Prefabs nest, a variant starts from an instance, unpacking goes one l
     Test.Run("property.set --entity=Rock --path=Sprite.Tint --value=\"#0000FFFF\"");
     Test.Run("prefab.apply --entity=Rock");
     CHECK(Members[1].Get<FSpriteComponent>().Tint == FColor::FromHex(0x0000FF));
-    CHECK(Test.Fail(FString::Format("entity.delete --entities=#{}", Members[2].GetNumber())).Contains("part of the instance 'Cluster'"));
+    CHECK(Test.Fail(FString::Format("entity.delete --entities=#{}", Members[2].GetNumber()))
+            .Contains("part of the instance 'Cluster'"));
 
     // A variant of Rock: its root is an instance of Rock, so it follows Rock where it did not change a value
     Test.Run("property.set --entity=Rock --path=Sprite.Size --value=[20, 20]");
@@ -320,7 +327,8 @@ TEST_CASE("A prefab opens as a document, changes through the same commands as a 
     CHECK(Test.Scene->GetUnsavedCount() == 0);
 
     // The file stays a prefab, and a new instance takes the saved value
-    const TResult<FString> Header = FFileSystem::ReadTextFile(MSceneDocument::GetPrefabFile(Test.Content, "Prefabs/Rock"));
+    const TResult<FString> Header =
+        FFileSystem::ReadTextFile(MSceneDocument::GetPrefabFile(Test.Content, "Prefabs/Rock"));
     REQUIRE(Header.IsOk());
     CHECK(Header->Contains("[Prefab]"));
     Test.Run("scene.new --discard");
@@ -348,10 +356,9 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
     REQUIRE(Root.IsOk());
     Root->Edit<FSpriteComponent>().Tint = FColor::FromHex(0x3060C0);
 
-    const TResult<int32> Saved = FPrefabCommands::FollowPrefabs(*Test.World, Test.Types, *Test.Prefabs, [&Prefab]()
-    {
-        return Prefab.Save();
-    });
+    const TResult<int32> Saved =
+        FPrefabCommands::FollowPrefabs(*Test.World, Test.Types, *Test.Prefabs, [&Prefab]()
+    { return Prefab.Save(); });
     REQUIRE(Saved.IsOk());
     CHECK(*Saved >= 1);
     CHECK(Test.Find("Rock").Get<FSpriteComponent>().Tint == FColor::FromHex(0x3060C0));

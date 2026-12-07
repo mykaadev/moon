@@ -4,16 +4,13 @@
 #include "Profiling/MTraceScope.h"
 
 // The tables that turn stored sRGB values into linear light and back
-struct FSrgbTable final
+struct FImages::FSrgbTable final
 {
     /** How many equal steps of linear light the table back into stored values has */
     static constexpr int32 EncodeSteps = 4096;
 
     /** Each stored value in linear light */
     float ToLinear[256] = {};
-
-    /** Each stored value as itself, for images that are not sRGB */
-    float AsStored[256] = {};
 
     /** The light halfway between each stored value and the next */
     float Halfway[255] = {};
@@ -26,6 +23,12 @@ struct FSrgbTable final
     {
         static const FSrgbTable Table = Make();
         return Table;
+    }
+
+    /** Value as it is averaged: in linear light with Table, as stored without one */
+    [[nodiscard]] static float Decode(const FSrgbTable* Table, uint8 Value)
+    {
+        return Table != nullptr ? Table->ToLinear[Value] : static_cast<float>(Value);
     }
 
     /** The stored value nearest to Linear: a light inside a step is at most a few values past the step's start */
@@ -46,7 +49,6 @@ struct FSrgbTable final
         for (int32 Value = 0; Value < 256; ++Value)
         {
             Table.ToLinear[Value] = FLinearColor::FromColor(FColor{static_cast<uint8>(Value), 0, 0, 255}).R;
-            Table.AsStored[Value] = static_cast<float>(Value);
         }
         for (int32 Value = 0; Value < 255; ++Value)
         {
@@ -105,7 +107,7 @@ TResult<void> FImages::MakeMips(FImage& Image, float Cutoff)
     {
         return {};
     }
-    const FSrgbTable& Srgb = FSrgbTable::Get();
+    const FSrgbTable* const Srgb = Image.bSrgb ? &FSrgbTable::Get() : nullptr;
     const int32 Count = GetMipCount(Image.Width, Image.Height);
     Image.Pixels.SetNum(Image.Width * Image.Height * 4);
     int32 SourceStart = 0;
@@ -127,7 +129,7 @@ TResult<void> FImages::MakeMips(FImage& Image, float Cutoff)
     return {};
 }
 
-void FImages::AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 Height, const FSrgbTable& Srgb)
+void FImages::AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 Height, const FSrgbTable* Srgb)
 {
     const int32 NextWidth = FMath::Max(Width / 2, 1);
     const int32 NextHeight = FMath::Max(Height / 2, 1);
@@ -141,7 +143,6 @@ void FImages::AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 H
     Image.Pixels.SetNum(Start + NextWidth * NextHeight * 4);
     const uint8* const Source = Image.Pixels.GetData() + SourceStart;
     uint8* const Target = Image.Pixels.GetData() + Start;
-    const float* const Decode = Image.bSrgb ? Srgb.ToLinear : Srgb.AsStored;
     for (int32 Row = 0; Row < NextHeight; ++Row)
     {
         for (int32 Column = 0; Column < NextWidth; ++Column)
@@ -155,17 +156,17 @@ void FImages::AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 H
                 {
                     const float Weight = RowShare * ColumnWeight[Column * 3 + Across];
                     const uint8* const Pixel = SourceRow + ColumnFrom[Column * 3 + Across] * 4;
-                    Sum[0] += Weight * Decode[Pixel[0]];
-                    Sum[1] += Weight * Decode[Pixel[1]];
-                    Sum[2] += Weight * Decode[Pixel[2]];
+                    Sum[0] += Weight * FSrgbTable::Decode(Srgb, Pixel[0]);
+                    Sum[1] += Weight * FSrgbTable::Decode(Srgb, Pixel[1]);
+                    Sum[2] += Weight * FSrgbTable::Decode(Srgb, Pixel[2]);
                     Sum[3] += Weight * static_cast<float>(Pixel[3]);
                 }
             }
             uint8* const Pixel = Target + (Row * NextWidth + Column) * 4;
             for (int32 Channel = 0; Channel < 3; ++Channel)
             {
-                Pixel[Channel] = Image.bSrgb ? Srgb.Encode(Sum[Channel])
-                                             : static_cast<uint8>(FMath::Min(Sum[Channel] + 0.5f, 255.0f));
+                Pixel[Channel] = Srgb != nullptr ? Srgb->Encode(Sum[Channel])
+                                                 : static_cast<uint8>(FMath::Min(Sum[Channel] + 0.5f, 255.0f));
             }
             Pixel[3] = static_cast<uint8>(FMath::Min(Sum[3] + 0.5f, 255.0f));
         }
@@ -216,9 +217,8 @@ void FImages::KeepCoverage(FImage& Image, float Cutoff)
         Start += Pixels * 4;
         CountReaching(Data, Pixels, Reaching);
 
-        // The threshold whose share of pixels is nearest the full size's becomes the cutoff: alpha is scaled by Kept
-        // over it,
-        // and pixels on either side stay on their side after rounding
+        // The threshold whose share of pixels is nearest the full size's becomes the cutoff: alpha is scaled
+        // by Kept over it, and pixels on either side stay on their side after rounding
         int32 Threshold = Kept;
         double Nearest = 2.0;
         for (int32 Value = 1; Value < 256; ++Value)

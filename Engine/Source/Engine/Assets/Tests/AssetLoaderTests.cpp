@@ -3,8 +3,8 @@
 #include "AssetsTestHelpers.h"
 #include "Jobs/MJobSystem.h"
 
-// A content folder with one model, Rock.gltf, of one triangle, an image file that is not an image, and their .meta
-// files
+// A content folder with one model, Rock.gltf, of one triangle, an image file that is not an image,
+// and their .meta files
 class FAssetLoaderTest final
 {
 public: // Functions
@@ -25,7 +25,8 @@ public: // Functions
         const int32 Positions = Model.AddFloats({Size, 0, 0, 0, Size, 0, 0, 0, Size}, 3);
         (void)Model.Save(Directory.GetPath(), "Rock",
             FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
-            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}}, {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])",
+            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}},
+            {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])",
                 Positions, Positions));
     }
 
