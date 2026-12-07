@@ -1,8 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "World/FEntityRef.h"
-#include "World/MWorld.h"
+#include "World/MEntity.h"
 
 // What the player asks of the ship during one step
 struct FShipControls final
@@ -51,6 +50,9 @@ enum class ERockSize : uint8
     Medium,
     Large,
 };
+
+// The number of rock sizes
+inline constexpr int32 RockSizeCount = 3;
 
 // A moon rock that holds ore, as the run makes it and as it reads it from its entity
 struct FOreRock final

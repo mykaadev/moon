@@ -1,9 +1,9 @@
 #include "Content/Library/FMoonMinerContents.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "Run/Components/MiningComponents.h"
 

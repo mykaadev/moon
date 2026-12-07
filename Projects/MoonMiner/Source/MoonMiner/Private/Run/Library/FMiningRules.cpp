@@ -31,7 +31,7 @@ FTransform FMiningRules::MakeTransform(const FScenePlane& Plane, FVector2 Positi
     return {Plane.FromPlane(Position), Plane.FromPlaneAngle(Angle), FVector::One()};
 }
 
-TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRunSettings& Settings, const float (&Radii)[3], const int32 (&BaseOre)[3])
+TArray<FOreRock> FMiningRules::MakeRocks(MRandomStream& Random, const FMiningRunSettings& Settings, const float (&Radii)[RockSizeCount], const int32 (&BaseOre)[RockSizeCount])
 {
     TArray<FOreRock> Rocks;
     Rocks.Reserve(Settings.RockCount);

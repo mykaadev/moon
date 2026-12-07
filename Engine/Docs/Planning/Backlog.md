@@ -214,7 +214,7 @@
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `MPhysics3D::MakeHull` | hulls simplified to the limit, so detail goes where the shape needs it |
-| Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| Moon Miner's HUD messages are worded in code | `MMoonMinerGameDrawing.cpp` | message nodes in `Hud.widget`, shown by flags |
 | A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
 | The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
 | The free camera moves once a frame, not in fixed steps, so where it ends up, and the origin shifts that follow it, depend on frame timing and a run does not repeat exactly | `MFreeCamera::OnUpdate` | fixed-step flight blended between steps, if replays or benchmarks ever fly it |

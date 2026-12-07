@@ -75,10 +75,16 @@ private: // Variables
     /** The player's input, or null in a world without it */
     class MInput* Input = nullptr;
 
-    /** The player's actions */
+    /** Turns the ship */
     FInputActionId TurnAction;
+
+    /** Fires the engine */
     FInputActionId ThrustAction;
+
+    /** Slows the ship down */
     FInputActionId BrakeAction;
+
+    /** Turns the mining laser on */
     FInputActionId MineAction;
 
     /** True while the engine fires */

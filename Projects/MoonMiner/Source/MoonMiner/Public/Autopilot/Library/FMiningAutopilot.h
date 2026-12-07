@@ -7,7 +7,7 @@
 // closest rock and flies home when the hold is full or the oxygen runs low. It plays
 // well enough to touch every rule, not to win
 //
-//     Run.Step(FMiningAutopilot::Decide(Run), FixedDeltaTime);
+//     Run.SetControls(FMiningAutopilot::Decide(Run));
 class FMiningAutopilot final
 {
 public: // Functions

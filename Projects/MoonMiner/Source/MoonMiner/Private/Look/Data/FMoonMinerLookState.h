@@ -1,33 +1,15 @@
 #pragma once
 
-#include "Application/MApplication.h"
-#include "Application/MGame.h"
-#include "Audio/MAudio.h"
-#include "Audio/MSound.h"
-#include "Autopilot/Library/FMiningAutopilot.h"
-#include "Components/Data/Components.h"
-#include "Console/MConsole.h"
-#include "Content/Library/FMoonMinerContents.h"
 #include "CoreMinimal.h"
-#include "Debug/MDebugDraw.h"
-#include "Input/MInput.h"
-#include "Physics2D/MPhysics2D.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderer.h"
-#include "Rendering/MTexture.h"
-#include "Run/MMiningRun.h"
-#include "Scenes/Library/FScene.h"
-#include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
-#include "Tweens/MTweens.h"
-#include "World/FScenePlane.h"
-#include "Game/GameTypes.h"
+#include "Math/FCurve.h"
+#include "Tweens/TweensTypes.h"
+#include "World/MEntity.h"
 
-// What the look of the world depends on. The game writes it; its look behavior reads it
+// What the look of the world depends on. The game writes it; the look subsystem reads it
 struct FMoonMinerLookState final
 {
     /** The run whose entities the look follows */
-    const MMiningRun* Run = nullptr;
+    const class MMiningRun* Run = nullptr;
 
     /** The camera's entity */
     MEntity Camera{};
@@ -50,12 +32,15 @@ struct FMoonMinerLookState final
     /** True when the camera must jump to its place instead of gliding there */
     bool bCameraJump = true;
 
-    /** The banked ore and the hit flash the look last saw, to notice a bank and a hit */
+    /** The banked ore the look last saw, to notice a bank */
     int32 SeenBankedOre = 0;
+
+    /** The hit flash the look last saw, to notice a hit */
     float SeenHitFlash = 0.0f;
 
-    /** The base's pulse when ore is banked, and the base's size at rest */
+    /** The base's pulse when ore is banked */
     FTweenHandle BasePulse{};
-    FVector2 BaseRestSize{};
 
+    /** The base's size at rest */
+    FVector2 BaseRestSize{};
 };
