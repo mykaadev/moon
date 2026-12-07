@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
 #include "Jobs/JobsTypes.h"
 #include "Meshes/Data/FMeshData.h"
@@ -27,8 +27,12 @@ public: // Functions
     /** Registers the terrain's and the areas' components with Types, so scenes save them and Details edits them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs, or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when it is given */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader, class MDebugDraw* InDebug);
+    /**
+     * Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs,
+     * or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when given
+     */
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader,
+        class MDebugDraw* InDebug);
 
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
@@ -44,7 +48,10 @@ public: // Functions
     void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const override;
     //~ End MSubsystem
 
-    /** The heights Terrain's ground was last made from, with its holes, or null before it is made; a new image whenever they change, so one kept can be compared by address */
+    /**
+     * The heights Terrain's ground was last made from, with its holes, or null before it is made; a new
+     * image whenever they change, so one kept can be compared by address
+     */
     [[nodiscard]] TSharedPtr<const FGrayImage> FindGround(MEntity Terrain) const;
 
 public: // Variables
@@ -97,7 +104,7 @@ private:
         TSharedPtr<const FGrayImage> Heights{};
         uint64 PixelHash = 0;
 
-        /** The heights with the holes cut into them, which the ground is made from: Heights itself when there is no hole */
+        /** The heights with the holes cut into them, which the ground is made from: Heights itself without holes */
         TSharedPtr<const FGrayImage> Ground{};
 
         /** The mesh of each chunk, by number, once its children show it; held in the loader */
@@ -117,16 +124,28 @@ private:
         FString Problem{};
     };
 
-    /** Makes the ground again for each terrain of World whose inputs changed, and lets go of what went away; a terrain still building waits */
+    /** Makes the ground again for each terrain of World whose inputs changed, and lets go of what went away; one still building waits */
     void Refresh(class MWorld& World);
 
-    /** Makes the collider of Made now, with the holes of HoleAreas, and starts building the chunks whose meshes are not there yet; Shape is the hash of its heights and settings */
+    /** Loads the heights of Made's terrain and hashes their pixels when they are new; false, and logged once, when they cannot load */
+    [[nodiscard]] bool LoadHeights(FMade& Made);
+
+    /** Makes Made's ground with the holes of HoleAreas, its collider at once and its chunks; Shape is the hash of its heights and settings */
     void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
+
+    /** Cuts the holes of HoleAreas into Made's ground, reusing OldGround when they are the same, and points its collider child at it */
+    void MakeGround(FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround, TArrayView<const struct FAreaCapsule> HoleAreas);
+
+    /** Names each chunk of Made's ground by what it is made from, then shows them, or starts building the ones not made yet */
+    void MakeChunks(FMade& Made, uint64 Shape);
+
+    /** Builds the chunks of Build on the workers, or at once without them */
+    void StartBuild(FMade& Made, TSharedPtr<FBuild> Build);
 
     /** Shows the built chunks of each finished build */
     void FinishBuilds();
 
-    /** Points the chunk children of Made at Wanted: changed ones in place, new ones made, extra ones destroyed; lets go of meshes nothing uses */
+    /** Points Made's chunk children at Wanted: changed ones in place, new ones made, extra ones destroyed; lets go of unused meshes */
     void ShowChunks(FMade& Made);
 
     /** Makes Held the ids Ids, holding them in the loader and letting go of the ones held before */
@@ -141,6 +160,12 @@ private:
     /** Gives Material the layers, layer weights and color map of Terrain */
     static void ApplyMaterial(struct FMeshMaterial& Material, const struct FTerrainComponent& Terrain);
 
+    /** A hash of what gives Terrain's ground its shape: its size, heights and chunks, and its image of PixelHash */
+    [[nodiscard]] static uint64 GetShapeHash(const struct FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash);
+
+    /** A hash of everything Terrain's ground is made from: its Shape, friction, material and HoleAreas; never 0 */
+    [[nodiscard]] static uint64 GetInputsHash(const struct FTerrainComponent& Terrain, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
+
     /** A hash of what Terrain's material is made from */
     [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
 
@@ -151,7 +176,7 @@ private:
     [[nodiscard]] static int32 GetChunkQuads(int32 ChunkQuads);
 
 private: // Variables
-    /** The change list of terrains and areas, so a game makes the ground of ones added or changed after its start */
+    /** The change list of terrains and areas, so a game makes the ground of ones added or changed after it starts */
     int32 Watched = IndexNone;
 
     /** Runs the builds, or null to build at once; the application owns it */

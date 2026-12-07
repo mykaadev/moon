@@ -16,9 +16,7 @@ class FTerrainTest final
 public: // Functions
     /** Constructor */
     FTerrainTest()
-        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue())
-        , Loader(MakeUnique<MAssetLoader>(*Registry, nullptr))
-        , World(MWorld::Create(nullptr, EWorldKind::Edit))
+        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue()), Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)), World(MWorld::Create(nullptr, EWorldKind::Edit))
     {
         World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
         FGrayImage Image{.Width = 9, .Height = 9};

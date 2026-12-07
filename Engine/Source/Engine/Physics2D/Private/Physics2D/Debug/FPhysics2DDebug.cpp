@@ -36,10 +36,7 @@ void FPhysics2DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
 
             // The shape's center: its offset turns with the entity, X along its facing and Y to its left
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            const float Angle = Plane.ToPlaneAngle(Blended.Rotation);
-            const float Cosine = FMath::Cos(Angle);
-            const float Sine = FMath::Sin(Angle);
-            const FVector2 Offset{Collider.Offset.X * Cosine - Collider.Offset.Y * Sine, Collider.Offset.X * Sine + Collider.Offset.Y * Cosine};
+            const FVector2 Offset = Collider.Offset.Rotated(Plane.ToPlaneAngle(Blended.Rotation));
             FDebugShape Shape;
             Shape.Kind = Collider.Shape == ECollider2DShape::Circle ? EDebugShape::Circle : EDebugShape::Box;
             Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));

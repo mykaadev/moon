@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Terrain/TerrainTypes.h"

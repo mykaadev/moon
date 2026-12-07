@@ -73,9 +73,7 @@ class FScatterWorld final
 public: // Functions
     /** Constructor */
     explicit FScatterWorld(const FVector& Origin)
-        : Registry(MAssetRegistry::Create("ScatterTests-NoContent").StealValue())
-        , Loader(MakeUnique<MAssetLoader>(*Registry, nullptr))
-        , World(MWorld::Create(nullptr, EWorldKind::Edit))
+        : Registry(MAssetRegistry::Create("ScatterTests-NoContent").StealValue()), Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)), World(MWorld::Create(nullptr, EWorldKind::Edit))
     {
         World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
         World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
@@ -198,7 +196,8 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
     int32 Kept = 0;
     for (const FScatterPoint& Point : Plain)
     {
-        const FScatterPoint* Same = Denser.FindByPredicate([&Point](const FScatterPoint& Other) { return Other.Key == Point.Key; });
+        const FScatterPoint* Same = Denser.FindByPredicate([&Point](const FScatterPoint& Other)
+            { return Other.Key == Point.Key; });
         Kept += Same != nullptr && Same->Transform == Point.Transform ? 1 : 0;
     }
     CHECK(Kept == Plain.Num());

@@ -26,6 +26,9 @@ public: // Functions
     /** How much of a scatter's density Areas leave at Point: 0 inside any of them, rising to 1 over each one's Falloff, multiplied together */
     [[nodiscard]] static float GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Point);
 
+    /** True when Area, with its falloff, reaches the rectangle Size across centered on the space's origin */
+    [[nodiscard]] static bool Reaches(const FAreaCapsule& Area, FVector2 Size);
+
     /** The closed outline of Area grown by Grow centimeters, as points no more than Spacing apart, going around once; the first point is not repeated */
     [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Grow, float Spacing);
 

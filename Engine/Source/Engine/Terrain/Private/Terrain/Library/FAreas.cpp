@@ -31,12 +31,14 @@ TArray<FAreaCapsule> FAreas::GatherClear(MEntity Space)
         return Areas;
     }
     const FTransform SpaceTransform = Space.ComputeWorldTransform();
-    Space.GetWorld()->Each<FAreaComponent>([&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
+    Space.GetWorld()->Each<FAreaComponent>(
+        [&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
         {
-        if (Area.Use == EAreaUse::Clear && Entity.IsActive())
-        {
-            Areas.Add(MakeCapsule(Entity, Area, SpaceTransform));
-        } });
+            if (Area.Use == EAreaUse::Clear && Entity.IsActive())
+            {
+                Areas.Add(MakeCapsule(Entity, Area, SpaceTransform));
+            }
+        });
     return Areas;
 }
 
@@ -64,6 +66,14 @@ float FAreas::GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Po
         }
     }
     return Factor;
+}
+
+bool FAreas::Reaches(const FAreaCapsule& Area, FVector2 Size)
+{
+    const float Reach = Area.Radius + Area.Falloff;
+    const FVector2 Half = Size * 0.5f;
+    return FMath::Min(Area.Start.X, Area.End.X) - Reach <= Half.X && FMath::Max(Area.Start.X, Area.End.X) + Reach >= -Half.X
+        && FMath::Min(Area.Start.Y, Area.End.Y) - Reach <= Half.Y && FMath::Max(Area.Start.Y, Area.End.Y) + Reach >= -Half.Y;
 }
 
 TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Grow, float Spacing)

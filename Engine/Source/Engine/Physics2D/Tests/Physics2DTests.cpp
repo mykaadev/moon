@@ -1,8 +1,8 @@
-#include "Physics2D/MPhysics2D.h"
-#include "Jobs/MJobSystem.h"
-#include "Debug/MDebugDraw.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Components/Data/Components.h"
+#include "Debug/MDebugDraw.h"
+#include "Jobs/MJobSystem.h"
+#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics2D/MPhysics2D.h"
 #include "World/FScenePlane.h"
 
 #include <doctest/doctest.h>
@@ -13,8 +13,7 @@ class FPhysicsTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity, on Plane */
     explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr, EScenePlane Plane = EScenePlane::TopDown)
-        : World(MWorld::Create())
-        , Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
+        : World(MWorld::Create()), Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>({.Plane = Plane});
@@ -51,16 +50,17 @@ public: // Functions
             FTrace::BeginFrame();
         }
         double Total = 0.0;
-        FTrace::ReadFrames([Zone, &Total](TArrayView<const FTraceFrame> Frames)
-        {
-            for (const FTraceFrame& Frame : Frames)
+        FTrace::ReadFrames(
+            [Zone, &Total](TArrayView<const FTraceFrame> Frames)
             {
-                for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
+                for (const FTraceFrame& Frame : Frames)
                 {
-                    Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
+                    for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
+                    {
+                        Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
+                    }
                 }
-            }
-        });
+            });
         FTrace::Clear();
         return Total / static_cast<double>(Steps);
     }

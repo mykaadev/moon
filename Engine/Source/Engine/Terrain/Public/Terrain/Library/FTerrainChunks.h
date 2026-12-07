@@ -46,7 +46,31 @@ public: // Functions
     /** One byte per cell, 1 for each cell whose center lies inside one of Areas, given in the terrain's space; empty when none does */
     [[nodiscard]] static TArray<uint8> MakeHoles(const FGrayImage& Heights, FVector2 Size, TArrayView<const FAreaCapsule> Areas);
 
+    /** One byte per cell of chunk (ChunkX, ChunkY) of Ground, 1 for a hole, row after row; empty when the chunk has none */
+    [[nodiscard]] static TArray<uint8> GetChunkHoles(const FGrayImage& Ground, int32 ChunkX, int32 ChunkY, int32 ChunkQuads);
+
 private:
+    /** Adds the vertices of chunk (ChunkX, ChunkY)'s samples to Data, row after row; true when the chunk has a hole cell */
+    static bool AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 Quads);
+
+    /** Adds to Data's LodErrors how far each level of Steps strays from its grid's heights; returns the most any strays along an edge */
+    [[nodiscard]] static float MeasureLods(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps);
+
+    /** Adds a copy of each edge's grid vertices, Depth centimeters lower: the top, bottom, left and right edges */
+    static void AddSkirt(FMeshData& Data, int32 Quads, float Depth);
+
+    /** Adds the triangles of level Level, which keeps every Step-th sample, and of its skirt, as one section of Data */
+    static void AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 FirstColumn, int32 FirstRow, int32 Quads, int32 Step, int32 Level, uint32 FirstSkirt);
+
+    /** The index of the grid vertex in column I and row J of a chunk of Quads cells a side */
+    [[nodiscard]] static uint32 GetGridIndex(int32 I, int32 J, int32 Quads);
+
+    /** The grid column of the K-th vertex along Edge: 0 top, 1 bottom, 2 left, 3 right */
+    [[nodiscard]] static int32 GetEdgeColumn(int32 Edge, int32 K, int32 Quads);
+
+    /** The grid row of the K-th vertex along Edge: 0 top, 1 bottom, 2 left, 3 right */
+    [[nodiscard]] static int32 GetEdgeRow(int32 Edge, int32 K, int32 Quads);
+
     /** The place of the sample at Column and Row, in the terrain's space; the one mapping from the image to space */
     [[nodiscard]] static FVector GetSamplePosition(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row);
 

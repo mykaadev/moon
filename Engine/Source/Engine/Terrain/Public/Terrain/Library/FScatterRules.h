@@ -35,8 +35,14 @@ public: // Functions
     [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates, bool& bOutCapped);
 
 private:
-    /** The power of two nearest Value, at least Value with bUp, else at most Value */
-    [[nodiscard]] static float SnapToPowerOfTwo(float Value, bool bUp);
+    /** The rectangle Settings covers at Area, clipped to the terrain Size across, as OutLow to OutHigh; false when nothing is left */
+    static bool GetBounds(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, FVector2& OutLow, FVector2& OutHigh);
+
+    /** How much of the density the rectangle of Settings at Area leaves at Point: 0 outside it, thinning toward its rim when round */
+    [[nodiscard]] static float GetRimFactor(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Point);
+
+    /** The scale of a Mesh placed by Settings, from the random SizeAlpha from 0 to 1 and Shape from -1 to 1 on each axis */
+    [[nodiscard]] static FVector GetScale(const struct FScatterComponent& Settings, const struct FScatterMesh& Mesh, float SizeAlpha, const FVector& Shape);
 
     /** The random seed of the cell X, Y of a scatter with Seed */
     [[nodiscard]] static uint64 CellSeed(int32 Seed, int32 X, int32 Y);

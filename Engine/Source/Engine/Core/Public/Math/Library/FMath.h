@@ -93,10 +93,22 @@ public: // Functions
         return std::asin(Value);
     }
 
+    /** The angle in radians whose cosine is Value, from 0 to Pi; Value is from -1 to 1 */
+    [[nodiscard]] static float Acos(float Value)
+    {
+        return std::acos(Value);
+    }
+
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
     [[nodiscard]] static float Atan2(float Y, float X)
     {
         return std::atan2(Y, X);
+    }
+
+    /** Base raised to the power Exponent */
+    [[nodiscard]] static float Pow(float Base, float Exponent)
+    {
+        return std::pow(Base, Exponent);
     }
 
     /** e raised to the power Value */
@@ -115,6 +127,32 @@ public: // Functions
     [[nodiscard]] static float Log2(float Value)
     {
         return std::log2(Value);
+    }
+
+    /** True when Value is a number and not infinite */
+    [[nodiscard]] static bool IsFinite(float Value)
+    {
+        return std::isfinite(Value);
+    }
+
+    /** The bits of Value, for comparing or hashing floats exactly */
+    [[nodiscard]] static constexpr uint32 ToBits(float Value)
+    {
+        return std::bit_cast<uint32>(Value);
+    }
+
+    /** The largest power of two at or below Value; Value is above 0. Exact, as the steps only read and set the exponent */
+    [[nodiscard]] static float FloorToPowerOfTwo(float Value)
+    {
+        int32 Exponent = 0;
+        return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent - 1);
+    }
+
+    /** The smallest power of two at or above Value; Value is above 0. Exact, as the steps only read and set the exponent */
+    [[nodiscard]] static float CeilToPowerOfTwo(float Value)
+    {
+        int32 Exponent = 0;
+        return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent);
     }
 
     /** How many bits of Bits are set */

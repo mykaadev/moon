@@ -55,8 +55,28 @@ private:
     /** Places again the meshes of each scatter of World whose inputs changed, and takes away those of scatters that went */
     void Refresh(class MWorld& World);
 
-    /** Makes Scatter's generated children match Points, placed by Settings with the scatter at Area in the terrain's space: children whose key is gone are destroyed, new keys are made, and kept ones change only where they differ; returns how many it made, changed or destroyed */
+    /**
+     * Places Placed's meshes again when what they are placed from changed, and adds to OutTouched how many
+     * children that made, changed or destroyed; false when nothing was placed
+     */
+    bool Place(class MWorld& World, FPlaced& Placed, int32& OutTouched);
+
+    /** A hash of everything a scatter's meshes are placed from; never 0, which means not placed */
+    [[nodiscard]] static uint64 GetInputsHash(const struct FScatterComponent& Settings, const struct FTerrainComponent& Ground,
+        const FTransform& Area, const FGrayImage& Heights, float Scale, TArrayView<const FAreaCapsule> Clear);
+
+    /**
+     * Makes Scatter's generated children match Points, placed by Settings with the scatter at Area in the
+     * terrain's space: children whose key is gone are destroyed, new keys are made, and kept ones change only
+     * where they differ; returns how many it made, changed or destroyed
+     */
     static int32 Apply(MEntity Scatter, const struct FScatterComponent& Settings, const FTransform& Area, TArrayView<const FScatterPoint> Points);
+
+    /** Gives the placed Mesh the transform Local, and Kind's mesh and collider; true when anything changed */
+    static bool UpdateMesh(MEntity Mesh, const struct FScatterMesh& Kind, const FTransform& Local);
+
+    /** The collider of a placed mesh that collides */
+    [[nodiscard]] static struct FCollider3DComponent MakeCollider();
 
     /** The active terrain whose area holds Scatter's place, or an empty entity */
     [[nodiscard]] static MEntity FindTerrain(class MWorld& World, MEntity Scatter);
@@ -71,6 +91,6 @@ private: // Variables
     /** The scatters seen, with what they were placed from */
     TArray<FPlaced> Scatters;
 
-    /** The change list of scatters, terrains and areas, so a game places the meshes of ones added or changed after its start */
+    /** The change list of scatters, terrains and areas, so a game places the meshes of ones added or changed after it starts */
     int32 Watched = IndexNone;
 };
