@@ -22,7 +22,7 @@ struct FEditorSession final
     MPROPERTY()
     FString Selection{};
 
-    /** The viewport's panes and their cameras, as the viewport writes them */
+    /** The viewport's panes and their cameras */
     MPROPERTY()
     FString Views{};
 };

@@ -152,11 +152,11 @@ void SContentBrowserPanel::DrawToolBar()
 
 void SContentBrowserPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const FMenuChoice Choice = SMenuList::Draw(Items);
-    if (Choice.IsSet())
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        Notify(FContentBrowser::RunMenuItem(Data, Editor, Items[Choice.Index]));
-    }
+        return FContentBrowser::RunMenuItem(Data, Editor, Item);
+    };
+    SMenuList::DrawAndRun(Items, Run);
 }
 
 void SContentBrowserPanel::DrawFolders(float Width, float Height)

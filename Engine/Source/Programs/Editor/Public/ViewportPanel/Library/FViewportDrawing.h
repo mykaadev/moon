@@ -15,7 +15,7 @@ class FViewportDrawing final
 public: // Functions
     FViewportDrawing() = delete;
 
-    /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture */
+    /** The sprites of the shown world as the view sees them, sorted for drawing; Find gives a sprite's texture, and when empty they have none */
     [[nodiscard]] static TArray<FSpriteQuad> GatherSprites(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
     /** The drop preview's sprites, faded, sorted for drawing, as every pane shows them; empty when there is none */

@@ -1,38 +1,11 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 
-// The steps the bookmark functions share
-class FViewBookmarksSteps final
-{
-public: // Functions
-    FViewBookmarksSteps() = delete;
-
-    /** The entries of Text, empty ones left out */
-    [[nodiscard]] static TArray<FString> GetEntries(FStringView Text)
-    {
-        TArray<FString> Entries;
-        for (const FString& Entry : FString(Text).Split(";", true))
-        {
-            if (!Entry.IsEmpty())
-            {
-                Entries.Add(Entry);
-            }
-        }
-        return Entries;
-    }
-
-    /** True when Entry is the bookmark Slot of Scene */
-    [[nodiscard]] static bool IsEntryOf(const FString& Entry, FStringView Scene, int32 Slot)
-    {
-        return Entry.StartsWith(FString::Format("{}|{}|", Scene, Slot));
-    }
-};
-
 FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& Pose)
 {
     TArray<FString> Kept;
-    for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
+    for (const FString& Entry : FString(Text).Split(";", true))
     {
-        if (!FViewBookmarksSteps::IsEntryOf(Entry, Scene, Slot))
+        if (!IsEntryOf(Entry, Scene, Slot))
         {
             Kept.Add(Entry);
         }
@@ -43,9 +16,9 @@ FString FViewBookmarks::Set(FStringView Text, FStringView Scene, int32 Slot, con
 
 TOptional<FEditorViewPose> FViewBookmarks::Find(FStringView Text, FStringView Scene, int32 Slot)
 {
-    for (const FString& Entry : FViewBookmarksSteps::GetEntries(Text))
+    for (const FString& Entry : FString(Text).Split(";", true))
     {
-        if (!FViewBookmarksSteps::IsEntryOf(Entry, Scene, Slot))
+        if (!IsEntryOf(Entry, Scene, Slot))
         {
             continue;
         }
@@ -105,4 +78,9 @@ TArray<int32> FViewBookmarks::GetSlots(FStringView Text, FStringView Scene)
         }
     }
     return Slots;
+}
+
+bool FViewBookmarks::IsEntryOf(const FString& Entry, FStringView Scene, int32 Slot)
+{
+    return Entry.StartsWith(FString::Format("{}|{}|", Scene, Slot));
 }

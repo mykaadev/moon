@@ -87,6 +87,8 @@ entity.create --name=Rock --location=[0, 120, 0]
 property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
 ```
 
+A switch, such as `play.start --simulate`, is on when given alone or with any value but `false`. A menu item that a command can do runs that command, so the menu, the palette and the console never drift apart.
+
 A transaction keeps each touched entity's saved values before and after; undo puts the "before" back. An entity that undo brings back keeps its id, so references to it still work. The play world keeps no history.
 
 **Ctrl K** opens the command palette: type part of a command's name, fill its inputs, press Enter. The palette shows the same line for the console, so anything you click can be typed or scripted.

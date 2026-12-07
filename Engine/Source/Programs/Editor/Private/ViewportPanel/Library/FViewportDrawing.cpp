@@ -46,8 +46,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
 {
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     TArray<FSpriteQuad> Quads;
-    World.Each<FSpriteComponent, FTransformComponent>(
-        [&](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    const auto AddSprite = [&Data, &Editor, &Plane, bEditWorld, &Find, &Quads](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
@@ -68,7 +67,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
                 RegionSize = Flipbook->FrameSize;
             }
         }
-        FSpriteQuad Quad{.Entity = Entity, .Texture = Texture.IsValid() ? Find(Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
+        FSpriteQuad Quad{.Entity = Entity, .Texture = Texture.IsValid() && Find.IsSet() ? Find(Texture) : nullptr, .Tint = Sprite.Tint, .DrawOrder = Sprite.DrawOrder};
         if (Quad.Texture != nullptr && RegionSize.X > 0.0f && RegionSize.Y > 0.0f)
         {
             // A region shows part of the texture, as a flipbook frame does
@@ -89,7 +88,8 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
             Quad.Depth += Point.Depth * 0.25f;
         }
         Quads.Add(Quad);
-    });
+    };
+    World.Each<FSpriteComponent, FTransformComponent>(AddSprite);
 
     // Seen from above or below, the draw order decides; from the side, the farthest goes first
     const bool bFromAbove = Data.View.GetPose().View == EEditorView::Top || Data.View.GetPose().View == EEditorView::Bottom;
@@ -235,8 +235,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
     const MEntity Primary = Editor.GetSelection();
     if (Data.bShowIcons)
     {
-        World.Each<FTransformComponent>(
-            [&](MEntity Entity, const FTransformComponent& Transform)
+        const auto AddMarker = [&Editor, &Marks, Primary, Accent, Faint](MEntity Entity, const FTransformComponent& Transform)
         {
             const TOptional<EBadgePicture> Badge = FViewportScene::GetBadge(Entity);
             if ((!Badge.IsSet() && !FViewportScene::NeedsDot(Entity)) || Editor.IsHiddenInEditor(Entity))
@@ -246,7 +245,8 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
             const bool bSelected = Editor.IsSelected(Entity);
             const FColor Color = bSelected ? Accent : (Badge.IsSet() ? FColor::White() : Faint);
             Marks.Markers.Add({.Location = Transform.World.Location, .Badge = Badge, .bSelected = bSelected, .bSeeThrough = Badge.IsSet() && Entity == Primary, .Color = Color});
-        });
+        };
+        World.Each<FTransformComponent>(AddMarker);
     }
 
     // The selected sprites' bounds
@@ -351,8 +351,7 @@ void FViewportDrawing::AddCameraFrames(FViewportOverlayView& Overlay, const FVie
     MWorld& World = Editor.GetShownWorld();
     const FScenePlane Plane = FScenePlane::Of(World);
     const bool bOnTop = Data.View.GetPose().IsOrthographic();
-    World.Each<FCameraComponent, FTransformComponent>(
-        [&](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    const auto AddFrame = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         // A camera with perspective shows its frustum when selected instead
         if (Camera.Projection == ECameraProjection::Perspective)
@@ -370,7 +369,8 @@ void FViewportDrawing::AddCameraFrames(FViewportOverlayView& Overlay, const FVie
             Overlay.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth), .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth), .Thickness = Data.Density, .bOnTop = bOnTop, .Color = Color});
         }
         Overlay.Texts.Add({.Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen, .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f), .Color = Color});
-    });
+    };
+    World.Each<FCameraComponent, FTransformComponent>(AddFrame);
 }
 
 FCameraPoint FViewportDrawing::ToCanvas(const FViewportData& Data, const FVector& Location)

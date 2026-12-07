@@ -27,7 +27,7 @@ public: // Functions
     /** Removes them, and releases the pictures, the badges and the world renderer while the renderer still runs */
     void Stop();
 
-    /** Draws the shown world into the picture. The editor calls it once per frame, after the panels were laid out */
+    /** Draws the shown world into the picture, once per frame after the panels were laid out */
     void Render(class MRenderer& Renderer);
 
     /** The world point at the middle of the view, on the ground */
@@ -164,7 +164,9 @@ private: // Variables
     /** What each pane draws over its picture in this frame, by pane */
     TArray<FViewportOverlayView> Overlays;
 
-    /** Each badge picture's texture, by picture, and their size in pixels; 0 before they are made */
-    TUniquePtr<class MTexture> BadgeTextures[static_cast<int32>(EBadgePicture::Count)];
+    /** Each badge picture's texture, by picture */
+    TStaticArray<TUniquePtr<class MTexture>, static_cast<int32>(EBadgePicture::Count)> BadgeTextures;
+
+    /** The badge textures' size in pixels; 0 before they are made */
     int32 BadgeTextureSize = 0;
 };

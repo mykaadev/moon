@@ -63,6 +63,12 @@ const FString* MCommandArguments::Find(FStringView Name) const
     return nullptr;
 }
 
+bool MCommandArguments::IsOn(FStringView Name) const
+{
+    const FString* const Value = Find(Name);
+    return Value != nullptr && *Value != "false";
+}
+
 FString MCommandArguments::ToString() const
 {
     FString Text;

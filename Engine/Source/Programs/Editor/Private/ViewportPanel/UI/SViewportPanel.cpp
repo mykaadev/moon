@@ -88,16 +88,11 @@ void SViewportPanel::SetView(EEditorView View)
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const FMenuChoice Choice = SMenuList::Draw(Items);
-    if (!Choice.IsSet())
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
     {
-        return;
-    }
-    const FMenus::FRunResult Result = FViewportMenus::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.Kind, Result.Message);
-    }
+        return FViewportMenus::RunMenuItem(Data, Editor, Item, Choice);
+    };
+    SMenuList::DrawAndRun(Items, Run);
 }
 
 void SViewportPanel::Draw()
@@ -449,7 +444,7 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
     }
     if (SUI::BeginPopupMenu(MenuId))
     {
-        DrawMenu(FViewportMenus::BuildViewMenu(Data));
+        DrawMenu(FViewportMenus::BuildViewMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
     return bHovered;

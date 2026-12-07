@@ -33,26 +33,11 @@ public: // Functions
     /** Plays, or pauses while playing */
     static void PressPlay(class MEditor& Editor);
 
-    /** Runs one fixed step of the paused game */
-    static void PressStep(class MEditor& Editor);
-
-    /** Stops playing */
-    static void PressStop(class MEditor& Editor);
-
     /** The end of the bar: save, configuration, build */
     [[nodiscard]] static FToolbarView GetToolbar(class MEditor& Editor);
 
-    /** Saves every open document */
-    static void PressSave(class MEditor& Editor);
-
     /** Starts Build & Run, or cancels the running build */
     static void PressBuild(class MEditor& Editor);
-
-    /** Shows the Insights panel */
-    static void ShowInsights(class MEditor& Editor);
-
-    /** Opens the command palette */
-    static void OpenPalette(class MEditor& Editor);
 
     /** The status bar */
     [[nodiscard]] static FStatusBarView GetStatusBar(class MEditor& Editor);
@@ -75,9 +60,28 @@ public: // Functions
     /** What the failed build's dialog says */
     [[nodiscard]] static FBuildFailedView GetBuildFailed(class MEditor& Editor);
 
-    /** Shows the build output panel */
-    static void ShowOutput(class MEditor& Editor);
-
     /** What About says */
     [[nodiscard]] static FAboutView GetAbout(class MEditor& Editor);
+
+private: // Functions
+    /** An item of the main window's own */
+    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {}, bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});
+
+    /** The File menu: a new scene, one of the project's, saving */
+    [[nodiscard]] static TArray<FMenuItem> BuildFileMenu(class MEditor& Editor);
+
+    /** The Edit menu; Undo and Redo name what they take back or make again */
+    [[nodiscard]] static TArray<FMenuItem> BuildEditMenu(class MEditor& Editor);
+
+    /** The Entity menu */
+    [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(class MEditor& Editor);
+
+    /** The Build menu, with the configurations */
+    [[nodiscard]] static TArray<FMenuItem> BuildBuildMenu(class MEditor& Editor);
+
+    /** The Tools menu: the palette and the tool panels */
+    [[nodiscard]] static TArray<FMenuItem> BuildToolsMenu(class MEditor& Editor);
+
+    /** The Help menu: the documents, the shortcuts, About */
+    [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu(class MEditor& Editor);
 };

@@ -15,10 +15,19 @@
 // A tool, with its command and key
 struct FViewportToolInfo
 {
+    // The tool
     EViewportTool Tool;
+
+    // Its command id, such as "tool.move"
     FStringView Id;
+
+    // Its name, such as "Move"
     FStringView Title;
+
+    // The key that picks it
     FStringView Key;
+
+    // Its button's icon
     EUIIcon Icon;
 };
 
@@ -30,10 +39,6 @@ static constexpr FViewportToolInfo ViewportTools[] = {
     {EViewportTool::Scale, "tool.scale", "Scale", "R", EUIIcon::Scale},
 };
 
-// The commands with one fixed id each
-static constexpr FStringView FixedCommands[] = {"view.mode", "view.focus", "view.plane", "view.snapToFloor", "view.cameraFromView",
-    "view.space", "view.pilot", "view.stopPiloting", "view.layout"};
-
 void FViewportCommands::Register(FViewportData& Data, MEditor& Editor)
 {
     RegisterTools(Data, Editor);
@@ -44,28 +49,6 @@ void FViewportCommands::Register(FViewportData& Data, MEditor& Editor)
     RegisterViews(Data, Editor);
 }
 
-void FViewportCommands::Unregister(MEditor& Editor)
-{
-    MCommands& Commands = Editor.GetCommands();
-    for (const FViewportToolInfo& Info : ViewportTools)
-    {
-        Commands.Unregister(Info.Id);
-    }
-    for (const FStringView Id : FixedCommands)
-    {
-        Commands.Unregister(Id);
-    }
-    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
-    {
-        Commands.Unregister(FString::Format("view.bookmark{}", Slot));
-        Commands.Unregister(FString::Format("view.goToBookmark{}", Slot));
-    }
-    for (const EEditorView View : MEditorViewCamera::Views)
-    {
-        Commands.Unregister(GetViewCommandId(View));
-    }
-}
-
 TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
 {
     TArray<FViewportToolView> Tools;
@@ -74,6 +57,18 @@ TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
         Tools.Add({.Tool = Info.Tool, .Icon = Info.Icon, .bChosen = Data.Tool == Info.Tool, .Tooltip = FString::Format("{} ({})", Info.Title, Info.Key)});
     }
     return Tools;
+}
+
+FStringView FViewportCommands::GetToolTitle(EViewportTool Tool)
+{
+    for (const FViewportToolInfo& Info : ViewportTools)
+    {
+        if (Info.Tool == Tool)
+        {
+            return Info.Title;
+        }
+    }
+    return {};
 }
 
 TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)

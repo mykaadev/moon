@@ -12,17 +12,22 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
-#include "ViewportPanel/Library/FViewportNavigation.h"
 
 // The view modes the bar offers, in its order
 static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
 
-// A thing the viewport shows or hides: its name in the setting, its label and its flag
+// A thing the viewport shows or hides
 struct FViewportShownThing
 {
+    // Its name in the setting, such as "CameraFrames"
     FStringView Name;
+
+    // Its label in the Show menu
     FStringView Label;
+
+    // The flag that shows it
     bool FViewportData::* Flag;
 };
 
@@ -35,12 +40,39 @@ static constexpr FViewportShownThing ShownThings[] = {
     {"Bounds", "Bounds", &FViewportData::bShowBounds},
 };
 
-// An entity that Place Here makes: its label, its name, its component and its rotation, when it has one
+// A layout of the Layout menu
+struct FViewportLayoutChoice
+{
+    // The layout
+    EViewportLayout Layout;
+
+    // Its label in the menu
+    FStringView Label;
+
+    // Its pane count, as view.layout takes it
+    FStringView Panes;
+};
+
+// The layouts, in the menu's order
+static constexpr FViewportLayoutChoice LayoutChoices[] = {
+    {EViewportLayout::One, "One Pane", "1"},
+    {EViewportLayout::Two, "Two Panes", "2"},
+    {EViewportLayout::Four, "Four Panes", "4"},
+};
+
+// An entity that Place Here makes
 struct FViewportPlaceChoice
 {
+    // Its label in the menu
     FStringView Label;
+
+    // The new entity's name
     FStringView Name;
+
+    // The component it gets
     FStringView Component;
+
+    // Its rotation as a quaternion's text, or empty for none
     FStringView Rotation;
 };
 
@@ -122,14 +154,16 @@ void FViewportMenus::ToggleCollision(MEditor& Editor)
     }
 }
 
-TArray<FMenuItem> FViewportMenus::BuildLayoutMenu(const FViewportData& Data)
+TArray<FMenuItem> FViewportMenus::BuildLayoutMenu(const FViewportData& Data, MEditor& Editor)
 {
-    const int32 Action = static_cast<int32>(EViewportAction::SetLayout);
-    return {
-        FMenus::Action("One Pane", Action, Data.Layout == EViewportLayout::One, true, "1"),
-        FMenus::Action("Two Panes", Action, Data.Layout == EViewportLayout::Two, true, "2"),
-        FMenus::Action("Four Panes", Action, Data.Layout == EViewportLayout::Four, true, "4"),
-    };
+    TArray<FMenuItem> Items;
+    for (const FViewportLayoutChoice& Choice : LayoutChoices)
+    {
+        FMenuItem Item = FMenus::Command(Editor, "view.layout", MCommandArguments().Set("panes", Choice.Panes), Choice.Label);
+        Item.bChecked = Data.Layout == Choice.Layout;
+        Items.Add(MoveTemp(Item));
+    }
+    return Items;
 }
 
 TArray<FMenuItem> FViewportMenus::BuildShowMenu(const FViewportData& Data, MEditor& Editor)
@@ -160,8 +194,8 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
             Group = Category.Group;
             Items.Add(FMenus::Header(Group));
         }
-        const EViewportAction Action = Category.bMode ? EViewportAction::SetMode : EViewportAction::ToggleDebug;
-        FMenuItem Item = FMenus::Action(Category.Label, static_cast<int32>(Action), Debug->IsShown(Category.Name), true, Category.Name);
+        FMenuItem Item = Category.bMode ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label) : FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), false, true, Category.Name);
+        Item.bChecked = Debug->IsShown(Category.Name);
         Item.Tooltip = FString::Format("show {}", Category.Name);
         Items.Add(MoveTemp(Item));
     }
@@ -285,18 +319,18 @@ void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData&
     Items.Add(FMenus::SubmenuEnd());
 }
 
-TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data)
+TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     for (const EEditorView Choice : MEditorViewCamera::Views)
     {
         const FString Name = Choice == EEditorView::Perspective ? FString("Perspective") : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
-        FMenuItem Item = FMenus::Action(Name, static_cast<int32>(EViewportAction::SetView), Data.View.GetPose().View == Choice, true, FString::Format("{}", static_cast<int32>(Choice)));
-        Item.Shortcut = FString(MEditorViewCamera::GetShortcut(Choice));
+        FMenuItem Item = FMenus::Command(Editor, FViewportCommands::GetViewCommandId(Choice), {}, Name);
+        Item.bChecked = Data.View.GetPose().View == Choice;
         Items.Add(MoveTemp(Item));
     }
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Action("2D Plane", static_cast<int32>(EViewportAction::SetPlaneView), false, true));
+    Items.Add(FMenus::Command(Editor, "view.plane", {}, "2D Plane"));
     return Items;
 }
 
@@ -308,9 +342,6 @@ FMenus::FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Edi
     }
     switch (static_cast<EViewportAction>(Item.Action))
     {
-    case EViewportAction::SetLayout:
-        FViewport::SetLayout(Data, Editor, FViewport::ReadLayout(Item.Value));
-        break;
     case EViewportAction::ToggleShow:
         for (const FViewportShownThing& Thing : ShownThings)
         {
@@ -328,21 +359,6 @@ FMenus::FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Edi
             Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
         }
-        break;
-    case EViewportAction::SetMode:
-        (void)SetMode(Editor, Item.Value);
-        break;
-    case EViewportAction::SetView:
-        for (const EEditorView View : MEditorViewCamera::Views)
-        {
-            if (Item.Value == FString::Format("{}", static_cast<int32>(View)))
-            {
-                Data.View.SwitchView(View, Data.PictureSize);
-            }
-        }
-        break;
-    case EViewportAction::SetPlaneView:
-        FViewportNavigation::SetPlaneView(Data, Editor);
         break;
     case EViewportAction::TypeGroupFolder:
         Data.GroupFolder = Choice.Value;

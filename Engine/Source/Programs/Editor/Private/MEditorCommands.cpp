@@ -161,13 +161,8 @@ void MEditor::RegisterPlayCommands()
     { return !IsPlaying(); },
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const auto IsOn = [&Arguments](FStringView Name)
-        {
-            const FString* const Value = Arguments.Find(Name);
-            return Value != nullptr && *Value != "false";
-        };
-        const bool bSimulate = IsOn("simulate");
-        Play(bSimulate, IsOn("here") ? TOptional<FVector>(GetViewCenter()) : TOptional<FVector>());
+        const bool bSimulate = Arguments.IsOn("simulate");
+        Play(bSimulate, Arguments.IsOn("here") ? TOptional<FVector>(GetViewCenter()) : TOptional<FVector>());
         return FCommandResult{.Message = FString::Format("{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName)};
     },
     });
@@ -462,7 +457,7 @@ void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const
 
 void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Words)
 {
-    const FString Names = FString::Join(Words, " ");
+    const FString Names = FString::Join(Words, " ").TrimStartAndEnd();
     if (Names.IsEmpty())
     {
         Select(MEntity());

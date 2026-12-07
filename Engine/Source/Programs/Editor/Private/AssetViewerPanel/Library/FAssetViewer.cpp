@@ -45,9 +45,8 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
     });
 }
 
-void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
+void FAssetViewer::Stop(FAssetViewerData& Data)
 {
-    Editor.GetCommands().Unregister("asset.view");
     Data.Preview.Reset();
 }
 

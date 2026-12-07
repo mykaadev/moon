@@ -51,7 +51,6 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
 
 void FViewport::Stop(MEditor& Editor)
 {
-    FViewportCommands::Unregister(Editor);
     for (const FStringView Name : ViewportSettings)
     {
         Editor.GetApplication().GetSettings().Unregister(Name);
@@ -409,8 +408,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
             return Badge;
         }
     }
-    const TArray<FSpriteQuad> Quads = FViewportDrawing::GatherSprites(Data, Editor, [](FAssetId)
-    { return static_cast<const MTexture*>(nullptr); });
+    const TArray<FSpriteQuad> Quads = FViewportDrawing::GatherSprites(Data, Editor, {});
     for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
@@ -430,8 +428,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
     const float Reach = 9.0f * Data.Density;
     MEntity Best;
     float BestDistance = Reach;
-    Editor.GetShownWorld().Each<FTransformComponent>(
-        [&](MEntity Entity, const FTransformComponent& Transform)
+    const auto Consider = [&Editor, &Data, Screen, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
     {
         if (Editor.IsHiddenInEditor(Entity))
         {
@@ -444,7 +441,8 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
             Best = Entity;
             BestDistance = Distance;
         }
-    });
+    };
+    Editor.GetShownWorld().Each<FTransformComponent>(Consider);
     return Best;
 }
 
@@ -459,8 +457,7 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
     const FVector2 Size = Data.PictureSize / Data.Density;
     const FVector2 Point = Mouse / Data.Density;
     float BestDistance = 0.0f;
-    Editor.GetShownWorld().Each<FTransformComponent>(
-        [&](MEntity Entity, const FTransformComponent& Transform)
+    const auto Consider = [&View, Size, Point, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
     {
         const FCameraPoint OnScreen = View.Project(Transform.World.Location, Size);
         if (OnScreen.Depth <= 0.0f)
@@ -480,6 +477,7 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
             Best = Entity;
             BestDistance = Distance;
         }
-    });
+    };
+    Editor.GetShownWorld().Each<FTransformComponent>(Consider);
     return Best;
 }

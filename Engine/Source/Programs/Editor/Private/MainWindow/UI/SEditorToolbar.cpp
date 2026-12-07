@@ -5,6 +5,7 @@
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -49,7 +50,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     SUI::AlignMiddle(SUI::GetFieldHeight());
     if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
     {
-        FMainWindow::ShowInsights(Editor);
+        Editor.GetApplication().GetUI().FocusPanel("Debug.Insights");
     }
     SUI::Tooltip("Open the profiler");
     SUI::SameLine();
@@ -70,7 +71,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
         const SUIDisabledScope Disabled(!Bar.bCanSave);
         if (SUI::Button(Bar.SaveLabel, EUIButton::Outline, EUIIcon::Save))
         {
-            FMainWindow::PressSave(Editor);
+            FSceneDialogs::SaveAll(Editor);
         }
     }
     SUI::Tooltip(Bar.SaveTooltip);
@@ -87,15 +88,8 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
 
 void SEditorToolbar::DrawMenus()
 {
-    static constexpr struct
-    {
-        FStringView Label;
-        EMainMenu Menu;
-    } Before[] = {{"File", EMainMenu::File}, {"Edit", EMainMenu::Edit}}, After[] = {{"Entity", EMainMenu::Entity}, {"Build", EMainMenu::Build}, {"Tools", EMainMenu::Tools}, {"Help", EMainMenu::Help}};
-    for (const auto& Entry : Before)
-    {
-        DrawLibraryMenu(Entry.Label, Entry.Menu);
-    }
+    DrawLibraryMenu("File", EMainMenu::File);
+    DrawLibraryMenu("Edit", EMainMenu::Edit);
 
     // The panels and layouts, and the view's density and scale, are the UI's own items
     if (SUI::BeginMenu("Window"))
@@ -111,10 +105,10 @@ void SEditorToolbar::DrawMenus()
         DrawMenu(FMainWindow::BuildViewItems(Editor));
         SUI::EndMenu();
     }
-    for (const auto& Entry : After)
-    {
-        DrawLibraryMenu(Entry.Label, Entry.Menu);
-    }
+    DrawLibraryMenu("Entity", EMainMenu::Entity);
+    DrawLibraryMenu("Build", EMainMenu::Build);
+    DrawLibraryMenu("Tools", EMainMenu::Tools);
+    DrawLibraryMenu("Help", EMainMenu::Help);
 }
 
 void SEditorToolbar::DrawLibraryMenu(FStringView Label, EMainMenu Menu)
@@ -128,16 +122,11 @@ void SEditorToolbar::DrawLibraryMenu(FStringView Label, EMainMenu Menu)
 
 void SEditorToolbar::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const FMenuChoice Choice = SMenuList::Draw(Items);
-    if (!Choice.IsSet())
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        return;
-    }
-    const FMenus::FRunResult Result = FMainWindow::RunMenuItem(Editor, Items[Choice.Index]);
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.Kind, Result.Message);
-    }
+        return FMainWindow::RunMenuItem(Editor, Item);
+    };
+    SMenuList::DrawAndRun(Items, Run);
 }
 
 void SEditorToolbar::DrawPlayControls(float EndWidth)
@@ -176,7 +165,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
         {
-            FMainWindow::PressStep(Editor);
+            Editor.RunCommand("play.step");
         }
     }
     SUI::Tooltip("Step one frame");
@@ -186,7 +175,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))
         {
-            FMainWindow::PressStop(Editor);
+            Editor.RunCommand("play.stop");
         }
     }
     SUI::Tooltip("Stop and discard the play world (Esc)");
@@ -210,7 +199,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     }
     if (Canvas.WasClicked())
     {
-        FMainWindow::OpenPalette(Editor);
+        Editor.OpenCommandPalette();
     }
     SUI::Tooltip("Find any command by name and run it (Ctrl K)");
 }
@@ -245,7 +234,7 @@ void SEditorToolbar::DrawBuildFailedDialog()
         SUI::AlignRight(SUI::GetButtonWidth("Show Output") + SUI::GetButtonWidth("Close") + SUI::GetItemSpacing().X);
         if (SUI::Button("Show Output", EUIButton::Primary))
         {
-            FMainWindow::ShowOutput(Editor);
+            Editor.GetApplication().GetUI().FocusPanel("Debug.Output");
             SUI::CloseDialog();
         }
         SUI::SameLine();

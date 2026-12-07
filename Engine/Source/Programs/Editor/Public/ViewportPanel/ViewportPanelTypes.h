@@ -440,12 +440,8 @@ enum class EViewportLayout : uint8
 // The viewport's own menu actions
 enum class EViewportAction : uint8
 {
-    SetLayout,    // Value: 1, 2 or 4
-    ToggleShow,   // Value: Grid, Sprites, Icons, CameraFrames or Bounds
-    ToggleDebug,  // Value: the debug category
-    SetMode,      // Value: the view mode
-    SetView,      // Value: the view's number
-    SetPlaneView, // Looks at the scene's 2D plane
-    TypeGroupFolder,
-    GroupIntoFolder,
+    ToggleShow,      // Value: Grid, Sprites, Icons, CameraFrames or Bounds
+    ToggleDebug,     // Value: the debug category
+    TypeGroupFolder, // The folder name typed in the Group field
+    GroupIntoFolder, // Moves the selection into the typed folder
 };

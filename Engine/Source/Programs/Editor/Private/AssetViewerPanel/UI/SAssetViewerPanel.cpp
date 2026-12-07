@@ -46,7 +46,7 @@ void SAssetViewerPanel::Start()
 
 void SAssetViewerPanel::Stop()
 {
-    FAssetViewer::Stop(Data, Editor);
+    FAssetViewer::Stop(Data);
     Editor.GetApplication().GetUI().GetPanels().Unregister(FAssetViewer::PanelId);
     Picture.Reset();
     WorldRenderer.Reset();
@@ -111,16 +111,12 @@ void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
     }
     if (SUI::BeginPopupMenu("AssetViewer.Show"))
     {
-        const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
-        const FMenuChoice Choice = SMenuList::Draw(Items);
-        if (Choice.IsSet())
+        const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
         {
-            const FMenus::FRunResult Result = FAssetViewer::RunMenuItem(Data, Editor, Items[Choice.Index], Choice);
-            if (!Result.Message.IsEmpty())
-            {
-                SUI::Notify(Result.Kind, Result.Message);
-            }
-        }
+            return FAssetViewer::RunMenuItem(Data, Editor, Item, Choice);
+        };
+        const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
+        SMenuList::DrawAndRun(Items, Run);
         SUI::EndPopupMenu();
     }
 }

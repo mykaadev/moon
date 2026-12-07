@@ -371,13 +371,15 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     // The scene's asset, then the project file beside the content folder
     const MAssetRegistry& Registry = Application->GetAssetRegistry();
     const FString SceneFile = FPath::Normalize(GetSceneDocument().GetSceneFile());
-    const TArray<FAssetEntry> Entries = Registry.GetEntries();
-    const auto IsScene = [&SceneFile](const FAssetEntry& Entry)
+    TOptional<FAssetId> Scene;
+    for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        return FPath::Normalize(Entry.SourcePath) == SceneFile;
-    };
-    const FAssetEntry* const Found = Entries.FindByPredicate(IsScene);
-    if (Found == nullptr)
+        if (FPath::Normalize(Entry.SourcePath) == SceneFile)
+        {
+            Scene = Entry.Id;
+        }
+    }
+    if (!Scene.IsSet())
     {
         return MakeError("{} is not an asset yet; save it with a name first.", GetSceneDocument().GetName());
     }
@@ -387,12 +389,12 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     {
         return Project.GetError();
     }
-    Project->StartupScene = Found->Id;
+    Project->StartupScene = *Scene;
     if (const TResult<void> Saved = FProjects::SaveDescriptor(*Project, ProjectFile); Saved.IsError())
     {
         return Saved.GetError();
     }
-    StartupScene = Found->Id;
+    StartupScene = *Scene;
     return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
 }
 

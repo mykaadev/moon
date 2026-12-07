@@ -154,7 +154,7 @@ TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(MEdi
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TArray<FMeshCandidate> Candidates;
-    World.Each<FStaticMeshComponent, FTransformComponent>([&](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && Editor.IsHiddenInEditor(Entity)) || IsUnderAny(Entity, Ignored))
         {
@@ -171,7 +171,8 @@ TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(MEdi
         {
             Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Min, .BoundsMax = Max, .bPart = !Mesh.Part.IsEmpty(), .BoxDistance = Distance.GetValue()});
         }
-    });
+    };
+    World.Each<FStaticMeshComponent, FTransformComponent>(AddCandidate);
     return Candidates;
 }
 

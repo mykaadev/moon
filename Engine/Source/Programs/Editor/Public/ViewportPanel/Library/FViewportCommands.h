@@ -8,7 +8,6 @@
 // layout, the bookmarks and piloting, each with its keys
 //
 //     FViewportCommands::Register(Data, Editor);
-//     FViewportCommands::Unregister(Editor);
 class FViewportCommands final
 {
 public: // Functions
@@ -17,11 +16,14 @@ public: // Functions
     /** Registers every viewport command, acting on Data */
     static void Register(FViewportData& Data, class MEditor& Editor);
 
-    /** Removes them */
-    static void Unregister(class MEditor& Editor);
-
     /** The tools' buttons, with their keys */
     [[nodiscard]] static TArray<FViewportToolView> GetTools(const FViewportData& Data);
+
+    /** The command id of View, such as "view.top" */
+    [[nodiscard]] static FString GetViewCommandId(EEditorView View);
+
+    /** The name of Tool, such as "Move" */
+    [[nodiscard]] static FStringView GetToolTitle(EViewportTool Tool);
 
     /** Keeps the active pane's view in bookmark Slot of the active document */
     static TResult<FCommandResult> SetBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
@@ -47,7 +49,4 @@ private:
 
     /** Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what it does before the first frame stays */
     static void RegisterViewCommand(FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
-
-    /** The command id of View, such as "view.top" */
-    [[nodiscard]] static FString GetViewCommandId(EEditorView View);
 };

@@ -182,7 +182,7 @@ void SViewportPanel::DrawToolBar()
     {
         FViewport::ToggleSpace(Data);
     }
-    SUI::Tooltip(bLocal ? "The gizmo follows the selection's own axes; click for the world's" : "The gizmo follows the world's axes; click for the selection's own");
+    SUI::Tooltip(FViewport::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's" : "The gizmo follows the world's axes; click for the selection's own");
     SUI::SameLine(2.0f);
     if (SUI::Button(FViewportNavigation::GetViewLabel(Data), EUIButton::Ghost))
     {
@@ -191,7 +191,7 @@ void SViewportPanel::DrawToolBar()
     SUI::Tooltip("Perspective, or a view without perspective along an axis, or the scene's 2D plane");
     if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
     {
-        DrawMenu(FViewportMenus::BuildViewMenu(Data));
+        DrawMenu(FViewportMenus::BuildViewMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
     DrawModeBar();
@@ -270,7 +270,7 @@ void SViewportPanel::DrawModeBar()
     SUI::Tooltip("Layout: one, two or four panes");
     if (SUI::BeginPopupMenu("Viewport.Layout"))
     {
-        DrawMenu(FViewportMenus::BuildLayoutMenu(Data));
+        DrawMenu(FViewportMenus::BuildLayoutMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
 }

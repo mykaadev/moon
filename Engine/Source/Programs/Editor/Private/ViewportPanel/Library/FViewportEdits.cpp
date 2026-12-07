@@ -6,6 +6,7 @@
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Transactions/MTransactions.h"
+#include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
@@ -53,10 +54,9 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     }
     if (!Drag.bTransaction && !Editor.IsPlaying())
     {
-        static constexpr FStringView Titles[] = {"Select", "Move", "Rotate", "Scale"};
         const FString What = Drag.Entities.Num() == 1 ? FString(Entity.GetName()) : FString::Format("{} entities", Drag.Entities.Num());
         const TArray<MEntity> Dragged = GetDraggedEntities(Drag);
-        BeginEdit(Editor, FString::Format("{} {}", Titles[static_cast<int32>(Data.Tool)], What), Dragged);
+        BeginEdit(Editor, FString::Format("{} {}", FViewportCommands::GetToolTitle(Data.Tool), What), Dragged);
         Drag.bTransaction = true;
     }
 
@@ -75,7 +75,7 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         {
             if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
             {
-                SetWorldPlace(Other.Entity, Other.StartWorld.Location + World.Location - Start);
+                SetWorldPlace(Other.Entity, Other.StartWorld.Location + (World.Location - Start));
             }
         }
     }

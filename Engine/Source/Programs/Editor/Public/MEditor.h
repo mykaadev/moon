@@ -159,10 +159,10 @@ public: // Functions
     /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
     [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
 
-    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    /** The menu bar's and the status bar's state */
     [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
 
-    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    /** What was loaded to picture assets */
     [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
 
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
@@ -356,7 +356,7 @@ private: // Variables
     /** The document that the panels show */
     int32 ActiveDocument = 0;
 
-    /** Counts document switches, for GetDocumentSerial */
+    /** Counts document switches, so a change of document can be told apart */
     uint64 ActivationCount = 0;
 
     /** The ids of the console commands that run registered commands */
@@ -410,13 +410,13 @@ private: // Variables
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
 
-    /** The scene dialogs' state, which only the FSceneDialogs library reads and writes */
+    /** The scene dialogs' state */
     FSceneDialogsData SceneDialogsData;
 
-    /** The menu bar's and the status bar's state, which only the FMainWindow library reads and writes */
+    /** The menu bar's and the status bar's state */
     FMainWindowData MainWindowData;
 
-    /** What was loaded to picture assets, which only the FAssetThumbnails library reads and writes */
+    /** What was loaded to picture assets */
     FAssetThumbnailData Thumbnails;
 
     /** The scene dialogs */

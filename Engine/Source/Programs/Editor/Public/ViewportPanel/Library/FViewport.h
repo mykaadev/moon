@@ -20,7 +20,7 @@ public: // Functions
     /** Registers the viewport's settings and commands */
     static void Start(FViewportData& Data, class MEditor& Editor);
 
-    /** Removes the viewport's settings and commands */
+    /** Removes the viewport's settings */
     static void Stop(class MEditor& Editor);
 
     /** The world point at the middle of the view, on the ground */

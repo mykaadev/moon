@@ -24,6 +24,9 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
+    /** The branch Directory is on: the nearest .git/HEAD above it names it, or its commit when detached; empty outside a repository */
+    [[nodiscard]] static FString FindSourceBranch(FStringView Directory);
+
     /** Every template directly in TemplatesDirectory, sorted by name */
     [[nodiscard]] static TResult<TArray<FProjectTemplate>> FindTemplates(FStringView TemplatesDirectory);
 

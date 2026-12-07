@@ -23,11 +23,8 @@ enum class EMainWindowAction : uint8
     SaveAll,          // Saves every open document
     SaveSceneAs,      // The save-as dialog
     FocusPanel,       // Shows the panel whose id is Value
-    ToggleContent,    // Shows or hides the content browser
     SetConfiguration, // Sets the build configuration in Value: Debug, Development or Shipping
-    SetTimeScale,     // Sets the play time scale in Value, such as 0.5
     OpenDocument,     // Opens the file at Value in the engine's folder
-    OpenPalette,      // Opens the command palette
     ShowAbout,        // The About dialog
 };
 

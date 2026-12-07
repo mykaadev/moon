@@ -35,7 +35,7 @@ public: // Functions
     static void ToggleCollision(class MEditor& Editor);
 
     /** The layout menu: one, two or four panes */
-    [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data);
+    [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
@@ -47,7 +47,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** The view menu of the navigation gizmo */
-    [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data);
+    [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in one of the viewport's menus */
     [[nodiscard]] static FMenus::FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
