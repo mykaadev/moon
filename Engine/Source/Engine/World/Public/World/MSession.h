@@ -26,6 +26,9 @@ private:
     // Worlds run the session's subsystems
     friend class MWorld;
 
+    /** Marks each subsystem that has not started as started and adds it to OutStarting, in the order they were added */
+    void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
+
 private: // Variables
     /** The subsystems, in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
@@ -40,6 +43,18 @@ SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argum
     SubsystemType& Result = *Subsystem;
     Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
+}
+
+inline void MSession::TakeUnstarted(TArray<MSubsystem*>& OutStarting)
+{
+    for (FSubsystemEntry& Entry : Subsystems)
+    {
+        if (!Entry.bStarted)
+        {
+            Entry.bStarted = true;
+            OutStarting.Add(Entry.Subsystem.Get());
+        }
+    }
 }
 
 template <typename SubsystemType>

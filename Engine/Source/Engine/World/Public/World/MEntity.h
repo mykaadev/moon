@@ -76,8 +76,11 @@ public: // Functions
     /** The entities directly under this one, in the order they were put there */
     [[nodiscard]] TArray<MEntity> GetChildren() const;
 
-    /** The name given when the entity was created */
+    /** The entity's name, for people and for Find */
     [[nodiscard]] FStringView GetName() const;
+
+    /** Renames the entity */
+    void SetName(FStringView Name) const;
 
     /** The lasting id of an authored entity, or the empty id */
     [[nodiscard]] FEntityId GetId() const;
@@ -136,6 +139,10 @@ private:
     /** The component of the entity, to change without telling the change lists, or null when it has none */
     template <typename ComponentType>
     [[nodiscard]] ComponentType* FindUnmarked() const;
+
+    /** The first entity directly under this one for which Predicate(MEntity) is true, or an invalid handle */
+    template <typename PredicateType>
+    [[nodiscard]] MEntity FindChildBy(const PredicateType& Predicate) const;
 
     /** A handle to Handle in InWorld */
     MEntity(class MWorld* InWorld, uint32 InHandle)

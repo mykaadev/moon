@@ -92,7 +92,7 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] bool HasAny() const
     {
-        const auto* const Storage = Registry.storage<ComponentType>();
+        const entt::sparse_set* const Storage = Registry.storage(entt::type_hash<ComponentType>::value());
         return Storage != nullptr && !Storage->empty();
     }
 
@@ -150,6 +150,33 @@ public: // Functions
     /** Adds to Out the overlay shapes that Debug shows from each subsystem of this world and of its session */
     void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
 
+private: // Types
+    /** Which update of its subsystems and behaviors a step runs */
+    enum class EStep : uint8
+    {
+        /** The fixed step: OnFixedUpdate */
+        Fixed,
+
+        /** The frame step, with real time: OnUpdate */
+        Frame,
+
+        /** An edit world's frame: the subsystems' OnEditUpdate, and no behaviors */
+        Edit
+    };
+
+    /** The entities whose watched components changed since the list was last taken */
+    struct FChangeList final
+    {
+        /** The component types it watches, by their storage ids */
+        TArray<uint32> Types;
+
+        /** The entities that changed, in the order they first changed */
+        TArray<MEntity> Entities;
+
+        /** By entity index: the full handle listed there, so each entity is listed once; another number when none is */
+        TArray<uint32> Listed;
+    };
+
 private:
     // Handles reach the storage
     friend class MEntity;
@@ -157,14 +184,14 @@ private:
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
 
-    /** Constructor */
+    /** An empty world of InKind that makes the subsystems InTypes registers */
     MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
 
-    /** Takes one fixed step when bFixed, else one frame step: starts what is new, runs the tick groups, destroys what was queued */
-    void RunStep(bool bFixed, float DeltaTime);
+    /** Takes one fixed or frame step: starts what is new, runs the tick groups, destroys what was queued */
+    void RunStep(EStep Step, float DeltaTime);
 
-    /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
-    void RunGroup(ETickGroup Group, bool bFixed, float DeltaTime);
+    /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group, for Step; an edit step runs no behaviors */
+    void RunGroup(ETickGroup Group, EStep Step, float DeltaTime);
 
     /** Starts the subsystems that have not started; then sets up the new behaviors, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
     void StartNew();
@@ -172,9 +199,18 @@ private:
     /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too; the world's new ones join the others in run order first */
     void StartNewSubsystems();
 
-    /** Runs Function(const FSubsystemEntry&) for each subsystem of the session, then each of the world's, in run order. Safe when a call adds a subsystem */
+    /** Runs Function(MSubsystem&) for each started subsystem of the session, then of the world, in run order; with Group, only for those of Group. A call may add subsystems */
     template <typename FunctionType>
-    void ForEachSubsystem(FunctionType&& Function) const;
+    void ForEachSubsystem(const FunctionType& Function, TOptional<ETickGroup> Group = {}) const;
+
+    /** The subsystem of Entry when it started and runs in Group, or any group without one; else null */
+    [[nodiscard]] static MSubsystem* GetRunning(const FSubsystemEntry& Entry, TOptional<ETickGroup> Group);
+
+    /** The storage's handle of an entity number */
+    [[nodiscard]] static entt::entity ToStorage(uint32 Handle) { return static_cast<entt::entity>(Handle); }
+
+    /** The entity number of a storage handle */
+    [[nodiscard]] static uint32 ToHandle(entt::entity Handle) { return static_cast<uint32>(Handle); }
 
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
@@ -233,11 +269,17 @@ private:
     /** Takes Child out of Parent's children */
     void RemoveChild(uint32 Parent, uint32 Child);
 
+    /** Puts Child under Parent, after its other children, and marks Child's subtree as changed */
+    void LinkParent(uint32 Child, MEntity Parent);
+
+    /** Gives Handle the lasting id Id, which the id map then finds */
+    void LinkId(uint32 Handle, FEntityId Id);
+
     /** Hears that the ComponentType of Handle was added, edited or removed, for the change lists */
     template <typename ComponentType>
     void OnWatchedChange([[maybe_unused]] entt::registry& Storage, entt::entity Handle)
     {
-        RecordChange(entt::type_hash<ComponentType>::value(), static_cast<uint32>(Handle));
+        RecordChange(entt::type_hash<ComponentType>::value(), ToHandle(Handle));
     }
 
     /** Hears of the changes of ComponentType from now on, once for the whole world */
@@ -285,6 +327,9 @@ private:
     /** Adds Handle to the change list List, unless it is there already */
     void AddToList(int32 List, uint32 Handle);
 
+    /** Adds to the change list List every entity that has the component type Type now, in the order they got it */
+    void AddExisting(int32 List, uint32 Type);
+
     /** Marks the components of Handle and of every entity under it */
     void MarkSubtree(uint32 Handle);
 
@@ -295,20 +340,6 @@ private:
     /** A number for the thread that runs this call */
     [[nodiscard]] static uint64 GetThreadKey();
 #endif
-
-private: // Types
-    /** The entities whose watched components changed since the list was last taken */
-    struct FChangeList final
-    {
-        /** The component types it watches, by their storage ids */
-        TArray<uint32> Types;
-
-        /** The entities that changed, in the order they first changed */
-        TArray<MEntity> Entities;
-
-        /** By entity index: the full handle listed there, so each entity is listed once; another number when none is */
-        TArray<uint32> Listed;
-    };
 
 private: // Variables
     /** The serial number the next world gets */
@@ -399,11 +430,11 @@ ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (TIsAggregate<ComponentType>)
     {
-        return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
+        return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
     }
     else
     {
-        return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), Forward<ArgumentTypes>(Arguments)...);
+        return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), Forward<ArgumentTypes>(Arguments)...);
     }
 }
 
@@ -412,7 +443,7 @@ ComponentType& MEntity::Add(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
     ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
-    return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle), MoveTemp(Value));
+    return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
 
 template <typename ComponentType>
@@ -432,20 +463,20 @@ const ComponentType* MEntity::Find() const
 template <typename ComponentType>
 ComponentType* MEntity::FindUnmarked() const
 {
-    return IsValid() ? World->Registry.try_get<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
+    return IsValid() ? World->Registry.try_get<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
 ComponentType& MEntity::Edit() const
 {
     ENGINE_CHECKF(Has<ComponentType>(), "The entity {} has no such component to edit.", Handle);
-    return World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle));
+    return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
 ComponentType* MEntity::FindToEdit() const
 {
-    return Has<ComponentType>() ? &World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle)) : nullptr;
+    return Has<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
@@ -454,15 +485,15 @@ ComponentType& MEntity::FindOrAdd() const
     ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
     if (Has<ComponentType>())
     {
-        return World->Registry.patch<ComponentType>(static_cast<entt::entity>(Handle));
+        return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
     }
-    return World->Registry.emplace<ComponentType>(static_cast<entt::entity>(Handle));
+    return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
 bool MEntity::Has() const
 {
-    return IsValid() && World->Registry.all_of<ComponentType>(static_cast<entt::entity>(Handle));
+    return IsValid() && World->Registry.all_of<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
@@ -470,7 +501,7 @@ void MEntity::Remove() const
 {
     if (IsValid())
     {
-        World->Registry.remove<ComponentType>(static_cast<entt::entity>(Handle));
+        World->Registry.remove<ComponentType>(MWorld::ToStorage(Handle));
     }
 }
 
@@ -501,14 +532,21 @@ SubsystemType* MWorld::GetSubsystem() const
 }
 
 template <typename FunctionType>
-void MWorld::ForEachSubsystem(FunctionType&& Function) const
+void MWorld::ForEachSubsystem(const FunctionType& Function, TOptional<ETickGroup> Group) const
 {
-    const TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};
-    for (const TArray<FSubsystemEntry>* const List : Lists)
+    // Each pass reads the lists again, as a call may add to them or change the session
+    for (int32 Index = 0; Session != nullptr && Index < Session->Subsystems.Num(); ++Index)
     {
-        for (int32 Index = 0; List != nullptr && Index < List->Num(); ++Index)
+        if (MSubsystem* const Subsystem = GetRunning(Session->Subsystems[Index], Group))
         {
-            Function((*List)[Index]);
+            Function(*Subsystem);
+        }
+    }
+    for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
+    {
+        if (MSubsystem* const Subsystem = GetRunning(Subsystems[Index], Group))
+        {
+            Function(*Subsystem);
         }
     }
 }
@@ -519,7 +557,7 @@ void MWorld::Each(FunctionType&& Function)
     ++IterationDepth;
     for (const entt::entity Handle : Registry.view<ComponentTypes...>())
     {
-        Function(MEntity(this, static_cast<uint32>(Handle)), static_cast<const ComponentTypes&>(Registry.get<ComponentTypes>(Handle))...);
+        Function(MEntity(this, ToHandle(Handle)), static_cast<const ComponentTypes&>(Registry.get<ComponentTypes>(Handle))...);
     }
     --IterationDepth;
 
@@ -539,21 +577,8 @@ int32 MWorld::WatchChanges()
     (Watch<ComponentTypes>(), ...);
     const int32 Number = ChangeLists.Num() - 1;
 
-    // The list starts with what is there now, in the order it was added, so its owner needs no first pass of its own
-    (
-        [this, Number]()
-    {
-        TArray<uint32> Handles;
-        for (const entt::entity Handle : Registry.view<ComponentTypes>())
-        {
-            Handles.Add(static_cast<uint32>(Handle));
-        }
-        for (int32 Index = Handles.Num() - 1; Index >= 0; --Index)
-        {
-            AddToList(Number, Handles[Index]);
-        }
-    }(),
-        ...);
+    // The list starts with what is there now, so its owner needs no first pass of its own
+    (AddExisting(Number, entt::type_hash<ComponentTypes>::value()), ...);
     return Number;
 }
 
@@ -571,7 +596,7 @@ BehaviorType& MEntity::AddBehavior(ArgumentTypes&&... Arguments) const
 template <typename BehaviorType>
 BehaviorType* MEntity::FindBehavior() const
 {
-    const FBehaviorListComponent* const List = IsValid() ? Find<FBehaviorListComponent>() : nullptr;
+    const FBehaviorListComponent* const List = Find<FBehaviorListComponent>();
     if (List == nullptr)
     {
         return nullptr;

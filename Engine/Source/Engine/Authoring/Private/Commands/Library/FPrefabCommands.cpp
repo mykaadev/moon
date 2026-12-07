@@ -307,7 +307,7 @@ public: // Functions
         {
             return Copies.GetError();
         }
-        (*Copies)[0].Edit<FNameComponent>().Name = Name;
+        (*Copies)[0].SetName(Name);
         (*Copies)[0].SetFolder("");
         if (FTransformComponent* const Transform = (*Copies)[0].FindToEdit<FTransformComponent>())
         {
@@ -372,7 +372,7 @@ public: // Functions
         {
             GetTransactions().Created(Member);
         }
-        Instance->Edit<FNameComponent>().Name = RootName;
+        Instance->SetName(RootName);
         Instance->SetFolder(RootFolder);
 
         // References elsewhere in the scene to the old entities point at the instance's
@@ -449,7 +449,7 @@ public: // Functions
         // A name of its own, which its own name does not count against
         const FString Base(Root->GetName());
         Root->Edit<FNameComponent>().Name.Clear();
-        Root->Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+        Root->SetName(FWorldCommands::MakeUniqueName(GetWorld(), Base));
         if (FTransformComponent* const Transform = Root->FindToEdit<FTransformComponent>())
         {
             Transform->Local.Location = Location;
@@ -502,7 +502,7 @@ public: // Functions
             {
                 if (*Path == "Name")
                 {
-                    Target.Edit<FNameComponent>().Name = FString(Entity->GetName());
+                    Target.SetName(Entity->GetName());
                 }
                 else
                 {
@@ -550,7 +550,7 @@ public: // Functions
             CopyComponents(Member, Target, Member == Root, true, InstanceIds, PrefabIds);
             if (Member != Root)
             {
-                Target.Edit<FNameComponent>().Name = FString(Member.GetName());
+                Target.SetName(Member.GetName());
                 Target.SetActive(Member.IsActiveSelf());
             }
         }
@@ -596,7 +596,7 @@ public: // Functions
         {
             if (*Path == "Name")
             {
-                Entity->Edit<FNameComponent>().Name = FString(Base.GetName());
+                Entity->SetName(Base.GetName());
             }
             else
             {
@@ -628,7 +628,7 @@ public: // Functions
         CopyComponents(Base, *Entity, bRoot, false, PrefabIds, InstanceIds);
         if (!bRoot)
         {
-            Entity->Edit<FNameComponent>().Name = FString(Base.GetName());
+            Entity->SetName(Base.GetName());
             Entity->SetActive(Base.IsActiveSelf());
         }
         GetWorld().RefreshTransforms();

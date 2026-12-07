@@ -203,7 +203,7 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
     const MEntity Rock = *Test.Library->Instantiate(*World, Test.PrefabId);
     const MEntity Crystal = MPrefabLibrary::GetInstanceEntities(Rock)[1];
     const FString Path = Crystal.Get<FPrefabLinkComponent>().Path;
-    Crystal.Edit<FNameComponent>().Name = "Big Crystal";
+    Crystal.SetName("Big Crystal");
     Crystal.SetActive(false);
     Crystal.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
 

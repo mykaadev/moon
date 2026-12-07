@@ -331,7 +331,7 @@ void FDetails::Rename(FDetailsData& Data, MEditor& Editor, FStringView Name)
     {
         Data.Edit->bRenamed = true;
     }
-    Entity.Edit<FNameComponent>().Name = FString(Name);
+    Entity.SetName(Name);
 }
 
 void FDetails::SetActive(MEditor& Editor, bool bActive)

@@ -210,7 +210,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         {
             continue;
         }
-        Entity.Edit<FNameComponent>().Name = State.Name;
+        Entity.SetName(State.Name);
         TArray<FString> Keys;
         for (const FComponentState& Component : State.Components)
         {

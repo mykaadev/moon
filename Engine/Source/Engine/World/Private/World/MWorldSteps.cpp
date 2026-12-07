@@ -4,27 +4,27 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
 {
     ENGINE_CHECKF(Kind == EWorldKind::Game, "An Edit world does not take steps. Its tool calls EditUpdate.");
     SettleMovedTransforms();
-    RunStep(true, FixedDeltaTime);
+    RunStep(EStep::Fixed, FixedDeltaTime);
 }
 
 void MWorld::Update(float DeltaTime)
 {
     KeepOriginNearCamera();
-    RunStep(false, DeltaTime);
+    RunStep(EStep::Frame, DeltaTime);
 }
 
-void MWorld::RunStep(bool bFixed, float DeltaTime)
+void MWorld::RunStep(EStep Step, float DeltaTime)
 {
     bStepping = true;
     StartNew();
-    RunGroup(ETickGroup::PrePhysics, bFixed, DeltaTime);
+    RunGroup(ETickGroup::PrePhysics, Step, DeltaTime);
 
     // The physics reads the world transforms of what gameplay moved just before it
     UpdateWorldTransforms(false);
-    RunGroup(ETickGroup::Physics, bFixed, DeltaTime);
-    RunGroup(ETickGroup::PostPhysics, bFixed, DeltaTime);
+    RunGroup(ETickGroup::Physics, Step, DeltaTime);
+    RunGroup(ETickGroup::PostPhysics, Step, DeltaTime);
     UpdateWorldTransforms();
-    RunGroup(ETickGroup::Late, bFixed, DeltaTime);
+    RunGroup(ETickGroup::Late, Step, DeltaTime);
     bStepping = false;
     ApplyPendingDestroys();
 }
@@ -35,18 +35,13 @@ void MWorld::StartNewSubsystems()
     while (true)
     {
         TArray<MSubsystem*> Starting;
-        for (int32 Index = 0; Session != nullptr && Index < Session->Subsystems.Num(); ++Index)
+        if (Session != nullptr)
         {
-            if (!Session->Subsystems[Index].bStarted)
-            {
-                Session->Subsystems[Index].bStarted = true;
-                Starting.Add(Session->Subsystems[Index].Subsystem.Get());
-            }
+            Session->TakeUnstarted(Starting);
         }
 
         // The new ones join the others first, so each OnStart finds all of them
         TArray<FSubsystemEntry> Joining = MoveTemp(NewSubsystems);
-        NewSubsystems.Clear();
         Joining.StableSort([](const FSubsystemEntry& A, const FSubsystemEntry& B)
         { return A.Order < B.Order; });
         for (FSubsystemEntry& Entry : Joining)
@@ -83,18 +78,7 @@ void MWorld::EditUpdate(float DeltaTime)
     UpdateWorldTransforms();
     for (const ETickGroup Group : {ETickGroup::PrePhysics, ETickGroup::Physics, ETickGroup::PostPhysics, ETickGroup::Late})
     {
-        // One made by the group before starts in time for this one
-        if (!NewSubsystems.IsEmpty())
-        {
-            StartNewSubsystems();
-        }
-        for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
-        {
-            if (Subsystems[Index].Group == Group)
-            {
-                Subsystems[Index].Subsystem->OnEditUpdate(*this, DeltaTime);
-            }
-        }
+        RunGroup(Group, EStep::Edit, DeltaTime);
     }
     bStepping = false;
     ApplyPendingDestroys();
@@ -152,7 +136,7 @@ void MWorld::UpdateRunning(MBehavior& Behavior)
     }
 }
 
-void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
+void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
 {
     // A world subsystem made by the group before, such as with its first component, starts in time for this one
     if (!NewSubsystems.IsEmpty())
@@ -161,20 +145,26 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
     }
 
     // The session's subsystems in the order they were added, then the world's in run order
-    ForEachSubsystem([this, Group, bFixed, DeltaTime](const FSubsystemEntry& Entry)
+    const auto Run = [this, Step, DeltaTime](MSubsystem& Subsystem)
     {
-        if (Entry.Group != Group || !Entry.bStarted)
+        switch (Step)
         {
-            return;
+        case EStep::Fixed:
+            Subsystem.OnFixedUpdate(*this, DeltaTime);
+            break;
+        case EStep::Frame:
+            Subsystem.OnUpdate(*this, DeltaTime);
+            break;
+        case EStep::Edit:
+            Subsystem.OnEditUpdate(*this, DeltaTime);
+            break;
         }
-        if (bFixed)
-        {
-            Entry.Subsystem->OnFixedUpdate(*this, DeltaTime);
-        }
-        else
-        {
-            Entry.Subsystem->OnUpdate(*this, DeltaTime);
-        } });
+    };
+    ForEachSubsystem(Run, Group);
+    if (Step == EStep::Edit)
+    {
+        return;
+    }
 
     // Then the entities' behaviors of the group, in the order they were added; those added in this step wait for the next
     const int32 Count = Scheduled.Num();
@@ -185,7 +175,7 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
         {
             continue;
         }
-        if (bFixed)
+        if (Step == EStep::Fixed)
         {
             Behavior.OnFixedUpdate(DeltaTime);
         }
@@ -194,4 +184,10 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
             Behavior.OnUpdate(DeltaTime);
         }
     }
+}
+
+MSubsystem* MWorld::GetRunning(const FSubsystemEntry& Entry, TOptional<ETickGroup> Group)
+{
+    const bool bInGroup = !Group.IsSet() || Entry.Group == *Group;
+    return Entry.bStarted && bInGroup ? Entry.Subsystem.Get() : nullptr;
 }

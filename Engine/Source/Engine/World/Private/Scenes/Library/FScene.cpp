@@ -176,7 +176,7 @@ void FScene::CopyValues(MEntity From, MEntity To, const MComponentRegistry& Type
     }
     Types.SetParts(To, Keys);
     Types.CopyParts(From, To, Ids);
-    To.Edit<FNameComponent>().Name = FString(From.GetName());
+    To.SetName(From.GetName());
     To.SetActive(From.IsActiveSelf());
     MComponentRegistry::Validate(To);
 }

@@ -57,6 +57,9 @@ public: // Functions
     /** Grows or shrinks to Count elements. New elements are default-constructed */
     void SetNum(int32 Count) { Elements.resize(static_cast<std::size_t>(Count)); }
 
+    /** Grows or shrinks to Count elements. New elements are copies of Value */
+    void SetNum(int32 Count, const ElementType& Value) { Elements.resize(static_cast<std::size_t>(Count), Value); }
+
     /** Removes every element */
     void Clear() { Elements.clear(); }
 

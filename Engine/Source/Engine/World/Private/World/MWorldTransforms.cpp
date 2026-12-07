@@ -29,7 +29,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
     // the universe, so no change list hears of it: each system shifts its own copies when told below
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
-        if (!MEntity(this, static_cast<uint32>(Handle)).GetParent().IsValid())
+        if (!Registry.all_of<FParentComponent>(Handle))
         {
             Transform.Local.Location -= Offset;
         }
@@ -39,10 +39,10 @@ void MWorld::ShiftOrigin(const FVector& Offset)
     // Computed in full rather than shifted, so each world transform keeps the exact bits the transform update would give
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
-        Transform.World = MEntity(this, static_cast<uint32>(Handle)).ComputeWorldTransform();
+        Transform.World = MEntity(this, ToHandle(Handle)).ComputeWorldTransform();
     }
-    ForEachSubsystem([this, &Offset](const FSubsystemEntry& Entry)
-    { Entry.Subsystem->OnOriginShifted(*this, Offset); });
+    ForEachSubsystem([this, &Offset](MSubsystem& Subsystem)
+    { Subsystem.OnOriginShifted(*this, Offset); });
     for (MBehavior* const Behavior : Scheduled)
     {
         if (!Behavior->bRemoved)
@@ -54,8 +54,8 @@ void MWorld::ShiftOrigin(const FVector& Offset)
 
 void MWorld::KeepOriginNearCamera()
 {
-    const MEntity Settings = FScene::FindSettings(*this);
-    const FSceneSettingsComponent* const Scene = Settings.IsValid() ? Settings.Find<FSceneSettingsComponent>() : nullptr;
+    // Found in place rather than copied, as this runs every frame
+    const FSceneSettingsComponent* const Scene = FScene::FindSettings(*this).Find<FSceneSettingsComponent>();
     if (Scene == nullptr || Scene->OriginShiftDistance <= 0.0f)
     {
         return;
@@ -95,7 +95,7 @@ void MWorld::UpdateWorldTransforms([[maybe_unused]] bool bCheckStale)
 
 void MWorld::UpdateListedTransform(uint32 Handle)
 {
-    const entt::entity Entity = static_cast<entt::entity>(Handle);
+    const entt::entity Entity = ToStorage(Handle);
     if (!Registry.valid(Entity))
     {
         return;
@@ -117,7 +117,7 @@ void MWorld::UpdateListedTransform(uint32 Handle)
     uint32 Top = Handle;
     for (const FParentComponent* Parent = Registry.try_get<FParentComponent>(Entity); Parent != nullptr && Parent->Parent.IsValid();)
     {
-        const entt::entity Above = static_cast<entt::entity>(Parent->Parent.Handle);
+        const entt::entity Above = ToStorage(Parent->Parent.Handle);
         const FTransformComponent* const AboveTransform = Registry.try_get<FTransformComponent>(Above);
         if (AboveTransform == nullptr)
         {
@@ -134,16 +134,16 @@ void MWorld::UpdateListedTransform(uint32 Handle)
 
 void MWorld::ComputeSubtree(uint32 Handle)
 {
-    const entt::entity Entity = static_cast<entt::entity>(Handle);
+    const entt::entity Entity = ToStorage(Handle);
     FTransformComponent& Transform = Registry.get<FTransformComponent>(Entity);
     Transform.Pass = TransformPass;
     const FTransform Old = Transform.World;
     const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Entity);
-    const FTransformComponent* const ParentTransform = Parent != nullptr && Parent->Parent.IsValid() ? Registry.try_get<FTransformComponent>(static_cast<entt::entity>(Parent->Parent.Handle)) : nullptr;
+    const FTransformComponent* const ParentTransform = Parent != nullptr && Parent->Parent.IsValid() ? Registry.try_get<FTransformComponent>(ToStorage(Parent->Parent.Handle)) : nullptr;
     Transform.World = ParentTransform != nullptr ? Transform.Local * ParentTransform->World : Transform.Local;
 
     // A world transform that moved is a change of the transform for the other lists, and settles at the next step
-    if (!(Transform.World == Old) || !Transform.bHasWorld)
+    if (Transform.World != Old || !Transform.bHasWorld)
     {
         RecordChange(entt::type_hash<FTransformComponent>::value(), Handle, TransformChanges);
         if (!Transform.bMoved)
@@ -170,7 +170,7 @@ void MWorld::ComputeChildren(uint32 Handle)
     {
         for (const uint32 Child : *Children)
         {
-            if (Registry.all_of<FTransformComponent>(static_cast<entt::entity>(Child)))
+            if (Registry.all_of<FTransformComponent>(ToStorage(Child)))
             {
                 ComputeSubtree(Child);
             }
@@ -182,7 +182,7 @@ void MWorld::SettleMovedTransforms()
 {
     for (const uint32 Handle : MovedHandles)
     {
-        const entt::entity Entity = static_cast<entt::entity>(Handle);
+        const entt::entity Entity = ToStorage(Handle);
         if (FTransformComponent* const Transform = Registry.valid(Entity) ? Registry.try_get<FTransformComponent>(Entity) : nullptr)
         {
             Transform->PreviousWorld = Transform->World;
@@ -196,8 +196,8 @@ MEntity MWorld::FindStaleTransform()
 {
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
-        const MEntity Entity(this, static_cast<uint32>(Handle));
-        if (!(Transform.World == Entity.ComputeWorldTransform()))
+        const MEntity Entity(this, ToHandle(Handle));
+        if (Transform.World != Entity.ComputeWorldTransform())
         {
             return Entity;
         }

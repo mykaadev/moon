@@ -7,7 +7,7 @@ static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
 
 bool MEntity::IsValid() const
 {
-    return World != nullptr && World->Registry.valid(static_cast<entt::entity>(Handle));
+    return World != nullptr && World->Registry.valid(MWorld::ToStorage(Handle));
 }
 
 bool MEntity::SetParent(MEntity Parent) const
@@ -32,13 +32,7 @@ bool MEntity::SetParent(MEntity Parent) const
             return false;
         }
     }
-    if (const MEntity Old = GetParent(); Old.IsValid())
-    {
-        World->RemoveChild(Old.Handle, Handle);
-    }
-    World->Registry.emplace_or_replace<FParentComponent>(static_cast<entt::entity>(Handle), FParentComponent{Parent});
-    World->ChildrenByParent.FindOrAdd(Parent.Handle).Add(Handle);
-    World->MarkSubtree(Handle);
+    World->LinkParent(Handle, Parent);
     return true;
 }
 
@@ -56,37 +50,35 @@ MEntity MEntity::GetParent() const
     return Parent != nullptr && Parent->Parent.IsValid() ? Parent->Parent : MEntity();
 }
 
-MEntity MEntity::FindChild(FStringView Name) const
+template <typename PredicateType>
+MEntity MEntity::FindChildBy(const PredicateType& Predicate) const
 {
-    if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
+    const TArray<uint32>* const Children = IsValid() ? World->ChildrenByParent.Find(Handle) : nullptr;
+    for (int32 Index = 0; Children != nullptr && Index < Children->Num(); ++Index)
     {
-        for (const uint32 Child : *Children)
+        const MEntity Child(World, (*Children)[Index]);
+        if (Predicate(Child))
         {
-            const MEntity Entity(World, Child);
-            if (Entity.GetName() == Name)
-            {
-                return Entity;
-            }
+            return Child;
         }
     }
     return {};
 }
 
+MEntity MEntity::FindChild(FStringView Name) const
+{
+    return FindChildBy([Name](MEntity Child)
+    { return Child.GetName() == Name; });
+}
+
 MEntity MEntity::FindPartChild(FStringView Part) const
 {
-    if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
+    const auto HasPart = [Part](MEntity Child)
     {
-        for (const uint32 Child : *Children)
-        {
-            const MEntity Entity(World, Child);
-            const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
-            if (Mesh != nullptr && Mesh->Part.Equals(Part, ECaseSensitivity::Insensitive))
-            {
-                return Entity;
-            }
-        }
-    }
-    return {};
+        const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>();
+        return Mesh != nullptr && Mesh->Part.Equals(Part, ECaseSensitivity::Insensitive);
+    };
+    return FindChildBy(HasPart);
 }
 
 FTransform MEntity::ComputeWorldTransform() const
@@ -119,6 +111,11 @@ FStringView MEntity::GetName() const
 {
     const FNameComponent* const Name = Find<FNameComponent>();
     return Name != nullptr ? Name->Name.View() : FStringView();
+}
+
+void MEntity::SetName(FStringView Name) const
+{
+    FindOrAdd<FNameComponent>().Name = FString(Name);
 }
 
 FEntityId MEntity::GetId() const
@@ -173,13 +170,9 @@ void MEntity::SetFolder(FStringView Folder) const
     {
         Remove<FEntityFolderComponent>();
     }
-    else if (Has<FEntityFolderComponent>())
-    {
-        Edit<FEntityFolderComponent>().Folder = FString(Folder);
-    }
     else
     {
-        Add<FEntityFolderComponent>({.Folder = FString(Folder)});
+        FindOrAdd<FEntityFolderComponent>().Folder = FString(Folder);
     }
 }
 
@@ -189,16 +182,10 @@ void MEntity::SetId(FEntityId Id) const
     {
         Remove<FEntityIdComponent>();
     }
-    else if (FEntityIdComponent* const Existing = FindToEdit<FEntityIdComponent>())
-    {
-        World->EntitiesById.Remove(Existing->Id);
-        Existing->Id = Id;
-        World->EntitiesById.Add(Id, Handle);
-    }
     else
     {
-        Add<FEntityIdComponent>({.Id = Id});
-        World->EntitiesById.Add(Id, Handle);
+        ENGINE_CHECKF(IsValid(), "MEntity::SetId was called on an invalid entity.");
+        World->LinkId(Handle, Id);
     }
 }
 
@@ -213,7 +200,7 @@ void MEntity::Destroy() const
 TArray<MBehavior*> MEntity::GetBehaviors() const
 {
     TArray<MBehavior*> Behaviors;
-    if (const FBehaviorListComponent* const List = IsValid() ? Find<FBehaviorListComponent>() : nullptr)
+    if (const FBehaviorListComponent* const List = Find<FBehaviorListComponent>())
     {
         for (const TUniquePtr<MBehavior>& Behavior : List->Behaviors)
         {

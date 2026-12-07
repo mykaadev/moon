@@ -116,7 +116,7 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
         const TResult<MEntity> Made = Prefabs != nullptr ? Prefabs->Instantiate(World, Prefab.GetValue(), MEntity(), Id) : TResult<MEntity>(MakeError("no prefabs were given"));
         if (Made.IsOk())
         {
-            Made->Edit<FNameComponent>().Name = Header.Name;
+            Made->SetName(Header.Name);
             bOutInstance = true;
             return *Made;
         }
@@ -178,7 +178,7 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
         {
             return MakeError("'{}' cannot read what it changes on {}: {}", Root.GetName(), Path, Read.GetError().Message);
         }
-        Entity.Edit<FNameComponent>().Name = Header.Name;
+        Entity.SetName(Header.Name);
         Entity.SetActive(Header.bActive);
         if (const TResult<void> Read = ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)); Read.IsError())
         {
