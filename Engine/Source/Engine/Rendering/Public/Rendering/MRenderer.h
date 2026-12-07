@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
@@ -129,9 +129,6 @@ public: // Functions
 
     /** How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts lit */
     void SetViewMode(ESceneViewMode Mode);
-
-    /** The platform window flags the renderer needs, for the window it draws into */
-    [[nodiscard]] static uint64 GetWindowFlags();
 
     /** Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking layer is installed */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(const class MWindow& Window, bool bVSync, bool bValidation);

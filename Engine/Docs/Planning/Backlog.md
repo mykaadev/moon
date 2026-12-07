@@ -73,7 +73,7 @@
 | The physics content check checks meshes as whole assets with default density, not as the scenes place them (scale, density, Body 3D type) | `FPhysics3DContentCheck::CheckMeshes` | a pass over the colliders that scenes and prefabs place, beside the height fields |
 | Box3D is fetched as a whole release, not as the files the engine uses | `ThirdParty.cmake` | none planned: it is built from many files |
 | A second behavior of one type is known by its place (`Spinner-2`) | `MComponentRegistry::GetParts`, scene files | a lasting id per behavior, saved with it |
-| Screenshot and scripted-click options are in Shipping builds | `MApplication::ApplyCommandLine`, `ApplyScriptedClicks` | compile them out of Shipping |
+| Screenshot and scripted-click options are in Shipping builds | `FApplicationCommandLine::Apply`, `FScriptedClicks` | compile them out of Shipping |
 | Assets drop only on the view and asset fields, not the Outliner | `SContentBrowserPanel::DrawTile`, `SViewportPanel::DrawPane` | the Outliner as a drop target |
 | Asset pickers have no search | `SPropertyGrid::DrawAssetMenu` | a search field in the menu |
 | Only the engine's asset fields name their kind | `FAssetId` properties without `AssetType` | name the kind on every reflected asset id |
@@ -153,7 +153,7 @@
 | Bloom images are separate images per level, made per view | `MVulkanScene::ReserveBloom` | one image with mips, shared memory between views |
 | Golden images are compared on the GPU and driver of the machine that stored them; another GPU may differ by more than the tolerance | `Tests/Golden`, `FGoldenImages::Compare` | references per GPU vendor, or a perceptual comparison |
 | A captured frame waits only for meshes and textures, up to 60 seconds, not for anything else that loads | `MApplication::Run` | a "ready" state each system reports |
-| The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MApplication::CaptureLastFrame` | capture the game's picture before the UI |
+| The light probe, legend and golden capture are drawn into the window's frame, so a capture includes the UI over the game | `MFrameCapture::Capture` | capture the game's picture before the UI |
 | The kept far cascade draws one rectangle around every changed region, so two small changes far apart redraw the space between them | `FShadowCascades::GetRegionArea` | a scissored draw per group of changed regions |
 | The camera stepping into the kept far cascade's next cell or the origin moving redraws the whole map | `MVulkanScene::Record` | a kept map scrolled by a copy |
 | A caster counts as moving lately for a fixed 8 frames after its last move, counted in drawn frames, not steps, so the window shrinks as the frame rate rises; a caster that moves once every 9 frames or more redraws its regions each time | `MInstanceScene::MovingWindow` | a window in time, or one per scene, if a game shows it |
@@ -186,7 +186,7 @@
 | The badges are painted in code from circles, boxes and lines; the icon font has no sun, cloud or camera | `FViewportBadges::MakeBadgeImage` | the glyphs added to the icon font, or badge images among the editor's assets |
 | The viewport's badges and dots walk the whole world every frame, changed or not: 0.85 ms on Outpost's 21,202 entities | `FViewport::GetMarks` | made again only when the world's change list, the selection or what the editor hides changes |
 | A badge inside its own lamp's mesh is hidden in perspective, unless its entity is the main selection | `SViewportPanel::DrawSceneOverlay` | a depth slack per mark, in the spare field of the mark the renderer uploads |
-| Holding the mouse was built from the platform layer's documentation and checked only headless: the cursor put back on release, the UI kept from the held motion, and the cursor shape left alone were not tried by hand on Wayland, X11 or Windows | `MApplication::UpdateMouseCapture`, `PollEvents` | try each by hand and keep only the steps a platform needs |
+| Holding the mouse was built from the platform layer's documentation and checked only headless: the cursor put back on release, the UI kept from the held motion, and the cursor shape left alone were not tried by hand on Wayland, X11 or Windows | `MWindow::HoldMouse`, `MInput::PollEvents` | try each by hand and keep only the steps a platform needs |
 | In the editor's view, sprites are 2D drawing over the scene, so they always cover meshes and the marks that test depth | `SViewportPanel::RenderPane` | sprites drawn in the scene with depth |
 | Snap to Floor sends five lines straight down from the top of the selection's box, rather than sweeping its shape | `FViewportEdits::FindFloor` | a sweep of the selection's shape against the meshes under it |
 | Snap to Floor starts its lines a centimeter above the selection's box, so a surface beside the box that reaches above its bottom (a table it sits half inside) wins over the floor below; a box more than a centimeter under the ground finds no ground | `FViewportEdits::FindFloor` | a sweep of the selection's shape, starting from where it stands |
@@ -220,7 +220,7 @@
 | A widget that follows a point is not kept inside the screen, so Moon Miner's arrow to the base stays code | `FWidgetLayout::Arrange`, `MMoonMinerGame::DrawBaseArrow` | an option that keeps a followed widget at the screen's edge and turns it toward its point |
 | A style file cannot name a color of the same file, so Outpost's bay marker repeats the cargo color as a literal | `FWidgetFile::ParseStyles`, `Outpost.style` | styles that take a named color, with an alpha of their own |
 | A widget follows one point, so many markers, such as one over each crate, need a node each | `FWidgetNode::Follow` | widgets repeated for each bound point of a list, with a count limit and a fade by distance |
-| The view commands `show`, `camera` and `slomo` are registered by the application, the `stat` and `exposure` commands by the developer console | `MApplication::InitializeSettings`, `FDeveloperConsole::Start` | the view commands gathered in the developer console |
+| The view commands `show`, `camera` and `slomo` are registered by the application's `FEngineCommands`, the `stat` and `exposure` commands by the developer console | `FEngineCommands::Register`, `FDeveloperConsole::Start` | the view commands gathered in the developer console |
 | Sprites and the HUD see an orthographic camera through the scene's plane, meshes through the camera's own turn | `FRenderFrames::GetPlaneView`, `MRenderer::StartScene` | one orthographic convention for sprites and meshes |
 | The editor's play pane rings the selection only when the game's camera is flat; through a perspective camera the selection shows no marker | `FViewport::GetPlaySelection` | a ring drawn around the selection's projected place |
 | Build files sit beside the sources: on an NTFS drive under Linux, touching one Outpost file and building the game takes about 1.2 s against 0.6 s on btrfs, with stalls of several seconds while other builds write | `Engine/Build.sh` | a build-root option that puts `Intermediate/` and `Binaries/` on another drive |

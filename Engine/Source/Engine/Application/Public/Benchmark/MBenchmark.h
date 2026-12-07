@@ -58,6 +58,9 @@ public: // Functions
     /** One line for the log: frames per second and frame times */
     [[nodiscard]] FString GetSummary() const;
 
+    /** Logs the summary, writes the report of Program to ReportPath, or among the user's benchmarks when it is empty, and the trace of the last frames beside it */
+    void Finish(FStringView Program, FStringView ReportPath) const;
+
 private: // Types
     /** A line of the report that the game adds */
     struct FNote

@@ -71,7 +71,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
 | `MMutex`, `TAtomic<T>` | for the rare data shared between threads |
 
-The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`, its size and whether it is minimized), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders) and `FPlatformShell` (opens a file or a web page in the program the user chose).
+The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `FPlatformTime` (the steady clock, waiting, and a time stamp for file names), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders) and `FPlatformShell` (opens a file or a web page in the program the user chose).
 
 ## Rules of thumb
 

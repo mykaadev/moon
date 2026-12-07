@@ -40,7 +40,7 @@ Every engine module lives in `Engine/Source/Engine/<Name>` and uses only the mod
 | UI | the tool and game UI layer: style, widgets, docking | Core |
 | Projects | `.project` files and the project list | Assets |
 | Platform | the window, the file dialog, processes, paths, the shell | Core |
-| Input | devices, input actions, the free camera | World |
+| Input | devices, input actions, the free camera, the platform event loop | World · UI · Platform |
 | Audio | sounds, the sound player, placed sounds | World |
 | Rendering | the renderer, the world renderer and its frames, GPU textures and meshes, the shaders | World · UI · Platform |
 | GameUI | widget files, their layout and screens | UI · Input · Rendering |

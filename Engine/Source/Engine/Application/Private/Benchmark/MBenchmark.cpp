@@ -1,8 +1,24 @@
 #include "Benchmark/MBenchmark.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Platform/Library/FPlatformPaths.h"
+#include "Platform/Library/FPlatformTime.h"
+#include "Profiling/MTraceRecording.h"
+
+static constexpr FLogCategory LogBenchmark{"Benchmark"};
+
+// The build that the report names
+#if ENGINE_BUILD_DEBUG
+static constexpr FStringView BuildName = "Debug";
+#elif ENGINE_BUILD_DEVELOPMENT
+static constexpr FStringView BuildName = "Development";
+#else
+static constexpr FStringView BuildName = "Shipping";
+#endif
+
 MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
-    : MeasuredFrames(FMath::Max(InMeasuredFrames, 1))
-    , WarmUpFrames(FMath::Max(InWarmUpFrames, 0))
+    : MeasuredFrames(FMath::Max(InMeasuredFrames, 1)), WarmUpFrames(FMath::Max(InWarmUpFrames, 0))
 {
     for (TArray<double>& Times : Milliseconds)
     {
@@ -76,18 +92,18 @@ FStringView MBenchmark::GetPhaseName(EBenchmarkPhase Phase)
 {
     switch (Phase)
     {
-        case EBenchmarkPhase::Frame:
-            return "Frame";
-        case EBenchmarkPhase::FixedSteps:
-            return "FixedSteps";
-        case EBenchmarkPhase::Update:
-            return "Update";
-        case EBenchmarkPhase::Render:
-            return "Render";
-        case EBenchmarkPhase::Present:
-            return "Present";
-        case EBenchmarkPhase::Count:
-            break;
+    case EBenchmarkPhase::Frame:
+        return "Frame";
+    case EBenchmarkPhase::FixedSteps:
+        return "FixedSteps";
+    case EBenchmarkPhase::Update:
+        return "Update";
+    case EBenchmarkPhase::Render:
+        return "Render";
+    case EBenchmarkPhase::Present:
+        return "Present";
+    case EBenchmarkPhase::Count:
+        break;
     }
     return "";
 }
@@ -121,4 +137,44 @@ FString MBenchmark::GetSummary() const
     const double AverageFrame = GetAverage(EBenchmarkPhase::Frame);
     return FString::Format("{} frames at {:.1f} fps: frame {:.2f} ms on average, {:.2f} ms at the 99th percentile; fixed steps {:.2f} ms, update {:.2f} ms, render {:.2f} ms, present {:.2f} ms; up to {} entities and {} sounds.", Measured, AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0, AverageFrame,
         GetPercentile(EBenchmarkPhase::Frame, 0.99), GetAverage(EBenchmarkPhase::FixedSteps), GetAverage(EBenchmarkPhase::Update), GetAverage(EBenchmarkPhase::Render), GetAverage(EBenchmarkPhase::Present), MostEntities, MostSounds);
+}
+
+void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
+{
+    FLog::Info(LogBenchmark, "{}", GetSummary());
+
+    // Without a file named, the report goes among the user's benchmarks, named after the program and the time
+    FString Path(ReportPath);
+    if (Path.IsEmpty())
+    {
+        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        if (UserData.IsError())
+        {
+            FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", UserData.GetError().Message);
+            return;
+        }
+        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, FPlatformTime::GetFileTimeStamp()));
+    }
+    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Path)); Created.IsError())
+    {
+        FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Created.GetError().Message);
+        return;
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Program, BuildName)); Written.IsError())
+    {
+        FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Written.GetError().Message);
+        return;
+    }
+    FLog::Info(LogBenchmark, "The report is in '{}'.", Path);
+
+#if !ENGINE_BUILD_SHIPPING
+    // The last frames as a trace beside it, for Insights
+    const FString TracePath = FPath::Combine(FPath::GetDirectory(Path), FString::Format("{}.{}", FPath::GetBaseFileName(Path), MTraceRecording::FileExtension));
+    if (const TResult<void> Saved = MTraceRecording::Capture().Save(TracePath); Saved.IsError())
+    {
+        FLog::Warning(LogBenchmark, "The benchmark trace cannot be saved: {}", Saved.GetError().Message);
+        return;
+    }
+    FLog::Info(LogBenchmark, "The trace of its last frames is in '{}'.", TracePath);
+#endif
 }

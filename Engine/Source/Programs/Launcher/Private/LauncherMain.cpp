@@ -1,3 +1,4 @@
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "CoreMinimal.h"
@@ -118,7 +119,7 @@ int main(int ArgumentCount, char** Arguments)
     Desc.WindowWidth = 1100;
     Desc.WindowHeight = 720;
 
-    if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
+    if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError())
     {
         FLog::Error(LogLauncherMain, "{}", Applied.GetError().Message);
         return 1;

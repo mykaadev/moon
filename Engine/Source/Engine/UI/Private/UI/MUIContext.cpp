@@ -1,15 +1,13 @@
-#include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 
 #include "FileSystem/Library/FFileSystem.h"
-
-#include "UI/Widgets/SUI.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
 
+#include <imgui_impl_sdl3.h>
 
-#include <cfloat>
 #include <cstdio>
-
 
 // The fonts are compiled into the program, so every application has them without files
 static constexpr unsigned char InterRegularData[] = {
@@ -101,15 +99,14 @@ private: // Variables
     friend class MUIContext;
 };
 
-TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, float DisplayScale)
+TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, SDL_Window* Window, float DisplayScale)
 {
-    if (ImGui::GetCurrentContext() == nullptr)
-    {
-        return MakeError("The UI needs an ImGui context. Create the ImGui context before the UI context.");
-    }
-    ENGINE_CHECKF(ImGui::GetIO().UserData == nullptr, "The ImGui context already has a UI context.");
-
+    IMGUI_CHECKVERSION();
     TUniquePtr<MUIContext> Context(new MUIContext(Settings, DisplayScale));
+    Context->ImGuiState = ImGui::CreateContext();
+    ImGuiIO& Io = ImGui::GetIO();
+    Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
+    Io.IniFilename = nullptr;
     Context->RegisterSettings();
     Context->Style = Context->MakeSettingsStyle();
     Context->TextFont = FUIFontLoader::AddTextFont(InterRegularData, static_cast<int32>(sizeof(InterRegularData)), "Inter");
@@ -120,10 +117,14 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, float Di
         return MakeError("Cannot load the UI fonts into the ImGui font atlas.");
     }
 
-    ImGuiIO& Io = ImGui::GetIO();
     Io.FontDefault = Context->TextFont;
     Io.UserData = Context.Get();
     Context->ApplyStyle();
+    if (!ImGui_ImplSDL3_InitForVulkan(Window))
+    {
+        return MakeError("Cannot start the ImGui platform backend.");
+    }
+    Context->bPlatformStarted = true;
     return Context;
 }
 
@@ -137,10 +138,39 @@ MUIContext::~MUIContext()
     SaveSettings();
     Settings->Unregister("ui.Density");
     Settings->Unregister("ui.Scale");
-    if (ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData == this)
+    if (bPlatformStarted)
     {
-        ImGui::GetIO().UserData = nullptr;
+        ImGui_ImplSDL3_Shutdown();
     }
+    ImGui::DestroyContext(ImGuiState);
+}
+
+void MUIContext::BeginFrame()
+{
+    ImGui_ImplSDL3_NewFrame();
+    ImGui::NewFrame();
+}
+
+ImDrawData* MUIContext::EndFrame()
+{
+    DrawOverlays();
+    ImGui::Render();
+    return ImGui::GetDrawData();
+}
+
+void MUIContext::ProcessEvent(const SDL_Event& Event)
+{
+    ImGui_ImplSDL3_ProcessEvent(&Event);
+}
+
+void MUIContext::AddMousePosition(FVector2 Position)
+{
+    ImGui::GetIO().AddMousePosEvent(Position.X, Position.Y);
+}
+
+void MUIContext::AddMouseButton(bool bRight, bool bDown)
+{
+    ImGui::GetIO().AddMouseButtonEvent(bRight ? ImGuiMouseButton_Right : ImGuiMouseButton_Left, bDown);
 }
 
 void MUIContext::SetStyle(const FUIStyle& InStyle)
@@ -450,13 +480,13 @@ ImFont* MUIContext::GetFont(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:       return TextFont;
-    case EUIFont::Strong:     return StrongFont;
-    case EUIFont::Mono:       return MonoFont;
-    case EUIFont::Title:      return StrongFont;
-    case EUIFont::Section:    return StrongFont;
-    case EUIFont::Small:      return TextFont;
-    case EUIFont::MonoSmall:  return MonoFont;
+    case EUIFont::Text:      return TextFont;
+    case EUIFont::Strong:    return StrongFont;
+    case EUIFont::Mono:      return MonoFont;
+    case EUIFont::Title:     return StrongFont;
+    case EUIFont::Section:   return StrongFont;
+    case EUIFont::Small:     return TextFont;
+    case EUIFont::MonoSmall: return MonoFont;
     }
     return TextFont;
 }
@@ -465,13 +495,13 @@ float MUIContext::GetFontSize(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:       return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Strong:     return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Mono:       return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
-    case EUIFont::Title:      return FUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
-    case EUIFont::Section:    return FUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
-    case EUIFont::Small:      return FUIFontLoader::TextLineHeight(Style.Metrics.SmallSize);
-    case EUIFont::MonoSmall:  return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSmallSize);
+    case EUIFont::Text:      return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Strong:    return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
+    case EUIFont::Mono:      return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSize);
+    case EUIFont::Title:     return FUIFontLoader::TextLineHeight(Style.Metrics.TitleSize);
+    case EUIFont::Section:   return FUIFontLoader::TextLineHeight(Style.Metrics.SectionSize);
+    case EUIFont::Small:     return FUIFontLoader::TextLineHeight(Style.Metrics.SmallSize);
+    case EUIFont::MonoSmall: return FUIFontLoader::MonoLineHeight(Style.Metrics.MonoSmallSize);
     }
     return FUIFontLoader::TextLineHeight(Style.Metrics.TextSize);
 }

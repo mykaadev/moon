@@ -2,25 +2,43 @@
 
 #include <SDL3/SDL.h>
 
-TResult<TUniquePtr<MWindow>> MWindow::Create(const FString& Title, int32 Width, int32 Height, uint64 Flags)
+static constexpr FLogCategory LogWindow{"Window"};
+
+// Video drivers with no screen to show on, as in tests
+static constexpr FStringView HeadlessDrivers[] = {"offscreen", "dummy"};
+
+TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
 {
-    const SDL_WindowFlags WindowFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | Flags;
-    SDL_Window* const Handle = SDL_CreateWindow(Title.GetCStr(), Width, Height, WindowFlags);
-    if (Handle == nullptr)
+    if (Desc.bOffscreen)
+    {
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    }
+
+    // Held mouse motion gets the system's mouse speed, so it moves as far as the free cursor would
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "1");
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+    {
+        return MakeError("Cannot start SDL: {}.", SDL_GetError());
+    }
+
+    // From here on, the destructor stops the platform layer
+    TUniquePtr<MWindow> Window(new MWindow());
+    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bVulkan && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
+    Window->Handle = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.Width, Desc.Height, Flags);
+    if (Window->Handle == nullptr)
     {
         return MakeError("Cannot create the window: {}.", SDL_GetError());
     }
-    return TUniquePtr<MWindow>(new MWindow(Handle));
-}
-
-MWindow::MWindow(SDL_Window* InHandle)
-    : Handle(InHandle)
-{
+    return Window;
 }
 
 MWindow::~MWindow()
 {
-    SDL_DestroyWindow(Handle);
+    if (Handle != nullptr)
+    {
+        SDL_DestroyWindow(Handle);
+    }
+    SDL_Quit();
 }
 
 FVector2 MWindow::GetSizeInPixels() const
@@ -34,4 +52,52 @@ FVector2 MWindow::GetSizeInPixels() const
 bool MWindow::IsMinimized() const
 {
     return (SDL_GetWindowFlags(Handle) & SDL_WINDOW_MINIMIZED) != 0;
+}
+
+float MWindow::GetUIScale() const
+{
+    const float PixelDensity = FMath::Max(SDL_GetWindowPixelDensity(Handle), 1.0f);
+    return FMath::Max(SDL_GetWindowDisplayScale(Handle) / PixelDensity, 1.0f);
+}
+
+void MWindow::HoldMouse(bool bHold)
+{
+    if (bHold == bHoldingMouse)
+    {
+        return;
+    }
+
+    // While the mouse is held, moving the cursor only stores where it is; the platform layer puts
+    // the cursor there as the hold ends, so the stored place must be set before letting go
+    if (bHold)
+    {
+        SDL_GetMouseState(&HoldPlace.X, &HoldPlace.Y);
+    }
+    else
+    {
+        SDL_WarpMouseInWindow(Handle, HoldPlace.X, HoldPlace.Y);
+    }
+    if (!SDL_SetWindowRelativeMouseMode(Handle, bHold))
+    {
+        FLog::Verbose(LogWindow, "The window cannot hold the mouse: {}", SDL_GetError());
+    }
+    bHoldingMouse = bHold;
+}
+
+FStringView MWindow::GetVideoDriver()
+{
+    const char* const Driver = SDL_GetCurrentVideoDriver();
+    return Driver != nullptr ? FStringView(Driver) : FStringView("unknown");
+}
+
+bool MWindow::IsHeadless()
+{
+    for (const FStringView Headless : HeadlessDrivers)
+    {
+        if (GetVideoDriver() == Headless)
+        {
+            return true;
+        }
+    }
+    return false;
 }

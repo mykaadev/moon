@@ -1,7 +1,10 @@
 #include "Rendering/UI/SViewOverlay.h"
 
 #include "Debug/DebugTypes.h"
+#include "Debug/MDebugDraw.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderer.h"
+#include "Rendering/UI/STextureOverlay.h"
 #include "UI/Widgets/SUIPainter.h"
 
 // The size of the legend's text, and of each swatch, in points
@@ -10,6 +13,33 @@ static constexpr FVector2 SwatchSize{30.0f, 14.0f};
 
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
+
+void SViewOverlay::Draw(const SUIPainter& Painter, FUIFont Font, const MDebugDraw& Debug, MRenderer& Renderer, FVector2 PixelScale)
+{
+    if (const FDebugCategory* const Mode = Debug.FindCategory(Debug.GetMode()))
+    {
+        DrawLegend(Painter, Font, *Mode);
+    }
+    STextureOverlay::DrawIfShown(Painter, Font, Debug, Renderer);
+
+    // The probe reads the pixel under the mouse, in the modes that keep the scene's light; its reading comes back a frame or two later
+    const FVector2 Mouse = Painter.GetMousePosition();
+    const FVector2 Size = Painter.GetSize();
+    if (!Debug.IsShown(FRenderViews::ProbeCategory) || Mouse.X < 0.0f || Mouse.Y < 0.0f || Mouse.X >= Size.X || Mouse.Y >= Size.Y)
+    {
+        return;
+    }
+    if (!FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug.GetMode())))
+    {
+        DrawProbe(Painter, Font, Mouse, {});
+        return;
+    }
+    Renderer.RequestLightProbe({Mouse.X * PixelScale.X, Mouse.Y * PixelScale.Y});
+    if (const TOptional<FLightProbe> Probe = Renderer.GetLightProbe(); Probe.IsSet())
+    {
+        DrawProbe(Painter, Font, Mouse, Probe);
+    }
+}
 
 void SViewOverlay::DrawLegend(const SUIPainter& Painter, FUIFont Font, const FDebugCategory& Mode)
 {

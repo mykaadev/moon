@@ -26,22 +26,6 @@
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
-// Video drivers with no screen to show on, as in tests
-static constexpr FStringView HeadlessDrivers[] = {"offscreen", "dummy"};
-
-uint64 MRenderer::GetWindowFlags()
-{
-    const char* const Driver = SDL_GetCurrentVideoDriver();
-    for (const FStringView Headless : HeadlessDrivers)
-    {
-        if (Driver != nullptr && FStringView(Driver) == Headless)
-        {
-            return 0;
-        }
-    }
-    return SDL_WINDOW_VULKAN;
-}
-
 TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVSync, bool bValidation)
 {
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
@@ -167,7 +151,8 @@ TArray<FResidentTexture> MRenderer::GetResidentTextures() const
     {
         Textures.Add(Texture);
     }
-    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B) { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
+    Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B)
+        { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
     return Textures;
 }
 

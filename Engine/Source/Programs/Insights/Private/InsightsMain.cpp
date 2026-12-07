@@ -1,4 +1,5 @@
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "Application/MApplicationClient.h"
 #include "CoreMinimal.h"
@@ -33,7 +34,7 @@ int main(int ArgumentCount, char** Arguments)
     Desc.DeveloperKey.Reset();
     Desc.WindowWidth = 1400;
     Desc.WindowHeight = 860;
-    if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
+    if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError())
     {
         FLog::Error(LogInsightsMain, "{}", Applied.GetError().Message);
         return 1;

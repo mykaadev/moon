@@ -1,0 +1,40 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// Reads the options that every application understands from its command line
+//
+//     FApplicationDesc Desc;
+//     if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError()) { ... }
+class FApplicationCommandLine final
+{
+public: // Functions
+    FApplicationCommandLine() = delete;
+
+    /**
+     * Keeps CommandLine in Desc, so that the client can read its own options, and applies the
+     * options that every application understands:
+     *   -ExitAfterFrames=N   quit after N frames
+     *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image, once every asset has loaded
+     *   -Scene=Id            start in the scene Id instead of the project's startup scene
+     *   -Golden=File         run the golden-image test File, a .toml file, and fail unless the frame matches its picture
+     *   -GoldenOutput=Folder with -Golden, where the captured picture and the difference go; the temporary folder by default
+     *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
+     *   -BenchmarkReport=File with -Benchmark, write the report there
+     *   -Offscreen           draw without showing a window, for machines without a display
+     *   -Validation          check every GPU call with the Vulkan validation layer
+     *   -NoCooked            read models from their sources, never from cooked data
+     *   -Click=Clicks        with -ExitAfterFrames, the mouse clicks to make, such as 40:1200,300,right;50:600,400
+     */
+    [[nodiscard]] static TResult<void> Apply(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+private:
+    /** Reads -ExitAfterFrames and -Screenshot */
+    [[nodiscard]] static TResult<void> ApplyExitAfterFrames(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+    /** Reads -Golden and -GoldenOutput */
+    [[nodiscard]] static TResult<void> ApplyGolden(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+    /** Reads -Benchmark and -BenchmarkReport */
+    [[nodiscard]] static TResult<void> ApplyBenchmark(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+};

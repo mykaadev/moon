@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Input/Data/FInputDeviceState.h"
 #include "CoreMinimal.h"
-#include "Input/MInputActions.h"
+#include "Input/Data/FInputDeviceState.h"
 #include "Input/InputTypes.h"
+#include "Input/MInputActions.h"
 #include "World/MSubsystem.h"
 
 // The input devices of the current frame and the actions made of them: the keys, the mouse
@@ -103,6 +103,13 @@ public: // Functions
     /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked. The application calls it before reading the frame's events */
     void BeginFrame();
 
+    /**
+     * Reads the platform's events: hands each to UI, and to the devices what the UI does not keep;
+     * ToolKeys still reach the devices while the UI has the keyboard. Then holds the mouse in
+     * Window while the input holds it. Returns true when the window was asked to close
+     */
+    [[nodiscard]] bool PollEvents(class MUIContext& UI, class MWindow& Window, TArrayView<const EKey> ToolKeys);
+
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
 
@@ -131,6 +138,9 @@ public: // Functions
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
 
 private:
+    /** True when the key with the platform Scancode is one of ToolKeys */
+    [[nodiscard]] static bool IsToolKey(uint32 Scancode, TArrayView<const EKey> ToolKeys);
+
     /** The array index of Key. Checks that Key is a real key */
     [[nodiscard]] static int32 ToIndex(EKey Key);
 

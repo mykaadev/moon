@@ -6,6 +6,8 @@ The engine has one UI layer for everything that is not the game's own screens: t
 
 In a Debug or Development game, **F1** shows the panels over the game; in the editor they are docked around the viewport.
 
+`Application.GetUI()` is the `MUIContext`: it owns the ImGui context and its window backend, so ImGui is reached only through the UI layer. Each frame the application calls `BeginFrame`, the program builds its UI, and `EndFrame` draws the panels and dialogs on top and hands the result to the renderer. `-Layout=Debug` and `-ShowPanels=Debug.Insights,MyGame.Player` pick the panels a run starts with.
+
 ## A panel
 
 ```cpp
