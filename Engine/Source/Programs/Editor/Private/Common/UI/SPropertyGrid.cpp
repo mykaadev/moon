@@ -24,100 +24,118 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             SUI::TextInFont(Row.Label, EUIFont::Section, EUITone::Faint);
             continue;
         }
-
-        // The label, with the changed mark; a right click opens the caller's menu, or an element's own
-        SUI::Property(Row.Label, Row.bChanged);
-        const FString ElementMenuId = FString::Format("{}.Element", Row.Id);
-        if (SUI::WasRightClicked())
-        {
-            if (Row.ElementIndex != IndexNone)
-            {
-                SUI::OpenPopupMenu(ElementMenuId);
-            }
-            else if (Context.OnContextMenu)
-            {
-                Context.OnContextMenu(Row.Path);
-            }
-        }
-        if (Row.ElementIndex != IndexNone)
-        {
-            bChanged = DrawElementMenu(ElementMenuId, Row, OnBeforeEdit) || bChanged;
-        }
-        if (!Row.Tooltip.IsEmpty())
-        {
-            SUI::Tooltip(Row.Tooltip);
-        }
+        bChanged = DrawLabel(Row, Context, OnBeforeEdit) || bChanged;
         switch (Row.Kind)
         {
         case EPropertyRow::Struct:
             SUI::Text(Row.Text, EUITone::Faint);
             break;
         case EPropertyRow::ReadOnly:
-            SUI::Icon(EUIIcon::Lock, EUITone::Dim);
-            SUI::Tooltip(Row.bTransient ? "Read-only, and never saved" : "Read-only");
-            SUI::SameLine(5.0f);
-            SUI::TextInFont(Row.Text, EUIFont::MonoSmall, EUITone::Muted);
-            if (Row.bTransient)
-            {
-                SUI::SameLine(6.0f);
-                SUI::Tag("not saved", EUITone::Muted);
-            }
+            DrawReadOnly(Row);
             break;
         case EPropertyRow::Mixed:
-        {
-            // Until a click opens its field
-            const SUIIdScope MixedScope(Row.Path);
-            SUI::SetNextWidth(SUI::GetAvailableSize().X);
-            if (SUI::Button("Multiple Values", EUIButton::Ghost) && Context.OnRevealMixed)
-            {
-                Context.OnRevealMixed(Row.Path);
-            }
-            SUI::Tooltip("The selected entities have different values here; click to set one value for all of them");
+            DrawMixed(Row, Context);
             break;
-        }
         case EPropertyRow::Value:
-        {
-            // The field, and an arrow back to the default when the value differs from it
-            const float ResetWidth = Row.bChanged ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
-            bChanged = DrawValue(Row, Context, SUI::GetAvailableSize().X - ResetWidth, OnBeforeEdit) || bChanged;
-            if (Row.bChanged)
-            {
-                SUI::SameLine();
-                SUI::AlignRight(SUI::GetFieldHeight());
-                if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
-                {
-                    bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
-                }
-            }
+            bChanged = DrawValueRow(Row, Context, OnBeforeEdit) || bChanged;
             break;
-        }
         case EPropertyRow::List:
-        {
-            // How many elements, a button that adds one, and an arrow back to the default list when it differs
-            const SUIIdScope ListScope(Row.Id);
-            const float ButtonsWidth = (SUI::GetFieldHeight() + SUI::GetItemSpacing().X) * (Row.bChanged ? 2.0f : 1.0f);
-            SUI::Text(Row.Text, EUITone::Faint);
-            SUI::SameLine();
-            SUI::AlignRight(ButtonsWidth - SUI::GetItemSpacing().X);
-            if (SUI::IconButton(EUIIcon::Plus, "Add an element at the end"))
-            {
-                bChanged = FProperties::AppendElement(Row, OnBeforeEdit) || bChanged;
-            }
-            if (Row.bChanged)
-            {
-                SUI::SameLine();
-                if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
-                {
-                    bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
-                }
-            }
+            bChanged = DrawListRow(Row, OnBeforeEdit) || bChanged;
             break;
-        }
         case EPropertyRow::Category:
             break;
         }
     }
     SUI::EndProperties();
+    return bChanged;
+}
+
+bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+{
+    // The label, with the changed mark; a right click opens the caller's menu, or an element's own
+    SUI::Property(Row.Label, Row.bChanged);
+    const FString ElementMenuId = FString::Format("{}.Element", Row.Id);
+    if (SUI::WasRightClicked())
+    {
+        if (Row.ElementIndex != IndexNone)
+        {
+            SUI::OpenPopupMenu(ElementMenuId);
+        }
+        else if (Context.OnContextMenu)
+        {
+            Context.OnContextMenu(Row.Path);
+        }
+    }
+    const bool bChanged = Row.ElementIndex != IndexNone && DrawElementMenu(ElementMenuId, Row, OnBeforeEdit);
+    if (!Row.Tooltip.IsEmpty())
+    {
+        SUI::Tooltip(Row.Tooltip);
+    }
+    return bChanged;
+}
+
+void SPropertyGrid::DrawReadOnly(const FPropertyRowView& Row)
+{
+    SUI::Icon(EUIIcon::Lock, EUITone::Dim);
+    SUI::Tooltip(Row.bTransient ? "Read-only, and never saved" : "Read-only");
+    SUI::SameLine(5.0f);
+    SUI::TextInFont(Row.Text, EUIFont::MonoSmall, EUITone::Muted);
+    if (Row.bTransient)
+    {
+        SUI::SameLine(6.0f);
+        SUI::Tag("not saved", EUITone::Muted);
+    }
+}
+
+void SPropertyGrid::DrawMixed(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    const SUIIdScope MixedScope(Row.Path);
+    SUI::SetNextWidth(SUI::GetAvailableSize().X);
+    if (SUI::Button("Multiple Values", EUIButton::Ghost) && Context.OnRevealMixed)
+    {
+        Context.OnRevealMixed(Row.Path);
+    }
+    SUI::Tooltip("The selected entities have different values here; click to set one value for all of them");
+}
+
+bool SPropertyGrid::DrawValueRow(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+{
+    // The field, and an arrow back to the default when the value differs from it
+    const float ResetWidth = Row.bChanged ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
+    bool bChanged = DrawValue(Row, Context, SUI::GetAvailableSize().X - ResetWidth, OnBeforeEdit);
+    if (Row.bChanged)
+    {
+        SUI::SameLine();
+        SUI::AlignRight(SUI::GetFieldHeight());
+        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        {
+            bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
+        }
+    }
+    return bChanged;
+}
+
+bool SPropertyGrid::DrawListRow(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
+{
+    // How many elements, a button that adds one, and an arrow back to the default list when it differs
+    const SUIIdScope ListScope(Row.Id);
+    const float ButtonsWidth = (SUI::GetFieldHeight() + SUI::GetItemSpacing().X) * (Row.bChanged ? 2.0f : 1.0f);
+    SUI::Text(Row.Text, EUITone::Faint);
+    SUI::SameLine();
+    SUI::AlignRight(ButtonsWidth - SUI::GetItemSpacing().X);
+    bool bChanged = false;
+    if (SUI::IconButton(EUIIcon::Plus, "Add an element at the end"))
+    {
+        bChanged = FProperties::AppendElement(Row, OnBeforeEdit);
+    }
+    if (Row.bChanged)
+    {
+        SUI::SameLine();
+        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        {
+            bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
+        }
+    }
     return bChanged;
 }
 
@@ -127,8 +145,6 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     const TFunction<void()> BeforeWrite = FProperties::MakeBeforeWrite(Row, OnBeforeEdit);
-    const float Min = Property.ClampMin.Get(-3.0e38f);
-    const float Max = Property.ClampMax.Get(3.0e38f);
     SUI::SetNextWidth(Width);
     switch (Property.Kind)
     {
@@ -140,24 +156,10 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     case EPropertyKind::Int32:
     {
         int32 Edited = *static_cast<int32*>(Row.Value);
-        return SUI::DragInt(Id, Edited, Property.ClampMin.IsSet() ? static_cast<int32>(Min) : INT32_MIN, Property.ClampMax.IsSet() ? static_cast<int32>(Max) : INT32_MAX) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        return SUI::DragInt(Id, Edited, Property.ClampMin.IsSet() ? static_cast<int32>(Property.ClampMin.GetValue()) : INT32_MIN, Property.ClampMax.IsSet() ? static_cast<int32>(Property.ClampMax.GetValue()) : INT32_MAX) && FProperties::Write(Row.Value, Edited, BeforeWrite);
     }
     case EPropertyKind::Float:
-    {
-        // Limited on both sides: a slider, with the number beside it
-        float Edited = *static_cast<float*>(Row.Value);
-        if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
-        {
-            const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
-            SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
-            bool bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
-            SUI::SameLine();
-            SUI::SetNextWidth(NumberWidth);
-            bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Unit = Property.Units, .Decimals = 2}) || bEdited;
-            return bEdited && FProperties::Write(Row.Value, Edited, BeforeWrite);
-        }
-        return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2}) && FProperties::Write(Row.Value, Edited, BeforeWrite);
-    }
+        return DrawFloat(Row, Width, BeforeWrite);
     case EPropertyKind::String:
     {
         if (!Property.MeshPartOf.IsEmpty())
@@ -202,6 +204,27 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         return false;
     }
     return false;
+}
+
+bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const TFunction<void()>& BeforeWrite)
+{
+    // Limited on both sides: a slider, with the number beside it
+    const FPropertyInfo& Property = *Row.Property;
+    const FStringView Id = Row.Id;
+    const float Min = Property.ClampMin.Get(-3.0e38f);
+    const float Max = Property.ClampMax.Get(3.0e38f);
+    float Edited = *static_cast<float*>(Row.Value);
+    if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
+    {
+        const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
+        SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
+        bool bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
+        SUI::SameLine();
+        SUI::SetNextWidth(NumberWidth);
+        bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Unit = Property.Units, .Decimals = 2}) || bEdited;
+        return bEdited && FProperties::Write(Row.Value, Edited, BeforeWrite);
+    }
+    return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2}) && FProperties::Write(Row.Value, Edited, BeforeWrite);
 }
 
 bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const TFunction<void()>& BeforeWrite)

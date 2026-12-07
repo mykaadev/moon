@@ -1,36 +1,49 @@
 #pragma once
 
 #include "Commands/MCommands.h"
+#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 #include "UI/Data/FUIStyle.h"
-#include "Common/CommonTypes.h"
 
-// One entry of a menu, as a tool's library builds it and a menu list draws it
+// One entry of a menu: a command, an action, a field, a header or a separator
 struct FMenuItem final
 {
     /** What it is */
     EMenuItemKind Kind = EMenuItemKind::Command;
 
-    /** What it says, its keys, and its tooltip */
+    /** What it says */
     FString Label{};
+
+    /** Its keys, shown at the right */
     FString Shortcut{};
+
+    /** Its tooltip; empty for none */
     FString Tooltip{};
 
-    /** Its tone, false when it cannot be chosen now, and true when it shows a check */
+    /** Its tone */
     EUITone Tone = EUITone::Normal;
+
+    /** False when it cannot be chosen now */
     bool bEnabled = true;
+
+    /** True when it shows a check */
     bool bChecked = false;
 
-    /** For a command: its id and arguments; for lines: the command lines */
+    /** For a command: its id */
     FString CommandId{};
+
+    /** For a command: its arguments */
     MCommandArguments Arguments{};
+
+    /** For lines: the command lines */
     TArray<FString> Lines{};
 
-    /** For an action or a field: which, in the numbers of the tool that built the menu, and its text */
+    /** For an action or a field: which, in the numbers of the tool that built the menu */
     int32 Action = 0;
+
+    /** For a field: its text */
     FString Value{};
 
     /** For a field: true when the same line goes on with the next item, such as a button beside it */
     bool bSameLine = false;
 };
-

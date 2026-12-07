@@ -37,6 +37,10 @@ constexpr void Swap(ValueType& A, ValueType& B)
     B = MoveTemp(Temporary);
 }
 
+/** ValueType without its reference, const and volatile: the plain type a forwarded argument holds */
+template <typename ValueType>
+using TRemoveCVRef = std::remove_cvref_t<ValueType>;
+
 /** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a kind of class */
 template <typename DerivedType, typename BaseType>
 inline constexpr bool TIsDerivedFrom = std::is_base_of_v<BaseType, DerivedType>;

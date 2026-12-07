@@ -42,4 +42,16 @@ private:
 
     /** Adds an entity with the mesh Entry at Location, resting on it, under Parent when it is valid */
     static void PlaceMesh(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, MEntity Parent);
+
+    /** Arguments with Parent's reference as the parent, when Parent is valid */
+    [[nodiscard]] static class MCommandArguments WithParent(class MCommandArguments Arguments, MEntity Parent);
+
+    /** Runs the command that creates an entity named Name at Location under Parent; its reference, unset when it failed */
+    [[nodiscard]] static TOptional<FString> CreateEntity(class MEditor& Editor, FStringView Name, const FVector& Location, MEntity Parent);
+
+    /** Runs the command that adds the component named Component to the entity Reference */
+    static void AddComponent(class MEditor& Editor, FStringView Reference, FStringView Component);
+
+    /** Runs the command that sets the property at Path of the entity Reference to Value, as saved text */
+    static void SetProperty(class MEditor& Editor, FStringView Reference, FStringView Path, FStringView Value);
 };

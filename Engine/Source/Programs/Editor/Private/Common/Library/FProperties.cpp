@@ -3,9 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Components/MComponentRegistry.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 
@@ -30,11 +30,7 @@ public: // Functions
         }
         if (Property.Kind == EPropertyKind::Struct)
         {
-            FPropertyGridContext Inner = Context;
-            Inner.HiddenProperty = {};
-            Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
-            Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
-            return FProperties::HasShown(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Inner);
+            return FProperties::HasShown(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
         }
         const bool bSearch = Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
         return bSearch && (!Context.bChangedOnly || !IsUnchanged(Struct, Property, Object, Context.Base));
@@ -105,6 +101,31 @@ public: // Functions
         return Context.IsMixed && Context.IsMixed(FString::Format("{}{}", PathPrefix, Sibling.Name));
     }
 
+    /** The context of a struct's inner rows: no hidden property, the search unless the struct's name matches it, and the base's struct */
+    [[nodiscard]] static FPropertyGridContext MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context)
+    {
+        FPropertyGridContext Inner = Context;
+        Inner.HiddenProperty = {};
+        Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
+        Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
+        return Inner;
+    }
+
+    /** The asset kind an asset field takes; unset when it takes any */
+    [[nodiscard]] static TOptional<EAssetType> GetAssetKind(const FPropertyInfo& Property)
+    {
+        return Property.AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Property.AssetType);
+    }
+
+    /** Tells OnBeforeEdit about Edit, when it is set */
+    static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit)
+    {
+        if (OnBeforeEdit)
+        {
+            OnBeforeEdit(Edit);
+        }
+    }
+
     /** Adds the rows of the element of List at Index in ListValue, Depth levels in: its field, or a struct's name then its properties */
     static void AddElementRows(TArray<FPropertyRowView>& Rows, FStringView ListId, FStringView ListPath, const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth)
     {
@@ -140,6 +161,84 @@ public: // Functions
         AddRows(Rows, InnerId, InnerPrefix, *List.Element.Struct, Element, Inner, Depth + 1);
     }
 
+    /** Adds a struct property's row with its type's name, then its properties one level in */
+    static void AddStructRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth)
+    {
+        const FPropertyInfo& Property = *Row.Property;
+        const FPropertyGridContext Inner = MakeInnerContext(Property, Context);
+        Row.Kind = EPropertyRow::Struct;
+        Row.bChanged = FProperties::CountChanged(*Property.Struct, Row.Value, Inner.Base) > 0;
+        Row.Text = Property.Struct->DisplayName;
+        const FString InnerPrefix = FString::Format("{}.", Row.Path);
+        const FString InnerId = Row.Id;
+        void* const InnerObject = Row.Value;
+        Rows.Add(MoveTemp(Row));
+        AddRows(Rows, InnerId, InnerPrefix, *Property.Struct, InnerObject, Inner, Depth + 1);
+    }
+
+    /** Adds a list property's row with its count, then its elements one level in */
+    static void AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth)
+    {
+        const FListInfo& List = *Row.Property->List;
+        const int32 Count = List.GetNum(Row.Value);
+        Row.Kind = EPropertyRow::List;
+        Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
+        Row.Text = FString::Format("{} {}", Count, Count == 1 ? "item" : "items");
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list") : FStringView("Back to the default list"));
+        const FString ListPath = Row.Path;
+        const FString ListId = Row.Id;
+        void* const ListValue = Row.Value;
+        Rows.Add(MoveTemp(Row));
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            AddElementRows(Rows, ListId, ListPath, List, ListValue, Index, Context, Depth + 1);
+        }
+    }
+
+    /** Adds a value's row: read-only, the same for every entity edited together, or not */
+    static void AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context)
+    {
+        const FPropertyInfo& Property = *Row.Property;
+        Row.bChanged = !IsUnchanged(*Row.Struct, Property, Row.Object, Context.Base);
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value") : FStringView("Back to the default value"));
+        if (!Property.bEditable)
+        {
+            Row.Kind = EPropertyRow::ReadOnly;
+            Row.Text = DescribeReadOnly(Property, Row.Value, Context);
+            Row.bTransient = Property.bTransient;
+        }
+        else if (Context.IsMixed && Context.IsMixed(Row.Path))
+        {
+            Row.Kind = EPropertyRow::Mixed;
+        }
+        Rows.Add(MoveTemp(Row));
+    }
+
+    /** Adds the rows of Property in Object: a struct, a list unless the entities edited together differ in it, or a value */
+    static void AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context, int32 Depth)
+    {
+        FPropertyRowView Row{.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), .Tooltip = Property.Tooltip};
+        Row.Path = FString::Format("{}{}", PathPrefix, Property.Name);
+        Row.Id = FString::Format("{}.{}", Id, Property.Name);
+        Row.Property = &Property;
+        Row.Struct = &Struct;
+        Row.Object = Object;
+        Row.Value = Property.GetAddress(Object);
+        Row.Base = Context.Base;
+        if (Property.Kind == EPropertyKind::Struct)
+        {
+            AddStructRows(Rows, MoveTemp(Row), Context, Depth);
+        }
+        else if (Property.Kind == EPropertyKind::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
+        {
+            AddListRows(Rows, MoveTemp(Row), Context, Depth);
+        }
+        else
+        {
+            AddValueRow(Rows, MoveTemp(Row), Context);
+        }
+    }
+
     /** Adds the rows of Struct's properties in Object, Depth levels in, under PathPrefix */
     static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
     {
@@ -163,70 +262,107 @@ public: // Functions
                     Rows.Add({.Kind = EPropertyRow::Category, .Label = FString::Format("CATEGORY \xC2\xB7 {}", Category.ToUpper())});
                     bHeaderAdded = true;
                 }
-                FPropertyRowView Row{.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), .Tooltip = Property.Tooltip};
-                Row.Path = FString::Format("{}{}", PathPrefix, Property.Name);
-                Row.Id = FString::Format("{}.{}", Id, Property.Name);
-                Row.Property = &Property;
-                Row.Struct = &Struct;
-                Row.Object = Object;
-                Row.Value = Property.GetAddress(Object);
-                Row.Base = Context.Base;
-
-                // A struct: its name, then its properties, indented
-                if (Property.Kind == EPropertyKind::Struct)
-                {
-                    const void* const InnerBase = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
-                    Row.Kind = EPropertyRow::Struct;
-                    Row.bChanged = FProperties::CountChanged(*Property.Struct, Row.Value, InnerBase) > 0;
-                    Row.Text = Property.Struct->DisplayName;
-                    const FString InnerPrefix = FString::Format("{}.", Row.Path);
-                    const FString InnerId = Row.Id;
-                    void* const InnerObject = Row.Value;
-                    Rows.Add(MoveTemp(Row));
-                    FPropertyGridContext Inner = Context;
-                    Inner.HiddenProperty = {};
-                    Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
-                    Inner.Base = InnerBase;
-                    AddRows(Rows, InnerId, InnerPrefix, *Property.Struct, InnerObject, Inner, Depth + 1);
-                    continue;
-                }
-
-                // A list: its count, then its elements, indented, unless the entities edited together differ in it
-                if (Property.Kind == EPropertyKind::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
-                {
-                    const FListInfo& List = *Property.List;
-                    const int32 Count = List.GetNum(Row.Value);
-                    Row.Kind = EPropertyRow::List;
-                    Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
-                    Row.Text = FString::Format("{} {}", Count, Count == 1 ? "item" : "items");
-                    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list") : FStringView("Back to the default list"));
-                    const FString ListPath = Row.Path;
-                    const FString ListId = Row.Id;
-                    void* const ListValue = Row.Value;
-                    Rows.Add(MoveTemp(Row));
-                    for (int32 Index = 0; Index < Count; ++Index)
-                    {
-                        AddElementRows(Rows, ListId, ListPath, List, ListValue, Index, Context, Depth + 1);
-                    }
-                    continue;
-                }
-
-                // A value: read-only, the same for every entity edited together, or not
-                Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
-                Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value") : FStringView("Back to the default value"));
-                if (!Property.bEditable)
-                {
-                    Row.Kind = EPropertyRow::ReadOnly;
-                    Row.Text = DescribeReadOnly(Property, Row.Value, Context);
-                    Row.bTransient = Property.bTransient;
-                }
-                else if (Context.IsMixed && Context.IsMixed(Row.Path))
-                {
-                    Row.Kind = EPropertyRow::Mixed;
-                }
-                Rows.Add(MoveTemp(Row));
+                AddPropertyRows(Rows, Id, PathPrefix, Struct, Property, Object, Context, Depth);
             }
         }
+    }
+
+    /** An enum picker: the value's name, and a menu of the enum's values */
+    static void DescribeEnumPicker(FPropertyPickerView& View, const FPropertyRowView& Row)
+    {
+        const FEnumInfo& Enum = *Row.Property->Enum;
+        View.Chosen = Enum.Find(Enum.GetValue(Row.Value));
+        View.Label = View.Chosen != IndexNone ? Enum.DisplayNames[View.Chosen] : FString("?");
+        View.Choices = Enum.DisplayNames;
+    }
+
+    /** An asset picker: the file name, and a menu of the project's assets of the field's kind, pictured when the grid can draw them; an id no asset has is missing */
+    static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
+    {
+        const FPropertyInfo& Property = *Row.Property;
+        const FAssetId& Asset = *static_cast<const FAssetId*>(Row.Value);
+        const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
+        View.bMissing = Asset.IsValid() && Entry == nullptr;
+        View.Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
+        View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone") : FString("An asset, kept by its id, so it survives renames and moves");
+        View.Choices.Add(FString("None"));
+        View.Chosen = Asset.IsValid() ? IndexNone : 0;
+        const bool bPictured = static_cast<bool>(Context.DescribeAsset);
+        if (bPictured)
+        {
+            View.Thumbnails.Add(FAssetThumbnailView{.Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
+            View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
+            if (Entry != nullptr)
+            {
+                View.Current = Context.DescribeAsset(*Entry);
+            }
+        }
+        for (const FAssetEntry& Candidate : GetAssetChoices(Property, Context))
+        {
+            View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
+            View.Choices.Add(FPath::GetFileName(Candidate.SourcePath));
+            if (bPictured)
+            {
+                View.Thumbnails.Add(Context.DescribeAsset(Candidate));
+                View.Notes.Add(FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Candidate.Type)));
+            }
+        }
+    }
+
+    /** A mesh part picker: the part's name, or Body for none, and a menu of the mesh's parts; a name the mesh has no part for is missing */
+    static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
+    {
+        const FString& Part = *static_cast<const FString*>(Row.Value);
+        const TOptional<TArray<FString>> Parts = GetPartChoices(Row, Context);
+        View.Choices.Add(FString("Body"));
+        View.Choices.Append(Parts.Get(TArray<FString>()));
+        View.Chosen = Part.IsEmpty() ? 0 : View.Choices.IndexOfByPredicate([&Part](const FString& Choice)
+        {
+            return Choice.Equals(Part, ECaseSensitivity::Insensitive);
+        });
+        View.bMissing = Parts.IsSet() && View.Chosen == IndexNone;
+        View.Label = Part.IsEmpty() ? FString("Body") : Part;
+        View.Tooltip = View.bMissing ? FString("The mesh has no part with this name, so nothing is drawn") : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
+    }
+
+    /** An entity picker: the entity's name, and a menu of the world's authored entities */
+    static void DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
+    {
+        const FEntityRef& Reference = *static_cast<const FEntityRef*>(Row.Value);
+        const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
+        View.bMissing = Reference.IsSet() && !Entity.IsValid();
+        View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
+        View.Tooltip = View.bMissing ? FString("No entity of this world has this id") : FString("An entity, kept by its id, so it survives renames, saving and Play");
+        View.Choices.Add(FString("None"));
+        View.Chosen = Reference.IsSet() ? IndexNone : 0;
+        for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))
+        {
+            View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
+            View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
+        }
+    }
+
+    /** The assets a property's picker offers, by file name, in its menu's order after None */
+    [[nodiscard]] static TArray<FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
+    {
+        TArray<FAssetEntry> Choices;
+        if (Context.Assets == nullptr)
+        {
+            return Choices;
+        }
+        const TOptional<EAssetType> Kind = GetAssetKind(Property);
+        for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
+        {
+            if (!Kind.IsSet() || Candidate.Type == Kind.GetValue())
+            {
+                Choices.Add(Candidate);
+            }
+        }
+        Choices.Sort([](const FAssetEntry& A, const FAssetEntry& B)
+        {
+            return FPath::GetFileName(A.SourcePath) < FPath::GetFileName(B.SourcePath);
+        });
+        return Choices;
     }
 };
 
@@ -270,100 +406,25 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
     return false;
 }
 
-TArray<FAssetEntry> FProperties::GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
-{
-    // The assets of the property's kind, or of every kind when it names none, by file name
-    TArray<FAssetEntry> Choices;
-    if (Context.Assets == nullptr)
-    {
-        return Choices;
-    }
-    const TOptional<EAssetType> Kind = Property.AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Property.AssetType);
-    for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
-    {
-        if (!Kind.IsSet() || Candidate.Type == Kind.GetValue())
-        {
-            Choices.Add(Candidate);
-        }
-    }
-    Choices.Sort([](const FAssetEntry& A, const FAssetEntry& B) { return FPath::GetFileName(A.SourcePath) < FPath::GetFileName(B.SourcePath); });
-    return Choices;
-}
-
 FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
     FPropertyPickerView View;
     const FPropertyInfo& Property = *Row.Property;
     if (Property.Kind == EPropertyKind::Enum)
     {
-        // The value's name, and a menu of the enum's values
-        const FEnumInfo& Enum = *Property.Enum;
-        View.Chosen = Enum.Find(Enum.GetValue(Row.Value));
-        View.Label = View.Chosen != IndexNone ? Enum.DisplayNames[View.Chosen] : FString("?");
-        View.Choices = Enum.DisplayNames;
+        FPropertiesSteps::DescribeEnumPicker(View, Row);
     }
     else if (Property.Kind == EPropertyKind::AssetId)
     {
-        // The asset's file name, and a menu of the project's assets of the property's kind, each
-        // with its picture when the grid can draw one; an id that no asset has shows in pink
-        const FAssetId& Asset = *static_cast<const FAssetId*>(Row.Value);
-        const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
-        View.bMissing = Asset.IsValid() && Entry == nullptr;
-        View.Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
-        View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone") : FString("An asset, kept by its id, so it survives renames and moves");
-        View.Choices.Add(FString("None"));
-        View.Chosen = Asset.IsValid() ? IndexNone : 0;
-        const bool bPictured = static_cast<bool>(Context.DescribeAsset);
-        if (bPictured)
-        {
-            View.Thumbnails.Add(FAssetThumbnailView{.Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
-            View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
-            if (Entry != nullptr)
-            {
-                View.Current = Context.DescribeAsset(*Entry);
-            }
-        }
-        for (const FAssetEntry& Candidate : GetAssetChoices(Property, Context))
-        {
-            View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
-            View.Choices.Add(FPath::GetFileName(Candidate.SourcePath));
-            if (bPictured)
-            {
-                View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-                View.Notes.Add(FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Candidate.Type)));
-            }
-        }
+        FPropertiesSteps::DescribeAssetPicker(View, Row, Context);
     }
     else if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
     {
-        // The part's name, or Body for none, and a menu of the mesh's parts; a name the mesh has no part for shows in pink
-        const FString& Part = *static_cast<const FString*>(Row.Value);
-        const TOptional<TArray<FString>> Parts = FPropertiesSteps::GetPartChoices(Row, Context);
-        View.Choices.Add(FString("Body"));
-        View.Choices.Append(Parts.Get(TArray<FString>()));
-        View.Chosen = Part.IsEmpty() ? 0 : View.Choices.IndexOfByPredicate([&Part](const FString& Choice)
-        {
-            return Choice.Equals(Part, ECaseSensitivity::Insensitive);
-        });
-        View.bMissing = Parts.IsSet() && View.Chosen == IndexNone;
-        View.Label = Part.IsEmpty() ? FString("Body") : Part;
-        View.Tooltip = View.bMissing ? FString("The mesh has no part with this name, so nothing is drawn") : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
+        FPropertiesSteps::DescribePartPicker(View, Row, Context);
     }
     else if (Property.Kind == EPropertyKind::EntityRef)
     {
-        // The entity's name, and a menu of the world's authored entities
-        const FEntityRef& Reference = *static_cast<const FEntityRef*>(Row.Value);
-        const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
-        View.bMissing = Reference.IsSet() && !Entity.IsValid();
-        View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
-        View.Tooltip = View.bMissing ? FString("No entity of this world has this id") : FString("An entity, kept by its id, so it survives renames, saving and Play");
-        View.Choices.Add(FString("None"));
-        View.Chosen = Reference.IsSet() ? IndexNone : 0;
-        for (const MEntity Candidate : FPropertiesSteps::GetEntityChoices(Property, Context))
-        {
-            View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
-            View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
-        }
+        FPropertiesSteps::DescribeEntityPicker(View, Row, Context);
     }
     return View;
 }
@@ -377,7 +438,7 @@ bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContex
     }
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
     const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->Find(Id.GetValue()) : nullptr;
-    const TOptional<EAssetType> Kind = Row.Property->AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Row.Property->AssetType);
+    const TOptional<EAssetType> Kind = FPropertiesSteps::GetAssetKind(*Row.Property);
     return Entry != nullptr && (!Kind.IsSet() || Entry->Type == Kind.GetValue());
 }
 
@@ -407,7 +468,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     if (Property.Kind == EPropertyKind::AssetId)
     {
         FAssetId Picked;
-        const TArray<FAssetEntry> Choices = GetAssetChoices(Property, Context);
+        const TArray<FAssetEntry> Choices = FPropertiesSteps::GetAssetChoices(Property, Context);
         if (Index > 0 && Index - 1 < Choices.Num())
         {
             Picked = Choices[Index - 1].Id;
@@ -455,10 +516,7 @@ bool FProperties::SetAngles(void* Value, const float Angles[3], const TFunction<
 
 bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    if (OnBeforeEdit)
-    {
-        OnBeforeEdit({.Path = Row.Path, .bReset = true});
-    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path, .bReset = true});
     if (Row.Base != nullptr)
     {
         FReflection::Copy(*Row.Property, Row.Object, Row.Base);
@@ -472,10 +530,7 @@ bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction
 
 bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    if (OnBeforeEdit)
-    {
-        OnBeforeEdit({.Path = Row.Path});
-    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path});
     const FListInfo& List = *Row.Property->List;
     List.SetNum(Row.Value, List.GetNum(Row.Value) + 1);
     return true;
@@ -483,10 +538,7 @@ bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEdit
 
 bool FProperties::RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    if (OnBeforeEdit)
-    {
-        OnBeforeEdit({.Path = Row.ListPath});
-    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.ListPath});
     const int32 Count = Row.List->GetNum(Row.ListValue);
     Row.List->MoveElement(Row.ListValue, Row.ElementIndex, Count - 1);
     Row.List->SetNum(Row.ListValue, Count - 1);
@@ -499,10 +551,7 @@ bool FProperties::MoveElement(const FPropertyRowView& Row, int32 To, const FProp
     {
         return false;
     }
-    if (OnBeforeEdit)
-    {
-        OnBeforeEdit({.Path = Row.ListPath});
-    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.ListPath});
     Row.List->MoveElement(Row.ListValue, Row.ElementIndex, To);
     return true;
 }
@@ -511,9 +560,6 @@ TFunction<void()> FProperties::MakeBeforeWrite(const FPropertyRowView& Row, cons
 {
     return [Path = Row.Path, &OnBeforeEdit]()
     {
-        if (OnBeforeEdit)
-        {
-            OnBeforeEdit({.Path = Path});
-        }
+        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Path});
     };
 }

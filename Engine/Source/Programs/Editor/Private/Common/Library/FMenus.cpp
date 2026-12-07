@@ -2,11 +2,11 @@
 #include "Transactions/MScopedTransaction.h"
 
 #include "Application/MApplication.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
-#include "Rendering/MRenderAssets.h"
-#include "MEditor.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
+#include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 

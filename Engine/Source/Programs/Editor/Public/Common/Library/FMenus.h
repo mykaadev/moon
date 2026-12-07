@@ -4,16 +4,17 @@
 #include "CoreMinimal.h"
 #include "UI/MUIContext.h"
 
-// Builds the menu items that the editor's tools share, and runs the ones that run commands. A
-// tool's library builds its menus as lists of FMenuItem; its panel draws them with SMenuList and
-// hands the choice back to the library, which runs it here or, for its own actions, itself
+// Builds the menu items that the editor's tools share, and runs the ones that run commands
 class FMenus final
 {
 public: // Types
     /** What running an item gave, for a notification; an empty message shows nothing */
     struct FRunResult
     {
+        /** The notification's text */
         FString Message;
+
+        /** The notification's kind */
         EUINotify Kind = EUINotify::Info;
     };
 
@@ -32,14 +33,22 @@ public: // Functions
     /** An item that cannot be chosen, with Why as its tooltip */
     [[nodiscard]] static FMenuItem Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});
 
-    /** A header, a section label, a separator, a note */
+    /** A header: small faint text over a separator */
     [[nodiscard]] static FMenuItem Header(FStringView Text);
+
+    /** A section label */
     [[nodiscard]] static FMenuItem Section(FStringView Text);
+
+    /** A separator line */
     [[nodiscard]] static FMenuItem Separator();
+
+    /** A small faint note */
     [[nodiscard]] static FMenuItem Note(FStringView Text);
 
-    /** The start and the end of a submenu named Label */
+    /** The start of a submenu named Label */
     [[nodiscard]] static FMenuItem SubmenuBegin(FStringView Label, bool bEnabled = true);
+
+    /** The end of the submenu started last */
     [[nodiscard]] static FMenuItem SubmenuEnd();
 
     /** A text field holding Value, with Hint, that reports typing as Action */

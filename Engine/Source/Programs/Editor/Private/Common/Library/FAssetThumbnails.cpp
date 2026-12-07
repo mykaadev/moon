@@ -1,7 +1,6 @@
 #include "Common/Library/FAssetThumbnails.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
@@ -12,10 +11,9 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "World/FScenePlane.h"
-
-#include <cfloat>
 
 FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
 {
@@ -171,8 +169,8 @@ void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, co
 
     // Each shown sprite's box on the plane, with the screen's down as the plane's -Y; a prefab
     // whose sprites are all hidden until the game shows them, such as a flame, shows them anyway
-    FVector2 Low{FLT_MAX, FLT_MAX};
-    FVector2 High{-FLT_MAX, -FLT_MAX};
+    FVector2 Low{FMath::MaxFloat, FMath::MaxFloat};
+    FVector2 High{-FMath::MaxFloat, -FMath::MaxFloat};
     TArray<FAssetPicturePart> Parts;
     const TArray<FString> Paths = Prefabs.GetPaths(Entry.Id);
     const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)

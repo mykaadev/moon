@@ -11,12 +11,16 @@ struct FAssetPicturePart final
     /** The sprite's texture, as the UI draws it */
     uint64 PictureId = 0;
 
-    /** Where it lies in the picture, from 0 to 1 across and down */
+    /** Its top-left corner in the picture, from 0 to 1 across and down */
     FVector2 Min{};
+
+    /** Its bottom-right corner in the picture, from 0 to 1 across and down */
     FVector2 Max{};
 
-    /** The part of its texture it shows, from 0 to 1 */
+    /** The top-left corner of the part of its texture it shows, from 0 to 1 */
     FVector2 UvMin{0.0f, 0.0f};
+
+    /** The bottom-right corner of the part of its texture it shows, from 0 to 1 */
     FVector2 UvMax{1.0f, 1.0f};
 
     /** Its tint */
@@ -26,9 +30,13 @@ struct FAssetPicturePart final
 // A picture of what an asset is, as a tile or a picker draws it
 struct FAssetThumbnailView final
 {
-    /** The kind's color, the tint behind the picture, and the kind's icon when there is no picture */
+    /** The kind's color */
     FColor Color{};
+
+    /** The tint behind the picture */
     FColor Background{};
+
+    /** The kind's icon, shown when there is no picture */
     EUIIcon Icon = EUIIcon::File;
 
     /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */
@@ -37,8 +45,10 @@ struct FAssetThumbnailView final
     /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
     FVector2 PictureSize{};
 
-    /** The part of the picture shown, from 0 to 1: all of it, or a flipbook's frame now */
+    /** The top-left corner of the part of the picture shown, from 0 to 1: all of it, or a flipbook's frame now */
     FVector2 PictureUvMin{0.0f, 0.0f};
+
+    /** The bottom-right corner of the part of the picture shown, from 0 to 1 */
     FVector2 PictureUvMax{1.0f, 1.0f};
 
     /** A sound's loudness along its length, each from 0 to 1 */
@@ -141,31 +151,46 @@ enum class EPropertyRow : uint8
     List,     // A list's name, its count and a button that adds an element; its elements follow, one level in
 };
 
-// One row of the property grid, as the library lays them out
+// One row of the property grid
 struct FPropertyRowView final
 {
+    /** What the row is */
     EPropertyRow Kind = EPropertyRow::Value;
 
-    /** The label, indented by its depth, and its tooltip */
+    /** The label, indented by its depth */
     FString Label{};
+
+    /** The label's tooltip */
     FString Tooltip{};
 
     /** True when the value differs from its default, or from the prefab's */
     bool bChanged = false;
 
-    /** The path from the drawn struct, such as "Local.Location", and an id for the row's widgets */
+    /** The path from the drawn struct, such as "Local.Location" */
     FString Path{};
+
+    /** An id for the row's widgets */
     FString Id{};
 
-    /** The property, the struct it is in, the object of that struct, its value, and the base it compares with */
+    /** The property */
     const FPropertyInfo* Property = nullptr;
+
+    /** The struct the property is in */
     const FStructInfo* Struct = nullptr;
+
+    /** The object of that struct */
     void* Object = nullptr;
+
+    /** The property's value in the object */
     void* Value = nullptr;
+
+    /** The object the value compares with, such as a prefab's; null for the defaults */
     const void* Base = nullptr;
 
-    /** For a struct: its type's name. For a read-only value: its text, and true when it is never saved */
+    /** For a struct: its type's name. For a read-only value: its text */
     FString Text{};
+
+    /** For a read-only value: true when it is never saved */
     bool bTransient = false;
 
     /** The reset arrow's tooltip */
@@ -187,16 +212,25 @@ struct FPropertyRowView final
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens
 struct FPropertyPickerView final
 {
+    /** What the field says */
     FString Label{};
+
+    /** True when the value points at nothing that exists, shown in pink */
     bool bMissing = false;
+
+    /** The field's tooltip */
     FString Tooltip{};
 
-    /** The menu's entries, and the one in use, or IndexNone */
+    /** The menu's entries */
     TArray<FString> Choices{};
+
+    /** The entry in use, or IndexNone */
     int32 Chosen = IndexNone;
 
-    /** For assets, when the grid can picture them: a picture and the kind's name for each entry; empty otherwise */
+    /** For assets, when the grid can picture them: a picture for each entry; empty otherwise */
     TArray<FAssetThumbnailView> Thumbnails{};
+
+    /** For assets, when the grid can picture them: the kind's name for each entry; empty otherwise */
     TArray<FString> Notes{};
 
     /** For an asset, the picture of the one in use */

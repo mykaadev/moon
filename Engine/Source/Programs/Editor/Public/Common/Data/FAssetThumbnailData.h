@@ -3,8 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// What the editor loaded to picture assets: textures, sounds and waveforms, each found once.
-// Only the FAssetThumbnails library reads and writes it
+// What the editor loaded to picture assets: textures, sounds and waveforms, each found once
 struct FAssetThumbnailData final
 {
     /** Each texture asset, loaded for its picture */

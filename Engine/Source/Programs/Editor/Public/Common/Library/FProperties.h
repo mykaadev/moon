@@ -3,10 +3,8 @@
 #include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 
-// The property grid's library: which properties of a reflected struct show and in which rows,
-// whether a value differs from its default or a prefab's, what a read-only value or a picker
-// says, and writing a value, picking one from a menu, or setting one back. The grid draws the
-// rows and hands each change here
+// The rows of a reflected struct's properties, whether each value differs from its default or
+// a prefab's, what pickers offer, and every write: a value, a pick from a menu, a reset
 class FProperties final
 {
 public: // Functions
@@ -38,12 +36,14 @@ public: // Functions
     static bool Write(void* Value, ValueType&& Edited, const TFunction<void()>& BeforeWrite)
     {
         BeforeWrite();
-        *static_cast<std::remove_cvref_t<ValueType>*>(Value) = Forward<ValueType>(Edited);
+        *static_cast<TRemoveCVRef<ValueType>*>(Value) = Forward<ValueType>(Edited);
         return true;
     }
 
-    /** A rotation's roll, pitch and yaw in degrees, and writing them back */
+    /** A rotation's roll, pitch and yaw in degrees */
     static void GetAngles(const void* Value, float OutAngles[3]);
+
+    /** Writes a rotation from roll, pitch and yaw in degrees, after BeforeWrite */
     static bool SetAngles(void* Value, const float Angles[3], const TFunction<void()>& BeforeWrite);
 
     /** Sets the row's value back to its default, or to the prefab's, after OnBeforeEdit hears of it */
@@ -60,8 +60,4 @@ public: // Functions
 
     /** The function that tells OnBeforeEdit about a change to the row's value */
     [[nodiscard]] static TFunction<void()> MakeBeforeWrite(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
-
-private:
-    /** The assets a property's picker offers, in its menu's order after None */
-    [[nodiscard]] static TArray<struct FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 };
