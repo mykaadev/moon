@@ -31,8 +31,10 @@ void SEditorToolbar::Draw()
         // The play controls sit in the middle of the room that the end of the bar leaves
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
         const float PaletteWidth = SUI::Scaled(200.0f);
-        const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History) + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
-            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 5.0f + SUI::GetLayoutStatusWidth();
+        const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History)
+            + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
+            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 5.0f
+            + SUI::GetLayoutStatusWidth();
         DrawPlayControls(EndWidth);
         DrawBarEnd(Bar, EndWidth, PaletteWidth);
         SUI::EndMainMenuBar();
@@ -191,11 +193,13 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
     Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.Text({SUI::Scaled(7.0f), TextTop}, FString::Format("{}  Run a command\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
+    Canvas.Text({SUI::Scaled(7.0f), TextTop},
+        FString::Format("{}  Run a command\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float KeysWidth = SUI::MeasureText("Ctrl K", EUIFont::MonoSmall);
-        Canvas.Text({Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f}, "Ctrl K", Colors.TextFaint);
+        Canvas.Text({Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f},
+            "Ctrl K", Colors.TextFaint);
     }
     if (Canvas.WasClicked())
     {

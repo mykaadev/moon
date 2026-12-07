@@ -95,7 +95,9 @@ FString FPalette::MakeSchema(const FCommandDesc& Command)
     for (int32 Index = 0; Index < Command.Inputs.Num(); ++Index)
     {
         const FCommandInput& Input = Command.Inputs[Index];
-        Schema.Append(FString::Format("\n    \"{}\": {:{}}{{ \"type\": \"{}\"{} }}{}", Input.Name, "", NameWidth - Input.Name.Len(), Input.Type, Input.bRequired ? ", \"required\": true" : "", Index + 1 < Command.Inputs.Num() ? "," : ""));
+        Schema.Append(FString::Format("\n    \"{}\": {:{}}{{ \"type\": \"{}\"{} }}{}", Input.Name, "",
+            NameWidth - Input.Name.Len(), Input.Type, Input.bRequired ? ", \"required\": true" : "",
+            Index + 1 < Command.Inputs.Num() ? "," : ""));
     }
     Schema.Append(Command.Inputs.IsEmpty() ? FStringView("},") : FStringView("\n  },"));
     Schema.Append(FString::Format("\n  \"undoable\": {}\n}}", Command.bUndoable ? "true" : "false"));
@@ -135,7 +137,8 @@ FString FPalette::GetUnavailableReason(MEditor& Editor, const FCommandDesc& Comm
     {
         return {};
     }
-    return FString(Editor.IsPlaying() && Command.bUndoable ? FStringView("Not while the game plays: Stop first.") : FStringView("Not available now."));
+    return FString(Editor.IsPlaying() && Command.bUndoable ? FStringView("Not while the game plays: Stop first.")
+                                                           : FStringView("Not available now."));
 }
 
 FStringView FPalette::GetChangeLabel(const FCommandDesc& Command)
@@ -150,7 +153,8 @@ EUITone FPalette::GetChangeTone(const FCommandDesc& Command)
 
 FStringView FPalette::GetRunNote(const FCommandDesc& Command)
 {
-    return Command.bUndoable ? FStringView("Runs on the selection when no entity is named, and lands in History") : FStringView("Runs at once");
+    return Command.bUndoable ? FStringView("Runs on the selection when no entity is named, and lands in History")
+                             : FStringView("Runs at once");
 }
 
 EUITone FPalette::GetCategoryTone(FStringView Category)

@@ -63,9 +63,12 @@ void FOutlinerSteps::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutli
 
 bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
 {
-    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind, Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
-    return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive)) && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
-        && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>()) && !Data.HiddenKinds.Contains(FString(Row.Kind));
+    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind,
+        Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
+    return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive))
+        && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
+        && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>())
+        && !Data.HiddenKinds.Contains(FString(Row.Kind));
 }
 
 void FOutlinerSteps::LinkRows(FOutlinerList& List)
@@ -132,7 +135,8 @@ int32 FOutlinerSteps::CountKind(const FOutlinerList& List, FStringView Kind)
     return Count;
 }
 
-void FOutlinerSteps::AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree)
+void FOutlinerSteps::AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor,
+    const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree)
 {
     if (bTree ? !Row.bNeeded : !Row.bMatches)
     {
@@ -158,7 +162,9 @@ FOutlinerEntityView FOutlinerSteps::DescribeEntity(const FOutlinerData& Data, ME
 {
     const MEntity Entity = Row.Entity;
     FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
-    View.Icon = Row.Kind == "Prefab" ? EUIIcon::Prefab : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
+    View.Icon = Row.Kind == "Prefab"
+        ? EUIIcon::Prefab
+        : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
     View.bSelected = Editor.IsSelected(Entity);
     View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
     View.bHidden = Editor.IsHiddenInEditor(Entity);
@@ -202,7 +208,8 @@ void FOutlinerSteps::AddCreateChildItems(TArray<FMenuItem>& Items, MEditor& Edit
     Items.Add(FMenus::SubmenuBegin("Create Child", !Editor.IsPlaying()));
     const FString Empty[] = {FString::Format("entity.create --parent={}", Reference)};
     Items.Add(FMenus::Lines(Editor, "entity.create", "Empty Entity", Empty));
-    const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference), FString("component.add --component=Sprite")};
+    const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference),
+        FString("component.add --component=Sprite")};
     Items.Add(FMenus::Lines(Editor, "entity.create", "Sprite", Sprite));
     Items.Add(FMenus::SubmenuBegin("From Prefab"));
     FMenus::AddPrefabs(Items, Editor, FString::Format("--parent={}", Reference));
@@ -210,7 +217,8 @@ void FOutlinerSteps::AddCreateChildItems(TArray<FMenuItem>& Items, MEditor& Edit
     Items.Add(FMenus::SubmenuEnd());
 }
 
-void FOutlinerSteps::AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, MEditor& Editor, MEntity Entity, FStringView Targets)
+void FOutlinerSteps::AddMoveToFolderItems(
+    TArray<FMenuItem>& Items, const FOutlinerData& Data, MEditor& Editor, MEntity Entity, FStringView Targets)
 {
     // The folders the scene has, out of its folder, or a new one
     Items.Add(FMenus::SubmenuBegin("Move to Folder", !Editor.IsPlaying()));
@@ -241,7 +249,8 @@ void FOutlinerSteps::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, M
     Items.Add(FMenus::SubmenuBegin("Prefab"));
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()), "Select Prefab Asset"));
+        Items.Add(FMenus::Command(Editor, "content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()),
+            "Select Prefab Asset"));
         Items.Add(FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference), "Revert Overrides"));
         if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
         {
@@ -266,6 +275,7 @@ void FOutlinerSteps::MoveToNewFolder(FOutlinerData& Data, MEditor& Editor)
     {
         return;
     }
-    (void)Editor.RunCommand("entity.move", MCommandArguments().Set("entities", JoinReferences(Data.MoveTargets)).Set("folder", Data.NewFolder));
+    (void)Editor.RunCommand("entity.move",
+        MCommandArguments().Set("entities", JoinReferences(Data.MoveTargets)).Set("folder", Data.NewFolder));
     Data.NewFolder.Clear();
 }

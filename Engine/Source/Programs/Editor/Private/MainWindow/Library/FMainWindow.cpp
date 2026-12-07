@@ -49,7 +49,8 @@ TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
     TArray<FMenuItem> Items;
     for (const FStringView Configuration : MProjectBuildTask::Configurations)
     {
-        Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true, Editor.GetBuildConfiguration() == Configuration));
+        Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true,
+            Editor.GetBuildConfiguration() == Configuration));
     }
     return Items;
 }
@@ -69,7 +70,8 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     {
         const TOptional<double> Parsed = FString(Scale).ToDouble();
         const float Value = Parsed.IsSet() ? static_cast<float>(Parsed.GetValue()) : 1.0f;
-        FMenuItem Item = FMenus::Command(Editor, "play.timeScale", MCommandArguments().Set("scale", Scale), FString::Format("{}\xC3\x97", Scale));
+        FMenuItem Item = FMenus::Command(
+            Editor, "play.timeScale", MCommandArguments().Set("scale", Scale), FString::Format("{}\xC3\x97", Scale));
         Item.bChecked = FMath::Abs(Current - Value) < 0.001f;
         Items.Add(Item);
     }
@@ -148,11 +150,15 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(), FString::FormatCount(Unsaved, "object", "objects")) : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(),
+                                         FString::FormatCount(Unsaved, "object", "objects"))
+                                   : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
-        .BuildTooltip = bBuilding ? FString("Stop the running build") : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)", Editor.GetBuildConfiguration()),
+        .BuildTooltip = bBuilding ? FString("Stop the running build")
+                                  : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)",
+                                        Editor.GetBuildConfiguration()),
     };
 }
 
@@ -190,7 +196,8 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     FMainWindowData& Data = Editor.GetMainWindowData();
     if (!Data.bBranchFound)
     {
-        Data.Branch = FProjects::FindSourceBranch(FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
+        Data.Branch = FProjects::FindSourceBranch(
+            FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetAssetRegistry().GetContentDirectory())));
         Data.bBranchFound = true;
     }
     View.Branch = Data.Branch;
@@ -240,8 +247,9 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 {
     const TArray<FString>& Errors = Editor.GetBuildErrors();
     FBuildFailedView View;
-    View.Summary = FString::Format("Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(),
-        Editor.GetBuildConfiguration());
+    View.Summary = FString::Format(
+        "Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.",
+        FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(), Editor.GetBuildConfiguration());
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
     {
         View.Errors.Add(Errors[Index]);
@@ -251,10 +259,13 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 
 FAboutView FMainWindow::GetAbout(MEditor& Editor)
 {
-    return {.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText()), .Project = FString(Editor.GetProjectName()), .EngineFolder = FString(ENGINE_DIRECTORY)};
+    return {.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText()),
+        .Project = FString(Editor.GetProjectName()),
+        .EngineFolder = FString(ENGINE_DIRECTORY)};
 }
 
-FMenuItem FMainWindow::Action(FStringView Label, EMainWindowAction Action, FStringView Value, bool bEnabled, bool bChecked, FStringView Shortcut)
+FMenuItem FMainWindow::Action(
+    FStringView Label, EMainWindowAction Action, FStringView Value, bool bEnabled, bool bChecked, FStringView Shortcut)
 {
     FMenuItem Item = FMenus::Action(Label, Action, bChecked, bEnabled, Value);
     Item.Shortcut = FString(Shortcut);
@@ -292,8 +303,12 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     const MTransactions& Transactions = Editor.GetTransactions();
-    Items.Add(FMenus::Command(Editor, "edit.undo", {}, Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title) : FString("Undo")));
-    Items.Add(FMenus::Command(Editor, "edit.redo", {}, Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title) : FString("Redo")));
+    Items.Add(FMenus::Command(Editor, "edit.undo", {},
+        Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title)
+                               : FString("Undo")));
+    Items.Add(FMenus::Command(Editor, "edit.redo", {},
+        Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
+                               : FString("Redo")));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "edit.copy", {}, "Copy"));
     Items.Add(FMenus::Command(Editor, "edit.paste", {}, "Paste"));

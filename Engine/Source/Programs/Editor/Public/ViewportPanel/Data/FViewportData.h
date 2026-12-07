@@ -51,7 +51,10 @@ struct FViewportData final
     /** The view's pose when the piloted camera was last written, to notice a move */
     FEditorViewPose PilotPose{};
 
-    /** A look that waits for the picture to have a size, or for the meshes it fits to load: the first look's fit, a focus on the selection, or the zoom of a piloted flat camera. The latest one wins */
+    /**
+     * A look that waits for the picture to have a size, or for the meshes it fits to load: the first look's fit, a
+     * focus on the selection, or the zoom of a piloted flat camera. The latest one wins
+     */
     TFunction<void()> WaitingLook{};
 
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */

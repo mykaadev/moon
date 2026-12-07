@@ -53,19 +53,25 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
     // What the menu is about, then opening, editing, creating, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
-    Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
+    Items.Add(FMenus::Header(FString::Format(
+        "{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
     if (Entry->Type == EAssetType::Scene)
     {
         Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
 
         // A scene goes into another as an instance; not into itself
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
-        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {}, bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {},
+            bOpen ? "This scene is open: a scene cannot hold itself."
+                  : "Places this scene as an instance: its entities under a new root, without its World Settings. "
+                    "command: prefab.place"));
     }
     else if (Entry->Type == EAssetType::Mesh)
     {
-        Items.Add(FMenus::Action("View Mesh", EContentAction::ViewAsset, false, true, {}, "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
-        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "Places the mesh in the middle of the view"));
+        Items.Add(FMenus::Action("View Mesh", EContentAction::ViewAsset, false, true, {},
+            "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
+            "Places the mesh in the middle of the view"));
         Items.Add(FMenus::Action("Open in Default App", EContentAction::OpenInApp));
     }
     else if (Entry->Type == EAssetType::Sound)
@@ -74,7 +80,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     }
     else if (Entry->Type == EAssetType::Prefab)
     {
-        Items.Add(FMenus::Action("Edit Prefab", EContentAction::EditPrefab, false, bCanEdit, {}, "Opens the prefab in a tab of its own. command: prefab.edit"));
+        Items.Add(FMenus::Action("Edit Prefab", EContentAction::EditPrefab, false, bCanEdit, {},
+            "Opens the prefab in a tab of its own. command: prefab.edit"));
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
     else
@@ -86,7 +93,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Action("Duplicate", EContentAction::Duplicate, false, bCanEdit, {}, "command: asset.duplicate"));
 
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Unavailable("Reimport", "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet"));
+    Items.Add(FMenus::Unavailable("Reimport",
+        "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet"));
     Items.Add(FMenus::Unavailable("Reimport with New File\xE2\x80\xA6", "Reimport with import settings is not built yet"));
     Items.Add(FMenus::SubmenuBegin("Create"));
     Items.Add(FMenus::Unavailable("Sprite Sheet from This", "Sprite sheets are not built yet"));
@@ -95,11 +103,13 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::SubmenuEnd());
 
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {}, "The details beside the tiles list what points at the asset"));
+    Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
+        "The details beside the tiles list what points at the asset"));
     Items.Add(FMenus::Action("Copy GUID", EContentAction::CopyId));
 
     Items.Add(FMenus::Separator());
-    FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {}, "command: asset.delete; asks first when references would break");
+    FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {},
+        "command: asset.delete; asks first when references would break");
     Delete.Tone = EUITone::Error;
     Items.Add(MoveTemp(Delete));
     return Items;
@@ -175,9 +185,13 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     // The delete's question: what will break
     View.bConfirmingDelete = Data.bConfirmingDelete;
     View.bDeleteBreaks = !Data.References.IsEmpty();
-    View.DeleteTitle = View.bDeleteBreaks ? FString::Format("{} will break", FString::FormatCount(Data.References.Num(), "reference", "references")) : FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath));
-    View.DeleteText = View.bDeleteBreaks ? FString("They keep pointing at this id and show up in Problems until you fix them. The files go to the project's Saved/Deleted folder, from where they can be put back.")
-                                         : FString("Nothing uses it. Its files go to the project's Saved/Deleted folder.");
+    View.DeleteTitle = View.bDeleteBreaks
+        ? FString::Format("{} will break", FString::FormatCount(Data.References.Num(), "reference", "references"))
+        : FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath));
+    View.DeleteText = View.bDeleteBreaks
+        ? FString("They keep pointing at this id and show up in Problems until you fix them. The files go to the "
+                  "project's Saved/Deleted folder, from where they can be put back.")
+        : FString("Nothing uses it. Its files go to the project's Saved/Deleted folder.");
     View.DeleteButton = View.bDeleteBreaks ? FString("Delete Anyway") : FString("Delete");
 
     // What points at it, and what it points at
@@ -240,7 +254,9 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
     TArray<FContentMoveChoiceView> Choices;
     for (const FContentFolderView& Folder : FContentBrowserSteps::GatherFolders(Editor))
     {
-        Choices.Add({.Label = Folder.Path.IsEmpty() ? FString("Content") : FString::Format("Content/{}", Folder.Path), .Path = Folder.Path, .bCurrent = Folder.Path == Current});
+        Choices.Add({.Label = Folder.Path.IsEmpty() ? FString("Content") : FString::Format("Content/{}", Folder.Path),
+            .Path = Folder.Path,
+            .bCurrent = Folder.Path == Current});
     }
     return Choices;
 }

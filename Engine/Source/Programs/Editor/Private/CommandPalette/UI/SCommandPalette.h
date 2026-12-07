@@ -21,8 +21,12 @@ private:
     /** Draws the search box that keeps the keyboard, and the keys' tag beside it, Width pixels wide in all */
     void DrawSearch(float Width);
 
-    /** Draws the matching commands in a panel of Size, ChosenIndex marked and scrolled to when bScrollToChosen; true when one was double-clicked */
-    [[nodiscard]] bool DrawMatches(TArrayView<const struct FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size);
+    /**
+     * Draws the matching commands in a panel of Size, ChosenIndex marked and scrolled to when bScrollToChosen; true
+     * when one was double-clicked
+     */
+    [[nodiscard]] bool DrawMatches(
+        TArrayView<const struct FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size);
 
     /** Draws the row of Command; true when it was clicked */
     [[nodiscard]] bool DrawRow(const struct FCommandDesc& Command, bool bChosen, bool& bRun);

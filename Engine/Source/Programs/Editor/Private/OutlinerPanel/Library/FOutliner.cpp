@@ -80,7 +80,10 @@ TArray<FOutlinerLine> FOutliner::BuildLines(FOutlinerData& Data, MEditor& Editor
     {
         const TArray<int32>* const Roots = FolderRoots.Find(Folder);
         FOutlinerLine Line{.bFolder = true, .Depth = 0};
-        Line.Folder = {.Folder = Folder, .Count = Roots != nullptr ? Roots->Num() : 0, .bSelected = Editor.GetSelectedFolder() == Folder, .bFolded = Data.FoldedFolders.Contains(Folder)};
+        Line.Folder = {.Folder = Folder,
+            .Count = Roots != nullptr ? Roots->Num() : 0,
+            .bSelected = Editor.GetSelectedFolder() == Folder,
+            .bFolded = Data.FoldedFolders.Contains(Folder)};
         const bool bFolded = Line.Folder.bFolded;
         Lines.Add(MoveTemp(Line));
         if (bFolded || Roots == nullptr)
@@ -121,7 +124,9 @@ FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)
     {
         return {};
     }
-    return FString(Editor.IsPlaying() ? FStringView("The game's world is empty.") : FStringView("The edit world is empty. Add an entity with +, or press Play to run the game."));
+    return FString(Editor.IsPlaying()
+            ? FStringView("The game's world is empty.")
+            : FStringView("The edit world is empty. Add an entity with +, or press Play to run the game."));
 }
 
 FOutlinerFootView FOutliner::DescribeFoot(MEditor& Editor, const FOutlinerList& List)
@@ -150,7 +155,8 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
 
 FStringView FOutliner::GetWorldTag(MEditor& Editor)
 {
-    return Editor.IsPlaying() ? FStringView("Play world") : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
+    return Editor.IsPlaying() ? FStringView("Play world")
+                              : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
 }
 
 EUITone FOutliner::GetWorldTagTone(MEditor& Editor)
@@ -285,7 +291,8 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
     Data.Renaming = MEntity();
     if (bSubmitted && Entity.IsValid() && !Data.RenameDraft.IsEmpty() && Data.RenameDraft != Entity.GetName())
     {
-        (void)Editor.RunCommand("entity.rename", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
+        (void)Editor.RunCommand("entity.rename",
+            MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
     }
 }
 

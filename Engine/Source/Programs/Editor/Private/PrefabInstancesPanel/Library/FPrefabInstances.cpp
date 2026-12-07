@@ -29,7 +29,9 @@ public: // Functions
         const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
         if (Active.IsPrefab())
         {
-            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Assets);
+            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
+                FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension),
+                Assets);
             return Entry.IsOk() ? Entry->Id : FAssetId();
         }
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Editor.GetSelection());
@@ -96,7 +98,8 @@ public: // Functions
         {
             return {};
         }
-        return FPrefabCommands::ListOverrides(Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
+        return FPrefabCommands::ListOverrides(
+            Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
     }
 
     /** Runs Id on the scene and reports its error; a prefab tab with no unsaved changes then reopens, as its files may have changed */
@@ -134,7 +137,8 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Prefab) : nullptr;
     if (Entry == nullptr)
     {
-        View.Empty = "Open a prefab (double-click it in the Content Browser) or select an instance to see its instances and what each overrides.";
+        View.Empty = "Open a prefab (double-click it in the Content Browser) or select an instance to see its "
+                     "instances and what each overrides.";
         return View;
     }
     View.Prefab = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, Editor.GetApplication().GetAssetRegistry()));
@@ -145,13 +149,16 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     const TArray<MEntity> Roots = FPrefabInstancesSteps::FindInstances(Editor, Prefab);
     for (const MEntity Root : Roots)
     {
-        const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
+        const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(
+            Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
         FPrefabInstanceView Instance{
             .Name = FString(Root.GetName()),
             .Scene = SceneName,
-            .Overrides = Overrides.IsEmpty() ? FString("none") : FString::FormatCount(Overrides.Num(), "override", "overrides"),
+            .Overrides =
+                Overrides.IsEmpty() ? FString("none") : FString::FormatCount(Overrides.Num(), "override", "overrides"),
             .bOverridden = !Overrides.IsEmpty(),
-            .Status = FString(Overrides.IsEmpty() ? FStringView("follows the prefab") : FStringView("follows the prefab where it did not override")),
+            .Status = FString(Overrides.IsEmpty() ? FStringView("follows the prefab")
+                                                  : FStringView("follows the prefab where it did not override")),
             .bInOpenScene = true,
             .bExpanded = Data.Expanded == Root.GetId(),
         };
@@ -160,7 +167,9 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
             for (const FPrefabOverride& Override : Overrides)
             {
                 Instance.Rows.Add({
-                    .Label = Override.Entity == Root ? Override.Path : FString::Format("{} \xE2\x80\xBA {}", Override.Entity.GetName(), Override.Path),
+                    .Label = Override.Entity == Root
+                        ? Override.Path
+                        : FString::Format("{} \xE2\x80\xBA {}", Override.Entity.GetName(), Override.Path),
                     .PrefabValue = Override.PrefabValue.IsEmpty() ? FString("none") : Override.PrefabValue,
                     .InstanceValue = Override.InstanceValue,
                 });
@@ -183,7 +192,8 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
         Count += Scene.Count;
     }
     const int32 Scenes = (Roots.IsEmpty() ? 0 : 1) + Data.OtherScenes.Num();
-    View.Summary = FString::Format("{} in {} \xC2\xB7 overrides are kept per instance", Count, FString::FormatCount(Scenes, "scene", "scenes"));
+    View.Summary = FString::Format(
+        "{} in {} \xC2\xB7 overrides are kept per instance", Count, FString::FormatCount(Scenes, "scene", "scenes"));
     return View;
 }
 
@@ -234,5 +244,8 @@ void FPrefabInstances::Apply(FPrefabInstancesData&, MEditor& Editor, int32 Index
     }
     const FPrefabOverride& Override = Overrides[Row];
     const MCommandArguments Arguments = MCommandArguments().Set("entity", FWorldCommands::GetReference(Override.Entity));
-    FPrefabInstancesSteps::Run(Editor, "prefab.apply", Override.PrefabValue.IsEmpty() && !Override.Path.Contains(".") ? Arguments : MCommandArguments(Arguments).Set("path", Override.Path));
+    FPrefabInstancesSteps::Run(Editor, "prefab.apply",
+        Override.PrefabValue.IsEmpty() && !Override.Path.Contains(".")
+            ? Arguments
+            : MCommandArguments(Arguments).Set("path", Override.Path));
 }

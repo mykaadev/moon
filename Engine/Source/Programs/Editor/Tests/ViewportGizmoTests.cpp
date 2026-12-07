@@ -16,10 +16,14 @@ TEST_CASE("Dragging along a gizmo axis measures the distance along that axis und
     const FVector2 AlongY = Camera.Project({0.0f, 1.0f, 0.0f}, TestPicture).Screen - Middle;
     const float Start = FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle);
     CHECK(Start == doctest::Approx(0.0f).epsilon(0.001));
-    CHECK(FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongX * 40.0f) == doctest::Approx(40.0f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetAxisDistance(
+              Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongX * 40.0f)
+        == doctest::Approx(40.0f).epsilon(0.001));
 
     // Moving across the axis moves nothing along it
-    CHECK(FViewportGizmo::GetAxisDistance(Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongY * 70.0f) == doctest::Approx(0.0f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetAxisDistance(
+              Camera, TestPicture, FVector::Zero(), FVector::Forward(), Middle + AlongY * 70.0f)
+        == doctest::Approx(0.0f).epsilon(0.001));
 
     // In perspective, the point under the mouse at the end of the drag lies on the axis
     MEditorViewCamera Perspective;
@@ -27,7 +31,8 @@ TEST_CASE("Dragging along a gizmo axis measures the distance along that axis und
     const FCameraView Angled = Perspective.GetCameraView();
     const FVector Origin{0.0f, 0.0f, 0.0f};
     const FVector2 Pixel = Angled.Project({250.0f, 0.0f, 0.0f}, TestPicture).Screen;
-    CHECK(FViewportGizmo::GetAxisDistance(Angled, TestPicture, Origin, FVector::Forward(), Pixel) == doctest::Approx(250.0f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetAxisDistance(Angled, TestPicture, Origin, FVector::Forward(), Pixel)
+        == doctest::Approx(250.0f).epsilon(0.001));
 }
 
 TEST_CASE("Dragging a gizmo square follows the mouse across its plane, and a ring turns the right way")
@@ -36,21 +41,27 @@ TEST_CASE("Dragging a gizmo square follows the mouse across its plane, and a rin
     Perspective.MoveTo({.View = EEditorView::Perspective});
     const FCameraView Camera = Perspective.GetCameraView();
     const FVector Point{120.0f, -80.0f, 0.0f};
-    const TOptional<FVector> OnPlane = FViewportGizmo::GetPlanePoint(Camera, TestPicture, FVector::Zero(), FVector::Up(), Camera.Project(Point, TestPicture).Screen);
+    const TOptional<FVector> OnPlane = FViewportGizmo::GetPlanePoint(
+        Camera, TestPicture, FVector::Zero(), FVector::Up(), Camera.Project(Point, TestPicture).Screen);
     REQUIRE(OnPlane.IsSet());
     CHECK(OnPlane.GetValue().Equals(Point, 0.1f));
 
     // A drag from +X to +Y around +Z is a quarter turn the positive way
     const FVector2 From = Camera.Project({100.0f, 0.0f, 0.0f}, TestPicture).Screen;
     const FVector2 To = Camera.Project({0.0f, 100.0f, 0.0f}, TestPicture).Screen;
-    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), From, To) == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
-    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), To, From) == doctest::Approx(-FMath::Pi * 0.5f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), From, To)
+        == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetRingAngle(Camera, TestPicture, FVector::Zero(), FVector::Up(), To, From)
+        == doctest::Approx(-FMath::Pi * 0.5f).epsilon(0.001));
 
     // From above, the same drag turns the same way
     MEditorViewCamera Top;
     Top.MoveTo({.View = EEditorView::Top, .PixelsPerCentimeter = 1.0f});
     const FCameraView Flat = Top.GetCameraView();
-    CHECK(FViewportGizmo::GetRingAngle(Flat, TestPicture, FVector::Zero(), FVector::Up(), Flat.Project({100.0f, 0.0f, 0.0f}, TestPicture).Screen, Flat.Project({0.0f, 100.0f, 0.0f}, TestPicture).Screen) == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
+    CHECK(FViewportGizmo::GetRingAngle(Flat, TestPicture, FVector::Zero(), FVector::Up(),
+              Flat.Project({100.0f, 0.0f, 0.0f}, TestPicture).Screen,
+              Flat.Project({0.0f, 100.0f, 0.0f}, TestPicture).Screen)
+        == doctest::Approx(FMath::Pi * 0.5f).epsilon(0.001));
 }
 
 TEST_CASE("The gizmo's shapes are found under the mouse, and from above only the handles that show are")
@@ -79,7 +90,8 @@ TEST_CASE("The gizmo's shapes are found under the mouse, and from above only the
     }
 
     // From above, only the ring around Z shows
-    const TArray<FGizmoShape> Rings = FViewportGizmo::BuildShapes(Frame, EViewportTool::Rotate, Camera, TestPicture, 1.0f, EGizmoPart::None);
+    const TArray<FGizmoShape> Rings =
+        FViewportGizmo::BuildShapes(Frame, EViewportTool::Rotate, Camera, TestPicture, 1.0f, EGizmoPart::None);
     REQUIRE_FALSE(Rings.IsEmpty());
     for (const FGizmoShape& Shape : Rings)
     {

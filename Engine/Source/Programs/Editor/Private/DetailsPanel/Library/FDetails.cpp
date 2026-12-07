@@ -51,7 +51,9 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 
 FStringView FDetails::GetPlayingBanner(MEditor& Editor)
 {
-    return Editor.IsPlaying() ? FStringView("Playing: changes here are made to the play world, and are gone when Play stops.") : FStringView();
+    return Editor.IsPlaying()
+        ? FStringView("Playing: changes here are made to the play world, and are gone when Play stops.")
+        : FStringView();
 }
 
 FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
@@ -61,8 +63,9 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     View.Icon = Entity.Has<FCameraComponent>() ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
-    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf() ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviors do not run")
-                                                                             : FStringView("On, but a parent is off, so it does not run"));
+    View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf()
+            ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviors do not run")
+            : FStringView("On, but a parent is off, so it does not run"));
     View.bHasId = Entity.GetId().IsValid();
     View.IdText = View.bHasId ? Entity.GetId().ToString() : FString("none: made by the game while it plays");
 
@@ -84,14 +87,20 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
-        View.PrefabLabel = Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry)) : FString("Missing prefab");
+        View.PrefabLabel = Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry))
+                                             : FString("Missing prefab");
         View.bPrefabMissing = Prefab == nullptr;
         View.PartOf = Root != Entity ? FString::Format("part of '{}'", Root.GetName()) : FString();
         View.bCanUsePrefab = !Editor.IsPlaying() && Prefab != nullptr;
         View.bCanApply = !bScene;
-        View.RevertTooltip = FString(bScene ? FStringView("Take this entity back to the scene's values; its place stays its own") : FStringView("Take this entity back to the prefab's values; its place stays its own"));
-        View.UnpackTooltip = FString(bScene ? FStringView("Make the instance's entities plain entities, which no longer follow the scene; the prefab instances it holds stay instances")
-                                            : FStringView("Make the instance's entities plain entities, which no longer follow the prefab; the instances it holds stay instances"));
+        View.RevertTooltip =
+            FString(bScene ? FStringView("Take this entity back to the scene's values; its place stays its own")
+                           : FStringView("Take this entity back to the prefab's values; its place stays its own"));
+        View.UnpackTooltip =
+            FString(bScene ? FStringView("Make the instance's entities plain entities, which no longer follow the "
+                                         "scene; the prefab instances it holds stay instances")
+                           : FStringView("Make the instance's entities plain entities, which no longer follow the "
+                                         "prefab; the instances it holds stay instances"));
     }
     return View;
 }
@@ -115,7 +124,10 @@ void FDetails::SetActive(MEditor& Editor, bool bActive)
         Entity.SetActive(bActive);
         return;
     }
-    (void)Editor.RunCommand("entity.setActive", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
+    (void)Editor.RunCommand("entity.setActive",
+        MCommandArguments()
+            .Set("entity", FWorldCommands::GetReference(Entity))
+            .Set("active", bActive ? "true" : "false"));
 }
 
 FRunResult FDetails::CopyId(MEditor& Editor)
@@ -139,7 +151,8 @@ void FDetails::RevertToPrefab(MEditor& Editor)
 
 FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 {
-    if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
+    if (const TOptional<FCommandResult> Applied = Editor.RunCommand(
+            "prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
     {
         return {.Message = Applied->Message, .Kind = EUINotify::Success};
     }
@@ -321,7 +334,8 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
     }
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : FString(Scene.GetReference()),
-        .Where = Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder") : FString::Format("Content/{}", Scene.GetReference()),
+        .Where = Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder")
+                                    : FString::Format("Content/{}", Scene.GetReference()),
         .bPlaying = Editor.IsPlaying(),
         .Settings = Settings,
     };

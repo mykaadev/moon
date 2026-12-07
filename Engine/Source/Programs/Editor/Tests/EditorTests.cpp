@@ -116,7 +116,8 @@ TEST_CASE("A reference to a behavior offers only the entities that have one")
     MEditorTestFollower& Follower = Rock.AddBehavior<MEditorTestFollower>();
 
     const FPropertyGridContext Context{.World = World.Get(), .Types = &Types, .HiddenProperty = "bEnabled"};
-    const TArray<FPropertyRowView> Rows = FProperties::BuildRows("Follower", FReflection::GetStruct<MEditorTestFollower>(), &Follower, Context);
+    const TArray<FPropertyRowView> Rows =
+        FProperties::BuildRows("Follower", FReflection::GetStruct<MEditorTestFollower>(), &Follower, Context);
     REQUIRE(Rows.Num() == 1);
     const FPropertyPickerView Picker = FProperties::DescribePicker(Rows[0], Context);
     REQUIRE(Picker.Choices.Num() == 2);

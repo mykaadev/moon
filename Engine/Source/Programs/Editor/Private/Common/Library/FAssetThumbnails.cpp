@@ -18,7 +18,9 @@
 FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
 {
     // The kind's look, then a picture of the asset itself where it has one
-    FAssetThumbnailView View{.Color = GetTypeColor(Entry.Type), .Background = GetTypeBackground(Entry.Type), .Icon = GetTypeIcon(Entry.Type)};
+    FAssetThumbnailView View{.Color = GetTypeColor(Entry.Type),
+        .Background = GetTypeBackground(Entry.Type),
+        .Icon = GetTypeIcon(Entry.Type)};
     switch (Entry.Type)
     {
     case EAssetType::Texture:
@@ -183,19 +185,26 @@ void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, co
         const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
         const FSpriteComponent* const Sprite = Member.IsValid() ? Member.Find<FSpriteComponent>() : nullptr;
         const FTransformComponent* const Transform = Member.IsValid() ? Member.Find<FTransformComponent>() : nullptr;
-        const TSharedPtr<MTexture> Picture = Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr ? FindPicture(Data, Editor, Sprite->Texture) : TSharedPtr<MTexture>();
+        const TSharedPtr<MTexture> Picture =
+            Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr
+            ? FindPicture(Data, Editor, Sprite->Texture)
+            : TSharedPtr<MTexture>();
         if (!Picture.IsValid())
         {
             continue;
         }
         const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location);
         const FVector2 Half{Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f};
-        FAssetPicturePart Part{.PictureId = Picture->GetUITextureId(), .Min = {Center.X - Half.X, -Center.Y - Half.Y}, .Max = {Center.X + Half.X, -Center.Y + Half.Y}, .Tint = Sprite->Tint};
+        FAssetPicturePart Part{.PictureId = Picture->GetUITextureId(),
+            .Min = {Center.X - Half.X, -Center.Y - Half.Y},
+            .Max = {Center.X + Half.X, -Center.Y + Half.Y},
+            .Tint = Sprite->Tint};
         if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
         {
             const FVector2 Whole = Picture->GetSize();
             Part.UvMin = {Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y};
-            Part.UvMax = {(Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X, (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y};
+            Part.UvMax = {(Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X,
+                (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y};
         }
         Low = {FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y)};
         High = {FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y)};

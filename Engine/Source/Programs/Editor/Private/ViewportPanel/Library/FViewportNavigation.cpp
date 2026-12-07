@@ -271,7 +271,8 @@ void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 
 void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, bool bSmooth)
 {
-    // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame and for the selected meshes to load
+    // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame
+    // and for the selected meshes to load
     FVector Min;
     FVector Max;
     bool bLoading = false;
@@ -339,14 +340,19 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {
-        Result.Add({.Offset = FVector2{FVector::DotProduct(Ball->Axis, Right), -FVector::DotProduct(Ball->Axis, Up)}, .Color = Ball->Color, .bPositive = Ball->bPositive, .Label = FString(Ball->Label), .View = Ball->View});
+        Result.Add({.Offset = FVector2{FVector::DotProduct(Ball->Axis, Right), -FVector::DotProduct(Ball->Axis, Up)},
+            .Color = Ball->Color,
+            .bPositive = Ball->bPositive,
+            .Label = FString(Ball->Label),
+            .View = Ball->View});
     }
     return Result;
 }
 
 FString FViewportNavigation::GetViewLabel(const FViewportData& Data)
 {
-    return FString::Format("{}{}  {}", MEditorViewCamera::GetName(Data.View.GetPose().View), Data.View.GetPose().IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
+    return FString::Format("{}{}  {}", MEditorViewCamera::GetName(Data.View.GetPose().View),
+        Data.View.GetPose().IsOrthographic() ? " \xC2\xB7 Ortho" : "", SUI::IconText(EUIIcon::ChevronDown));
 }
 
 FString FViewportNavigation::GetMoveHint(const FViewportData& Data)

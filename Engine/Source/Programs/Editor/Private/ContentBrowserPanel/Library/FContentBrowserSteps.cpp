@@ -20,7 +20,8 @@
 
 FRunResult FContentBrowserSteps::ViewAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const TResult<FCommandResult> Result = Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
+    const TResult<FCommandResult> Result = Editor.GetCommands().Run(
+        "asset.view", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
     return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FRunResult{};
 }
 
@@ -72,7 +73,9 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
     case EAssetType::Texture:
     {
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Entry.Id);
-        return Picture.IsValid() ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y) : FString("an image that cannot be loaded");
+        return Picture.IsValid()
+            ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
+            : FString("an image that cannot be loaded");
     }
     case EAssetType::Font:
         return FString("TrueType font");
@@ -98,7 +101,8 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
-        return Entry.Type == EAssetType::Prefab ? FString::FormatCount(Count, "entity", "entities") : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
+        return Entry.Type == EAssetType::Prefab ? FString::FormatCount(Count, "entity", "entities")
+                                                : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
     }
     return FString();
@@ -272,7 +276,9 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::OpenInApp:
         return OpenWithSystem(Entry.SourcePath);
     case EContentAction::ShowInFolder:
-        return OpenWithSystem(FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)) : FPath::GetDirectory(Entry.SourcePath));
+        return OpenWithSystem(FAssetCommands::IsFolderAsset(Entry.Type)
+                ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath))
+                : FPath::GetDirectory(Entry.SourcePath));
     case EContentAction::Rename:
         FContentBrowser::StartRename(Data, Editor);
         break;

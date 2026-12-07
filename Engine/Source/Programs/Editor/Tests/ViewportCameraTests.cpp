@@ -10,7 +10,8 @@
 
 TEST_CASE("The view camera's rotation turns X, Y and Z into its forward, right and up, in every view")
 {
-    for (const EEditorView View : {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left})
+    for (const EEditorView View : {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front,
+             EEditorView::Back, EEditorView::Right, EEditorView::Left})
     {
         MEditorViewCamera Camera;
         Camera.MoveTo({.View = View, .Yaw = 25.0f, .Pitch = 40.0f});
@@ -21,16 +22,23 @@ TEST_CASE("The view camera's rotation turns X, Y and Z into its forward, right a
     }
 }
 
-TEST_CASE("A point projects to the same pixel through the overlay's camera as through the renderer's matrices, with the view's own lens and a piloted camera's")
+TEST_CASE("A point projects to the same pixel through the overlay's camera as through the renderer's matrices, with "
+          "the view's own lens and a piloted camera's")
 {
     for (const float FieldOfView : {MEditorViewCamera::DefaultFieldOfView, 30.0f})
     {
         MEditorViewCamera Camera;
-        Camera.MoveTo({.View = EEditorView::Perspective, .Target = {300.0f, -200.0f, 50.0f}, .Yaw = -35.0f, .Pitch = 30.0f, .Distance = 2500.0f});
+        Camera.MoveTo({.View = EEditorView::Perspective,
+            .Target = {300.0f, -200.0f, 50.0f},
+            .Yaw = -35.0f,
+            .Pitch = 30.0f,
+            .Distance = 2500.0f});
         Camera.SetFieldOfView(FieldOfView);
         CHECK(Camera.GetFieldOfView() == doctest::Approx(FieldOfView));
         const FVector Eye = Camera.GetPose().GetEye();
-        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(Camera.GetFieldOfView()), TestPicture.X / TestPicture.Y, 5.0f) * FMatrix44::View(FVector::Zero(), Camera.GetPose().GetRotation());
+        const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(Camera.GetFieldOfView()),
+                                             TestPicture.X / TestPicture.Y, 5.0f)
+            * FMatrix44::View(FVector::Zero(), Camera.GetPose().GetRotation());
         for (const FVector& Point : {FVector{0.0f, 0.0f, 0.0f}, FVector{400.0f, 120.0f, 80.0f}, FVector{-150.0f, -600.0f, 10.0f}})
         {
             float Clip[4];
@@ -200,7 +208,12 @@ TEST_CASE("Looking from a camera's place puts the eye there and looks the way it
 
 TEST_CASE("A camera placed where a pose looks from, turned as it is, gives the same view when looked through")
 {
-    for (const FEditorViewPose& Pose : {FEditorViewPose{.View = EEditorView::Perspective}, FEditorViewPose{.View = EEditorView::Perspective, .Target = {300.0f, -900.0f, 80.0f}, .Yaw = 140.0f, .Pitch = -20.0f, .Distance = 1200.0f}})
+    for (const FEditorViewPose& Pose : {FEditorViewPose{.View = EEditorView::Perspective},
+             FEditorViewPose{.View = EEditorView::Perspective,
+                 .Target = {300.0f, -900.0f, 80.0f},
+                 .Yaw = 140.0f,
+                 .Pitch = -20.0f,
+                 .Distance = 1200.0f}})
     {
         MEditorViewCamera View;
         View.LookFrom(Pose.GetEye(), Pose.GetRotation().RotateVector(FVector::Forward()));
@@ -237,10 +250,13 @@ TEST_CASE("Orbiting around a point off the middle keeps it on the same pixel and
     CHECK((Pivot - Camera.GetPose().GetEye()).Length() == doctest::Approx(Range).epsilon(0.0001));
 
     // The view now looks at the pivot's depth, so the wheel moves toward it
-    CHECK(Camera.GetPose().Distance == doctest::Approx(FVector::DotProduct(Pivot - Camera.GetPose().GetEye(), Camera.GetPose().GetForward())).epsilon(0.0001));
+    CHECK(Camera.GetPose().Distance
+        == doctest::Approx(FVector::DotProduct(Pivot - Camera.GetPose().GetEye(), Camera.GetPose().GetForward()))
+            .epsilon(0.0001));
 }
 
-TEST_CASE("A smooth frame approaches its goal, ends exactly where an instant frame does, reports the goal as its final pose, and stops where it is when the view is turned")
+TEST_CASE("A smooth frame approaches its goal, ends exactly where an instant frame does, reports the goal as its final "
+          "pose, and stops where it is when the view is turned")
 {
     const FVector Min{-300.0f, 100.0f, 0.0f};
     const FVector Max{500.0f, 400.0f, 250.0f};

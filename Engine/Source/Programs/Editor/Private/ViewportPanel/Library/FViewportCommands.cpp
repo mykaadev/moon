@@ -54,7 +54,10 @@ TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
     TArray<FViewportToolView> Tools;
     for (const FViewportToolInfo& Info : ViewportTools)
     {
-        Tools.Add({.Tool = Info.Tool, .Icon = Info.Icon, .bChosen = Data.Tool == Info.Tool, .Tooltip = FString::Format("{} ({})", Info.Title, Info.Key)});
+        Tools.Add({.Tool = Info.Tool,
+            .Icon = Info.Icon,
+            .bChosen = Data.Tool == Info.Tool,
+            .Tooltip = FString::Format("{} ({})", Info.Title, Info.Key)});
     }
     return Tools;
 }
@@ -78,7 +81,8 @@ TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEdi
     {
         return MakeError("Save the scene first: bookmarks are kept by its name.");
     }
-    Editor.GetApplication().SetUserSetting("editor.ViewBookmarks", FViewBookmarks::Set(Data.BookmarkSetting.Get(), Document.GetReference(), Slot, Data.View.GetFinalPose()));
+    Editor.GetApplication().SetUserSetting("editor.ViewBookmarks",
+        FViewBookmarks::Set(Data.BookmarkSetting.Get(), Document.GetReference(), Slot, Data.View.GetFinalPose()));
     return FCommandResult{.Message = FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName())};
 }
 
@@ -137,17 +141,19 @@ void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
         return FCommandResult{};
     },
                                       });
-    RegisterViewCommand(Data, Editor, {
-                                          .Id = "view.plane",
-                                          .Title = "2D Plane View",
-                                          .Category = "Viewport",
-                                          .Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from the front for a side view.",
-                                          .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    RegisterViewCommand(Data, Editor,
+        {
+            .Id = "view.plane",
+            .Title = "2D Plane View",
+            .Category = "Viewport",
+            .Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from "
+                           "the front for a side view.",
+            .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FViewportNavigation::SetPlaneView(Data, Editor);
         return FCommandResult{};
     },
-                                      });
+        });
 }
 
 void FViewportCommands::RegisterViews(FViewportData& Data, MEditor& Editor)
@@ -155,30 +161,36 @@ void FViewportCommands::RegisterViews(FViewportData& Data, MEditor& Editor)
     for (const EEditorView ViewToSet : MEditorViewCamera::Views)
     {
         const FString Name = FString(MEditorViewCamera::GetName(ViewToSet)).ToLower();
-        RegisterViewCommand(Data, Editor, {
-                                              .Id = GetViewCommandId(ViewToSet),
-                                              .Title = FString::Format("{} View", MEditorViewCamera::GetName(ViewToSet)),
-                                              .Category = "Viewport",
-                                              .Description = ViewToSet == EEditorView::Perspective ? FString("Looks at the scene in perspective: the right button looks and flies, Alt and the left button orbit.") : FString::Format("Looks at the scene from the {}, without perspective.", Name),
-                                              .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
-                                              .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
+        RegisterViewCommand(Data, Editor,
+            {
+                .Id = GetViewCommandId(ViewToSet),
+                .Title = FString::Format("{} View", MEditorViewCamera::GetName(ViewToSet)),
+                .Category = "Viewport",
+                .Description = ViewToSet == EEditorView::Perspective
+                    ? FString("Looks at the scene in perspective: the right button looks and flies, Alt and the left "
+                              "button orbit.")
+                    : FString::Format("Looks at the scene from the {}, without perspective.", Name),
+                .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
+                .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
         {
             Data.View.SwitchView(ViewToSet, Data.PictureSize);
             return FCommandResult{};
         },
-                                          });
+            });
     }
 }
 
 void FViewportCommands::RegisterBookmarks(FViewportData& Data, MEditor& Editor)
 {
-    RegisterViewCommand(Data, Editor, {
-                                          .Id = "view.layout",
-                                          .Title = "Viewport Layout",
-                                          .Category = "Viewport",
-                                          .Description = "Shows one, two or four panes, each with a view of its own; the pane last clicked takes the keys and commands.",
-                                          .Inputs = {{.Name = "panes", .Type = "1, 2 or 4", .bRequired = true}},
-                                          .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    RegisterViewCommand(Data, Editor,
+        {
+            .Id = "view.layout",
+            .Title = "Viewport Layout",
+            .Category = "Viewport",
+            .Description = "Shows one, two or four panes, each with a view of its own; the pane last clicked takes the "
+                           "keys and commands.",
+            .Inputs = {{.Name = "panes", .Type = "1, 2 or 4", .bRequired = true}},
+            .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString& Panes = *Arguments.Find("panes");
         if (Panes != "1" && Panes != "2" && Panes != "4")
@@ -188,20 +200,22 @@ void FViewportCommands::RegisterBookmarks(FViewportData& Data, MEditor& Editor)
         FViewport::SetLayout(Data, Editor, FViewport::ReadLayout(Panes));
         return FCommandResult{};
     },
-                                      });
+        });
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
     {
-        RegisterViewCommand(Data, Editor, {
-                                              .Id = FString::Format("view.bookmark{}", Slot),
-                                              .Title = FString::Format("Set Bookmark {}", Slot),
-                                              .Category = "Bookmarks",
-                                              .Description = FString::Format("Keeps the view in bookmark {} of the open scene, for this user.", Slot),
-                                              .Shortcut = FString::Format("Ctrl Shift {}", Slot),
-                                              .Run = [&Data, &Editor, Slot](const MCommandArguments&)
+        RegisterViewCommand(Data, Editor,
+            {
+                .Id = FString::Format("view.bookmark{}", Slot),
+                .Title = FString::Format("Set Bookmark {}", Slot),
+                .Category = "Bookmarks",
+                .Description = FString::Format("Keeps the view in bookmark {} of the open scene, for this user.", Slot),
+                .Shortcut = FString::Format("Ctrl Shift {}", Slot),
+                .Run =
+                    [&Data, &Editor, Slot](const MCommandArguments&)
         {
             return SetBookmark(Data, Editor, Slot);
         },
-                                          });
+            });
         RegisterViewCommand(Data, Editor, {
                                               .Id = FString::Format("view.goToBookmark{}", Slot),
                                               .Title = FString::Format("Go to Bookmark {}", Slot),
@@ -244,17 +258,19 @@ void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
         return FViewportEdits::SnapToFloor(Editor);
     },
     });
-    RegisterViewCommand(Data, Editor, {
-                                          .Id = "view.cameraFromView",
-                                          .Title = "Camera from View",
-                                          .Category = "Viewport",
-                                          .Description = "Adds a camera entity that sees what the view sees, with the same lens, and selects it.",
-                                          .CanRun = CanEdit,
-                                          .Run = [&Data, &Editor](const MCommandArguments&)
+    RegisterViewCommand(Data, Editor,
+        {
+            .Id = "view.cameraFromView",
+            .Title = "Camera from View",
+            .Category = "Viewport",
+            .Description = "Adds a camera entity that sees what the view sees, with the same lens, and selects it.",
+            .CanRun = CanEdit,
+            .Run =
+                [&Data, &Editor](const MCommandArguments&)
     {
         return FViewportEdits::CreateCameraFromView(Data, Editor);
     },
-                                      });
+        });
     Editor.GetCommands().Register({
         .Id = "view.space",
         .Title = "Toggle Gizmo Space",
@@ -263,7 +279,9 @@ void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
         .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FViewport::ToggleSpace(Data);
-        return FCommandResult{.Message = FViewport::IsLocalSpace(Data) ? FString("The gizmo follows the selection's own axes.") : FString("The gizmo follows the world's axes.")};
+        return FCommandResult{.Message = FViewport::IsLocalSpace(Data)
+                ? FString("The gizmo follows the selection's own axes.")
+                : FString("The gizmo follows the world's axes.")};
     },
     });
 }
@@ -279,17 +297,20 @@ void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
         return Data.Piloted.IsValid();
     };
 
-    RegisterViewCommand(Data, Editor, {
-                                          .Id = "view.pilot",
-                                          .Title = "Pilot Camera",
-                                          .Category = "Viewport",
-                                          .Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming the view moves the camera, one undo step per move.",
-                                          .Inputs = {{.Name = "entity", .Type = "entity", .Description = "The camera; left out, the selection"}},
-                                          .CanRun = CanEdit,
-                                          .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    RegisterViewCommand(Data, Editor,
+        {
+            .Id = "view.pilot",
+            .Title = "Pilot Camera",
+            .Category = "Viewport",
+            .Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming "
+                           "the view moves the camera, one undo step per move.",
+            .Inputs = {{.Name = "entity", .Type = "entity", .Description = "The camera; left out, the selection"}},
+            .CanRun = CanEdit,
+            .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString* const Name = Arguments.Find("entity");
-        const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name) : TResult<MEntity>(Editor.GetSelection());
+        const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name)
+                                                       : TResult<MEntity>(Editor.GetSelection());
         if (Found.IsError())
         {
             return Found.GetError();
@@ -301,7 +322,7 @@ void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
         FViewportEdits::Pilot(Data, Editor, *Found);
         return FCommandResult{.Message = FString::Format("Piloting '{}': moving the view moves it.", Found->GetName())};
     },
-                                      });
+        });
     Editor.GetCommands().Register({
         .Id = "view.stopPiloting",
         .Title = "Stop Piloting",

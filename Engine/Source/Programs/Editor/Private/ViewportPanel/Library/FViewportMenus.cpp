@@ -93,7 +93,9 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
     Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
-        {.Name = "editor.ViewportShow", .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"}, FString("Grid,Sprites,Icons,CameraFrames,Bounds"));
+        {.Name = "editor.ViewportShow",
+            .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"},
+        FString("Grid,Sprites,Icons,CameraFrames,Bounds"));
     const FString& Shown = Data.ShowSetting.Get();
     for (const FViewportShownThing& Thing : ShownThings)
     {
@@ -194,7 +196,9 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
             Group = Category.Group;
             Items.Add(FMenus::Header(Group));
         }
-        FMenuItem Item = Category.bMode ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label) : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name);
+        FMenuItem Item = Category.bMode
+            ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label)
+            : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name);
         Item.bChecked = Debug->IsShown(Category.Name);
         Item.Tooltip = FString::Format("show {}", Category.Name);
         Items.Add(MoveTemp(Item));
@@ -208,7 +212,9 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
     const MEntity Selected = Editor.GetSelection();
     const FVector Point = Data.ContextPoint;
     const int32 SelectedCount = Editor.GetSelectedEntities().Num();
-    const FString What = SelectedCount > 1 ? FString::Format("{} selected", SelectedCount) : (Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected"));
+    const FString What = SelectedCount > 1
+        ? FString::Format("{} selected", SelectedCount)
+        : (Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected"));
     Items.Add(FMenus::Header(FString::Format("At {:.0f}, {:.0f} \xC2\xB7 {}", Point.X, Point.Y, What)));
 
     AddPlaceItems(Items, Editor, FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
@@ -225,7 +231,8 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 {
     const auto MakeItem = [&Editor, &At](const FViewportPlaceChoice& Choice)
     {
-        TArray<FString> Lines{FString::Format("entity.create --name={} --location={}", Choice.Name, At), FString::Format("component.add --component={}", Choice.Component)};
+        TArray<FString> Lines{FString::Format("entity.create --name={} --location={}", Choice.Name, At),
+            FString::Format("component.add --component={}", Choice.Component)};
         if (!Choice.Rotation.IsEmpty())
         {
             Lines.Add(FString::Format("property.set --path=Transform.Local.Rotation --value={}", Choice.Rotation));
@@ -268,11 +275,14 @@ void FViewportMenus::AddTransformItems(TArray<FMenuItem>& Items, MEditor& Editor
     {
         return FMath::Round(Value / FViewportGizmo::SnapLocation) * FViewportGizmo::SnapLocation;
     };
-    const FString Align[] = {FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference, Snap(Location.X), Snap(Location.Y), Snap(Location.Z))};
+    const FString Align[] = {
+        FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference,
+            Snap(Location.X), Snap(Location.Y), Snap(Location.Z))};
     FMenuItem AlignItem = FMenus::Lines(Editor, "property.set", "Align to Grid", Align);
     AlignItem.Tooltip = FString::Format("Moves it to the nearest point of the {:.0f} cm grid", FViewportGizmo::SnapLocation);
     Items.Add(MoveTemp(AlignItem));
-    Items.Add(FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation"));
+    Items.Add(FMenus::Command(Editor, "property.reset",
+        MCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation"));
 }
 
 void FViewportMenus::AddFolderItems(TArray<FMenuItem>& Items, const FViewportData& Data, MEditor& Editor, MEntity Selected)
@@ -284,11 +294,14 @@ void FViewportMenus::AddFolderItems(TArray<FMenuItem>& Items, const FViewportDat
     Items.Add(FMenus::SubmenuEnd());
     if (Selected.IsValid() && MPrefabLibrary::IsSavedAsObject(Selected))
     {
-        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection"));
+        Items.Add(FMenus::Command(Editor, "prefab.create",
+            MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection"));
     }
     else
     {
-        Items.Add(FMenus::Unavailable("Make Prefab from Selection", Selected.IsValid() ? "The selection is part of a prefab instance already: unpack it first" : "Select an entity first"));
+        Items.Add(FMenus::Unavailable("Make Prefab from Selection",
+            Selected.IsValid() ? "The selection is part of a prefab instance already: unpack it first"
+                               : "Select an entity first"));
     }
 }
 
@@ -297,7 +310,9 @@ void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData&
     Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.IsValid() && Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), FString::Format("Pilot '{}'", Selected.GetName())));
+        Items.Add(FMenus::Command(Editor, "view.pilot",
+            MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)),
+            FString::Format("Pilot '{}'", Selected.GetName())));
     }
     else
     {
@@ -324,7 +339,9 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     TArray<FMenuItem> Items;
     for (const EEditorView Choice : MEditorViewCamera::Views)
     {
-        const FString Name = Choice == EEditorView::Perspective ? FString("Perspective") : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
+        const FString Name = Choice == EEditorView::Perspective
+            ? FString("Perspective")
+            : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
         FMenuItem Item = FMenus::Command(Editor, FViewportCommands::GetViewCommandId(Choice), {}, Name);
         Item.bChecked = Data.View.GetPose().View == Choice;
         Items.Add(MoveTemp(Item));

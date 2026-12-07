@@ -81,10 +81,12 @@ public: // Functions
     [[nodiscard]] static FRunResult SetOn(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bOn);
 
     /** Sets a choices setting to its Choice-th value, from its row */
-    [[nodiscard]] static FRunResult SetChoice(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
+    [[nodiscard]] static FRunResult SetChoice(
+        const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
 
     /** Keeps the text typed for a setting, and writes it when it was submitted and differs */
-    [[nodiscard]] static FRunResult TypeText(FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted);
+    [[nodiscard]] static FRunResult TypeText(FProjectSettingsData& Data, class MEditor& Editor,
+        const FSettingRowView& Row, FStringView Text, bool bSubmitted);
 
     /** Takes the setting's value out of the layer its row writes to */
     [[nodiscard]] static FRunResult Reset(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
@@ -115,7 +117,8 @@ public: // Functions
     [[nodiscard]] static FProjectFileView GetProjectFile(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing);
 
     /** Keeps the text typed for Field, and saves it to the project file when submitted and changed */
-    [[nodiscard]] static FRunResult TypeProjectField(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
+    [[nodiscard]] static FRunResult TypeProjectField(
+        FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
 
     /** Points Field (the startup scene or the game settings) at the asset Id, or at none, and saves the project file */
     [[nodiscard]] static FRunResult SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
@@ -128,8 +131,12 @@ public: // Functions
      * once no field is being edited. Says why when the project names no file, or the file is
      * not one of a registered struct
      */
-    [[nodiscard]] static FRunResult EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing, const TFunction<bool(const struct FStructInfo& Struct, void* Object)>& DrawGrid);
+    [[nodiscard]] static FRunResult EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing,
+        const TFunction<bool(const struct FStructInfo& Struct, void* Object)>& DrawGrid);
 
-    /** Writes a game settings file of the registered struct at Index, with its defaults, as Content/Settings/<Project>.toml, and names it in the project file */
+    /**
+     * Writes a game settings file of the registered struct at Index, with its defaults, as
+     * Content/Settings/<Project>.toml, and names it in the project file
+     */
     [[nodiscard]] static FRunResult CreateGameSettings(FProjectSettingsData& Data, class MEditor& Editor, int32 Index);
 };

@@ -11,18 +11,27 @@ public: // Functions
     FMenus() = delete;
 
     /** An item that runs the command Id with Arguments, named Label or the command's title; it can be chosen when the command can run */
-    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id, const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
+    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id,
+        const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
 
     /** An item that runs Lines as one undo step titled Label, when the command Id can run */
     [[nodiscard]] static FMenuItem Lines(class MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);
 
-    /** An item of the tool that builds the menu, with Tooltip: Action, one of the tool's actions, and Value say which, and its library runs it */
+    /**
+     * An item of the tool that builds the menu, with Tooltip: Action, one of the tool's actions, and Value say which,
+     * and its library runs it
+     */
     template <typename ActionType>
-    [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false, bool bEnabled = true, FStringView Value = {},
-                                          FStringView Tooltip = {})
+    [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false,
+        bool bEnabled = true, FStringView Value = {}, FStringView Tooltip = {})
     {
-        return {.Kind = EMenuItemKind::Action, .Label = FString(Label), .Tooltip = FString(Tooltip), .bEnabled = bEnabled, .bChecked = bChecked,
-                .Action = static_cast<int32>(Action), .Value = FString(Value)};
+        return {.Kind = EMenuItemKind::Action,
+            .Label = FString(Label),
+            .Tooltip = FString(Tooltip),
+            .bEnabled = bEnabled,
+            .bChecked = bChecked,
+            .Action = static_cast<int32>(Action),
+            .Value = FString(Value)};
     }
 
     /** An item that cannot be chosen, with Why as its tooltip */
@@ -50,7 +59,11 @@ public: // Functions
     template <typename ActionType>
     [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, ActionType Action, bool bSameLine = false)
     {
-        return {.Kind = EMenuItemKind::Field, .Label = FString(Hint), .Action = static_cast<int32>(Action), .Value = FString(Value), .bSameLine = bSameLine};
+        return {.Kind = EMenuItemKind::Field,
+            .Label = FString(Hint),
+            .Action = static_cast<int32>(Action),
+            .Value = FString(Value),
+            .bSameLine = bSameLine};
     }
 
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */

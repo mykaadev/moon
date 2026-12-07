@@ -31,7 +31,8 @@ TOptional<FEditorViewPose> FViewBookmarks::Find(FStringView Text, FStringView Sc
 
 FString FViewBookmarks::WriteView(const FEditorViewPose& Pose)
 {
-    return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(Pose.View), Pose.Target.X, Pose.Target.Y, Pose.Target.Z, Pose.PixelsPerCentimeter, Pose.Yaw, Pose.Pitch, Pose.Distance);
+    return FString::Format("{}|{}|{}|{}|{}|{}|{}|{}", static_cast<int32>(Pose.View), Pose.Target.X, Pose.Target.Y,
+        Pose.Target.Z, Pose.PixelsPerCentimeter, Pose.Yaw, Pose.Pitch, Pose.Distance);
 }
 
 TOptional<FEditorViewPose> FViewBookmarks::ReadView(FStringView Text)

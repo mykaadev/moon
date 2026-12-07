@@ -47,6 +47,9 @@ private:
     /** Registers one command per view, such as view.top */
     static void RegisterViews(FViewportData& Data, class MEditor& Editor);
 
-    /** Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what it does before the first frame stays */
+    /**
+     * Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what
+     * it does before the first frame stays
+     */
     static void RegisterViewCommand(FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
 };

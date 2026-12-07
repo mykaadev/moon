@@ -280,7 +280,8 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         SUI::Text("The project names no game settings file.", EUITone::Faint);
         for (int32 Index = 0; Index < File.CreatableSettings.Num(); ++Index)
         {
-            if (SUI::Button(FString::Format("Create {}##CreateSettings{}", File.CreatableSettings[Index], Index), EUIButton::Secondary, EUIIcon::Plus))
+            if (SUI::Button(FString::Format("Create {}##CreateSettings{}", File.CreatableSettings[Index], Index),
+                    EUIButton::Secondary, EUIIcon::Plus))
             {
                 SMenuList::Notify(FProjectSettings::CreateGameSettings(Data, Editor, Index));
             }
@@ -308,7 +309,8 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     SMenuList::Notify(FProjectSettings::TypeProjectField(Data, Editor, Field, Text, Event == EUIFieldEvent::Submitted));
 }
 
-void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon)
+void SProjectSettingsPanel::DrawProjectAsset(
+    FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon)
 {
     const FString MenuId = FString::Format("{}.Menu", Id);
     if (SUI::Button(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, Icon))
@@ -336,9 +338,12 @@ void SProjectSettingsPanel::DrawShortcuts()
         Editor.HoldShortcuts();
         SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
     }
-    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go to your own settings file, as keys.<command> settings.", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
+                    "to your own settings file, as keys.<command> settings.",
+        EUIFont::Small, EUITone::Faint);
 
-    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f}, {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
+    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f},
+        {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
     if (!SUI::BeginTable("Shortcuts", Columns, 0.0f, true))
     {
         return;
@@ -356,7 +361,8 @@ void SProjectSettingsPanel::DrawShortcuts()
         SUI::TableColumn();
 
         // The keys, as a button that records new ones; shared keys show as a warning
-        if (SUI::Button(FString::Format("{}##Keys.{}", Row.KeysLabel, Row.Id), Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
+        if (SUI::Button(FString::Format("{}##Keys.{}", Row.KeysLabel, Row.Id),
+                Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
         {
             FProjectSettings::ToggleRecording(Data, Row.Id);
             Editor.HoldShortcuts();

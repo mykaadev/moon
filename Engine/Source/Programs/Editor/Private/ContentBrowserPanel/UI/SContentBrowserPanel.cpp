@@ -11,6 +11,15 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
+/** The narrowest the folders may be, in pixels before scaling */
+static constexpr float MinFoldersWidth = 90.0f;
+
+/** The narrowest the details may be, in pixels before scaling */
+static constexpr float MinDetailsWidth = 160.0f;
+
+/** The room the tiles keep between the folders and the details, in pixels before scaling */
+static constexpr float MinTilesWidth = 120.0f;
+
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     : Editor(InEditor)
 {
@@ -54,17 +63,22 @@ void SContentBrowserPanel::Draw()
     // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
     const FVector2 Room = SUI::GetAvailableSize();
     const float Spacing = SUI::GetItemSpacing().X;
-    float Folders = FContentBrowser::GetFoldersWidth(Data, Room.X);
-    float Details = FContentBrowser::GetDetailsWidth(Data, Room.X);
+    const float Scale = SUI::Scaled(1.0f);
+    const float MinFolders = MinFoldersWidth * Scale;
+    const float MinDetails = MinDetailsWidth * Scale;
+    const float MinTiles = MinTilesWidth * Scale;
+    float Folders = FMath::Clamp(FContentBrowser::GetFoldersWidth(Data) * Scale, MinFolders, FMath::Max(MinFolders, Room.X * 0.45f));
+    const float DetailsMax = FMath::Max(MinDetails, Room.X - Folders - MinTiles - Spacing * 2.0f);
+    float Details = FMath::Clamp(FContentBrowser::GetDetailsWidth(Data) * Scale, MinDetails, DetailsMax);
     DrawFolders(Folders, Room.Y);
     SUI::SameLine(0.0f);
-    const bool bFoldersDone = SUI::Splitter("Folders", Folders, FContentBrowser::GetMinFolders(), Room.X - Details - FContentBrowser::GetMinTiles() - Spacing * 2.0f, Room.Y);
-    FContentBrowser::SetFoldersWidth(Data, Editor, Folders, bFoldersDone);
+    const bool bFoldersDone = SUI::Splitter("Folders", Folders, MinFolders, Room.X - Details - MinTiles - Spacing * 2.0f, Room.Y);
+    FContentBrowser::SetFoldersWidth(Data, Editor, Folders / Scale, bFoldersDone);
     SUI::SameLine(0.0f);
     DrawTiles(Room.X - Folders - Details - Spacing * 2.0f, Room.Y);
     SUI::SameLine(0.0f);
-    const bool bDetailsDone = SUI::Splitter("Details", Details, FContentBrowser::GetMinDetails(), Room.X - Folders - FContentBrowser::GetMinTiles() - Spacing * 2.0f, Room.Y, true);
-    FContentBrowser::SetDetailsWidth(Data, Editor, Details, bDetailsDone);
+    const bool bDetailsDone = SUI::Splitter("Details", Details, MinDetails, Room.X - Folders - MinTiles - Spacing * 2.0f, Room.Y, true);
+    FContentBrowser::SetDetailsWidth(Data, Editor, Details / Scale, bDetailsDone);
     SUI::SameLine(0.0f);
     DrawDetails(Details, Room.Y);
 }
@@ -91,7 +105,8 @@ void SContentBrowserPanel::DrawCrumbs()
             SUI::Text("/", EUITone::Faint);
             SUI::SameLine(2.0f);
         }
-        if (SUI::Button(FString::Format("{}##Crumb.{}", Crumbs[Index].Label, Crumbs[Index].Path), Crumbs[Index].bCurrent ? EUIButton::Outline : EUIButton::Ghost))
+        if (SUI::Button(FString::Format("{}##Crumb.{}", Crumbs[Index].Label, Crumbs[Index].Path),
+                Crumbs[Index].bCurrent ? EUIButton::Outline : EUIButton::Ghost))
         {
             FContentBrowser::ShowFolder(Data, Crumbs[Index].Path);
         }
@@ -102,7 +117,9 @@ void SContentBrowserPanel::DrawSearchAndImport()
 {
     SUI::SameLine(12.0f);
     const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
-    SUI::SetNextWidth(FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f, SUI::Scaled(80.0f)));
+    SUI::SetNextWidth(
+        FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f,
+            SUI::Scaled(80.0f)));
     FString Search = FContentBrowser::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search assets"))
     {
@@ -206,7 +223,8 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
     // Tiles at least as wide as their size asks fill the width
     const float Gap = SUI::Scaled(6.0f);
     const float Available = SUI::GetAvailableSize().X;
-    const int32 Columns = FMath::Max(1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
+    const int32 Columns = FMath::Max(
+        1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
     const TArray<FContentTileView> Tiles = FContentBrowser::GetTiles(Data, Editor);
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
@@ -244,7 +262,8 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Padding = SUI::Scaled(4.0f);
     const float PictureHeight = SUI::Scaled(FContentBrowser::GetPictureHeight(Data));
-    const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + SUI::GetLineHeight(EUIFont::Small) + SUI::GetLineHeight(EUIFont::Section);
+    const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + SUI::GetLineHeight(EUIFont::Small)
+        + SUI::GetLineHeight(EUIFont::Section);
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
 
     // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse

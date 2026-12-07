@@ -81,6 +81,9 @@ public: // Functions
     /** Finds what points at the selected asset and what it points at, when either may have changed */
     static void RefreshReferences(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its data while it is not read */
+    /**
+     * The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its
+     * data while it is not read
+     */
     static void ReadMeshInfo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 };

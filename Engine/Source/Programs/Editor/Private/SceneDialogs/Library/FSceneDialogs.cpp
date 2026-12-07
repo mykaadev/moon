@@ -54,7 +54,8 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
 void FSceneDialogs::ShowSaveAs(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    Data.Name = Editor.GetSceneDocument().IsUntitled() ? FString("NewScene") : FString::Format("{}Copy", Editor.GetSceneDocument().GetName());
+    Data.Name = Editor.GetSceneDocument().IsUntitled() ? FString("NewScene")
+                                                       : FString::Format("{}Copy", Editor.GetSceneDocument().GetName());
     Data.OpenNext = FString(SaveAsDialogId);
 }
 
@@ -72,7 +73,8 @@ FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
     MSceneDocument& Scene = Editor.GetSceneDocument();
     const TArray<FString> Names = Scene.GetUnsavedNames();
     FUnsavedSummary Summary;
-    Summary.Summary = FString::Format("{} in {} {} unsaved changes.", FString::FormatCount(Names.Num(), "object", "objects"), Scene.GetName(), Names.Num() == 1 ? "has" : "have");
+    Summary.Summary = FString::Format("{} in {} {} unsaved changes.",
+        FString::FormatCount(Names.Num(), "object", "objects"), Scene.GetName(), Names.Num() == 1 ? "has" : "have");
     Summary.List = Scene.IsUntitled() ? FString("Untitled ") : FString::Format("{}  ", Scene.GetReference());
     for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
     {
@@ -106,13 +108,18 @@ FSceneNameCheck FSceneDialogs::CheckName(MEditor& Editor)
 {
     const FString& Name = Editor.GetSceneDialogsData().Name;
     const bool bValid = MSceneDocument::ValidateName(Name).IsOk();
-    return {.bValid = bValid, .Hint = bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter"), .Tone = bValid ? EUITone::Faint : EUITone::Warning};
+    return {.bValid = bValid,
+        .Hint =
+            bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter"),
+        .Tone = bValid ? EUITone::Faint : EUITone::Warning};
 }
 
 void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.saveAs", MCommandArguments().Set("name", Data.Name)); Result.IsSet())
+    if (const TOptional<FCommandResult> Result =
+            Editor.RunCommand("scene.saveAs", MCommandArguments().Set("name", Data.Name));
+        Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
         if (Data.Pending != ESceneDialogsPending::None)

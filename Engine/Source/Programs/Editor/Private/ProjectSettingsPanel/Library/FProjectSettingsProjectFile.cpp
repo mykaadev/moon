@@ -37,7 +37,8 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     return View;
 }
 
-FRunResult FProjectSettings::TypeProjectField(FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted)
+FRunResult FProjectSettings::TypeProjectField(
+    FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted)
 {
     Data.Drafts.FindOrAdd(Field == EProjectField::Version ? FString("Project.Version") : FString("Project.Description")) = FString(Text);
     if (!bSubmitted)
@@ -78,7 +79,8 @@ FRunResult FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, MEditor
     return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
 }
 
-FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEditor& Editor, bool bEditing, const TFunction<bool(const FStructInfo& Struct, void* Object)>& DrawGrid)
+FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEditor& Editor, bool bEditing,
+    const TFunction<bool(const FStructInfo& Struct, void* Object)>& DrawGrid)
 {
     // The file the project names, read again when that changes
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
@@ -109,12 +111,19 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
     const FStructInfo* const Struct = Tables.IsOk() && Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
     if (Struct == nullptr)
     {
-        return {.Message = FString::Format("{} is not a file of game settings that the game registered: it needs one table, named as such a struct, such as [{}].", FPath::GetFileName(File.GetValue()), Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0])), .Kind = EUINotify::Warning};
+        return {.Message = FString::Format("{} is not a file of game settings that the game registered: it needs one "
+                                           "table, named as such a struct, such as [{}].",
+                    FPath::GetFileName(File.GetValue()),
+                    Types.GetStructs().IsEmpty() ? FString("ShipGameSettings")
+                                                 : MComponentRegistry::GetKey(*Types.GetStructs()[0])),
+            .Kind = EUINotify::Warning};
     }
     FRunResult Result;
     Struct->WithNew([&Data, &Result, &DrawGrid, Struct](void* Object)
     {
-        if (const TResult<void> Read = FPropertyText::ReadDocument(*Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct)); Read.IsError())
+        if (const TResult<void> Read = FPropertyText::ReadDocument(
+                *Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct));
+            Read.IsError())
         {
             Result = FRunResult{.Message = Read.GetError().Message, .Kind = EUINotify::Warning};
             return;
@@ -157,12 +166,16 @@ FRunResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEdi
     const FString File = FPath::Combine(Folder, FString::Format("{}.toml", Project->Name));
     if (FFileSystem::IsFile(File))
     {
-        return {.Message = FString::Format("{} is there already. Pick it as the Game Settings, or move it away first.", File), .Kind = EUINotify::Warning};
+        return {.Message =
+                    FString::Format("{} is there already. Pick it as the Game Settings, or move it away first.", File),
+            .Kind = EUINotify::Warning};
     }
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = EAssetType::Data;
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct))); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(
+            File, FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct)));
+        Written.IsError())
     {
         return {.Message = Written.GetError().Message, .Kind = EUINotify::Warning};
     }

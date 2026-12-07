@@ -29,7 +29,10 @@ public: // Functions
     /** Chooses the tool */
     static void SetTool(FViewportData& Data, EViewportTool Tool) { Data.Tool = Tool; }
 
-    /** Each frame a pane draws: keeps the picture's size, frames a newly opened scene, moves a smooth move on, and runs a focus that waited for the size */
+    /**
+     * Each frame a pane draws: keeps the picture's size, frames a newly opened scene, moves a smooth move on, and runs
+     * a focus that waited for the size
+     */
     static void BeginFrame(FViewportData& Data, class MEditor& Editor, FVector2 Size, float Density);
 
     /** What the mouse did over the picture, the gizmo first, then the navigation, then picking; true when the context menu opens */
@@ -111,10 +114,16 @@ public: // Functions
     [[nodiscard]] static bool IsLocalSpace(const FViewportData& Data) { return Data.Space == EGizmoSpace::Local; }
 
     /** Switches the gizmo's handles between the world's axes and the selection's own */
-    static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
+    static void ToggleSpace(FViewportData& Data)
+    {
+        Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local;
+    }
 
 private:
-    /** The entity under the picture pixel Screen: a badge, the top sprite, the nearest mesh, else a marker; Traced is a mesh hit already found, or null */
+    /**
+     * The entity under the picture pixel Screen: a badge, the top sprite, the nearest mesh, else a marker; Traced is a
+     * mesh hit already found, or null
+     */
     [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced);
 
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */

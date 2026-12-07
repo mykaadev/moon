@@ -49,7 +49,9 @@ void SPrefabInstancesPanel::Draw()
     SUI::Text(View.Summary, EUITone::Muted);
     if (View.Instances.IsEmpty())
     {
-        SUI::TextInFont("No scene holds an instance yet. Drag the prefab from the Content Browser into the viewport to place one.", EUIFont::Small, EUITone::Faint);
+        SUI::TextInFont(
+            "No scene holds an instance yet. Drag the prefab from the Content Browser into the viewport to place one.",
+            EUIFont::Small, EUITone::Faint);
         return;
     }
 

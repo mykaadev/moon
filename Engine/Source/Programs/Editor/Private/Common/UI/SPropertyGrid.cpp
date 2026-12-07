@@ -9,7 +9,8 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
 
-bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context,
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     if (!SUI::BeginProperties(Id))
     {
@@ -99,7 +100,8 @@ void SPropertyGrid::DrawMixed(const FPropertyRowView& Row, const FPropertyGridCo
     SUI::Tooltip("The selected entities have different values here; click to set one value for all of them");
 }
 
-bool SPropertyGrid::DrawValueRow(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::DrawValueRow(
+    const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
     // The field, and an arrow back to the default when the value differs from it
     const float ResetWidth = Row.bChanged ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
@@ -140,7 +142,8 @@ bool SPropertyGrid::DrawListRow(const FPropertyRowView& Row, const FPropertyEdit
     return bChanged;
 }
 
-bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     // Each field edits a copy, which the library writes into the value after telling OnBeforeEdit
     const FPropertyInfo& Property = *Row.Property;
@@ -297,7 +300,8 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
     FUIDrop Drop;
-    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width, Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
+    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width,
+            Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
     {
         SUI::OpenPopupMenu(MenuId);
     }
@@ -355,7 +359,8 @@ bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& 
     return bEdited;
 }
 
-bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit, const FPropertyInfo& Property, float Width)
+bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit,
+    const FPropertyInfo& Property, float Width)
 {
     // Each number has its axis's color on its left edge: X red, Y green, Z blue
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -370,13 +375,19 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
             SUI::SameLine();
         }
         SUI::SetNextWidth(FieldWidth);
-        const FUIDragFloat Options{.Min = Property.ClampMin.Get(-3.0e38f), .Max = Property.ClampMax.Get(3.0e38f), .Speed = Speed, .Unit = Unit, .Decimals = 2, .Edge = Edges[FMath::Min(Index, 2)]};
+        const FUIDragFloat Options{.Min = Property.ClampMin.Get(-3.0e38f),
+            .Max = Property.ClampMax.Get(3.0e38f),
+            .Speed = Speed,
+            .Unit = Unit,
+            .Decimals = 2,
+            .Edge = Edges[FMath::Min(Index, 2)]};
         bChanged = SUI::DragFloat(FString::Format("{}.{}", Id, Index), Values[Index], Options) || bChanged;
     }
     return bChanged;
 }
 
-bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
+bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width,
+    const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
 {
     // A field-like button: the icon or the asset's small picture, the label, and an arrow at the end
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -395,7 +406,9 @@ bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, 
     {
         Picker.Text({SUI::Scaled(6.0f), TextTop}, SUI::IconText(Icon), bMissing ? Colors.MissingText : Colors.TextMuted);
     }
-    Picker.TextInBox({SUI::Scaled(24.0f), TextTop}, {Size.X - SUI::Scaled(20.0f), TextTop + SUI::GetLineHeight(EUIFont::Text)}, Label, bMissing ? Colors.MissingText : Colors.Text);
+    Picker.TextInBox({SUI::Scaled(24.0f), TextTop},
+        {Size.X - SUI::Scaled(20.0f), TextTop + SUI::GetLineHeight(EUIFont::Text)}, Label,
+        bMissing ? Colors.MissingText : Colors.Text);
     Picker.Text({Size.X - SUI::Scaled(16.0f), TextTop}, SUI::IconText(EUIIcon::ChevronDown), Colors.TextFaint);
 
     // While an asset it takes is dragged: outlined, and filled while the drag is over it
@@ -431,17 +444,20 @@ int32 SPropertyGrid::DrawAssetMenu(FStringView Id, const FPropertyPickerView& Pi
             {
                 Row.FillRect({0.0f, 0.0f}, Size, bChosen ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(3.0f));
             }
-            SAssetThumbnail::Draw(Row, Picker.Thumbnails[Index], {Inset, Inset}, {Inset + PictureSide, Inset + PictureSide}, SUI::Scaled(3.0f));
+            SAssetThumbnail::Draw(Row, Picker.Thumbnails[Index], {Inset, Inset},
+                {Inset + PictureSide, Inset + PictureSide}, SUI::Scaled(3.0f));
             const float TextLeft = Inset * 3.0f + PictureSide;
             const float NameTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text) - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
-            Row.TextInBox({TextLeft, NameTop}, {Size.X - Inset, NameTop + SUI::GetLineHeight(EUIFont::Text)}, Picker.Choices[Index], Colors.Text);
+            Row.TextInBox({TextLeft, NameTop}, {Size.X - Inset, NameTop + SUI::GetLineHeight(EUIFont::Text)},
+                Picker.Choices[Index], Colors.Text);
             {
                 const SUIFontScope Small(EUIFont::Small);
                 Row.Text({TextLeft, NameTop + SUI::GetLineHeight(EUIFont::Text)}, Picker.Notes[Index], Picker.Thumbnails[Index].Color);
             }
             if (bChosen)
             {
-                Row.Text({Size.X - SUI::Scaled(20.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f}, SUI::IconText(EUIIcon::Check), Colors.Accent);
+                Row.Text({Size.X - SUI::Scaled(20.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f},
+                    SUI::IconText(EUIIcon::Check), Colors.Accent);
             }
             bClicked = Row.WasClicked();
         }

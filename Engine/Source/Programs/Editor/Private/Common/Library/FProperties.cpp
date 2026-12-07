@@ -22,7 +22,8 @@ public: // Functions
     }
 
     /** True when Property shows with Context's search and filter; a struct whose name matches shows all of its properties */
-    [[nodiscard]] static bool IsShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
+    [[nodiscard]] static bool IsShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object,
+        const FPropertyGridContext& Context)
     {
         if (!Property.bVisible || (!Context.HiddenProperty.IsEmpty() && Property.Name == Context.HiddenProperty))
         {
@@ -30,9 +31,12 @@ public: // Functions
         }
         if (Property.Kind == EPropertyKind::Struct)
         {
-            return FProperties::HasShown(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
+            return FProperties::HasShown(
+                *Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
         }
-        const bool bSearch = Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
+        const bool bSearch = Context.Search.IsEmpty()
+            || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
+            || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
         return bSearch && (!Context.bChangedOnly || !IsUnchanged(Struct, Property, Object, Context.Base));
     }
 
@@ -44,7 +48,9 @@ public: // Functions
         {
             return Choices;
         }
-        const FComponentType* const Required = Property.GetRequiredType != nullptr && Context.Types != nullptr ? Context.Types->Find(Property.GetRequiredType().Name) : nullptr;
+        const FComponentType* const Required = Property.GetRequiredType != nullptr && Context.Types != nullptr
+            ? Context.Types->Find(Property.GetRequiredType().Name)
+            : nullptr;
         for (const MEntity Candidate : Context.World->GetAuthoredEntities())
         {
             if (Required == nullptr || Required->Find(Candidate) != nullptr)
@@ -55,7 +61,10 @@ public: // Functions
         return Choices;
     }
 
-    /** The parts a string that names a mesh part can pick: those of the mesh its sibling asset id holds. Unset while the mesh is being read */
+    /**
+     * The parts a string that names a mesh part can pick: those of the mesh its sibling asset id holds. Unset while the
+     * mesh is being read
+     */
     [[nodiscard]] static TOptional<TArray<FString>> GetPartChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context)
     {
         if (!Context.GetMeshParts || Row.Struct == nullptr || Row.Object == nullptr)
@@ -90,8 +99,12 @@ public: // Functions
         return FPropertyText::WriteValue(Property, Value);
     }
 
-    /** True when Property's edit condition shows it: its sibling holds one of its values, or the entities edited together differ in the sibling */
-    [[nodiscard]] static bool IsConditionShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, FStringView PathPrefix, const FPropertyGridContext& Context)
+    /**
+     * True when Property's edit condition shows it: its sibling holds one of its values, or the entities edited
+     * together differ in the sibling
+     */
+    [[nodiscard]] static bool IsConditionShown(const FStructInfo& Struct, const FPropertyInfo& Property,
+        const void* Object, FStringView PathPrefix, const FPropertyGridContext& Context)
     {
         if (FReflection::IsConditionMet(Struct, Property, Object))
         {
@@ -127,7 +140,8 @@ public: // Functions
     }
 
     /** Adds the rows of the element of List at Index in ListValue, Depth levels in: its field, or a struct's name then its properties */
-    static void AddElementRows(TArray<FPropertyRowView>& Rows, FStringView ListId, FStringView ListPath, const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth)
+    static void AddElementRows(TArray<FPropertyRowView>& Rows, FStringView ListId, FStringView ListPath,
+        const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth)
     {
         void* const Element = List.GetElement(ListValue, Index);
         FPropertyRowView Row{.Label = FString::Format("{:{}}[{}]", "", Depth * 3, Index)};
@@ -184,7 +198,8 @@ public: // Functions
         Row.Kind = EPropertyRow::List;
         Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
         Row.Text = FString::FormatCount(Count, "item", "items");
-        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list") : FStringView("Back to the default list"));
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list")
+                                                           : FStringView("Back to the default list"));
         const FString ListPath = Row.Path;
         const FString ListId = Row.Id;
         void* const ListValue = Row.Value;
@@ -200,7 +215,8 @@ public: // Functions
     {
         const FPropertyInfo& Property = *Row.Property;
         Row.bChanged = !IsUnchanged(*Row.Struct, Property, Row.Object, Context.Base);
-        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value") : FStringView("Back to the default value"));
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value")
+                                                           : FStringView("Back to the default value"));
         if (!Property.bEditable)
         {
             Row.Kind = EPropertyRow::ReadOnly;
@@ -215,7 +231,9 @@ public: // Functions
     }
 
     /** Adds the rows of Property in Object: a struct, a list unless the entities edited together differ in it, or a value */
-    static void AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context, int32 Depth)
+    static void AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
+        const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context,
+        int32 Depth)
     {
         FPropertyRowView Row{.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), .Tooltip = Property.Tooltip};
         Row.Path = FString::Format("{}{}", PathPrefix, Property.Name);
@@ -240,7 +258,8 @@ public: // Functions
     }
 
     /** Adds the rows of Struct's properties in Object, Depth levels in, under PathPrefix */
-    static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
+    static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
+        const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
     {
         // The properties without a category first, then each category under its header, in the order they first appear
         TArray<FString> Categories{FString()};
@@ -253,7 +272,8 @@ public: // Functions
             bool bHeaderAdded = Category.IsEmpty();
             for (const FPropertyInfo& Property : Struct.Properties)
             {
-                if (Property.Category != Category || !IsShown(Struct, Property, Object, Context) || !IsConditionShown(Struct, Property, Object, PathPrefix, Context))
+                if (Property.Category != Category || !IsShown(Struct, Property, Object, Context)
+                    || !IsConditionShown(Struct, Property, Object, PathPrefix, Context))
                 {
                     continue;
                 }
@@ -276,21 +296,29 @@ public: // Functions
         View.Choices = Enum.DisplayNames;
     }
 
-    /** An asset picker: the file name, and a menu of the project's assets of the field's kind, pictured when the grid can draw them; an id no asset has is missing */
+    /**
+     * An asset picker: the file name, and a menu of the project's assets of the field's kind, pictured when the grid
+     * can draw them; an id no asset has is missing
+     */
     static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
     {
         const FPropertyInfo& Property = *Row.Property;
         const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
         const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
         View.bMissing = Asset.IsValid() && Entry == nullptr;
-        View.Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
-        View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone") : FString("An asset, kept by its id, so it survives renames and moves");
+        View.Label = !Asset.IsValid()
+            ? FString("None")
+            : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath)
+                                : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
+        View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone")
+                                     : FString("An asset, kept by its id, so it survives renames and moves");
         View.Choices.Add(FString("None"));
         View.Chosen = Asset.IsValid() ? IndexNone : 0;
         const bool bPictured = static_cast<bool>(Context.DescribeAsset);
         if (bPictured)
         {
-            View.Thumbnails.Add(FAssetThumbnailView{.Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
+            View.Thumbnails.Add(FAssetThumbnailView{
+                .Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
             View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
             if (Entry != nullptr)
             {
@@ -304,7 +332,9 @@ public: // Functions
             if (bPictured)
             {
                 View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-                View.Notes.Add(FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Candidate.Type)));
+                View.Notes.Add(
+                    FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input")
+                                                                       : FAssetTypes::GetName(Candidate.Type)));
             }
         }
     }
@@ -322,7 +352,9 @@ public: // Functions
         });
         View.bMissing = Parts.IsSet() && View.Chosen == IndexNone;
         View.Label = Part.IsEmpty() ? FString("Body") : Part;
-        View.Tooltip = View.bMissing ? FString("The mesh has no part with this name, so nothing is drawn") : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
+        View.Tooltip = View.bMissing
+            ? FString("The mesh has no part with this name, so nothing is drawn")
+            : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
     }
 
     /** An entity picker: the entity's name, and a menu of the world's authored entities */
@@ -332,7 +364,8 @@ public: // Functions
         const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
         View.bMissing = Reference.IsSet() && !Entity.IsValid();
         View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
-        View.Tooltip = View.bMissing ? FString("No entity of this world has this id") : FString("An entity, kept by its id, so it survives renames, saving and Play");
+        View.Tooltip = View.bMissing ? FString("No entity of this world has this id")
+                                     : FString("An entity, kept by its id, so it survives renames, saving and Play");
         View.Choices.Add(FString("None"));
         View.Chosen = Reference.IsSet() ? IndexNone : 0;
         for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))
@@ -366,7 +399,8 @@ public: // Functions
     }
 };
 
-TArray<FPropertyRowView> FProperties::BuildRows(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context)
+TArray<FPropertyRowView> FProperties::BuildRows(
+    FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context)
 {
     TArray<FPropertyRowView> Rows;
     FPropertiesSteps::AddRows(Rows, Id, "", Struct, Object, Context, 0);
@@ -384,7 +418,8 @@ int32 FProperties::CountChanged(const FStructInfo& Struct, const void* Object, c
         }
         if (Property.Kind == EPropertyKind::Struct)
         {
-            Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr);
+            Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)),
+                Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr);
         }
         else
         {
@@ -453,7 +488,8 @@ bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& 
     return true;
 }
 
-bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const FPropertyEditFunction& OnBeforeEdit)
+bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     const FPropertyInfo& Property = *Row.Property;
     if (Property.Kind == EPropertyKind::Enum)

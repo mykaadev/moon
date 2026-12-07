@@ -32,10 +32,16 @@ public: // Functions
     /** The view it gives: orthographic along its axis, or perspective from its orbit */
     [[nodiscard]] FCameraView GetCameraView() const;
 
-    /** The world point at the picture point Screen: on the plane through Target that faces the camera, or on the ground for the perspective view */
+    /**
+     * The world point at the picture point Screen: on the plane through Target that faces the camera, or on the ground
+     * for the perspective view
+     */
     [[nodiscard]] FVector Unproject(FVector2 Screen, FVector2 PictureSize) const;
 
-    /** The world point at the picture point Screen on the ground, the plane Z = 0, in the perspective view; Unproject's point in the orthographic views or when the line of sight misses the ground */
+    /**
+     * The world point at the picture point Screen on the ground, the plane Z = 0, in the perspective view; Unproject's
+     * point in the orthographic views or when the line of sight misses the ground
+     */
     [[nodiscard]] FVector UnprojectToGround(FVector2 Screen, FVector2 PictureSize) const;
 
     /** Where the world point Location shows in a picture of PictureSize pixels */
@@ -50,25 +56,40 @@ public: // Functions
     /** Moves the view by Delta pixels of a picture PictureSize pixels large, as a drag does: the point at the target follows the mouse */
     void Pan(FVector2 Delta, FVector2 PictureSize);
 
-    /** Zooms by Steps of the wheel, keeping the world point under ScreenPoint where it is in the orthographic views; in perspective the eye moves toward the target, and on through it */
+    /**
+     * Zooms by Steps of the wheel, keeping the world point under ScreenPoint where it is in the orthographic views; in
+     * perspective the eye moves toward the target, and on through it
+     */
     void Zoom(float Steps, FVector2 ScreenPoint, FVector2 PictureSize);
 
-    /** Turns the perspective view around the world point Pivot by Delta pixels of a drag: Pivot keeps its place on the picture and its distance from the eye, and the view's target moves to the pivot's depth along its center line */
+    /**
+     * Turns the perspective view around the world point Pivot by Delta pixels of a drag: Pivot keeps its place on the
+     * picture and its distance from the eye, and the view's target moves to the pivot's depth along its center line
+     */
     void Orbit(FVector2 Delta, const FVector& Pivot);
 
     /** Turns the perspective view around its own eye by Delta pixels of a drag, as mouse look does */
     void Look(FVector2 Delta);
 
-    /** Moves the perspective view's eye and target by Offset centimeters: Offset.X along the view, Offset.Y to its right and Offset.Z up the world's Z axis */
+    /**
+     * Moves the perspective view's eye and target by Offset centimeters: Offset.X along the view, Offset.Y to its right
+     * and Offset.Z up the world's Z axis
+     */
     void Fly(const FVector& Offset);
 
-    /** Looks at the box from Min to Max from the same direction, near enough that all of it fills most of a picture PictureSize pixels large. With bSmooth, the view moves there over the next calls to Advance */
+    /**
+     * Looks at the box from Min to Max from the same direction, near enough that all of it fills most of a picture
+     * PictureSize pixels large. With bSmooth, the view moves there over the next calls to Advance
+     */
     void Frame(const FVector& Min, const FVector& Max, FVector2 PictureSize, bool bSmooth);
 
     /** Looks in perspective from Eye along Forward, as a camera placed there sees */
     void LookFrom(const FVector& Eye, const FVector& Forward);
 
-    /** Looks from NewView. Between perspective and orthographic, things at the target keep their size in a picture PictureSize pixels large */
+    /**
+     * Looks from NewView. Between perspective and orthographic, things at the target keep their size in a picture
+     * PictureSize pixels large
+     */
     void SwitchView(EEditorView NewView, FVector2 PictureSize);
 
     /** Looks from NewPose at once, kept inside the view's limits */
@@ -84,7 +105,10 @@ private:
     /** Unclamped kept inside the limits: the pitch, the distance and the orthographic zoom */
     [[nodiscard]] static FEditorViewPose Clamp(const FEditorViewPose& Unclamped);
 
-    /** The pose Alpha of the way from From to To, two poses of the same view: the distance and the zoom by ratio, the yaw the short way round */
+    /**
+     * The pose Alpha of the way from From to To, two poses of the same view: the distance and the zoom by ratio, the
+     * yaw the short way round
+     */
     [[nodiscard]] static FEditorViewPose Blend(const FEditorViewPose& From, const FEditorViewPose& To, float Alpha);
 
     /** The focal length of the perspective view, in pixels for each pixel of the picture's height */
@@ -92,7 +116,8 @@ private:
 
 public: // Variables
     /** Every view, in menu order */
-    static constexpr EEditorView Views[] = {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left};
+    static constexpr EEditorView Views[] = {EEditorView::Perspective, EEditorView::Top, EEditorView::Bottom,
+        EEditorView::Front, EEditorView::Back, EEditorView::Right, EEditorView::Left};
 
     /** The vertical field of view a view starts with, in degrees: a focal length of 0.9 picture heights */
     static constexpr float DefaultFieldOfView = 58.109208f;

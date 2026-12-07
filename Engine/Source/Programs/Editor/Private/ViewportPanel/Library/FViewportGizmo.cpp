@@ -40,7 +40,8 @@ float FViewportGizmo::GetWorldPerPixel(const FCameraView& Camera, FVector2 Pictu
     return Depth / (Camera.FocalPerHeight * FMath::Max(PictureSize.Y, 1.0f));
 }
 
-FGizmoFrame FViewportGizmo::MakeFrame(const FCameraView& Camera, FVector2 PictureSize, const FTransform& World, EGizmoSpace Space, EViewportTool Tool, float HandlePixels)
+FGizmoFrame FViewportGizmo::MakeFrame(const FCameraView& Camera, FVector2 PictureSize, const FTransform& World,
+    EGizmoSpace Space, EViewportTool Tool, float HandlePixels)
 {
     FGizmoFrame Frame;
     Frame.Origin = World.Location;
@@ -61,7 +62,8 @@ bool FViewportGizmo::ToCanvas(const FCameraView& Camera, FVector2 PictureSize, f
     return Projected.Depth > 1.0f;
 }
 
-TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewportTool Tool, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot)
+TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewportTool Tool, const FCameraView& Camera,
+    FVector2 PictureSize, float Density, EGizmoPart Hot)
 {
     TArray<FGizmoShape> Shapes;
     FVector2 Center;
@@ -76,7 +78,8 @@ TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewp
         for (int32 Index = 0; Index < 3; ++Index)
         {
             const EGizmoPart Part = static_cast<EGizmoPart>(static_cast<int32>(EGizmoPart::RingX) + Index);
-            AddRing(Shapes, Frame, Index, Camera, PictureSize, Density, Hot == Part ? GizmoHotColor : GetAxisColor(Index), Hot == Part ? 3.5f : 2.5f);
+            AddRing(Shapes, Frame, Index, Camera, PictureSize, Density,
+                Hot == Part ? GizmoHotColor : GetAxisColor(Index), Hot == Part ? 3.5f : 2.5f);
         }
         return Shapes;
     }
@@ -93,17 +96,26 @@ TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewp
 
     // The middle: moves along the view's plane, or scales evenly
     const float Half = Tool == EViewportTool::Scale ? CenterHalf : CenterHalf - 1.5f;
-    const FColor CenterColor = Hot == EGizmoPart::Center ? GizmoHotColor : FColor{228, 231, 236, Tool == EViewportTool::Scale ? static_cast<uint8>(255) : static_cast<uint8>(200)};
-    Shapes.Add({.Part = EGizmoPart::Center, .Points = MakeSquare(Center, Half), .Color = CenterColor, .Width = 0.0f, .bFilled = true, .bClosed = true});
+    const FColor CenterColor = Hot == EGizmoPart::Center
+        ? GizmoHotColor
+        : FColor{228, 231, 236, Tool == EViewportTool::Scale ? static_cast<uint8>(255) : static_cast<uint8>(200)};
+    Shapes.Add({.Part = EGizmoPart::Center,
+        .Points = MakeSquare(Center, Half),
+        .Color = CenterColor,
+        .Width = 0.0f,
+        .bFilled = true,
+        .bClosed = true});
     return Shapes;
 }
 
-void FViewportGizmo::AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot)
+void FViewportGizmo::AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
+    const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot)
 {
     // Across the two axes other than Index; one seen edge-on hides
     const FVector First = Frame.Axes[(Index + 1) % 3] * Frame.Length;
     const FVector Second = Frame.Axes[(Index + 2) % 3] * Frame.Length;
-    const FVector Corners3D[] = {Frame.Origin + First * PlaneStart + Second * PlaneStart, Frame.Origin + First * PlaneEnd + Second * PlaneStart, Frame.Origin + First * PlaneEnd + Second * PlaneEnd,
+    const FVector Corners3D[] = {Frame.Origin + First * PlaneStart + Second * PlaneStart,
+        Frame.Origin + First * PlaneEnd + Second * PlaneStart, Frame.Origin + First * PlaneEnd + Second * PlaneEnd,
         Frame.Origin + First * PlaneStart + Second * PlaneEnd};
     TArray<FVector2> Corners;
     for (const FVector& Corner : Corners3D)
@@ -131,11 +143,17 @@ void FViewportGizmo::AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFra
     }
     const EGizmoPart Part = static_cast<EGizmoPart>(static_cast<int32>(EGizmoPart::PlaneYZ) + Index);
     const FColor Color = Hot == Part ? GizmoHotColor : GetAxisColor(Index);
-    Shapes.Add({.Part = Part, .Points = Corners, .Color = Color.WithAlpha(Hot == Part ? 150 : 60), .Width = 0.0f, .bFilled = true, .bClosed = true});
+    Shapes.Add({.Part = Part,
+        .Points = Corners,
+        .Color = Color.WithAlpha(Hot == Part ? 150 : 60),
+        .Width = 0.0f,
+        .bFilled = true,
+        .bClosed = true});
     Shapes.Add({.Part = Part, .Points = Corners, .Color = Color.WithAlpha(220), .Width = 1.0f, .bFilled = false, .bClosed = true});
 }
 
-void FViewportGizmo::AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, EViewportTool Tool, FVector2 Center, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot)
+void FViewportGizmo::AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
+    EViewportTool Tool, FVector2 Center, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot)
 {
     // A line ending in an arrow to move or a box to scale; one that points at the eye hides
     FVector2 End;
@@ -154,7 +172,9 @@ void FViewportGizmo::AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFram
     const FVector2 Direction = Along / Length;
     const FVector2 Side{-Direction.Y, Direction.X};
     Shapes.Add({.Part = Part, .Points = {Center, End}, .Color = Color, .Width = Hot == Part ? 3.5f : 2.5f});
-    TArray<FVector2> Tip = Tool == EViewportTool::Move ? TArray<FVector2>{End + Side * ArrowHalfWidth, End + Direction * ArrowLength, End - Side * ArrowHalfWidth} : MakeSquare(End, BoxHalf);
+    TArray<FVector2> Tip = Tool == EViewportTool::Move
+        ? TArray<FVector2>{End + Side * ArrowHalfWidth, End + Direction * ArrowLength, End - Side * ArrowHalfWidth}
+        : MakeSquare(End, BoxHalf);
     Shapes.Add({.Part = Part, .Points = MoveTemp(Tip), .Color = Color, .Width = 0.0f, .bFilled = true, .bClosed = true});
 }
 
@@ -163,7 +183,8 @@ TArray<FVector2> FViewportGizmo::MakeSquare(FVector2 Center, float Half)
     return {Center + FVector2{-Half, -Half}, Center + FVector2{Half, -Half}, Center + FVector2{Half, Half}, Center + FVector2{-Half, Half}};
 }
 
-void FViewportGizmo::AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, const FCameraView& Camera, FVector2 PictureSize, float Density, FColor Color, float Width)
+void FViewportGizmo::AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
+    const FCameraView& Camera, FVector2 PictureSize, float Density, FColor Color, float Width)
 {
     const FVector Axis = Frame.Axes[Index];
     const FVector ToEye = Camera.bOrthographic ? -Camera.Forward : (Camera.Location - Frame.Origin).GetSafeNormal();
@@ -271,7 +292,8 @@ FViewRay FViewportGizmo::GetRay(const FCameraView& Camera, FVector2 PictureSize,
     return Ray;
 }
 
-float FViewportGizmo::GetAxisDistance(const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Axis, FVector2 Pixel)
+float FViewportGizmo::GetAxisDistance(
+    const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Axis, FVector2 Pixel)
 {
     // The points of the axis line and of the line of sight nearest each other: with the sight
     // Start + D s and the axis Origin + A t, both directions of length 1, the gap is shortest where
@@ -290,7 +312,8 @@ float FViewportGizmo::GetAxisDistance(const FCameraView& Camera, FVector2 Pictur
     return E + B * S;
 }
 
-TOptional<FVector> FViewportGizmo::GetPlanePoint(const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Normal, FVector2 Pixel)
+TOptional<FVector> FViewportGizmo::GetPlanePoint(
+    const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Normal, FVector2 Pixel)
 {
     const FViewRay Ray = GetRay(Camera, PictureSize, Pixel);
     const float Facing = FVector::DotProduct(Ray.Direction, Normal);
@@ -306,7 +329,8 @@ TOptional<FVector> FViewportGizmo::GetPlanePoint(const FCameraView& Camera, FVec
     return Ray.Start + Ray.Direction * Distance;
 }
 
-float FViewportGizmo::GetRingAngle(const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Axis, FVector2 From, FVector2 To)
+float FViewportGizmo::GetRingAngle(const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin,
+    const FVector& Axis, FVector2 From, FVector2 To)
 {
     // Where the drag meets the ring's plane, while the plane faces the eye enough to tell
     const FVector ToEye = Camera.bOrthographic ? -Camera.Forward : (Camera.Location - Origin).GetSafeNormal();

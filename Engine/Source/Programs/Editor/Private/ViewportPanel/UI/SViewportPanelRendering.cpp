@@ -136,7 +136,8 @@ void SViewportPanel::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQu
             }
             continue;
         }
-        const FVector2 Coordinates[] = {Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
+        const FVector2 Coordinates[] = {
+            Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
         FRenderVertex Vertices[4];
         for (int32 Corner = 0; Corner < 4; ++Corner)
         {
@@ -203,7 +204,11 @@ void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
     if (FViewportDrawing::GetPlaySelection(Data, Editor, Place, Radius))
     {
         const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        FDebugShapes::Draw(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Plane.FromPlane(Place, 0.0f), .Radius = Radius, .Color = SUI::GetStyle().Colors.Accent});
+        FDebugShapes::Draw(Renderer, Plane,
+            {.Kind = EDebugShape::Circle,
+                .From = Plane.FromPlane(Place, 0.0f),
+                .Radius = Radius,
+                .Color = SUI::GetStyle().Colors.Accent});
     }
 }
 
@@ -228,7 +233,8 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
 
 void SViewportPanel::DrawMarkers(MRenderer& Renderer)
 {
-    // In perspective the scene hides the markers, and the main selection's badge shows through faintly; in the flat views they are always seen
+    // In perspective the scene hides the markers, and the main selection's badge shows through faintly; in the flat
+    // views they are always seen
     const int32 BadgeSize = MakeBadgeTextures(Renderer);
     const bool bPerspective = !Data.View.GetPose().IsOrthographic();
     for (const FOverlayMarker& Marker : Marks.Markers)
@@ -243,7 +249,8 @@ void SViewportPanel::DrawMarkers(MRenderer& Renderer)
         Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Depth);
         if (Marker.bSeeThrough && Depth == EDepthTest::Tested)
         {
-            Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), FViewportScene::GetSeeThrough(Marker.Color), EDepthTest::OnTop);
+            Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize),
+                FViewportScene::GetSeeThrough(Marker.Color), EDepthTest::OnTop);
         }
     }
 }
@@ -259,7 +266,8 @@ int32 SViewportPanel::MakeBadgeTextures(MRenderer& Renderer)
     BadgeTextureSize = BadgeSize;
     for (int32 Index = 0; Index < static_cast<int32>(EBadgePicture::Count); ++Index)
     {
-        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(FViewportBadges::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
+        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateTexture(
+            FViewportBadges::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
         BadgeTextures[Index] = Created.IsError() ? TUniquePtr<MTexture>() : Created.StealValue();
     }
     return BadgeSize;

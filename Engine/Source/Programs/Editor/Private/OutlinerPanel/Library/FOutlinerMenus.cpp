@@ -10,9 +10,12 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
 {
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Section("Show only"));
-    Items.Add(FMenus::Action(FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
-    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()), EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")), EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
+    Items.Add(FMenus::Action(
+        FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
+    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()),
+        EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
+    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")),
+        EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
     // The kinds that the scene has, with their counts
     Items.Add(FMenus::Separator());
@@ -22,7 +25,8 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
         const int32 Count = FOutlinerSteps::CountKind(List, Kind);
         if (Count > 0)
         {
-            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), EOutlinerAction::ToggleKind, !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
+            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), EOutlinerAction::ToggleKind,
+                !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
         }
     }
 
@@ -46,12 +50,14 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
 
     // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Header(bMany ? FString::Format("{} selected", Targets.Num()) : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
+    Items.Add(FMenus::Header(bMany ? FString::Format("{} selected", Targets.Num())
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
     if (!bMany)
     {
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
     }
-    Items.Add(FMenus::Command(Editor, "entity.duplicate", bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
+    Items.Add(FMenus::Command(Editor, "entity.duplicate",
+        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
     Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
     Items.Add(FMenus::Paste(Editor, "Paste as Child", Reference));
 
@@ -63,7 +69,9 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
     Items.Add(FMenus::Command(Editor, "entity.references", MCommandArguments().Set("entity", Reference)));
-    Items.Add(FMenus::Command(Editor, "entity.setActive", MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"), Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+    Items.Add(FMenus::Command(Editor, "entity.setActive",
+        MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"),
+        Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));

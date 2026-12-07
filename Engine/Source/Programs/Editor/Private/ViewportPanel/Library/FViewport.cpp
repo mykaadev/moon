@@ -24,18 +24,22 @@
 #include "World/FScenePlane.h"
 
 // The snaps' flags: location, rotation, scale
-static constexpr bool FViewportData::* SnapFlags[] = {&FViewportData::bSnapLocation, &FViewportData::bSnapRotation, &FViewportData::bSnapScale};
+static constexpr bool FViewportData::* SnapFlags[] = {
+    &FViewportData::bSnapLocation, &FViewportData::bSnapRotation, &FViewportData::bSnapScale};
 
 // The settings the viewport keeps between runs
-static constexpr FStringView ViewportSettings[] = {"editor.ViewportShow", "editor.ViewBookmarks", "editor.ViewportPanes", "editor.FlySpeed"};
+static constexpr FStringView ViewportSettings[] = {
+    "editor.ViewportShow", "editor.ViewBookmarks", "editor.ViewportPanes", "editor.FlySpeed"};
 
 void FViewport::Start(FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
     MSettings& Settings = Editor.GetApplication().GetSettings();
     FViewportMenus::LoadShown(Data, Editor);
-    Data.BookmarkSetting = Settings.Register<FString>({.Name = "editor.ViewBookmarks", .Description = "The viewport's bookmarks of every scene"}, FString());
-    const TSetting<int32> PaneSetting = Settings.Register<int32>({.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
+    Data.BookmarkSetting = Settings.Register<FString>(
+        {.Name = "editor.ViewBookmarks", .Description = "The viewport's bookmarks of every scene"}, FString());
+    const TSetting<int32> PaneSetting = Settings.Register<int32>(
+        {.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
     Data.Layout = GetLayout(PaneSetting.Get());
     while (Data.Panes.Num() < GetPaneCount(Data))
     {
@@ -44,7 +48,10 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         Pane.View.MoveTo({.View = GetPaneCount(Data) == 2 && Data.Panes.Num() == 1 ? EEditorView::Front : FirstViews[Data.Panes.Num()]});
         Data.Panes.Add(Pane);
     }
-    const TSetting<float> FlySpeedSetting = Settings.Register<float>({.Name = "editor.FlySpeed", .Description = "How fast the editor's perspective view flies, in centimeters per second"}, FViewportData{}.FlySpeed);
+    const TSetting<float> FlySpeedSetting = Settings.Register<float>(
+        {.Name = "editor.FlySpeed",
+            .Description = "How fast the editor's perspective view flies, in centimeters per second"},
+        FViewportData{}.FlySpeed);
     Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 
     FViewportCommands::Register(Data, Editor);
@@ -73,7 +80,8 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     if (Editor.IsEjected() != Data.bWasEjected)
     {
         Data.bWasEjected = Editor.IsEjected();
-        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.GetPose().IsOrthographic() && Data.PlayView.IsSet() && Data.PlayView.GetValue().bOrthographic)
+        if (Data.bWasEjected && Data.bPlayCameraShown && Data.View.GetPose().IsOrthographic() && Data.PlayView.IsSet()
+            && Data.PlayView.GetValue().bOrthographic)
         {
             FEditorViewPose Pose = Data.View.GetPose();
             Pose.Target = Plane.FromPlane(Data.PlayView.GetValue().GetPlaneCenter(), Plane.GetDepth(Pose.Target));
@@ -81,7 +89,8 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             Data.View.MoveTo(Pose);
         }
     }
-    // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look, and what waited for the picture's size runs
+    // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look,
+    // and what waited for the picture's size runs
     Data.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
     if (Data.CurrentPane == Data.ActivePane && Data.PictureSize.X >= 1.0f && Data.PictureSize.Y >= 1.0f)
     {
@@ -145,15 +154,23 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
 {
     const MEditorViewCamera& View = Data.View;
     const EEditorView Kind = View.GetPose().View;
-    const FString ViewKind = Kind == EEditorView::Top ? FString("top-down \xC2\xB7 ortho") : (View.GetPose().IsOrthographic() ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower()) : FString("3D \xC2\xB7 perspective"));
+    const FString ViewKind = Kind == EEditorView::Top
+        ? FString("top-down \xC2\xB7 ortho")
+        : (View.GetPose().IsOrthographic()
+                  ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower())
+                  : FString("3D \xC2\xB7 perspective"));
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
-    if (const MEntity Piloted = Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity(); Piloted.IsValid())
+    if (const MEntity Piloted =
+            Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity();
+        Piloted.IsValid())
     {
         Strip.Piloted = FString(Piloted.GetName());
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension), Editor.GetApplication().GetAssetRegistry());
+        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
+            FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension),
+            Editor.GetApplication().GetAssetRegistry());
         Strip.Prefab = {
             .Path = Active.GetReference(),
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
@@ -173,8 +190,11 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),
-            .Tooltip = bPrefab ? FString::Format("The prefab {}, alone, with no scene around it. Saving it updates every instance that did not change a value", File.GetReference())
-                               : FString(Editor.IsPlaying() ? FStringView("The scene being played") : FStringView("The open scene; + opens another one")),
+            .Tooltip = bPrefab ? FString::Format("The prefab {}, alone, with no scene around it. Saving it updates "
+                                                 "every instance that did not change a value",
+                                     File.GetReference())
+                               : FString(Editor.IsPlaying() ? FStringView("The scene being played")
+                                                            : FStringView("The open scene; + opens another one")),
         });
     }
     return Strip;
@@ -282,7 +302,9 @@ void FViewport::BrowseToPrefab(MEditor& Editor)
     const MSceneDocument& Active = Editor.GetActiveFile();
     if (Active.IsPrefab())
     {
-        (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension)));
+        (void)Editor.RunCommand("content.browse",
+            MCommandArguments().Set("asset",
+                FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension)));
     }
 }
 
@@ -380,7 +402,8 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
     }
     // Finding the surface under the mouse tests triangles, so only when the mouse, the view or the pane changed
     const FVector2 Pixel = Mouse * Data.Density;
-    if (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel || Data.LastPreviewPose != Data.View.GetPose() || Data.DropPreviewPane != Data.CurrentPane)
+    if (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel
+        || Data.LastPreviewPose != Data.View.GetPose() || Data.DropPreviewPane != Data.CurrentPane)
     {
         Data.LastPreviewPixel = Pixel;
         Data.LastPreviewPose = Data.View.GetPose();
@@ -389,7 +412,8 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
     }
 
     // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts
-    FTransformComponent* const Transform = Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindToEdit<FTransformComponent>() : nullptr;
+    FTransformComponent* const Transform =
+        Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindToEdit<FTransformComponent>() : nullptr;
     const FVector Resting = FAssetPlacement::GetRestingPoint(Editor, *Entry, Data.PreviewPoint);
     if (Transform != nullptr && Transform->Local.Location != Resting)
     {

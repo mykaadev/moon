@@ -127,7 +127,8 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
     // The category, then the title over the id
     {
         const SUIFontScope Font(EUIFont::Small);
-        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, FUIStyles::GetToneColor(SUI::GetStyle(), FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
+        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category,
+            FUIStyles::GetToneColor(SUI::GetStyle(), FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
     }
     const float TitleX = Padding + SUI::Scaled(76.0f);
 
@@ -139,8 +140,10 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
         {
             const float ChipWidth = SUI::MeasureText(Command.Shortcut, EUIFont::MonoSmall) + SUI::Scaled(10.0f);
             const float ChipTop = (Size.Y - MonoHeight - SUI::Scaled(2.0f)) * 0.5f;
-            Canvas.StrokeRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + MonoHeight + SUI::Scaled(2.0f)}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-            Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, Command.Shortcut, Colors.TextMuted.WithAlpha(Alpha));
+            Canvas.StrokeRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + MonoHeight + SUI::Scaled(2.0f)},
+                Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+            Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, Command.Shortcut,
+                Colors.TextMuted.WithAlpha(Alpha));
             Right -= ChipWidth + SUI::Scaled(6.0f);
         }
     }
@@ -149,7 +152,8 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
         const SUIFontScope Font(EUIFont::Small);
         const float ChipWidth = SUI::MeasureText("deletes", EUIFont::Small) + SUI::Scaled(10.0f);
         const float ChipTop = (Size.Y - SmallHeight - SUI::Scaled(2.0f)) * 0.5f;
-        Canvas.FillRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + SmallHeight + SUI::Scaled(2.0f)}, Colors.ChipError, SUI::Scaled(3.0f));
+        Canvas.FillRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + SmallHeight + SUI::Scaled(2.0f)},
+            Colors.ChipError, SUI::Scaled(3.0f));
         Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, "deletes", Colors.ChipErrorText.WithAlpha(Alpha));
         Right -= ChipWidth + SUI::Scaled(6.0f);
     }

@@ -71,25 +71,16 @@ public: // Functions
 
     // The columns
 
-    /** The width of the folders, in scaled pixels, for the room there is */
-    [[nodiscard]] static float GetFoldersWidth(const FContentBrowserData& Data, float Room);
+    /** The width the user gave the folders, in pixels before scaling */
+    [[nodiscard]] static float GetFoldersWidth(const FContentBrowserData& Data) { return Data.FoldersWidth; }
 
-    /** The width of the details, in scaled pixels, for the room there is */
-    [[nodiscard]] static float GetDetailsWidth(const FContentBrowserData& Data, float Room);
+    /** The width the user gave the details, in pixels before scaling */
+    [[nodiscard]] static float GetDetailsWidth(const FContentBrowserData& Data) { return Data.DetailsWidth; }
 
-    /** The narrowest the folders may be, in scaled pixels */
-    [[nodiscard]] static float GetMinFolders();
-
-    /** The narrowest the details may be, in scaled pixels */
-    [[nodiscard]] static float GetMinDetails();
-
-    /** The room the tiles keep, in scaled pixels */
-    [[nodiscard]] static float GetMinTiles();
-
-    /** Keeps the folders' new width while it is dragged; with bDone, saves it for the next run */
+    /** Keeps the folders' new width, in pixels before scaling, while it is dragged; with bDone, saves it for the next run */
     static void SetFoldersWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
 
-    /** Keeps the details' new width while it is dragged; with bDone, saves it for the next run */
+    /** Keeps the details' new width, in pixels before scaling, while it is dragged; with bDone, saves it for the next run */
     static void SetDetailsWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
 
     // The folders and the tiles
@@ -115,7 +106,10 @@ public: // Functions
     /** A click on a tile selects its asset; a right click too, before its menu */
     static void Select(FContentBrowserData& Data, FAssetId Id);
 
-    /** A double click on a tile: places a texture as a sprite, views a mesh in the Asset Viewer, edits a prefab, plays a sound, opens a scene */
+    /**
+     * A double click on a tile: places a texture as a sprite, views a mesh in the Asset Viewer, edits a prefab, plays a
+     * sound, opens a scene
+     */
     [[nodiscard]] static FRunResult Open(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 
     /** The menu of the selected asset */

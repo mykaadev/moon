@@ -78,7 +78,8 @@ void SAssetViewerPanel::Draw()
     if (Mesh.IsValid())
     {
         const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter,
+            Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }
     else
@@ -159,7 +160,8 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     const float Width = Canvas.GetSize().X - At.X * 2.0f;
     for (int32 Index = 0; Index < Mesh.Warnings.Num(); ++Index)
     {
-        Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight}, Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
+        Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight},
+            Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
         Canvas.Text({At.X + SUI::Scaled(4.0f), At.Y}, Mesh.Warnings[Index], Colors.TextFaint);
         At.Y += LineHeight;
     }

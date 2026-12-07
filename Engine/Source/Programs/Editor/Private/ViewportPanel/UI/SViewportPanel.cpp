@@ -106,7 +106,9 @@ void SViewportPanel::Draw()
     const float Gap = SUI::Scaled(2.0f);
     const int32 Columns = Count >= 2 ? 2 : 1;
     const int32 Rows = Count >= 4 ? 2 : 1;
-    const FVector2 PaneSize{FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)), FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows))};
+    const FVector2 PaneSize{
+        FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)),
+        FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows))};
     DrawnPanes.SetNum(0);
     bool bOpenMenu = false;
 
@@ -171,7 +173,8 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
         const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        STextureOverlay::DrawIfShown(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug, Editor.GetApplication().GetRenderer());
+        STextureOverlay::DrawIfShown(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
+            Editor.GetApplication().GetRenderer());
     }
     if (Editor.IsPlaying())
     {
@@ -238,13 +241,15 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 S
     if (const MTexture* const Picture = GetPicture(Index))
     {
         MRenderer& Renderer = Editor.GetApplication().GetRenderer();
-        FViewport::SetProbePixel(Data, SViewOverlay::Draw(Painter, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
+        FViewport::SetProbePixel(Data,
+            SViewOverlay::Draw(Painter, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 
 void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Size)
 {
-    // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse says what letting go does
+    // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse
+    // says what letting go does
     const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
     if (!Dragged.IsSet())
     {
@@ -267,7 +272,8 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
     if (!Action.IsEmpty())
     {
         const FUIColors& Colors = SUI::GetStyle().Colors;
-        Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f}, Drop.bOver ? Colors.Accent : Colors.Accent.WithAlpha(110), Drop.bOver ? 2.0f : 1.0f);
+        Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f},
+            Drop.bOver ? Colors.Accent : Colors.Accent.WithAlpha(110), Drop.bOver ? 2.0f : 1.0f);
         if (Drop.bOver)
         {
             DrawDropPill(Canvas, Size, Action);
@@ -386,7 +392,10 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         {
             Canvas.FillCircle(Position, BallRadius, Color.WithAlpha(bHovered ? 255 : 230));
             const SUIFontScope Font(EUIFont::Small);
-            Canvas.Text(Position - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f, SUI::GetLineHeight(EUIFont::Small) * 0.5f}, Ball.Label, FColor{17, 19, 23, 255});
+            Canvas.Text(Position
+                    - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f,
+                        SUI::GetLineHeight(EUIFont::Small) * 0.5f},
+                Ball.Label, FColor{17, 19, 23, 255});
         }
         else
         {
@@ -412,8 +421,10 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
     const float LabelWidth = SUI::MeasureText(Label) + SUI::Scaled(16.0f);
     const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
     const FVector2 LabelMin{LeftMiddle.X, FMath::Round(LeftMiddle.Y - LabelHeight * 0.5f)};
-    const bool bHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y && Mouse.Y <= LabelMin.Y + LabelHeight;
-    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, bHovered ? Colors.Hover : Colors.Chrome.WithAlpha(205), SUI::Scaled(3.0f));
+    const bool bHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y
+        && Mouse.Y <= LabelMin.Y + LabelHeight;
+    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight},
+        bHovered ? Colors.Hover : Colors.Chrome.WithAlpha(205), SUI::Scaled(3.0f));
     Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
     {
@@ -422,7 +433,9 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
         const FVector2 HintMin{LabelMin.X + LabelWidth + SUI::Scaled(6.0f), LabelMin.Y + SUI::Scaled(2.0f)};
         const FVector2 HintMax{HintMin.X + SUI::MeasureText(Hint) + SUI::Scaled(12.0f), LabelMin.Y + LabelHeight - SUI::Scaled(2.0f)};
         Canvas.FillRect(HintMin, HintMax, Colors.Chrome.WithAlpha(170), SUI::Scaled(3.0f));
-        Canvas.Text({HintMin.X + SUI::Scaled(6.0f), FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)}, Hint, Colors.TextFaint);
+        Canvas.Text({HintMin.X + SUI::Scaled(6.0f),
+                        FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)},
+            Hint, Colors.TextFaint);
     }
     const FString MenuId = FString::Format("Viewport.Views{}", Data.CurrentPane);
     if (bHovered && Canvas.WasClicked())

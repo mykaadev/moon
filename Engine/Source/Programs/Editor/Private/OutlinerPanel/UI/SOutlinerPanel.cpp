@@ -92,7 +92,8 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     SUI::SameLine();
     const FStringView WorldTag = FOutliner::GetWorldTag(Editor);
     const float TagWidth = SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f);
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() - TagWidth - SUI::GetItemSpacing().X * 2.0f - SUI::GetPanelMargin());
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() - TagWidth - SUI::GetItemSpacing().X * 2.0f
+        - SUI::GetPanelMargin());
     FString Search = FOutliner::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search name, type or id"))
     {
@@ -295,7 +296,8 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     const float ArrowRoom = SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f;
     if (Row.bHasChildren)
     {
-        if (SUI::IconButton(Row.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Row.bFolded ? "Show its children" : "Fold its children"))
+        if (SUI::IconButton(Row.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown,
+                Row.bFolded ? "Show its children" : "Fold its children"))
         {
             FOutliner::ToggleFolded(Data, Row.Entity);
         }

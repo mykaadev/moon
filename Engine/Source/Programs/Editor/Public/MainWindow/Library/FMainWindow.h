@@ -65,7 +65,8 @@ public: // Functions
 
 private: // Functions
     /** An item of the main window's own */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {}, bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});
+    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {},
+        bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});
 
     /** The File menu: a new scene, one of the project's, saving */
     [[nodiscard]] static TArray<FMenuItem> BuildFileMenu(class MEditor& Editor);

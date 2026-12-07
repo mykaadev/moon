@@ -80,7 +80,9 @@ void SMenuList::Notify(const FRunResult& Result)
 
 bool SMenuList::DrawChoosable(const FMenuItem& Item)
 {
-    const bool bChosen = Item.Tone == EUITone::Normal ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled) : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);
+    const bool bChosen = Item.Tone == EUITone::Normal
+        ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled)
+        : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);
     if (!Item.Tooltip.IsEmpty())
     {
         SUI::Tooltip(Item.Tooltip);

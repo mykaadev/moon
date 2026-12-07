@@ -84,14 +84,17 @@ TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetails
         const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
         for (const FDetailsChange& Change : Ended.Changes)
         {
-            const TResult<FPropertyTarget> Property = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
+            const TResult<FPropertyTarget> Property =
+                FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
             if (Property.IsError() || Property->Property->Kind == EPropertyKind::Struct)
             {
                 continue;
             }
-            const FString Line = Change.bReset ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset", Reference, Change.Path)
-                                               : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
-                                                     FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
+            const FString Line = Change.bReset
+                ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset",
+                      Reference, Change.Path)
+                : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
+                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
             Lines.AddUnique(Line);
         }
     }
@@ -113,7 +116,8 @@ void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Nam
         }
         return;
     }
-    (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Name));
+    (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove",
+        MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Name));
 }
 
 FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered)
@@ -141,8 +145,16 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         const FString DisplayName = MComponentRegistry::GetDisplayName(Part);
         const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive) && !bChangedOnly;
         const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
-        FDetailsComponentView Block{.Key = Part.Key, .DisplayName = DisplayName, .bRemovable = bRemovable, .Struct = Type.Struct, .Component = Part.Object};
-        Block.Context = {.Assets = &Application.GetAssetRegistry(), .World = &Editor.GetShownWorld(), .Types = &Types, .Search = bNameMatches ? FStringView() : Search, .bChangedOnly = bChangedOnly};
+        FDetailsComponentView Block{.Key = Part.Key,
+            .DisplayName = DisplayName,
+            .bRemovable = bRemovable,
+            .Struct = Type.Struct,
+            .Component = Part.Object};
+        Block.Context = {.Assets = &Application.GetAssetRegistry(),
+            .World = &Editor.GetShownWorld(),
+            .Types = &Types,
+            .Search = bNameMatches ? FStringView() : Search,
+            .bChangedOnly = bChangedOnly};
         Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
         {
             return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset);
@@ -151,14 +163,18 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         {
             return GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh);
         };
-        const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace ? Types.FindPart(PrefabSource, Part.Key) : TOptional<FComponentPart>();
+        const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
+            ? Types.FindPart(PrefabSource, Part.Key)
+            : TOptional<FComponentPart>();
         Block.Context.Base = BasePart.IsSet() ? BasePart->Object : nullptr;
         if (Part.Behavior != nullptr)
         {
             // A behavior's switch shows in its header, not among its values
             Block.bBehavior = true;
             Block.bEnabled = Part.Behavior->IsEnabled();
-            Block.EnabledTooltip = FString(Block.bEnabled ? FStringView("On: it runs while its entity is active. Switch it off to stop it") : FStringView("Off: it does not run. Switch it on to run it"));
+            Block.EnabledTooltip =
+                FString(Block.bEnabled ? FStringView("On: it runs while its entity is active. Switch it off to stop it")
+                                       : FStringView("Off: it does not run. Switch it on to run it"));
             Block.Context.HiddenProperty = "bEnabled";
         }
         if (bFilters && !FProperties::HasShown(*Type.Struct, Part.Object, Block.Context))
@@ -182,7 +198,8 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
     return View;
 }
 
-void FDetailsSteps::AddEditHooks(FDetailsData& Data, MEditor& Editor, MEntity Entity, const FComponentPart& Part, FDetailsComponentView& Block)
+void FDetailsSteps::AddEditHooks(
+    FDetailsData& Data, MEditor& Editor, MEntity Entity, const FComponentPart& Part, FDetailsComponentView& Block)
 {
     const FString ComponentName = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
     Block.Context.OnContextMenu = [&Data, Entity, ComponentName](FStringView Path)
@@ -277,8 +294,11 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
     // The label names the default
     const FPropertyInfo& Property = *Target.Property;
     const bool bStruct = Property.Kind == EPropertyKind::Struct;
-    FString DefaultText = bStruct || Target.Owner == nullptr || Target.Owner->Defaults == nullptr ? FString() : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target.Owner->Defaults)));
-    if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef) && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
+    FString DefaultText = bStruct || Target.Owner == nullptr || Target.Owner->Defaults == nullptr
+        ? FString()
+        : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target.Owner->Defaults)));
+    if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef)
+        && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
     {
         DefaultText = "None";
     }
@@ -286,29 +306,37 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
     const FString ResetLabel = DefaultText.IsEmpty() ? FString("Reset to Default") : FString::Format("Reset to Default ({})", DefaultText);
     if (Target.Owner == nullptr || FReflection::IsDefault(*Target.Owner, Property, Target.Object))
     {
-        return FMenus::Unavailable(ResetLabel, Target.Owner == nullptr ? FStringView("An element of a list has no default") : FStringView("The value is the default already"));
+        return FMenus::Unavailable(ResetLabel,
+            Target.Owner == nullptr ? FStringView("An element of a list has no default")
+                                    : FStringView("The value is the default already"));
     }
     return FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", Path), ResetLabel);
 }
 
-void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, const FPropertyInfo& Property, const FString& Path, const FString& Reference)
+void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, const FPropertyInfo& Property,
+    const FString& Path, const FString& Reference)
 {
     Items.Add(FMenus::Action("Copy Value", EDetailsAction::CopyValue));
     const FString Clipboard(SUI::GetClipboard().View().TrimStartAndEnd());
     if (Clipboard.IsEmpty() || !Property.bEditable)
     {
-        Items.Add(FMenus::Unavailable("Paste Value", Property.bEditable ? FStringView("The clipboard is empty") : FStringView("The property is read-only")));
+        Items.Add(FMenus::Unavailable("Paste Value",
+            Property.bEditable ? FStringView("The clipboard is empty") : FStringView("The property is read-only")));
         return;
     }
-    Items.Add(FMenus::Command(Editor, "property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard), FString::Format("Paste Value ({})", FEditorText::Shorten(Clipboard))));
+    Items.Add(FMenus::Command(Editor, "property.set",
+        MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard),
+        FString::Format("Paste Value ({})", FEditorText::Shorten(Clipboard))));
 }
 
 void FDetailsSteps::AddSourceItems(TArray<FMenuItem>& Items, const FPropertyInfo& Property)
 {
-    Items.Add(FMenus::Action("Copy Property Path", EDetailsAction::CopyPath, false, true, {}, "The path that property.set and property.reset take"));
+    Items.Add(FMenus::Action("Copy Property Path", EDetailsAction::CopyPath, false, true, {},
+        "The path that property.set and property.reset take"));
     if (Property.SourceFile.IsEmpty())
     {
-        Items.Add(FMenus::Unavailable("Show in C++ Source", "This build has no reflection, so it does not know where the member is declared"));
+        Items.Add(FMenus::Unavailable(
+            "Show in C++ Source", "This build has no reflection, so it does not know where the member is declared"));
         return;
     }
     const FString Where = FString::Format("{}:{}", Property.SourceFile, Property.SourceLine);
@@ -319,13 +347,21 @@ FMenuItem FDetailsSteps::GetPrefabItem(const FDetailsData& Data, MEditor& Editor
 {
     const FPrefabLinkComponent* const Link = Data.ContextEntity.Find<FPrefabLinkComponent>();
     const MEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
-    const TResult<FPropertyTarget> PrefabValue = Source.IsValid() ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath) : TResult<FPropertyTarget>(MakeError("none"));
-    if (PrefabValue.IsOk() && Target.Property->Kind != EPropertyKind::Struct && !FReflection::IsEqual(*Target.Property, Target.Object, PrefabValue->Object))
+    const TResult<FPropertyTarget> PrefabValue = Source.IsValid()
+        ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath)
+        : TResult<FPropertyTarget>(MakeError("none"));
+    if (PrefabValue.IsOk() && Target.Property->Kind != EPropertyKind::Struct
+        && !FReflection::IsEqual(*Target.Property, Target.Object, PrefabValue->Object))
     {
-        return FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath),
-            FString::Format("Revert to Prefab Value ({})", FPropertyText::WriteValue(*PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object))));
+        return FMenus::Command(Editor, "prefab.revert",
+            MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath),
+            FString::Format("Revert to Prefab Value ({})",
+                FPropertyText::WriteValue(
+                    *PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object))));
     }
-    return FMenus::Unavailable("Revert to Prefab Value", Link == nullptr ? FStringView("The entity is not part of a prefab instance") : FStringView("The value is the prefab's already"));
+    return FMenus::Unavailable("Revert to Prefab Value",
+        Link == nullptr ? FStringView("The entity is not part of a prefab instance")
+                        : FStringView("The value is the prefab's already"));
 }
 
 TResult<FPropertyTarget> FDetailsSteps::FindContext(const FDetailsData& Data, MEditor& Editor)

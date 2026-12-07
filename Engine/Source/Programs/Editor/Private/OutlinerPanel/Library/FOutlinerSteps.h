@@ -38,10 +38,12 @@ public: // Functions
     // The lines
 
     /** Adds the line of Row, Depth steps in, then its children's unless folded; bTree false for a flat list */
-    static void AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree);
+    static void AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, class MEditor& Editor,
+        const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree);
 
     /** How the panel draws Row */
-    [[nodiscard]] static FOutlinerEntityView DescribeEntity(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren);
+    [[nodiscard]] static FOutlinerEntityView DescribeEntity(
+        const FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren);
 
     // The menus
 
@@ -55,7 +57,8 @@ public: // Functions
     static void AddCreateChildItems(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Reference);
 
     /** Adds the Move to Folder submenu, which moves Targets, for the menu of Entity */
-    static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor, MEntity Entity, FStringView Targets);
+    static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor,
+        MEntity Entity, FStringView Targets);
 
     /** Adds the Prefab submenu: the actions of Entity's instance, or making one */
     static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, FStringView Reference);

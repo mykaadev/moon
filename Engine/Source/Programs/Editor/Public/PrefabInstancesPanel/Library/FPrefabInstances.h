@@ -18,7 +18,8 @@ public: // Functions
     [[nodiscard]] static FPrefabInstancesView GetView(FPrefabInstancesData& Data, class MEditor& Editor);
 
     /** Makes what the panel shows for Key */
-    [[nodiscard]] static FPrefabInstancesView MakeView(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
+    [[nodiscard]] static FPrefabInstancesView MakeView(
+        FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
 
     /** Shows or hides the overrides of the instance at Index of the view */
     static void ToggleExpanded(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index);
@@ -29,6 +30,9 @@ public: // Functions
     /** Takes the value Row of the instance at Index back to the prefab's, through prefab.revert */
     static void Revert(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index, int32 Row);
 
-    /** Writes the value Row of the instance at Index into the prefab, through prefab.apply; every instance that did not override it follows */
+    /**
+     * Writes the value Row of the instance at Index into the prefab, through prefab.apply; every instance that did not
+     * override it follows
+     */
     static void Apply(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index, int32 Row);
 };

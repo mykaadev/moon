@@ -136,7 +136,10 @@ struct FPropertyGridContext final
     /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
     FStringView HiddenProperty{};
 
-    /** Told when a property's label is right-clicked, with the property's path from the drawn struct, such as "Local.Location"; may be null */
+    /**
+     * Told when a property's label is right-clicked, with the property's path from the drawn struct, such as
+     * "Local.Location"; may be null
+     */
     TFunction<void(FStringView Path)> OnContextMenu{};
 
     /** The values a changed value differs from, such as a prefab's: an instance of the drawn struct. Null: the struct's defaults */

@@ -266,7 +266,8 @@ void SDetailsPanel::DrawFieldMap()
         }
         SUI::EndProperties();
     }
-    SUI::TextInFont("A dot before a label marks a value that differs from its default; the arrow sets it back.", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("A dot before a label marks a value that differs from its default; the arrow sets it back.",
+        EUIFont::Small, EUITone::Faint);
 }
 
 void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)

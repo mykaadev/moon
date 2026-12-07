@@ -13,7 +13,8 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
         .Id = "settings.open",
         .Title = "Project Settings",
         .Category = "Edit",
-        .Description = "Opens Project Settings and Editor Preferences, on a section such as --section=Rendering or --section=\"Keyboard Shortcuts\".",
+        .Description = "Opens Project Settings and Editor Preferences, on a section such as --section=Rendering or "
+                       "--section=\"Keyboard Shortcuts\".",
         .Inputs = {{.Name = "section", .Type = "FString", .Description = "The section to show; left out, General"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -52,7 +53,8 @@ TArray<FString> FProjectSettings::GetTargets(MEditor& Editor)
 
 TArray<FString> FProjectSettings::GetTargetTooltips()
 {
-    return {FString("Config/Project.toml: the whole team shares it"), FString("Config/Platforms: this platform only"), FString("Your own file, on this machine only")};
+    return {FString("Config/Project.toml: the whole team shares it"), FString("Config/Platforms: this platform only"),
+        FString("Your own file, on this machine only")};
 }
 
 TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSettingsData& Data, MEditor& Editor)
@@ -115,9 +117,13 @@ FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
 
 FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor)
 {
-    const ESettingLayer Target = Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Data.Section) ? ESettingLayer::User : FProjectSettingsSteps::GetTarget(Data, "");
+    const ESettingLayer Target = Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Data.Section)
+        ? ESettingLayer::User
+        : FProjectSettingsSteps::GetTarget(Data, "");
     const FString& File = Editor.GetApplication().GetSettings().GetFile(Target);
-    return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file", FProjectSettingsSteps::GetLayerLabel(Editor, Target)) : FString::Format("Changes go to {}", File);
+    return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
+                                FProjectSettingsSteps::GetLayerLabel(Editor, Target))
+                          : FString::Format("Changes go to {}", File);
 }
 
 TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
@@ -130,7 +136,9 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& D
             continue;
         }
         const ESettingLayer Target = FProjectSettingsSteps::GetTarget(Data, Info.Name);
-        FSettingRowView Row{.Name = Info.Name, .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name), .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};
+        FSettingRowView Row{.Name = Info.Name,
+            .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name),
+            .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};
         Row.bChanged = Info.Source != ESettingLayer::Default;
         Row.bReadOnly = Info.bReadOnly;
         FProjectSettingsSteps::SetField(Row, Data, Info, bEditing);
@@ -173,7 +181,8 @@ FRunResult FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor
     return SetValue(Data, Editor, Row.Name, Row.Choices[Choice]);
 }
 
-FRunResult FProjectSettings::TypeText(FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
+FRunResult FProjectSettings::TypeText(
+    FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
 {
     Data.Drafts.FindOrAdd(Row.Name) = FString(Text);
     const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSettings().FindSetting(Row.Name);
@@ -217,7 +226,10 @@ TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSetting
         {
             continue;
         }
-        const bool bMatches = Data.Search.IsEmpty() || Command.Title.Contains(Data.Search, ECaseSensitivity::Insensitive) || Command.Id.Contains(Data.Search, ECaseSensitivity::Insensitive) || Command.Shortcut.Contains(Data.Search, ECaseSensitivity::Insensitive);
+        const bool bMatches = Data.Search.IsEmpty()
+            || Command.Title.Contains(Data.Search, ECaseSensitivity::Insensitive)
+            || Command.Id.Contains(Data.Search, ECaseSensitivity::Insensitive)
+            || Command.Shortcut.Contains(Data.Search, ECaseSensitivity::Insensitive);
         if (!bMatches || (Data.bModifiedOnly && Info->Source == ESettingLayer::Default))
         {
             continue;
@@ -225,7 +237,8 @@ TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSetting
         const bool bRecording = Data.RecordingFor == Command.Id;
         const TArray<FString>* const Sharing = ByKeys.Find(Command.Shortcut);
         FShortcutRowView Row{.Id = Command.Id, .Title = Command.Title, .Category = Command.Category};
-        Row.KeysLabel = bRecording ? FString("Press keys\xE2\x80\xA6") : (Command.Shortcut.IsEmpty() ? FString("\xE2\x80\x94") : Command.Shortcut);
+        Row.KeysLabel = bRecording ? FString("Press keys\xE2\x80\xA6")
+                                   : (Command.Shortcut.IsEmpty() ? FString("\xE2\x80\x94") : Command.Shortcut);
         Row.bRecording = bRecording;
         Row.bConflict = Sharing != nullptr && Sharing->Num() > 1;
         Row.ConflictTooltip = Row.bConflict ? FString::Format("These keys also run: {}", FString::Join(*Sharing, ", ")) : FString();

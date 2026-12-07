@@ -51,7 +51,8 @@ void SCommandsPanel::Draw()
         {.Label = "Command", .Width = 0.0f},
         {.Label = "Result", .Width = 0.0f},
     };
-    if (SUI::BeginTable("Commands.Runs", Columns, SUI::GetAvailableSize().Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(8.0f), false))
+    if (SUI::BeginTable("Commands.Runs", Columns,
+            SUI::GetAvailableSize().Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(8.0f), false))
     {
         for (const FCommandRunView& Run : Runs)
         {

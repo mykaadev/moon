@@ -20,7 +20,10 @@ public: // Functions
     /** The id of the World Settings panel */
     static constexpr FStringView WorldSettingsPanelId = "Scene.WorldSettings";
 
-    /** Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of another selection */
+    /**
+     * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
+     * another selection
+     */
     static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
 
     /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
@@ -85,7 +88,10 @@ public: // Functions
     /** Removes the component of View from the selected entity */
     static void RemoveComponent(class MEditor& Editor, const FDetailsComponentView& View);
 
-    /** After a component's grid changed a value: the entity jumps there instead of sliding, and several selected entities take the change */
+    /**
+     * After a component's grid changed a value: the entity jumps there instead of sliding, and several selected
+     * entities take the change
+     */
     static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
 
     /** Destroys the selected entities and their children */

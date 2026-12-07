@@ -15,7 +15,8 @@ public: // Functions
     SPropertyGrid() = delete;
 
     /** Draws Struct's properties in Object as a properties table named Id; true when a value changed */
-    [[nodiscard]] static bool Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit = {});
+    [[nodiscard]] static bool Draw(FStringView Id, const FStructInfo& Struct, void* Object,
+        const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit = {});
 
 private:
     /** Draws a row's label with its tooltip and an element's right-click menu; true when that menu changed the list */
@@ -28,13 +29,15 @@ private:
     static void DrawMixed(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
     /** Draws a value row: its field, and the reset arrow when it differs; true when it changed */
-    [[nodiscard]] static bool DrawValueRow(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit);
+    [[nodiscard]] static bool DrawValueRow(
+        const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a list row: its count, the add button, and the reset arrow when it differs; true when the list changed */
     [[nodiscard]] static bool DrawListRow(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a value's field, Width pixels wide; true when it changed */
-    [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit);
+    [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+        const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a float field, a slider with the number beside it when limited on both sides; true when it changed */
     [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit);
@@ -43,14 +46,22 @@ private:
     [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
                                           const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Draws the right-click menu of an element row, MenuId, while it is open: remove the element, or move it up or down; true when the list changed */
+    /**
+     * Draws the right-click menu of an element row, MenuId, while it is open: remove the element, or move it up or
+     * down; true when the list changed
+     */
     static bool DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws Count numbers side by side, each with its axis's color; true when one changed */
-    [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit, const FPropertyInfo& Property, float Width);
+    [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit,
+        const FPropertyInfo& Property, float Width);
 
-    /** Draws a field-like button with Icon, or Thumbnail when given, and Label, pink when bMissing; while bWelcome, outlined as a target for a dragged asset, with what is let go on it in OutDrop. True when clicked */
-    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width, const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
+    /**
+     * Draws a field-like button with Icon, or Thumbnail when given, and Label, pink when bMissing; while bWelcome,
+     * outlined as a target for a dragged asset, with what is let go on it in OutDrop. True when clicked
+     */
+    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width,
+        const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
     /** Draws an asset picker's menu as rows with pictures, inside the open popup; the index picked in this frame, or IndexNone */
     [[nodiscard]] static int32 DrawAssetMenu(FStringView Id, const FPropertyPickerView& Picker);

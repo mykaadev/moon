@@ -53,7 +53,10 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     }
     const FPropertyInfo& Property = *Target->Property;
     const bool bStruct = Property.Kind == EPropertyKind::Struct;
-    const FString KindName = bStruct ? Property.Struct->DisplayName : (Property.Kind == EPropertyKind::Enum ? Property.Enum->Name : FString(FReflection::GetKindName(Property.Kind)));
+    const FString KindName = bStruct
+        ? Property.Struct->DisplayName
+        : (Property.Kind == EPropertyKind::Enum ? Property.Enum->Name
+                                                : FString(FReflection::GetKindName(Property.Kind)));
     Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", Data.ContextPath, KindName)));
 
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
@@ -97,7 +100,9 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
             {
                 return {.Message = Opened.GetError().Message, .Kind = EUINotify::Warning};
             }
-            return {.Message = FString::Format("{} is declared at line {} of {}.", Property.Name, Property.SourceLine, FPath::GetFileName(Property.SourceFile)), .Kind = EUINotify::Info};
+            return {.Message = FString::Format("{} is declared at line {} of {}.", Property.Name, Property.SourceLine,
+                        FPath::GetFileName(Property.SourceFile)),
+                .Kind = EUINotify::Info};
         }
         break;
     }

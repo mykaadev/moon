@@ -30,7 +30,10 @@ public: // Functions
     /** The commands whose title, id or category holds every word of the search, in the registry's order */
     [[nodiscard]] static TArray<const struct FCommandDesc*> FindMatches(const FPaletteData& Data, class MEditor& Editor);
 
-    /** The index of the chosen command in Matches, moved by Step (an arrow key's -1 or 1) and kept within them; the first when none is chosen */
+    /**
+     * The index of the chosen command in Matches, moved by Step (an arrow key's -1 or 1) and kept within them; the
+     * first when none is chosen
+     */
     [[nodiscard]] static int32 Choose(FPaletteData& Data, TArrayView<const struct FCommandDesc* const> Matches, int32 Step);
 
     /** Chooses the command Id */

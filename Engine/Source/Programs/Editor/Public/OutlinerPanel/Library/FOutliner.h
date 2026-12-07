@@ -29,7 +29,10 @@ public: // Functions
     /** The shown world's entities as rows, sorted and filtered by Data, with the folders and the counts */
     [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
 
-    /** The lines to draw, in order: a flat list while filtered, otherwise folders with their roots, then the other roots, each with its children unless folded. Keeps the entities' order for Shift clicks */
+    /**
+     * The lines to draw, in order: a flat list while filtered, otherwise folders with their roots, then the other
+     * roots, each with its children unless folded. Keeps the entities' order for Shift clicks
+     */
     [[nodiscard]] static TArray<FOutlinerLine> BuildLines(FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
     /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
@@ -114,7 +117,8 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
-    [[nodiscard]] static FRunResult RunMenuItem(FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    [[nodiscard]] static FRunResult RunMenuItem(
+        FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     // Renaming in place
 

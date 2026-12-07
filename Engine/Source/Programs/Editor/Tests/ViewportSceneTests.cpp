@@ -19,7 +19,8 @@ TEST_CASE("A mesh is hit through its place, turn and scale, at the world's dista
 {
     // A square of two triangles in the mesh's YZ plane, at X = 10, half as wide as the box from -10 to 10
     FMeshData Square;
-    Square.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, 5.0f}}, {.Position = {10.0f, -5.0f, 5.0f}}};
+    Square.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}},
+        {.Position = {10.0f, 5.0f, 5.0f}}, {.Position = {10.0f, -5.0f, 5.0f}}};
     Square.Indices = {0, 1, 2, 0, 2, 3};
     Square.Sections = {{.IndexCount = 6}};
     FMeshes::Finish(Square);
@@ -57,7 +58,9 @@ TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's heigh
     // The alpha of the line where X is Value, running along Y; -1 when there is none
     const auto Grid = [&Data, LineColor](float Height)
     {
-        Data.View.MoveTo({.View = EEditorView::Perspective, .Pitch = 60.0f, .Distance = Height / FMath::Sin(FMath::DegreesToRadians(60.0f))});
+        Data.View.MoveTo({.View = EEditorView::Perspective,
+            .Pitch = 60.0f,
+            .Distance = Height / FMath::Sin(FMath::DegreesToRadians(60.0f))});
         return FViewportDrawing::GetGridLines(Data, FScenePlane{}, LineColor);
     };
     const auto AlphaAt = [](const TArray<FDebugShape>& Lines, float Value)
@@ -131,7 +134,8 @@ TEST_CASE("In the viewport a dot marks only an entity with no mesh, sprite, ligh
     CHECK_FALSE(FViewportScene::GetBadge(Empty).IsSet());
 }
 
-TEST_CASE("A viewport selection past 256 entities is one box around them all; a few draw their own boxes, the main one again on top in perspective")
+TEST_CASE("A viewport selection past 256 entities is one box around them all; a few draw their own boxes, the main one "
+          "again on top in perspective")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     TArray<MEntity> Entities;
@@ -205,7 +209,8 @@ TEST_CASE("The view's frame marks several sky lights where they are placed, and 
     CHECK_FALSE(FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Unlit).bLocalLights);
 }
 
-TEST_CASE("Snapping to the floor rests a box on the highest thing under it, on the ground when nothing is under it, and on nothing below the ground")
+TEST_CASE("Snapping to the floor rests a box on the highest thing under it, on the ground when nothing is under it, "
+          "and on nothing below the ground")
 {
     // A table under one side and a lower one under the other: the box rests on the higher
     const float Tables[] = {80.0f, 120.0f, 80.0f};
@@ -227,13 +232,15 @@ TEST_CASE("Snapping to the floor rests a box on the highest thing under it, on t
     CHECK_FALSE(FViewportEdits::PickFloor({}, -30.0f).IsSet());
 }
 
-TEST_CASE("A camera made from the view under a moved, turned and evenly scaled parent sees the same shot, with the view's lens written to History")
+TEST_CASE("A camera made from the view under a moved, turned and evenly scaled parent sees the same shot, with the "
+          "view's lens written to History")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};
     const MEntity Root = World->CreateEntity("Root");
-    Root.Add<FTransformComponent>({.Local = {{1000.0f, 200.0f, 50.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {2.0f, 2.0f, 2.0f}}});
+    Root.Add<FTransformComponent>({.Local = {{1000.0f, 200.0f, 50.0f},
+                                       FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {2.0f, 2.0f, 2.0f}}});
     const MEntity Camera = World->CreateEntity("Camera");
     Camera.Add<FTransformComponent>();
     Camera.Add<FCameraComponent>({.Projection = ECameraProjection::Perspective});
@@ -243,7 +250,11 @@ TEST_CASE("A camera made from the view under a moved, turned and evenly scaled p
     // In perspective: at the eye, looking along the view, with its field of view
     FViewportData Data;
     Data.PictureSize = TestPicture;
-    Data.View.MoveTo({.View = EEditorView::Perspective, .Target = {300.0f, -900.0f, 80.0f}, .Yaw = 140.0f, .Pitch = -20.0f, .Distance = 1200.0f});
+    Data.View.MoveTo({.View = EEditorView::Perspective,
+        .Target = {300.0f, -900.0f, 80.0f},
+        .Yaw = 140.0f,
+        .Pitch = -20.0f,
+        .Distance = 1200.0f});
     Data.View.SetFieldOfView(50.0f);
     const FEditorViewPose Pose = Data.View.GetFinalPose();
     Transactions.Begin("Camera from View", EChangeSource::Editor);

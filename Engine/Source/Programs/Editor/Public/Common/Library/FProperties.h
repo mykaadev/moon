@@ -10,8 +10,12 @@ class FProperties final
 public: // Functions
     FProperties() = delete;
 
-    /** The rows of Struct's properties in Object, in the grid's order: those without a category, then each category under its header; structs with theirs, indented */
-    [[nodiscard]] static TArray<FPropertyRowView> BuildRows(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
+    /**
+     * The rows of Struct's properties in Object, in the grid's order: those without a category, then each category
+     * under its header; structs with theirs, indented
+     */
+    [[nodiscard]] static TArray<FPropertyRowView> BuildRows(
+        FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
 
     /** How many visible values in Object differ from their defaults, or from Base's */
     [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object, const void* Base = nullptr);
@@ -30,7 +34,8 @@ public: // Functions
                      const FPropertyEditFunction& OnBeforeEdit);
 
     /** Sets a picker row's value to its menu's choice Index, after OnBeforeEdit hears of it; false when nothing changes */
-    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const FPropertyEditFunction& OnBeforeEdit);
+    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
+        const FPropertyEditFunction& OnBeforeEdit);
 
     /** The row's value, a ValueType */
     template <typename ValueType>
