@@ -1,10 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/UITypes.h"
-#include "UI/Data/FUIStyle.h"
-#include "World/MWorld.h"
 #include "OutlinerPanel/OutlinerPanelTypes.h"
+#include "World/MEntity.h"
 
 // The Outliner's state
 struct FOutlinerData final
@@ -12,32 +10,48 @@ struct FOutlinerData final
     /** The search */
     FString Search{};
 
-    /** Show only the unsaved entities, those with problems, those of prefab instances */
+    /** Show only the entities with unsaved changes */
     bool bOnlyUnsaved = false;
+
+    /** Show only the entities with a problem */
     bool bOnlyProblems = false;
+
+    /** Show only the entities of prefab instances */
     bool bOnlyPrefabs = false;
 
     /** The kinds not shown */
     TArray<FString> HiddenKinds{};
 
-    /** Group the roots by folder, show the Id column, sort the labels from Z to A */
+    /** Group the roots by folder */
     bool bShowFolders = true;
+
+    /** Show the Id column */
     bool bShowIds = true;
+
+    /** Sort the labels from Z to A */
     bool bDescending = false;
 
-    /** The numbers of the folded entities, and the names of the folded folders */
+    /** The numbers of the folded entities */
     TArray<uint32> FoldedEntities{};
+
+    /** The names of the folded folders */
     TArray<FString> FoldedFolders{};
 
     /** The entities' rows in the order they are drawn this frame, for a Shift click that selects a range */
     TArray<MEntity> RowOrder{};
 
-    /** The entity being renamed in place, the name being typed, and whether the field takes the keyboard next */
+    /** The entity being renamed in place */
     MEntity Renaming{};
+
+    /** The name being typed */
     FString RenameDraft{};
+
+    /** True when the rename field takes the keyboard next */
     bool bRenameFocus = false;
 
-    /** The entities a menu's Move to New Folder acts on, and the new folder name typed */
+    /** The entities a menu's Move to New Folder acts on */
     TArray<MEntity> MoveTargets{};
+
+    /** The new folder name typed */
     FString NewFolder{};
 };
