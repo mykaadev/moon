@@ -94,9 +94,6 @@ public: // Functions
     /** The shapes of the body Id */
     [[nodiscard]] static TArray<b3ShapeId> GetShapes(b3BodyId Id);
 
-    /** The height in centimeters of a height field's point at Row and Column of Map, whose darkest and brightest pixels are Range's X and Y */
-    [[nodiscard]] static float GetHeight(const FGrayImage& Map, int32 Row, int32 Column, const FVector2& Range);
-
     /** The user data that names the entity with the number Number */
     [[nodiscard]] static void* ToUserData(uint32 Number);
 

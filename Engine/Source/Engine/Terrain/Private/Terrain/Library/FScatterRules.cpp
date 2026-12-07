@@ -50,39 +50,34 @@ uint64 FScatterRules::CellKey(int32 X, int32 Y)
     return (static_cast<uint64>(static_cast<uint32>(X)) << 32) | static_cast<uint32>(Y);
 }
 
-TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates, bool& bOutCapped)
+FScatterPlacement FScatterRules::Place(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
+    FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale)
 {
-    TArray<FScatterPoint> Points;
-    OutCandidates = 0;
-    bOutCapped = false;
+    FScatterPlacement Placed;
     const float Density = Settings.Density * DensityScale;
-    if (Density <= 0.0f || PickMesh(Settings, 0.0f) == IndexNone || Settings.Size.X <= 0.0f || Settings.Size.Y <= 0.0f || Heights.Width < 2 || Heights.Height < 2)
+    if (Density <= 0.0f || PickMesh(Settings, 0.0f) == IndexNone || Settings.Size.X <= 0.0f || Settings.Size.Y <= 0.0f
+        || Heights.Width < 2 || Heights.Height < 2)
     {
-        return Points;
+        return Placed;
+    }
+    const TOptional<FCells> Found = GetCells(Settings, Area, Size, Density);
+    if (!Found.IsSet())
+    {
+        return Placed;
     }
 
-    FVector2 Low;
-    FVector2 High;
-    if (!GetBounds(Settings, Area, Size, Low, High))
+    const FCells& Cells = Found.GetValue();
+    Placed.bCapped = Cells.bCapped;
+    for (int32 Y = Cells.FirstY; Y <= Cells.LastY; ++Y)
     {
-        return Points;
-    }
-
-    const float Cell = GetCellSize(Settings, Density, Low, High, bOutCapped);
-    const float CellSquareMeters = Cell * Cell * 1.0e-4f;
-    const int32 FirstX = static_cast<int32>(FMath::Floor(Low.X / Cell));
-    const int32 LastX = static_cast<int32>(FMath::Floor(High.X / Cell));
-    const int32 FirstY = static_cast<int32>(FMath::Floor(Low.Y / Cell));
-    const int32 LastY = static_cast<int32>(FMath::Floor(High.Y / Cell));
-    for (int32 Y = FirstY; Y <= LastY; ++Y)
-    {
-        for (int32 X = FirstX; X <= LastX; ++X)
+        for (int32 X = Cells.FirstX; X <= Cells.LastX; ++X)
         {
-            ++OutCandidates;
+            ++Placed.Candidates;
 
             // Every cell draws the same numbers in the same order, so a change to one rule moves few meshes
             MRandomStream Random(CellSeed(Settings.Seed, X, Y));
-            const FVector2 Point{(static_cast<float>(X) + Random.Fraction()) * Cell, (static_cast<float>(Y) + Random.Fraction()) * Cell};
+            const float PointX = (static_cast<float>(X) + Random.Fraction()) * Cells.Size;
+            const FVector2 Point{PointX, (static_cast<float>(Y) + Random.Fraction()) * Cells.Size};
             const float Keep = Random.Fraction();
             const float Choice = Random.Fraction();
             const float SizeAlpha = Random.Fraction();
@@ -94,7 +89,7 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
             // The cell keeps a mesh as often as the density here allows
             FVector Normal;
             const float Factor = GetDensityFactor(Settings, Area, Heights, Size, HeightRange, Clear, Point, Normal);
-            if (Keep >= Density * Factor * CellSquareMeters)
+            if (Factor <= 0.0f || Keep >= Density * Factor * Cells.SquareMeters)
             {
                 continue;
             }
@@ -105,34 +100,59 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
             const FVector Scales = GetScale(Settings, Mesh, SizeAlpha, Shape);
             const FVector Up = (FVector::Up() * (1.0f - Settings.GroundAlignment) + Normal * Settings.GroundAlignment).GetSafeNormal();
             const FVector LeanAxis{FMath::Cos(TiltDirection), FMath::Sin(TiltDirection), 0.0f};
-            const FQuat Rotation = TurnUpTo(Up) * FQuat::FromAxisAngle(LeanAxis, Tilt) * FQuat::FromAxisAngle(FVector::Up(), Yaw);
+            const FQuat Turn = FQuat::FromTo(FVector::Up(), Up);
+            const FQuat Rotation = Turn * FQuat::FromAxisAngle(LeanAxis, Tilt) * FQuat::FromAxisAngle(FVector::Up(), Yaw);
             const FVector Ground{Point.X, Point.Y, FTerrainChunks::SampleHeight(Heights, Size, HeightRange, Point)};
             const FTransform Transform{.Location = Ground - Up * (Mesh.Sink * Scales.Z), .Rotation = Rotation, .Scale = Scales};
-            Points.Add({.Key = CellKey(X, Y), .Mesh = Kind, .Transform = Transform});
+            Placed.Points.Add({.Key = CellKey(X, Y), .Mesh = Kind, .Transform = Transform});
         }
     }
-    Points.Sort([](const FScatterPoint& Left, const FScatterPoint& Right)
+    Placed.Points.Sort([](const FScatterPoint& Left, const FScatterPoint& Right)
     { return Left.Key < Right.Key; });
-    return Points;
+    return Placed;
 }
 
-float FScatterRules::GetCellSize(const FScatterComponent& Settings, float Density, FVector2 Low, FVector2 High, bool& bOutCapped)
+TOptional<FScatterRules::FCells> FScatterRules::GetCells(const FScatterComponent& Settings, const FTransform& Area, FVector2 Size, float Density)
 {
+    // The rectangle's corners in the terrain's space, clipped to the terrain
+    const FVector2 Half = Settings.Size * 0.5f;
+    const FVector First = Area.TransformPosition({-Half.X, -Half.Y, 0.0f});
+    FVector2 Low{First.X, First.Y};
+    FVector2 High = Low;
+    for (const FVector2 Corner : {FVector2{-Half.X, -Half.Y}, FVector2{Half.X, -Half.Y}, FVector2{-Half.X, Half.Y}, FVector2{Half.X, Half.Y}})
+    {
+        const FVector Placed = Area.TransformPosition({Corner.X, Corner.Y, 0.0f});
+        Low = {FMath::Min(Low.X, Placed.X), FMath::Min(Low.Y, Placed.Y)};
+        High = {FMath::Max(High.X, Placed.X), FMath::Max(High.Y, Placed.Y)};
+    }
+    Low = {FMath::Max(Low.X, -Size.X * 0.5f), FMath::Max(Low.Y, -Size.Y * 0.5f)};
+    High = {FMath::Min(High.X, Size.X * 0.5f), FMath::Min(High.Y, Size.Y * 0.5f)};
+    if (High.X <= Low.X || High.Y <= Low.Y)
+    {
+        return {};
+    }
+
     // One cell per mesh at the highest density the rules allow, in centimeters, snapped down to a power of two so a small
     // change to the density keeps every cell and its key; never more than MaxCells of them, which caps the density
     const float MaxBoost = GetMaxBoost(Settings.Rules);
     const float Covered = (High.X - Low.X) * (High.Y - Low.Y);
-    const float Cell = FMath::Max(FMath::FloorToPowerOfTwo(100.0f / FMath::Sqrt(Density * MaxBoost)),
+    FCells Cells;
+    Cells.Size = FMath::Max(FMath::FloorToPowerOfTwo(100.0f / FMath::Sqrt(Density * MaxBoost)),
         FMath::CeilToPowerOfTwo(FMath::Sqrt(Covered / static_cast<float>(MaxCells))));
-    bOutCapped = Density * MaxBoost * Cell * Cell * 1.0e-4f > 1.0f;
-    return Cell;
+    Cells.SquareMeters = Cells.Size * Cells.Size * 1.0e-4f;
+    Cells.bCapped = Density * MaxBoost * Cells.SquareMeters > 1.0f;
+    Cells.FirstX = static_cast<int32>(FMath::Floor(Low.X / Cells.Size));
+    Cells.LastX = static_cast<int32>(FMath::Floor(High.X / Cells.Size));
+    Cells.FirstY = static_cast<int32>(FMath::Floor(Low.Y / Cells.Size));
+    Cells.LastY = static_cast<int32>(FMath::Floor(High.Y / Cells.Size));
+    return Cells;
 }
 
 float FScatterRules::GetDensityFactor(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
     FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, FVector2 Point, FVector& OutNormal)
 {
-    if (Point.X < -Size.X * 0.5f || Point.X > Size.X * 0.5f || Point.Y < -Size.Y * 0.5f || Point.Y > Size.Y * 0.5f
-        || FTerrainChunks::IsHole(Heights, Size, Point))
+    OutNormal = FVector::Up();
+    if (!FTerrainChunks::IsOnTerrain(Size, Point) || FTerrainChunks::IsHole(Heights, Size, Point))
     {
         return 0.0f;
     }
@@ -153,29 +173,11 @@ float FScatterRules::GetDensityFactor(const FScatterComponent& Settings, const F
     return Rim * Areas * GetFactor(Settings.Rules, Slope, Point, Settings.Seed);
 }
 
-bool FScatterRules::GetBounds(const FScatterComponent& Settings, const FTransform& Area, FVector2 Size, FVector2& OutLow, FVector2& OutHigh)
-{
-    // The rectangle's corners in the terrain's space, and the terrain's own bounds
-    const FVector2 Half = Settings.Size * 0.5f;
-    const FVector First = Area.TransformPosition({-Half.X, -Half.Y, 0.0f});
-    FVector2 Low{First.X, First.Y};
-    FVector2 High = Low;
-    for (const FVector2 Corner : {FVector2{-Half.X, -Half.Y}, FVector2{Half.X, -Half.Y}, FVector2{-Half.X, Half.Y}, FVector2{Half.X, Half.Y}})
-    {
-        const FVector Placed = Area.TransformPosition({Corner.X, Corner.Y, 0.0f});
-        Low = {FMath::Min(Low.X, Placed.X), FMath::Min(Low.Y, Placed.Y)};
-        High = {FMath::Max(High.X, Placed.X), FMath::Max(High.Y, Placed.Y)};
-    }
-    OutLow = {FMath::Max(Low.X, -Size.X * 0.5f), FMath::Max(Low.Y, -Size.Y * 0.5f)};
-    OutHigh = {FMath::Min(High.X, Size.X * 0.5f), FMath::Min(High.Y, Size.Y * 0.5f)};
-    return OutHigh.X > OutLow.X && OutHigh.Y > OutLow.Y;
-}
-
 float FScatterRules::GetRimFactor(const FScatterComponent& Settings, const FTransform& Area, FVector2 Point)
 {
     // Inside the rectangle, thinning toward its rim when it is round
     const FVector2 Half = Settings.Size * 0.5f;
-    const FVector InArea = FTransform{.Location = {Point.X, Point.Y, 0.0f}, .Rotation = FQuat::Identity(), .Scale = FVector::One()}.GetRelativeTo(Area).Location;
+    const FVector InArea = Area.InverseTransformPosition({Point.X, Point.Y, 0.0f});
     if (FMath::Abs(InArea.X) > Half.X || FMath::Abs(InArea.Y) > Half.Y)
     {
         return 0.0f;
@@ -252,15 +254,4 @@ float FScatterRules::HashCorner(int32 X, int32 Y, int32 Seed)
     Hash *= 0x846CA68Bu;
     Hash ^= Hash >> 16;
     return static_cast<float>(Hash >> 8) / static_cast<float>(1u << 24);
-}
-
-FQuat FScatterRules::TurnUpTo(const FVector& Up)
-{
-    const FVector Axis = FVector::CrossProduct(FVector::Up(), Up);
-    const float Sine = Axis.Length();
-    if (Sine < 1.0e-5f)
-    {
-        return FQuat::Identity();
-    }
-    return FQuat::FromAxisAngle(Axis / Sine, FMath::Atan2(Sine, FVector::DotProduct(FVector::Up(), Up)));
 }

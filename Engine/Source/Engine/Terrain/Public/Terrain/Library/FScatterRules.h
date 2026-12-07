@@ -10,8 +10,7 @@
 // density allows. So the same seed gives the same meshes wherever the terrain is, and a change in
 // one place moves only the meshes near it
 //
-//     int32 Candidates = 0;
-//     const TArray<FScatterPoint> Points = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Size, HeightRange, Clear, 1.0f, Candidates, bCapped);
+//     const FScatterPlacement Placed = FScatterRules::Place(Rocks, RocksInTerrain, Heights, Size, HeightRange, Clear, 1.0f);
 class FScatterRules final
 {
 public: // Functions
@@ -29,22 +28,41 @@ public: // Functions
     /**
      * The meshes Settings places over the terrain of Heights, Size across, with the heights HeightRange, none over its holes.
      * Area is the scatter's entity in the terrain's space; Clear holds the Clear areas in the terrain's space; DensityScale
-     * multiplies the density. OutCandidates is set to the number of cells tried. Sorted by key. The cells are never smaller
-     * than four million over its whole area allow; bOutCapped is set when that places fewer meshes than the density asks
+     * multiplies the density. The cells are never smaller than four million over its whole area allow
      */
-    [[nodiscard]] static TArray<FScatterPoint> Place(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale, int32& OutCandidates, bool& bOutCapped);
+    [[nodiscard]] static FScatterPlacement Place(const struct FScatterComponent& Settings, const FTransform& Area,
+        const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale);
 
-private:
-    /** The rectangle Settings covers at Area, clipped to the terrain Size across, as OutLow to OutHigh; false when nothing is left */
-    static bool GetBounds(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, FVector2& OutLow, FVector2& OutHigh);
+private: // Types
+    /** The grid of square cells a scatter tries, by cell index on each axis */
+    struct FCells
+    {
+        /** The side of a cell, in centimeters */
+        float Size = 0.0f;
 
-    /** The side in centimeters of the cells that cover Low to High at Density; bOutCapped is set when the cell limit thins it */
-    [[nodiscard]] static float GetCellSize(const struct FScatterComponent& Settings, float Density, FVector2 Low, FVector2 High, bool& bOutCapped);
+        /** The area of a cell, in square meters */
+        float SquareMeters = 0.0f;
+
+        /** The first and last cell index on X */
+        int32 FirstX = 0;
+        int32 LastX = 0;
+
+        /** The first and last cell index on Y */
+        int32 FirstY = 0;
+        int32 LastY = 0;
+
+        /** True when the cell limit made the cells larger than the density asks */
+        bool bCapped = false;
+    };
+
+private: // Functions
+    /** The cells that cover the rectangle Settings covers at Area, clipped to the terrain Size across; empty when nothing is left */
+    [[nodiscard]] static TOptional<FCells> GetCells(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, float Density);
 
     /**
      * How much of the density is left at Point of the terrain of Heights: 0 off the terrain, over a hole, outside the
-     * rectangle or in a Clear area; else the rim's, the areas' and the rules' factors. OutNormal is set to the ground's normal
-     * when the rules are reached
+     * rectangle or in a Clear area; else the rim's, the areas' and the rules' factors. OutNormal is set to the ground's normal,
+     * or to up where the factor is 0
      */
     [[nodiscard]] static float GetDensityFactor(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
         FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, FVector2 Point, FVector& OutNormal);
@@ -69,7 +87,4 @@ private:
 
     /** A value from 0 to 1 for the corner X, Y of the noise's grid */
     [[nodiscard]] static float HashCorner(int32 X, int32 Y, int32 Seed);
-
-    /** The rotation that turns the up axis to Up, through the shorter arc */
-    [[nodiscard]] static FQuat TurnUpTo(const FVector& Up);
 };

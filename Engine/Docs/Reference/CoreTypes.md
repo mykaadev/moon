@@ -51,7 +51,8 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TResult<T>` | a value or an `FError` | for anything that can fail: files, parsing, user input. Ignoring one is a warning |
 | `TFunction<R(Args)>` | any callable | calling an empty one is a checked error |
 | `TUniquePtr<T>`, `TSharedPtr<T>` | one owner; shared owners | `MakeUnique<T>(...)`, `MakeShared<T>(...)`; `TWeakPtr` watches without owning |
-| `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)` |
+| `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)`; `FGuid::FromHash(Hash)` for content named by its hash |
+| `FVector`, `FQuat`, `FTransform` | a position, a rotation, a placement | `A * B`, `GetAbs()`, `GetMin()`, `GetMax()` work per axis; `HalfSize.GetBoxCorner(0..7)`; `FQuat::FromTo(FVector::Up(), Normal)`; `Transform.InverseTransformPosition(Point)` |
 
 Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 
@@ -67,7 +68,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
-| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Log2`, `IsFinite`, `RoundToInt`…; bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
+| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`…; bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
 | `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
 | `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |

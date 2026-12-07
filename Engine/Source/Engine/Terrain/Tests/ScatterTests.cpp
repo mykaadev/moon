@@ -37,9 +37,7 @@ public: // Functions
     /** The meshes Settings places over Heights, with the scatter at the terrain's center */
     [[nodiscard]] static TArray<FScatterPoint> Place(const FScatterComponent& Settings, const FGrayImage& Heights, TArrayView<const FAreaCapsule> Clear = {})
     {
-        int32 Candidates = 0;
-        bool bCapped = false;
-        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f, Candidates, bCapped);
+        return FScatterRules::Place(Settings, FTransform::Identity(), Heights, {Size, Size}, {0.0f, 65535.0f / 1023.0f * 100.0f}, Clear, 1.0f).Points;
     }
 
     /** The key and local transform of each mesh Scatter placed, in key order */
@@ -247,4 +245,14 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
     {
         CHECK(!FTerrainChunks::IsHole(HoledFlat, {FScatterTest::Size, FScatterTest::Size}, {Point.Transform.Location.X, Point.Transform.Location.Y}));
     }
+}
+
+TEST_CASE("FAreas::Reaches counts the radius and falloff, and FTerrainChunks::IsOnTerrain includes the edges")
+{
+    const FVector2 Size{1000.0f, 1000.0f};
+    CHECK(FAreas::Reaches({.Start = {600.0f, 0.0f}, .End = {700.0f, 0.0f}, .Radius = 50.0f, .Falloff = 50.0f}, Size));
+    CHECK_FALSE(FAreas::Reaches({.Start = {700.0f, 0.0f}, .End = {800.0f, 0.0f}, .Radius = 50.0f, .Falloff = 50.0f}, Size));
+    CHECK(FAreas::Reaches({.Start = {-900.0f, 0.0f}, .End = {900.0f, 0.0f}, .Radius = 10.0f}, Size));
+    CHECK(FTerrainChunks::IsOnTerrain(Size, {500.0f, -500.0f}));
+    CHECK_FALSE(FTerrainChunks::IsOnTerrain(Size, {500.1f, 0.0f}));
 }

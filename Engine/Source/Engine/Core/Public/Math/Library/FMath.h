@@ -136,6 +136,12 @@ public: // Functions
         return std::pow(Base, Exponent);
     }
 
+    /** The cube root of Value, in double precision */
+    [[nodiscard]] static double Cbrt(double Value)
+    {
+        return std::cbrt(Value);
+    }
+
     /** Two raised to the power Value */
     [[nodiscard]] static float Exp2(float Value)
     {

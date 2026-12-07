@@ -14,6 +14,9 @@ public: // Functions
     /** A rotation of Radians about Axis, which must have length 1. About Up, a positive angle turns Forward toward Right */
     [[nodiscard]] static FQuat FromAxisAngle(const FVector& Axis, float Radians);
 
+    /** The shortest rotation that turns From onto To; both have length 1. Opposite vectors give half a turn about an axis across From */
+    [[nodiscard]] static FQuat FromTo(const FVector& From, const FVector& To);
+
     /** The rotation that applies Other first, then this one */
     [[nodiscard]] FQuat operator*(const FQuat& Other) const;
 

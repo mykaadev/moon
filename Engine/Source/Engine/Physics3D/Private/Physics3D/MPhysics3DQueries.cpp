@@ -203,8 +203,7 @@ TArray<MEntity> MPhysics3D::OverlapBox(const FVector& Center, const FVector& Siz
     b3Vec3 Corners[8];
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
-        const FVector Half{(Corner & 1) != 0 ? Size.X * 0.5f : -Size.X * 0.5f, (Corner & 2) != 0 ? Size.Y * 0.5f : -Size.Y * 0.5f, (Corner & 4) != 0 ? Size.Z * 0.5f : -Size.Z * 0.5f};
-        Corners[Corner] = FBox3D::ToMeters(Rotation.RotateVector(Half));
+        Corners[Corner] = FBox3D::ToMeters(Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner)));
     }
     return OverlapProxy(Center, b3ShapeProxy{.points = Corners, .count = 8, .radius = 0.0f}, Layers);
 }

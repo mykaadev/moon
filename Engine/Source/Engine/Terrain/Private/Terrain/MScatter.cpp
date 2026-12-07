@@ -10,6 +10,7 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FScatterRules.h"
+#include "Terrain/Library/FTerrainChunks.h"
 #include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
@@ -146,24 +147,24 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     Placed.Ground = Heights;
 
     ENGINE_TRACE_SCOPE("Scatter.Place");
-    int32 Candidates = 0;
-    bool bCapped = false;
-    const TArray<FScatterPoint> Points = FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Clear, Scale, Candidates, bCapped);
-    if (bCapped)
+    const FScatterPlacement Made = FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Clear, Scale);
+    if (Made.bCapped)
     {
-        Report(Placed, FString::Format("Scatter '{}' places fewer meshes than its density asks: its area holds too many cells. Lower the density or split the area.", Source.GetName()));
+        Report(Placed, FString::Format("Scatter '{}' places fewer meshes than its density asks: its area holds too many cells. "
+                                       "Lower the density or split the area.",
+            Source.GetName()));
     }
     else
     {
         Placed.Problem = FString();
     }
-    ENGINE_TRACE_COUNTER("Scatter.Capped", bCapped ? 1 : 0);
-    OutTouched += Apply(Source, Settings, Area, Points);
-    ENGINE_TRACE_COUNTER("Scatter.Candidates", Candidates);
-    ENGINE_TRACE_COUNTER("Scatter.Placed", Points.Num());
+    ENGINE_TRACE_COUNTER("Scatter.Capped", Made.bCapped ? 1 : 0);
+    OutTouched += Apply(Source, Settings, Area, Made.Points);
+    ENGINE_TRACE_COUNTER("Scatter.Candidates", Made.Candidates);
+    ENGINE_TRACE_COUNTER("Scatter.Placed", Made.Points.Num());
     if (World.GetKind() != EWorldKind::Edit)
     {
-        FLog::Info(LogScatter, "'{}' placed {} meshes from {} cells.", Source.GetName(), Points.Num(), Candidates);
+        FLog::Info(LogScatter, "'{}' placed {} meshes from {} cells.", Source.GetName(), Made.Points.Num(), Made.Candidates);
     }
     return true;
 }
@@ -301,8 +302,8 @@ MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)
         {
             return;
         }
-        const FVector Local = FTransform{.Location = Place, .Rotation = FQuat::Identity(), .Scale = FVector::One()}.GetRelativeTo(Entity.ComputeWorldTransform()).Location;
-        if (FMath::Abs(Local.X) <= Terrain.Size.X * 0.5f && FMath::Abs(Local.Y) <= Terrain.Size.Y * 0.5f)
+        const FVector Local = Entity.ComputeWorldTransform().InverseTransformPosition(Place);
+        if (FTerrainChunks::IsOnTerrain(Terrain.Size, {Local.X, Local.Y}))
         {
             Found = Entity;
         }

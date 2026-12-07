@@ -6,7 +6,7 @@ TEST_CASE("A moving Mesh collider without collision pieces is one hull, which fo
     TArray<FVector> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
-        Corners.Add({(Corner & 1) != 0 ? 50.0f : -50.0f, (Corner & 2) != 0 ? 50.0f : -50.0f, (Corner & 4) != 0 ? 50.0f : -50.0f});
+        Corners.Add(FVector{50.0f, 50.0f, 50.0f}.GetBoxCorner(Corner));
     }
     Corners.Add({0.0f, 0.0f, 0.0f});
     const FPhysics3DTest Test({0.0f, 0.0f, -980.0f});

@@ -169,12 +169,6 @@ private:
     /** A hash of what Terrain's material is made from */
     [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
 
-    /** An asset id worked out from Hash, never the empty id */
-    [[nodiscard]] static FAssetId MakeId(uint64 Hash);
-
-    /** ChunkQuads as the power of two from 4 to 256 at or below it */
-    [[nodiscard]] static int32 GetChunkQuads(int32 ChunkQuads);
-
 private: // Variables
     /** The change list of terrains and areas, so a game makes the ground of ones added or changed after it starts */
     int32 Watched = IndexNone;

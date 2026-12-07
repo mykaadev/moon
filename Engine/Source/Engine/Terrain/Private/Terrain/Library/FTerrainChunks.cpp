@@ -16,6 +16,11 @@ int32 FTerrainChunks::GetChunkCount(int32 Samples, int32 ChunkQuads)
     return Samples < 2 ? 0 : (Samples - 2) / Quads + 1;
 }
 
+int32 FTerrainChunks::GetChunkQuads(int32 Wanted)
+{
+    return static_cast<int32>(FMath::FloorToPowerOfTwo(static_cast<float>(FMath::Clamp(Wanted, 4, 256))));
+}
+
 FVector FTerrainChunks::GetChunkOrigin(const FGrayImage& Heights, FVector2 Size, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
     const int32 Quads = FMath::Max(ChunkQuads, 1);
@@ -50,7 +55,7 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, FVector2 Size, FVecto
         Steps.Add(Steps.Last() * 2);
     }
     const FVector2 Cell = GetCellSize(Heights, Size);
-    const float SkirtDepth = 2.0f * MeasureLods(Data, Quads, Steps) + SkirtMargin * FMath::Min(Cell.X, Cell.Y);
+    const float SkirtDepth = 2.0f * AddLodErrors(Data, Quads, Steps) + SkirtMargin * FMath::Min(Cell.X, Cell.Y);
     const uint32 FirstSkirt = static_cast<uint32>(Data.Vertices.Num());
     AddSkirt(Data, Quads, SkirtDepth);
     for (int32 Level = 0; Level < Steps.Num(); ++Level)
@@ -87,7 +92,7 @@ bool FTerrainChunks::AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector
     return bHasHole;
 }
 
-float FTerrainChunks::MeasureLods(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps)
+float FTerrainChunks::AddLodErrors(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps)
 {
     // How far each level's surface strays from the samples, everywhere and along the edges, where
     // two neighbors at any levels can differ by at most the sum of their strays
@@ -218,9 +223,14 @@ FVector FTerrainChunks::SampleNormal(const FGrayImage& Heights, FVector2 Size, F
         .GetSafeNormal();
 }
 
+bool FTerrainChunks::IsOnTerrain(FVector2 Size, FVector2 Point)
+{
+    return FMath::Abs(Point.X) <= Size.X * 0.5f && FMath::Abs(Point.Y) <= Size.Y * 0.5f;
+}
+
 bool FTerrainChunks::IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 Point)
 {
-    if (!Heights.HasHoles() || FMath::Abs(Point.X) > Size.X * 0.5f || FMath::Abs(Point.Y) > Size.Y * 0.5f)
+    if (!Heights.HasHoles() || !IsOnTerrain(Size, Point))
     {
         return false;
     }
@@ -298,7 +308,7 @@ float FTerrainChunks::GetSampleHeight(const FGrayImage& Heights, FVector2 Height
 {
     const int32 X = FMath::Clamp(Column, 0, Heights.Width - 1);
     const int32 Y = FMath::Clamp(Row, 0, Heights.Height - 1);
-    return HeightRange.X + (HeightRange.Y - HeightRange.X) * static_cast<float>(Heights.Pixels[Y * Heights.Width + X]) / 65535.0f;
+    return Heights.GetHeight(X, Y, HeightRange);
 }
 
 FVector FTerrainChunks::GetSampleNormal(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)

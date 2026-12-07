@@ -1,13 +1,10 @@
 #include "Math/FTransform.h"
 
-// Component-wise helpers for scales
+// Component-wise division for scales
 class FTransformMath final
 {
 public: // Functions
     FTransformMath() = delete;
-
-    /** A times B, component by component */
-    [[nodiscard]] static constexpr FVector Multiply(const FVector& A, const FVector& B) { return {A.X * B.X, A.Y * B.Y, A.Z * B.Z}; }
 
     /** A divided by B, component by component; a zero in B gives zero */
     [[nodiscard]] static constexpr FVector Divide(const FVector& A, const FVector& B)
@@ -18,19 +15,24 @@ public: // Functions
 
 FVector FTransform::TransformPosition(const FVector& Position) const
 {
-    return Rotation.RotateVector(FTransformMath::Multiply(Position, Scale)) + Location;
+    return Rotation.RotateVector(Position * Scale) + Location;
 }
 
 FVector FTransform::TransformVector(const FVector& Vector) const
 {
-    return Rotation.RotateVector(FTransformMath::Multiply(Vector, Scale));
+    return Rotation.RotateVector(Vector * Scale);
+}
+
+FVector FTransform::InverseTransformPosition(const FVector& Position) const
+{
+    return FTransformMath::Divide(Rotation.Inverse().RotateVector(Position - Location), Scale);
 }
 
 FTransform FTransform::operator*(const FTransform& Parent) const
 {
     FTransform Result;
     Result.Rotation = Parent.Rotation * Rotation;
-    Result.Scale = FTransformMath::Multiply(Scale, Parent.Scale);
+    Result.Scale = Scale * Parent.Scale;
     Result.Location = Parent.TransformPosition(Location);
     return Result;
 }

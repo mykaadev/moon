@@ -52,15 +52,7 @@ FQuat FBox3D::FromQuat(b3Quat Rotation)
 
 b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
 {
-    // Half way between up and the axis; straight down turns half a turn about forward
-    const FVector Direction = Axis.IsNearlyZero() ? FVector::Up() : Axis.GetSafeNormal();
-    const float Dot = FVector::DotProduct(FVector::Up(), Direction);
-    if (Dot < -0.9999f)
-    {
-        return ToQuat(FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi));
-    }
-    const FVector Cross = FVector::CrossProduct(FVector::Up(), Direction);
-    return ToQuat({Cross.X, Cross.Y, Cross.Z, 1.0f + Dot});
+    return ToQuat(FQuat::FromTo(FVector::Up(), Axis.IsNearlyZero() ? FVector::Up() : Axis.GetSafeNormal()));
 }
 
 b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
@@ -163,11 +155,6 @@ TArray<b3ShapeId> FBox3D::GetShapes(b3BodyId Id)
     Shapes.SetNum(b3Body_GetShapeCount(Id));
     b3Body_GetShapes(Id, Shapes.GetData(), Shapes.Num());
     return Shapes;
-}
-
-float FBox3D::GetHeight(const FGrayImage& Map, int32 Row, int32 Column, const FVector2& Range)
-{
-    return Range.X + (Range.Y - Range.X) * static_cast<float>(Map.Pixels[Row * Map.Width + Column]) / 65535.0f;
 }
 
 void* FBox3D::ToUserData(uint32 Number)
@@ -327,7 +314,7 @@ double FBox3D::GetInertiaDensityScale(b3BodyId Id)
         + Inertia[2][0] * (Inertia[0][1] * Inertia[1][2] - Inertia[1][1] * Inertia[0][2]);
 
     // Inertia grows with density, so its determinant with the cube of it
-    return Determinant <= MaxInertiaDeterminant ? 1.0 : FMath::Pow(MaxInertiaDeterminant / Determinant, 1.0 / 3.0);
+    return Determinant <= MaxInertiaDeterminant ? 1.0 : FMath::Cbrt(MaxInertiaDeterminant / Determinant);
 }
 
 b3HullData* FBox3D::MakeHull(TArrayView<const FVector> Points)
@@ -395,7 +382,7 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
     {
         for (int32 Row = 0; Row < Map.Height; ++Row)
         {
-            Heights[Column * Map.Height + Row] = GetHeight(Map, Row, Column, Collider.HeightRange) / MPhysics3D::CentimetersPerMeter;
+            Heights[Column * Map.Height + Row] = Map.GetHeight(Column, Row, Collider.HeightRange) / MPhysics3D::CentimetersPerMeter;
         }
     }
 

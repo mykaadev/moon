@@ -76,7 +76,7 @@ public: // Functions
         TArray<FVector> Corners;
         for (int32 Corner = 0; Corner < 8; ++Corner)
         {
-            Corners.Add({(Corner & 1) != 0 ? Half : -Half, (Corner & 2) != 0 ? Half : -Half, (Corner & 4) != 0 ? Half : -Half});
+            Corners.Add(FVector{Half, Half, Half}.GetBoxCorner(Corner));
         }
         return Corners;
     }

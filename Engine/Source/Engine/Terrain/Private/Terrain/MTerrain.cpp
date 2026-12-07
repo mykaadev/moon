@@ -226,9 +226,7 @@ bool MTerrain::LoadHeights(FMade& Made)
     if (Heights.GetValue() != Made.Heights)
     {
         Made.Heights = Heights.GetValue();
-        const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(Made.Heights->Pixels.GetData()),
-            Made.Heights->Pixels.Num() * static_cast<int32>(sizeof(uint16)));
-        Made.PixelHash = FHash::Bytes(0, Bytes);
+        Made.PixelHash = Made.Heights->GetPixelHash(0);
     }
     return true;
 }
@@ -270,7 +268,7 @@ void MTerrain::MakeGround(FMade& Made, uint64 Shape, const TSharedPtr<const FGra
     Made.Ground = Made.Heights;
     if (!Holes.IsEmpty())
     {
-        ColliderMap = MakeId(FHash::Bytes(HashCombine(Shape, 0xC011D3), Holes));
+        ColliderMap = FAssetId::FromHash(FHash::Bytes(HashCombine(Shape, 0xC011D3), Holes));
         if (ColliderMap != OldCollider)
         {
             Loader->AddHeightMap(ColliderMap, FGrayImage{.Width = Heights.Width, .Height = Heights.Height, .Pixels = Heights.Pixels, .Holes = MoveTemp(Holes)});
@@ -308,7 +306,7 @@ void MTerrain::MakeChunks(FMade& Made, uint64 Shape)
     // so only the chunks a change reaches are built again, and a mesh another world built is used
     // as it is
     const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
-    const int32 ChunkQuads = GetChunkQuads(Terrain.ChunkQuads);
+    const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
     const uint64 MaterialHash = GetMaterialHash(Terrain);
     const int32 Across = FTerrainChunks::GetChunkCount(Made.Heights->Width, ChunkQuads);
     const int32 Down = FTerrainChunks::GetChunkCount(Made.Heights->Height, ChunkQuads);
@@ -318,7 +316,7 @@ void MTerrain::MakeChunks(FMade& Made, uint64 Shape)
     for (int32 Chunk = 0; Chunk < Across * Down; ++Chunk)
     {
         const TArray<uint8> Holes = FTerrainChunks::GetChunkHoles(*Made.Ground, Chunk % Across, Chunk / Across, ChunkQuads);
-        Chunks[Chunk] = MakeId(HashCombine(FHash::Bytes(HashCombine(Shape, static_cast<uint64>(Chunk)), Holes), MaterialHash));
+        Chunks[Chunk] = FAssetId::FromHash(HashCombine(FHash::Bytes(HashCombine(Shape, static_cast<uint64>(Chunk)), Holes), MaterialHash));
         if (!Loader->FindMeshData(Chunks[Chunk]).IsValid())
         {
             Build->Chunks.Add(Chunk);
@@ -409,7 +407,7 @@ void MTerrain::ShowChunks(FMade& Made)
     const MEntity Source = Made.Terrain;
     const FTerrainComponent& Terrain = Source.Get<FTerrainComponent>();
     const FGrayImage& Heights = *Made.Heights;
-    const int32 ChunkQuads = GetChunkQuads(Terrain.ChunkQuads);
+    const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
     const int32 Across = FTerrainChunks::GetChunkCount(Heights.Width, ChunkQuads);
     for (const MEntity Child : Source.GetChildren())
     {
@@ -498,7 +496,7 @@ uint64 MTerrain::GetShapeHash(const FTerrainComponent& Terrain, const FGrayImage
         Terrain.Size.Y,
         Terrain.HeightRange.X,
         Terrain.HeightRange.Y,
-        static_cast<float>(GetChunkQuads(Terrain.ChunkQuads)),
+        static_cast<float>(FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads)),
         static_cast<float>(Heights.Width),
         static_cast<float>(Heights.Height),
     };
@@ -525,25 +523,4 @@ uint64 MTerrain::GetMaterialHash(const FTerrainComponent& Terrain)
         Seed = HashCombine(Seed, FMath::BitCast<uint32>(Layer.Tiling));
     }
     return Seed;
-}
-
-FAssetId MTerrain::MakeId(uint64 Hash)
-{
-    const uint64 Second = HashCombine(Hash, 0x7E44A1);
-    FAssetId Id;
-    Id.Guid.A = static_cast<uint32>(Hash >> 32);
-    Id.Guid.B = static_cast<uint32>(Hash);
-    Id.Guid.C = static_cast<uint32>(Second >> 32);
-    Id.Guid.D = static_cast<uint32>(Second) | 1;
-    return Id;
-}
-
-int32 MTerrain::GetChunkQuads(int32 ChunkQuads)
-{
-    int32 Quads = 4;
-    while (Quads * 2 <= ChunkQuads && Quads < 256)
-    {
-        Quads *= 2;
-    }
-    return Quads;
 }

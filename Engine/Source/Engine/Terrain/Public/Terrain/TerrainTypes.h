@@ -47,3 +47,16 @@ struct FScatterPoint final
     /** True when key, kind and transform all match Other's */
     [[nodiscard]] constexpr bool operator==(const FScatterPoint& Other) const = default;
 };
+
+// What one scatter places over a terrain, and how much work it took
+struct FScatterPlacement final
+{
+    /** The meshes placed, sorted by key */
+    TArray<FScatterPoint> Points{};
+
+    /** How many cells were tried */
+    int32 Candidates = 0;
+
+    /** True when the cell limit made it place fewer meshes than its density asks */
+    bool bCapped = false;
+};

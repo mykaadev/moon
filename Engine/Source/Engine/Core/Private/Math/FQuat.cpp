@@ -7,6 +7,20 @@ FQuat FQuat::FromAxisAngle(const FVector& Axis, float Radians)
     return {Axis.X * Sin, Axis.Y * Sin, Axis.Z * Sin, FMath::Cos(Half)};
 }
 
+FQuat FQuat::FromTo(const FVector& From, const FVector& To)
+{
+    // The rotation half way between the two, found without trigonometry
+    const float Dot = FVector::DotProduct(From, To);
+    if (Dot < -0.9999f)
+    {
+        const FVector Across = FVector::CrossProduct(FVector::Right(), From);
+        const FVector Axis = Across.IsNearlyZero() ? FVector::CrossProduct(From, FVector::Forward()) : Across;
+        return FromAxisAngle(Axis.GetSafeNormal(), FMath::Pi);
+    }
+    const FVector Cross = FVector::CrossProduct(From, To);
+    return FQuat{Cross.X, Cross.Y, Cross.Z, 1.0f + Dot}.GetNormalized();
+}
+
 FQuat FQuat::operator*(const FQuat& Other) const
 {
     return {

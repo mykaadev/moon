@@ -23,6 +23,9 @@ public: // Functions
     /** How many chunks of ChunkQuads cells cover Samples samples along one side; the last one may reach past the image */
     [[nodiscard]] static int32 GetChunkCount(int32 Samples, int32 ChunkQuads);
 
+    /** The cells a chunk has along a side for Wanted: the power of two from 4 to 256 at or below it */
+    [[nodiscard]] static int32 GetChunkQuads(int32 Wanted);
+
     /** Where the mesh of chunk (ChunkX, ChunkY) starts in the terrain's space: its first sample's place, at height 0 */
     [[nodiscard]] static FVector GetChunkOrigin(const FGrayImage& Heights, FVector2 Size, int32 ChunkX, int32 ChunkY, int32 ChunkQuads);
 
@@ -40,6 +43,9 @@ public: // Functions
     /** The direction the full mesh's surface faces above Point, blended across its triangle as drawn */
     [[nodiscard]] static FVector SampleNormal(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, FVector2 Point);
 
+    /** True when Point, on the terrain's X and Y axes, lies on the terrain Size across, its edges included */
+    [[nodiscard]] static bool IsOnTerrain(FVector2 Size, FVector2 Point);
+
     /** True when Point lies over one of the image's hole cells; false off the terrain */
     [[nodiscard]] static bool IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 Point);
 
@@ -54,7 +60,7 @@ private:
     static bool AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 Quads);
 
     /** Adds to Data's LodErrors how far each level of Steps strays from its grid's heights; returns the most any strays along an edge */
-    [[nodiscard]] static float MeasureLods(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps);
+    [[nodiscard]] static float AddLodErrors(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps);
 
     /** Adds a copy of each edge's grid vertices, Depth centimeters lower: the top, bottom, left and right edges */
     static void AddSkirt(FMeshData& Data, int32 Quads, float Depth);

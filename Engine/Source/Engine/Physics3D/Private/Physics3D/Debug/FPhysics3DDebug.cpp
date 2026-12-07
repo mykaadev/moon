@@ -98,8 +98,7 @@ void FPhysics3DDebug::AddBox(TArray<FDebugShape>& Out, FColor Color, const FVect
     FVector Corners[8];
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
-        const FVector Half{(Corner & 1) != 0 ? Size.X * 0.5f : -Size.X * 0.5f, (Corner & 2) != 0 ? Size.Y * 0.5f : -Size.Y * 0.5f, (Corner & 4) != 0 ? Size.Z * 0.5f : -Size.Z * 0.5f};
-        Corners[Corner] = Center + Rotation.RotateVector(Half);
+        Corners[Corner] = Center + Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner));
     }
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
@@ -351,7 +350,7 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
     const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
     const auto PointAt = [&Collider, &Where, Map, Cell](int32 Row, int32 Column)
     {
-        const float Height = FBox3D::GetHeight(*Map, Row, Column, Collider.HeightRange);
+        const float Height = Map->GetHeight(Column, Row, Collider.HeightRange);
         return Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
     };
     // A line leaves out the steps that start in a hole, judged by the cell after the step's first point
