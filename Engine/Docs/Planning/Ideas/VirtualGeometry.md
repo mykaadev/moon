@@ -4,7 +4,7 @@
 
 The idea: at import, each mesh is cut into small clusters of about 128 triangles, then simplified again and again into a tree of coarser clusters. At draw time the GPU picks, per cluster, the coarsest version whose error is under a pixel, culls clusters against the view and the depth pyramid, and draws what is left. Tiny triangles are drawn by a compute pass instead of the hardware, and materials are applied once per pixel from a visibility buffer. Pages of clusters stream in as the camera needs them.
 
-The owner's aim (2026-12-07): one engine-wide way to handle geometry detail that clears out code (hand-made LODs, impostors, per-mesh LOD settings) and becomes the base for mesh terrain (G.4) and for splitting large worlds into streamed parts later. It needs its own name; candidates: **Regolith** (the fine grains that make up the Moon's surface), **Mosaic**, **Facets**.
+The owner's aim (2026-12-07): one engine-wide way to handle geometry detail that clears out code (hand-made LODs, impostors, per-mesh LOD settings) and becomes the base for mesh terrain (G.4) and for splitting large worlds into streamed parts later. Its name, chosen by the owner on 2026-12-07: **Selene**.
 
 What we already have that it builds on: GPU culling with two passes against a depth pyramid (R.64), LOD by pixel error (R.22), shared mesh pages (R.12), indirect-count draws, cached shadow pages (R.11, R.34).
 

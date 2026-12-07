@@ -1,10 +1,10 @@
-# Regolith (virtual geometry): the contrarian review and the choice
+# Selene (virtual geometry): the contrarian review and the choice
 
 **Status: research done (2026-12-07), waiting for the owner's pick.** The questions are in [VirtualGeometry.md](VirtualGeometry.md), the specialist's report in [VirtualGeometryResearch.md](VirtualGeometryResearch.md).
 
 ## The choice
 
-**Option A, grow it from what we have (recommended).** Now, beside the editor pass (about a week): re-measure the performance tables on today's build, and generate levels of detail at import with meshoptimizer when the art has none, so artists never make LODs by hand. With mesh terrain (G.4): Regolith as clusters inside our existing cull and draw path (each cluster a section with its own sphere and error pair, 256 to 1024 triangles), with the fixes the review found (visibility bits set with an atomic OR, a test that every cut covers the mesh exactly, a fixed cut for the kept shadow cascade), a `show clusters` view and a Sandbox Clusters scene. The full cluster tree only if that step shows the large-mesh problem matters. One drawing path, no new pipeline.
+**Option A, grow it from what we have (recommended).** Now, beside the editor pass (about a week): re-measure the performance tables on today's build, and generate levels of detail at import with meshoptimizer when the art has none, so artists never make LODs by hand. With mesh terrain (G.4): Selene as clusters inside our existing cull and draw path (each cluster a section with its own sphere and error pair, 256 to 1024 triangles), with the fixes the review found (visibility bits set with an atomic OR, a test that every cut covers the mesh exactly, a fixed cut for the kept shadow cascade), a `show clusters` view and a Sandbox Clusters scene. The full cluster tree only if that step shows the large-mesh problem matters. One drawing path, no new pipeline.
 
 **Option B, the full system as researched.** VG.1 to VG.7: a separate cluster pipeline, the cluster tree, a GPU tree walk, shadows by cluster, temporal anti-aliasing, a visibility buffer, a compute rasterizer and streaming; about 25 to 36 weeks by the report's guess (the review thinks more), and two drawing paths kept working forever.
 
@@ -12,7 +12,7 @@ Either way: impostors and alpha cards stay for far copies and leaves; grass stay
 
 ## The contrarian review
 
-Contrarian review of VirtualGeometryResearch.md ("Regolith")
+Contrarian review of VirtualGeometryResearch.md ("Selene")
 
 Bottom line: the research is honest about what the system cannot do, but it builds its case for doing it now on an out-of-date benchmark. It also proposes a second drawing path where the existing one could carry most of the value as data. Nothing in the samples needs it before G.4 mesh terrain.
 
@@ -131,7 +131,7 @@ Treat all three as "never, unless a measured scene asks".
 - **Keep:**
   - The research and its §4 and §10 answers: impostors and alpha cards stay, and grass stays G.3.
   - meshoptimizer as a pinned single-file dependency.
-  - The name Regolith, kept for when mesh terrain adopts the system.
+  - The name Selene, kept for when mesh terrain adopts the system.
 - **Cut:**
   - The "shadow-bound" justification.
   - VG.5, VG.6 and VG.7 from the plan, until a measured scene asks for them.
