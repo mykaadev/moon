@@ -85,3 +85,15 @@ TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
     World->FixedUpdate(0.25f);
     CHECK(Debug.GetShapes().IsEmpty());
 }
+
+TEST_CASE("A debug shape whose time is not a number goes at the next fixed step")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Debug.SetShown("ai.paths", true);
+    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f}, FMath::Sqrt(-1.0f));
+    REQUIRE(Debug.GetShapes().Num() == 1);
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Debug.GetShapes().IsEmpty());
+}

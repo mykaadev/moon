@@ -52,7 +52,7 @@ void MTerrain::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, 
         .bInEditor = true,
         .Create = [InJobs, InLoader]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MTerrain>(InJobs, InLoader));
+            return MakeUnique<MTerrain>(InJobs, InLoader);
         },
     });
 }

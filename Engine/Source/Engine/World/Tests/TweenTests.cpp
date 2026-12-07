@@ -76,3 +76,45 @@ TEST_CASE("A tween tied to an entity ends with it, and Complete jumps to the end
     CHECK(bDone);
     CHECK_FALSE(Tweens.IsActive(Handle));
 }
+
+TEST_CASE("A binding may start and stop tweens, its own too, while the tweens update")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
+    float Started = 0.0f;
+    float Other = 0.0f;
+    bool bOtherDone = false;
+    FTweenHandle Self;
+    FTweenHandle OtherHandle;
+    int32 Calls = 0;
+    const auto Bound = [&Tweens, &Started, &Self, &OtherHandle, &Calls](float)
+    {
+        // The start shows the first value; the first update starts many tweens and stops the next one and itself
+        if (++Calls == 2)
+        {
+            for (int32 Index = 0; Index < 64; ++Index)
+            {
+                Tweens.Create(0.0f, 1.0f, 1.0f).Bind([&Started](float Now)
+                { Started = Now; });
+            }
+            Tweens.Cancel(OtherHandle);
+            Tweens.Cancel(Self);
+        }
+    };
+    Self = Tweens.Create(0.0f, 1.0f, 1.0f).Bind(Bound);
+    OtherHandle = Tweens.Create(0.0f, 1.0f, 1.0f).OnComplete([&bOtherDone]()
+    { bOtherDone = true; })
+                      .Bind([&Other](float Now)
+    { Other = Now; });
+    Tweens.OnUpdate(*World, 0.25f);
+    CHECK(Calls == 2);
+    CHECK_FALSE(Tweens.IsActive(Self));
+    CHECK_FALSE(Tweens.IsActive(OtherHandle));
+    CHECK(Other == 0.0f);
+    CHECK(Tweens.GetActiveCount() == 64);
+    Tweens.OnUpdate(*World, 1.0f);
+    CHECK(Started == 1.0f);
+    CHECK(Calls == 2);
+    CHECK_FALSE(bOtherDone);
+    CHECK(Tweens.GetActiveCount() == 0);
+}

@@ -75,7 +75,7 @@ void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs
         .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
         .Create = [InJobs]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics2D>(InJobs));
+            return MakeUnique<MPhysics2D>(InJobs);
         },
     });
 }

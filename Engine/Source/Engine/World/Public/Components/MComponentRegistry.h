@@ -52,7 +52,17 @@ public: // Functions
     void RegisterSubsystem(FSubsystemType Type)
     {
         static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "RegisterSubsystem takes a class that derives from MSubsystem.");
-        ENGINE_CHECKF(Type.Create, "A registered subsystem needs a Create function.");
+        if constexpr (requires { SubsystemType(); })
+        {
+            if (!Type.Create)
+            {
+                Type.Create = []()
+                {
+                    return MakeUnique<SubsystemType>();
+                };
+            }
+        }
+        ENGINE_CHECKF(Type.Create, "A registered subsystem made with arguments needs a Create function.");
         Type.Key = &SubsystemTypeKey<SubsystemType>;
         Type.Index = SubsystemTypes.Num();
         if (FindSubsystemType(Type.Key) == nullptr)

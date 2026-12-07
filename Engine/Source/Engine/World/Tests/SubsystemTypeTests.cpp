@@ -104,7 +104,7 @@ public: // Functions
             .UsedWith = {&FReflection::GetStruct<FOtherUsedTestComponent>()},
             .Create = [Into]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MOtherUsedTestSubsystem>(*Into, "Other"));
+            return MakeUnique<MOtherUsedTestSubsystem>(*Into, "Other");
         },
         });
         Types.RegisterSubsystem<MUsedTestSubsystem>({
@@ -113,14 +113,14 @@ public: // Functions
             .bInEditor = true,
             .Create = [Into]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
+            return MakeUnique<MUsedTestSubsystem>(*Into, "Used");
         },
         });
         Types.RegisterSubsystem<MEveryWorldTestSubsystem>({
             .Group = ETickGroup::PrePhysics,
             .Create = [Into]()
         {
-            return TUniquePtr<MSubsystem>(MakeUnique<MEveryWorldTestSubsystem>(*Into, "Every"));
+            return MakeUnique<MEveryWorldTestSubsystem>(*Into, "Every");
         },
         });
     }
@@ -176,7 +176,7 @@ TEST_CASE("A registered subsystem made in the middle of a step starts in time fo
         .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
         .Create = [Into]()
     {
-        return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
+        return MakeUnique<MUsedTestSubsystem>(*Into, "Used");
     },
     });
     TUniquePtr<MWorld> World = MWorld::Create(&Types);
@@ -268,10 +268,6 @@ public: // Functions
             .Group = ETickGroup::PostPhysics,
             .UsedWith = {&FReflection::GetStruct<FGeneratorTestComponent>()},
             .bInEditor = true,
-            .Create = []()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MGeneratorTestSubsystem>());
-        },
         });
     }
 

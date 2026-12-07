@@ -96,9 +96,10 @@ Types.Register<FSpawnerComponent>();
 Types.RegisterSubsystem<MSpawner>({
     .Group = ETickGroup::PrePhysics,
     .UsedWith = {&FReflection::GetStruct<FSpawnerComponent>()},   // empty: every world
-    .Create = []() { return TUniquePtr<MSubsystem>(MakeUnique<MSpawner>()); },
 });
 ```
+
+A subsystem made without arguments needs nothing more; one that needs services gives `.Create`, such as `.Create = [Jobs]() { return MakeUnique<MSpawner>(*Jobs); }`.
 
 The subsystem is made when the first Spawner is added to the world, so a 2D scene has no 3D physics. Until then `GetSubsystem<MSpawner>()` is null, so look it up where it is used rather than keeping it from `OnSetup`. One made in the middle of a step, by a component added there, starts before the next tick group runs. A registered subsystem is only ever made this way: `AddSubsystem` refuses a type the world's types register. Registered subsystems run in the order they were registered within their group, before any added with `AddSubsystem`. Register subsystems before making a world with those types; a world made earlier never makes them, which is why every module registers its types and starts, in dependency order, before the application makes its first world. Each module's startup class registers its types in `RegisterTypes` and its subsystems in `Startup`, from the services in `FModuleContext`; see [Build System](BuildSystem.md). Every game world has `MTweens` and `MSoundPlayer`; `MPhysics2D`, `MPhysics3D` and `MFlipbooks` come with their components. Flipbooks live in the World module beside tweens; the application's `MFlipbookLibrary` loads each once and forgets those whose files change.
 

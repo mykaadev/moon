@@ -14,14 +14,11 @@ void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
 
 void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MFlipbookLibrary& InLibrary)
 {
-    Types.RegisterSubsystem<MFlipbooks>({
-        .Group = ETickGroup::Late,
-        .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
-        .Create = [Library = &InLibrary]()
+    const auto Create = [Library = &InLibrary]()
     {
-        return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Library));
-    },
-    });
+        return MakeUnique<MFlipbooks>(*Library);
+    };
+    Types.RegisterSubsystem<MFlipbooks>({.Group = ETickGroup::Late, .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()}, .Create = Create});
 }
 
 MFlipbooks::MFlipbooks(MFlipbookLibrary& InLibrary)
@@ -31,18 +28,20 @@ MFlipbooks::MFlipbooks(MFlipbookLibrary& InLibrary)
 
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
 {
-    World.Each<FFlipbookComponent>([DeltaTime](MEntity Entity, const FFlipbookComponent& Player)
+    const auto Play = [DeltaTime](MEntity Entity, const FFlipbookComponent& Player)
     {
         if (Player.bPlaying)
         {
             Entity.Edit<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
-        } });
+        }
+    };
+    World.Each<FFlipbookComponent>(Play);
     ShowFrames(World, Library);
 }
 
 void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
 {
-    World.Each<FFlipbookComponent, FSpriteComponent>([&Library](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
+    const auto Show = [&Library](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
     {
         const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Library.Find(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
@@ -58,5 +57,7 @@ void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
             Shown.Texture = Flipbook->Texture;
             Shown.RegionPosition = Position;
             Shown.RegionSize = Flipbook->FrameSize;
-        } });
+        }
+    };
+    World.Each<FFlipbookComponent, FSpriteComponent>(Show);
 }

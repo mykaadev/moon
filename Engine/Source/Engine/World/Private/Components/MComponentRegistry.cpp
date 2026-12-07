@@ -306,11 +306,11 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
     const int32 Dash = Name.FindLastChar('-');
     if (Dash > 0 && Dash + 1 < Name.Len())
     {
-        const TOptional<int64> Number = Name.Mid(Dash + 1).ToInt64();
+        const TOptional<int32> Number = Name.Mid(Dash + 1).ToInt32();
         const FComponentType* const Type = Number.IsSet() && *Number >= 2 ? FindByAnyName(Name.Left(Dash)) : nullptr;
         if (Type != nullptr && Type->bBehavior)
         {
-            OutIndex = static_cast<int32>(*Number) - 1;
+            OutIndex = *Number - 1;
             return Type;
         }
     }
