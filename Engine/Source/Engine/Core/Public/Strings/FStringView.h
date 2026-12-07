@@ -182,8 +182,14 @@ public: // Functions
     /** The text as a whole number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<int64> ToInt64() const;
 
+    /** The text as a whole number that fits in an int32, or nothing when it is not exactly one */
+    [[nodiscard]] TOptional<int32> ToInt32() const;
+
     /** The text as a floating-point number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<double> ToDouble() const;
+
+    /** The text as a single-precision number, rounded once from the text, or nothing when it is not exactly one */
+    [[nodiscard]] TOptional<float> ToFloat() const;
 
     /** The text as a standard string view, for calls into the standard library */
     [[nodiscard]] constexpr std::string_view ToStdView() const { return View; }

@@ -58,14 +58,14 @@ bool MInstanceScene::HasSamePlace(const FPrimitive& A, const FPrimitive& B)
     // Compared bit by bit, so a value sent again unchanged always counts as the same
     for (int32 Index = 0; Index < 12; ++Index)
     {
-        if (FMath::FloatToBits(A.Rows[Index / 4][Index % 4]) != FMath::FloatToBits(B.Rows[Index / 4][Index % 4]))
+        if (FMath::BitCast<uint32>(A.Rows[Index / 4][Index % 4]) != FMath::BitCast<uint32>(B.Rows[Index / 4][Index % 4]))
         {
             return false;
         }
     }
     for (int32 Index = 0; Index < 4; ++Index)
     {
-        if (FMath::FloatToBits(A.Sphere[Index]) != FMath::FloatToBits(B.Sphere[Index]))
+        if (FMath::BitCast<uint32>(A.Sphere[Index]) != FMath::BitCast<uint32>(B.Sphere[Index]))
         {
             return false;
         }

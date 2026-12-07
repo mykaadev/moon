@@ -1,9 +1,7 @@
 #include "Jobs/MJobSystem.h"
+#include "Misc/Library/FSystem.h"
 
 #include <doctest/doctest.h>
-
-#include <chrono>
-#include <thread>
 
 TEST_CASE("A job system runs every item once, with workers or without")
 {
@@ -57,18 +55,16 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     const FJobHandle Own = Jobs.Start(1, 1, [&Started](int32, int32, int32)
     {
         Started.Store(1);
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        FSystem::Sleep(0.05);
     });
     while (Started.Load() == 0)
     {
-        std::this_thread::yield();
+        FSystem::YieldThread();
     }
     TAtomic<int32> ForeignThread;
     ForeignThread.Store(-1);
     const FJobHandle Foreign = Jobs.Start(1, 1, [&ForeignThread](int32, int32, int32 WorkerIndex)
-    {
-        ForeignThread.Store(WorkerIndex);
-    });
+    { ForeignThread.Store(WorkerIndex); });
 
     Jobs.WaitOwn(Own);
     CHECK(MJobSystem::IsDone(Own));
@@ -77,7 +73,7 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     // The worker runs the foreign job once it is free
     while (!MJobSystem::IsDone(Foreign))
     {
-        std::this_thread::yield();
+        FSystem::YieldThread();
     }
     CHECK(ForeignThread.Load() == 1);
 }
@@ -93,19 +89,17 @@ TEST_CASE("Waiting on its own job runs its queued batches on the waiting thread 
         Started.Store(1);
         while (Release.Load() == 0)
         {
-            std::this_thread::yield();
+            FSystem::YieldThread();
         }
     });
     while (Started.Load() == 0)
     {
-        std::this_thread::yield();
+        FSystem::YieldThread();
     }
     TAtomic<int32> OwnThread;
     OwnThread.Store(-1);
     const FJobHandle Own = Jobs.Start(1, 1, [&OwnThread](int32, int32, int32 WorkerIndex)
-    {
-        OwnThread.Store(WorkerIndex);
-    });
+    { OwnThread.Store(WorkerIndex); });
 
     Jobs.WaitOwn(Own);
     CHECK(OwnThread.Load() == 0);
