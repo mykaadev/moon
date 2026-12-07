@@ -1,8 +1,8 @@
-#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Library/FUIStyles.h"
 
-#include "UI/MUIContext.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
 
 #include <cfloat>
 #include <cstring>
@@ -1152,6 +1152,16 @@ FVector2 SUI::GetWorkSize()
     return FUIImGui::FromVec2(ImGui::GetMainViewport()->WorkSize);
 }
 
+FVector2 SUI::GetDisplaySize()
+{
+    return FUIImGui::FromVec2(ImGui::GetIO().DisplaySize);
+}
+
+FVector2 SUI::GetPixelScale()
+{
+    return FUIImGui::FromVec2(ImGui::GetIO().DisplayFramebufferScale);
+}
+
 float SUI::GetPixelDensity()
 {
     return FMath::Max(ImGui::GetIO().DisplayFramebufferScale.x, 1.0f);
@@ -1385,7 +1395,7 @@ public: // Functions
     {
         static constexpr ImGuiChildFlags OwnFrame = ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle;
         while (Window->ParentWindow != nullptr && (Window->Flags & ImGuiWindowFlags_ChildWindow) != 0 && !Window->DockIsActive
-               && (Window->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_ChildMenu)) == 0 && (Window->ChildFlags & OwnFrame) == 0)
+            && (Window->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_ChildMenu)) == 0 && (Window->ChildFlags & OwnFrame) == 0)
         {
             Window = Window->ParentWindow;
         }
@@ -1586,6 +1596,11 @@ bool SUI::IsAnyItemActive()
 bool SUI::WantsKeyboard()
 {
     return ImGui::GetIO().WantCaptureKeyboard;
+}
+
+bool SUI::WantsMouse()
+{
+    return ImGui::GetIO().WantCaptureMouse;
 }
 
 void SUI::FocusNext()

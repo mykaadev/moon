@@ -1,24 +1,14 @@
 #pragma once
 
-#include "CliProgram.h"
-#include "CoreMinimal.h"
-#include "Application/MApplication.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "FileSystem/Library/FPath.h"
-#include "SceneEditing/MSceneDocument.h"
-#include "Commands/Library/FPrefabCommands.h"
-#include "Projects/Data/FProjectDescriptor.h"
-#include "Transactions/MTransactions.h"
 #include "Components/MComponentRegistry.h"
+#include "CoreMinimal.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Commands/Library/FWorldCommands.h"
-#include <cstdio>
-#include <iostream>
-#include <string>
+#include "SceneEditing/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
+#include "World/MWorld.h"
 
 // What a CLI run works on: the project's assets and components, the open scene, and the
 // registry of commands, as the editor has them, without a window
@@ -47,28 +37,41 @@ private:
     /** Every command by category, or one command's inputs */
     [[nodiscard]] FString Help(FStringView Id) const;
 
-
     /** Prints a command's result: as text, errors on standard error, or as one JSON object per line */
     void Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity) const;
 
 private: // Variables
-    /** The project's content folder and file */
+    /** The project's content folder */
     FString ContentDirectory;
+
+    /** The project's file */
     FString ProjectFile;
 
     /** True to write JSON */
     bool bJson = false;
 
-    /** The world, its history and its commands */
+    /** The world the scene is edited in */
     TUniquePtr<MWorld> World = MWorld::Create();
+
+    /** The component types of the linked modules */
     MComponentRegistry Types;
+
+    /** The world's undo history */
     MTransactions Transactions{*World, Types};
+
+    /** The editor's commands */
     MCommands Commands{Transactions};
 
-    /** The project's assets, the reader of their meshes, its prefabs and the open scene */
+    /** The project's assets */
     TUniquePtr<MAssetRegistry> Assets;
+
+    /** The reader of the assets' meshes */
     TUniquePtr<MAssetLoader> Meshes;
+
+    /** The project's prefabs */
     TUniquePtr<MPrefabLibrary> Prefabs;
+
+    /** The open scene */
     TUniquePtr<MSceneDocument> Scene;
 
     /** The entity that commands use when --entity is left out */

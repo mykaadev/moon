@@ -35,6 +35,11 @@ struct FTraceMessage final
 // One timed region of code in a frame
 struct FTraceZone final
 {
+public: // Functions
+    /** The length of the zone, in milliseconds */
+    [[nodiscard]] double GetMilliseconds() const;
+
+public: // Variables
     /** The name given to ENGINE_TRACE_SCOPE. A string literal, so it lives as long as the program */
     const char* Name = nullptr;
 

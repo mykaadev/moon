@@ -101,6 +101,17 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
     }
 }
 
+void MDebugDraw::SetAllShown(bool bShown)
+{
+    for (const FDebugCategory& Category : Categories)
+    {
+        if (!Category.bMode)
+        {
+            SetShown(Category.Name, bShown);
+        }
+    }
+}
+
 FString MDebugDraw::GetShownList() const
 {
     TArray<FString> Names = Shown;

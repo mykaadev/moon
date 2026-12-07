@@ -46,7 +46,7 @@ TOptional<float> FStringView::ToFloat() const
     return FStringNumbers::Parse<float>(*this);
 }
 
-FString FString::Join(const TArray<FString>& Parts, FStringView Separator)
+FString FString::Join(TArrayView<const FString> Parts, FStringView Separator)
 {
     FString Result;
     for (int32 Index = 0; Index < Parts.Num(); ++Index)

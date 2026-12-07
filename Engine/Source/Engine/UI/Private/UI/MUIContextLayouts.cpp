@@ -1,9 +1,12 @@
-#include "UI/Library/FUILayouts.h"
+#include "UI/MUIContext.h"
+
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "UI/Widgets/SUI.h"
-#include "UI/MUIContext.h"
+#include "Misc/MCommandLine.h"
+#include "UI/Data/FUIPanelState.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/Library/FUILayouts.h"
+#include "UI/Widgets/SUI.h"
 
 #include <imgui_internal.h>
 
@@ -92,9 +95,7 @@ void MUIContext::SetPanelsVisible(bool bVisible)
 const FUIPanel* MUIContext::FindPanel(FStringView Id) const
 {
     return Panels.GetPanels().FindByPredicate([Id](const FUIPanel& Panel)
-    {
-        return Panel.Desc.HasId(Id);
-    });
+        { return Panel.Desc.HasId(Id); });
 }
 
 void MUIContext::FocusPanel(FStringView Id)
@@ -138,6 +139,26 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
 void MUIContext::MovePanel(FStringView Id, EUIDock Dock)
 {
     PendingMoves.Add(FString(Id), Dock);
+}
+
+void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
+{
+    if (const TOptional<FString> Layout = CommandLine.GetValue("Layout"))
+    {
+        ApplyLayout(Layout.GetValue());
+        SetPanelsVisible(true);
+    }
+    if (const TOptional<FString> Shown = CommandLine.GetValue("ShowPanels"))
+    {
+        FUIPanelState State;
+        State.Open = Shown.GetValue().Split(",", true);
+        Panels.LoadState(State);
+        for (const FString& Id : State.Open)
+        {
+            FocusPanel(Id);
+        }
+        SetPanelsVisible(true);
+    }
 }
 
 void MUIContext::ApplyLayout(FStringView Name)
@@ -792,9 +813,7 @@ bool MUIContext::IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const
         return true;
     }
     return Panels.GetPanels().ContainsByPredicate([Node](const FUIPanel& Panel)
-    {
-        return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock);
-    });
+        { return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock); });
 }
 
 uint32 MUIContext::EnsureDockNode(uint32 DockSpaceId, EUIDock Dock)

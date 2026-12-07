@@ -1,6 +1,12 @@
 #include "Input/MInput.h"
-#include "Input/Data/FInputDeviceState.h"
 
+#include "Input/Data/FInputDeviceState.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Platform/MWindow.h"
+#include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
+
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
@@ -41,6 +47,16 @@ bool MInput::WasMouseButtonPressed(EMouseButton Button) const
 TResult<void> MInput::AddActions(const FInputActionSet& Set)
 {
     return Actions.AddSet(Set);
+}
+
+TResult<void> MInput::AddActions(const MAssetRegistry& Assets, FAssetId Id)
+{
+    const TResult<FInputActionSet> Set = FInputActionFile::Load(Assets, Id);
+    if (Set.IsError())
+    {
+        return Set.GetError();
+    }
+    return Actions.AddSet(Set.GetValue());
 }
 
 void MInput::ClearActions()
@@ -135,6 +151,83 @@ void MInput::BeginFrame()
     MouseMotion = {};
     bMouseCaptured = bCaptureAsked;
     bCaptureAsked = false;
+}
+
+bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys)
+{
+    bool bCloseRequested = false;
+    SDL_Event Event;
+    while (SDL_PollEvent(&Event))
+    {
+        // While the mouse is held its cursor stands still for the UI, so a drag stays on what it began on
+        if (!Window.IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
+        {
+            UI.ProcessEvent(Event);
+        }
+
+        switch (Event.type)
+        {
+        case SDL_EVENT_QUIT:
+            bCloseRequested = true;
+            break;
+
+        case SDL_EVENT_KEY_DOWN:
+        case SDL_EVENT_KEY_UP:
+            // Keys typed into a text field do not reach gameplay, except the tool keys, which close
+            // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
+            if (!Event.key.repeat && (!SUI::WantsKeyboard() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode), ToolKeys)))
+            {
+                OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
+            }
+            break;
+
+        case SDL_EVENT_MOUSE_MOTION:
+            OnMouseMotion({Event.motion.xrel, Event.motion.yrel});
+            break;
+
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            // Clicks on the tools' panels do not reach gameplay; releases always do
+            if (!SUI::WantsMouse() || !Event.button.down)
+            {
+                OnMouseButtonEvent(Event.button.button, Event.button.down);
+            }
+            break;
+
+        case SDL_EVENT_GAMEPAD_ADDED:
+            OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
+            break;
+
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
+            break;
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            // Keys and buttons released while another window has focus never send an event
+            ReleaseAll();
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    // After the events, so switching the mouse mode drops no motion this frame has already read
+    Window.HoldMouse(bMouseCaptured);
+    return bCloseRequested;
+}
+
+bool MInput::IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys)
+{
+    const TOptional<EKey> Key = FindKey(Scancode);
+    for (const TOptional<EKey>& ToolKey : ToolKeys)
+    {
+        if (ToolKey.IsSet() && Key == ToolKey.GetValue())
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void MInput::OnMouseMotion(FVector2 Motion)

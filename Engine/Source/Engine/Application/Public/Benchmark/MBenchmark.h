@@ -28,10 +28,16 @@ public: // Functions
     /** A benchmark that measures MeasuredFrames frames after WarmUpFrames that it does not */
     MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames);
 
+    /** The benchmark of a run that measures Seconds of game time at StepRate fixed steps a second, after two seconds of warm-up while the assets load; null without Seconds */
+    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
+
+    /** Starts Phase now and ends the part that ran before it; Frame starts a new frame, with no part running yet */
+    void StartPhase(EBenchmarkPhase Phase);
+
     /** Adds Nanoseconds to Phase in the frame that runs now */
     void AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds);
 
-    /** Ends the frame that runs now, with Entities in the world and Sounds playing */
+    /** Ends the frame that runs now and the part running in it, with Entities in the world and Sounds playing */
     void EndFrame(int32 Entities, int32 Sounds);
 
     /** Adds a line to the report, such as how many rocks the game made; a second note of the same name replaces the first */
@@ -58,6 +64,9 @@ public: // Functions
     /** One line for the log: frames per second and frame times */
     [[nodiscard]] FString GetSummary() const;
 
+    /** Logs the summary, writes the report of Program to ReportPath, or among the user's benchmarks when it is empty, and the trace of the last frames beside it */
+    void Finish(FStringView Program, FStringView ReportPath) const;
+
 private: // Types
     /** A line of the report that the game adds */
     struct FNote
@@ -68,10 +77,6 @@ private: // Types
         /** Its value */
         FString Value;
     };
-
-private:
-    /** The name of Phase in the report */
-    [[nodiscard]] static FStringView GetPhaseName(EBenchmarkPhase Phase);
 
 private: // Variables
     /** The frames to measure */
@@ -85,6 +90,15 @@ private: // Variables
 
     /** Frames measured */
     int32 Measured = 0;
+
+    /** When the frame that runs now began, on the system's steady clock; 0 when none was started */
+    uint64 FrameStart = 0;
+
+    /** The part of the frame that runs now; Count when none does */
+    EBenchmarkPhase Running = EBenchmarkPhase::Count;
+
+    /** When the running part began, on the system's steady clock */
+    uint64 RunningStart = 0;
 
     /** The nanoseconds of each phase in the frame that runs now */
     uint64 Current[static_cast<int32>(EBenchmarkPhase::Count)] = {};

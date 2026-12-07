@@ -1,4 +1,5 @@
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "Application/MApplicationClient.h"
 #include "CoreMinimal.h"
@@ -33,20 +34,14 @@ int main(int ArgumentCount, char** Arguments)
     Desc.DeveloperKey.Reset();
     Desc.WindowWidth = 1400;
     Desc.WindowHeight = 860;
-    if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
+    const TUniquePtr<MApplication> Application = FApplicationCommandLine::CreateApplication(Desc, CommandLine);
+    if (!Application.IsValid())
     {
-        FLog::Error(LogInsightsMain, "{}", Applied.GetError().Message);
-        return 1;
-    }
-    const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
-    if (Application.IsError())
-    {
-        FLog::Error(LogInsightsMain, "{}", Application.GetError().Message);
         return 1;
     }
 
     // The developer tools show the trace that -Trace names; the viewer has no game of its own
     MApplicationClient Viewer;
-    return Application.GetValue()->Run(Viewer);
+    return Application->Run(Viewer);
 #endif
 }

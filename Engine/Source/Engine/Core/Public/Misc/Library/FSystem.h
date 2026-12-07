@@ -21,6 +21,9 @@ struct FLocalTime
     /** The minute, 0 to 59 */
     int32 Minute = 0;
 
+    /** The second, 0 to 60 */
+    int32 Second = 0;
+
     /** Calendar days from 1970-01-01 to this date; two moments' difference counts the midnights between them */
     int64 DayNumber = 0;
 };
@@ -36,6 +39,9 @@ public: // Functions
 
     /** A clock that never goes back, in nanoseconds since a fixed moment such as the machine's start */
     [[nodiscard]] static uint64 GetMonotonicNanoseconds();
+
+    /** Seconds from Start, an earlier reading of GetMonotonicNanoseconds, to now */
+    [[nodiscard]] static double GetSecondsSince(uint64 Start);
 
     /** The wall-clock time in whole seconds since 1970-01-01 UTC */
     [[nodiscard]] static int64 GetUnixSeconds();

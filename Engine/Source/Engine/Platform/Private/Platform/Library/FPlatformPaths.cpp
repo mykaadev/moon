@@ -28,3 +28,8 @@ FString FPlatformPaths::GetHomeDirectory()
     const char* const Home = SDL_GetUserFolder(SDL_FOLDER_HOME);
     return Home != nullptr ? FPath::Normalize(Home) : FString();
 }
+
+FStringView FPlatformPaths::GetPlatformName()
+{
+    return SDL_GetPlatform();
+}

@@ -81,7 +81,7 @@ Input.ActivateContext("Flight");                  // when a run starts
 Input.DeactivateContext("Menu");
 ```
 
-`AddInputActions` reads the file with `FInputActionFile::Load(Registry, Id)`, which tools can call too. An action whose contexts are all off never fires. While the editor shows the game without giving it the controls, actions are muted.
+`AddInputActions` hands the asset to `MInput::AddActions(Registry, Id)`, which reads it with `FInputActionFile::Load`; tools can call either. An action whose contexts are all off never fires. While the editor shows the game without giving it the controls, actions are muted.
 
 ## Key hints
 
@@ -124,7 +124,7 @@ Open the **Input** panel from the **Window** menu in Debug and Development build
 ```
 frame
 ├─ BeginFrame       last frame's devices kept as Previous; mouse motion back to 0; last frame's CaptureMouse takes effect
-├─ events           keys and mouse buttons set or cleared; motion added up; gamepads plugged in or out
+├─ PollEvents       the one platform event loop: each event to the UI, then keys and buttons set or cleared, motion added up, gamepads plugged in or out; the window holds the mouse while the input does; a close request goes back to the application
 ├─ UpdateActions    the gamepad read; every action worked out once, with the frame's real time
 └─ fixed steps, update, drawing: behaviors read the actions as they are now
 ```

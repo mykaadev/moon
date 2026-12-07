@@ -34,6 +34,14 @@ public: // Functions
         return Info;
     }
 
+    /** The enum EnumType's description, built at the first call: its values and their names. Empty when the compiler has no reflection */
+    template <typename EnumType>
+    [[nodiscard]] static const FEnumInfo& GetEnum()
+    {
+        static const FEnumInfo Info = DescribeEnum<EnumType>();
+        return Info;
+    }
+
     /** True when Type, or a class it derives from, has at least one MPROPERTY */
     template <typename Type>
     [[nodiscard]] static consteval bool IsReflected()
@@ -240,14 +248,6 @@ private:
     static void CopyAs(void* To, const void* From)
     {
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
-    }
-
-    /** The enum EnumType's description, built once */
-    template <typename EnumType>
-    [[nodiscard]] static const FEnumInfo& GetEnum()
-    {
-        static const FEnumInfo Info = DescribeEnum<EnumType>();
-        return Info;
     }
 
     /** Builds the description of the enum EnumType */

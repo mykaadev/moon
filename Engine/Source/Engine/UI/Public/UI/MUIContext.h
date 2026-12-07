@@ -1,16 +1,15 @@
 #pragma once
 
-#include "UI/Library/FUIStyles.h"
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUILayout.h"
-#include "UI/MUIPanelRegistry.h"
 #include "UI/Data/FUIStyle.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/MUIPanelRegistry.h"
 #include "UI/UITypes.h"
 
 // The UI layer of one application: its style, its fonts, its panels and their layout, and
-// its notifications. The application creates it right after the ImGui context and destroys
-// it before; every SUI widget then draws with it
+// its notifications, over the ImGui context it owns; every SUI widget draws with it
 //
 //     Application.GetUI().SetDensity(EUIDensity::Comfortable);
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
@@ -19,10 +18,10 @@
 class MUIContext final
 {
 public: // Functions
-    /** Loads the fonts into the current ImGui context, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings must outlive the context. Fails when no ImGui context exists */
-    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, float DisplayScale);
+    /** Creates the ImGui context, which reads the events of Window, loads the fonts, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings must outlive the context */
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, struct SDL_Window* Window, float DisplayScale);
 
-    /** Saves the layout, removes the UI's settings and detaches from the ImGui context */
+    /** Saves the layout, removes the UI's settings and destroys the ImGui context. The renderer stops drawing the UI first */
     ~MUIContext();
 
     MUIContext(const MUIContext&) = delete;
@@ -79,6 +78,9 @@ public: // Functions
     /** Sets the layout that the panels start with when the user has none, and that ResetLayout brings back */
     void SetDefaultLayout(FStringView Name) { DefaultLayoutName = FString(Name); }
 
+    /** Applies the panel options of CommandLine: -Layout=Debug shows the panels with that layout, -ShowPanels=Debug.Insights,MyGame.Player shows them with those open and in front */
+    void ApplyCommandLine(const class MCommandLine& CommandLine);
+
     /** The layout that the panels start with, and that ResetLayout brings back */
     [[nodiscard]] const FString& GetDefaultLayout() const { return DefaultLayoutName; }
 
@@ -106,8 +108,20 @@ public: // Functions
     /** Shows a short message in the corner of the window for a few seconds */
     void Notify(EUINotify Kind, FStringView Text);
 
-    /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed. The application calls it once per frame, after its client */
-    void DrawOverlays();
+    /** Starts the UI's frame, before anything builds its windows */
+    void BeginFrame();
+
+    /** Draws the panels, the dialogs and the notifications above everything else, saves the layout when it changed, and ends the frame. Returns what the renderer draws */
+    [[nodiscard]] struct ImDrawData* EndFrame();
+
+    /** Hands a platform event, such as a key or a click, to the UI */
+    void ProcessEvent(const union SDL_Event& Event);
+
+    /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
+    void AddMousePosition(FVector2 Position);
+
+    /** Presses or lets go of the UI's left or right mouse button, as an automated run's click does */
+    void AddMouseButton(bool bRight, bool bDown);
 
     /** The font of the TrueType file Path, added to the font atlas the first time; an empty font when the file cannot be read */
     [[nodiscard]] FUIFont FindOrAddFont(FStringView Path);
@@ -134,6 +148,9 @@ private:
 
     /** Constructor */
     MUIContext(class MSettings& InSettings, float InDisplayScale);
+
+    /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
+    void DrawOverlays();
 
     /** Registers ui.Density and ui.Scale; a change to either, from any layer, changes the look */
     void RegisterSettings();
@@ -223,6 +240,12 @@ private:
     [[nodiscard]] static FStringView GetPanelId(FStringView WindowName);
 
 private: // Variables
+    /** The ImGui context, which the UI context creates and destroys */
+    struct ImGuiContext* ImGuiState = nullptr;
+
+    /** True once ImGui reads the window's events */
+    bool bPlatformStarted = false;
+
     /** The fonts added from files, by path, and the files' bytes, which the atlas reads from */
     TMap<FString, FUIFont> FileFonts;
     TArray<TUniquePtr<TArray<uint8>>> FileFontData;

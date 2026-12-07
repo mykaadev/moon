@@ -4,22 +4,22 @@
 
 TResult<TUniquePtr<MProcess>> MProcess::Create(const FProcessDesc& Desc)
 {
-    SDL_Process* const Created = CreatePlatformProcess(Desc, true);
-    if (Created == nullptr)
+    const TResult<SDL_Process*> Created = CreatePlatformProcess(Desc, true);
+    if (Created.IsError())
     {
-        return MakeError("Cannot start '{}': {}.", Desc.Arguments.IsEmpty() ? FString() : Desc.Arguments[0], SDL_GetError());
+        return Created.GetError();
     }
-    return TUniquePtr<MProcess>(new MProcess(*Created));
+    return TUniquePtr<MProcess>(new MProcess(*Created.GetValue()));
 }
 
 TResult<void> MProcess::Launch(const FProcessDesc& Desc)
 {
-    SDL_Process* const Created = CreatePlatformProcess(Desc, false);
-    if (Created == nullptr)
+    const TResult<SDL_Process*> Created = CreatePlatformProcess(Desc, false);
+    if (Created.IsError())
     {
-        return MakeError("Cannot start '{}': {}.", Desc.Arguments.IsEmpty() ? FString() : Desc.Arguments[0], SDL_GetError());
+        return Created.GetError();
     }
-    SDL_DestroyProcess(Created);
+    SDL_DestroyProcess(Created.GetValue());
     return {};
 }
 
@@ -74,12 +74,11 @@ void MProcess::Kill()
     SDL_KillProcess(Process, true);
 }
 
-SDL_Process* MProcess::CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput)
+TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput)
 {
     if (Desc.Arguments.IsEmpty())
     {
-        SDL_SetError("No program was given");
-        return nullptr;
+        return MakeError("Cannot start a program: none was given.");
     }
 
     TArray<const char*> ArgumentPointers;
@@ -109,5 +108,9 @@ SDL_Process* MProcess::CreatePlatformProcess(const FProcessDesc& Desc, bool bCap
 
     SDL_Process* const Created = SDL_CreateProcessWithProperties(Properties);
     SDL_DestroyProperties(Properties);
+    if (Created == nullptr)
+    {
+        return MakeError("Cannot start '{}': {}.", Desc.Arguments[0], SDL_GetError());
+    }
     return Created;
 }

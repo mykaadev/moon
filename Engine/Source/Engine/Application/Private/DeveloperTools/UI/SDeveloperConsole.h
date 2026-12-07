@@ -45,6 +45,9 @@ private:
     /** Draws the Console Variables panel */
     void DrawVariablesPanel();
 
+    /** Draws one setting's row: its name, value editor, default, layer and flags */
+    void DrawVariableRow(const struct FSettingInfo& Setting);
+
     /** Draws the panel's footer, with the button that keeps this run's changes */
     void DrawVariablesFooter();
 

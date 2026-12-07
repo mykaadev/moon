@@ -6,9 +6,10 @@
     #include "DeveloperTools/MLogHistory.h"
     #include "FileSystem/Library/FFileSystem.h"
     #include "FileSystem/Library/FPath.h"
+    #include "Input/MInput.h"
+    #include "Misc/Library/FBuild.h"
     #include "Platform/Library/FPlatformPaths.h"
     #include "Profiling/MTraceRecording.h"
-    #include "Input/MInput.h"
     #include "Rendering/MRenderer.h"
     #include "UI/MUIContext.h"
 
@@ -28,11 +29,6 @@ bool FDeveloperTools::IsMenuBarShown(const FDeveloperToolsData& Data, MApplicati
 
 TArray<FStatRow> FDeveloperTools::GetStats(MApplication& Application)
 {
-    #if ENGINE_BUILD_DEBUG
-    static constexpr FStringView BuildName = "Debug";
-    #else
-    static constexpr FStringView BuildName = "Development";
-    #endif
     const float FrameRate = Application.GetFrameRate();
     const FVector2 OutputSize = Application.GetRenderer().GetOutputSize();
     TArray<FStatRow> Rows;
@@ -42,7 +38,7 @@ TArray<FStatRow> FDeveloperTools::GetStats(MApplication& Application)
     Rows.Add({"Fixed step", FString::Format("{:.0f} Hz", 1.0f / Application.GetFixedDeltaTime())});
     Rows.Add({"Window", FString::Format("{:.0f} x {:.0f} px", OutputSize.X, OutputSize.Y)});
     Rows.Add({"UI scale", FString::Format("{:.2f}", Application.GetUI().GetScale())});
-    Rows.Add({"Build", FString(BuildName)});
+    Rows.Add({"Build", FString(FBuild::GetConfigurationName())});
     return Rows;
 }
 

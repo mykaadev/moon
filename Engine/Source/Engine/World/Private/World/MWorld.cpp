@@ -593,6 +593,22 @@ MEntity MWorld::FindViewCamera()
     return Best;
 }
 
+void MWorld::SetViewCamera(MEntity Camera)
+{
+    const MEntity Viewed = FindViewCamera();
+    int32 Highest = 0;
+    Each<FCameraComponent>([&Highest](MEntity, const FCameraComponent& Other)
+    {
+        Highest = FMath::Max(Highest, Other.Priority);
+    });
+    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    Lens.bActive = true;
+    if (Camera != Viewed)
+    {
+        Lens.Priority = Highest + 1;
+    }
+}
+
 void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
     const TArray<FSubsystemEntry>* const Lists[] = {Session != nullptr ? &Session->Subsystems : nullptr, &Subsystems};

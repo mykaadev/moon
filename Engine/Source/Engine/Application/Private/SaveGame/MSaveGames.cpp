@@ -3,10 +3,17 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Strings/Library/FChar.h"
 
-#include <toml.hpp>
+// The header of a save file: the type of the struct it holds, and the file layout's version
+struct MSTRUCT() FSaveGameHeader final
+{
+    MPROPERTY()
+    FString Type;
 
-#include <string>
+    MPROPERTY()
+    int32 Format = 0;
+};
 
 MSaveGames::MSaveGames(FString InDirectory)
     : Directory(MoveTemp(InDirectory))
@@ -19,7 +26,8 @@ TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct
     {
         return Checked;
     }
-    const FString Text = FString::Format("[SaveGame]\nType = \"{}\"\nFormat = {}\n\n[Values]\n{}", Struct.Name, FileFormat, FPropertyText::Write(Struct, Object, true, "Values"));
+    const FSaveGameHeader Header{.Type = Struct.Name, .Format = FileFormat};
+    const FString Text = FString::Format("{}\n[Values]\n{}", FPropertyText::WriteDocument(FReflection::GetStruct<FSaveGameHeader>(), &Header, "SaveGame"), FPropertyText::Write(Struct, Object, true, "Values"));
     if (Directory.IsEmpty())
     {
         MemorySlots.Add(FString(Slot), Text);
@@ -45,15 +53,14 @@ TResult<bool> MSaveGames::LoadStruct(FStringView Slot, const FStructInfo& Struct
     }
 
     // The header must name the same type, so one save is never read as another
-    const toml::parse_result Parsed = toml::parse(Text->GetValue().ToStdString(), FString(Slot).ToStdString());
-    if (!Parsed)
+    FSaveGameHeader Header;
+    if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSaveGameHeader>(), &Header, Text->GetValue(), "SaveGame"); Read.IsError())
     {
-        return MakeError("The save '{}' cannot be read: {}.", Slot, Parsed.error().description());
+        return MakeError("The save '{}' cannot be read: {}", Slot, Read.GetError().Message);
     }
-    const std::optional<std::string> Type = Parsed.table()["SaveGame"]["Type"].value<std::string>();
-    if (!Type.has_value() || FString(Type->c_str()) != Struct.Name)
+    if (Header.Type != Struct.Name)
     {
-        return MakeError("The save '{}' holds a {}, not a {}.", Slot, Type.has_value() ? FString(Type->c_str()) : FString("save of no type"), Struct.Name);
+        return MakeError("The save '{}' holds a {}, not a {}.", Slot, Header.Type.IsEmpty() ? FString("save of no type") : Header.Type, Struct.Name);
     }
     if (const TResult<void> Read = FPropertyText::Read(Struct, Object, Text->GetValue(), "Values"); Read.IsError())
     {
@@ -118,7 +125,7 @@ TResult<void> MSaveGames::CheckSlotName(FStringView Slot)
     for (int32 Index = 0; Index < Slot.Len() && bValid; ++Index)
     {
         const char Character = Slot[Index];
-        bValid = (Character >= 'a' && Character <= 'z') || (Character >= 'A' && Character <= 'Z') || (Character >= '0' && Character <= '9') || Character == '-' || Character == '_';
+        bValid = FChar::IsAlphaNumeric(Character) || Character == '-' || Character == '_';
     }
     if (!bValid)
     {

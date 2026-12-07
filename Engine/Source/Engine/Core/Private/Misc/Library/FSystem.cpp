@@ -12,6 +12,11 @@ uint64 FSystem::GetMonotonicNanoseconds()
     return static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(SinceStart).count());
 }
 
+double FSystem::GetSecondsSince(uint64 Start)
+{
+    return static_cast<double>(GetMonotonicNanoseconds() - Start) / 1.0e9;
+}
+
 int64 FSystem::GetUnixSeconds()
 {
     const std::chrono::system_clock::duration SinceEpoch = std::chrono::system_clock::now().time_since_epoch();
@@ -35,6 +40,7 @@ FLocalTime FSystem::ToLocalTime(int64 UnixSeconds)
         .Day = Local.tm_mday,
         .Hour = Local.tm_hour,
         .Minute = Local.tm_min,
+        .Second = Local.tm_sec,
         .DayNumber = static_cast<int64>(std::chrono::sys_days(Date).time_since_epoch().count()),
     };
 }

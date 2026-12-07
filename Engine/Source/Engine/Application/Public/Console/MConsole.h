@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Console/ConsoleTypes.h"
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
-#include "Console/ConsoleTypes.h"
 
 // The console: it runs commands, and reads and changes settings for the session. Typing a
 // setting's name shows its value; the name and a value sets it in the console layer:
@@ -34,6 +34,24 @@ public: // Functions
 
     /** Adds a line of output */
     void Print(FStringView Text, EConsoleTone Tone = EConsoleTone::Normal);
+
+    /** Prints SuccessText, followed by Result's value when it has one, as a success; or Result's error as an error */
+    template <typename ValueType>
+    void PrintResult(const TResult<ValueType>& Result, FStringView SuccessText)
+    {
+        if (Result.IsError())
+        {
+            Print(Result.GetError().Message, EConsoleTone::Error);
+        }
+        else if constexpr (std::is_void_v<ValueType>)
+        {
+            Print(SuccessText, EConsoleTone::Success);
+        }
+        else
+        {
+            Print(FString::Format("{} {}", SuccessText, Result.GetValue()), EConsoleTone::Success);
+        }
+    }
 
     /** Removes all output */
     void Clear();

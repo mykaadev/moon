@@ -40,7 +40,7 @@ Every engine module lives in `Engine/Source/Engine/<Name>` and uses only the mod
 | UI | the tool and game UI layer: style, widgets, docking | Core |
 | Projects | `.project` files and the project list | Assets |
 | Platform | the window, the file dialog, processes, paths, the shell | Core |
-| Input | devices, input actions, the free camera | World |
+| Input | devices, input actions, the free camera, the platform event loop | World · UI · Platform |
 | Audio | sounds, the sound player, placed sounds | World |
 | Rendering | the renderer, the world renderer and its frames, GPU textures and meshes, the shaders | World · UI · Platform |
 | GameUI | widget files, their layout and screens | UI · Input · Rendering |
@@ -80,7 +80,7 @@ IMPLEMENT_MODULE(MTerrainModule)
 | `Startup(Context)` | once the application's services exist; `FModuleContext` holds the type registry, the session, the jobs, the settings, the asset registry and loader, the flipbook library, the audio and the debug drawing |
 | `Shutdown()` | after the last world ends, before the services go |
 
-Static libraries drop objects nothing refers to, so the build does not rely on static initializers. It writes each executable a `Generated/<Target>Modules.cpp` that makes the linked modules with startup code, in dependency order: a module starts after what its `engine_module` line depends on (depth first, in the order the line names them) and shuts down before it. The program logs `Started the modules: Physics2D, Physics3D, Terrain, Application, MoonMiner.`, and no code names a module.
+Static libraries drop objects nothing refers to, so the build does not rely on static initializers. It writes each executable a `Generated/<Target>Modules.cpp` that makes the linked modules with startup code, in dependency order: a module starts after what its `engine_module` line depends on (depth first, in the order the line names them) and shuts down before it. The program logs `Started the modules: Physics2D, Physics3D, Terrain, Application, MoonMiner.`, and no code names a module. A tool that makes worlds without an application registers the same types with `MModule::RegisterAllTypes(MModule::CreateLinked(), Types)`.
 
 Components and subsystems go to the type registry, debug categories to the debug drawing ([the registry](Reflection.md#components-and-behaviors-in-tools)).
 

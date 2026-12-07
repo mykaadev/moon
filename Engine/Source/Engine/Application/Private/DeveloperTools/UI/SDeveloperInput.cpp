@@ -1,13 +1,13 @@
-#include "UI/Library/FUIStyles.h"
 #include "DeveloperTools/UI/SDeveloperInput.h"
+#include "UI/Library/FUIStyles.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
     #include "DeveloperTools/Library/FDeveloperInput.h"
+    #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
-    #include "UI/MUIContext.h"
 
 // The id of the Input panel
 static constexpr FStringView InputPanelId = "Debug.Input";
@@ -56,8 +56,7 @@ void SDeveloperInput::Update()
 
 void SDeveloperInput::DrawPanel()
 {
-    MInput& Input = Application.GetInput();
-    const MInputActions& Actions = Input.GetActions();
+    const MInput& Input = Application.GetInput();
     if (Input.GetGamepadName().IsEmpty())
     {
         SUI::Text("No gamepad connected.", EUITone::Faint);
@@ -67,10 +66,17 @@ void SDeveloperInput::DrawPanel()
         SUI::Text(FString::Format("Gamepad: {}", Input.GetGamepadName()), EUITone::Ok);
     }
 
+    DrawContexts();
+    DrawActions();
+    DrawEvents();
+}
+
+void SDeveloperInput::DrawContexts()
+{
     SUI::SectionLabel("Contexts");
-    static constexpr FUIColumn ContextColumns[] = {{"On", 32.0f}, {"Context"}, {"Priority", 64.0f}, {"Active when", 0.0f, 1.6f}};
-    const TArray<FInputContextInfo> Contexts = Actions.GetContexts();
-    if (SUI::BeginTable("Contexts", ContextColumns, SUI::GetTableHeight(Contexts.Num())))
+    static constexpr FUIColumn Columns[] = {{"On", 32.0f}, {"Context"}, {"Priority", 64.0f}, {"Active when", 0.0f, 1.6f}};
+    const TArray<FInputContextInfo> Contexts = Application.GetInput().GetActions().GetContexts();
+    if (SUI::BeginTable("Contexts", Columns, SUI::GetTableHeight(Contexts.Num())))
     {
         for (const FInputContextInfo& Context : Contexts)
         {
@@ -91,8 +97,10 @@ void SDeveloperInput::DrawPanel()
         }
         SUI::EndTable();
     }
+}
 
-    // Each two-axis action as a pad, then every other action as a lamp
+void SDeveloperInput::DrawActions()
+{
     SUI::SectionLabel("Actions");
     const FDeveloperInputActions Sorted = FDeveloperInput::GetActions(Application);
     for (int32 Index = 0; Index < Sorted.Pads.Num(); ++Index)
@@ -117,7 +125,10 @@ void SDeveloperInput::DrawPanel()
         }
         DrawLamp(Sorted.Lamps[Index], LampWidth);
     }
+}
 
+void SDeveloperInput::DrawEvents()
+{
     // The newest event first: green when an action started, amber when a context blocked it
     SUI::SectionLabel("Recent");
     SUI::BeginLog("Events", {0.0f, 0.0f}, EUILog::Plain);
@@ -169,7 +180,7 @@ void SDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
     const bool bOff = !Action.bInActiveContext;
     const bool bOn = Action.bActive && !bOff;
     const FString State = bOff ? FString("context off")
-        : (!bOn ? FString("idle") : (Action.Type == EInputValueType::Axis1D ? FString::Format("{:+.2f}", Action.Value.X) : FString("triggered")));
+                               : (!bOn ? FString("idle") : (Action.Type == EInputValueType::Axis1D ? FString::Format("{:+.2f}", Action.Value.X) : FString("triggered")));
 
     const SUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), {Width, SUI::Scaled(40.0f)});
     const FVector2 Size = Canvas.GetSize();

@@ -1,3 +1,4 @@
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "CoreMinimal.h"
@@ -118,16 +119,9 @@ int main(int ArgumentCount, char** Arguments)
     Desc.WindowWidth = 1100;
     Desc.WindowHeight = 720;
 
-    if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
+    const TUniquePtr<MApplication> Application = FApplicationCommandLine::CreateApplication(Desc, CommandLine);
+    if (!Application.IsValid())
     {
-        FLog::Error(LogLauncherMain, "{}", Applied.GetError().Message);
-        return 1;
-    }
-
-    const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
-    if (Application.IsError())
-    {
-        FLog::Error(LogLauncherMain, "{}", Application.GetError().Message);
         return 1;
     }
 
@@ -146,5 +140,5 @@ int main(int ArgumentCount, char** Arguments)
     }
 
     MLauncher Launcher(EngineDirectory, SettingsPath);
-    return Application.GetValue()->Run(Launcher);
+    return Application->Run(Launcher);
 }

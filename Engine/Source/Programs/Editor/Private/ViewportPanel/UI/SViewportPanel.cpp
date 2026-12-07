@@ -787,10 +787,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
         const float Alpha = Editor.IsPaused() ? 1.0f : Application.GetFixedStepAlpha();
         const MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
         FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
-        if (Debug != nullptr)
-        {
-            FPhysicsShapes::AddToFrame(*Debug, World, Alpha, Frame);
-        }
+        FPhysicsShapes::AddToFrame(Debug, World, Alpha, Frame);
         FRenderViews::FreezeCulling(Debug, World, PictureSize, Frame.Scene, Frozen);
         Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
         Renderer.SetCamera(FCameraView());
@@ -876,7 +873,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     if (Debug != nullptr)
     {
         FRenderFrames::AddDebugShapes(*Debug, World, Frame.DebugShapes);
-        FPhysicsShapes::AddToFrame(*Debug, World, 1.0f, Frame);
+        FPhysicsShapes::AddToFrame(Debug, World, 1.0f, Frame);
     }
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Preview);
