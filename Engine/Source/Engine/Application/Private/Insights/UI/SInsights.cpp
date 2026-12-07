@@ -54,7 +54,7 @@ void SInsights::Stop()
         return;
     }
     Application.GetUI().GetPanels().Unregister(PanelId);
-    for (const FStringView Name : {"trace.save", "trace.open", "trace.export", "trace.live"})
+    for (const FStringView Name : CommandNames)
     {
         Application.GetConsole().UnregisterCommand(Name);
     }
@@ -73,16 +73,15 @@ void SInsights::RegisterCommands()
 {
     MConsole& Target = Application.GetConsole();
     Target.RegisterCommand({
-        .Name = "trace.save",
+        .Name = FString(CommandNames[0]),
         .Description = "Save the frames Insights shows as an .mtrace file in the traces folder",
         .Run = [this](MConsole& Out, TArrayView<const FString>)
         {
-            const TResult<FString> Saved = FInsights::SaveTrace(Data);
-            Out.Print(Saved.IsOk() ? FString::Format("Saved {}", Saved.GetValue()) : Saved.GetError().Message, Saved.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+            Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
         },
     });
     Target.RegisterCommand({
-        .Name = "trace.open",
+        .Name = FString(CommandNames[1]),
         .Arguments = "<file>",
         .Description = "Show a saved trace in Insights: a path, or a name in the traces folder",
         .Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
@@ -92,22 +91,20 @@ void SInsights::RegisterCommands()
                 Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
                 return;
             }
-            const TResult<void> Opened = FInsights::OpenTrace(Data, Arguments[0]);
-            Out.Print(Opened.IsOk() ? FString::Format("Showing {}", Arguments[0]) : Opened.GetError().Message, Opened.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+            Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
             Application.GetUI().FocusPanel(PanelId);
         },
     });
     Target.RegisterCommand({
-        .Name = "trace.export",
+        .Name = FString(CommandNames[2]),
         .Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto",
         .Run = [this](MConsole& Out, TArrayView<const FString>)
         {
-            const TResult<FString> Exported = FInsights::ExportTrace(Data);
-            Out.Print(Exported.IsOk() ? FString::Format("Exported {}", Exported.GetValue()) : Exported.GetError().Message, Exported.IsOk() ? EConsoleTone::Success : EConsoleTone::Error);
+            Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
         },
     });
     Target.RegisterCommand({
-        .Name = "trace.live",
+        .Name = FString(CommandNames[3]),
         .Description = "Show this program's trace in Insights again",
         .Run = [this](MConsole&, TArrayView<const FString>)
         {

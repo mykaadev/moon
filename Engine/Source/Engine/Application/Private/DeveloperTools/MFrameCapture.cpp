@@ -82,16 +82,14 @@ void MFrameCapture::Capture()
     const TResult<FImage> Captured = Application.GetRenderer().CaptureFrame();
     if (Captured.IsError())
     {
-        FLog::Error(LogApplication, "{}", Captured.GetError().Message);
-        Application.RequestExit(1);
+        Fail(Captured.GetError().Message);
         return;
     }
     if (!Desc.ScreenshotPath.IsEmpty())
     {
         if (const TResult<void> Saved = FImageFile::SavePng(Desc.ScreenshotPath, Captured.GetValue()); Saved.IsError())
         {
-            FLog::Error(LogApplication, "{}", Saved.GetError().Message);
-            Application.RequestExit(1);
+            Fail(Saved.GetError().Message);
         }
         else
         {
@@ -110,23 +108,24 @@ void MFrameCapture::CompareWithGolden(const FImage& Frame)
     const FGoldenImage& Golden = Desc.Golden.GetValue();
     const FString ActualPath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.actual.png", Golden.Name));
     const FString DifferencePath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.difference.png", Golden.Name));
-    (void)FFileSystem::CreateDirectories(Desc.GoldenOutputDirectory);
-    if (const TResult<void> Saved = FImageFile::SavePng(ActualPath, Frame); Saved.IsError())
+    if (const TResult<void> Created = FFileSystem::CreateDirectories(Desc.GoldenOutputDirectory); Created.IsError())
     {
-        FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+        Fail(Created.GetError().Message);
+    }
+    else if (const TResult<void> Saved = FImageFile::SavePng(ActualPath, Frame); Saved.IsError())
+    {
+        Fail(Saved.GetError().Message);
     }
     const TResult<FImage> Reference = FImageFile::Load(Golden.ReferencePath);
     if (Reference.IsError())
     {
-        FLog::Error(LogApplication, "Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath);
-        Application.RequestExit(1);
+        Fail(FString::Format("Golden image {}: there is no stored picture at '{}'. The frame is at '{}'; copy it there to accept it.", Golden.Name, Golden.ReferencePath, ActualPath));
         return;
     }
     const TResult<FImageComparison> Comparison = FGoldenImages::Compare(Frame, Reference.GetValue(), Golden.Tolerance, Golden.MaxDifferentPercent);
     if (Comparison.IsError())
     {
-        FLog::Error(LogApplication, "Golden image {}: {}", Golden.Name, Comparison.GetError().Message);
-        Application.RequestExit(1);
+        Fail(FString::Format("Golden image {}: {}", Golden.Name, Comparison.GetError().Message));
         return;
     }
     if (Comparison->bMatches)
@@ -134,8 +133,16 @@ void MFrameCapture::CompareWithGolden(const FImage& Frame)
         FLog::Info(LogApplication, "Golden image {} matches: {:.3f}% of the pixels differ, at most by {}.", Golden.Name, Comparison->DifferentPercent, Comparison->LargestDifference);
         return;
     }
-    (void)FImageFile::SavePng(DifferencePath, Comparison->Difference);
-    FLog::Error(LogApplication, "Golden image {} does not match: {:.3f}% of the pixels differ, more than {}%, at most by {}. The frame is at '{}' and the difference at '{}'.", Golden.Name,
-        Comparison->DifferentPercent, Golden.MaxDifferentPercent, Comparison->LargestDifference, ActualPath, DifferencePath);
+    if (const TResult<void> Saved = FImageFile::SavePng(DifferencePath, Comparison->Difference); Saved.IsError())
+    {
+        Fail(Saved.GetError().Message);
+    }
+    Fail(FString::Format("Golden image {} does not match: {:.3f}% of the pixels differ, more than {}%, at most by {}. The frame is at '{}' and the difference at '{}'.", Golden.Name,
+        Comparison->DifferentPercent, Golden.MaxDifferentPercent, Comparison->LargestDifference, ActualPath, DifferencePath));
+}
+
+void MFrameCapture::Fail(FStringView Message)
+{
+    FLog::Error(LogApplication, "{}", Message);
     Application.RequestExit(1);
 }

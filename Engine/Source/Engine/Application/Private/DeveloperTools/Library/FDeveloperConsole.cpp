@@ -5,6 +5,7 @@
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "Input/MInput.h"
+    #include "Misc/Library/FBuild.h"
     #include "Profiling/Library/FTrace.h"
 
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
@@ -36,12 +37,7 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
         },
     });
 
-    #if ENGINE_BUILD_DEBUG
-    static constexpr FStringView BuildName = "Debug";
-    #else
-    static constexpr FStringView BuildName = "Development";
-    #endif
-    Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), BuildName), EConsoleTone::Muted);
+    Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), FBuild::GetConfigurationName()), EConsoleTone::Muted);
     Data.bStarted = true;
 }
 
@@ -55,7 +51,6 @@ void FDeveloperConsole::Stop(FDeveloperConsoleData& Data, MApplication& Applicat
     Console.UnregisterCommand("stat fps");
     Console.UnregisterCommand("stat unit");
     Console.UnregisterCommand("stat none");
-    Console.UnregisterCommand("exposure");
     Data.bStarted = false;
 }
 

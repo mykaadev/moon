@@ -5,6 +5,7 @@
 #include "Application/Data/FEngineSettings.h"
 #include "Application/MFrameClock.h"
 #include "Assets/FAssetId.h"
+#include "Benchmark/MBenchmark.h"
 #include "Components/MComponentRegistry.h"
 #include "Console/MConsole.h"
 #include "CoreMinimal.h"
@@ -38,10 +39,10 @@ public: // Functions
     /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
     void RequestExit(int32 InExitCode = 0);
 
-    /** Keyboard state for this frame */
+    /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] MInput& GetInput() { return *Input; }
 
-    /** Keyboard state for this frame */
+    /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] const MInput& GetInput() const { return *Input; }
 
     /** The renderer that draws the frames */
@@ -162,7 +163,8 @@ public: // Functions
     /**
      * How far the current frame lies between the last fixed step and the next one, from 0
      * to 1. Positions blended with this value move smoothly when the frame rate and the
-     * fixed step rate differ
+     * fixed step rate differ. Read it after the frame's fixed steps, such as in OnUpdate: during
+     * them it already holds the frame's final value
      */
     [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
@@ -215,8 +217,11 @@ private:
     /** Draws the game's world into the window's central area, then the client's drawing, its UI and the view tools over it */
     void DrawWorld(class MApplicationClient& Client);
 
-    /** Adds the times of the frame's parts to the benchmark, and ends the run when it is done. Each is when that part began, on the platform's clock */
-    void EndBenchmarkFrame(uint64 FrameStart, uint64 StepsStart, uint64 UpdateStart, uint64 RenderStart, uint64 PresentStart);
+    /** Starts timing Phase of the frame in the benchmark, when there is one */
+    void StartBenchmarkPhase(EBenchmarkPhase Phase);
+
+    /** Ends the benchmark's frame, and ends the run when the benchmark is done */
+    void EndBenchmarkFrame();
 
 private: // Variables
     /** The settings the application started with */

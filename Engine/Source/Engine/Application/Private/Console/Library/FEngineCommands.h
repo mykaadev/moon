@@ -20,6 +20,9 @@ public: // Functions
     static void RunStartCommands(class MConsole& Console, const struct FApplicationDesc& Desc);
 
 private:
+    /** A console command's run function that calls Command with Application */
+    [[nodiscard]] static TFunction<void(class MConsole&, TArrayView<const FString>)> Bind(class MApplication& Application, void (*Command)(class MApplication&, class MConsole&, TArrayView<const FString>));
+
 #if !ENGINE_BUILD_SHIPPING
     /** show [category | mode | all | none]: switches a kind of debug drawing or chooses a view mode; alone, lists them */
     static void Show(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);

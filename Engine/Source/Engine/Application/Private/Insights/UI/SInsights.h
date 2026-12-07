@@ -31,6 +31,9 @@ public: // Functions
     /** The panel's id */
     static constexpr FStringView PanelId = "Debug.Insights";
 
+    /** The console commands' names, in the order they are added: save, open, export, live */
+    static constexpr FStringView CommandNames[] = {"trace.save", "trace.open", "trace.export", "trace.live"};
+
 private:
     /** Adds the trace.* console commands */
     void RegisterCommands();

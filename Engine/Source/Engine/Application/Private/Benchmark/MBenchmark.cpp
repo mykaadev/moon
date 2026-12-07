@@ -2,20 +2,13 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FBuild.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformTime.h"
 #include "Profiling/MTraceRecording.h"
+#include "Reflection/Library/FReflection.h"
 
 static constexpr FLogCategory LogBenchmark{"Benchmark"};
-
-// The build that the report names
-#if ENGINE_BUILD_DEBUG
-static constexpr FStringView BuildName = "Debug";
-#elif ENGINE_BUILD_DEVELOPMENT
-static constexpr FStringView BuildName = "Development";
-#else
-static constexpr FStringView BuildName = "Shipping";
-#endif
 
 // Seconds of game time before the measured frames, while the assets load
 static constexpr float WarmUpSeconds = 2.0f;
@@ -39,6 +32,23 @@ TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRa
     return MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
 }
 
+void MBenchmark::StartPhase(EBenchmarkPhase Phase)
+{
+    const uint64 Now = FPlatformTime::GetNanoseconds();
+    if (Phase == EBenchmarkPhase::Frame)
+    {
+        FrameStart = Now;
+        Running = EBenchmarkPhase::Count;
+        return;
+    }
+    if (Running != EBenchmarkPhase::Count)
+    {
+        AddPhase(Running, Now - RunningStart);
+    }
+    Running = Phase;
+    RunningStart = Now;
+}
+
 void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)
 {
     Current[static_cast<int32>(Phase)] += Nanoseconds;
@@ -46,6 +56,17 @@ void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)
 
 void MBenchmark::EndFrame(int32 Entities, int32 Sounds)
 {
+    const uint64 Now = FPlatformTime::GetNanoseconds();
+    if (Running != EBenchmarkPhase::Count)
+    {
+        AddPhase(Running, Now - RunningStart);
+    }
+    if (FrameStart != 0)
+    {
+        AddPhase(EBenchmarkPhase::Frame, Now - FrameStart);
+    }
+    Running = EBenchmarkPhase::Count;
+    FrameStart = 0;
     if (IsMeasuring())
     {
         for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
@@ -101,26 +122,6 @@ double MBenchmark::GetPercentile(EBenchmarkPhase Phase, double Fraction) const
     return Sorted[FMath::Clamp(Rank - 1, 0, Sorted.Num() - 1)];
 }
 
-FStringView MBenchmark::GetPhaseName(EBenchmarkPhase Phase)
-{
-    switch (Phase)
-    {
-    case EBenchmarkPhase::Frame:
-        return "Frame";
-    case EBenchmarkPhase::FixedSteps:
-        return "FixedSteps";
-    case EBenchmarkPhase::Update:
-        return "Update";
-    case EBenchmarkPhase::Render:
-        return "Render";
-    case EBenchmarkPhase::Present:
-        return "Present";
-    case EBenchmarkPhase::Count:
-        break;
-    }
-    return "";
-}
-
 FString MBenchmark::WriteReport(FStringView Program, FStringView Build) const
 {
     const double AverageFrame = GetAverage(EBenchmarkPhase::Frame);
@@ -137,10 +138,11 @@ FString MBenchmark::WriteReport(FStringView Program, FStringView Build) const
             Text += FString::Format("{} = \"{}\"\n", Note.Name, Note.Value);
         }
     }
+    const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
         const EBenchmarkPhase Kind = static_cast<EBenchmarkPhase>(Phase);
-        Text += FString::Format("\n[Milliseconds.{}]\nAverage = {:.3f}\nMedian = {:.3f}\nP95 = {:.3f}\nP99 = {:.3f}\nMost = {:.3f}\n", GetPhaseName(Kind), GetAverage(Kind), GetPercentile(Kind, 0.5), GetPercentile(Kind, 0.95), GetPercentile(Kind, 0.99), GetPercentile(Kind, 1.0));
+        Text += FString::Format("\n[Milliseconds.{}]\nAverage = {:.3f}\nMedian = {:.3f}\nP95 = {:.3f}\nP99 = {:.3f}\nMost = {:.3f}\n", PhaseNames.Names[PhaseNames.Find(Phase)], GetAverage(Kind), GetPercentile(Kind, 0.5), GetPercentile(Kind, 0.95), GetPercentile(Kind, 0.99), GetPercentile(Kind, 1.0));
     }
     return Text;
 }
@@ -173,7 +175,7 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
         FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Created.GetError().Message);
         return;
     }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Program, BuildName)); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Program, FBuild::GetConfigurationName())); Written.IsError())
     {
         FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Written.GetError().Message);
         return;

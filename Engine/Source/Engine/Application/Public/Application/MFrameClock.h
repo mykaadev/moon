@@ -34,7 +34,7 @@ public: // Functions
     /** Frames per second, measured over the last half second; 0 until the first half second has passed */
     [[nodiscard]] float GetFrameRate() const { return FrameRate; }
 
-    /** The seconds the fixed steps have not covered yet, less than one step */
+    /** The seconds the fixed steps have not covered yet, less than one step; final for the frame as soon as TakeFixedSteps returns */
     [[nodiscard]] float GetFixedStepRemainder() const { return FixedStepRemainder; }
 
 private: // Variables

@@ -21,7 +21,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
     if (Project.IsError())
     {
-        return MakeError("{} Pass -Project=<path to {}.project> when the executable is not in its project.", Project.GetError().Message, ProjectName);
+        return MakeError("{} Pass -Project=<path to {}.{}> when the executable is not in its project.", Project.GetError().Message, ProjectName, FProjectDescriptor::FileExtension);
     }
 
     FApplicationDesc Desc;

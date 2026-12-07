@@ -148,16 +148,18 @@ void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStr
     // The frames are copied here; the worker writes them and swaps the file in whole
     TSharedPtr<MTraceRecording> Recording;
     FTrace::ReadFrames([&Recording](TArrayView<const FTraceFrame> Frames)
-        {
+    {
         const int32 First = FMath::Max(0, Frames.Num() - PublishedFrames);
-        Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First))); });
+        Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First)));
+    });
     Data.PublishJob = Application.GetJobs().Start(1, 1, [Recording, LivePath](int32, int32, int32)
-        {
+    {
         const FString Temporary = FString::Format("{}.tmp", LivePath);
         if (Recording->Save(Temporary).IsOk())
         {
             (void)FFileSystem::Replace(Temporary, LivePath);
-        } });
+        }
+    });
     Data.bPublishing = true;
 }
 

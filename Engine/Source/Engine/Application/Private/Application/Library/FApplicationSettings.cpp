@@ -10,15 +10,12 @@
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Reflection/Library/FReflection.h"
 #include "Rendering/MRenderer.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
-#include "World/MSession.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
-
-// The values of the setting log.Level, in the order of ELogLevel
-static constexpr FStringView LogLevelNames[] = {"Verbose", "Info", "Warning", "Error"};
 
 void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc& Desc)
 {
@@ -47,33 +44,12 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
     Settings.LoadCommandLine(Desc.CommandLine);
 }
 
-void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out, const TUniquePtr<MRenderer>& Renderer, const TUniquePtr<MAudio>& Audio, MSession& Session)
+void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out)
 {
-    const TFunction<void()> OnRendererChanged = [&Out, &Renderer]()
-    {
-        if (Renderer.IsValid())
-        {
-            ApplyToRenderer(Out, *Renderer);
-        }
-    };
-    const TFunction<void()> OnAudioChanged = [&Out, &Audio]()
-    {
-        if (Audio.IsValid())
-        {
-            ApplyToAudio(Out, *Audio);
-        }
-    };
-    const TFunction<void()> OnDebugShowChanged = [&Out, &Session]()
-    {
-        if (MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>())
-        {
-            Debug->SetShownList(Out.DebugShow.Get());
-        }
-    };
-    Out.VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display between frames", .OnChanged = OnRendererChanged}, Desc.bVSync);
-    Out.ShadowCache = Settings.Register<bool>({.Name = "r.ShadowCache", .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed", .OnChanged = OnRendererChanged}, true);
-    Out.OcclusionCulling = Settings.Register<bool>({.Name = "r.OcclusionCulling", .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass", .OnChanged = OnRendererChanged}, true);
-    Out.LodError = Settings.Register<float>({.Name = "r.LodError", .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes", .OnChanged = OnRendererChanged}, 1.0f);
+    Out.VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display between frames"}, Desc.bVSync);
+    Out.ShadowCache = Settings.Register<bool>({.Name = "r.ShadowCache", .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed"}, true);
+    Out.OcclusionCulling = Settings.Register<bool>({.Name = "r.OcclusionCulling", .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"}, true);
+    Out.LodError = Settings.Register<float>({.Name = "r.LodError", .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"}, 1.0f);
 
     // A benchmark measures how fast frames can be made, not the display's rate
     if (Desc.BenchmarkSeconds.IsSet())
@@ -87,17 +63,18 @@ void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc&
     {
         ApplyLogLevel(Out.LogLevel.Get());
     };
-    const FString DefaultLogLevel(LogLevelNames[static_cast<int32>(FLog::GetMinimumLevel())]);
-    Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Options = GetLogLevelNames(), .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
-    Out.DebugShow = Settings.Register<FString>({.Name = "debug.Show", .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it", .OnChanged = OnDebugShowChanged}, FString());
-    Out.Volume = Settings.Register<float>({.Name = "audio.Volume", .Description = "How loud every sound plays, from 0 (silent) to 1", .OnChanged = OnAudioChanged}, 1.0f);
+    const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
+    const FString DefaultLogLevel = LogLevels.Names[LogLevels.Find(static_cast<int64>(FLog::GetMinimumLevel()))];
+    Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
+    Out.DebugShow = Settings.Register<FString>({.Name = "debug.Show", .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it"}, FString());
+    Out.Volume = Settings.Register<float>({.Name = "audio.Volume", .Description = "How loud every sound plays, from 0 (silent) to 1"}, 1.0f);
 
     // The standard buses: music, effects and the UI's sounds, each with its own volume
     for (const FStringView Bus : MAudio::StandardBuses)
     {
         const FString Name = FString::Format("audio.{}Volume", Bus);
         const FString Description = FString::Format("How loud the sounds of the {} bus play, from 0 (silent) to 1", Bus);
-        Out.BusVolumes.Add(Settings.Register<float>({.Name = Name, .Description = Description, .OnChanged = OnAudioChanged}, 1.0f));
+        Out.BusVolumes.Add(Settings.Register<float>({.Name = Name, .Description = Description}, 1.0f));
     }
 
     // A setting's first value does not run OnChanged, so the log level is applied here
@@ -107,21 +84,55 @@ void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc&
     }
 }
 
-void FApplicationSettings::ApplyToRenderer(const FEngineSettings& Values, MRenderer& Renderer)
+void FApplicationSettings::ConnectRenderer(MSettings& Settings, const FEngineSettings& Values, MRenderer& Renderer)
 {
     Renderer.SetVSync(Values.VSync.Get());
     Renderer.SetShadowCache(Values.ShadowCache.Get());
     Renderer.SetOcclusionCulling(Values.OcclusionCulling.Get());
     Renderer.SetLodError(Values.LodError.Get());
+    Settings.SetOnChanged("r.VSync", [&Renderer, Setting = Values.VSync]()
+    {
+        Renderer.SetVSync(Setting.Get());
+    });
+    Settings.SetOnChanged("r.ShadowCache", [&Renderer, Setting = Values.ShadowCache]()
+    {
+        Renderer.SetShadowCache(Setting.Get());
+    });
+    Settings.SetOnChanged("r.OcclusionCulling", [&Renderer, Setting = Values.OcclusionCulling]()
+    {
+        Renderer.SetOcclusionCulling(Setting.Get());
+    });
+    Settings.SetOnChanged("r.LodError", [&Renderer, Setting = Values.LodError]()
+    {
+        Renderer.SetLodError(Setting.Get());
+    });
 }
 
-void FApplicationSettings::ApplyToAudio(const FEngineSettings& Values, MAudio& Audio)
+void FApplicationSettings::ConnectAudio(MSettings& Settings, const FEngineSettings& Values, MAudio& Audio)
 {
     Audio.SetMasterVolume(Values.Volume.Get());
+    Settings.SetOnChanged("audio.Volume", [&Audio, Setting = Values.Volume]()
+    {
+        Audio.SetMasterVolume(Setting.Get());
+    });
     for (int32 Index = 0; Index < Values.BusVolumes.Num(); ++Index)
     {
-        Audio.SetBusVolume(MAudio::StandardBuses[Index], Values.BusVolumes[Index].Get());
+        const FStringView Bus = MAudio::StandardBuses[Index];
+        Audio.SetBusVolume(Bus, Values.BusVolumes[Index].Get());
+        Settings.SetOnChanged(FString::Format("audio.{}Volume", Bus), [&Audio, Bus, Setting = Values.BusVolumes[Index]]()
+        {
+            Audio.SetBusVolume(Bus, Setting.Get());
+        });
     }
+}
+
+void FApplicationSettings::ConnectDebugDraw(MSettings& Settings, const FEngineSettings& Values, MDebugDraw& Debug)
+{
+    Debug.SetShownList(Values.DebugShow.Get());
+    Settings.SetOnChanged("debug.Show", [&Debug, Setting = Values.DebugShow]()
+    {
+        Debug.SetShownList(Setting.Get());
+    });
 }
 
 void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext& UI)
@@ -131,7 +142,12 @@ void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext&
         return;
     }
     const TResult<FString> LayoutFile = GetUserFile(Desc, "Layouts");
-    if (const TResult<void> Loaded = LayoutFile.IsOk() ? UI.SetSettingsFile(LayoutFile.GetValue()) : TResult<void>(LayoutFile.GetError()); Loaded.IsError())
+    if (LayoutFile.IsError())
+    {
+        FLog::Warning(LogApplication, "{} The panels start with their defaults.", LayoutFile.GetError().Message);
+        return;
+    }
+    if (const TResult<void> Loaded = UI.SetSettingsFile(LayoutFile.GetValue()); Loaded.IsError())
     {
         FLog::Warning(LogApplication, "{} The panels start with their defaults.", Loaded.GetError().Message);
     }
@@ -192,25 +208,11 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
     return {};
 }
 
-TArray<FString> FApplicationSettings::GetLogLevelNames()
-{
-    TArray<FString> Names;
-    for (const FStringView Name : LogLevelNames)
-    {
-        Names.Add(FString(Name));
-    }
-    return Names;
-}
-
 void FApplicationSettings::ApplyLogLevel(FStringView Name)
 {
-    int32 Index = 0;
-    for (const FStringView Level : LogLevelNames)
+    const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
+    if (const int32 Index = LogLevels.FindName(Name); Index != IndexNone)
     {
-        if (Name == Level)
-        {
-            FLog::SetMinimumLevel(static_cast<ELogLevel>(Index));
-        }
-        ++Index;
+        FLog::SetMinimumLevel(static_cast<ELogLevel>(LogLevels.Values[Index]));
     }
 }

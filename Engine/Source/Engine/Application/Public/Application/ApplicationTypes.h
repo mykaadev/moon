@@ -11,24 +11,25 @@ enum class EDeveloperTools : uint8
     Docked,  // the panels only, always shown, for a client that draws its own menu bar, such as the editor
 };
 
+// What a scripted click does with the mouse
+enum class EScriptedClickKind : uint8
+{
+    Left,  // presses the left button at its frame and lets it go in the next
+    Right, // the same with the right button
+    Move,  // moves the mouse there and presses nothing, such as to show a tooltip or to carry a drag
+    Down,  // presses the left button and holds it, for a drag
+    Up,    // lets the left button go, ending a drag
+};
+
 // A mouse click that an automated run makes, at a frame and a window point
 struct FScriptedClick final
 {
-    /** The frame the button goes down; it comes up in the next */
+    /** The frame the button goes down, or the mouse moves */
     uint64 Frame = 0;
 
     /** Where, in window points */
     FVector2 Position{};
 
-    /** True for the right button, false for the left */
-    bool bRight = false;
-
-    /** True to move the mouse there and press nothing, such as to show a tooltip or to carry a drag */
-    bool bMoveOnly = false;
-
-    /** True to press the left button there and hold it, for a drag */
-    bool bPressOnly = false;
-
-    /** True to let the left button go there, ending a drag */
-    bool bReleaseOnly = false;
+    /** What it does */
+    EScriptedClickKind Kind = EScriptedClickKind::Left;
 };

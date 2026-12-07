@@ -1,8 +1,7 @@
 #include "CliProgram.h"
 
-#include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
-#include "Projects/Data/FProjectDescriptor.h"
+#include "Project/Library/FGameProjectLocator.h"
 #include "Session/MCliSession.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -22,7 +21,7 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
         FLog::Error(LogCli, "{}", Desc.GetError().Message);
         return 1;
     }
-    const FString ProjectFile = FPath::Combine(FPath::GetDirectory(FPath::Normalize(Desc->ContentDirectory)), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
+    const FString ProjectFile = FGameProjectLocator::FindProjectFile(CommandLine, ProjectName);
 
     MCliSession Session(Desc->ContentDirectory, ProjectFile, CommandLine.HasFlag("Json"));
     if (const TResult<void> Started = Session.Start(); Started.IsError())

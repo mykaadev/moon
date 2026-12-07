@@ -6,6 +6,7 @@
 //
 //     FApplicationDesc Desc;
 //     if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError()) { ... }
+//     const TUniquePtr<MApplication> Application = FApplicationCommandLine::CreateApplication(Desc, CommandLine);
 class FApplicationCommandLine final
 {
 public: // Functions
@@ -27,6 +28,9 @@ public: // Functions
      *   -Click=Clicks        with -ExitAfterFrames, the mouse clicks to make, such as 40:1200,300,right;50:600,400
      */
     [[nodiscard]] static TResult<void> Apply(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+    /** Applies CommandLine to Desc, then opens the application; logs the error and returns null when either fails */
+    [[nodiscard]] static TUniquePtr<class MApplication> CreateApplication(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
 
 private:
     /** Reads -ExitAfterFrames and -Screenshot */

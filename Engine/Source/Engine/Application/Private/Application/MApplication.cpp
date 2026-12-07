@@ -54,17 +54,23 @@ extern "C" const char* __lsan_default_options()
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     // From here on, an early return is safe: the destructor releases what exists
+    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
     TUniquePtr<MApplication> Application(new MApplication(Desc));
     if (Application->EngineSettings.FixedStepRate.Get() <= 0.0f)
     {
         return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
     }
-    for (TResult<void> (MApplication::*Start)() : {&MApplication::StartPlatform, &MApplication::StartProject, &MApplication::StartUI})
+    if (const TResult<void> Started = Application->StartPlatform(); Started.IsError())
     {
-        if (const TResult<void> Started = (Application.Get()->*Start)(); Started.IsError())
-        {
-            return Started.GetError();
-        }
+        return Started.GetError();
+    }
+    if (const TResult<void> Started = Application->StartProject(); Started.IsError())
+    {
+        return Started.GetError();
+    }
+    if (const TResult<void> Started = Application->StartUI(); Started.IsError())
+    {
+        return Started.GetError();
     }
     FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
     return Application;
@@ -77,7 +83,7 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
 
     // The files come first, so each setting gets its value when it registers
     FApplicationSettings::LoadFiles(Settings, Desc);
-    FApplicationSettings::Register(Settings, Desc, EngineSettings, Renderer, Audio, Session);
+    FApplicationSettings::Register(Settings, Desc, EngineSettings);
     FEngineCommands::Register(*this);
 }
 
@@ -102,7 +108,7 @@ TResult<void> MApplication::StartPlatform()
         return NewRenderer.GetError();
     }
     Renderer = NewRenderer.StealValue();
-    FApplicationSettings::ApplyToRenderer(EngineSettings, *Renderer);
+    FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     return {};
 }
@@ -126,7 +132,7 @@ TResult<void> MApplication::StartProject()
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
     Audio = MAudio::Create();
-    FApplicationSettings::ApplyToAudio(EngineSettings, *Audio);
+    FApplicationSettings::ConnectAudio(Settings, EngineSettings, *Audio);
     StartModules();
     Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, ComponentTypes);
     ResetWorld();
@@ -165,7 +171,7 @@ void MApplication::StartModules()
     MModule::StartupAll(Modules, Context);
     if (Debug != nullptr)
     {
-        Debug->SetShownList(EngineSettings.DebugShow.Get());
+        FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
     }
 }
 
@@ -249,7 +255,7 @@ void MApplication::StartRun(MApplicationClient& Client)
 void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
-    const uint64 FrameStart = FPlatformTime::GetNanoseconds();
+    StartBenchmarkPhase(EBenchmarkPhase::Frame);
     Input->BeginFrame();
     bool bCloseRequested = false;
     {
@@ -286,25 +292,25 @@ void MApplication::RunFrame(MApplicationClient& Client)
     const float GameDeltaTime = DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
     UIContext->BeginFrame();
-    const uint64 StepsStart = FPlatformTime::GetNanoseconds();
+    StartBenchmarkPhase(EBenchmarkPhase::FixedSteps);
     RunFixedSteps(Client, GameDeltaTime);
-    const uint64 UpdateStart = FPlatformTime::GetNanoseconds();
+    StartBenchmarkPhase(EBenchmarkPhase::Update);
     UpdateFrame(Client, DeltaTime, GameDeltaTime);
-    const uint64 RenderStart = FPlatformTime::GetNanoseconds();
+    StartBenchmarkPhase(EBenchmarkPhase::Render);
     RenderFrame(Client, DeltaTime);
     Clock.EndFrame();
     if (FrameCapture->IsLastFrame())
     {
         RequestExit();
     }
-    const uint64 PresentStart = FPlatformTime::GetNanoseconds();
+    StartBenchmarkPhase(EBenchmarkPhase::Present);
     {
         ENGINE_TRACE_SCOPE("Present");
         Renderer->EndFrame();
     }
     if (Benchmark.IsValid())
     {
-        EndBenchmarkFrame(FrameStart, StepsStart, UpdateStart, RenderStart, PresentStart);
+        EndBenchmarkFrame();
     }
 }
 
@@ -413,14 +419,16 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     FrameCapture->ReadProbes();
 }
 
-void MApplication::EndBenchmarkFrame(uint64 FrameStart, uint64 StepsStart, uint64 UpdateStart, uint64 RenderStart, uint64 PresentStart)
+void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
 {
-    const uint64 FrameEnd = FPlatformTime::GetNanoseconds();
-    Benchmark->AddPhase(EBenchmarkPhase::Frame, FrameEnd - FrameStart);
-    Benchmark->AddPhase(EBenchmarkPhase::FixedSteps, UpdateStart - StepsStart);
-    Benchmark->AddPhase(EBenchmarkPhase::Update, RenderStart - UpdateStart);
-    Benchmark->AddPhase(EBenchmarkPhase::Render, PresentStart - RenderStart);
-    Benchmark->AddPhase(EBenchmarkPhase::Present, FrameEnd - PresentStart);
+    if (Benchmark.IsValid())
+    {
+        Benchmark->StartPhase(Phase);
+    }
+}
+
+void MApplication::EndBenchmarkFrame()
+{
     Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount());
     if (Benchmark->IsDone())
     {

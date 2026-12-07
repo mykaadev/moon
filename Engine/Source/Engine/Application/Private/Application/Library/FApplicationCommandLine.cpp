@@ -1,9 +1,28 @@
 #include "Application/Library/FApplicationCommandLine.h"
 
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/MApplication.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Rendering/Library/FGoldenImages.h"
+
+static constexpr FLogCategory LogApplication{"Application"};
+
+TUniquePtr<MApplication> FApplicationCommandLine::CreateApplication(FApplicationDesc& Desc, const MCommandLine& CommandLine)
+{
+    if (const TResult<void> Applied = Apply(Desc, CommandLine); Applied.IsError())
+    {
+        FLog::Error(LogApplication, "{}", Applied.GetError().Message);
+        return nullptr;
+    }
+    TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
+    if (Application.IsError())
+    {
+        FLog::Error(LogApplication, "{}", Application.GetError().Message);
+        return nullptr;
+    }
+    return Application.StealValue();
+}
 
 TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MCommandLine& CommandLine)
 {

@@ -110,6 +110,13 @@ void MSettings::Unregister(FStringView Name)
     Entries.Remove(MakeKey(Name));
 }
 
+void MSettings::SetOnChanged(FStringView Name, TFunction<void()> OnChanged)
+{
+    FEntry* const Entry = FindEntry(Name);
+    ENGINE_CHECKF(Entry != nullptr, "No setting is named '{}'.", Name);
+    Entry->Desc.OnChanged = MoveTemp(OnChanged);
+}
+
 TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
 {
     ENGINE_CHECKF(Layer != ESettingLayer::Default, "The default layer comes from the code, not from a file.");

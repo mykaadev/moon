@@ -135,6 +135,9 @@ public: // Functions
     /** The active camera with the highest priority, or an invalid handle */
     [[nodiscard]] MEntity FindViewCamera();
 
+    /** Makes Camera the view camera: switches it on and, unless it is the view already, raises its priority above every other camera's */
+    void SetViewCamera(MEntity Camera);
+
     /** Where the world's (0, 0, 0) is, in the universe. Locations stay small, and precise, near the origin */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
 

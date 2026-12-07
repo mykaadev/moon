@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Containers/TArray.h"
+#include "Containers/TArrayView.h"
 #include "CoreTypes.h"
 #include "Misc/Library/FCheck.h"
 #include "Strings/TFormatString.h"
@@ -61,7 +62,7 @@ public: // Functions
     }
 
     /** Joins Parts with Separator between each pair */
-    [[nodiscard]] static FString Join(const TArray<FString>& Parts, FStringView Separator);
+    [[nodiscard]] static FString Join(TArrayView<const FString> Parts, FStringView Separator);
 
     /** Length in bytes */
     [[nodiscard]] int32 Len() const { return static_cast<int32>(Data.size()); }

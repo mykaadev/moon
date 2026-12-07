@@ -55,6 +55,9 @@ public: // Functions
     /** Removes the setting Name. Its handles become invalid; its values in the layers are kept */
     void Unregister(FStringView Name);
 
+    /** Replaces what runs after each change of the registered setting Name, such as once the object it drives exists */
+    void SetOnChanged(FStringView Name, TFunction<void()> OnChanged);
+
     /** Replaces the values of Layer with those of the TOML file at Path, and remembers the file for SaveFile. A missing file leaves the layer empty */
     TResult<void> LoadFile(ESettingLayer Layer, FStringView Path);
 

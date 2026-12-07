@@ -31,10 +31,13 @@ public: // Functions
     /** The benchmark of a run that measures Seconds of game time at StepRate fixed steps a second, after two seconds of warm-up while the assets load; null without Seconds */
     [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
 
+    /** Starts Phase now and ends the part that ran before it; Frame starts a new frame, with no part running yet */
+    void StartPhase(EBenchmarkPhase Phase);
+
     /** Adds Nanoseconds to Phase in the frame that runs now */
     void AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds);
 
-    /** Ends the frame that runs now, with Entities in the world and Sounds playing */
+    /** Ends the frame that runs now and the part running in it, with Entities in the world and Sounds playing */
     void EndFrame(int32 Entities, int32 Sounds);
 
     /** Adds a line to the report, such as how many rocks the game made; a second note of the same name replaces the first */
@@ -75,10 +78,6 @@ private: // Types
         FString Value;
     };
 
-private:
-    /** The name of Phase in the report */
-    [[nodiscard]] static FStringView GetPhaseName(EBenchmarkPhase Phase);
-
 private: // Variables
     /** The frames to measure */
     int32 MeasuredFrames = 0;
@@ -91,6 +90,15 @@ private: // Variables
 
     /** Frames measured */
     int32 Measured = 0;
+
+    /** When the frame that runs now began, on the platform's clock; 0 when none was started */
+    uint64 FrameStart = 0;
+
+    /** The part of the frame that runs now; Count when none does */
+    EBenchmarkPhase Running = EBenchmarkPhase::Count;
+
+    /** When the running part began, on the platform's clock */
+    uint64 RunningStart = 0;
 
     /** The nanoseconds of each phase in the frame that runs now */
     uint64 Current[static_cast<int32>(EBenchmarkPhase::Count)] = {};

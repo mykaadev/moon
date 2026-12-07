@@ -32,6 +32,9 @@ private:
     /** Compares Frame with the golden-image test's stored picture, and saves it and the difference beside it; a mismatch makes the run fail */
     void CompareWithGolden(const struct FImage& Frame);
 
+    /** Logs Message as an error and makes the run fail */
+    void Fail(FStringView Message);
+
 private: // Variables
     /** The longest a saved frame waits past its frame for the assets to load, in nanoseconds. A time, not a frame count: frames without a window can be far quicker than a load in a slow build */
     static constexpr uint64 MaxWaitNanoseconds = 60'000'000'000;

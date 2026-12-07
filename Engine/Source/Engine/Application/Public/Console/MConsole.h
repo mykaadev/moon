@@ -35,6 +35,24 @@ public: // Functions
     /** Adds a line of output */
     void Print(FStringView Text, EConsoleTone Tone = EConsoleTone::Normal);
 
+    /** Prints SuccessText, followed by Result's value when it has one, as a success; or Result's error as an error */
+    template <typename ValueType>
+    void PrintResult(const TResult<ValueType>& Result, FStringView SuccessText)
+    {
+        if (Result.IsError())
+        {
+            Print(Result.GetError().Message, EConsoleTone::Error);
+        }
+        else if constexpr (std::is_void_v<ValueType>)
+        {
+            Print(SuccessText, EConsoleTone::Success);
+        }
+        else
+        {
+            Print(FString::Format("{} {}", SuccessText, Result.GetValue()), EConsoleTone::Success);
+        }
+    }
+
     /** Removes all output */
     void Clear();
 

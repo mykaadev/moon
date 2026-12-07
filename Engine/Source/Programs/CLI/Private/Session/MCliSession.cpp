@@ -53,12 +53,16 @@ TResult<void> MCliSession::Start()
             .Prefabs = Prefabs.Get(),
             .Meshes = Meshes.Get(),
             .GetSelection = [this]()
-            { return Selection; },
+            {
+                return Selection;
+            },
             .Select = Select,
         });
-    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
-                                           { return *Scene; },
-                                           .OnSceneAdded = Rescan});
+    const auto GetScene = [this]() -> MSceneDocument&
+    {
+        return *Scene;
+    };
+    FSceneCommands::Register(Commands, {.GetScene = GetScene, .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
     return {};

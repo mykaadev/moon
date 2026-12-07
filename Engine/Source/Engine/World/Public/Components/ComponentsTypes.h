@@ -37,8 +37,8 @@ struct FExposureSettings final
     MPROPERTY(EditAnywhere)
     bool bAutomatic = true;
 
-    /** The exposure value at ISO 100 when not automatic: 15 for a sunny day, 12 for overcast, 7 for a lit room, -2 for moonlight */
-    MPROPERTY(EditAnywhere)
+    /** The exposure value at ISO 100 when not automatic: 15 for a sunny day, 12 for overcast, 7 for a lit room, -2 for moonlight; from a moonless night to well past sunlit snow */
+    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
     float ExposureValue = 15.0f;
 
     /** Stops brighter (above 0) or darker (below 0), automatic or not */

@@ -16,14 +16,15 @@ TResult<TArray<FScriptedClick>> FScriptedClicks::Parse(FStringView Text)
         {
             return MakeError("-Click takes frame:x,y, or frame:x,y, then right, move, down or up, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
         }
-        const FString Kind = Parts.Num() >= 3 ? Parts[2] : FString();
+        const TOptional<EScriptedClickKind> Kind = ParseKind(Parts.Num() >= 3 ? Parts[2].View() : FStringView());
+        if (!Kind.IsSet() || Parts.Num() > 3)
+        {
+            return MakeError("-Click ends each click with nothing, right, move, down or up, such as -Click=40:1200,300,right. '{}' is not one.", Click);
+        }
         Clicks.Add({
             .Frame = static_cast<uint64>(Frame.GetValue()),
             .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())},
-            .bRight = Kind == "right",
-            .bMoveOnly = Kind == "move",
-            .bPressOnly = Kind == "down",
-            .bReleaseOnly = Kind == "up",
+            .Kind = Kind.GetValue(),
         });
     }
     return Clicks;
@@ -33,31 +34,65 @@ void FScriptedClicks::Apply(TArrayView<const FScriptedClick> Clicks, uint64 Fram
 {
     for (const FScriptedClick& Click : Clicks)
     {
-        // A move, a press or a release happens only at its frame
-        if (Click.bMoveOnly || Click.bPressOnly || Click.bReleaseOnly)
+        const bool bRight = Click.Kind == EScriptedClickKind::Right;
+        switch (Click.Kind)
         {
-            if (Click.Frame == FrameCount)
-            {
-                UI.AddMousePosition(Click.Position);
-                if (Click.bPressOnly || Click.bReleaseOnly)
+            // A move, a press or a release happens only at its frame
+            case EScriptedClickKind::Move:
+            case EScriptedClickKind::Down:
+            case EScriptedClickKind::Up:
+                if (Click.Frame == FrameCount)
                 {
-                    UI.AddMouseButton(false, Click.bPressOnly);
+                    UI.AddMousePosition(Click.Position);
+                    if (Click.Kind != EScriptedClickKind::Move)
+                    {
+                        UI.AddMouseButton(false, Click.Kind == EScriptedClickKind::Down);
+                    }
                 }
-            }
-        }
-        // A click's mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take it
-        else if (Click.Frame == FrameCount + 1)
-        {
-            UI.AddMousePosition(Click.Position);
-        }
-        else if (Click.Frame == FrameCount)
-        {
-            UI.AddMousePosition(Click.Position);
-            UI.AddMouseButton(Click.bRight, true);
-        }
-        else if (Click.Frame + 1 == FrameCount)
-        {
-            UI.AddMouseButton(Click.bRight, false);
+                break;
+
+            // A click's mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take it
+            case EScriptedClickKind::Left:
+            case EScriptedClickKind::Right:
+                if (Click.Frame == FrameCount + 1)
+                {
+                    UI.AddMousePosition(Click.Position);
+                }
+                else if (Click.Frame == FrameCount)
+                {
+                    UI.AddMousePosition(Click.Position);
+                    UI.AddMouseButton(bRight, true);
+                }
+                else if (Click.Frame + 1 == FrameCount)
+                {
+                    UI.AddMouseButton(bRight, false);
+                }
+                break;
         }
     }
+}
+
+TOptional<EScriptedClickKind> FScriptedClicks::ParseKind(FStringView Text)
+{
+    if (Text.IsEmpty())
+    {
+        return EScriptedClickKind::Left;
+    }
+    if (Text == "right")
+    {
+        return EScriptedClickKind::Right;
+    }
+    if (Text == "move")
+    {
+        return EScriptedClickKind::Move;
+    }
+    if (Text == "down")
+    {
+        return EScriptedClickKind::Down;
+    }
+    if (Text == "up")
+    {
+        return EScriptedClickKind::Up;
+    }
+    return {};
 }

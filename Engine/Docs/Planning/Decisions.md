@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-07 | The view commands `show`, `camera`, `exposure` and `slomo` are the application's own, in every build but Shipping, with the developer tools on or off; `exposure` reads its range from the exposure value's limits | golden tests and `-Exec` set the exposure in any app, and the range is written once |
 | 2026-12-06 | The application only orders its services: `MWindow` starts and stops the platform layer, Input runs the one platform event loop and hands the close request back, `MUIContext` owns the ImGui context and its frame, settings reading is `FApplicationSettings`, automated-run capture is `MFrameCapture` (DeveloperTools) and a benchmark finishes itself | each library and module owns its own data; the frame loop reads as a list of named steps |
 | 2026-12-06 | The Sandbox is the engine's main test bench: a folder of scenes per feature, each with a benchmark, and every new feature adds its scene there; Outpost, Moon Miner and Greenhollow stay showcases | features are tested and measured alone before the showcases mix them |
 | 2026-12-06 | A third sample, Greenhollow, an original third-person adventure (stylized, grass you walk through and cut, day and night, dialogue, sword and shield), is built beside Phases 6 and 7; the Other Stars phase is dropped, and Outpost's travel stays the Earth and the Moon | it brings characters, animation, foliage and dialogue that no other sample needs, and shows off Phase 6's sky and wind at human scale |

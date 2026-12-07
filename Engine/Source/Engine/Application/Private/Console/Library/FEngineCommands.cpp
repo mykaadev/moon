@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Reflection/Library/FReflection.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -14,30 +15,21 @@ void FEngineCommands::Register(MApplication& Application)
         .Name = "show",
         .Arguments = "[category | mode | all | none]",
         .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
-        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
-        {
-            Show(Application, Target, Arguments);
-        },
+        .Run = Bind(Application, &Show),
     });
     Console.RegisterCommand({
         .Name = "camera",
         .Arguments = "[name]",
         .Description = "View the world through the camera with this name; alone, list the cameras",
         .bCheat = true,
-        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
-        {
-            Camera(Application, Target, Arguments);
-        },
+        .Run = Bind(Application, &Camera),
     });
     Console.RegisterCommand({
         .Name = "exposure",
         .Arguments = "auto | <exposure value>",
         .Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day",
         .bCheat = true,
-        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
-        {
-            Exposure(Application, Target, Arguments);
-        },
+        .Run = Bind(Application, &Exposure),
     });
 #endif
     Console.RegisterCommand({
@@ -45,11 +37,16 @@ void FEngineCommands::Register(MApplication& Application)
         .Arguments = "<scale>",
         .Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal",
         .bCheat = true,
-        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
-        {
-            Slomo(Application, Target, Arguments);
-        },
+        .Run = Bind(Application, &Slomo),
     });
+}
+
+TFunction<void(MConsole&, TArrayView<const FString>)> FEngineCommands::Bind(MApplication& Application, void (*Command)(MApplication&, MConsole&, TArrayView<const FString>))
+{
+    return [&Application, Command](MConsole& Console, TArrayView<const FString> Arguments)
+    {
+        Command(Application, Console, Arguments);
+    };
 }
 
 void FEngineCommands::RunStartCommands(MConsole& Console, const FApplicationDesc& Desc)
@@ -94,13 +91,7 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
     const FDebugCategory* const Found = Debug->FindCategory(Name);
     if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
     {
-        for (const FDebugCategory& Category : Debug->GetCategories())
-        {
-            if (!Category.bMode)
-            {
-                Debug->SetShown(Category.Name, Name.Equals("all", ECaseSensitivity::Insensitive));
-            }
-        }
+        Debug->SetAllShown(Name.Equals("all", ECaseSensitivity::Insensitive));
     }
     else if (Found == nullptr)
     {
@@ -124,40 +115,23 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
 void FEngineCommands::Camera(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
     MWorld& World = Application.GetWorld();
-    const MEntity Viewed = World.FindViewCamera();
-    int32 Highest = 0;
-    const bool bList = Arguments.IsEmpty();
-    World.Each<FCameraComponent>([&Console, &Highest, Viewed, bList](MEntity Entity, const FCameraComponent& Camera)
-        {
-        Highest = FMath::Max(Highest, Camera.Priority);
-        if (bList)
+    if (Arguments.IsEmpty())
+    {
+        const MEntity Viewed = World.FindViewCamera();
+        World.Each<FCameraComponent>([&Console, Viewed](MEntity Entity, const FCameraComponent& Camera)
         {
             Console.Print(FString::Format("{} {} (priority {}{})", Entity == Viewed ? "view" : "    ", Entity.GetName(), Camera.Priority, Camera.bActive ? "" : ", off"));
-        } });
-    if (bList)
-    {
+        });
         return;
     }
-    TArray<FString> Words;
-    for (const FString& Word : Arguments)
-    {
-        Words.Add(Word);
-    }
-    const FString Name = FString::Join(Words, " ");
+    const FString Name = FString::Join(Arguments, " ");
     const MEntity Chosen = World.Find(Name);
     if (!Chosen.IsValid() || !Chosen.Has<FCameraComponent>())
     {
         Console.Print(FString::Format("No camera is named '{}'. 'camera' lists them.", Name), EConsoleTone::Error);
         return;
     }
-
-    // The active camera with the highest priority is the view, so the chosen one goes above the others
-    FCameraComponent& Camera = Chosen.Edit<FCameraComponent>();
-    Camera.bActive = true;
-    if (Chosen != Viewed)
-    {
-        Camera.Priority = Highest + 1;
-    }
+    World.SetViewCamera(Chosen);
     Console.Print(FString::Format("Viewing the world through '{}'.", Name), EConsoleTone::Success);
 }
 
@@ -176,14 +150,15 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
         Console.Print(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()), EConsoleTone::Success);
         return;
     }
-    // Exposure values from a moonless night to well past the brightest sunlit snow; the
-    // range also refuses numbers that are not finite
-    static constexpr double LowestExposureValue = -10.0;
-    static constexpr double HighestExposureValue = 25.0;
-    const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
-    if (!Value.IsSet() || !(Value.GetValue() >= LowestExposureValue && Value.GetValue() <= HighestExposureValue))
+    // The range also refuses numbers that are not finite
+    const FPropertyInfo& Limits = *FReflection::GetStruct<FExposureSettings>().Properties.FindByPredicate([](const FPropertyInfo& Property)
     {
-        Console.Print("exposure takes auto, or an exposure value from -10 to 25, such as 15.", EConsoleTone::Error);
+        return Property.Name == "ExposureValue";
+    });
+    const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
+    if (!Value.IsSet() || !(Value.GetValue() >= Limits.ClampMin.GetValue() && Value.GetValue() <= Limits.ClampMax.GetValue()))
+    {
+        Console.Print(FString::Format("exposure takes auto, or an exposure value from {} to {}, such as 15.", Limits.ClampMin.GetValue(), Limits.ClampMax.GetValue()), EConsoleTone::Error);
         return;
     }
     Lens.Exposure.bAutomatic = false;
@@ -195,10 +170,6 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
 void FEngineCommands::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
     const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
-    if (const TResult<void> Set = Application.GetSettings().SetValue("p.TimeScale", Scale, ESettingLayer::Console); Set.IsError())
-    {
-        Console.Print(Set.GetError().Message, EConsoleTone::Error);
-        return;
-    }
-    Console.Print(FString::Format("p.TimeScale = {}", Application.GetTimeScale()), EConsoleTone::Success);
+    const TResult<void> Set = Application.GetSettings().SetValue("p.TimeScale", Scale, ESettingLayer::Console);
+    Console.PrintResult(Set, FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
 }
