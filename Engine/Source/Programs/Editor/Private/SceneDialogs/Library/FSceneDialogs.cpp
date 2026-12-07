@@ -6,61 +6,10 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 
-// The steps the public functions share
-class FSceneDialogsSteps final
-{
-public: // Functions
-    FSceneDialogsSteps() = delete;
-
-    /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
-    static void AskOrRun(MEditor& Editor)
-    {
-        // Quitting loses every open document's changes; the other actions only the scene's
-        int32 Unsaved = Editor.GetSceneDocument().GetUnsavedCount();
-        if (Editor.GetSceneDialogsData().Pending == ESceneDialogsPending::Quit)
-        {
-            Unsaved = 0;
-            for (MEditorDocument* const Document : Editor.GetDocuments())
-            {
-                Unsaved += Document->GetFile().GetUnsavedCount();
-            }
-        }
-        if (Unsaved > 0)
-        {
-            Editor.GetSceneDialogsData().OpenNext = FString(FSceneDialogs::SavePromptId);
-            return;
-        }
-        RunPending(Editor);
-    }
-
-    /** Runs the waiting action now, throwing unsaved changes away */
-    static void RunPending(MEditor& Editor)
-    {
-        FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-        const ESceneDialogsPending What = Data.Pending;
-        Data.Pending = ESceneDialogsPending::None;
-        if (What == ESceneDialogsPending::New)
-        {
-            Editor.RunCommand("scene.new", MCommandArguments().Set("discard", "true"));
-        }
-        else if (What == ESceneDialogsPending::Quit)
-        {
-            Editor.GetApplication().RequestExit();
-        }
-        else if (What == ESceneDialogsPending::Open)
-        {
-            if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", MCommandArguments().Set("scene", Data.PendingReference).Set("discard", "true")); Result.IsSet())
-            {
-                SUI::Notify(EUINotify::Info, Result->Message);
-            }
-        }
-    }
-};
-
 void FSceneDialogs::New(MEditor& Editor)
 {
     Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::New;
-    FSceneDialogsSteps::AskOrRun(Editor);
+    AskOrRun(Editor);
 }
 
 void FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
@@ -68,13 +17,13 @@ void FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
     Data.Pending = ESceneDialogsPending::Open;
     Data.PendingReference = FString(Reference);
-    FSceneDialogsSteps::AskOrRun(Editor);
+    AskOrRun(Editor);
 }
 
 void FSceneDialogs::Quit(MEditor& Editor)
 {
     Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::Quit;
-    FSceneDialogsSteps::AskOrRun(Editor);
+    AskOrRun(Editor);
 }
 
 void FSceneDialogs::ShowOpen(MEditor& Editor)
@@ -97,7 +46,7 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
         SUI::Notify(EUINotify::Success, Result->Message);
         if (Editor.GetSceneDialogsData().Pending != ESceneDialogsPending::None)
         {
-            FSceneDialogsSteps::RunPending(Editor);
+            RunPending(Editor);
         }
     }
 }
@@ -135,7 +84,7 @@ FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
 
 void FSceneDialogs::Discard(MEditor& Editor)
 {
-    FSceneDialogsSteps::RunPending(Editor);
+    RunPending(Editor);
 }
 
 void FSceneDialogs::Cancel(MEditor& Editor)
@@ -168,7 +117,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
         SUI::Notify(EUINotify::Success, Result->Message);
         if (Data.Pending != ESceneDialogsPending::None)
         {
-            FSceneDialogsSteps::RunPending(Editor);
+            RunPending(Editor);
         }
         return;
     }
@@ -193,4 +142,52 @@ void FSceneDialogs::Choose(MEditor& Editor, FStringView Reference)
 void FSceneDialogs::OpenChosen(MEditor& Editor)
 {
     Open(Editor, FString(Editor.GetSceneDialogsData().Chosen));
+}
+
+void FSceneDialogs::AskOrRun(MEditor& Editor)
+{
+    // Quitting loses every open document's changes; the other actions only the scene's
+    int32 Unsaved = Editor.GetSceneDocument().GetUnsavedCount();
+    if (Editor.GetSceneDialogsData().Pending == ESceneDialogsPending::Quit)
+    {
+        Unsaved = 0;
+        for (MEditorDocument* const Document : Editor.GetDocuments())
+        {
+            Unsaved += Document->GetFile().GetUnsavedCount();
+        }
+    }
+    if (Unsaved > 0)
+    {
+        Editor.GetSceneDialogsData().OpenNext = FString(SavePromptId);
+        return;
+    }
+    RunPending(Editor);
+}
+
+void FSceneDialogs::RunPending(MEditor& Editor)
+{
+    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    const ESceneDialogsPending What = Data.Pending;
+    Data.Pending = ESceneDialogsPending::None;
+    switch (What)
+    {
+    case ESceneDialogsPending::None:
+        break;
+    case ESceneDialogsPending::New:
+        Editor.RunCommand("scene.new", MCommandArguments().Set("discard", "true"));
+        break;
+    case ESceneDialogsPending::Quit:
+        Editor.GetApplication().RequestExit();
+        break;
+    case ESceneDialogsPending::Open:
+    {
+        MCommandArguments Arguments;
+        Arguments.Set("scene", Data.PendingReference).Set("discard", "true");
+        if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", Arguments); Result.IsSet())
+        {
+            SUI::Notify(EUINotify::Info, Result->Message);
+        }
+        break;
+    }
+    }
 }

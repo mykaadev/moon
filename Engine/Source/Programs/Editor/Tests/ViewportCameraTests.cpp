@@ -4,10 +4,9 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 
-#include <doctest/doctest.h>
+#include "ViewportTests.h"
 
-// A picture 1600 by 900 pixels large, as the tests see the view
-static constexpr FVector2 TestPicture{1600.0f, 900.0f};
+#include <doctest/doctest.h>
 
 TEST_CASE("The view camera's rotation turns X, Y and Z into its forward, right and up, in every view")
 {
