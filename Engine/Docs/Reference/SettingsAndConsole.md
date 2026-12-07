@@ -109,6 +109,16 @@ Application.GetConsole().RegisterCommand({
 
 In the editor, **Edit → Project Settings…** shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. **Editor Preferences…** holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
 
+Code writes a layer the same way:
+
+```cpp
+Application.SetSetting("r.Bloom", "false", ESettingLayer::Project);   // sets it and saves Config/Project.toml
+Application.ResetSetting("r.Bloom", ESettingLayer::Project);          // takes it out and saves the file
+Application.SetUserSetting("editor.Grid", "true");                     // the user's file; a failure is a notice
+```
+
+A layer without a file, such as the user's in an automated run, keeps the change for this run only.
+
 The **Console Variables** panel lists every setting with what each layer holds.
 
 ## How it works inside

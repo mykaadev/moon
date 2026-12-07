@@ -45,7 +45,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TArrayView<T>` | a view of someone else's array | pass it instead of `const TArray&` when any contiguous list will do |
 | `TMap<K, V>`, `TSet<T>` | hash map and set | order is unspecified; keys need `GetTypeHash()` |
 | `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero |
-| `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; lengths count bytes |
+| `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; `FString::FormatCount(12480, "triangle", "triangles")` is `"12,480 triangles"`; lengths count bytes |
 | `FStringView` | text someone else owns | cheap to pass by value; the text must outlive it |
 | `TOptional<T>` | a value or nothing | `IsSet()`, `GetValue()`, `Get(Fallback)`; return `{}` for nothing |
 | `TResult<T>` | a value or an `FError` | for anything that can fail: files, parsing, user input. Ignoring one is a warning |
