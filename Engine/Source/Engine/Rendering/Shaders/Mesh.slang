@@ -32,10 +32,6 @@ struct FMeshConstants
 [[vk::push_constant]]
 ConstantBuffer<FMeshConstants> Draw;
 
-// Every loaded texture, by its index, repeated past its edges
-[[vk::binding(1, 0)]]
-Sampler2D WrappedTextures[];
-
 struct FVertexOutput
 {
     float4 Position : SV_Position;

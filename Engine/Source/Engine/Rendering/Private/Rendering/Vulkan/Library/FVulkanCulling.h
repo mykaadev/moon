@@ -59,7 +59,4 @@ private:
     /** Builds the view's depth pyramid from the depth image Depth: each level the farthest depth of two by two of the
      *  one below */
     static void RecordPyramid(const FVulkanScenePass& Pass, struct FVulkanImage& Depth);
-
-    /** Copies the planes From into the first planes of To */
-    static void CopyPlanes(const float (&From)[6][4], float (&To)[12][4]);
 };

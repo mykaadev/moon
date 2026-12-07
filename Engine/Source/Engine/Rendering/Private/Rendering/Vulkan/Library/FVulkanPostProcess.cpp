@@ -6,6 +6,8 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
+#include <cstring>
+
 // The most images in the bloom chain, and the smallest side an image of it may have, in pixels
 static constexpr int32 MaxBloomLevels = 7;
 static constexpr uint32 SmallestBloomSide = 8;
@@ -142,7 +144,8 @@ void FVulkanPostProcess::ReadProbes(MVulkanDevice& Device, TMap<uint64, FVulkanV
         }
         const FVulkanBuffer& Buffer = *State.ProbeResults[Slot];
         Device.InvalidateBuffer(Buffer);
-        const FProbeResult Result = *static_cast<const FProbeResult*>(Buffer.Mapped);
+        FProbeResult Result;
+        std::memcpy(&Result, Buffer.Mapped, sizeof(Result));
 
         // A light meter's exposure value for a luminance L in nits is log2(L * 100 / 12.5)
         FLightProbe Probe;
@@ -151,7 +154,7 @@ void FVulkanPostProcess::ReadProbes(MVulkanDevice& Device, TMap<uint64, FVulkanV
         Probe.Luminance = 0.2126f * Result.Light[0] + 0.7152f * Result.Light[1] + 0.0722f * Result.Light[2];
         Probe.Ev100 = FMath::Log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
         Probe.Stops = FMath::Log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
-        Probe.ViewEv100 = FMath::Log2(1.0f / (1.2f * FMath::Max(Result.Exposure, 1.0e-30f)));
+        Probe.ViewEv100 = FExposureState::ToEv100(FMath::Max(Result.Exposure, 1.0e-30f));
         Probe.Request = State.ProbeRequests[Slot];
         State.Probe = Probe;
         State.ProbePixels[Slot].Reset();

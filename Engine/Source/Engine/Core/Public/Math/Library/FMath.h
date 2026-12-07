@@ -105,6 +105,12 @@ public: // Functions
         return std::exp(Value);
     }
 
+    /** Two raised to the power Value */
+    [[nodiscard]] static float Exp2(float Value)
+    {
+        return std::exp2(Value);
+    }
+
     /** The power of two that gives Value */
     [[nodiscard]] static float Log2(float Value)
     {

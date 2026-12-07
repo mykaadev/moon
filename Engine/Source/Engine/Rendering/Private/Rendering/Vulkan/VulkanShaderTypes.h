@@ -74,10 +74,10 @@ struct FSceneConstants final
     float SunDirection[4];
     float SunLight[4];
 
-    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, each padded to four
-     *  floats. Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
-    float AmbientSky[4];
-    float AmbientGround[4];
+    /** The light from all around, in nits: the sky's above the horizon, then the ground's below, opacity unused.
+     *  Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
+    FLinearColor AmbientSky;
+    FLinearColor AmbientGround;
 
     /** The sun's shadow cascades, nearest first */
     FCascadeConstants Cascades[MaxShadowCascades];
@@ -420,4 +420,13 @@ struct FExposureState final
 
     /** 1 once measured */
     float Measured;
+
+    /** At exposure value EV100 the brightest luminance kept is this times 2^EV100 nits */
+    static constexpr float Calibration = 1.2f;
+
+    /** The exposure, what luminance in nits is multiplied by, at the exposure value Ev100 */
+    [[nodiscard]] static float FromEv100(float Ev100) { return 1.0f / (Calibration * FMath::Exp2(Ev100)); }
+
+    /** The exposure value that gives the exposure Exposure */
+    [[nodiscard]] static float ToEv100(float Exposure) { return FMath::Log2(1.0f / (Calibration * Exposure)); }
 };

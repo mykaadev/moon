@@ -29,61 +29,34 @@
 
 #include <cstddef>
 
-// Each struct the scene's shaders read places its fields where those shaders do
-static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"),
-    "FSceneConstants differs from the mesh shader's");
-static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"),
-    "FCascadeConstants differs from the mesh shader's FCascade");
-static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(MeshLayout, "FPrimitive"),
-    "FPrimitive differs from the mesh shader's");
-static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(MeshLayout, "FSection"),
-    "FSection differs from the mesh shader's");
-static_assert(
-    FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"), "FDrawLight differs from the mesh shader's FLight");
-static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"),
-    "FExposureState differs from the mesh shader's FExposure");
-static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"),
-    "FMeshConstants differs from the mesh shader's");
-static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"),
-    "FGpuMaterial differs from the mesh shader's FMaterial");
-static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"),
-    "FPrimitive differs from the culling shader's");
-static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(CullLayout, "FSection"),
-    "FSection differs from the culling shader's");
-static_assert(
-    FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"), "FCullView differs from the culling shader's");
-static_assert(
-    FShaderLayout::Matches<FDrawCommand>(CullLayout, "FDrawCommand"), "FDrawCommand differs from the culling shader's");
-static_assert(
-    FShaderLayout::Matches<FCullCounts>(CullLayout, "FCullCounts"), "FCullCounts differs from the culling shader's");
-static_assert(
-    FShaderLayout::Matches<FBatchDraw>(CullLayout, "FBatchDraw"), "FBatchDraw differs from the culling shader's");
-static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"),
-    "FCullConstants differs from the culling shader's");
-static_assert(
-    FShaderLayout::Matches<FOcclusion>(CullLayout, "FOcclusion"), "FOcclusion differs from the culling shader's");
-static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"),
-    "FHzbConstants differs from the depth pyramid shader's");
-static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"),
-    "FPrimitive differs from the shadow shader's");
-static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"),
-    "FSection differs from the shadow shader's");
-static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"),
-    "FShadowConstants differs from the shadow shader's");
-static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"),
-    "FGpuMaterial differs from the shadow shader's FMaterial");
-static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"),
-    "FTonemapConstants differs from the tonemap shader's");
-static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"),
-    "FBloomConstants differs from the bloom shaders'");
-static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"),
-    "FExposureConstants differs from the exposure shader's");
-static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"),
-    "FProbeConstants differs from the probe shader's");
-static_assert(
-    FShaderLayout::Matches<FProbeResult>(ProbeLayout, "FProbeResult"), "FProbeResult differs from the probe shader's");
-static_assert(FShaderLayout::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"),
-    "FShapeConstants differs from the shapes shader's");
+// Each struct the scene's shaders read places its fields where those shaders do; a failure names the struct
+static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
+static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(MeshLayout, "FPrimitive"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(MeshLayout, "FSection"));
+static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"));
+static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"));
+static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"));
+static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
+static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"));
+static_assert(FShaderLayout::Matches<FDrawCommand>(CullLayout, "FDrawCommand"));
+static_assert(FShaderLayout::Matches<FCullCounts>(CullLayout, "FCullCounts"));
+static_assert(FShaderLayout::Matches<FBatchDraw>(CullLayout, "FBatchDraw"));
+static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"));
+static_assert(FShaderLayout::Matches<FOcclusion>(CullLayout, "FOcclusion"));
+static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"));
+static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"));
+static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
+static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
+static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"));
+static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"));
+static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
+static_assert(FShaderLayout::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
+static_assert(FShaderLayout::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {

@@ -22,10 +22,6 @@ struct FBloomConstants
 [[vk::push_constant]]
 ConstantBuffer<FBloomConstants> Constants;
 
-// Every loaded texture, by its index, clamped at its edges
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
 // One triangle that covers the image drawn into
 [shader("vertex")]
 FScreenOutput VertexMain(uint Vertex : SV_VertexID)

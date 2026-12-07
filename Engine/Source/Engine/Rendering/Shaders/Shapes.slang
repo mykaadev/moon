@@ -53,14 +53,6 @@ struct FShapeConstants
 [[vk::push_constant]]
 ConstantBuffer<FShapeConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
-// Every depth map, by its index, read compared with a depth
-[[vk::binding(2, 0)]]
-Sampler2DShadow DepthMaps[];
-
 struct FVertexOutput
 {
     float4 Position : SV_Position;

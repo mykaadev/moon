@@ -29,10 +29,6 @@ struct FProbeConstants
 [[vk::push_constant]]
 ConstantBuffer<FProbeConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
 [shader("compute")]
 [numthreads(1, 1, 1)]
 void ProbeMain()

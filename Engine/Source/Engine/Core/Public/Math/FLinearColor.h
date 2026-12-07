@@ -13,6 +13,18 @@ public: // Functions
     /** This color with every channel times Scale */
     [[nodiscard]] constexpr FLinearColor operator*(float Scale) const { return {R * Scale, G * Scale, B * Scale, A}; }
 
+    /** This color filtered by Other, channel by channel, as a surface of color Other reflects it */
+    [[nodiscard]] constexpr FLinearColor operator*(const FLinearColor& Other) const
+    {
+        return {R * Other.R, G * Other.G, B * Other.B, A * Other.A};
+    }
+
+    /** The light of this color and Other together */
+    [[nodiscard]] constexpr FLinearColor operator+(const FLinearColor& Other) const
+    {
+        return {R + Other.R, G + Other.G, B + Other.B, A};
+    }
+
 public: // Variables
     /** Red */
     float R = 0.0f;

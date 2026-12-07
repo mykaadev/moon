@@ -2,8 +2,7 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-
-#include <chrono>
+#include "Profiling/Library/FTrace.h"
 
 #if defined(__linux__)
 #include <fcntl.h>
@@ -27,7 +26,7 @@ TResult<TUniquePtr<MFileWatcher>> MFileWatcher::Create(FStringView Directory, bo
     }
 #endif
     Watcher->Stamps = Watcher->TakeStamps();
-    Watcher->ComparedAt = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    Watcher->ComparedAt = FTrace::Now();
     return Watcher;
 }
 
@@ -161,7 +160,7 @@ void MFileWatcher::ReadEvents(TArray<FFileChange>& Changes)
 void MFileWatcher::CompareStamps(TArray<FFileChange>& Changes)
 {
     // Listing every file costs, so it happens at most once a second
-    const uint64 Now = static_cast<uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    const uint64 Now = FTrace::Now();
     if (Now - ComparedAt < 1'000'000'000ull)
     {
         return;

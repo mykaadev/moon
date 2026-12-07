@@ -1,6 +1,18 @@
-// What several of the renderer's shaders share: the view's exposure, brightness, matrices given
-// by their columns, and the triangle that covers a whole image
+// What several of the renderer's shaders share: the texture arrays, the view's exposure, brightness,
+// matrices given by their columns, and the triangle that covers a whole image
 module Common;
+
+// Every loaded texture, by its index, clamped at its edges
+[[vk::binding(0, 0)]]
+public Sampler2D Textures[];
+
+// Every loaded texture, by its index, repeated past its edges
+[[vk::binding(1, 0)]]
+public Sampler2D WrappedTextures[];
+
+// Every depth image, by its index, read compared with a depth
+[[vk::binding(2, 0)]]
+public Sampler2DShadow DepthMaps[];
 
 // A view's exposure, kept in GPU memory from frame to frame
 public struct FExposure
@@ -20,6 +32,9 @@ public struct FExposure
 
 // Middle gray: a base color, and where exposure places a scene's average brightness
 public static const float MiddleGray = 0.18;
+
+// At exposure value EV100 the brightest luminance kept is this times 2^EV100 nits
+public static const float ExposureCalibration = 1.2;
 
 // The brightness of a linear color
 public float Luminance(float3 Color)

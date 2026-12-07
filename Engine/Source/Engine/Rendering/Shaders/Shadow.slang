@@ -27,10 +27,6 @@ struct FShadowConstants
 [[vk::push_constant]]
 ConstantBuffer<FShadowConstants> Constants;
 
-// Every loaded texture, by its index, repeated past its edges
-[[vk::binding(1, 0)]]
-Sampler2D WrappedTextures[];
-
 // A cut-out caster's point, as its fragment stage reads it
 struct FMaskedOutput
 {

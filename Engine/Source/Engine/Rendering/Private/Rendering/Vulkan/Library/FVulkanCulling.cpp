@@ -9,6 +9,8 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
+#include <cstring>
+
 FCullConstants FVulkanCulling::Record(const FVulkanScenePass& Pass, const MInstanceScene& Instances,
     const FVulkanShadowFrame& Shadows, bool bTwoPasses, int32 SecondView)
 {
@@ -174,7 +176,8 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TMap<uint64, FVulkanViewS
         }
         const FVulkanBuffer& Buffer = *State.VisibleCounts[Slot];
         Device.InvalidateBuffer(Buffer);
-        const FCullCounts Counts = *static_cast<const FCullCounts*>(Buffer.Mapped);
+        FCullCounts Counts;
+        std::memcpy(&Counts, Buffer.Mapped, sizeof(Counts));
         VisibleInstances += Counts.VisibleInstances;
         Triangles += Counts.Triangles;
         ShadowTriangles += Counts.ShadowTriangles;
@@ -244,7 +247,7 @@ void FVulkanCulling::WriteViews(const FVulkanScenePass& Pass, const FVulkanShado
     };
     float CameraPlanes[6][4];
     FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CameraPlanes);
-    CopyPlanes(CameraPlanes, Camera.Planes);
+    std::memcpy(Camera.Planes, CameraPlanes, sizeof(CameraPlanes));
     FVulkanBuffer& Buffer = *Pass.State->CullViews[Pass.Slot];
     FCullView* const Views = static_cast<FCullView*>(Buffer.Mapped);
     Views[0] = Camera;
@@ -296,7 +299,7 @@ FCullView FVulkanCulling::MakeShadowView(
         {
             Box[4][Axis] = Open[Axis];
         }
-        CopyPlanes(Box, Culled.Planes);
+        std::memcpy(Culled.Planes, Box, sizeof(Box));
     }
 
     // The kept map outlives the camera's moves, so its still casters allow the same error everywhere in it; the moving
@@ -361,16 +364,5 @@ void FVulkanCulling::RecordPyramid(const FVulkanScenePass& Pass, FVulkanImage& D
         };
         Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
         vkCmdDispatch(Commands, (Target.width + 7) / 8, (Target.height + 7) / 8, 1);
-    }
-}
-
-void FVulkanCulling::CopyPlanes(const float (&From)[6][4], float (&To)[12][4])
-{
-    for (int32 Plane = 0; Plane < 6; ++Plane)
-    {
-        for (int32 Axis = 0; Axis < 4; ++Axis)
-        {
-            To[Plane][Axis] = From[Plane][Axis];
-        }
     }
 }

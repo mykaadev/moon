@@ -241,7 +241,8 @@ The brightness probe reads only the modes that keep the scene's light (lit, ligh
 ```cpp
 const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
 FVulkanMeshPass::WriteConstants(Pass, Shadows);
-Pass.Batches = FVulkanSceneDraws::WriteDraws(Pass, Instances, ViewCount, bOcclusion);
+const TArray<MInstanceScene::FBatch> Batches = FVulkanSceneDraws::WriteDraws(Pass, Instances, ViewCount, bOcclusion);
+Pass.Batches = Batches; // a view: the batches stay in the local above
 const FCullConstants Cull = FVulkanCulling::Record(Pass, Instances, Shadows, bTwoPasses, SecondView);
 FVulkanShadows::Record(Pass, Instances, Shadows);
 FVulkanMeshPass::Record(Pass, Shadows, Cull, bTwoPasses, SecondView);

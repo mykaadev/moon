@@ -3,6 +3,8 @@
 // The first level reads the depth image, each next one the level before it; a level's last texel
 // covers what is left at an odd edge
 
+import Common;
+
 struct FHzbConstants
 {
     // The pyramid, all its levels one after another
@@ -23,10 +25,6 @@ struct FHzbConstants
 
 [[vk::push_constant]]
 ConstantBuffer<FHzbConstants> Constants;
-
-// Every depth image, by its index
-[[vk::binding(2, 0)]]
-Sampler2DShadow DepthMaps[];
 
 // The depth read at Texel, clamped inside what is read
 float ReadDepth(uint2 Texel)

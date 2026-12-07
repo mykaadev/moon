@@ -31,10 +31,6 @@ struct FExposureConstants
 [[vk::push_constant]]
 ConstantBuffer<FExposureConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
 // Threads in the group, and points measured across and down
 static const uint Threads = 256;
 static const uint GridSize = 32;
@@ -86,15 +82,15 @@ void MeasureMain(uint Thread : SV_GroupIndex)
         float Target = bMeasured ? Constants.Exposure.Ev100 : Constants.ManualEv100;
         if (Counts[0] > 0.0)
         {
-            // With the exposure below, an average luminance L lands on middle gray at EV = log2(L / (1.2 * 0.18)).
+            // With the exposure below, an average luminance L lands on middle gray at EV = log2(L / (ExposureCalibration * 0.18)).
             // A light meter reads 0.79 stops higher, log2(L * 100 / 12.5): it places the average at 0.104
-            Target = log2(exp2(Sums[0] / Counts[0]) / (1.2 * MiddleGray));
+            Target = log2(exp2(Sums[0] / Counts[0]) / (ExposureCalibration * MiddleGray));
         }
         Target = clamp(Target, Constants.MinimumEv100, Constants.MaximumEv100);
         const float Follow = 1.0 - exp(-Constants.DeltaTime * Constants.Speed);
         Ev100 = bMeasured ? lerp(Constants.Exposure.Ev100, Target, Follow) : Target;
     }
-    const float Exposure = 1.0 / (1.2 * exp2(Ev100 - Constants.Compensation));
+    const float Exposure = 1.0 / (ExposureCalibration * exp2(Ev100 - Constants.Compensation));
     Constants.Exposure.Scale = Exposure / Previous;
     Constants.Exposure.Exposure = Exposure;
     Constants.Exposure.Ev100 = Ev100;

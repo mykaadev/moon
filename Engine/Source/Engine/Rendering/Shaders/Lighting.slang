@@ -143,10 +143,6 @@ struct FSurface
     float3 Emissive;
 };
 
-// Every depth map, by its index, read compared with a depth
-[[vk::binding(2, 0)]]
-Sampler2DShadow ShadowMaps[];
-
 // The share of a cascade's tile, at its edges, over which it blends into the next cascade
 static const float CascadeBlend = 0.08;
 
@@ -227,7 +223,7 @@ float SampleCascade(FSceneConstants* Scene, uint Index, float4 Clip, float2 Loca
         for (int X = -1; X <= 1; ++X)
         {
             const float2 Place = Point + float2(X, Y) * MapTexel;
-            Sum += ShadowMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Place, Reference);
+            Sum += DepthMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Place, Reference);
         }
     }
     return Sum / 9.0;

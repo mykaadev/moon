@@ -10,6 +10,8 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
+#include <cstring>
+
 void FVulkanMeshPass::WriteConstants(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
@@ -26,7 +28,10 @@ void FVulkanMeshPass::WriteConstants(const FVulkanScenePass& Pass, const FVulkan
         .Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u,
         .ViewMode = static_cast<uint32>(View.ViewMode),
     };
-    MakeAmbient(View, Constants.AmbientSky, Constants.AmbientGround);
+    // The ground sends back its albedo's share of the sun's and the sky's light
+    const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
+    Constants.AmbientSky = View.SkyLight;
+    Constants.AmbientGround = View.GroundAlbedo * (View.SunLight * SunOnGround + View.SkyLight);
     FVulkanShadows::WriteCascades(Shadows, Constants);
     const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(View.ViewMode);
     for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
@@ -47,7 +52,7 @@ void FVulkanMeshPass::WriteConstants(const FVulkanScenePass& Pass, const FVulkan
         Constants.Lights[Index] = Scene.Lights[Index];
     }
     FVulkanBuffer& Buffer = *Pass.State->Constants[Pass.Slot];
-    *static_cast<FSceneConstants*>(Buffer.Mapped) = Constants;
+    std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
 }
 
@@ -171,19 +176,4 @@ void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShad
     FVulkanSceneDraws::DrawBatches(
         Pass, MeshPass == 0 ? 0 : SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
     vkCmdEndRendering(Commands);
-}
-
-void FVulkanMeshPass::MakeAmbient(const FSceneView& View, float (&OutSky)[4], float (&OutGround)[4])
-{
-    // The ground sends back its albedo's share of the sun's and the sky's light
-    const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
-    const FLinearColor& Sky = View.SkyLight;
-    const FLinearColor& Sun = View.SunLight;
-    const FLinearColor& Albedo = View.GroundAlbedo;
-    OutSky[0] = Sky.R;
-    OutSky[1] = Sky.G;
-    OutSky[2] = Sky.B;
-    OutGround[0] = Albedo.R * (Sun.R * SunOnGround + Sky.R);
-    OutGround[1] = Albedo.G * (Sun.G * SunOnGround + Sky.G);
-    OutGround[2] = Albedo.B * (Sun.B * SunOnGround + Sky.B);
 }

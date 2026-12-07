@@ -32,8 +32,4 @@ private:
     /** Records one pass of the meshes, MeshPass 0 or 1, the second drawn over the first */
     static void RecordPass(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
         const struct FCullConstants& Cull, int32 MeshPass, int32 SecondView);
-
-    /** The light from all around in View, in nits: the sky's above, and below the ground's, which sends back its
-     *  albedo's share of the sun's and the sky's light */
-    static void MakeAmbient(const struct FSceneView& View, float (&OutSky)[4], float (&OutGround)[4]);
 };

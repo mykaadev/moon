@@ -22,6 +22,9 @@ static constexpr FLogCategory LogVulkanFrames{"Vulkan"};
 // The most textures the UI shows at once, such as asset thumbnails
 static constexpr uint32 MaxUITextures = 2048;
 
+// The smallest frame vertex, index and read-back buffer, so the first frames do not regrow them
+static constexpr VkDeviceSize MinFrameBufferBytes = 64 * 1024;
+
 TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
@@ -152,9 +155,10 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
 
 void MVulkanFrames::UploadDrawList(FFrameSlot& Slot, const FDrawList& List)
 {
-    const VkDeviceSize VertexBytes =
-        static_cast<VkDeviceSize>(FMath::Max(List.Vertices.Num(), 1)) * sizeof(FDrawVertex);
-    const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(FMath::Max(List.Indices.Num(), 1)) * sizeof(uint32);
+    const VkDeviceSize VertexBytes = FMath::Max<VkDeviceSize>(
+        static_cast<VkDeviceSize>(List.Vertices.Num()) * sizeof(FDrawVertex), MinFrameBufferBytes);
+    const VkDeviceSize IndexBytes =
+        FMath::Max<VkDeviceSize>(static_cast<VkDeviceSize>(List.Indices.Num()) * sizeof(uint32), MinFrameBufferBytes);
     Device.ReserveBuffer(Slot.Vertices, VertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true, "Frame vertices");
     Device.ReserveBuffer(Slot.Indices, IndexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, true, "Frame indices");
     if (!List.Vertices.IsEmpty())
@@ -197,10 +201,14 @@ void MVulkanFrames::RecordUI(VkCommandBuffer Commands, ImDrawData* UI)
 
 void MVulkanFrames::RecordCopyToWindow(VkCommandBuffer Commands, FFrameSlot& Slot)
 {
+    if (Swapchain == nullptr)
+    {
+        return;
+    }
     uint32 WindowImage = 0;
     {
         ENGINE_TRACE_SCOPE("Render.Acquire");
-        if (Swapchain == nullptr || !Swapchain->Acquire(FrameImage->Extent, Slot.ImageReady, WindowImage))
+        if (!Swapchain->Acquire(FrameImage->Extent, Slot.ImageReady, WindowImage))
         {
             return;
         }
@@ -230,7 +238,8 @@ void MVulkanFrames::RecordReadBack(VkCommandBuffer Commands)
     if (!ReadBackBuffer.IsValid() || ReadBackBuffer->Size < Bytes)
     {
         Device.ReleaseLater(MoveTemp(ReadBackBuffer));
-        TResult<TUniquePtr<FVulkanBuffer>> Created = Device.CreateReadBackBuffer(Bytes, "Frame read-back");
+        const VkDeviceSize Grown = FMath::Max<VkDeviceSize>(Bytes + Bytes / 2, MinFrameBufferBytes);
+        TResult<TUniquePtr<FVulkanBuffer>> Created = Device.CreateReadBackBuffer(Grown, "Frame read-back");
         ENGINE_CHECKF(Created.IsOk(), "{}", Created.GetError().Message);
         ReadBackBuffer = Created.StealValue();
     }

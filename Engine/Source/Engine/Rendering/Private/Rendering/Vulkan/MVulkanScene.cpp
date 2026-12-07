@@ -334,7 +334,9 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
         Device.CreateBuffer(sizeof(FExposureState), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Exposure");
     ENGINE_CHECKF(Exposure.IsOk(), "{}", Exposure.GetError().Message);
     State.Exposure = Exposure.StealValue();
-    const FExposureState Initial{.Ev100 = 15.0f, .Exposure = 1.0f / (1.2f * 32768.0f), .Scale = 1.0f, .Measured = 0.0f};
+    static constexpr float SunnyEv100 = 15.0f;
+    const FExposureState Initial{
+        .Ev100 = SunnyEv100, .Exposure = FExposureState::FromEv100(SunnyEv100), .Scale = 1.0f, .Measured = 0.0f};
     const TResult<void> Uploaded = Device.Upload(
         *State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
     ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);

@@ -39,10 +39,6 @@ static const uint ShowDisplay = 3;
 [[vk::push_constant]]
 ConstantBuffer<FTonemapConstants> Constants;
 
-// Every loaded texture, by its index
-[[vk::binding(0, 0)]]
-Sampler2D Textures[];
-
 // One triangle that covers the viewport
 [shader("vertex")]
 FScreenOutput VertexMain(uint Vertex : SV_VertexID)
