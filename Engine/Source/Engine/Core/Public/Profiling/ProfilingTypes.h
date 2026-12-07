@@ -1,14 +1,14 @@
 #pragma once
 
 #include "Containers/TArray.h"
-#include "Logging/LoggingTypes.h"
-#include "Strings/FString.h"
 #include "Containers/TArrayView.h"
 #include "CoreTypes.h"
+#include "Logging/LoggingTypes.h"
+#include "Strings/FString.h"
 #include "Strings/FStringView.h"
 #include "Templates/TFunction.h"
-#include "Threading/TAtomic.h"
 #include "Threading/MMutex.h"
+#include "Threading/TAtomic.h"
 
 // What a trace records, each switched on or off while the program runs; frames are always recorded
 enum class ETraceChannel : uint8
@@ -35,6 +35,11 @@ struct FTraceMessage final
 // One timed region of code in a frame
 struct FTraceZone final
 {
+public: // Functions
+    /** The length of the zone, in milliseconds */
+    [[nodiscard]] double GetMilliseconds() const;
+
+public: // Variables
     /** The name given to ENGINE_TRACE_SCOPE. A string literal, so it lives as long as the program */
     const char* Name = nullptr;
 
@@ -86,7 +91,6 @@ struct FTraceFrame final
 public: // Functions
     /** The length of the frame, in milliseconds */
     [[nodiscard]] double GetMilliseconds() const;
-
 
 public: // Variables
     /** Frames counted since the program started, from 1 */

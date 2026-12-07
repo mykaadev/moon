@@ -37,8 +37,8 @@ private:
     /** Constructor */
     explicit MProcess(struct SDL_Process& InProcess);
 
-    /** Starts the platform process, or returns null with the reason in the platform error */
-    [[nodiscard]] static struct SDL_Process* CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput);
+    /** Starts the platform process, capturing its output when bCaptureOutput is true */
+    [[nodiscard]] static TResult<struct SDL_Process*> CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput);
 
 private: // Variables
     /** The platform process. This object owns the tracking handle and releases it */

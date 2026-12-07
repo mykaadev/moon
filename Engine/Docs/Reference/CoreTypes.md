@@ -7,7 +7,7 @@ Core
 ├─ Containers   TArray · TArrayView · TMap · TSet · TStaticArray
 ├─ Strings      FString · FStringView · FString::Format
 ├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
-├─ Misc         TResult · FGuid · MCommandLine · ENGINE_CHECK
+├─ Misc         TResult · FGuid · MCommandLine · FTerminal · ENGINE_CHECK
 ├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
@@ -64,7 +64,8 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FPath` | `Combine`, `GetFileName`, `GetExtension`, `GetDirectory`, `Normalize`; paths always use `/` |
 | `MFileWatcher` | reports files added, changed or removed under a folder |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
-| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`… |
+| `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
+| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Floor`, `Round`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`) |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
 | `FCurve` | a value that changes over a range, edited as a graph in Details |
 | `HashCombine`, `FHash` | `HashCombine(Seed, Hash)`; `FHash::Floats(Seed, Values)` and `FHash::Bytes(Seed, Bytes)` hash runs of values, for data named by its content; `Bytes` is XXH64, fast on whole files and the same on every machine |

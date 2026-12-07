@@ -38,38 +38,23 @@ private:
     /** Draws the panel */
     void DrawPanel();
 
-    /** Draws the toolbar: recording, files, the timeline's zoom and the next hitch */
+    /** Draws the toolbar: the shown trace, recording and files, then the window buttons */
     void DrawToolbar();
+
+    /** Draws the timeline's zoom and pan buttons, its window, and the next hitch button */
+    void DrawWindowButtons();
 
     /** Draws the sessions and the trace channels in a column Width wide */
     void DrawSessions(float Width, float Height);
 
-    /** Draws the frame graph, the timeline and the tabs in a column Width wide */
-    void DrawCenter(float Width, float Height);
-
-    /** Draws the bars of the shown frames, GraphHeight tall and colored by speed; a click selects a frame */
-    void DrawFrameGraph(float GraphHeight);
-
-    /** Draws Frame's zones in the timeline's window, one track per thread; a click selects a zone */
-    void DrawTimeline(const FTraceFrame& Frame);
-
-    /** Draws the timers of the selected frame or of the frames around it */
-    void DrawTimers();
-
-    /** Draws each counter over the shown frames */
-    void DrawCounters();
-
-    /** Draws the log lines of the shown frames */
-    void DrawLog();
-
     /** Draws the selection's details in a column Width wide */
     void DrawDetails(float Width, float Height);
 
+    /** Draws the selected zone's child zones, each of which a click selects */
+    void DrawChildren(TArrayView<const int32> Children);
+
     /** Draws the frame budget bar and its legend */
     void DrawBudget(const FInsightsDetails& Details);
-
-    /** The color a frame bar is drawn in */
-    [[nodiscard]] static FColor GetSpeedColor(EFrameSpeed Speed);
 
 private: // Variables
     /** The application */

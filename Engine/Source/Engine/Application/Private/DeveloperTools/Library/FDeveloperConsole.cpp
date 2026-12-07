@@ -3,11 +3,9 @@
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Application/MApplication.h"
-    #include "Components/Data/Components.h"
     #include "Console/MConsole.h"
     #include "Input/MInput.h"
     #include "Profiling/Library/FTrace.h"
-    #include "World/MWorld.h"
 
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
 {
@@ -38,42 +36,6 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
         },
     });
 
-    // exposure auto, or exposure 15: compares automatic exposure with a fixed one on the view camera
-    Console.RegisterCommand({
-        .Name = "exposure",
-        .Arguments = "auto | <exposure value>",
-        .Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day",
-        .bCheat = true,
-        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
-        {
-            const MEntity Camera = Application.GetWorld().FindViewCamera();
-            if (!Camera.IsValid())
-            {
-                Target.Print("exposure needs a world with a camera.", EConsoleTone::Error);
-                return;
-            }
-            FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
-            if (Arguments.Num() == 1 && Arguments[0] == "auto")
-            {
-                Lens.Exposure.bAutomatic = true;
-                Target.Print(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()), EConsoleTone::Success);
-                return;
-            }
-            // Exposure values from a moonless night to well past the brightest sunlit snow; the
-            // range also refuses numbers that are not finite
-            static constexpr double LowestExposureValue = -10.0;
-            static constexpr double HighestExposureValue = 25.0;
-            const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
-            if (!Value.IsSet() || !(Value.GetValue() >= LowestExposureValue && Value.GetValue() <= HighestExposureValue))
-            {
-                Target.Print("exposure takes auto, or an exposure value from -10 to 25, such as 15.", EConsoleTone::Error);
-                return;
-            }
-            Lens.Exposure.bAutomatic = false;
-            Lens.Exposure.ExposureValue = static_cast<float>(Value.GetValue());
-            Target.Print(FString::Format("The exposure of '{}' is fixed at EV {}.", Camera.GetName(), Lens.Exposure.ExposureValue), EConsoleTone::Success);
-        },
-    });
     #if ENGINE_BUILD_DEBUG
     static constexpr FStringView BuildName = "Debug";
     #else
@@ -214,7 +176,7 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
     // The newest complete frame of the trace: the loop records its own zones
     const FString MaxSteps = FString::Format("{}", Application.GetMaxFixedStepsPerFrame());
     FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
-    {
+        {
         if (Frames.IsEmpty())
         {
             return;
@@ -238,8 +200,7 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
         Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
         Lines.Add(FString::Format("Render {:6.2f} ms", Render));
         Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
-        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
-    });
+        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps)); });
     if (Lines.Num() <= (Data.bShowFrameRate ? 1 : 0))
     {
         Lines.Add("measuring\xE2\x80\xA6");

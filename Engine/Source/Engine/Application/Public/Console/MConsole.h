@@ -1,8 +1,8 @@
 #pragma once
 
+#include "Console/ConsoleTypes.h"
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
-#include "Console/ConsoleTypes.h"
 
 // The console: it runs commands, and reads and changes settings for the session. Typing a
 // setting's name shows its value; the name and a value sets it in the console layer:

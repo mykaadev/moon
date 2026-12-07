@@ -29,6 +29,16 @@ void FEngineCommands::Register(MApplication& Application)
             Camera(Application, Target, Arguments);
         },
     });
+    Console.RegisterCommand({
+        .Name = "exposure",
+        .Arguments = "auto | <exposure value>",
+        .Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day",
+        .bCheat = true,
+        .Run = [&Application](MConsole& Target, TArrayView<const FString> Arguments)
+        {
+            Exposure(Application, Target, Arguments);
+        },
+    });
 #endif
     Console.RegisterCommand({
         .Name = "slomo",
@@ -151,6 +161,35 @@ void FEngineCommands::Camera(MApplication& Application, MConsole& Console, TArra
     Console.Print(FString::Format("Viewing the world through '{}'.", Name), EConsoleTone::Success);
 }
 
+void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
+{
+    const MEntity Camera = Application.GetWorld().FindViewCamera();
+    if (!Camera.IsValid())
+    {
+        Console.Print("exposure needs a world with a camera.", EConsoleTone::Error);
+        return;
+    }
+    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    if (Arguments.Num() == 1 && Arguments[0] == "auto")
+    {
+        Lens.Exposure.bAutomatic = true;
+        Console.Print(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()), EConsoleTone::Success);
+        return;
+    }
+    // Exposure values from a moonless night to well past the brightest sunlit snow; the
+    // range also refuses numbers that are not finite
+    static constexpr double LowestExposureValue = -10.0;
+    static constexpr double HighestExposureValue = 25.0;
+    const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
+    if (!Value.IsSet() || !(Value.GetValue() >= LowestExposureValue && Value.GetValue() <= HighestExposureValue))
+    {
+        Console.Print("exposure takes auto, or an exposure value from -10 to 25, such as 15.", EConsoleTone::Error);
+        return;
+    }
+    Lens.Exposure.bAutomatic = false;
+    Lens.Exposure.ExposureValue = static_cast<float>(Value.GetValue());
+    Console.Print(FString::Format("The exposure of '{}' is fixed at EV {}.", Camera.GetName(), Lens.Exposure.ExposureValue), EConsoleTone::Success);
+}
 #endif
 
 void FEngineCommands::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)

@@ -6,9 +6,9 @@
     #include "DeveloperTools/MLogHistory.h"
     #include "FileSystem/Library/FFileSystem.h"
     #include "FileSystem/Library/FPath.h"
+    #include "Input/MInput.h"
     #include "Platform/Library/FPlatformPaths.h"
     #include "Profiling/MTraceRecording.h"
-    #include "Input/MInput.h"
     #include "Rendering/MRenderer.h"
     #include "UI/MUIContext.h"
 

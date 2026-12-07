@@ -5,7 +5,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// Insights' work: what it shows, the selection, the timeline's window, and the numbers the panel draws
+// Insights' work: the shown trace and its sessions, the selection, and the timeline's window
 class FInsights final
 {
 public: // Functions
@@ -98,52 +98,6 @@ public: // Functions
     /** The part of Frame the timeline shows */
     [[nodiscard]] static FInsightsWindow GetWindow(const FInsightsData& Data, const FTraceFrame& Frame);
 
-    /** The timers of the selected frame, or of the 40 frames around it */
-    [[nodiscard]] static TArray<FTraceTimer> GetTimers(const FInsightsData& Data);
-
-    /** Each counter over the shown frames, in the order they first appear */
-    [[nodiscard]] static TArray<FInsightsCounter> GetCounters(const FInsightsData& Data);
-
-    /** The log lines of the shown frames, oldest first */
-    [[nodiscard]] static TArray<FInsightsLogLine> GetLogLines(const FInsightsData& Data);
-
-    /** What the Details column shows */
-    [[nodiscard]] static FInsightsDetails GetDetails(const FInsightsData& Data);
-
-    /** The timeline's tracks for Frame: the main thread, the workers in order, then the GPU */
-    [[nodiscard]] static TArray<FInsightsLane> GetLanes(const FTraceFrame& Frame);
-
-    /** A thread's name, such as "Main thread" */
-    [[nodiscard]] static FString GetThreadName(int32 Thread);
-
-    /** What a thread runs, such as "worker" */
-    [[nodiscard]] static FStringView GetThreadRole(int32 Thread);
-
-    /** How fast a frame of Milliseconds is */
-    [[nodiscard]] static EFrameSpeed GetFrameSpeed(double Milliseconds);
-
-    /** A time such as "320 µs" or "4.25 ms" */
-    [[nodiscard]] static FString FormatMilliseconds(double Milliseconds);
-
-    /** A zone's color, the same for the same name */
-    [[nodiscard]] static FColor GetZoneColor(FStringView Name);
-
-    /** The time the frame graph's bars reach the top at */
-    static constexpr double GraphTopMilliseconds = 30.0;
-
-    /** The frame budgets of 60 and 120 frames per second */
-    static constexpr double Budget60Milliseconds = 16.7;
-    static constexpr double Budget120Milliseconds = 8.3;
-
-    /** A zone longer than this is shown as a warning */
-    static constexpr double LongZoneMilliseconds = 4.0;
-
-    /** The most the timeline zooms in */
-    static constexpr double MaxZoom = 64.0;
-
-    /** How many frames the timers add up over */
-    static constexpr int32 TimerFrames = 40;
-
 private:
     /** Shows Recording from Path, with nothing selected */
     static void Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive);
@@ -154,14 +108,9 @@ private:
     /** The middle of the selected zone, or of the window, in milliseconds into the frame */
     [[nodiscard]] static double GetFocus(const FInsightsData& Data, const FTraceFrame& Frame);
 
-    /** The facts, budget and hint of Frame */
-    static void AddFrameDetails(FInsightsDetails& Details, TArrayView<const FTraceFrame> Frames, int32 Place);
-
-    /** The facts, children and hint of the zone at Zone in Frame */
-    static void AddZoneDetails(FInsightsDetails& Details, const FTraceFrame& Frame, int32 Zone);
-
-    /** True when Inner lies inside Outer on the same thread, one level deeper or more */
-    [[nodiscard]] static bool Contains(const FTraceZone& Outer, const FTraceZone& Inner);
+private: // Variables
+    /** The most the timeline zooms in */
+    static constexpr double MaxZoom = 64.0;
 };
 
 #endif

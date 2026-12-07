@@ -1,23 +1,9 @@
 #include "CliProgram.h"
-#include "Session/MCliSession.h"
-#include "Physics2D/MPhysics2D.h"
 
-#include "Commands/Library/FAssetCommands.h"
-#include "AssetImport/Library/FAssetImporter.h"
-#include "Assets/MAssetRegistry.h"
-#include "Commands/MCommands.h"
 #include "FileSystem/Library/FPath.h"
-#include "SceneEditing/MSceneDocument.h"
-#include "Commands/Library/FPrefabCommands.h"
+#include "Misc/Library/FTerminal.h"
 #include "Projects/Data/FProjectDescriptor.h"
-#include "Transactions/MTransactions.h"
-#include "Components/MComponentRegistry.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Commands/Library/FWorldCommands.h"
-
-#include <cstdio>
-#include <iostream>
-#include <string>
+#include "Session/MCliSession.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
 
@@ -54,10 +40,9 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
     bool bAllWorked = true;
     if (CommandLine.HasFlag("Session"))
     {
-        std::string Line;
-        while (std::getline(std::cin, Line))
+        while (const TOptional<FString> Line = FTerminal::ReadLine())
         {
-            const FStringView Typed = FStringView(Line.data(), static_cast<int32>(Line.size())).TrimStartAndEnd();
+            const FStringView Typed = Line->View().TrimStartAndEnd();
             if (Typed == "quit" || Typed == "exit")
             {
                 break;

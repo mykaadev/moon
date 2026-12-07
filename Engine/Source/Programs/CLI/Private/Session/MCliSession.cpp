@@ -1,6 +1,13 @@
 #include "Session/MCliSession.h"
 
+#include "AssetImport/Library/FAssetImporter.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FTerminal.h"
 #include "Modules/MModule.h"
+#include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -148,12 +155,8 @@ void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FString
         {
             Fields.Add({"entity", FJsonWriter::String(Entity)});
         }
-        const FString Json = FJsonWriter::Object(Fields);
-        std::fprintf(stdout, "%s\n", Json.GetCStr());
-        std::fflush(stdout);
+        FTerminal::WriteLine(FJsonWriter::Object(Fields));
         return;
     }
-    std::FILE* const Stream = bOk ? stdout : stderr;
-    std::fprintf(Stream, "%s%s\n", bOk ? "" : "error: ", FString(Message).GetCStr());
-    std::fflush(Stream);
+    FTerminal::WriteLine(bOk ? FString(Message) : FString::Format("error: {}", Message), !bOk);
 }

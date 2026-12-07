@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 // The console commands that every application has: show, which switches debug drawing and view
-// modes, camera, which views the world through a named camera, and slomo; and the commands a run
-// starts with
+// modes, camera, which views the world through a named camera, exposure, and slomo; and the
+// commands a run starts with
 //
 //     FEngineCommands::Register(Application);
 //     Application.GetConsole().Execute("show colliders");
@@ -26,6 +26,9 @@ private:
 
     /** camera [name]: views the world through the named camera; alone, lists the cameras */
     static void Camera(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
+
+    /** exposure auto | <exposure value>: makes the view camera's exposure automatic, or fixes it */
+    static void Exposure(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
 #endif
 
     /** slomo <scale>: sets p.TimeScale */

@@ -167,7 +167,6 @@ void SDeveloperConsole::DrawStats()
 
 void SDeveloperConsole::DrawVariablesPanel()
 {
-
     // The filter first, then which kinds of settings show
     static constexpr FStringView Kinds[] = {"All", "Cheat", "Read at start"};
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(Kinds) - SUI::GetItemSpacing().X);
@@ -189,45 +188,50 @@ void SDeveloperConsole::DrawVariablesPanel()
     {
         for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSettings()))
         {
-            SUI::TableRow();
-            SUI::TableColumn();
-            if (Setting.Value != Setting.DefaultValue)
-            {
-                SUI::MarkRowChanged();
-            }
-            SUI::TextMono(Setting.Name);
-            SUI::Tooltip(Setting.Description);
-            SUI::TableColumn();
-            DrawValueEditor(Setting);
-            SUI::TableColumn();
-            SUI::TextMono(Setting.DefaultValue, EUITone::Quiet);
-            SUI::TableColumn();
-            SUI::Tag(MSettings::GetLayerName(Setting.Source), GetLayerTone(Setting.Source));
-            if (Setting.Source == ESettingLayer::Console)
-            {
-                SUI::SameLine();
-                if (SUI::IconButton(EUIIcon::Reset, FString::Format("Undo the console's change to {}", Setting.Name)))
-                {
-                    FDeveloperConsole::ResetValue(Application, Setting.Name);
-                }
-            }
-            SUI::TableColumn();
-            if (Setting.bCheat)
-            {
-                SUI::TextInFont("Cheat", EUIFont::Small, EUITone::Error);
-            }
-            else if (Setting.bReadOnly)
-            {
-                SUI::TextInFont("Read at start", EUIFont::Small, EUITone::Warning);
-            }
-            else
-            {
-                SUI::TextInFont("\xE2\x80\x94", EUIFont::Small, EUITone::Dim);
-            }
+            DrawVariableRow(Setting);
         }
         SUI::EndTable();
     }
     DrawVariablesFooter();
+}
+
+void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
+{
+    SUI::TableRow();
+    SUI::TableColumn();
+    if (Setting.Value != Setting.DefaultValue)
+    {
+        SUI::MarkRowChanged();
+    }
+    SUI::TextMono(Setting.Name);
+    SUI::Tooltip(Setting.Description);
+    SUI::TableColumn();
+    DrawValueEditor(Setting);
+    SUI::TableColumn();
+    SUI::TextMono(Setting.DefaultValue, EUITone::Quiet);
+    SUI::TableColumn();
+    SUI::Tag(MSettings::GetLayerName(Setting.Source), GetLayerTone(Setting.Source));
+    if (Setting.Source == ESettingLayer::Console)
+    {
+        SUI::SameLine();
+        if (SUI::IconButton(EUIIcon::Reset, FString::Format("Undo the console's change to {}", Setting.Name)))
+        {
+            FDeveloperConsole::ResetValue(Application, Setting.Name);
+        }
+    }
+    SUI::TableColumn();
+    if (Setting.bCheat)
+    {
+        SUI::TextInFont("Cheat", EUIFont::Small, EUITone::Error);
+    }
+    else if (Setting.bReadOnly)
+    {
+        SUI::TextInFont("Read at start", EUIFont::Small, EUITone::Warning);
+    }
+    else
+    {
+        SUI::TextInFont("\xE2\x80\x94", EUIFont::Small, EUITone::Dim);
+    }
 }
 
 void SDeveloperConsole::DrawVariablesFooter()

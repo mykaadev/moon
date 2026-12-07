@@ -120,6 +120,36 @@ public: // Functions
         return std::round(Value);
     }
 
+    /** The largest whole number not above Value */
+    [[nodiscard]] static double Floor(double Value)
+    {
+        return std::floor(Value);
+    }
+
+    /** The smallest whole number not below Value */
+    [[nodiscard]] static double Ceil(double Value)
+    {
+        return std::ceil(Value);
+    }
+
+    /** The nearest whole number, halves away from zero */
+    [[nodiscard]] static double Round(double Value)
+    {
+        return std::round(Value);
+    }
+
+    /** Base raised to the power Exponent */
+    [[nodiscard]] static double Pow(double Base, double Exponent)
+    {
+        return std::pow(Base, Exponent);
+    }
+
+    /** The power of ten that gives Value */
+    [[nodiscard]] static double Log10(double Value)
+    {
+        return std::log10(Value);
+    }
+
 public: // Variables
     /** The ratio of a circle's circumference to its diameter */
     static constexpr float Pi = 3.14159265358979323846f;

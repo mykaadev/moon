@@ -178,7 +178,7 @@
 | Timed debug shapes stay where they were drawn when the origin moves | `MDebugDraw` | shapes that move with the origin |
 | The entity handle's templates are defined in the world's header: a file that uses them without it links in Debug and fails only in Shipping | `MEntity.h`, `MWorld.h` | the definitions reachable from the handle's own header |
 | A scene file does not keep the world's origin; a game that saves far away saves its own | `FScene` | an origin in the scene settings |
-| Worker threads show as "Thread N" | `FInsights::GetThreadName` | name threads when they start |
+| Worker threads show as "Thread N" | `FInsightsStats::GetThreadName` | name threads when they start |
 | Picking tests every mesh's box, one by one | `FViewportScene::TraceMeshes` | a bounding volume tree, shared with the GPU culling of 5.5 |
 | Sprites always draw over meshes in the editor's view | `SViewportPanel::RenderPane` | sprites drawn in the 3D scene with depth |
 | Of the viewport's world writers only the floor rule and the camera written from the view are tested. Untested: Snap to Floor's lines, which leave out the selection and its children; the piloted camera; the transform lines an edit writes to History; the shortcut hold lapsing; the fly speed read from and saved to the editor's settings; input read from the canvas. The editor's tests cannot make an editor or step its frames | `FViewportEdits`, `MEditor::HoldShortcuts`, `SViewportPanel` | an editor test harness that opens a world and steps frames headless |
@@ -267,3 +267,4 @@
 | A placed sound's side is baked into a stereo copy of its samples when it starts and at each loop repeat, so a moving loop changes side only when it repeats, and each start copies the whole sound | `MAudio::PlaceSamples` | a mixer of our own that applies each voice's speaker gains as it mixes |
 | GameUI depends on Rendering for widget images, so the GameUI tests link the renderer | `MWidgetScreen`, the GameUI module | GameUI taking a texture handle through the UI painter |
 | The tweens subsystem lives in the World module but is registered by the Application module's startup class, so the Late group keeps its order: flipbooks, tweens, sound player | `MApplicationModule::Startup` | a World startup class, once the order within a tick group is set by declared dependencies rather than by registration order |
+| Three hand-written FNV-1a string hashes, two with a mistyped offset that the colors now depend on | `FInsightsStats::GetZoneColor`, `FProjectBrowser::GetTileColor`, `FMeshes::GetPartKey` | one `FHash::String` in Core; the colors change once |

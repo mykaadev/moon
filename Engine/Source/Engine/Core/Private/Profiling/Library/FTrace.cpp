@@ -21,6 +21,11 @@ double FTraceFrame::GetMilliseconds() const
     return static_cast<double>(EndNanoseconds - StartNanoseconds) / 1.0e6;
 }
 
+double FTraceZone::GetMilliseconds() const
+{
+    return static_cast<double>(EndNanoseconds - StartNanoseconds) / 1.0e6;
+}
+
 TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
 {
     // The time of each zone's children, found by looking for zones one level deeper
