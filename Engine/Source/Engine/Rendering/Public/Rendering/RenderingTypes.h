@@ -187,6 +187,18 @@ struct FSceneView final
 
     /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
     FVector CullEyeOffset;
+
+    /** World to clip space over a viewport of ViewportSize pixels, relative to the eye */
+    [[nodiscard]] FMatrix44 GetViewProjection(FVector2 ViewportSize) const;
+
+    /**
+     * The width and height shown at Depth in front of the eye, over a viewport of ViewportSize pixels: with perspective
+     * they grow with depth, without they are the same at every depth
+     */
+    [[nodiscard]] FVector2 GetShownSize(FVector2 ViewportSize, float Depth) const;
+
+    /** The tangent of half the vertical field of view, kept between 1 and 170 degrees */
+    [[nodiscard]] float GetTanHalfFieldOfView() const;
 };
 
 // What frozen culling keeps of the view it froze
@@ -287,3 +299,6 @@ struct FResidentTexture final
     /** The GPU memory all its sizes take, in bytes */
     int64 Bytes = 0;
 };
+
+// Finds the texture of the image asset Id, read as display-encoded color when bSrgb is true; null when it has none
+using FFindAssetTexture = TFunction<TSharedPtr<class MTexture>(FAssetId Id, bool bSrgb)>;

@@ -130,9 +130,6 @@ private:
     static void AddPlane(const FVector& Direction, const FVector& Point, const FVector& Middle, float Margin,
         float (&OutPlanes)[12][4], int32& Count);
 
-    /** The tangent of half of View's vertical field of view */
-    [[nodiscard]] static float GetTanHalfFieldOfView(const FSceneView& View);
-
     /** The sun's yaw and pitch for View, in tenths of a degree */
     static void GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2]);
 

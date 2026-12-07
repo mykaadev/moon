@@ -15,18 +15,16 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
     Frame.Scene.ViewMode = FRenderViews::FindMode(Debug != nullptr ? Debug->GetMode() : FStringView());
-    int32 SunCount = 0;
-    int32 SkyCount = 0;
-    AddLights(World, Frame.Scene, SunCount, SkyCount);
-    Frame.bSeveralSuns = SunCount > 1;
-    Frame.bSeveralSkies = SkyCount > 1;
+    const FFoundLights Found = AddLights(World, Frame.Scene);
+    Frame.bSeveralSuns = Found.SunCount > 1;
+    Frame.bSeveralSkies = Found.SkyCount > 1;
     AddLocalLights(World, Alpha, Frame.Lights);
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
     Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
 
-    AddSprites(World, Alpha, Frame.Sprites);
+    AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
 
     if (Debug != nullptr)
     {
@@ -41,7 +39,8 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     return Frame;
 }
 
-void FRenderFrames::AddSprites(MWorld& World, float Alpha, TArray<FRenderSprite>& OutSprites)
+void FRenderFrames::AddSprites(
+    MWorld& World, const FScenePlane& Plane, float Alpha, TArray<FRenderSprite>& OutSprites)
 {
     // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
     // share a texture together, so they draw in one batch, then by entity, the same every frame
@@ -49,7 +48,6 @@ void FRenderFrames::AddSprites(MWorld& World, float Alpha, TArray<FRenderSprite>
     const FSceneSettingsComponent* const SceneSettings =
         Settings.IsValid() ? Settings.Find<FSceneSettingsComponent>() : nullptr;
     const bool bByHeight = SceneSettings != nullptr && SceneSettings->SpriteSort == ESpriteSort::DrawOrderThenHeight;
-    const FScenePlane Plane = FScenePlane::Of(World);
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
         [&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
@@ -154,26 +152,24 @@ FCameraView FRenderFrames::GetPlaneView(const FRenderFrame& Frame, FVector2 Pict
         Frame.Plane, Frame.Camera.Center, FMath::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
-bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount)
+FRenderFrames::FFoundLights FRenderFrames::AddLights(MWorld& World, FSceneView& View)
 {
     // The brightest sun and the brightest sky
-    bool bFound = false;
+    FFoundLights Found;
     float BrightestSun = -1.0f;
     float BrightestSky = -1.0f;
-    OutSunCount = 0;
-    OutSkyCount = 0;
     World.Each<FDirectionalLightComponent, FTransformComponent>(
-        [&View, &BrightestSun, &bFound, &OutSunCount](
+        [&View, &BrightestSun, &Found](
             MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
         {
             if (Entity.IsActive() && Light.Illuminance > 0.0f)
             {
-                ++OutSunCount;
+                ++Found.SunCount;
             }
             if (Entity.IsActive() && Light.Illuminance > BrightestSun)
             {
                 BrightestSun = Light.Illuminance;
-                bFound = true;
+                Found.bAny = true;
                 View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
                 View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
                 View.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
@@ -181,22 +177,22 @@ bool FRenderFrames::AddLights(MWorld& World, FSceneView& View, int32& OutSunCoun
             }
         });
     World.Each<FSkyLightComponent>(
-        [&View, &BrightestSky, &bFound, &OutSkyCount](MEntity Entity, const FSkyLightComponent& Light)
+        [&View, &BrightestSky, &Found](MEntity Entity, const FSkyLightComponent& Light)
         {
             if (!Entity.IsActive())
             {
                 return;
             }
-            ++OutSkyCount;
+            ++Found.SkyCount;
             if (Light.Luminance > BrightestSky)
             {
                 BrightestSky = Light.Luminance;
-                bFound = true;
+                Found.bAny = true;
                 View.SkyLight = FLinearColor::FromColor(Light.Color) * Light.Luminance;
                 View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
             }
         });
-    return bFound;
+    return Found;
 }
 
 void FRenderFrames::AddLocalLights(

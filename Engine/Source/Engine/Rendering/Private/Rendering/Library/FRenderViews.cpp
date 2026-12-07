@@ -224,12 +224,12 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
         const FVector Up = View.Rotation.RotateVector(FVector::Up());
         const float Signs[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, -1.0f}, {-1.0f, -1.0f}};
         FFrozenCulling& Kept = Frozen.Emplace();
-        Kept.ViewProjection = MRenderer::GetViewProjection(View, ViewportSize);
+        Kept.ViewProjection = View.GetViewProjection(ViewportSize);
         Kept.Eye = World.ToUniverse(View.Eye);
         Kept.World = World.GetSerial();
         for (int32 Side = 0; Side < 2; ++Side)
         {
-            const FVector2 Half = MRenderer::GetShownSize(View, ViewportSize, Depths[Side]) * 0.5f;
+            const FVector2 Half = View.GetShownSize(ViewportSize, Depths[Side]) * 0.5f;
             for (int32 Corner = 0; Corner < 4; ++Corner)
             {
                 Kept.Corners[Side * 4 + Corner] =

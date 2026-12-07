@@ -8,6 +8,20 @@
 // Builds a world's render frame: the plain data that rendering reads instead of the world
 class FRenderFrames final
 {
+public: // Types
+    /** The sun and sky lights a world holds */
+    struct FFoundLights final
+    {
+        /** True when the world has an active sun or sky light */
+        bool bAny = false;
+
+        /** The suns that shine */
+        int32 SunCount = 0;
+
+        /** The active sky lights */
+        int32 SkyCount = 0;
+    };
+
 public: // Functions
     FRenderFrames() = delete;
 
@@ -22,11 +36,10 @@ public: // Functions
         const class MDebugDraw& Debug, const class MWorld& World, TArray<struct FDebugShape>& OutShapes);
 
     /**
-     * Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground.
-     * OutSunCount counts the suns that shine, OutSkyCount the active sky lights. False when World has no active light,
-     * and View is left as it was
+     * Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. Returns
+     * the lights found; with none, View is left as it was
      */
-    static bool AddLights(class MWorld& World, FSceneView& View, int32& OutSunCount, int32& OutSkyCount);
+    static FFoundLights AddLights(class MWorld& World, FSceneView& View);
 
     /**
      * Adds World's active point and spot lights to OutLights, placed Alpha of the way from the last step to this one;
@@ -72,7 +85,8 @@ private:
     [[nodiscard]] static bool IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite& Right, bool bByHeight);
 
     /** Adds World's visible sprites to OutSprites, blended Alpha of the way from the last step, in drawing order */
-    static void AddSprites(class MWorld& World, float Alpha, TArray<FRenderSprite>& OutSprites);
+    static void AddSprites(
+        class MWorld& World, const struct FScenePlane& Plane, float Alpha, TArray<FRenderSprite>& OutSprites);
 
     /**
      * A light at Position shining along Direction, of Candela times Color, reaching Range centimeters or without one

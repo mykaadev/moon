@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
@@ -90,13 +89,12 @@ public: // Functions
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
     /**
-     * A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture, given an id and
-     * true for display-encoded color; Data and Images may have been read on another thread. An asset with no texture
-     * reads white. Name names it in error messages. Main thread only
+     * A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture; Data and Images
+     * may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main
+     * thread only
      */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data,
-        TArrayView<const struct FImage> Images,
-        const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, FStringView Name);
+        TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
     /**
      * Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance
@@ -129,18 +127,6 @@ public: // Functions
      * change
      */
     void ResetInstances(int32 Scene);
-
-    /**
-     * World to clip space for View over a viewport of ViewportSize pixels, relative to its eye, as a scene started with
-     * it draws
-     */
-    [[nodiscard]] static FMatrix44 GetViewProjection(const struct FSceneView& View, FVector2 ViewportSize);
-
-    /**
-     * The width and height that View shows at Depth in front of its eye, over a viewport of ViewportSize pixels: with
-     * perspective they grow with depth, without they are the same at every depth
-     */
-    [[nodiscard]] static FVector2 GetShownSize(const struct FSceneView& View, FVector2 ViewportSize, float Depth);
 
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
@@ -262,6 +248,39 @@ public: // Functions
      */
     void SetViewMode(ESceneViewMode Mode);
 
+private: // Types
+    /** A part of what is drawn into, in pixels */
+    struct FViewportArea final
+    {
+        /** Its top-left corner */
+        FVector2 Position;
+
+        /** Its width and height */
+        FVector2 Size;
+    };
+
+    /** What the last frame drew, for the trace's counters */
+    struct FFrameStats final
+    {
+        /** The meshes drawn */
+        int32 MeshDraws = 0;
+
+        /** The 3D lines, points and billboards drawn */
+        int32 ShapeDraws = 0;
+
+        /** The 3D scenes with nothing to light, which skipped the light chain */
+        int32 EmptyScenes = 0;
+
+        /** The meshes drawn with cut-out materials */
+        int32 MaskedDraws = 0;
+
+        /** The point and spot lights drawn */
+        int32 VisibleLights = 0;
+
+        /** The point and spot lights left out because their view had too many */
+        int32 DroppedLights = 0;
+    };
+
 private:
     /** A renderer that draws into InWindow */
     explicit MRenderer(const class MWindow& InWindow);
@@ -277,33 +296,14 @@ private:
     TArray<uint32> CreateImageTextures(
         TArrayView<const struct FImage> Images, FStringView Name, class MStaticMesh& Mesh);
 
-    /**
-     * The levels of detail of Data that are drawn, in order, at most as many as a mesh holds and ending before the first
-     * with no measured error; fills the error of each into Mesh
-     */
-    static TArray<int32> GetDrawnLevels(const struct FMeshData& Data, FStringView Name, class MStaticMesh& Mesh);
-
-    /**
-     * Adds to Mesh a section per drawn section of Data, on the levels Levels; returns their materials, one slot per
-     * section and its layers after it
-     */
-    static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data, const TArray<int32>& Levels,
-        TArrayView<const uint32> ImageTextures,
-        const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, class MStaticMesh& Mesh);
-
-    /**
-     * Adds Material and then its layers to Materials, reading images through ImageTextures and image assets through
-     * FindAssetTexture, which Mesh keeps; returns the material's slot
-     */
-    static uint32 AddMaterial(const struct FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
-        const TFunction<TSharedPtr<class MTexture>(FAssetId, bool)>& FindAssetTexture, class MStaticMesh& Mesh,
-        TArray<struct FGpuMaterial>& Materials);
+    /** The scene started last in what is drawn into now, or null */
+    [[nodiscard]] struct FDrawScene* FindScene();
 
     /** The scene started last in what is drawn into now, or null */
-    [[nodiscard]] struct FDrawScene* FindScene() const;
+    [[nodiscard]] const struct FDrawScene* FindScene() const;
 
     /** The instance scene numbered Scene, which must exist */
-    [[nodiscard]] class MInstanceScene& GetInstanceScene(int32 Scene) const;
+    [[nodiscard]] class MInstanceScene& GetInstanceScene(int32 Scene);
 
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
@@ -324,8 +324,8 @@ private:
     /** Starts drawing into the current target; Clear fills it first */
     void OpenPass(TOptional<FColor> Clear);
 
-    /** The part of the current target drawn into, in pixels */
-    void GetViewport(FVector2& OutPosition, FVector2& OutSize) const;
+    /** The part of the current target drawn into */
+    [[nodiscard]] FViewportArea GetViewport() const;
 
     /** Sends the frame to the GPU; with bReadBack it can be read back after */
     void Submit(bool bReadBack);
@@ -362,8 +362,7 @@ private: // Variables
     class MTexture* Target = nullptr;
 
     /** The game's part of the window, while set */
-    TOptional<FVector2> ViewportPosition;
-    FVector2 ViewportSize;
+    TOptional<FViewportArea> Viewport;
 
     /** The UI drawn over the frame, or null */
     struct ImDrawData* UI = nullptr;
@@ -392,23 +391,8 @@ private: // Variables
     /** Compiles changed shaders while the program runs; null in Shipping */
     TUniquePtr<class MShaderReloader> ShaderReloader;
 
-    /** The meshes drawn in the last frame */
-    int32 MeshDraws = 0;
-
-    /** The 3D lines, points and billboards drawn in the last frame */
-    int32 ShapeDraws = 0;
-
-    /** The 3D scenes of the last frame with nothing to light, which skipped the light chain */
-    int32 EmptyScenes = 0;
-
-    /** The meshes drawn in the last frame with cut-out materials */
-    int32 MaskedDraws = 0;
-
-    /** The point and spot lights drawn in the last frame */
-    int32 VisibleLights = 0;
-
-    /** The point and spot lights left out in the last frame because their view had too many */
-    int32 DroppedLights = 0;
+    /** What the last frame drew */
+    FFrameStats Stats;
 
     /** The light probes asked for so far; the last one's number */
     uint32 ProbeRequests = 0;

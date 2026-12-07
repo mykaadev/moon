@@ -144,10 +144,7 @@ void MRenderer::SetClearColor(FColor Color)
 
 FVector2 MRenderer::GetOutputSize() const
 {
-    FVector2 Position;
-    FVector2 Size;
-    GetViewport(Position, Size);
-    return Size;
+    return GetViewport().Size;
 }
 
 void MRenderer::BeginFrame(float DeltaTime)
@@ -176,7 +173,7 @@ void MRenderer::BeginFrame(float DeltaTime)
     DrawList->Indices.Clear();
     DrawList->Passes.Clear();
     Target = nullptr;
-    ViewportPosition.Reset();
+    Viewport.Reset();
     UI = nullptr;
     bSubmitted = false;
     OpenPass(ClearColor);
@@ -194,18 +191,18 @@ void MRenderer::EndFrame()
         Submit(false);
     }
     Frames->Present();
-    ENGINE_TRACE_COUNTER("Render.Meshes", MeshDraws);
+    ENGINE_TRACE_COUNTER("Render.Meshes", Stats.MeshDraws);
     [[maybe_unused]] int64 TextureBytes = 0;
     for (const auto& [Serial, Texture] : Device->GetResidentTextures())
     {
         TextureBytes += Texture.Bytes;
     }
     ENGINE_TRACE_COUNTER("Render.TextureMemory", static_cast<double>(TextureBytes) / (1024.0 * 1024.0));
-    ENGINE_TRACE_COUNTER("Render.Shapes", ShapeDraws);
-    ENGINE_TRACE_COUNTER("Render.Scenes.Empty", EmptyScenes);
-    ENGINE_TRACE_COUNTER("Render.MaskedDraws", MaskedDraws);
-    ENGINE_TRACE_COUNTER("Render.Lights.Visible", VisibleLights);
-    ENGINE_TRACE_COUNTER("Render.Lights.Dropped", DroppedLights);
+    ENGINE_TRACE_COUNTER("Render.Shapes", Stats.ShapeDraws);
+    ENGINE_TRACE_COUNTER("Render.Scenes.Empty", Stats.EmptyScenes);
+    ENGINE_TRACE_COUNTER("Render.MaskedDraws", Stats.MaskedDraws);
+    ENGINE_TRACE_COUNTER("Render.Lights.Visible", Stats.VisibleLights);
+    ENGINE_TRACE_COUNTER("Render.Lights.Dropped", Stats.DroppedLights);
     ENGINE_TRACE_COUNTER("Render.Materials", Device->GetMaterialBytes());
 }
 
@@ -236,13 +233,12 @@ void MRenderer::NewUIFrame()
 
 void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
 {
-    ViewportPosition = Position;
-    ViewportSize = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
+    Viewport = FViewportArea{.Position = Position, .Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)}};
 }
 
 void MRenderer::ResetViewport()
 {
-    ViewportPosition.Reset();
+    Viewport.Reset();
 }
 
 void MRenderer::OpenPass(TOptional<FColor> Clear)
@@ -264,48 +260,38 @@ void MRenderer::OpenPass(TOptional<FColor> Clear)
     DrawList->Passes.Add(FDrawPass{.Target = Image, .Clear = Clear, .Scene = {}, .Batches = {}});
 }
 
-void MRenderer::GetViewport(FVector2& OutPosition, FVector2& OutSize) const
+MRenderer::FViewportArea MRenderer::GetViewport() const
 {
     if (Target != nullptr)
     {
-        OutPosition = FVector2::Zero();
-        OutSize = Target->GetSize();
-        return;
+        return {.Position = FVector2::Zero(), .Size = Target->GetSize()};
     }
-    if (ViewportPosition.IsSet())
+    if (Viewport.IsSet())
     {
-        OutPosition = ViewportPosition.GetValue();
-        OutSize = ViewportSize;
-        return;
+        return Viewport.GetValue();
     }
-    OutPosition = FVector2::Zero();
     if (const TOptional<VkExtent2D> Extent = Frames->GetFrameSize(); Extent.IsSet())
     {
-        OutSize = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)};
-        return;
+        return {.Position = FVector2::Zero(),
+            .Size = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)}};
     }
-    OutSize = Window.GetSizeInPixels();
+    return {.Position = FVector2::Zero(), .Size = Window.GetSizeInPixels()};
 }
 
 void MRenderer::Submit(bool bReadBack)
 {
-    MeshDraws = 0;
-    ShapeDraws = 0;
-    EmptyScenes = 0;
-    MaskedDraws = 0;
-    VisibleLights = 0;
-    DroppedLights = 0;
+    Stats = {};
     for (FDrawPass& Pass : DrawList->Passes)
     {
         if (Pass.Scene.IsSet())
         {
             FDrawScene& Scene = Pass.Scene.GetValue();
-            MeshDraws += Scene.Instances->GetSectionCount();
-            ShapeDraws += Scene.Shapes.Num();
-            EmptyScenes += MVulkanScene::IsEmpty(Scene) ? 1 : 0;
+            Stats.MeshDraws += Scene.Instances->GetSectionCount();
+            Stats.ShapeDraws += Scene.Shapes.Num();
+            Stats.EmptyScenes += MVulkanScene::IsEmpty(Scene) ? 1 : 0;
             for (const MInstanceScene::FBatch& Batch : Scene.Instances->GetBatches())
             {
-                MaskedDraws += (Batch.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
+                Stats.MaskedDraws += (Batch.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows
@@ -313,8 +299,8 @@ void MRenderer::Submit(bool bReadBack)
             Scene.ViewProjection.GetViewPlanes(Planes);
             int32 Dropped = 0;
             FLightCulling::Select(Scene.Lights, Planes, Dropped);
-            VisibleLights += Scene.Lights.Num();
-            DroppedLights += Dropped;
+            Stats.VisibleLights += Scene.Lights.Num();
+            Stats.DroppedLights += Dropped;
         }
     }
     Frames->Submit(*DrawList, UI, bReadBack);

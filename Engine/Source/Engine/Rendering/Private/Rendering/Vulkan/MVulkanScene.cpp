@@ -698,7 +698,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         FCullView* const CullViews = static_cast<FCullView*>(State.CullViews[Slot]->Mapped);
         // The camera allows LodError pixels: with perspective a pixel grows with distance, without it is the same size everywhere. The cascades drawn each frame use
         // the camera's levels, so a mesh shadows itself at the level it shows
-        const float PixelSize = MRenderer::GetShownSize(View, Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
+        const float PixelSize = View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
         const float CameraLodBase = bPerspective ? 0.0f : PixelSize * Scene.LodError;
         const float CameraLodPerDistance = bPerspective ? PixelSize * Scene.LodError : 0.0f;
         FCullView Camera{.FlagMask = 0, .MinRadius = 0.0f, .LodBase = CameraLodBase, .LodPerDistance = CameraLodPerDistance, .PlaneCount = 6, .FlagMatch = 0};

@@ -29,8 +29,9 @@ public: // Functions
     [[nodiscard]] uint64 GetUITextureId() const;
 
 private:
-    // The renderer creates textures and draws them
+    // The renderer creates textures and draws them; its meshes' materials read them
     friend class MRenderer;
+    friend class FStaticMeshes;
 
     /** Constructor */
     MTexture(class MVulkanDevice& InDevice, TUniquePtr<struct FVulkanImage> InImage, FVector2 InSize);

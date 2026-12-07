@@ -73,17 +73,16 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     }
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
-    int32 SunCount = 0;
-    int32 SkyCount = 0;
-    if (!FRenderFrames::AddLights(World, Scene, SunCount, SkyCount))
+    const FRenderFrames::FFoundLights Found = FRenderFrames::AddLights(World, Scene);
+    if (!Found.bAny)
     {
         Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
         Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
         Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
         Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
     }
-    Frame.bSeveralSuns = SunCount > 1;
-    Frame.bSeveralSkies = SkyCount > 1;
+    Frame.bSeveralSuns = Found.SunCount > 1;
+    Frame.bSeveralSkies = Found.SkyCount > 1;
     return Frame;
 }
 

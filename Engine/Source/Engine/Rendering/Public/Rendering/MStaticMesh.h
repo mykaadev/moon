@@ -83,8 +83,9 @@ private: // Types
     };
 
 private:
-    // The renderer creates meshes; its scenes place their runs
+    // The renderer creates meshes and fills them; its scenes place their runs
     friend class MRenderer;
+    friend class FStaticMeshes;
     friend class MInstanceScene;
 
     /** An empty mesh */

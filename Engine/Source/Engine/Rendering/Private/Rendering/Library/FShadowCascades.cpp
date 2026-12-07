@@ -88,7 +88,7 @@ void FShadowCascades::FitCascade(
     float Radius = 0.0f;
     if (View.Projection == ECameraProjection::Perspective)
     {
-        const float TanVertical = GetTanHalfFieldOfView(View);
+        const float TanVertical = View.GetTanHalfFieldOfView();
         const float CornerSlope2 = TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect);
         Depth = FMath::Min((Far + Near) * (1.0f + CornerSlope2) * 0.5f, Far);
         Radius = FMath::Sqrt((Far - Depth) * (Far - Depth) + Far * Far * CornerSlope2);
@@ -149,7 +149,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     // holds the sphere with 1/16 of its width to spare
     const int32 Resolution = FMath::Max(View.Shadows.Resolution, 64);
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
-    const float TanVertical = GetTanHalfFieldOfView(View);
+    const float TanVertical = View.GetTanHalfFieldOfView();
     const float Distance = FMath::Max(View.Shadows.Distance, FMath::Max(View.NearClip, 1.0f) + 1.0f);
     const float Radius = Distance * FMath::Sqrt(1.0f + TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect));
     const float Usable = static_cast<float>(Resolution - 2 * EdgeTexels) / static_cast<float>(Resolution);
@@ -286,7 +286,7 @@ void FShadowCascades::GetCasterSlice(const FSceneView& View, float Aspect, TArra
 void FShadowCascades::GetSliceCorners(
     const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8])
 {
-    const float TanVertical = GetTanHalfFieldOfView(View);
+    const float TanVertical = View.GetTanHalfFieldOfView();
     const float TanHorizontal = TanVertical * FMath::Max(Aspect, 0.01f);
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const FVector Right = View.Rotation.RotateVector(FVector::Right());
@@ -394,11 +394,6 @@ uint64 FShadowCascades::GetRectRegions(int32 FirstColumn, int32 LastColumn, int3
         Regions |= Columns << (Row * RegionsAcross);
     }
     return Regions;
-}
-
-float FShadowCascades::GetTanHalfFieldOfView(const FSceneView& View)
-{
-    return FMath::Tan(FMath::DegreesToRadians(FMath::Clamp(View.FieldOfView, 1.0f, 170.0f)) * 0.5f);
 }
 
 void FShadowCascades::GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2])

@@ -9,14 +9,12 @@
 
 void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
 {
-    FVector2 Position;
-    FVector2 Size;
-    GetViewport(Position, Size);
-    Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)};
+    const FViewportArea Area = GetViewport();
+    const FVector2 Size{FMath::Max(Area.Size.X, 1.0f), FMath::Max(Area.Size.Y, 1.0f)};
     DrawList->Passes.Last().Scene = FDrawScene{
         .View = View,
-        .ViewProjection = GetViewProjection(View, Size),
-        .ViewportPosition = Position,
+        .ViewProjection = View.GetViewProjection(Size),
+        .ViewportPosition = Area.Position,
         .ViewportSize = Size,
         .DeltaTime = FrameSeconds,
         .bShadowCache = bShadowCache,
@@ -79,46 +77,11 @@ void MRenderer::ResetInstances(int32 Scene)
     GetInstanceScene(Scene).RemoveAll();
 }
 
-MInstanceScene& MRenderer::GetInstanceScene(int32 Scene) const
+MInstanceScene& MRenderer::GetInstanceScene(int32 Scene)
 {
     ENGINE_CHECKF(
         InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     return *InstanceScenes[Scene];
-}
-
-FMatrix44 MRenderer::GetViewProjection(const FSceneView& View, FVector2 ViewportSize)
-{
-    // Without perspective, depth reaches both ways around the eye
-    static constexpr float OrthographicDepth = 1000000.0f;
-    FMatrix44 Projection;
-    if (View.Projection == ECameraProjection::Perspective)
-    {
-        const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
-        Projection =
-            FMatrix44::Perspective(FMath::DegreesToRadians(View.FieldOfView), Aspect, FMath::Max(View.NearClip, 0.01f));
-    }
-    else
-    {
-        const FVector2 Shown = GetShownSize(View, ViewportSize, 0.0f);
-        Projection = FMatrix44::Orthographic(Shown.X, Shown.Y, -OrthographicDepth, OrthographicDepth);
-    }
-
-    // Drawing is relative to the eye, so places far from the world's origin keep their precision
-    return Projection * FMatrix44::View(FVector::Zero(), View.Rotation);
-}
-
-FVector2 MRenderer::GetShownSize(const FSceneView& View, FVector2 ViewportSize, float Depth)
-{
-    const float Aspect = FMath::Max(ViewportSize.X, 1.0f) / FMath::Max(ViewportSize.Y, 1.0f);
-    if (View.Projection == ECameraProjection::Perspective)
-    {
-        const float Height = 2.0f * Depth * FMath::Tan(FMath::DegreesToRadians(View.FieldOfView) * 0.5f);
-        return {Height * Aspect, Height};
-    }
-
-    // Without perspective, the view's shorter side shows ViewSize
-    const float Shorter = FMath::Max(View.ViewSize, 1.0f);
-    return Aspect >= 1.0f ? FVector2{Shorter * Aspect, Shorter} : FVector2{Shorter, Shorter / Aspect};
 }
 
 void MRenderer::DrawLight(const FRenderLight& Light)
@@ -129,11 +92,10 @@ void MRenderer::DrawLight(const FRenderLight& Light)
     {
         return;
     }
-    const FVector Relative = Light.Position - Scene->View.Eye;
     Scene->Lights.Add(FDrawLight{
-        .Position = {Relative.X, Relative.Y, Relative.Z},
+        .Position = Light.Position - Scene->View.Eye,
         .Range = Light.Range,
-        .Direction = {Light.Direction.X, Light.Direction.Y, Light.Direction.Z},
+        .Direction = Light.Direction,
         .CosOuter = Light.CosOuter,
         .Intensity = {Light.Intensity.R, Light.Intensity.G, Light.Intensity.B},
         .CosInner = Light.CosInner,
@@ -200,7 +162,12 @@ bool MRenderer::HasScene() const
     return FindScene() != nullptr;
 }
 
-FDrawScene* MRenderer::FindScene() const
+FDrawScene* MRenderer::FindScene()
+{
+    return const_cast<FDrawScene*>(static_cast<const MRenderer*>(this)->FindScene());
+}
+
+const FDrawScene* MRenderer::FindScene() const
 {
     if (DrawList->Passes.IsEmpty() || !DrawList->Passes.Last().Scene.IsSet())
     {
@@ -219,12 +186,10 @@ void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, c
     }
 
     // Relative to the eye, as the scene's meshes are
-    const FVector RelativeFrom = From - Scene->View.Eye;
-    const FVector RelativeTo = To - Scene->View.Eye;
     Scene->Shapes.Add(FDrawShape{
-        .From = {RelativeFrom.X, RelativeFrom.Y, RelativeFrom.Z},
+        .From = From - Scene->View.Eye,
         .Size = Size,
-        .To = {RelativeTo.X, RelativeTo.Y, RelativeTo.Z},
+        .To = To - Scene->View.Eye,
         .Color = Color.ToPacked(),
         .Kind = Kind,
         .Texture = Texture,

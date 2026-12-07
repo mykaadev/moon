@@ -93,10 +93,10 @@ struct FMeshRange final
 struct FGpuMaterial final
 {
     /** Linear base color and opacity */
-    float BaseColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
 
-    /** The light the surface gives off itself, in nits */
-    float Emissive[3] = {};
+    /** The light the surface gives off itself, in nits: red, green and blue */
+    FVector Emissive{};
 
     /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
     float AlphaCutoff = 0.0f;

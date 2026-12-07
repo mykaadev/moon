@@ -27,10 +27,7 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
         }
         if (bInside)
         {
-            const float* const Position = Lights[Index].Position;
-            Candidates.Add(
-                {.Distance = Position[0] * Position[0] + Position[1] * Position[1] + Position[2] * Position[2],
-                    .Index = Index});
+            Candidates.Add({.Distance = Lights[Index].Position.LengthSquared(), .Index = Index});
         }
     }
 

@@ -153,23 +153,21 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
 
 FDrawBatch& MRenderer::GetBatch()
 {
-    FVector2 Position;
-    FVector2 Size;
-    GetViewport(Position, Size);
+    const FViewportArea Area = GetViewport();
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
     const bool bLayers = ViewMode == ESceneViewMode::Complexity;
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();
-        if (Last.ViewportPosition == Position && Last.ViewportSize == Size
+        if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
             && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
         {
             return Last;
         }
     }
-    Batches.Add(FDrawBatch{.ViewportPosition = Position,
-        .ViewportSize = Size,
+    Batches.Add(FDrawBatch{.ViewportPosition = Area.Position,
+        .ViewportSize = Area.Size,
         .FirstIndex = NextIndex,
         .IndexCount = 0,
         .bLayers = bLayers});
