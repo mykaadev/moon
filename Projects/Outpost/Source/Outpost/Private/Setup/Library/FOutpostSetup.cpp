@@ -15,12 +15,9 @@ FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameSettings& S
         return Fallback;
     }
     const FTransform Placed = Start.ComputeWorldTransform();
-    FRotator Heading = Placed.Rotation.ToRotator();
-    Heading.Pitch = 0.0f;
-    Heading.Roll = 0.0f;
     FTransform Result;
     Result.Location = Placed.Location;
-    Result.Rotation = Heading.ToQuat();
+    Result.Rotation = FRotator{.Pitch = 0.0f, .Yaw = Placed.Rotation.ToRotator().Yaw, .Roll = 0.0f}.ToQuat();
     return Result;
 }
 
@@ -92,16 +89,16 @@ TArray<FVector> FOutpostSetup::ReadRoute(MWorld& World)
     TArray<FVector> Points;
     World.Each<FAutopilotRouteComponent>(
         [&Points](MEntity Entity, const FAutopilotRouteComponent& Route)
+    {
+        if (!Points.IsEmpty() || Route.Points.IsEmpty())
         {
-            if (!Points.IsEmpty() || Route.Points.IsEmpty())
-            {
-                return;
-            }
-            const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
-            for (const FVector& Point : Route.Points)
-            {
-                Points.Add(Placed.TransformPosition(Point));
-            }
-        });
+            return;
+        }
+        const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
+        for (const FVector& Point : Route.Points)
+        {
+            Points.Add(Placed.TransformPosition(Point));
+        }
+    });
     return Points;
 }

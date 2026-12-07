@@ -29,6 +29,9 @@ private:
     /** Constructor */
     explicit SOutpostHud(TUniquePtr<class MWidgetScreen> InScreen);
 
+    /** Adds the message at the bottom of State, by what just happened, to Bindings; Time is the job's clock */
+    void AddMessage(struct FWidgetBindings& Bindings, const FOutpostHudState& State, FStringView Time) const;
+
     /** Draws the compass strip at the top: the heading's ticks and letters, and the base and the bay as marks */
     void DrawCompass(class SUIPainter& Painter, const FOutpostHudState& State) const;
 

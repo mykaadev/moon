@@ -62,8 +62,17 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         Controller->SetControls({.Throttle = -1.0f, .Steer = -Steer});
         return;
     }
-    // Slower into sharper turns, the one at the waypoint ahead too once it is near, as the Moon's grip
-    // brakes slowly: a fast rover slides wide and circles a waypoint it cannot reach
+    // Slower into sharper turns, as the Moon's grip brakes slowly: a fast rover slides wide and circles a waypoint it cannot reach
+    const float Sharpness = GetSharpness(ToTarget, Angle);
+    const float Speed = Controller->GetForwardSpeed();
+    const float WantedSpeed = FMath::Lerp(Controller->GetTopSpeed() * CruiseThrottle, TurnSpeed, Sharpness);
+    const float Throttle = Speed > WantedSpeed ? -TurnBrake : FMath::Lerp(CruiseThrottle, TurnThrottle, Sharpness);
+    CheckHeld(Speed, FixedDeltaTime);
+    Controller->SetControls({.Throttle = Throttle, .Steer = Steer});
+}
+
+float MRoverAutopilot::GetSharpness(const FVector& ToTarget, float Angle) const
+{
     float Turn = FMath::Abs(Angle);
     const bool bHasCorner = bLoop || NextWaypoint + 1 < Waypoints.Num();
     if (bHasCorner && ToTarget.Length() < CornerDistance)
@@ -72,10 +81,11 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         const float Corner = FMath::Atan2(ToTarget.X * Leg.Y - ToTarget.Y * Leg.X, ToTarget.X * Leg.X + ToTarget.Y * Leg.Y);
         Turn = FMath::Max(Turn, FMath::Abs(FMath::RadiansToDegrees(Corner)));
     }
-    const float Sharpness = FMath::Clamp(Turn / SharpTurnAngle, 0.0f, 1.0f);
-    const float Speed = Controller->GetForwardSpeed();
-    const float WantedSpeed = FMath::Lerp(Controller->GetTopSpeed() * CruiseThrottle, TurnSpeed, Sharpness);
-    const float Throttle = Speed > WantedSpeed ? -TurnBrake : FMath::Lerp(CruiseThrottle, TurnThrottle, Sharpness);
+    return FMath::Clamp(Turn / SharpTurnAngle, 0.0f, 1.0f);
+}
+
+void MRoverAutopilot::CheckHeld(float Speed, float FixedDeltaTime)
+{
     StuckSeconds = Speed < StuckSpeed ? StuckSeconds + FixedDeltaTime : 0.0f;
     if (StuckSeconds > StuckTime)
     {
@@ -83,5 +93,4 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         BackOutSeconds = BackOutTime;
         ++BackOutCount;
     }
-    Controller->SetControls({.Throttle = Throttle, .Steer = Steer});
 }
