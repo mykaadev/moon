@@ -140,7 +140,4 @@ private:
 
     /** How far the build got, from its "[step/steps]" lines */
     [[nodiscard]] static float GetBuildProgress(const FProjectBrowserData& Data);
-
-    /** The time now, in seconds since 1970 */
-    [[nodiscard]] static int64 GetUnixSeconds();
 };

@@ -1,6 +1,6 @@
 #include "Math/FMatrix44.h"
 
-#include <cmath>
+#include "Math/Library/FMath.h"
 
 FMatrix44 FMatrix44::FromTransform(const FTransform& Transform)
 {
@@ -47,7 +47,7 @@ FMatrix44 FMatrix44::View(const FVector& Eye, const FQuat& Rotation)
 FMatrix44 FMatrix44::Perspective(float VerticalFieldOfView, float Aspect, float Near)
 {
     // W is the distance; depth is Near over the distance, so 1 at the near plane and 0 at infinity
-    const float Focal = 1.0f / std::tan(VerticalFieldOfView * 0.5f);
+    const float Focal = 1.0f / FMath::Tan(VerticalFieldOfView * 0.5f);
     FMatrix44 Result;
     Result.M[0][0] = Focal / Aspect;
     Result.M[1][1] = Focal;

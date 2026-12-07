@@ -1,7 +1,5 @@
 #include "Math/FQuat.h"
 
-#include <cmath>
-
 FQuat FQuat::FromAxisAngle(const FVector& Axis, float Radians)
 {
     const float Half = Radians * 0.5f;
@@ -55,7 +53,7 @@ FRotator FQuat::ToRotator() const
     {
         return {90.0f, Yaw, FRotator::NormalizeAxis(Yaw - 2.0f * FMath::RadiansToDegrees(FMath::Atan2(X, W)))};
     }
-    const float Pitch = FMath::RadiansToDegrees(std::asin(FMath::Clamp(2.0f * SingularityTest, -1.0f, 1.0f)));
+    const float Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(2.0f * SingularityTest, -1.0f, 1.0f)));
     const float Roll = FMath::RadiansToDegrees(FMath::Atan2(-2.0f * (W * X + Y * Z), 1.0f - 2.0f * (X * X + Y * Y)));
     return {Pitch, Yaw, Roll};
 }
@@ -76,7 +74,7 @@ FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
     float FromB = Alpha;
     if (Cosine < 0.9999f)
     {
-        const float Angle = std::acos(Cosine);
+        const float Angle = FMath::Acos(Cosine);
         const float SinAngle = FMath::Sin(Angle);
         FromA = FMath::Sin((1.0f - Alpha) * Angle) / SinAngle;
         FromB = FMath::Sin(Alpha * Angle) / SinAngle;

@@ -56,18 +56,25 @@ struct FSavedThing final
     ESavedSize Kind = ESavedSize::Small;
 };
 
-// Each property of A equals that of B
-static bool AreAllEqual(const FSavedThing& A, const FSavedThing& B)
+// Helpers for the tests in this file
+class FPropertyTextTest final
 {
-    for (const FPropertyInfo& Property : FReflection::GetStruct<FSavedThing>().Properties)
+public: // Functions
+    FPropertyTextTest() = delete;
+
+    /** Each property of A equals that of B */
+    [[nodiscard]] static bool AreAllEqual(const FSavedThing& A, const FSavedThing& B)
     {
-        if (!FReflection::IsEqual(Property, &A, &B))
+        for (const FPropertyInfo& Property : FReflection::GetStruct<FSavedThing>().Properties)
         {
-            return false;
+            if (!FReflection::IsEqual(Property, &A, &B))
+            {
+                return false;
+            }
         }
+        return true;
     }
-    return true;
-}
+};
 
 TEST_CASE("Property text writes only the values that differ from the defaults, in order")
 {
@@ -113,7 +120,7 @@ TEST_CASE("Property text reads back to the same values, and writes the same text
         CHECK(FPropertyText::Write(Thing, &Read, bForSaveGame) == Text);
         CHECK(Read.Score == (bForSaveGame ? 3 : 0));
         Read.Score = Value.Score;
-        CHECK(AreAllEqual(Read, Value));
+        CHECK(FPropertyTextTest::AreAllEqual(Read, Value));
     }
 }
 

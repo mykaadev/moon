@@ -1,11 +1,7 @@
 #include "Math/FColor.h"
 
-#include <charconv>
-
 #include "Math/Library/FMath.h"
-
-#include <algorithm>
-#include <cmath>
+#include "Strings/Library/FChar.h"
 
 // Converts one sRGB channel to linear light, by the WCAG definition
 class FColorChannels final
@@ -17,7 +13,7 @@ public: // Functions
     [[nodiscard]] static float ToLinear(uint8 Channel)
     {
         const float Value = static_cast<float>(Channel) / 255.0f;
-        return Value <= 0.03928f ? Value / 12.92f : std::pow((Value + 0.055f) / 1.055f, 2.4f);
+        return Value <= 0.03928f ? Value / 12.92f : FMath::Pow((Value + 0.055f) / 1.055f, 2.4f);
     }
 };
 
@@ -30,7 +26,7 @@ float FColor::GetContrastRatio(FColor First, FColor Second)
 {
     const float FirstLuminance = First.GetRelativeLuminance();
     const float SecondLuminance = Second.GetRelativeLuminance();
-    return (std::max(FirstLuminance, SecondLuminance) + 0.05f) / (std::min(FirstLuminance, SecondLuminance) + 0.05f);
+    return (FMath::Max(FirstLuminance, SecondLuminance) + 0.05f) / (FMath::Min(FirstLuminance, SecondLuminance) + 0.05f);
 }
 
 TOptional<FColor> FColor::FromText(FStringView Text)
@@ -42,13 +38,13 @@ TOptional<FColor> FColor::FromText(FStringView Text)
     uint8 Channels[4] = {0, 0, 0, 255};
     for (int32 Channel = 0; Channel * 2 + 1 < Text.Len(); ++Channel)
     {
-        const char* const First = Text.GetData() + 1 + Channel * 2;
-        unsigned int Byte = 0;
-        if (std::from_chars(First, First + 2, Byte, 16).ptr != First + 2)
+        const int32 High = FChar::GetHexValue(Text[1 + Channel * 2]);
+        const int32 Low = FChar::GetHexValue(Text[2 + Channel * 2]);
+        if (High < 0 || Low < 0)
         {
             return {};
         }
-        Channels[Channel] = static_cast<uint8>(Byte);
+        Channels[Channel] = static_cast<uint8>(High * 16 + Low);
     }
     return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
 }

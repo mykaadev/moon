@@ -1,13 +1,7 @@
 #include "Reflection/Library/FPropertyText.h"
 
+#include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
-
-#include <toml.hpp>
-
-#include <charconv>
-#include <cstdio>
-#include <optional>
-#include <string>
 
 // Reads property values from parsed TOML
 class FPropertyTomlReader final
@@ -15,8 +9,45 @@ class FPropertyTomlReader final
 public: // Functions
     FPropertyTomlReader() = delete;
 
+    /** Parses Document, with an error that says the text is not TOML */
+    [[nodiscard]] static TResult<FTomlNode> Parse(FStringView Document)
+    {
+        TResult<FTomlNode> Parsed = FTomlNode::Parse(Document);
+        if (Parsed.IsError())
+        {
+            return MakeError("The text is not TOML: {}", Parsed.GetError().Message);
+        }
+        return Parsed;
+    }
+
+    /** Reads the properties of Struct from the table TableName of Root, or from Root itself without a TableName */
+    [[nodiscard]] static TResult<void> ReadTable(const FStructInfo& Struct, void* Object, const FTomlNode& Root, FStringView TableName, TArray<FString>* OutUnknownKeys)
+    {
+        const FTomlNode Table = TableName.IsEmpty() ? Root : Root.AtPath(TableName);
+        if (!Table.IsTable())
+        {
+            return MakeError("There is no table [{}].", TableName);
+        }
+        return ReadProperties(Struct, Object, Table, "", OutUnknownKeys);
+    }
+
+    /** The names of the tables directly inside Table, sorted */
+    [[nodiscard]] static TArray<FString> GetTableNames(const FTomlNode& Table)
+    {
+        TArray<FString> Names;
+        for (const FString& Key : Table.GetKeys())
+        {
+            if (Table[Key].IsTable())
+            {
+                Names.Add(Key);
+            }
+        }
+        Names.Sort();
+        return Names;
+    }
+
     /** Reads the properties of Struct from Table into Object; Path names the keys in errors. With OutUnknownKeys, adds the path of each key Struct does not have there */
-    [[nodiscard]] static TResult<void> ReadProperties(const FStructInfo& Struct, void* Object, const toml::table& Table, FStringView Path, TArray<FString>* OutUnknownKeys)
+    [[nodiscard]] static TResult<void> ReadProperties(const FStructInfo& Struct, void* Object, const FTomlNode& Table, FStringView Path, TArray<FString>* OutUnknownKeys)
     {
         for (const FPropertyInfo& Property : Struct.Properties)
         {
@@ -24,17 +55,17 @@ public: // Functions
             {
                 continue;
             }
-            const toml::node* Node = Table.get(Property.Name.ToStdString());
-            if (Node == nullptr && !Property.Redirect.IsEmpty())
+            FTomlNode Node = Table[Property.Name];
+            if (!Node.IsValid() && !Property.Redirect.IsEmpty())
             {
-                Node = Table.get(Property.Redirect.ToStdString());
+                Node = Table[Property.Redirect];
             }
-            if (Node == nullptr)
+            if (!Node.IsValid())
             {
                 continue;
             }
             const FString Key = Path.IsEmpty() ? Property.Name : FString::Format("{}.{}", Path, Property.Name);
-            if (const TResult<void> Read = ReadValue(Property, Property.GetAddress(Object), *Node, Key, OutUnknownKeys); Read.IsError())
+            if (const TResult<void> Read = ReadValue(Property, Property.GetAddress(Object), Node, Key, OutUnknownKeys); Read.IsError())
             {
                 return Read;
             }
@@ -43,9 +74,8 @@ public: // Functions
         {
             return {};
         }
-        for (const auto& Entry : Table)
+        for (const FString& Name : Table.GetKeys())
         {
-            const FString Name(std::string(Entry.first.str()));
             bool bKnown = false;
             for (const FPropertyInfo& Property : Struct.Properties)
             {
@@ -60,35 +90,35 @@ public: // Functions
     }
 
     /** Reads one value of Property from Node into Value; OutUnknownKeys, when set, gets the keys that a struct inside does not have */
-    [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, const toml::node& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
+    [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, const FTomlNode& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
     {
         switch (Property.Kind)
         {
         case EPropertyKind::Bool:
-            if (const std::optional<bool> Read = Node.value_exact<bool>())
+            if (const TOptional<bool> Read = Node.GetBool())
             {
                 *static_cast<bool*>(Value) = *Read;
                 return {};
             }
             return MakeError("{} must be true or false.", Key);
         case EPropertyKind::Int32:
-            if (const std::optional<int64_t> Read = Node.value_exact<int64_t>(); Read && *Read >= INT32_MIN && *Read <= INT32_MAX)
+            if (const TOptional<int32> Read = Node.GetInt32())
             {
-                *static_cast<int32*>(Value) = static_cast<int32>(*Read);
+                *static_cast<int32*>(Value) = *Read;
                 return {};
             }
-            return MakeError("{} must be a whole number between {} and {}.", Key, INT32_MIN, INT32_MAX);
+            return MakeError("{} must be a whole number between -2147483648 and 2147483647.", Key);
         case EPropertyKind::Float:
-            if (const std::optional<double> Read = Node.value<double>())
+            if (const TOptional<float> Read = Node.GetFloat())
             {
-                *static_cast<float*>(Value) = ToFloat(*Read);
+                *static_cast<float*>(Value) = *Read;
                 return {};
             }
             return MakeError("{} must be a number.", Key);
         case EPropertyKind::String:
-            if (const std::optional<std::string> Read = Node.value_exact<std::string>())
+            if (TOptional<FString> Read = Node.GetString())
             {
-                *static_cast<FString*>(Value) = FString(*Read);
+                *static_cast<FString*>(Value) = MoveTemp(*Read);
                 return {};
             }
             return MakeError("{} must be text in quotes.", Key);
@@ -99,9 +129,9 @@ public: // Functions
         case EPropertyKind::Rotation:
             return ReadNumbers(&static_cast<FQuat*>(Value)->X, 4, Node, Key);
         case EPropertyKind::Color:
-            if (const std::optional<std::string> Read = Node.value_exact<std::string>())
+            if (const TOptional<FString> Read = Node.GetString())
             {
-                if (const TOptional<FColor> Color = FColor::FromText(FStringView(*Read)))
+                if (const TOptional<FColor> Color = FColor::FromText(*Read))
                 {
                     *static_cast<FColor*>(Value) = Color.GetValue();
                     return {};
@@ -110,37 +140,37 @@ public: // Functions
             return MakeError("{} must be a color such as \"#FFFFFFFF\".", Key);
         case EPropertyKind::AssetId:
         case EPropertyKind::EntityRef:
-            if (const std::optional<std::string> Read = Node.value_exact<std::string>(); Read && Property.FromText != nullptr && Property.FromText(Value, FStringView(*Read)))
+            if (const TOptional<FString> Read = Node.GetString(); Read && Property.FromText != nullptr && Property.FromText(Value, *Read))
             {
                 return {};
             }
             return MakeError("{} must be {} id in quotes, such as \"8cf913e2-72b4-4c3a-9218-093f128ead01\".", Key, Property.Kind == EPropertyKind::AssetId ? "an asset" : "an entity");
         case EPropertyKind::Curve:
-            if (const std::optional<std::string> Read = Node.value_exact<std::string>(); Read && Property.FromText != nullptr && Property.FromText(Value, FStringView(*Read)))
+            if (const TOptional<FString> Read = Node.GetString(); Read && Property.FromText != nullptr && Property.FromText(Value, *Read))
             {
                 return {};
             }
             return MakeError("{} must be a curve in quotes, keys of time, value, two slopes and a mode, such as \"0 1 0 0 cubic; 800 0.25 0 0 linear\".", Key);
         case EPropertyKind::Enum:
-            if (const std::optional<std::string> Read = Node.value_exact<std::string>())
+            if (const TOptional<FString> Read = Node.GetString())
             {
-                const int32 Found = Property.Enum->FindName(FStringView(*Read));
+                const int32 Found = Property.Enum->FindName(*Read);
                 if (Found != IndexNone)
                 {
                     Property.Enum->SetValue(Value, Property.Enum->Values[Found]);
                     return {};
                 }
             }
-            else if (const std::optional<int64_t> Number = Node.value_exact<int64_t>())
+            else if (const TOptional<int64> Number = Node.GetInteger())
             {
                 Property.Enum->SetValue(Value, *Number);
                 return {};
             }
             return MakeError("{} must be one of: {}.", Key, FString::Join(Property.Enum->Names, ", "));
         case EPropertyKind::Struct:
-            if (const toml::table* const Table = Node.as_table())
+            if (Node.IsTable())
             {
-                return ReadProperties(*Property.Struct, Value, *Table, Key, OutUnknownKeys);
+                return ReadProperties(*Property.Struct, Value, Node, Key, OutUnknownKeys);
             }
             return MakeError("{} must be a table of values.", Key);
         case EPropertyKind::List:
@@ -150,21 +180,21 @@ public: // Functions
     }
 
     /** Replaces the elements of Value, a list of List's elements, with those of the array Node */
-    [[nodiscard]] static TResult<void> ReadList(const FListInfo& List, void* Value, const toml::node& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
+    [[nodiscard]] static TResult<void> ReadList(const FListInfo& List, void* Value, const FTomlNode& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
     {
-        const toml::array* const Array = Node.as_array();
-        if (Array == nullptr)
+        if (!Node.IsArray())
         {
             return MakeError("{} must be a list in brackets, such as [1.0, 2.0], or an array of tables.", Key);
         }
 
         // Every element starts from its type's defaults, so a file holds only what differs
+        const TArray<FTomlNode> Items = Node.GetItems();
         List.SetNum(Value, 0);
-        List.SetNum(Value, static_cast<int32>(Array->size()));
-        for (int32 Index = 0; Index < static_cast<int32>(Array->size()); ++Index)
+        List.SetNum(Value, Items.Num());
+        for (int32 Index = 0; Index < Items.Num(); ++Index)
         {
             const FString ElementKey = FString::Format("{}[{}]", Key, Index);
-            if (const TResult<void> Read = ReadValue(List.Element, List.GetElement(Value, Index), *Array->get(static_cast<size_t>(Index)), ElementKey, OutUnknownKeys); Read.IsError())
+            if (const TResult<void> Read = ReadValue(List.Element, List.GetElement(Value, Index), Items[Index], ElementKey, OutUnknownKeys); Read.IsError())
             {
                 return Read;
             }
@@ -173,45 +203,27 @@ public: // Functions
     }
 
     /** Reads an array of Count numbers from Node into Values */
-    [[nodiscard]] static TResult<void> ReadNumbers(float* Values, int32 Count, const toml::node& Node, FStringView Key)
+    [[nodiscard]] static TResult<void> ReadNumbers(float* Values, int32 Count, const FTomlNode& Node, FStringView Key)
     {
-        const toml::array* const Array = Node.as_array();
-        if (Array == nullptr || static_cast<int32>(Array->size()) != Count)
+        // All the numbers are read before any is set
+        const TArray<FTomlNode> Items = Node.GetItems();
+        float Read[4] = {};
+        bool bRead = Items.Num() == Count;
+        for (int32 Index = 0; Index < Count && bRead; ++Index)
+        {
+            const TOptional<float> Number = Items[Index].GetFloat();
+            bRead = Number.IsSet();
+            Read[Index] = Number.Get(0.0f);
+        }
+        if (!bRead)
         {
             return MakeError("{} must be an array of {} numbers.", Key, Count);
-        }
-        // All the numbers are read before any is set
-        float Read[4] = {};
-        for (int32 Index = 0; Index < Count; ++Index)
-        {
-            const std::optional<double> Number = (*Array)[static_cast<size_t>(Index)].value<double>();
-            if (!Number)
-            {
-                return MakeError("{} must be an array of {} numbers.", Key, Count);
-            }
-            Read[Index] = ToFloat(*Number);
         }
         for (int32 Index = 0; Index < Count; ++Index)
         {
             Values[Index] = Read[Index];
         }
         return {};
-    }
-
-private:
-    /**
-     * The float that the text of Number names. The reader gives every number as a double, and
-     * narrowing a double to a float rounds a second time, which misses by one bit for a few
-     * values. The double's shortest text is the text that was read, and reading it as a float
-     * rounds once
-     */
-    [[nodiscard]] static float ToFloat(double Number)
-    {
-        char Buffer[40];
-        const std::to_chars_result Written = std::to_chars(Buffer, Buffer + sizeof(Buffer), Number);
-        float Result = static_cast<float>(Number);
-        const std::from_chars_result Read = std::from_chars(Buffer, Written.ptr, Result);
-        return Read.ec == std::errc() ? Result : static_cast<float>(Number);
     }
 };
 
@@ -342,21 +354,12 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
 
 TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
-    const toml::parse_result Parsed = toml::parse(std::string_view(Document.GetData(), static_cast<size_t>(Document.Len())));
-    if (!Parsed)
+    const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
+    if (Root.IsError())
     {
-        return MakeError("The text is not TOML: line {}: {}.", Parsed.error().source().begin.line, Parsed.error().description());
+        return Root.GetError();
     }
-    const toml::table* Table = &Parsed.table();
-    if (!TableName.IsEmpty())
-    {
-        Table = Parsed.table().at_path(TableName.ToStdView()).as_table();
-        if (Table == nullptr)
-        {
-            return MakeError("There is no table [{}].", TableName);
-        }
-    }
-    return FPropertyTomlReader::ReadProperties(Struct, Object, *Table, "", OutUnknownKeys);
+    return FPropertyTomlReader::ReadTable(Struct, Object, Root.GetValue(), TableName, OutUnknownKeys);
 }
 
 FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName)
@@ -366,60 +369,42 @@ FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Obje
 
 TResult<void> FPropertyText::ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
-    const TResult<TArray<FString>> Tables = GetTableNames(Document);
-    if (Tables.IsError())
+    const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
+    if (Root.IsError())
     {
-        return Tables.GetError();
+        return Root.GetError();
     }
-    if (Tables->Num() != 1 || (*Tables)[0] != TableName)
+    const TArray<FString> Tables = FPropertyTomlReader::GetTableNames(Root.GetValue());
+    if (Tables.Num() != 1 || Tables[0] != TableName)
     {
-        return MakeError("It holds [{}], but {} is read from [{}].", FString::Join(Tables.GetValue(), "], ["), Struct.DisplayName, TableName);
+        return MakeError("It holds [{}], but {} is read from [{}].", FString::Join(Tables, "], ["), Struct.DisplayName, TableName);
     }
-    return Read(Struct, Object, Document, TableName, OutUnknownKeys);
+    return FPropertyTomlReader::ReadTable(Struct, Object, Root.GetValue(), TableName, OutUnknownKeys);
 }
 
 TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Value, FStringView Text)
 {
-    // The value parses as the right side of a key
-    const std::string Line = std::string("Value = ") + std::string(Text.ToStdView());
-    const toml::parse_result Parsed = toml::parse(Line);
-    const toml::node* const Node = Parsed ? Parsed.table().get("Value") : nullptr;
-    if (Node == nullptr || Parsed.table().size() != 1)
+    const FTomlNode Node = FTomlNode::ParseValue(Text);
+    if (!Node.IsValid())
     {
         return MakeError("'{}' is not a value for {}.", Text, Property.Name);
     }
-    return FPropertyTomlReader::ReadValue(Property, Value, *Node, Property.Name, nullptr);
+    return FPropertyTomlReader::ReadValue(Property, Value, Node, Property.Name, nullptr);
 }
 
 TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under)
 {
-    const toml::parse_result Parsed = toml::parse(std::string_view(Document.GetData(), static_cast<size_t>(Document.Len())));
-    if (!Parsed)
+    const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
+    if (Root.IsError())
     {
-        return MakeError("The text is not TOML: line {}: {}.", Parsed.error().source().begin.line, Parsed.error().description());
+        return Root.GetError();
     }
-    const toml::table* const Table = Under.IsEmpty() ? &Parsed.table() : Parsed.table().at_path(Under.ToStdView()).as_table();
-    TArray<FString> Names;
-    if (Table == nullptr)
-    {
-        return Names;
-    }
-    for (const auto& [Key, Node] : *Table)
-    {
-        if (Node.is_table())
-        {
-            Names.Add(FString(std::string(Key.str())));
-        }
-    }
-    Names.Sort();
-    return Names;
+    return FPropertyTomlReader::GetTableNames(Under.IsEmpty() ? Root.GetValue() : Root->AtPath(Under));
 }
 
 FString FPropertyText::FormatFloat(float Value)
 {
-    char Buffer[32];
-    const std::to_chars_result Written = std::to_chars(Buffer, Buffer + sizeof(Buffer), Value);
-    FString Text(FStringView(Buffer, static_cast<int32>(Written.ptr - Buffer)));
+    FString Text = FString::Format("{}", Value);
 
     // TOML reads a number without a point or an exponent as a whole number
     if (!Text.Contains(".") && !Text.Contains("e") && !Text.Contains("n"))

@@ -71,9 +71,9 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
     MSettings Settings;
     int32 Changes = 0;
     const TSetting<bool> GodMode = Settings.Register<bool>({.Name = "game.GodMode", .bCheat = true, .OnChanged = [&Changes]()
-                                                               {
-                                                                   ++Changes;
-                                                               }},
+    {
+        ++Changes;
+    }},
         false);
     CHECK(Changes == 0);
 #if ENGINE_BUILD_SHIPPING

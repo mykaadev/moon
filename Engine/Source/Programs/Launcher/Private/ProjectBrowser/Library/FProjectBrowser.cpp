@@ -3,13 +3,11 @@
 #include "Application/MApplication.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "Projects/Library/FProjects.h"
-
-#include <chrono>
-#include <ctime>
 
 static constexpr FLogCategory LogLauncher{"Launcher"};
 
@@ -167,7 +165,7 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
     Data.OutputNote.Clear();
     RefreshLogLines(Data);
 
-    FLauncherSettingsFile::AddRecentProject(Data.Settings, ProjectFile, GetUnixSeconds());
+    FLauncherSettingsFile::AddRecentProject(Data.Settings, ProjectFile, FSystem::GetUnixSeconds());
     SaveSettings(Data);
     RefreshProjects(Data);
     Data.SelectedProject = 0;
@@ -233,7 +231,7 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
         }
     }
 
-    FLauncherSettingsFile::AddRecentProject(Data.Settings, ProjectFile.GetValue(), GetUnixSeconds());
+    FLauncherSettingsFile::AddRecentProject(Data.Settings, ProjectFile.GetValue(), FSystem::GetUnixSeconds());
     Data.Settings.LastNewProjectFolder = Folder;
     SaveSettings(Data);
     RefreshProjects(Data);
@@ -497,20 +495,11 @@ FString FProjectBrowser::FormatOpenedTime(int64 OpenedAt)
     }
 
     // Days are counted in local time, so "Yesterday" means the calendar day before today
-    const std::time_t Opened = static_cast<std::time_t>(OpenedAt);
-    const std::time_t Now = static_cast<std::time_t>(GetUnixSeconds());
-    std::tm OpenedLocal{};
-    std::tm NowLocal{};
-    localtime_r(&Opened, &OpenedLocal);
-    localtime_r(&Now, &NowLocal);
-    OpenedLocal.tm_hour = 12;
-    NowLocal.tm_hour = 12;
-    const int64 Days = static_cast<int64>(std::difftime(std::mktime(&NowLocal), std::mktime(&OpenedLocal)) / 86400.0 + 0.5);
-    std::tm Clock{};
-    localtime_r(&Opened, &Clock);
+    const FLocalTime Opened = FSystem::ToLocalTime(OpenedAt);
+    const int64 Days = FSystem::ToLocalTime(FSystem::GetUnixSeconds()).DayNumber - Opened.DayNumber;
     if (Days <= 0)
     {
-        return FString::Format("Today, {:02}:{:02}", Clock.tm_hour, Clock.tm_min);
+        return FString::Format("Today, {:02}:{:02}", Opened.Hour, Opened.Minute);
     }
     if (Days == 1)
     {
@@ -711,9 +700,4 @@ float FProjectBrowser::GetBuildProgress(const FProjectBrowserData& Data)
         }
     }
     return 0.0f;
-}
-
-int64 FProjectBrowser::GetUnixSeconds()
-{
-    return static_cast<int64>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
 }

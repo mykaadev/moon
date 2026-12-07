@@ -184,7 +184,7 @@ FVector FShadowCascades::GetSunDirection(const FSceneView& View, bool bSnapped)
 
 bool FShadowCascades::HasSameKey(const FShadowCascade& A, const FShadowCascade& B)
 {
-    return A.bCached && B.bCached && FMath::FloatToBits(A.HalfWidth) == FMath::FloatToBits(B.HalfWidth)
+    return A.bCached && B.bCached && FMath::BitCast<uint32>(A.HalfWidth) == FMath::BitCast<uint32>(B.HalfWidth)
         && A.Cell[0] == B.Cell[0] && A.Cell[1] == B.Cell[1] && A.Cell[2] == B.Cell[2]
         && A.LightDirection[0] == B.LightDirection[0] && A.LightDirection[1] == B.LightDirection[1];
 }

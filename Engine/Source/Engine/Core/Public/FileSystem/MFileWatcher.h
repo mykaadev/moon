@@ -37,6 +37,9 @@ private:
     /** Watches Folder and each folder under it with the system's events */
     void WatchFolders(FStringView Folder);
 
+    /** Watches Folder, which just appeared, and adds each file in it to Changes as new */
+    void AddFolder(FStringView Folder, TArray<FFileChange>& Changes);
+
     /** The stamp of every file under the watched folder, by path */
     [[nodiscard]] TMap<FString, uint64> TakeStamps() const;
 

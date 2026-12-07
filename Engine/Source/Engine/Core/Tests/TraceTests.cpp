@@ -4,11 +4,18 @@
 
 #include <doctest/doctest.h>
 
-// Builds a zone from times in milliseconds
-static FTraceZone MakeZone(const char* Name, double StartMilliseconds, double EndMilliseconds, int32 Depth, int32 Thread = 0)
+// Helpers for the tests in this file
+class FTraceTest final
 {
-    return FTraceZone{Name, static_cast<uint64>(StartMilliseconds * 1.0e6), static_cast<uint64>(EndMilliseconds * 1.0e6), Depth, Thread};
-}
+public: // Functions
+    FTraceTest() = delete;
+
+    /** Builds a zone from times in milliseconds */
+    [[nodiscard]] static FTraceZone MakeZone(const char* Name, double StartMilliseconds, double EndMilliseconds, int32 Depth, int32 Thread = 0)
+    {
+        return FTraceZone{Name, static_cast<uint64>(StartMilliseconds * 1.0e6), static_cast<uint64>(EndMilliseconds * 1.0e6), Depth, Thread};
+    }
+};
 
 // The expected times are worked out by hand from the zones: exclusive time is the zone's
 // time minus the time of the zones one level deeper inside it, on the same thread
@@ -18,12 +25,12 @@ TEST_CASE("Frame timers sum inclusive and exclusive time per zone name")
     Frame.StartNanoseconds = 0;
     Frame.EndNanoseconds = 10000000;
     Frame.Zones = {
-        MakeZone("Update", 1.0, 4.0, 1),
-        MakeZone("Draw", 5.5, 6.5, 2),
-        MakeZone("Draw", 7.0, 8.0, 2),
-        MakeZone("Render", 5.0, 9.0, 1),
-        MakeZone("Frame", 0.0, 10.0, 0),
-        MakeZone("Load", 2.0, 6.0, 0, 1),
+        FTraceTest::MakeZone("Update", 1.0, 4.0, 1),
+        FTraceTest::MakeZone("Draw", 5.5, 6.5, 2),
+        FTraceTest::MakeZone("Draw", 7.0, 8.0, 2),
+        FTraceTest::MakeZone("Render", 5.0, 9.0, 1),
+        FTraceTest::MakeZone("Frame", 0.0, 10.0, 0),
+        FTraceTest::MakeZone("Load", 2.0, 6.0, 0, 1),
     };
     CHECK(Frame.GetMilliseconds() == doctest::Approx(10.0));
 
@@ -57,9 +64,10 @@ TEST_CASE("Zones are recorded with their nesting in the frame they ran in")
 
     FTraceFrame Recorded;
     FTrace::ReadFrames([&Recorded](TArrayView<const FTraceFrame> Frames)
-        {
+    {
         REQUIRE(!Frames.IsEmpty());
-        Recorded = Frames[Frames.Num() - 1]; });
+        Recorded = Frames[Frames.Num() - 1];
+    });
     REQUIRE(Recorded.Zones.Num() == 2);
     CHECK(FStringView(Recorded.Zones[0].Name) == "Inner");
     CHECK(Recorded.Zones[0].Depth == 1);
@@ -93,9 +101,10 @@ TEST_CASE("Channels that are off record nothing, and log lines land in their fra
 
     FTraceFrame Recorded;
     FTrace::ReadFrames([&Recorded](TArrayView<const FTraceFrame> Frames)
-        {
+    {
         REQUIRE(!Frames.IsEmpty());
-        Recorded = Frames[Frames.Num() - 1]; });
+        Recorded = Frames[Frames.Num() - 1];
+    });
     CHECK(Recorded.Zones.IsEmpty());
     CHECK(Recorded.Counters.IsEmpty());
 #if ENGINE_BUILD_SHIPPING

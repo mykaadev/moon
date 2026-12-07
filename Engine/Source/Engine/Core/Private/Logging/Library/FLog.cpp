@@ -1,7 +1,7 @@
 #include "Logging/Library/FLog.h"
+#include "Misc/Library/FSystem.h"
 #include "Profiling/Library/FTrace.h"
 
-#include <chrono>
 #include <cstdio>
 #include <print>
 
@@ -72,7 +72,6 @@ FStringView FLog::GetLevelPrefix(ELogLevel Level)
 double FLog::GetSecondsSinceStart()
 {
     // Initialized on the first call, which is the first log line
-    static const std::chrono::steady_clock::time_point StartTime = std::chrono::steady_clock::now();
-    const std::chrono::duration<double> Elapsed = std::chrono::steady_clock::now() - StartTime;
-    return Elapsed.count();
+    static const uint64 StartTime = FSystem::GetMonotonicNanoseconds();
+    return static_cast<double>(FSystem::GetMonotonicNanoseconds() - StartTime) / 1.0e9;
 }

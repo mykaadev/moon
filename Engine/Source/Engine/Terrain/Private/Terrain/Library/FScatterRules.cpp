@@ -85,7 +85,7 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
     // change to the density keeps every cell and its key; never more than MaxCells of them, which caps the density
     const float MaxBoost = GetMaxBoost(Settings.Rules);
     const float Covered = (High.X - Low.X) * (High.Y - Low.Y);
-    const float Cell = FMath::Max(SnapToPowerOfTwo(100.0f / std::sqrt(Density * MaxBoost), false), SnapToPowerOfTwo(std::sqrt(Covered / static_cast<float>(MaxCells)), true));
+    const float Cell = FMath::Max(SnapToPowerOfTwo(100.0f / FMath::Sqrt(Density * MaxBoost), false), SnapToPowerOfTwo(FMath::Sqrt(Covered / static_cast<float>(MaxCells)), true));
     const float CellSquareMeters = Cell * Cell * 1.0e-4f;
     bOutCapped = Density * MaxBoost * CellSquareMeters > 1.0f;
     const int32 FirstX = static_cast<int32>(FMath::Floor(Low.X / Cell));
@@ -136,7 +136,7 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
                 continue;
             }
             const FVector Normal = FTerrainChunks::SampleNormal(Heights, Size, HeightRange, Point);
-            const float Slope = FMath::RadiansToDegrees(std::acos(FMath::Clamp(Normal.Z, -1.0f, 1.0f)));
+            const float Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Normal.Z, -1.0f, 1.0f)));
             const float Factor = Rim * Areas * GetFactor(Settings.Rules, Slope, Point, Settings.Seed);
             if (Keep >= Density * Factor * CellSquareMeters)
             {
@@ -147,7 +147,7 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
 
             // Sizes spread evenly in steps of doubling, so small and large ones both show
             const float MinScale = FMath::Max(Mesh.MinScale, 0.01f);
-            const float Scale = MinScale * std::pow(FMath::Max(Mesh.MaxScale, MinScale) / MinScale, std::pow(SizeAlpha, Settings.SizeBias));
+            const float Scale = MinScale * FMath::Pow(FMath::Max(Mesh.MaxScale, MinScale) / MinScale, FMath::Pow(SizeAlpha, Settings.SizeBias));
             const FVector Scales = FVector{1.0f + Shape.X * Settings.ShapeVariation, 1.0f + Shape.Y * Settings.ShapeVariation, 1.0f + Shape.Z * Settings.ShapeVariation} * Scale;
 
             // Turned about its own up, leaned at random, then stood on the ground as GroundAlignment says
