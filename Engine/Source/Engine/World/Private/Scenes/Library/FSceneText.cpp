@@ -7,8 +7,6 @@
 #include "Scenes/Data/FSceneObjectHeader.h"
 #include "Scenes/Library/FScene.h"
 
-static constexpr FLogCategory LogScene{"Scene"};
-
 FString FSceneText::WriteHeader(MEntity Entity, FStringView Prefab)
 {
     const MEntity Parent = Entity.GetParent();
@@ -111,19 +109,16 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
     // An instance's object makes the whole instance from its prefab; without the prefab, only its own values are left
     bOutInstance = false;
     const TOptional<FAssetId> Prefab = FAssetId::Parse(Header.Prefab);
-    if (Prefab.IsSet())
+    if (Prefab.IsSet() && Prefabs != nullptr)
     {
-        const TResult<MEntity> Made = Prefabs != nullptr ? Prefabs->Instantiate(World, Prefab.GetValue(), MEntity(), Id) : TResult<MEntity>(MakeError("no prefabs were given"));
+        const TResult<MEntity> Made = Prefabs->Instantiate(World, Prefab.GetValue(), MEntity(), Id);
         if (Made.IsOk())
         {
             Made->SetName(Header.Name);
             bOutInstance = true;
             return *Made;
         }
-        if (Prefabs != nullptr)
-        {
-            FLog::Warning(LogScene, "'{}' is an instance of {}, which cannot be made: {} It keeps only its own values.", Header.Name, Header.Prefab, Made.GetError().Message);
-        }
+        FLog::Warning(FScene::LogScene, "'{}' is an instance of {}, which cannot be made: {} It keeps only its own values.", Header.Name, Header.Prefab, Made.GetError().Message);
     }
     const MEntity Entity = World.CreateEntity(Header.Name);
     Entity.SetId(Id);
@@ -137,12 +132,16 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
 TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix)
 {
     const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, Prefix);
-    for (const FString& Key : Keys.IsOk() ? *Keys : TArray<FString>())
+    if (Keys.IsError())
+    {
+        return Keys.GetError();
+    }
+    for (const FString& Key : *Keys)
     {
         const TOptional<FComponentPart> Part = Types.FindOrAddPart(Entity, Key);
         if (!Part.IsSet())
         {
-            FLog::Warning(LogScene, "'{}' has a component '{}' that no registered type is named. It is skipped.", Entity.GetName(), Key);
+            FLog::Warning(FScene::LogScene, "'{}' has a component '{}' that no registered type is named. It is skipped.", Entity.GetName(), Key);
             continue;
         }
         TArray<FString> Unknown;
@@ -152,7 +151,7 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
         }
         for (const FString& UnknownKey : Unknown)
         {
-            FLog::Warning(LogScene, "'{}' has '{}.{}', which {} does not have. The value is ignored; check its spelling.", Entity.GetName(), Key, UnknownKey, Part->Type->Struct->DisplayName);
+            FLog::Warning(FScene::LogScene, "'{}' has '{}.{}', which {} does not have. The value is ignored; check its spelling.", Entity.GetName(), Key, UnknownKey, Part->Type->Struct->DisplayName);
         }
     }
     Entity.MarkChanged();
@@ -163,13 +162,17 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
 TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& Types, FStringView Object)
 {
     const TResult<TArray<FString>> Paths = FPropertyText::GetTableNames(Object, "Overrides");
-    for (const FString& Path : Paths.IsOk() ? *Paths : TArray<FString>())
+    if (Paths.IsError())
+    {
+        return Paths.GetError();
+    }
+    for (const FString& Path : *Paths)
     {
         const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
-        const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
+        const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
         if (Link == nullptr || Link->Root != Root.GetId())
         {
-            FLog::Warning(LogScene, "'{}' changes an entity, {}, that its prefab no longer has. The change is dropped.", Root.GetName(), Path);
+            FLog::Warning(FScene::LogScene, "'{}' changes an entity, {}, that its prefab no longer has. The change is dropped.", Root.GetName(), Path);
             continue;
         }
         const FString Table = FString::Format("Overrides.{}", Path);
@@ -186,26 +189,4 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
         }
     }
     return {};
-}
-
-FString FSceneText::RemoveParent(FStringView Object)
-{
-    TArray<FString> Lines;
-    bool bInHeader = false;
-    for (const FString& Line : FString(Object).Split("\n", false))
-    {
-        bInHeader = Line.StartsWith("[") ? Line.TrimStartAndEnd() == "[Object]" : bInHeader;
-        if (!bInHeader || !Line.StartsWith("Parent = "))
-        {
-            Lines.Add(Line);
-        }
-    }
-    return FString::Join(Lines, "\n");
-}
-
-TOptional<FEntityId> FSceneText::ReadParent(FStringView Object)
-{
-    FSceneObjectHeader Header;
-    (void)FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, Object, "Object");
-    return FEntityId::Parse(Header.Parent);
 }

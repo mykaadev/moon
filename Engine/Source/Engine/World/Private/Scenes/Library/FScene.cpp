@@ -7,16 +7,11 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FSceneText.h"
 
-static constexpr FLogCategory LogScene{"Scene"};
-
 MEntity FScene::FindSettings(MWorld& World)
 {
     MEntity Found;
-    World.Each<FSceneSettingsComponent>(
-        [&Found](MEntity Entity, const FSceneSettingsComponent&)
-    {
-        Found = Found.IsValid() ? Found : Entity;
-    });
+    const auto KeepFirst = [&Found](MEntity Entity, const FSceneSettingsComponent&) { Found = Found.IsValid() ? Found : Entity; };
+    World.Each<FSceneSettingsComponent>(KeepFirst);
     return Found;
 }
 
@@ -37,11 +32,13 @@ bool FScene::IsObjectFile(FStringView Path)
     {
         return false;
     }
-    const TResult<TArray<FString>> Siblings = FFileSystem::ListFiles(FPath::GetDirectory(Directory));
-    return Siblings.IsOk() && Siblings->ContainsByPredicate([](const FString& Sibling)
+    const auto IsSceneOrPrefab = [](const FString& Sibling)
     {
-                                      const FString Extension = FPath::GetExtension(Sibling);
-                                      return Extension.Equals(FileExtension, ECaseSensitivity::Insensitive) || Extension.Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive); });
+        const FString Extension = FPath::GetExtension(Sibling);
+        return Extension.Equals(FileExtension, ECaseSensitivity::Insensitive) || Extension.Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
+    };
+    const TResult<TArray<FString>> Siblings = FFileSystem::ListFiles(FPath::GetDirectory(Directory));
+    return Siblings.IsOk() && Siblings->ContainsByPredicate(IsSceneOrPrefab);
 }
 
 FString FScene::MakeSceneFileText()
@@ -105,31 +102,20 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
         Made.Add(*Copy);
     }
 
-    // Then the values: each entity gets exactly its source's parts, with references among the copies pointing at the copies
+    // Then the values: each entity gets exactly its source's, with references among the copies pointing at the copies
     for (int32 Index = 0; Index < Made.Num(); ++Index)
     {
-        Made[Index].SetFolder(Sources[Index].GetFolder());
         for (const MEntity Member : Members[Index])
         {
             const FEntityId* const NewId = Ids.Find(Member.GetId());
             const MEntity Target = NewId != nullptr ? Into.FindById(*NewId) : Made[Index];
             if (Target.IsValid())
             {
-                CopyValues(Member, Target, Types, Ids);
+                CopyEntity(Member, Target, Types, Ids);
             }
         }
     }
-
-    // Last the parents among the copies
-    for (int32 Index = 0; Index < Made.Num(); ++Index)
-    {
-        const MEntity Parent = Sources[Index].GetParent();
-        const FEntityId* const NewParent = Parent.IsValid() ? Ids.Find(Parent.GetId()) : nullptr;
-        if (NewParent != nullptr)
-        {
-            (void)Made[Index].SetParent(Into.FindById(*NewParent));
-        }
-    }
+    LinkParents(Sources, Made, Into, Ids);
     Into.RefreshTransforms();
     if (OutIds != nullptr)
     {
@@ -167,7 +153,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
     return Copy;
 }
 
-void FScene::CopyValues(MEntity From, MEntity To, const MComponentRegistry& Types, const TMap<FEntityId, FEntityId>& Ids)
+void FScene::CopyEntity(MEntity From, MEntity To, const MComponentRegistry& Types, const TMap<FEntityId, FEntityId>& Ids)
 {
     TArray<FString> Keys;
     for (const FComponentPart& Part : Types.GetParts(From))
@@ -177,22 +163,30 @@ void FScene::CopyValues(MEntity From, MEntity To, const MComponentRegistry& Type
     Types.SetParts(To, Keys);
     Types.CopyParts(From, To, Ids);
     To.SetName(From.GetName());
+    To.SetFolder(From.GetFolder());
     To.SetActive(From.IsActiveSelf());
     MComponentRegistry::Validate(To);
 }
 
+void FScene::LinkParents(TArrayView<const MEntity> Sources, TArrayView<const MEntity> Copies, MWorld& World, const TMap<FEntityId, FEntityId>& Ids)
+{
+    for (int32 Index = 0; Index < Copies.Num(); ++Index)
+    {
+        const MEntity Parent = Sources[Index].GetParent();
+        const FEntityId* const NewParent = Parent.IsValid() ? Ids.Find(Parent.GetId()) : nullptr;
+        if (NewParent != nullptr)
+        {
+            (void)Copies[Index].SetParent(World.FindById(*NewParent));
+        }
+    }
+}
+
 TResult<TArray<MEntity>> FScene::ReadObjectsAsNew(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
 {
-    // Each object's parent is kept aside, and the objects are read without one in a world of their own
-    TArray<FString> Texts;
-    TArray<TOptional<FEntityId>> Parents;
-    for (const FString& Object : Objects)
-    {
-        Parents.Add(FSceneText::ReadParent(Object));
-        Texts.Add(FSceneText::RemoveParent(Object));
-    }
+    // The objects are read without their parents in a world of their own
+    TArray<FString> Parents;
     const TUniquePtr<MWorld> Scratch = MWorld::Create();
-    const TResult<TArray<MEntity>> Read = ReadObjects(*Scratch, Types, Texts, Prefabs);
+    const TResult<TArray<MEntity>> Read = ReadEntities(*Scratch, Types, Objects, Prefabs, Parents);
     if (Read.IsError())
     {
         return Read.GetError();
@@ -207,12 +201,13 @@ TResult<TArray<MEntity>> FScene::ReadObjectsAsNew(MWorld& World, const MComponen
     }
     for (int32 Index = 0; Index < Copies->Num(); ++Index)
     {
-        if (!Parents[Index].IsSet())
+        const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
+        if (!ParentId.IsSet())
         {
             continue;
         }
-        const FEntityId* const Copied = Ids.Find(Parents[Index].GetValue());
-        const MEntity Parent = World.FindById(Copied != nullptr ? *Copied : Parents[Index].GetValue());
+        const FEntityId* const Copied = Ids.Find(ParentId.GetValue());
+        const MEntity Parent = World.FindById(Copied != nullptr ? *Copied : ParentId.GetValue());
         if (Parent.IsValid())
         {
             (void)(*Copies)[Index].SetParent(Parent);
@@ -225,8 +220,33 @@ TResult<TArray<MEntity>> FScene::ReadObjectsAsNew(MWorld& World, const MComponen
 TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs)
 {
     // First the entities with their components, then the parents, which may come later
-    TArray<MEntity> Entities;
     TArray<FString> Parents;
+    const TResult<TArray<MEntity>> Entities = ReadEntities(World, Types, Objects, Prefabs, Parents);
+    if (Entities.IsError())
+    {
+        return Entities.GetError();
+    }
+    for (int32 Index = 0; Index < Entities->Num(); ++Index)
+    {
+        if (Parents[Index].IsEmpty())
+        {
+            continue;
+        }
+        const MEntity Entity = (*Entities)[Index];
+        const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
+        const MEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : MEntity();
+        if (!Parent.IsValid() || !Entity.SetParent(Parent))
+        {
+            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entity.GetName(), Parents[Index]);
+        }
+    }
+    World.RefreshTransforms();
+    return Entities;
+}
+
+TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs, TArray<FString>& OutParents)
+{
+    TArray<MEntity> Entities;
     for (const FString& Object : Objects)
     {
         FString Parent;
@@ -236,22 +256,8 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
             return Entity.GetError();
         }
         Entities.Add(*Entity);
-        Parents.Add(MoveTemp(Parent));
+        OutParents.Add(MoveTemp(Parent));
     }
-    for (int32 Index = 0; Index < Entities.Num(); ++Index)
-    {
-        if (Parents[Index].IsEmpty())
-        {
-            continue;
-        }
-        const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
-        const MEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : MEntity();
-        if (!Parent.IsValid() || !Entities[Index].SetParent(Parent))
-        {
-            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entities[Index].GetName(), Parents[Index]);
-        }
-    }
-    World.RefreshTransforms();
     return Entities;
 }
 
