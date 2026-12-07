@@ -1,8 +1,31 @@
 #include "UI/Library/FUILayouts.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FReflection.h"
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
+
+// The engine's preset layouts, compiled into the program
+static constexpr unsigned char DefaultLayoutData[] = {
+#embed "../../../../../../Config/Layouts/Default.toml"
+};
+
+static constexpr unsigned char LevelDesignLayoutData[] = {
+#embed "../../../../../../Config/Layouts/LevelDesign.toml"
+};
+
+static constexpr unsigned char DebugLayoutData[] = {
+#embed "../../../../../../Config/Layouts/Debug.toml"
+};
+
+static constexpr unsigned char MinimalLayoutData[] = {
+#embed "../../../../../../Config/Layouts/Minimal.toml"
+};
+
+static constexpr unsigned char InsightsLayoutData[] = {
+#embed "../../../../../../Config/Layouts/Insights.toml"
+};
 
 // Reads and writes the parts of a layout file
 class FUILayoutToml final
@@ -264,4 +287,121 @@ TOptional<EUIDock> FUILayouts::FindDock(FStringView Name)
         }
     }
     return {};
+}
+
+TResult<FUILayout> FUILayouts::Find(FStringView Name, FStringView Directory)
+{
+    for (const FStringView Preset : GetPresetNames())
+    {
+        if (Preset.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return Parse(GetPresetText(Preset), FString::Format("{} (preset)", Preset));
+        }
+    }
+    const FString File = GetFilePath(Name, Directory);
+    if (Directory.IsEmpty() || !FFileSystem::IsFile(File))
+    {
+        return MakeError("There is no layout named '{}'.", Name);
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    if (Text.IsError())
+    {
+        return Text.GetError();
+    }
+    return Parse(Text.GetValue(), File);
+}
+
+TResult<void> FUILayouts::Save(const FUILayout& Layout, FStringView Directory)
+{
+    if (const TResult<void> Created = FFileSystem::CreateDirectories(Directory); Created.IsError())
+    {
+        return Created.GetError();
+    }
+    return FFileSystem::WriteTextFile(GetFilePath(Layout.Name, Directory), ToToml(Layout));
+}
+
+TArray<FString> FUILayouts::GetNames(FStringView Directory)
+{
+    TArray<FString> Saved;
+    if (!Directory.IsEmpty() && FFileSystem::IsDirectory(Directory))
+    {
+        if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory); Files.IsOk())
+        {
+            for (const FString& File : Files.GetValue())
+            {
+                if (FPath::GetExtension(File).Equals("toml", ECaseSensitivity::Insensitive))
+                {
+                    Saved.AddUnique(FPath::GetBaseFileName(File));
+                }
+            }
+        }
+    }
+    Saved.Sort();
+
+    TArray<FString> Names;
+    for (const FStringView Name : GetPresetNames())
+    {
+        Names.Add(FString(Name));
+    }
+    Names.Append(Saved);
+    return Names;
+}
+
+bool FUILayouts::IsPreset(FStringView Name)
+{
+    for (const FStringView Preset : GetPresetNames())
+    {
+        if (Preset.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+TResult<void> FUILayouts::CheckName(FStringView Name)
+{
+    if (Name.IsEmpty())
+    {
+        return MakeError("Enter a name.");
+    }
+    for (const char Character : Name)
+    {
+        const bool bAllowed = FChar::IsAlphaNumeric(Character) || Character == ' ' || Character == '-' || Character == '_';
+        if (!bAllowed)
+        {
+            return MakeError("A layout name can have letters, digits, spaces, '-' and '_'; '{}' is not allowed.", FStringView(&Character, 1));
+        }
+    }
+    if (IsPreset(Name))
+    {
+        return MakeError("\xE2\x80\x9C{}\xE2\x80\x9D is a preset name. Pick another.", Name);
+    }
+    return {};
+}
+
+TArrayView<const FStringView> FUILayouts::GetPresetNames()
+{
+    static constexpr FStringView Names[] = {"Default", "Level design", "Debug", "Minimal", "Insights"};
+    return Names;
+}
+
+FStringView FUILayouts::GetPresetText(FStringView Name)
+{
+    // In the order of the names
+    static const TArrayView<const unsigned char> Texts[] = {DefaultLayoutData, LevelDesignLayoutData, DebugLayoutData, MinimalLayoutData, InsightsLayoutData};
+    const TArrayView<const FStringView> Names = GetPresetNames();
+    for (int32 Index = 0; Index < Names.Num(); ++Index)
+    {
+        if (Names[Index] == Name)
+        {
+            return FStringView(reinterpret_cast<const char*>(Texts[Index].GetData()), Texts[Index].Num());
+        }
+    }
+    return {};
+}
+
+FString FUILayouts::GetFilePath(FStringView Name, FStringView Directory)
+{
+    return FPath::Combine(Directory, FString::Format("{}.toml", Name));
 }

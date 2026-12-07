@@ -1,13 +1,12 @@
 #include "UI/MUIContext.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Misc/Library/FMemory.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 
 #include <imgui_impl_sdl3.h>
-
-#include <cstdio>
 
 // The fonts are compiled into the program, so every application has them without files
 static constexpr unsigned char InterRegularData[] = {
@@ -72,11 +71,13 @@ public: // Functions
     /** Line height of the monospace font for an em size, in the same units */
     [[nodiscard]] static float MonoLineHeight(float EmSize) { return EmSize * MonoLinePerEm; }
 
-private:
-    /** Writes Name into the debug name of Config */
-    static void CopyName(const char* Name, ImFontConfig& Config)
+private: // Functions
+    /** Writes Name into the debug name of Config, cut to the room ImGui keeps for it */
+    static void CopyName(FStringView Name, ImFontConfig& Config)
     {
-        std::snprintf(Config.Name, sizeof(Config.Name), "%s", Name);
+        const int32 Length = FMath::Min(Name.Len(), static_cast<int32>(sizeof(Config.Name)) - 1);
+        FMemory::Copy(Config.Name, Name.GetData(), static_cast<size_t>(Length));
+        Config.Name[Length] = '\0';
     }
 
 private: // Variables
@@ -201,18 +202,18 @@ void MUIContext::RegisterSettings()
                                                      .Description = "Compact or comfortable rows in tool panels",
                                                      .Options = DensityNames,
                                                      .OnChanged = [this]()
-                                                     {
-                                                         SetStyle(MakeSettingsStyle());
-                                                     },
+    {
+        SetStyle(MakeSettingsStyle());
+    },
                                                  },
         FString(FUIStyles::GetDensityName(EUIDensity::Compact)));
     ScaleSetting = Settings->Register<float>({
                                                  .Name = "ui.Scale",
                                                  .Description = "The size of tool panels on top of the display scale, such as 1.25",
                                                  .OnChanged = [this]()
-                                                 {
-                                                     SetStyle(MakeSettingsStyle());
-                                                 },
+    {
+        SetStyle(MakeSettingsStyle());
+    },
                                              },
         1.0f);
 }

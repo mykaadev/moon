@@ -4,7 +4,7 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
 {
     ENGINE_CHECKF(!Desc.Id.IsEmpty(), "A panel needs an id.");
     ENGINE_CHECKF(Panels.FindByPredicate([&Desc](const FUIPanel& Panel)
-                      { return Panel.Desc.Id == Desc.Id; })
+    { return Panel.Desc.Id == Desc.Id; })
             == nullptr,
         "A panel with the id '{}' is already registered.", Desc.Id);
 
@@ -30,7 +30,7 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
 void MUIPanelRegistry::Unregister(FStringView Id)
 {
     const int32 Index = Panels.IndexOfByPredicate([Id](const FUIPanel& Panel)
-        { return Panel.Desc.HasId(Id); });
+    { return Panel.Desc.HasId(Id); });
     if (Index == IndexNone)
     {
         return;
@@ -47,7 +47,7 @@ void MUIPanelRegistry::Unregister(FStringView Id)
 void MUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
 {
     FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
-        { return Candidate.Desc.HasId(Id); });
+    { return Candidate.Desc.HasId(Id); });
     if (Panel != nullptr && Panel->bOpen != bOpen)
     {
         Panel->bOpen = bOpen;
@@ -70,14 +70,14 @@ const FUIPanelDesc* MUIPanelRegistry::FindDesc(FStringView Id) const
 bool MUIPanelRegistry::IsOpen(FStringView Id) const
 {
     const FUIPanel* const Panel = Panels.FindByPredicate([Id](const FUIPanel& Candidate)
-        { return Candidate.Desc.HasId(Id); });
+    { return Candidate.Desc.HasId(Id); });
     return Panel != nullptr && Panel->bOpen;
 }
 
 bool MUIPanelRegistry::HasOpenPanels() const
 {
     return Panels.ContainsByPredicate([](const FUIPanel& Panel)
-        { return Panel.bOpen; });
+    { return Panel.bOpen; });
 }
 
 FUIPanelState MUIPanelRegistry::SaveState() const

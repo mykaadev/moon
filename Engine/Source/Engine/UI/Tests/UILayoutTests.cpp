@@ -1,5 +1,5 @@
-#include "UI/Library/FUILayouts.h"
 #include "UI/Data/FUILayout.h"
+#include "UI/Library/FUILayouts.h"
 
 #include <doctest/doctest.h>
 
@@ -93,4 +93,25 @@ TEST_CASE("Names with quotes and backslashes are written in double quotes and re
     const TResult<FUILayout> Loaded = FUILayouts::Parse(Text, "Quoted.toml");
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Name == Layout.Name);
+}
+
+TEST_CASE("Every preset layout parses, and its name cannot name a saved layout")
+{
+    const TArray<FString> Names = FUILayouts::GetNames("");
+    CHECK(Names.Num() == 5);
+    for (const FString& Name : Names)
+    {
+        CHECK(FUILayouts::IsPreset(Name));
+        CHECK(FUILayouts::Find(Name, "").IsOk());
+        CHECK(FUILayouts::CheckName(Name).IsError());
+    }
+    CHECK(FUILayouts::IsPreset("level DESIGN"));
+    CHECK(FUILayouts::Find("Mine", "").IsError());
+}
+
+TEST_CASE("A saved layout's name has only letters, digits, spaces, '-' and '_'")
+{
+    CHECK(FUILayouts::CheckName("My layout_2-b").IsOk());
+    CHECK(FUILayouts::CheckName("").IsError());
+    CHECK(FUILayouts::CheckName("a/b").IsError());
 }

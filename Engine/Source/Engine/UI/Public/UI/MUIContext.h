@@ -96,9 +96,6 @@ public: // Functions
     /** The engine's preset layouts, then the user's saved layouts */
     [[nodiscard]] TArray<FString> GetLayoutNames() const;
 
-    /** True when Name is one of the engine's preset layouts */
-    [[nodiscard]] static bool IsPresetLayout(FStringView Name);
-
     /** Asks for a name and saves the current layout under it; the dialog shows in the next frame */
     void OpenSaveLayoutDialog();
 
@@ -129,7 +126,7 @@ public: // Functions
     /** One of the tools' fonts, for drawing with a painter */
     [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return {GetFont(Font)}; }
 
-private:
+private: // Functions
     // The widgets read the fonts, the style and the panels
     friend class SUI;
 
@@ -179,6 +176,15 @@ private:
     /** Draws the dock space and the open panels */
     void DrawPanels();
 
+    /** Builds the layout asked for since the last frame, or the default layout in the first frame */
+    void BuildPendingLayout(uint32 DockSpaceId);
+
+    /** Draws the open panel Panel in its window */
+    void DrawPanel(const FUIPanel& Panel);
+
+    /** Places the next window where the layout floats the panel Desc, once */
+    void PlaceFloatingPanel(const FUIPanelDesc& Desc);
+
     /** Docks the panels that the layout does not place and runs the moves asked for since the last frame */
     void PlacePanels(uint32 DockSpaceId);
 
@@ -224,14 +230,14 @@ private:
     /** The dock position that the panel is in now, Floating when it floats, or empty when it is elsewhere */
     [[nodiscard]] TOptional<EUIDock> GetPanelDock(const FUIPanelDesc& Desc) const;
 
-    /** The preset or saved layout Name */
-    [[nodiscard]] TResult<FUILayout> FindLayout(FStringView Name) const;
-
     /** The folder of the user's saved layouts, or empty when layouts are not kept */
     [[nodiscard]] FString GetSavedLayoutDirectory() const;
 
     /** Writes the layout file, when there is one */
     void SaveSettings();
+
+    /** The ImGui id of the dock space that holds the panels */
+    [[nodiscard]] static uint32 GetDockSpaceId();
 
     /** The ImGui window name of a panel: its title, and its id after "###" so that renaming keeps its place */
     [[nodiscard]] static FString GetWindowName(const FUIPanelDesc& Desc);

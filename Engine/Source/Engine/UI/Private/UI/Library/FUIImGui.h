@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 
+#include <cfloat>
 #include <imgui.h>
 
 // Converts engine types to and from ImGui types, inside the UI module only
@@ -9,6 +10,9 @@ class FUIImGui final
 {
 public: // Functions
     FUIImGui() = delete;
+
+    /** A width that makes an item reach the right edge of its region */
+    static constexpr float FillWidth = -FLT_MIN;
 
     /** Color as ImGui's floating-point color */
     [[nodiscard]] static ImVec4 ToVec4(FColor Color)

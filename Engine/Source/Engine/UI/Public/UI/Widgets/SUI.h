@@ -521,10 +521,4 @@ private:
 
     /** Ends a disabled block */
     static void EndDisabled();
-
-    /** Draws a button of Kind with Label (which may start with an icon) and Size in pixels (0 fits the label) */
-    [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Kind, FVector2 Size);
-
-    /** The fill, border and text colors of a button of the kind Kind */
-    [[nodiscard]] static struct FUIButtonColors GetButtonColors(EUIButton Kind);
 };
