@@ -82,11 +82,12 @@ TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")
     CHECK(Preview->GetEntityCount() == 1);
     int32 Meshes = 0;
     Preview->Each<FStaticMeshComponent, FTransformComponent>([&Meshes, Rock](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
+    {
         Meshes += 1;
         CHECK(Entity.GetName() == "Rock");
         CHECK(Mesh.Mesh == Rock);
-        CHECK(Transform.World.Location == FVector{}); });
+        CHECK(Transform.World.Location == FVector{});
+    });
     CHECK(Meshes == 1);
 }
 

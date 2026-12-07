@@ -1,9 +1,9 @@
 #include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
-#include "Components/MComponentRegistry.h"
 #include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
 
@@ -122,7 +122,9 @@ TEST_CASE("A reference to a behavior offers only the entities that have one")
     REQUIRE(Picker.Choices.Num() == 2);
     CHECK(Picker.Choices[1].StartsWith("Wheel"));
 
-    CHECK(FProperties::Pick(Rows[0], Context, 1, [] {}));
+    CHECK(FProperties::Pick(Rows[0], Context, 1, []
+    {
+    }));
     CHECK(Follower.Follows.Resolve(*World) == Wheel.FindBehavior<MEditorTestSpin>());
 }
 
@@ -147,13 +149,17 @@ TEST_CASE("A mesh part's name picks from the parts of the mesh beside it, Body f
     REQUIRE(Picker.Choices.Num() == 3);
     CHECK(Picker.Label == "Body");
     CHECK(Picker.Chosen == 0);
-    CHECK(FProperties::Pick(*Part, Context, 2, [] {}));
+    CHECK(FProperties::Pick(*Part, Context, 2, []
+    {
+    }));
     CHECK(Mesh.Part == "PART_Dish");
 
     // A name the mesh has no part for shows as missing
     Mesh.Part = "PART_Wheel";
     Picker = FProperties::DescribePicker(*Part, Context);
     CHECK(Picker.bMissing);
-    CHECK(FProperties::Pick(*Part, Context, 0, [] {}));
+    CHECK(FProperties::Pick(*Part, Context, 0, []
+    {
+    }));
     CHECK(Mesh.Part.IsEmpty());
 }
