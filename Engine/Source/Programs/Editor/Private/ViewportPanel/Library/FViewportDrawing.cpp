@@ -265,7 +265,14 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
             const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, *Sprite, *Transform);
             for (int32 Index = 0; Index < 4; ++Index)
             {
-                Marks.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Corners[Index], SpriteDepth), .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth), .Thickness = 1.5f * Data.Density, .bOnTop = true, .Color = Accent});
+                Marks.Lines.Add({
+                    .Kind = EDebugShape::Line3D,
+                    .From = Plane.FromPlane(Corners[Index], SpriteDepth),
+                    .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth),
+                    .Thickness = 1.5f * Data.Density,
+                    .bOnTop = true,
+                    .Color = Accent,
+                });
             }
         }
     }
@@ -320,11 +327,30 @@ FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEd
     {
         const FCameraView Camera = Data.View.GetCameraView();
         const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform->World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
-        Overlay.Gizmo.bVisible = true;
-        Overlay.Gizmo.Tool = Data.Tool;
-        Overlay.Gizmo.Shapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, Data.Drag.Part != EGizmoPart::None ? Data.Drag.Part : Data.Hovered);
+        Overlay.GizmoShapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, Data.Drag.Part != EGizmoPart::None ? Data.Drag.Part : Data.Hovered);
     }
     return Overlay;
+}
+
+FStringView FViewportDrawing::GetBanner(MEditor& Editor)
+{
+    if (Editor.IsEjected() && Editor.IsPaused())
+    {
+        return "Ejected and paused \xC2\xB7 F8 gives the game its view and controls";
+    }
+    if (Editor.IsEjected())
+    {
+        return "Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back";
+    }
+    if (Editor.IsPaused())
+    {
+        return "Paused \xC2\xB7 step one frame at a time";
+    }
+    if (Editor.IsSimulatingPrefab())
+    {
+        return "Simulating the prefab \xC2\xB7 changes are discarded on Stop";
+    }
+    return "Playing in editor \xC2\xB7 changes are discarded on Stop";
 }
 
 FPlayOverlayView FViewportDrawing::GetPlayOverlay(const FViewportData& Data, MEditor& Editor)
@@ -332,8 +358,7 @@ FPlayOverlayView FViewportDrawing::GetPlayOverlay(const FViewportData& Data, MEd
     MApplication& Application = Editor.GetApplication();
     const float FrameRate = Application.GetFrameRate();
     FPlayOverlayView View;
-    View.Banner = FString(Editor.IsEjected() ? (Editor.IsPaused() ? FStringView("Ejected and paused \xC2\xB7 F8 gives the game its view and controls") : FStringView("Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back"))
-                                             : (Editor.IsPaused() ? FStringView("Paused \xC2\xB7 step one frame at a time") : (Editor.IsSimulatingPrefab() ? FStringView("Simulating the prefab \xC2\xB7 changes are discarded on Stop") : FStringView("Playing in editor \xC2\xB7 changes are discarded on Stop"))));
+    View.Banner = FString(GetBanner(Editor));
     View.Stats = {
         FString::Format("fps       {}", Editor.IsPaused() || FrameRate <= 0.0f ? FString("\xE2\x80\x94") : FString::Format("{:.0f}", FrameRate)),
         FString::Format("fixed     {:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()),
@@ -366,9 +391,20 @@ void FViewportDrawing::AddCameraFrames(FViewportOverlayView& Overlay, const FVie
         const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
         for (int32 Index = 0; Index < 4; ++Index)
         {
-            Overlay.Lines.Add({.Kind = EDebugShape::Line3D, .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth), .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth), .Thickness = Data.Density, .bOnTop = bOnTop, .Color = Color});
+            Overlay.Lines.Add({
+                .Kind = EDebugShape::Line3D,
+                .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth),
+                .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth),
+                .Thickness = Data.Density,
+                .bOnTop = bOnTop,
+                .Color = Color,
+            });
         }
-        Overlay.Texts.Add({.Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen, .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f), .Color = Color});
+        Overlay.Texts.Add({
+            .Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen,
+            .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f),
+            .Color = Color,
+        });
     };
     World.Each<FCameraComponent, FTransformComponent>(AddFrame);
 }

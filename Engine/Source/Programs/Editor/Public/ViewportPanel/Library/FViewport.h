@@ -29,10 +29,10 @@ public: // Functions
     /** Chooses the tool */
     static void SetTool(FViewportData& Data, EViewportTool Tool) { Data.Tool = Tool; }
 
-    /** Each frame the panel draws a pane: keeps the picture's size; a scene that opens with meshes shows them in perspective, any other its 2D plane, top-down from above or a side view from the front; moves a smooth move on; runs a focus or a pilot's fit that waited for the picture's size */
+    /** Each frame a pane draws: keeps the picture's size, frames a newly opened scene, moves a smooth move on, and runs a focus that waited for the size */
     static void BeginFrame(FViewportData& Data, class MEditor& Editor, FVector2 Size, float Density);
 
-    /** What the mouse did over the picture: the gizmo takes it first, then the navigation. A click picks, with Ctrl adding to the selection; a right click picks and keeps the spot under the mouse. True when the context menu opens */
+    /** What the mouse did over the picture, the gizmo first, then the navigation, then picking; true when the context menu opens */
     [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverNavigation);
 
     /** The tabs over the picture */
@@ -55,6 +55,12 @@ public: // Functions
 
     /** Makes pane Index the current one, whose camera and picture size View and PictureSize then hold */
     static void SelectPane(FViewportData& Data, int32 Index);
+
+    /** Keeps what the game's Frame drew into a picture PictureSize pixels large: its sprite count and its camera's view */
+    static void NoteGameFrame(FViewportData& Data, const struct FRenderFrame& Frame, FVector2 PictureSize);
+
+    /** Sets the picture pixel whose light the next picture reads; unset for none */
+    static void SetProbePixel(FViewportData& Data, TOptional<FVector2> Pixel) { Data.ProbePixel = Pixel; }
 
     /** Makes pane Index the one the commands and keys act on */
     static void ActivatePane(FViewportData& Data, int32 Index) { Data.ActivePane = Index; }
@@ -108,7 +114,7 @@ public: // Functions
     static void ToggleSpace(FViewportData& Data) { Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local; }
 
 private:
-    /** The entity under the picture point Screen, in its pixels: in perspective a light's or a camera's badge, then the sprite on top, the nearest mesh, otherwise the nearest marker; Traced is the mesh already found under Screen, or null to look for it */
+    /** The entity under the picture pixel Screen: a badge, the top sprite, the nearest mesh, else a marker; Traced is a mesh hit already found, or null */
     [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced);
 
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */

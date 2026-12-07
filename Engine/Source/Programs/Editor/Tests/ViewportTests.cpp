@@ -247,15 +247,6 @@ TEST_CASE("A mesh is hit through its place, turn and scale, at the world's dista
     CHECK_FALSE(FViewportScene::IntersectMesh(Beside, Transform, BoundsMin, BoundsMax, &Square).IsSet());
 }
 
-TEST_CASE("A box placed in the world is wrapped by the box of its turned corners")
-{
-    FVector Min;
-    FVector Max;
-    FViewportScene::TransformBox({{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}}, {-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
-    CHECK(FViewportTestMath::IsNear(Min, {80.0f, -10.0f, 0.0f}));
-    CHECK(FViewportTestMath::IsNear(Max, {120.0f, 10.0f, 5.0f}));
-}
-
 TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's height, and fades the finer step out as the eye rises")
 {
     FViewportData Data;

@@ -62,7 +62,7 @@ void SViewportPanel::Stop()
 {
     FViewport::Stop(Editor);
     Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
-    Pictures.Clear();
+    PaneRenders.Clear();
     for (TUniquePtr<MTexture>& Texture : BadgeTextures)
     {
         Texture.Reset();
@@ -112,7 +112,7 @@ void SViewportPanel::Draw()
 
     // The marks are the same in every pane, so they are made once a frame
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    Overlays.SetNum(Data.Panes.Num());
+    PaneRenders.SetNum(Data.Panes.Num());
     Marks = Editor.IsViewingGame() ? FViewportOverlayView{} : FViewportDrawing::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
@@ -144,7 +144,7 @@ void SViewportPanel::Draw()
 
 MTexture* SViewportPanel::GetPicture(int32 Index) const
 {
-    return Pictures.IsValidIndex(Index) ? Pictures[Index].Get() : nullptr;
+    return PaneRenders.IsValidIndex(Index) ? PaneRenders[Index].Picture.Get() : nullptr;
 }
 
 bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
@@ -219,7 +219,7 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
 void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 Size)
 {
     // The game's own picture has no overlay; its debug words and UI go over it
-    Overlays[Data.CurrentPane] = {};
+    PaneRenders[Data.CurrentPane].Overlay = {};
     SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
@@ -234,21 +234,11 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 S
         return;
     }
 
-    // The view tools over the game's own UI, so its hints never hide them: the view mode's legend, and the
-    // brightness under the mouse, which the next picture reads in the modes that keep the scene's light
-    if (const FDebugCategory* const Mode = Debug->FindCategory(Debug->GetMode()))
+    // The view tools over the game's own UI, so its hints never hide them; the next picture reads the probe's pixel
+    if (const MTexture* const Picture = GetPicture(Index))
     {
-        SViewOverlay::DrawLegend(Painter, Font, *Mode);
-    }
-    const FVector2 Mouse = Canvas.GetMousePosition();
-    const bool bProbing = Debug->IsShown(FRenderViews::ProbeCategory) && Canvas.IsHovered();
-    const bool bLight = FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug->GetMode()));
-    Data.ProbePixel = bProbing && bLight ? TOptional<FVector2>(Mouse * SUI::GetPixelDensity()) : TOptional<FVector2>();
-    const MTexture* const Picture = GetPicture(Index);
-    const TOptional<FLightProbe> Probe = Data.ProbePixel.IsSet() && Picture != nullptr ? Editor.GetApplication().GetRenderer().GetLightProbe(Picture) : TOptional<FLightProbe>();
-    if (bProbing && (Probe.IsSet() || !bLight))
-    {
-        SViewOverlay::DrawProbe(Painter, Font, Mouse, Probe);
+        MRenderer& Renderer = Editor.GetApplication().GetRenderer();
+        FViewport::SetProbePixel(Data, SViewOverlay::Draw(Painter, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 
@@ -336,7 +326,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
 {
     // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    FViewportOverlayView& Overlay = Overlays[Data.CurrentPane];
+    FViewportOverlayView& Overlay = PaneRenders[Data.CurrentPane].Overlay;
     Overlay = FViewportDrawing::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
@@ -347,18 +337,15 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     }
 
     // The gizmo of the tool on the selection: arrows, rings or boxes, with squares between the axes
-    if (Overlay.Gizmo.bVisible)
+    for (const FGizmoShape& Shape : Overlay.GizmoShapes)
     {
-        for (const FGizmoShape& Shape : Overlay.Gizmo.Shapes)
+        if (Shape.bFilled)
         {
-            if (Shape.bFilled)
-            {
-                Canvas.FillConvex(Shape.Points, Shape.Color);
-            }
-            else
-            {
-                Canvas.Polyline(Shape.Points, Shape.Color, Shape.Width, Shape.bClosed);
-            }
+            Canvas.FillConvex(Shape.Points, Shape.Color);
+        }
+        else
+        {
+            Canvas.Polyline(Shape.Points, Shape.Color, Shape.Width, Shape.bClosed);
         }
     }
 

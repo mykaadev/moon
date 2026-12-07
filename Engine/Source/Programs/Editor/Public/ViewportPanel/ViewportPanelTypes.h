@@ -298,19 +298,6 @@ struct FGizmoShape final
     bool bClosed = false;
 };
 
-// The gizmo of the tool on the selection
-struct FGizmoView final
-{
-    /** True when the gizmo shows */
-    bool bVisible = false;
-
-    /** The tool it belongs to */
-    EViewportTool Tool = EViewportTool::Move;
-
-    /** Its shapes, drawn in order */
-    TArray<FGizmoShape> Shapes{};
-};
-
 // Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
 struct FViewportOverlayView final
 {
@@ -323,8 +310,8 @@ struct FViewportOverlayView final
     /** Badges and dots in the scene */
     TArray<FOverlayMarker> Markers{};
 
-    /** The gizmo of the tool on the selection */
-    FGizmoView Gizmo{};
+    /** The shapes of the tool's gizmo on the selection, drawn in order; empty when it does not show */
+    TArray<FGizmoShape> GizmoShapes{};
 };
 
 // What the picture shows while the game plays

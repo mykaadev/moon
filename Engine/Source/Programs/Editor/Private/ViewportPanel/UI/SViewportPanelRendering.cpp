@@ -29,19 +29,18 @@ void SViewportPanel::Render(MRenderer& Renderer)
     // Each pane drawn this frame, into its own picture
     for (const int32 Index : DrawnPanes)
     {
-        while (Pictures.Num() <= Index)
+        if (PaneRenders.Num() <= Index)
         {
-            Pictures.Add(TUniquePtr<MTexture>());
-            FrozenCulling.Add({});
+            PaneRenders.SetNum(Index + 1);
         }
         FViewport::SelectPane(Data, Index);
-        RenderPane(Renderer, Pictures[Index], FrozenCulling[Index]);
+        RenderPane(Renderer, PaneRenders[Index]);
     }
     DrawnPanes.SetNum(0);
     FViewport::SelectPane(Data, Data.ActivePane);
 }
 
-void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Picture, TOptional<FFrozenCulling>& Frozen)
+void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 {
     // The picture follows the pane's size
     const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
@@ -49,23 +48,18 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, TUniquePtr<MTexture>& Pictu
     {
         return;
     }
-    if (!Picture.IsValid() || Picture->GetSize().X != PictureSize.X || Picture->GetSize().Y != PictureSize.Y)
+    if (!Renderer.FitRenderTarget(Pane.Picture, PictureSize))
     {
-        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateRenderTarget(PictureSize);
-        if (Created.IsError())
-        {
-            return;
-        }
-        Picture = Created.StealValue();
+        return;
     }
-    Renderer.SetRenderTarget(Picture.Get());
+    Renderer.SetRenderTarget(Pane.Picture.Get());
     if (MGame* const Game = Editor.GetGame(); Game != nullptr && !Editor.IsEjected())
     {
-        RenderGame(Renderer, *Game, PictureSize, Frozen);
+        RenderGame(Renderer, *Game, PictureSize, Pane.Frozen);
     }
     else
     {
-        RenderEditView(Renderer, Frozen);
+        RenderEditView(Renderer, Pane.Frozen);
     }
     Renderer.SetRenderTarget(nullptr);
 }
@@ -85,7 +79,6 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     FRenderViews::FreezeCulling(Debug, World, PictureSize, Frame.Scene, Frozen);
     Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
     Renderer.SetCamera(FCameraView());
-    Data.DrawnSprites = Frame.Sprites.Num();
     WorldRenderer->ApplyCamera(Frame);
     UseMeshRules(false);
     WorldRenderer->DrawMeshes(World, Frame);
@@ -100,8 +93,7 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     Game.OnRender(Renderer);
     Renderer.SetViewMode(ESceneViewMode::Lit);
     WorldRenderer->DrawDebug(Frame);
-    Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
-    Data.bPlayCameraShown = true;
+    FViewport::NoteGameFrame(Data, Frame, PictureSize);
     DrawPlaySelection(Renderer);
 }
 
@@ -217,14 +209,14 @@ void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
 
 void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
 {
-    if (!Renderer.HasScene() || !Overlays.IsValidIndex(Data.CurrentPane))
+    if (!Renderer.HasScene() || !PaneRenders.IsValidIndex(Data.CurrentPane))
     {
         return;
     }
 
     // The pane's lines and the marks every pane shares
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-    for (const FViewportOverlayView* const View : {&Marks, &Overlays[Data.CurrentPane]})
+    for (const FViewportOverlayView* const View : {&Marks, &PaneRenders[Data.CurrentPane].Overlay})
     {
         for (const FDebugShape& Line : View->Lines)
         {

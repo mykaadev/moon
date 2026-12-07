@@ -46,6 +46,19 @@ public: // Functions
     void SetView(EEditorView View);
 
 private:
+    /** What a pane keeps to draw: its picture, the view it culls by while culling is frozen, and its overlay */
+    struct FPaneRender final
+    {
+        /** The picture the world is drawn into */
+        TUniquePtr<class MTexture> Picture;
+
+        /** The view its camera culls by while culling is frozen, or unset */
+        TOptional<FFrozenCulling> Frozen;
+
+        /** What it draws over its picture in this frame */
+        FViewportOverlayView Overlay;
+    };
+
     /** Draws the panel: the scene strip, the tool bar, then each pane */
     void Draw();
 
@@ -107,7 +120,7 @@ private:
     void DrawModeBar();
 
     /** Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed; Frozen is the pane's frozen culling */
-    void RenderPane(class MRenderer& Renderer, TUniquePtr<class MTexture>& Picture, TOptional<FFrozenCulling>& Frozen);
+    void RenderPane(class MRenderer& Renderer, FPaneRender& Pane);
 
     /** Draws the game as it draws itself, through its camera, into the current picture */
     void RenderGame(class MRenderer& Renderer, class MGame& Game, FVector2 PictureSize, TOptional<FFrozenCulling>& Frozen);
@@ -149,20 +162,14 @@ private: // Variables
     /** The rules WorldRenderer's meshes last followed: 0 for the game's, else a number for what the editor hid and whether it played */
     uint64 MeshRules = ~0ull;
 
-    /** The picture of each pane, which the world is drawn into */
-    TArray<TUniquePtr<class MTexture>> Pictures;
+    /** What each pane keeps to draw, by pane */
+    TArray<FPaneRender> PaneRenders;
 
     /** The panes drawn in this frame, whose pictures are seen */
     TArray<int32> DrawnPanes;
 
-    /** The view each pane's camera culls by while culling is frozen, or unset */
-    TArray<TOptional<FFrozenCulling>> FrozenCulling;
-
     /** The marks every pane draws in this frame, made once for all of them */
     FViewportOverlayView Marks;
-
-    /** What each pane draws over its picture in this frame, by pane */
-    TArray<FViewportOverlayView> Overlays;
 
     /** Each badge picture's texture, by picture */
     TStaticArray<TUniquePtr<class MTexture>, static_cast<int32>(EBadgePicture::Count)> BadgeTextures;

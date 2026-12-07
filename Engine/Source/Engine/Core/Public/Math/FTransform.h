@@ -18,6 +18,9 @@ public: // Functions
     /** Direction turned and scaled from this transform's space, without the location */
     [[nodiscard]] FVector TransformVector(const FVector& Vector) const;
 
+    /** The box around the box from Min to Max moved from this transform's space, given in OutMin and OutMax */
+    void TransformBox(const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax) const;
+
     /** This transform, relative to Parent, made relative to Parent's own space: a child's local transform times its parent's world transform gives its world transform */
     [[nodiscard]] FTransform operator*(const FTransform& Parent) const;
 

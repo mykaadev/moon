@@ -104,6 +104,11 @@ void FViewportCommands::RegisterTools(FViewportData& Data, MEditor& Editor)
 
 void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
 {
+    const auto HasPlacedSelection = [&Editor]()
+    {
+        return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
+    };
+
     Editor.GetCommands().Register({
         .Id = "view.mode",
         .Title = "View Mode",
@@ -125,8 +130,7 @@ void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
                                           .Category = "Viewport",
                                           .Description = "Moves the view smoothly until the selected entities fill it.",
                                           .Shortcut = "F",
-                                          .CanRun = [&Editor]()
-    { return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>(); },
+                                          .CanRun = HasPlacedSelection,
                                           .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FViewportNavigation::FocusSelection(Data, Editor);
@@ -219,14 +223,22 @@ void FViewportCommands::RegisterBookmarks(FViewportData& Data, MEditor& Editor)
 
 void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
 {
+    const auto CanMoveSelection = [&Editor]()
+    {
+        return !Editor.IsPlaying() && Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
+    };
+    const auto CanEdit = [&Editor]()
+    {
+        return !Editor.IsPlaying();
+    };
+
     Editor.GetCommands().Register({
         .Id = "view.snapToFloor",
         .Title = "Snap to Floor",
         .Category = "Viewport",
         .Description = "Moves each selected entity up or down until it rests on the mesh under it, or on the ground.",
         .Shortcut = "End",
-        .CanRun = [&Editor]()
-    { return !Editor.IsPlaying() && Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>(); },
+        .CanRun = CanMoveSelection,
         .Run = [&Editor](const MCommandArguments&)
     {
         return FViewportEdits::SnapToFloor(Editor);
@@ -237,8 +249,7 @@ void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
                                           .Title = "Camera from View",
                                           .Category = "Viewport",
                                           .Description = "Adds a camera entity that sees what the view sees, with the same lens, and selects it.",
-                                          .CanRun = [&Editor]()
-    { return !Editor.IsPlaying(); },
+                                          .CanRun = CanEdit,
                                           .Run = [&Data, &Editor](const MCommandArguments&)
     {
         return FViewportEdits::CreateCameraFromView(Data, Editor);
@@ -259,14 +270,22 @@ void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
 
 void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
 {
+    const auto CanEdit = [&Editor]()
+    {
+        return !Editor.IsPlaying();
+    };
+    const auto IsPiloting = [&Data]()
+    {
+        return Data.Piloted.IsValid();
+    };
+
     RegisterViewCommand(Data, Editor, {
                                           .Id = "view.pilot",
                                           .Title = "Pilot Camera",
                                           .Category = "Viewport",
                                           .Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming the view moves the camera, one undo step per move.",
                                           .Inputs = {{.Name = "entity", .Type = "entity", .Description = "The camera; left out, the selection"}},
-                                          .CanRun = [&Editor]()
-    { return !Editor.IsPlaying(); },
+                                          .CanRun = CanEdit,
                                           .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString* const Name = Arguments.Find("entity");
@@ -288,8 +307,7 @@ void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
         .Title = "Stop Piloting",
         .Category = "Viewport",
         .Description = "Stops looking through the piloted camera; it stays where the view left it.",
-        .CanRun = [&Data]()
-    { return Data.Piloted.IsValid(); },
+        .CanRun = IsPiloting,
         .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FViewportEdits::StopPiloting(Data);

@@ -31,14 +31,47 @@ void MEditor::RegisterCommands()
 
 void MEditor::RegisterLibraryCommands()
 {
-    // The scene's commands, and the world's, which change the edit world only while the game does not play
-    FSceneCommands::Register(*Commands,
-        {
-            .GetScene = [this]() -> MSceneDocument&
+    const auto CanEdit = [this]()
+    {
+        return !IsPlaying();
+    };
+    const auto GetSelectedEntity = [this]()
+    {
+        return GetSelection();
+    };
+    const auto GetSelectedList = [this]()
+    {
+        return GetSelectedEntities();
+    };
+    const auto SelectEntity = [this](MEntity Entity)
+    {
+        Select(Entity);
+    };
+    const auto SelectEntities = [this](TArrayView<const MEntity> Entities)
+    {
+        SelectMany(Entities);
+    };
+    const auto GetViewMiddle = [this]()
+    {
+        return GetViewCenter();
+    };
+    const auto GetClipboardText = []()
+    {
+        return SUI::GetClipboard();
+    };
+    const auto SetClipboardText = [](FStringView Text)
+    {
+        SUI::CopyToClipboard(Text);
+    };
+    const auto OnFilesAdded = [this]()
+    {
+        OnSceneFilesAdded();
+    };
+    const auto GetScene = [this]() -> MSceneDocument&
     {
         return GetSceneDocument();
-    },
-            .GetDocuments = [this]()
+    };
+    const auto GetOpenFiles = [this]()
     {
         TArray<MSceneDocument*> Files;
         for (const TUniquePtr<MEditorDocument>& Document : Documents)
@@ -46,41 +79,34 @@ void MEditor::RegisterLibraryCommands()
             Files.Add(&Document->GetFile());
         }
         return Files;
-    },
-            .CanEdit = [this]()
-    {
-        return !IsPlaying();
-    },
-            .OnSceneAdded = [this]()
-    {
-        OnSceneFilesAdded();
-    },
-            .OpenPrefab = [this](FStringView Reference)
+    };
+    const auto OpenPrefab = [this](FStringView Reference)
     {
         return OpenPrefabDocument(Reference);
-    },
+    };
+
+    // The scene's commands, and the world's, which change the edit world only while the game does not play
+    FSceneCommands::Register(*Commands,
+        {
+            .GetScene = GetScene,
+            .GetDocuments = GetOpenFiles,
+            .CanEdit = CanEdit,
+            .OnSceneAdded = OnFilesAdded,
+            .OpenPrefab = OpenPrefab,
         });
     FWorldCommands::Register(*Commands,
         {
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->GetPrefabs(),
             .Meshes = &Application->GetRenderAssets().GetLoader(),
-            .CanEdit = [this]()
-    { return !IsPlaying(); },
-            .GetSelection = [this]()
-    { return GetSelection(); },
-            .GetSelectedEntities = [this]()
-    { return GetSelectedEntities(); },
-            .Select = [this](MEntity Entity)
-    { Select(Entity); },
-            .SelectMany = [this](TArrayView<const MEntity> Entities)
-    { SelectMany(Entities); },
-            .GetNewLocation = [this]()
-    { return GetViewCenter(); },
-            .GetClipboard = []()
-    { return SUI::GetClipboard(); },
-            .SetClipboard = [](FStringView Text)
-    { SUI::CopyToClipboard(Text); },
+            .CanEdit = CanEdit,
+            .GetSelection = GetSelectedEntity,
+            .GetSelectedEntities = GetSelectedList,
+            .Select = SelectEntity,
+            .SelectMany = SelectEntities,
+            .GetNewLocation = GetViewMiddle,
+            .GetClipboard = GetClipboardText,
+            .SetClipboard = SetClipboardText,
         });
 
     // The asset commands change files; the registry scans the content folder again after each
@@ -90,19 +116,24 @@ void MEditor::RegisterLibraryCommands()
             .Prefabs = &Application->GetPrefabs(),
             .Assets = &Application->GetAssetRegistry(),
             .Types = &Application->GetComponentTypes(),
-            .CanEdit = [this]()
-    { return !IsPlaying(); },
-            .OnChanged = [this]()
-    { OnSceneFilesAdded(); },
-            .Select = [this](MEntity Entity)
-    { Select(Entity); },
-            .GetNewLocation = [this]()
-    { return GetViewCenter(); },
+            .CanEdit = CanEdit,
+            .OnChanged = OnFilesAdded,
+            .Select = SelectEntity,
+            .GetNewLocation = GetViewMiddle,
         });
 }
 
 void MEditor::RegisterEditCommands()
 {
+    const auto CanUndo = [this]()
+    {
+        return !IsPlaying() && GetTransactions().CanUndo();
+    };
+    const auto CanRedo = [this]()
+    {
+        return !IsPlaying() && GetTransactions().CanRedo();
+    };
+
     // Undo and redo, which the play world does not have
     Commands->Register({
         .Id = "edit.undo",
@@ -110,8 +141,7 @@ void MEditor::RegisterEditCommands()
         .Category = "Edit",
         .Description = "Takes back the last change to the edit world.",
         .Shortcut = "Ctrl Z",
-        .CanRun = [this]()
-    { return !IsPlaying() && GetTransactions().CanUndo(); },
+        .CanRun = CanUndo,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
@@ -125,8 +155,7 @@ void MEditor::RegisterEditCommands()
         .Category = "Edit",
         .Description = "Makes the last change that was undone again.",
         .Shortcut = "Ctrl Y",
-        .CanRun = [this]()
-    { return !IsPlaying() && GetTransactions().CanRedo(); },
+        .CanRun = CanRedo,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount()).Title;
@@ -150,15 +179,26 @@ void MEditor::RegisterEditCommands()
 
 void MEditor::RegisterPlayCommands()
 {
+    const auto CanEdit = [this]()
+    {
+        return !IsPlaying();
+    };
+    const auto IsInPlay = [this]()
+    {
+        return IsPlaying();
+    };
+
     Commands->Register({
         .Id = "play.start",
         .Title = "Play in Editor",
         .Category = "Play",
         .Description = "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it without the game's controls, with the view free; --here starts the player in the middle of the view.",
         .Shortcut = "Alt P",
-        .Inputs = {{.Name = "simulate", .Type = "bool", .Description = "Run the world without giving the game its controls"}, {.Name = "here", .Type = "bool", .Description = "Start the player in the middle of the view"}},
-        .CanRun = [this]()
-    { return !IsPlaying(); },
+        .Inputs = {
+            {.Name = "simulate", .Type = "bool", .Description = "Run the world without giving the game its controls"},
+            {.Name = "here", .Type = "bool", .Description = "Start the player in the middle of the view"},
+        },
+        .CanRun = CanEdit,
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const bool bSimulate = Arguments.IsOn("simulate");
@@ -172,8 +212,7 @@ void MEditor::RegisterPlayCommands()
         .Category = "Play",
         .Description = "While the game plays, leaves its camera for the editor's free view, muting its controls; again, gives the game its view and controls back.",
         .Shortcut = "F8",
-        .CanRun = [this]()
-    { return IsPlaying(); },
+        .CanRun = IsInPlay,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         SetEjected(!bEjected);
@@ -201,13 +240,25 @@ void MEditor::RegisterPlayCommands()
 
 void MEditor::RegisterRunCommands()
 {
+    const auto IsInPlay = [this]()
+    {
+        return IsPlaying();
+    };
+    const auto IsPaused = [this]()
+    {
+        return IsPlaying() && bPaused;
+    };
+    const auto CanSimulatePrefab = [this]()
+    {
+        return !IsPlaying() && ActiveDocument > 0;
+    };
+
     Commands->Register({
         .Id = "play.pause",
         .Title = "Pause or Resume",
         .Category = "Play",
         .Description = "Pauses the game, or lets it run again.",
-        .CanRun = [this]()
-    { return IsPlaying(); },
+        .CanRun = IsInPlay,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         TogglePause();
@@ -219,8 +270,7 @@ void MEditor::RegisterRunCommands()
         .Title = "Step One Frame",
         .Category = "Play",
         .Description = "While paused, runs the game for one fixed step.",
-        .CanRun = [this]()
-    { return IsPlaying() && bPaused; },
+        .CanRun = IsPaused,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         Step();
@@ -233,8 +283,7 @@ void MEditor::RegisterRunCommands()
         .Category = "Play",
         .Description = "Ends the game or the prefab's simulation and throws the play world away; the edit world shows again.",
         .Shortcut = "Esc",
-        .CanRun = [this]()
-    { return IsPlaying(); },
+        .CanRun = IsInPlay,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         Stop();
@@ -246,8 +295,7 @@ void MEditor::RegisterRunCommands()
         .Title = "Simulate Prefab",
         .Category = "Play",
         .Description = "Runs a copy of the open prefab in the play world, with its physics, flipbooks and behaviors but no game. Stop throws the copy away.",
-        .CanRun = [this]()
-    { return !IsPlaying() && ActiveDocument > 0; },
+        .CanRun = CanSimulatePrefab,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         SimulatePrefab();
@@ -258,13 +306,25 @@ void MEditor::RegisterRunCommands()
 
 void MEditor::RegisterProjectCommands()
 {
+    const auto HasSceneFile = [this]()
+    {
+        return !GetSceneDocument().IsUntitled();
+    };
+    const auto CanBuild = [this]()
+    {
+        return !IsBuilding();
+    };
+    const auto IsBuildRunning = [this]()
+    {
+        return IsBuilding();
+    };
+
     Commands->Register({
         .Id = "scene.setStartup",
         .Title = "Set as Startup Scene",
         .Category = "Scene",
         .Description = "Makes the open scene the one the game starts in and the editor opens, in the project file.",
-        .CanRun = [this]()
-    { return !GetSceneDocument().IsUntitled(); },
+        .CanRun = HasSceneFile,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         return SetStartupScene();
@@ -276,8 +336,7 @@ void MEditor::RegisterProjectCommands()
         .Category = "Build",
         .Description = "Builds the game with the chosen configuration, then starts it in its own window.",
         .Shortcut = "Ctrl B",
-        .CanRun = [this]()
-    { return !IsBuilding(); },
+        .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartBuild(true);
@@ -290,8 +349,7 @@ void MEditor::RegisterProjectCommands()
         .Category = "Build",
         .Description = "Builds the game with the chosen configuration, without starting it.",
         .Shortcut = "Ctrl Shift B",
-        .CanRun = [this]()
-    { return !IsBuilding(); },
+        .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartBuild(false);
@@ -303,8 +361,7 @@ void MEditor::RegisterProjectCommands()
         .Title = "Cancel Build",
         .Category = "Build",
         .Description = "Stops the running build.",
-        .CanRun = [this]()
-    { return IsBuilding(); },
+        .CanRun = IsBuildRunning,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         CancelBuild();
@@ -315,13 +372,21 @@ void MEditor::RegisterProjectCommands()
 
 void MEditor::RegisterRestartCommands()
 {
+    const auto CanEdit = [this]()
+    {
+        return !IsPlaying();
+    };
+    const auto CanRestart = [this]()
+    {
+        return !IsPlaying() && !IsBuilding();
+    };
+
     Commands->Register({
         .Id = "editor.restart",
         .Title = "Restart Editor",
         .Category = "Build",
         .Description = "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
-        .CanRun = [this]()
-    { return !IsPlaying(); },
+        .CanRun = CanEdit,
         .Run = [this](const MCommandArguments&)
     {
         return Restart(false);
@@ -333,8 +398,7 @@ void MEditor::RegisterRestartCommands()
         .Category = "Build",
         .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
         .Shortcut = "Ctrl Alt R",
-        .CanRun = [this]()
-    { return !IsPlaying() && !IsBuilding(); },
+        .CanRun = CanRestart,
         .Run = [this](const MCommandArguments&)
     {
         return Restart(true);
@@ -415,17 +479,25 @@ void MEditor::RegisterWindowCommands()
 
 void MEditor::RegisterConsoleCommands()
 {
+    const auto RunSelect = [this](MConsole& InConsole, TArrayView<const FString> Words)
+    {
+        SelectFromConsole(InConsole, Words);
+    };
+
     // Each command also runs from the console, by its id, as the palette shows it
     MConsole& Console = Application->GetConsole();
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
         const FString Id = Command.Id;
+        const auto RunCommand = [this, Id](MConsole& InConsole, TArrayView<const FString> Words)
+        {
+            RunFromConsole(InConsole, Id, Words);
+        };
         Console.RegisterCommand({
             .Name = Id,
             .Arguments = MCommands::GetUsage(Command).Mid(Id.Len()).TrimStartAndEnd(),
             .Description = Command.Title,
-            .Run = [this, Id](MConsole& InConsole, TArrayView<const FString> Words)
-        { RunFromConsole(InConsole, Id, Words); },
+            .Run = RunCommand,
         });
         ConsoleCommands.Add(Id);
     }
@@ -435,8 +507,7 @@ void MEditor::RegisterConsoleCommands()
         .Name = "select",
         .Arguments = "<name>[, <name>...]",
         .Description = "Select entities of the shown world by name or # and number, separated by commas; the last one is the primary",
-        .Run = [this](MConsole& InConsole, TArrayView<const FString> Words)
-    { SelectFromConsole(InConsole, Words); },
+        .Run = RunSelect,
     });
     ConsoleCommands.Add("select");
 }
@@ -538,7 +609,8 @@ void MEditor::RunShortcuts()
     const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut) || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut)
+            || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
         {
             continue;
         }

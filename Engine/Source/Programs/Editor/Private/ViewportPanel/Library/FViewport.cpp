@@ -10,6 +10,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
@@ -213,6 +214,13 @@ void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout 
     Data.ActivePane = FMath::Min(Data.ActivePane, Count - 1);
     SelectPane(Data, Data.ActivePane);
     Editor.GetApplication().SetUserSetting("editor.ViewportPanes", FString::Format("{}", Count));
+}
+
+void FViewport::NoteGameFrame(FViewportData& Data, const FRenderFrame& Frame, FVector2 PictureSize)
+{
+    Data.DrawnSprites = Frame.Sprites.Num();
+    Data.PlayView = FRenderFrames::GetCameraView(Frame, PictureSize / Data.Density);
+    Data.bPlayCameraShown = true;
 }
 
 void FViewport::SelectPane(FViewportData& Data, int32 Index)

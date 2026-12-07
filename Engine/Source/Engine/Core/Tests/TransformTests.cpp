@@ -51,3 +51,13 @@ TEST_CASE("A child's local transform times its parent's world transform gives it
     CHECK(Halfway.Location.Equals({50.0f, 10.0f, 0.0f}));
     CHECK(Halfway.Rotation.Equals(FRotator{0.0f, 45.0f, 0.0f}.ToQuat()));
 }
+
+TEST_CASE("A box moved by a transform is wrapped by the box of its turned corners")
+{
+    const FTransform Transform{{100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f}};
+    FVector Min;
+    FVector Max;
+    Transform.TransformBox({-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
+    CHECK(Min.Equals({80.0f, -10.0f, 0.0f}, 0.01f));
+    CHECK(Max.Equals({120.0f, 10.0f, 5.0f}, 0.01f));
+}

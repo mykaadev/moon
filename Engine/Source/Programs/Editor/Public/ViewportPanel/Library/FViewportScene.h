@@ -23,7 +23,7 @@ public: // Functions
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);
 
-    /** A frame with no meshes yet, of how the view sees World in a picture PictureSize pixels large and lights it: the scene's sun and sky, marked when it has several of either, and its camera's exposure, or a sun, a sky and automatic exposure when it has none, so a new scene is never black. Mode is the view mode it draws; one that draws no light takes no point or spot light */
+    /** A frame, meshes still to add, of World seen by View in Mode: the scene's sun, sky and camera exposure, or defaults so a new scene is never black */
     [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
     /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
@@ -56,7 +56,7 @@ public: // Functions
     /** Adds to Lines what the shown selection draws in the current pane: a camera's frustum, a sun's direction and a mesh's box */
     static void AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
-    /** Adds to Lines what Entities draw when selected, in Accent; FindMeshBounds gives an entity's mesh box in its own space, false for none. In perspective the scene hides them and Primary's lines are drawn again faintly on top; in the flat views they are on top. Past 256 entities, one box around them all is drawn instead */
+    /** Adds to Lines what Entities draw when selected, Primary faintly on top in perspective; past 256 entities, one box around them all. FindMeshBounds gives an entity's own mesh box */
     static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
 
     /** How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of Triangles when it is given; unset when it misses */
@@ -64,9 +64,6 @@ public: // Functions
 
     /** Color as the main selection shows through what hides it in perspective: faint */
     [[nodiscard]] static FColor GetSeeThrough(FColor Color);
-
-    /** The box in the world around the box from Min to Max placed at Transform */
-    static void TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax);
 
 private:
     /** A mesh whose box a line of sight meets, kept to test its triangles */
@@ -95,7 +92,10 @@ private:
     /** The box, in its own space, of what an entity that shows Component draws of Mesh: the body, or the part it names. False for a part the mesh lacks */
     [[nodiscard]] static bool GetMeshBox(const class MStaticMesh& Mesh, const struct FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax);
 
-    /** The CPU data of the mesh asset Id, held only by the caller; null while its GPU mesh is not loaded or it cannot be read. With bWait it is read now when the loader has none, else the loader is asked for it and it is null until the read is done */
+    /** The box, in its own space, of what Entity's loaded mesh draws; false with no mesh, one not loaded yet or a part the mesh lacks */
+    [[nodiscard]] static bool FindMeshBox(class MRenderAssets& Assets, MEntity Entity, FVector& OutMin, FVector& OutMax);
+
+    /** The CPU triangles of mesh Id, or null while not loaded; bWait reads them now instead of asking the loader */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
     /** Adds to Lines one box around all of Entities: their mesh boxes, else a meter around their places, in the look of Style */

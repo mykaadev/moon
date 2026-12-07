@@ -178,14 +178,9 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     {
         return;
     }
-    if (!Picture.IsValid() || Picture->GetSize().X != PictureSize.X || Picture->GetSize().Y != PictureSize.Y)
+    if (!Renderer.FitRenderTarget(Picture, PictureSize))
     {
-        TResult<TUniquePtr<MTexture>> Created = Renderer.CreateRenderTarget(PictureSize);
-        if (Created.IsError())
-        {
-            return;
-        }
-        Picture = Created.StealValue();
+        return;
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground

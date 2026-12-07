@@ -172,15 +172,22 @@ void MEditor::SetBuildConfiguration(FStringView Configuration)
 
 FAssetCommandContext MEditor::GetAssetContext()
 {
+    const auto CanEdit = [this]()
+    {
+        return !IsPlaying();
+    };
+    const auto OnFilesAdded = [this]()
+    {
+        OnSceneFilesAdded();
+    };
+
     return {
         .Assets = &Application->GetAssetRegistry(),
         .Scene = &GetSceneDocument(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
-        .CanEdit = [this]()
-    { return !IsPlaying(); },
-        .OnChanged = [this]()
-    { OnSceneFilesAdded(); },
+        .CanEdit = CanEdit,
+        .OnChanged = OnFilesAdded,
     };
 }
 

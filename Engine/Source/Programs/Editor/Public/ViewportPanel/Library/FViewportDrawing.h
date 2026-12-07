@@ -21,7 +21,7 @@ public: // Functions
     /** The drop preview's sprites, faded, sorted for drawing, as every pane shows them; empty when there is none */
     [[nodiscard]] static TArray<FSpriteQuad> GatherDropPreview(FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The grid's lines in the world, one pixel wide at the view's density, in LineColor and the axes in theirs: in perspective on Plane around the eye's foot, in the flat views on the view's own plane behind everything. A finer step fades out as the eye rises toward the next power of ten */
+    /** The grid's lines in LineColor and its axes: on Plane in perspective, on the view's own plane in the flat views; the finer step fades as the eye rises */
     [[nodiscard]] static TArray<FDebugShape> GetGridLines(const FViewportData& Data, const struct FScenePlane& Plane, FColor LineColor);
 
     /** The picture's background: the scene's color, or Base */
@@ -40,6 +40,9 @@ public: // Functions
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
 
 private:
+    /** The line that says how the game plays: ejected, paused, a prefab simulated or the game played */
+    [[nodiscard]] static FStringView GetBanner(class MEditor& Editor);
+
     /** The sprites of World on the shown world's plane as the view sees them, sorted for drawing; bEditWorld skips what the editor hides */
     [[nodiscard]] static TArray<FSpriteQuad> GatherWorldSprites(FViewportData& Data, class MEditor& Editor, class MWorld& World, bool bEditWorld, const TFunction<const class MTexture*(FAssetId)>& Find);
 

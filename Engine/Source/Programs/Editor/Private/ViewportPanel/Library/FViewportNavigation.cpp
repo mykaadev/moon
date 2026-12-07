@@ -331,8 +331,11 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
     }
 
     // The far balls first, so the near ones cover them
-    Order.Sort([&Forward](const FBall* Left, const FBall* RightBall)
-    { return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward); });
+    const auto IsFarther = [&Forward](const FBall* Left, const FBall* RightBall)
+    {
+        return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward);
+    };
+    Order.Sort(IsFarther);
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {

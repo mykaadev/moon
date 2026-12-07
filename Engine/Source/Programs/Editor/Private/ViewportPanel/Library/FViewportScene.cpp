@@ -55,12 +55,14 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;
-    World.Each<FCameraComponent>([&SceneCamera](MEntity, const FCameraComponent& Camera)
+    const auto ConsiderCamera = [&SceneCamera](MEntity, const FCameraComponent& Camera)
     {
         if (Camera.bActive && (SceneCamera == nullptr || Camera.Priority > SceneCamera->Priority))
         {
             SceneCamera = &Camera;
-        } });
+        }
+    };
+    World.Each<FCameraComponent>(ConsiderCamera);
     if (SceneCamera != nullptr)
     {
         Scene.Exposure = SceneCamera->Exposure;
@@ -160,10 +162,9 @@ TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(MEdi
         {
             return;
         }
-        const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Mesh.Mesh);
         FVector Min;
         FVector Max;
-        if (!Loaded.IsValid() || !GetMeshBox(*Loaded, Mesh, Min, Max))
+        if (!FindMeshBox(Assets, Entity, Min, Max))
         {
             return;
         }
@@ -226,7 +227,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     const FCameraView Camera = Data.View.GetCameraView();
     MEntity Best;
     float BestDistance = BadgeReach * Data.Density;
-    Editor.GetShownWorld().Each<FTransformComponent>([&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
+    const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
     {
         if (!GetBadge(Entity).IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
@@ -238,7 +239,9 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
         {
             Best = Entity;
             BestDistance = Distance;
-        } });
+        }
+    };
+    Editor.GetShownWorld().Each<FTransformComponent>(ConsiderBadge);
     return Best;
 }
 
@@ -263,11 +266,11 @@ bool FViewportScene::GetBounds(MEditor& Editor, TArrayView<const MEntity> Entiti
         bOutLoading = bOutLoading || bLoading;
         if (!bShows)
         {
-            Min = Transform->World.Location - FVector{50.0f, 50.0f, 50.0f};
-            Max = Transform->World.Location + FVector{50.0f, 50.0f, 50.0f};
+            Min = Transform->World.Location - FVector::One() * 50.0f;
+            Max = Transform->World.Location + FVector::One() * 50.0f;
         }
-        OutMin = {FMath::Min(OutMin.X, Min.X), FMath::Min(OutMin.Y, Min.Y), FMath::Min(OutMin.Z, Min.Z)};
-        OutMax = {FMath::Max(OutMax.X, Max.X), FMath::Max(OutMax.Y, Max.Y), FMath::Max(OutMax.Z, Max.Z)};
+        OutMin = FVector::Min(OutMin, Min);
+        OutMax = FVector::Max(OutMax, Max);
     }
     return OutMin.X <= OutMax.X;
 }
@@ -291,8 +294,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         FVector Min;
         FVector Max;
         const FStaticMeshComponent* const Mesh = Member.Find<FStaticMeshComponent>();
-        const TSharedPtr<MStaticMesh> Loaded = Mesh != nullptr && Mesh->Mesh.IsValid() ? Assets.FindMesh(Mesh->Mesh) : TSharedPtr<MStaticMesh>();
-        if (Mesh != nullptr && Mesh->Mesh.IsValid() && !Loaded.IsValid())
+        if (Mesh != nullptr && Mesh->Mesh.IsValid() && !Assets.FindMesh(Mesh->Mesh).IsValid())
         {
             // Asked for now; while the assets still load it may be on its way, and once they stop it has failed
             Assets.RequestMesh(Mesh->Mesh);
@@ -300,9 +302,9 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         }
         FVector MeshMin;
         FVector MeshMax;
-        if (Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, MeshMin, MeshMax))
+        if (FindMeshBox(Assets, Member, MeshMin, MeshMax))
         {
-            TransformBox(Transform->World, MeshMin, MeshMax, Min, Max);
+            Transform->World.TransformBox(MeshMin, MeshMax, Min, Max);
         }
         else if (const FSpriteComponent* const Sprite = Member.Find<FSpriteComponent>())
         {
@@ -314,8 +316,8 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         {
             continue;
         }
-        OutMin = {FMath::Min(OutMin.X, Min.X), FMath::Min(OutMin.Y, Min.Y), FMath::Min(OutMin.Z, Min.Z)};
-        OutMax = {FMath::Max(OutMax.X, Max.X), FMath::Max(OutMax.Y, Max.Y), FMath::Max(OutMax.Z, Max.Z)};
+        OutMin = FVector::Min(OutMin, Min);
+        OutMax = FVector::Max(OutMax, Max);
     }
     return OutMin.X <= OutMax.X;
 }
@@ -325,18 +327,20 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
-    World.Each<FStaticMeshComponent, FTransformComponent>([&OutMin, &OutMax, &Assets](MEntity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    const auto AddMesh = [&OutMin, &OutMax, &Assets](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent& Transform)
     {
-        FVector Min = Transform.World.Location - FVector{100.0f, 100.0f, 100.0f};
-        FVector Max = Transform.World.Location + FVector{100.0f, 100.0f, 100.0f};
+        FVector Min = Transform.World.Location - FVector::One() * 100.0f;
+        FVector Max = Transform.World.Location + FVector::One() * 100.0f;
         FVector MeshMin;
         FVector MeshMax;
-        if (const TSharedPtr<MStaticMesh> Loaded = Mesh.Mesh.IsValid() ? Assets.FindMesh(Mesh.Mesh) : TSharedPtr<MStaticMesh>(); Loaded.IsValid() && GetMeshBox(*Loaded, Mesh, MeshMin, MeshMax))
+        if (FindMeshBox(Assets, Entity, MeshMin, MeshMax))
         {
-            TransformBox(Transform.World, MeshMin, MeshMax, Min, Max);
+            Transform.World.TransformBox(MeshMin, MeshMax, Min, Max);
         }
-        OutMin = {FMath::Min(OutMin.X, Min.X), FMath::Min(OutMin.Y, Min.Y), FMath::Min(OutMin.Z, Min.Z)};
-        OutMax = {FMath::Max(OutMax.X, Max.X), FMath::Max(OutMax.Y, Max.Y), FMath::Max(OutMax.Z, Max.Z)}; });
+        OutMin = FVector::Min(OutMin, Min);
+        OutMax = FVector::Max(OutMax, Max);
+    };
+    World.Each<FStaticMeshComponent, FTransformComponent>(AddMesh);
     return OutMin.X <= OutMax.X;
 }
 
@@ -351,11 +355,11 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
             Shown.Add(Entity);
         }
     }
-    AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, [&Assets](MEntity Entity, FVector& OutMin, FVector& OutMax)
+    const auto FindBounds = [&Assets](MEntity Entity, FVector& OutMin, FVector& OutMax)
     {
-        const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
-        const TSharedPtr<MStaticMesh> Loaded = Mesh != nullptr && Mesh->Mesh.IsValid() ? Assets.FindMesh(Mesh->Mesh) : TSharedPtr<MStaticMesh>();
-        return Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, OutMin, OutMax); });
+        return FindMeshBox(Assets, Entity, OutMin, OutMax);
+    };
+    AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, FindBounds);
 }
 
 void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
@@ -418,7 +422,7 @@ void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewport
         FVector LocalMax;
         if (Data.bShowBounds && FindMeshBounds(Entity, LocalMin, LocalMax))
         {
-            TransformBox(World, LocalMin, LocalMax, BoxMin, BoxMax);
+            World.TransformBox(LocalMin, LocalMax, BoxMin, BoxMax);
         }
         Min = FVector::Min(Min, BoxMin);
         Max = FVector::Max(Max, BoxMax);
@@ -537,6 +541,17 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
     return Base + Hit.GetValue();
 }
 
+bool FViewportScene::FindMeshBox(MRenderAssets& Assets, MEntity Entity, FVector& OutMin, FVector& OutMax)
+{
+    const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
+    if (Mesh == nullptr || !Mesh->Mesh.IsValid())
+    {
+        return false;
+    }
+    const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Mesh->Mesh);
+    return Loaded.IsValid() && GetMeshBox(*Loaded, *Mesh, OutMin, OutMax);
+}
+
 bool FViewportScene::GetMeshBox(const MStaticMesh& Mesh, const FStaticMeshComponent& Component, FVector& OutMin, FVector& OutMax)
 {
     if (Component.Part.IsEmpty())
@@ -553,17 +568,4 @@ bool FViewportScene::GetMeshBox(const MStaticMesh& Mesh, const FStaticMeshCompon
     OutMin = Mesh.GetParts()[Part].BoundsMin;
     OutMax = Mesh.GetParts()[Part].BoundsMax;
     return true;
-}
-
-void FViewportScene::TransformBox(const FTransform& Transform, const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax)
-{
-    OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
-    OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-    for (int32 Corner = 0; Corner < 8; ++Corner)
-    {
-        const FVector Local{(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z};
-        const FVector Point = Transform.TransformPosition(Local);
-        OutMin = {FMath::Min(OutMin.X, Point.X), FMath::Min(OutMin.Y, Point.Y), FMath::Min(OutMin.Z, Point.Z)};
-        OutMax = {FMath::Max(OutMax.X, Point.X), FMath::Max(OutMax.Y, Point.Y), FMath::Max(OutMax.Z, Point.Z)};
-    }
 }
