@@ -31,7 +31,7 @@
 class MWorld final
 {
 public: // Functions
-    /** An empty world. With Types, it makes the registered subsystems of its Kind: every-world ones now, the others when a component they are used with is first added; an Edit world only those made for the editor. Types must outlive the world */
+    /** An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed. Types must outlive the world */
     [[nodiscard]] static TUniquePtr<MWorld> Create(const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game);
 
     /** Destroys the world's behaviors and subsystems, then every entity */
@@ -70,7 +70,7 @@ public: // Functions
     /** The behavior with the serial number Serial while it is on its entity, or null */
     [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
 
-    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, and returns it; it lives as long as the world and starts before the next tick group runs. There is one of each type: one the world has already is returned as it is. Checks that the world's types do not register it, since a world makes those itself */
+    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, or returns the one the world already has. Not for types the registry makes */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
@@ -81,7 +81,7 @@ public: // Functions
     /** The session whose subsystems this world runs too, before its own; the application sets it */
     void SetSession(class MSession* InSession) { Session = InSession; }
 
-    /** Runs Function(MEntity, const ComponentTypes&...) for every entity that has all the components; a change inside goes through Entity.Edit. Destroying entities inside is safe: it waits for the end of the step */
+    /** Runs Function(MEntity, const ComponentTypes&...) for every entity with all the components; changes go through Entity.Edit, destruction waits for the step's end */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
 
@@ -96,13 +96,13 @@ public: // Functions
         return Storage != nullptr && !Storage->empty();
     }
 
-    /** The numbers (MEntity::GetNumber) of the entities whose world transform moved since the blending last restarted, each once: in a Game world those that moved in the last step, in an Edit world those that tools moved since its last update */
+    /** The numbers of the entities whose world transform moved since the blending last restarted, each once */
     [[nodiscard]] TArrayView<const uint32> GetMovedNumbers() const { return MovedHandles; }
 
-    /** Brings the world transforms of what changed up to date now, and in a Game world restarts the blending of what moved: for tools that change a world outside its step, such as an editor. An Edit world keeps what moved marked until its next EditUpdate */
+    /** Brings changed world transforms up to date now, for tools that change a world outside its step; a Game world also restarts the blending */
     void RefreshTransforms();
 
-    /** The first entity whose world transform differs from what its local transforms give, or an invalid entity when every one is current. Right after a transform update, a stale one was written without Edit or MarkChanged; tests check this, and so do Debug builds after each update */
+    /** The first entity whose world transform differs from its local transforms, or an invalid entity: one written without Edit or MarkChanged */
     [[nodiscard]] MEntity FindStaleTransform();
 
     /**
@@ -117,19 +117,19 @@ public: // Functions
     template <typename... ComponentTypes>
     [[nodiscard]] int32 WatchChanges();
 
-    /** The entities of the change list List, a number WatchChanges gave, that changed since the last call, each once, in the order they first changed; empties the list. A handle may be invalid by now, or lack the component */
+    /** The entities that changed since the last call on the change list List, each once in first-change order; empties the list. A handle may be invalid by now */
     [[nodiscard]] TArray<MEntity> TakeChanges(int32 List);
 
     /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
     [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
-    /** Takes one fixed step: new subsystems and behaviors start, then each tick group runs (PrePhysics, Physics, PostPhysics, the world transforms, Late), its subsystems before its behaviors, then queued destruction. The application calls it; so do tests */
+    /** Takes one fixed step: starts what is new, runs each tick group (subsystems, then behaviors), then destroys what was queued */
     void FixedUpdate(float FixedDeltaTime);
 
     /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
     void Update(float DeltaTime);
 
-    /** Runs a frame of an Edit world between edits: new subsystems start, the world transforms that tools changed are computed, each subsystem runs its OnEditUpdate in group order, then the world transforms of what they made are computed. Behaviors do not run. An editor calls it while it does not play */
+    /** Runs a frame of an Edit world between edits: starts new subsystems, runs their OnEditUpdate in group order and updates world transforms; behaviors do not run */
     void EditUpdate(float DeltaTime);
 
     /** The active camera with the highest priority, or an invalid handle */
@@ -160,7 +160,7 @@ private:
     /** Constructor */
     MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
 
-    /** Takes one step: starts what is new, runs each tick group with the world transforms updated before Physics and before Late, then destroys what was queued. bFixed picks the fixed step over the frame */
+    /** Takes one fixed step when bFixed, else one frame step: starts what is new, runs the tick groups, destroys what was queued */
     void RunStep(bool bFixed, float DeltaTime);
 
     /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group: their fixed step when bFixed is true, their frame otherwise */
@@ -273,7 +273,7 @@ private:
     /** Sets the blending start of each transform that moved since the last call to where it is now */
     void SettleMovedTransforms();
 
-    /** Computes the world transform of each entity whose transform or parent changed, and of the entities under it. The step does this before the Physics group and before the Late group; bCheckStale makes a debug build look for a transform changed without a mark, which only the last pass of a step needs */
+    /** Computes the world transform of each entity whose transform or parent changed, and of those under it; bCheckStale also looks for unmarked changes in debug builds */
     void UpdateWorldTransforms(bool bCheckStale = true);
 
     /** Empties the change list List, including the world's own, and returns what it held */
@@ -542,17 +542,17 @@ int32 MWorld::WatchChanges()
     // The list starts with what is there now, in the order it was added, so its owner needs no first pass of its own
     (
         [this, Number]()
+    {
+        TArray<uint32> Handles;
+        for (const entt::entity Handle : Registry.view<ComponentTypes>())
         {
-            TArray<uint32> Handles;
-            for (const entt::entity Handle : Registry.view<ComponentTypes>())
-            {
-                Handles.Add(static_cast<uint32>(Handle));
-            }
-            for (int32 Index = Handles.Num() - 1; Index >= 0; --Index)
-            {
-                AddToList(Number, Handles[Index]);
-            }
-        }(),
+            Handles.Add(static_cast<uint32>(Handle));
+        }
+        for (int32 Index = Handles.Num() - 1; Index >= 0; --Index)
+        {
+            AddToList(Number, Handles[Index]);
+        }
+    }(),
         ...);
     return Number;
 }

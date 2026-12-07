@@ -55,7 +55,7 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
 
     float Speed = 0.0f;
     Struct.WithNew([&Speed](void* Object)
-        { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
+    { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
     CHECK(Speed == 100.0f);
 }
 

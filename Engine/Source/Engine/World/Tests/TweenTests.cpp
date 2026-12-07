@@ -10,9 +10,8 @@ TEST_CASE("A tween moves its value from the start to the end along its easing, a
     float Value = -1.0f;
     bool bDone = false;
     const FTweenHandle Handle = Tweens.Create(10.0f, 20.0f, 1.0f).WithDelay(0.5f).OnComplete([&bDone]()
-                                                                                     { bDone = true; })
-                                    .Bind([&Value](float Now)
-                                        { Value = Now; });
+    { bDone = true; }).Bind([&Value](float Now)
+    { Value = Now; });
     CHECK(Value == 10.0f);
     Tweens.OnUpdate(*World, 0.5f);
     CHECK(Value == 10.0f);
@@ -32,7 +31,7 @@ TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stop
     MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
     FVector2 Point;
     Tweens.Create(FVector2{0.0f, 0.0f}, FVector2{100.0f, 0.0f}, 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
-        { Point = Now; });
+    { Point = Now; });
     Tweens.OnUpdate(*World, 1.5f);
     CHECK(Point.X == doctest::Approx(50.0f));
     Tweens.OnUpdate(*World, 0.6f);
@@ -42,9 +41,8 @@ TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stop
     float Value = 0.0f;
     bool bDone = false;
     const FTweenHandle Held = Tweens.Create(0.0f, 1.0f, 1.0f).OnComplete([&bDone]()
-                                                                 { bDone = true; })
-                                  .Bind([&Value](float Now)
-                                      { Value = Now; });
+    { bDone = true; }).Bind([&Value](float Now)
+    { Value = Now; });
     Tweens.OnUpdate(*World, 0.25f);
     Tweens.SetPaused(Held, true);
     Tweens.OnUpdate(*World, 0.5f);
@@ -62,7 +60,7 @@ TEST_CASE("A tween tied to an entity ends with it, and Complete jumps to the end
     const MEntity Rock = World->CreateEntity("Rock");
     int32 Calls = 0;
     Tweens.Create(0.0f, 1.0f, 1.0f).WithEntity(Rock).Bind([&Calls](float)
-        { ++Calls; });
+    { ++Calls; });
     Rock.Destroy();
     Tweens.OnUpdate(*World, 0.5f);
     CHECK(Calls == 1);
@@ -71,9 +69,8 @@ TEST_CASE("A tween tied to an entity ends with it, and Complete jumps to the end
     float Value = 0.0f;
     bool bDone = false;
     const FTweenHandle Handle = Tweens.Create(0.0f, 4.0f, 2.0f).WithEase(EEase::OutBack).OnComplete([&bDone]()
-                                                                                            { bDone = true; })
-                                    .Bind([&Value](float Now)
-                                        { Value = Now; });
+    { bDone = true; }).Bind([&Value](float Now)
+    { Value = Now; });
     Tweens.Complete(Handle);
     CHECK(Value == doctest::Approx(4.0f));
     CHECK(bDone);

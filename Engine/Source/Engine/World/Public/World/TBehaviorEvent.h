@@ -18,7 +18,7 @@ public: // Functions
     {
         static_assert(TIsDerivedFrom<BehaviorType, MBehavior>, "TBehaviorEvent binds functions of behaviors.");
         Bindings.Add({.Serial = Behavior->GetSerial(), .Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
-            { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
+        { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
     }
 
     /** Removes every binding of Behavior */
@@ -26,17 +26,17 @@ public: // Functions
     {
         const uint64 Serial = Behavior.GetSerial();
         Bindings.RemoveAll([Serial](const FBinding& Binding)
-            { return Binding.Serial == Serial; });
+        { return Binding.Serial == Serial; });
     }
 
     /** True when nothing is bound */
     [[nodiscard]] bool IsEmpty() const { return Bindings.IsEmpty(); }
 
-    /** Runs the bound functions of the behaviors of World that are on and whose entities are active, in the order they were bound; firing is not a change to the component that holds the event */
+    /** Runs the bound functions of the on behaviors with active entities, in bind order; firing does not mark the holding component changed */
     void Broadcast(const MWorld& World, ArgumentTypes... Arguments) const
     {
         Bindings.RemoveAll([&World](const FBinding& Binding)
-            { return World.FindBehavior(Binding.Serial) == nullptr; });
+        { return World.FindBehavior(Binding.Serial) == nullptr; });
         const TArray<FBinding> Calls = Bindings;
         for (const FBinding& Binding : Calls)
         {

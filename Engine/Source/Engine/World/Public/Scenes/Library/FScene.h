@@ -56,7 +56,7 @@ public: // Functions
     /** The text of a new scene file */
     [[nodiscard]] static FString MakeSceneFileText();
 
-    /** The object file of Entity, an entity with a lasting id. With Prefabs, an instance's root writes only what differs from its prefab, with the overrides of the instance's other entities; any other entity is written whole, as WriteEntity writes it */
+    /** The object file of Entity, an entity with a lasting id; with Prefabs, an instance root writes only what differs from its prefab, plus its members' overrides */
     [[nodiscard]] static FString WriteObject(MEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
 
     /** Entity as a plain object, with every component and no prefab: what a copy of the entity is made from */
@@ -114,7 +114,7 @@ public: // Functions
     static constexpr FStringView ObjectExtension = "toml";
 
 private:
-    /** Makes in Into the copy of Source with a new id, with a whole instance for an instance's root. Ids gets each copied entity's id and its copy's; OutMembers gets the entities whose values the copy takes */
+    /** Makes in Into a copy of Source with a new id (a whole instance for an instance root); Ids maps each copied id to its copy, OutMembers gets the entities that take values */
     static TResult<MEntity> MakeCopy(MEntity Source, MWorld& Into, class MPrefabLibrary* Prefabs, TMap<FEntityId, FEntityId>& Ids, TArray<MEntity>& OutMembers);
 
     /** Gives To exactly the registered parts of From with From's values, name and switch; entity references to an id in Ids point at the id it maps to */

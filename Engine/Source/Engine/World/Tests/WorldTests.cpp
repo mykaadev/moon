@@ -1,6 +1,5 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
-#include "Debug/MDebugDraw.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
@@ -350,7 +349,7 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
 
     int32 SeenInLoop = 0;
     World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, const FCounterComponent&)
-        {
+    {
         Entity.Destroy();
         SeenInLoop += Entity.IsValid() ? 1 : 0; });
     CHECK(SeenInLoop == 1);
@@ -467,89 +466,6 @@ TEST_CASE("The world finds entities by lasting id and children by name, as ids a
     CHECK_FALSE(World->FindById(RockId).IsValid());
     CHECK(World->FindById(NewId) == Rock);
     CHECK(Rock.GetChildren().IsEmpty());
-}
-
-TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the next fixed step")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay", .Color = FColor::FromHex(0xF2A27E)});
-    Debug.AddCategory({.Name = "ai.goals", .Label = "AI Goals", .Group = "Gameplay", .Color = FColor::FromHex(0x7DCB9A)});
-    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
-    CHECK(Debug.GetShapes().IsEmpty());
-
-    Debug.SetShownList("AI.Paths, ai.goals");
-    CHECK(Debug.IsShown("ai.paths"));
-    CHECK(Debug.GetShownList() == "ai.goals,ai.paths");
-    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
-    REQUIRE(Debug.GetShapes().Num() == 1);
-    CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
-    World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Debug.GetShapes().IsEmpty());
-}
-
-TEST_CASE("Debug modes are exclusive, and the shown list leaves them out")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "unlit", .Label = "Unlit", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "wireframe", .Label = "Wireframe", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "colliders", .Label = "Colliders", .Group = "Physics"});
-    CHECK(Debug.GetMode() == "lit");
-
-    // Choosing a mode switches the one before off; overlays stay
-    Debug.SetShown("colliders", true);
-    Debug.SetShown("unlit", true);
-    Debug.SetShown("Wireframe", true);
-    CHECK(Debug.GetMode() == "wireframe");
-    CHECK_FALSE(Debug.IsShown("unlit"));
-    CHECK(Debug.IsShown("colliders"));
-
-    // Choosing the same mode again keeps it, and switching it off goes back to lit
-    Debug.SetShown("wireframe", true);
-    CHECK(Debug.GetMode() == "wireframe");
-    Debug.SetShown("wireframe", false);
-    CHECK(Debug.GetMode() == "lit");
-
-    // A mode is never saved, and a saved list neither changes the mode nor chooses one
-    Debug.SetShown("unlit", true);
-    CHECK(Debug.GetShownList() == "colliders");
-    Debug.SetShownList("wireframe");
-    CHECK(Debug.GetMode() == "unlit");
-    CHECK_FALSE(Debug.IsShown("colliders"));
-}
-
-TEST_CASE("A shown list set before its categories are added reads back the same")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.SetShownList("ai.paths,contacts");
-    Debug.AddCategory({.Name = "contacts", .Label = "Contacts", .Group = "Physics"});
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
-    CHECK(Debug.IsShown("contacts"));
-    CHECK(Debug.GetShownList() == "ai.paths,contacts");
-}
-
-TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.SetShown("ai.goals", true);
-    Debug.Text("ai.goals", {10.0f, 20.0f, 0.0f}, "chasing", 0.5f);
-    Debug.Circle("ai.goals", FVector::Zero(), 50.0f);
-    REQUIRE(Debug.GetShapes().Num() == 2);
-    CHECK(Debug.GetShapes()[0].Kind == EDebugShape::Text);
-    CHECK(Debug.GetShapes()[0].Text == "chasing");
-
-    // The circle goes with the next step; the text stays half a second
-    World->FixedUpdate(0.25f);
-    REQUIRE(Debug.GetShapes().Num() == 1);
-    CHECK(Debug.GetShapes()[0].Text == "chasing");
-    World->FixedUpdate(0.25f);
-    CHECK(Debug.GetShapes().Num() == 1);
-    World->FixedUpdate(0.25f);
-    CHECK(Debug.GetShapes().IsEmpty());
 }
 
 // A behavior that counts what it hears

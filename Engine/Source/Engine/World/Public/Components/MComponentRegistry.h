@@ -47,7 +47,7 @@ public: // Functions
         }
     }
 
-    /** Adds the scene subsystem SubsystemType, which worlds made with this registry make as Type says: at once, or when a component it is used with is first added. Register it before the first world is made: a world made earlier never makes it. Registering it again changes nothing */
+    /** Adds the scene subsystem SubsystemType, which worlds made afterwards make as Type says: at once, or with the first component it is used with. Registering again changes nothing */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
@@ -111,7 +111,7 @@ public: // Functions
     /** The part of Entity that Name names: a type's name as FindByAnyName takes it, with "-2" and on for the second behavior of a type and on; or nothing */
     [[nodiscard]] TOptional<FComponentPart> FindPart(MEntity Entity, FStringView Name) const;
 
-    /** The part of Entity that Name names, added first when the entity lacks it: a missing behavior is added after the others, with any before it of its type; nothing for a name no type has */
+    /** The part of Entity that Name names, added when missing (a behavior goes after the others of its type); nothing for an unknown name */
     TOptional<FComponentPart> FindOrAddPart(MEntity Entity, FStringView Name) const;
 
     /** Removes Part from Entity */
@@ -173,10 +173,10 @@ private:
         return typeid(Behavior) == typeid(BehaviorType);
     }
 
-    /** Points each entity reference in Object, a Struct, whose id is in Ids at the id it maps to; with bOnlyFind, changes nothing. True when one was found */
+    /** Points each entity reference in Object, a Struct, whose id is in Ids at its mapped id; bOnlyFind changes nothing. True when one was found */
     static bool RemapReferences(const FStructInfo& Struct, void* Object, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind = false);
 
-    /** Points the entity references in Value, one value of Property, whose ids are in Ids at the ids they map to: inside structs and lists too; with bOnlyFind, changes nothing. True when one was found */
+    /** Points the entity references in Value, one value of Property, inside structs and lists too, at their mapped ids; bOnlyFind changes nothing. True when one was found */
     static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
 
     /** How many of Parts are of Type */

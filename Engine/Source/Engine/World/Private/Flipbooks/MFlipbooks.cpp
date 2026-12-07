@@ -18,9 +18,9 @@ void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MFlipbookLibrary& 
         .Group = ETickGroup::Late,
         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
         .Create = [Library = &InLibrary]()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Library));
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MFlipbooks>(*Library));
+    },
     });
 }
 
@@ -32,7 +32,7 @@ MFlipbooks::MFlipbooks(MFlipbookLibrary& InLibrary)
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
 {
     World.Each<FFlipbookComponent>([DeltaTime](MEntity Entity, const FFlipbookComponent& Player)
-        {
+    {
         if (Player.bPlaying)
         {
             Entity.Edit<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
@@ -43,7 +43,7 @@ void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
 void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
 {
     World.Each<FFlipbookComponent, FSpriteComponent>([&Library](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
-        {
+    {
         const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Library.Find(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
         {

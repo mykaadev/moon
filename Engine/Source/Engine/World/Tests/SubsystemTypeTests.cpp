@@ -103,25 +103,25 @@ public: // Functions
             .Group = ETickGroup::PrePhysics,
             .UsedWith = {&FReflection::GetStruct<FOtherUsedTestComponent>()},
             .Create = [Into]()
-            {
-                return TUniquePtr<MSubsystem>(MakeUnique<MOtherUsedTestSubsystem>(*Into, "Other"));
-            },
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MOtherUsedTestSubsystem>(*Into, "Other"));
+        },
         });
         Types.RegisterSubsystem<MUsedTestSubsystem>({
             .Group = ETickGroup::PrePhysics,
             .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
             .bInEditor = true,
             .Create = [Into]()
-            {
-                return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
-            },
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
+        },
         });
         Types.RegisterSubsystem<MEveryWorldTestSubsystem>({
             .Group = ETickGroup::PrePhysics,
             .Create = [Into]()
-            {
-                return TUniquePtr<MSubsystem>(MakeUnique<MEveryWorldTestSubsystem>(*Into, "Every"));
-            },
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MEveryWorldTestSubsystem>(*Into, "Every"));
+        },
         });
     }
 
@@ -175,9 +175,9 @@ TEST_CASE("A registered subsystem made in the middle of a step starts in time fo
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
         .Create = [Into]()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MUsedTestSubsystem>(*Into, "Used"));
+    },
     });
     TUniquePtr<MWorld> World = MWorld::Create(&Types);
     World->AddSubsystem<MSpawningTestSubsystem>(ETickGroup::PrePhysics);
@@ -269,9 +269,9 @@ public: // Functions
             .UsedWith = {&FReflection::GetStruct<FGeneratorTestComponent>()},
             .bInEditor = true,
             .Create = []()
-            {
-                return TUniquePtr<MSubsystem>(MakeUnique<MGeneratorTestSubsystem>());
-            },
+        {
+            return TUniquePtr<MSubsystem>(MakeUnique<MGeneratorTestSubsystem>());
+        },
         });
     }
 

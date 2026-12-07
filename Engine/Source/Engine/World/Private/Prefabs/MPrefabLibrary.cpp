@@ -287,13 +287,13 @@ TArray<MEntity> MPrefabLibrary::GetInstanceEntities(MEntity Root)
     const FEntityId RootId = Root.GetId();
     Root.GetWorld()->Each<FPrefabLinkComponent>(
         [&Paths, &ByPath, RootId](MEntity Entity, const FPrefabLinkComponent& EntityLink)
+    {
+        if (EntityLink.Root == RootId)
         {
-            if (EntityLink.Root == RootId)
-            {
-                Paths.Add(EntityLink.Path);
-                ByPath.Add(EntityLink.Path, Entity);
-            }
-        });
+            Paths.Add(EntityLink.Path);
+            ByPath.Add(EntityLink.Path, Entity);
+        }
+    });
     Paths.Sort();
     for (const FString& Path : Paths)
     {

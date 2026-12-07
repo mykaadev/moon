@@ -42,7 +42,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         Transform.World = MEntity(this, static_cast<uint32>(Handle)).ComputeWorldTransform();
     }
     ForEachSubsystem([this, &Offset](const FSubsystemEntry& Entry)
-        { Entry.Subsystem->OnOriginShifted(*this, Offset); });
+    { Entry.Subsystem->OnOriginShifted(*this, Offset); });
     for (MBehavior* const Behavior : Scheduled)
     {
         if (!Behavior->bRemoved)

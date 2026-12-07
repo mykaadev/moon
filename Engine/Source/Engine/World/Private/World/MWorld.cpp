@@ -304,7 +304,7 @@ MEntity MWorld::FindViewCamera()
     MEntity Best;
     int32 BestPriority = 0;
     Each<FCameraComponent, FTransformComponent>([&Best, &BestPriority](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent&)
-        {
+    {
         if (Camera.bActive && Entity.IsActive() && (!Best.IsValid() || Camera.Priority > BestPriority))
         {
             Best = Entity;
@@ -316,7 +316,7 @@ MEntity MWorld::FindViewCamera()
 void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
     ForEachSubsystem([&Debug, &Out](const FSubsystemEntry& Entry)
-        { Entry.Subsystem->AddDebugShapes(Debug, Out); });
+    { Entry.Subsystem->AddDebugShapes(Debug, Out); });
 }
 
 void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
@@ -376,7 +376,7 @@ void MWorld::ReleaseRemovedBehaviors()
     if (!Removed.IsEmpty())
     {
         Scheduled.RemoveAll([](const MBehavior* Behavior)
-            { return Behavior->bRemoved; });
+        { return Behavior->bRemoved; });
         Removed.Clear();
     }
 }

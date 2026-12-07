@@ -14,9 +14,9 @@ MEntity FScene::FindSettings(MWorld& World)
     MEntity Found;
     World.Each<FSceneSettingsComponent>(
         [&Found](MEntity Entity, const FSceneSettingsComponent&)
-        {
-            Found = Found.IsValid() ? Found : Entity;
-        });
+    {
+        Found = Found.IsValid() ? Found : Entity;
+    });
     return Found;
 }
 
@@ -39,7 +39,7 @@ bool FScene::IsObjectFile(FStringView Path)
     }
     const TResult<TArray<FString>> Siblings = FFileSystem::ListFiles(FPath::GetDirectory(Directory));
     return Siblings.IsOk() && Siblings->ContainsByPredicate([](const FString& Sibling)
-               {
+    {
                                       const FString Extension = FPath::GetExtension(Sibling);
                                       return Extension.Equals(FileExtension, ECaseSensitivity::Insensitive) || Extension.Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive); });
 }

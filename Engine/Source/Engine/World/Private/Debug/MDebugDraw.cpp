@@ -5,7 +5,7 @@
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
     Shapes.RemoveAll([](const FDebugShape& Shape)
-        { return Shape.SecondsLeft <= 0.0f; });
+    { return Shape.SecondsLeft <= 0.0f; });
     for (FDebugShape& Shape : Shapes)
     {
         Shape.SecondsLeft -= FixedDeltaTime;
@@ -28,13 +28,13 @@ void MDebugDraw::AddCategory(const FDebugCategory& Category)
 const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
     return Categories.FindByPredicate([Name](const FDebugCategory& Category)
-        { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
+    { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
     return Mode.Equals(Name, ECaseSensitivity::Insensitive) || Shown.ContainsByPredicate([Name](const FString& On)
-               { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)

@@ -20,7 +20,7 @@ public: // Functions
     /** The [Object] table of Entity, naming Prefab for an instance's root */
     [[nodiscard]] static FString WriteHeader(MEntity Entity, FStringView Prefab);
 
-    /** The tables of Entity's components under Prefix, such as "Components": with a Base, only what differs from it, and none for a component that differs in nothing. Components come in registration order, then behaviors in the entity's order, which loading keeps */
+    /** The component tables of Entity under Prefix, such as "Components": with a Base, only what differs from it. Components in registration order, then behaviors in entity order */
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix);
 
     /** The Overrides tables of the instance whose root is Root: what it changed on its other entities, by their path in its prefab */

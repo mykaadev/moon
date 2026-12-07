@@ -7,9 +7,9 @@ void MTweens::RegisterSubsystem(MComponentRegistry& Types)
     Types.RegisterSubsystem<MTweens>({
         .Group = ETickGroup::Late,
         .Create = []()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MTweens>());
+    },
     });
 }
 
@@ -56,7 +56,7 @@ void MTweens::OnUpdate(MWorld&, float DeltaTime)
         }
     }
     Tweens.RemoveAll([&Ended](const FTween& Tween)
-        { return Ended.Contains(Tween.Id); });
+    { return Ended.Contains(Tween.Id); });
     for (const TFunction<void()>& Function : Completed)
     {
         Function();
@@ -95,7 +95,7 @@ bool MTweens::Advance(FTween& Tween, float DeltaTime)
 void MTweens::Cancel(FTweenHandle Handle)
 {
     Tweens.RemoveAll([Handle](const FTween& Tween)
-        { return Tween.Id == Handle.Id; });
+    { return Tween.Id == Handle.Id; });
 }
 
 void MTweens::Complete(FTweenHandle Handle)
@@ -131,17 +131,17 @@ void MTweens::SetPaused(FTweenHandle Handle, bool bPaused)
 bool MTweens::IsActive(FTweenHandle Handle) const
 {
     return Tweens.ContainsByPredicate([Handle](const FTween& Tween)
-        { return Tween.Id == Handle.Id; });
+    { return Tween.Id == Handle.Id; });
 }
 
 void MTweens::CancelAll(MEntity Entity)
 {
     Tweens.RemoveAll([Entity](const FTween& Tween)
-        { return Tween.bTiedToEntity && Tween.Entity == Entity; });
+    { return Tween.bTiedToEntity && Tween.Entity == Entity; });
 }
 
 MTweens::FTween* MTweens::Find(uint64 Id)
 {
     return Tweens.FindByPredicate([Id](const FTween& Tween)
-        { return Tween.Id == Id; });
+    { return Tween.Id == Id; });
 }

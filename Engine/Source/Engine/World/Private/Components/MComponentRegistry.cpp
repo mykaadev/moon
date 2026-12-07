@@ -133,7 +133,7 @@ bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-        { return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name; });
+    { return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name; });
 }
 
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
@@ -320,26 +320,26 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
 const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
     return SubsystemTypes.FindByPredicate([Key](const FSubsystemType& Subsystem)
-        { return Subsystem.Key == Key; });
+    { return Subsystem.Key == Key; });
 }
 
 const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
 {
     const FStructInfo* const* const Found = Structs.FindByPredicate([Key](const FStructInfo* Struct)
-        { return GetKey(*Struct) == Key; });
+    { return GetKey(*Struct) == Key; });
     return Found != nullptr ? *Found : nullptr;
 }
 
 const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
 {
     return Types.FindByPredicate([&Struct](const FComponentType& Type)
-        { return Type.Struct == &Struct; });
+    { return Type.Struct == &Struct; });
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-        { return Type.Struct->Name == Name; });
+    { return Type.Struct->Name == Name; });
 }
 
 int32 MComponentRegistry::CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type)

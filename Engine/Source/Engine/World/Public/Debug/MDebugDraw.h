@@ -34,7 +34,7 @@ public: // Functions
     /** True when the category Name is on */
     [[nodiscard]] bool IsShown(FStringView Name) const;
 
-    /** Switches the category Name on or off. Switching a mode on switches the mode before off, and switching it off goes back to the first mode. A name that no category has yet is kept, for a category that comes later */
+    /** Switches the category Name on or off; for a mode, on switches the previous mode off and off goes back to the first. Unknown names are kept for later categories */
     void SetShown(FStringView Name, bool bShown);
 
     /** The name of the mode that is on, in lowercase; empty while no mode was added */
@@ -49,10 +49,10 @@ public: // Functions
     /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
     void Line(FStringView Category, FVector From, FVector To, float Seconds = 0.0f);
 
-    /** A line from From to To in the 3D world, Thickness pixels wide, seen through the scene's camera, when Category is on, for Seconds of game time or until the next step. With bOnTop it shows through the scene's surfaces */
+    /** A 3D line from From to To, Thickness pixels wide, while Category is on, for Seconds of game time or one step; bOnTop shows it through surfaces */
     void Line3D(FStringView Category, FVector From, FVector To, float Seconds = 0.0f, float Thickness = 1.0f, bool bOnTop = false);
 
-    /** A square of Size pixels at At in the 3D world, seen through the scene's camera, when Category is on, for Seconds of game time or until the next step. With bOnTop it shows through the scene's surfaces */
+    /** A 3D square of Size pixels at At, while Category is on, for Seconds of game time or one step; bOnTop shows it through surfaces */
     void Point3D(FStringView Category, FVector At, float Seconds = 0.0f, float Size = 6.0f, bool bOnTop = false);
 
     /** A circle of Radius around Center, when Category is on, for Seconds of game time or until the next step */

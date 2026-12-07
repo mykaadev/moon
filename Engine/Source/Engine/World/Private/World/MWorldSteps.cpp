@@ -48,7 +48,7 @@ void MWorld::StartNewSubsystems()
         TArray<FSubsystemEntry> Joining = MoveTemp(NewSubsystems);
         NewSubsystems.Clear();
         Joining.StableSort([](const FSubsystemEntry& A, const FSubsystemEntry& B)
-            { return A.Order < B.Order; });
+        { return A.Order < B.Order; });
         for (FSubsystemEntry& Entry : Joining)
         {
             int32 At = Subsystems.Num();
@@ -162,7 +162,7 @@ void MWorld::RunGroup(ETickGroup Group, bool bFixed, float DeltaTime)
 
     // The session's subsystems in the order they were added, then the world's in run order
     ForEachSubsystem([this, Group, bFixed, DeltaTime](const FSubsystemEntry& Entry)
-        {
+    {
         if (Entry.Group != Group || !Entry.bStarted)
         {
             return;
