@@ -279,6 +279,16 @@ private: // Types
         uint8 Built = 0;
     };
 
+    /** A mesh collision a take asks for, with the first entity that asked, to name in a report */
+    struct FWantedCollision
+    {
+        /** The mesh's collision */
+        FAssetCollision* Collision = nullptr;
+
+        /** The first entity that asked for it */
+        MEntity Entity;
+    };
+
     /** A touching pair, and how many of their shapes touch */
     struct FTouch
     {
@@ -303,11 +313,23 @@ private: // Functions
     /** Takes Entity, whose transform, body, collider, wheel or joint changed: makes, changes, switches or destroys its body, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes and every move is set at once */
     void TakeEntity(MEntity Entity, float StepTime);
 
+    /** The body of Entity, made when Index is null, else the one at Index, changed to follow the entity */
+    FBody& MakeOrChangeBody(MEntity Entity, const int32* Index);
+
+    /** Takes Body out of the physics world while its entity is switched off, and puts it back once it is on */
+    void TakeEnabled(FBody& Body);
+
+    /** Moves Body to Transform, set there or, for a kinematic body over a step of StepTime, swept there */
+    void TakeTransform(FBody& Body, const struct FTransformComponent& Transform, float StepTime);
+
     /** Changes Body in place to follow Settings, NewCollider (with Scale in it) and the entity's Scale, each only when it changed: new shapes only when their geometry changed */
     void ChangeBody(FBody& Body, const FBody3DComponent* Settings, const TOptional<FCollider3DComponent>& NewCollider, const FVector& Scale);
 
     /** Destroys Body's shapes and makes them again from its collider, on the same body */
     void RemakeShapes(FBody& Body);
+
+    /** Sets the density, friction, restitution and layer of NewCollider on Body's shapes, each where it changed */
+    void ChangeMaterial(FBody& Body, const FCollider3DComponent& NewCollider);
 
     /** Counts Entity's touching pairs again from zero, after its shapes changed or left: a pair whose shapes touch again after the next step goes on without events, any other ends */
     void ForgetTouches(MEntity Entity);
@@ -320,6 +342,12 @@ private: // Functions
 
     /** Adds the shape of Collider to the body Body, from the stored body id; ApplyMass then gives the body its mass */
     void MakeShape(FBody& Body, const FCollider3DComponent& Collider);
+
+    /** The shape definition of Collider on Body: its material, layer and events, and a warning once when the scale stretches it */
+    [[nodiscard]] struct b3ShapeDef GetShapeDef(FBody& Body, const FCollider3DComponent& Collider, const FAssetCollision* Collision);
+
+    /** Adds the height field of Collider's image to Body, as Shape describes it; reports an image that cannot be one */
+    void MakeHeightFieldShape(FBody& Body, const FCollider3DComponent& Collider, const struct b3ShapeDef& Shape);
 
     /** Gives Body the mass of its shapes, once they are all made; a dynamic body too heavy for Box3D is made lighter first */
     static void ApplyMass(FBody& Body);
@@ -339,6 +367,12 @@ private: // Functions
     /** Makes, changes or removes Body's Joint 3D joint to the other body, or to an anchor in the world */
     void TakeJoint(FBody& Body);
 
+    /** True when Body's Joint holds on to a body, in OutOtherId: the one Other names, else the parent's, else 0 for an anchor in the world */
+    bool FindJointOther(FBody& Body, const FJoint3DComponent& Joint, uint64& OutOtherId);
+
+    /** Makes Body's Joint to the body OtherId, or to a new anchor in the world when it is 0 */
+    void MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 OtherId);
+
     /** Destroys Body's wheel joint */
     void DestroyWheel(FBody& Body);
 
@@ -348,11 +382,26 @@ private: // Functions
     /** Writes where each body that moved ended up, and its velocities, into its entity; kinematic bodies sent to a place go on at their own velocities */
     void WriteToEntities();
 
+    /** The indices of the bodies the step moved on their own, each marked as moved */
+    [[nodiscard]] TArray<int32> FindMovedBodies();
+
+    /** Writes where Body ended up, and its velocities, into its entity, editing only what changed */
+    void WriteBody(FBody& Body);
+
     /** Where Entity is after the step, as the world will compute it, and in OutLocal, when given, its place on its parent: a body that the step moved is where it was left, anything else keeps its place on its parent */
     [[nodiscard]] FTransform ComputeNewWorld(MEntity Entity, FTransform* OutLocal) const;
 
     /** Reads the contacts and sensor events of the step */
     void ReadEvents();
+
+    /** Reads the bodies that began or stopped touching in the step */
+    void ReadContactEvents();
+
+    /** Reads the sensors that a body went into or left in the step */
+    void ReadSensorEvents();
+
+    /** Ends each forgotten pair whose shapes did not begin touching again */
+    void EndForgottenTouches();
 
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World, float FixedDeltaTime);
@@ -388,6 +437,12 @@ private: // Functions
     /** Readies the collision of the Mesh colliders of Entities before they are taken: reads the meshes not read yet, all at once, and makes their pieces, hulls and triangles on the job system's workers, waiting once */
     void PrepareCollisions(TArrayView<const MEntity> Entities);
 
+    /** The mesh collisions the Mesh colliders of Entities ask for and lack, each once */
+    [[nodiscard]] TArray<FWantedCollision> FindWantedCollisions(TArrayView<const MEntity> Entities);
+
+    /** Reads the meshes of Wanted not read yet, side by side on the loader's workers; reports and forgets those that cannot be read */
+    [[nodiscard]] TArray<FAssetCollision*> LoadCollisionMeshes(TArrayView<const FWantedCollision> Wanted);
+
     /** Makes what Built lack, each on a worker, and returns once all are made */
     void BuildCollisions(TArrayView<FAssetCollision* const> Built);
 
@@ -396,6 +451,12 @@ private: // Functions
 
     /** Adds the shapes of the mesh Collision to Body, as Shape describes them: the art's pieces, else the triangles for a static body and one hull for any other */
     void MakeMeshShapes(FBody& Body, FAssetCollision& Collision, const struct b3ShapeDef& Shape);
+
+    /** Adds the art's pieces of Collision to Body, as Shape describes them, at the entity's scale */
+    static void MakePieceShapes(const FBody& Body, const FAssetCollision& Collision, const struct b3ShapeDef& Shape);
+
+    /** Adds Hull to Body at the entity's scale, as Shape describes it; logs when the scale flattens it */
+    static void AddHullShape(const FBody& Body, const struct b3HullData* Hull, const struct b3ShapeDef& Shape);
 
     /** Makes what Collision lacks: its pieces, then, when the art gives none, the hull and the triangles that bodies asked for. Safe on any thread for different collisions */
     static void BuildCollision(FAssetCollision& Collision);
@@ -406,11 +467,8 @@ private: // Functions
     /** Makes Collision's pieces from its body's or part's collision nodes, each placed by its node in the body's or part's space; logs, naming the mesh, the pieces that cannot be what they say */
     static void MakePieces(FAssetCollision& Collision);
 
-    /** The convex hull of Points, in centimeters, as Box3D keeps it in meters, with as many corners as fit; null when the points lie on a plane or a line */
-    [[nodiscard]] static struct b3HullData* MakeHull(TArrayView<const FVector> Points);
-
-    /** The full mesh's triangles of Mesh's part Part, or of its body for -1, in meters, with corners that touch joined; null when it has none */
-    [[nodiscard]] static struct b3MeshData* MakeTriangles(const FMeshData& Mesh, int32 Part);
+    /** True when the points of the ball or capsule piece Source fit one, in OutPiece placed by Node; a piece that strays is its hull instead */
+    [[nodiscard]] static bool FitRoundPiece(const FMeshCollision& Source, const FTransform& Node, FCollisionPiece& OutPiece);
 
     /** The mesh whose collision Entity's Mesh collider uses: its own Mesh, or else the entity's Static Mesh; with the part the Static Mesh draws when it is the same mesh */
     [[nodiscard]] static FMeshKey GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider);

@@ -9,7 +9,6 @@
 #include "Physics3D/MPhysics3D.h"
 #include "World/MWorld.h"
 
-#include <bit>
 #include <box3d/box3d.h>
 
 /** The straight pieces a circle is drawn with */
@@ -121,50 +120,10 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
         return;
     }
     const MPhysics3D* const Physics = World.GetSubsystem<MPhysics3D>();
-    World.Each<FCollider3DComponent, FTransformComponent>(
-        [&Debug, Alpha, &Out, Physics](MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)
-        {
-            // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
-            const FBody3DComponent* const Body = Entity.Find<FBody3DComponent>();
-            const bool bMoving = Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
-            const FStringView Category = Collider.bSensor ? Triggers : (bMoving ? Bodies : Colliders);
-            const FDebugCategory* const Found = Debug.FindCategory(Category);
-            if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
-            {
-                return;
-            }
-
-            // The shape turns and scales with the entity: X along its forward axis, Y to its right, Z up
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            const FQuat Rotation = Blended.Rotation;
-            const FCollider3DComponent Scaled = FBox3D::GetScaledCollider(Collider, Blended.Scale);
-            const FVector Center = Blended.Location + Rotation.RotateVector(Scaled.Offset);
-            const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
-            switch (Collider.Shape)
-            {
-                case ECollider3DShape::Sphere:
-                    AddSphere(Out, Color, Center, Rotation, Scaled.Radius);
-                    return;
-                case ECollider3DShape::Box:
-                    AddBox(Out, Color, Center, Scaled.Size, Rotation);
-                    return;
-                case ECollider3DShape::Capsule:
-                {
-                    const FVector Reach = Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
-                    AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
-                    return;
-                }
-                case ECollider3DShape::Mesh:
-                    if (Physics != nullptr)
-                    {
-                        AddMeshCollision(*Physics, Entity, Blended, Color, Out);
-                    }
-                    return;
-                case ECollider3DShape::HeightField:
-                    AddHeightField(Physics, Scaled, Blended, Color, Out);
-                    return;
-            }
-        });
+    World.Each<FCollider3DComponent, FTransformComponent>([&Debug, Alpha, &Out, Physics](MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)
+    {
+        AddCollider(Debug, Physics, Entity, Collider, FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), Out);
+    });
 
     // Each joint as a line to the body it holds on to, and a hinge's axis through it
     const FDebugCategory* const Moving = Debug.FindCategory(Bodies);
@@ -172,28 +131,76 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     {
         return;
     }
-    World.Each<FJoint3DComponent, FTransformComponent>(
-        [&World, Alpha, &Out, Moving](MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform)
+    World.Each<FJoint3DComponent, FTransformComponent>([&World, Alpha, &Out, Moving](MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive())
         {
-            if (!Entity.IsActive())
-            {
-                return;
-            }
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
-            if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
-            {
-                AddLine(Out, Moving->Color, Blended.Location, FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
-            }
-            if (Joint.Type == EJoint3DType::Hinge)
-            {
-                // A small ring around the axis shows the way it turns about
-                const FVector Direction = Blended.Rotation.RotateVector(Joint.Axis.IsNearlyZero() ? FVector::Up() : Joint.Axis.GetSafeNormal());
-                const FVector Side = FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up()).GetSafeNormal();
-                AddLine(Out, Moving->Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
-                AddCircle(Out, Moving->Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
-            }
-        });
+            AddJoint(World, Entity, Joint, Transform, Alpha, Moving->Color, Out);
+        }
+    });
+}
+
+void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Physics, MEntity Entity, const FCollider3DComponent& Collider, const FTransform& Blended, TArray<FDebugShape>& Out)
+{
+    // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
+    const FBody3DComponent* const Body = Entity.Find<FBody3DComponent>();
+    const bool bMoving = Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
+    const FStringView Category = Collider.bSensor ? Triggers : (bMoving ? Bodies : Colliders);
+    const FDebugCategory* const Found = Debug.FindCategory(Category);
+    if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
+    {
+        return;
+    }
+
+    // The shape turns and scales with the entity: X along its forward axis, Y to its right, Z up
+    const FQuat Rotation = Blended.Rotation;
+    const FCollider3DComponent Scaled = FBox3D::GetScaledCollider(Collider, Blended.Scale);
+    const FVector Center = Blended.Location + Rotation.RotateVector(Scaled.Offset);
+    const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
+    switch (Collider.Shape)
+    {
+    case ECollider3DShape::Sphere:
+        AddSphere(Out, Color, Center, Rotation, Scaled.Radius);
+        return;
+    case ECollider3DShape::Box:
+        AddBox(Out, Color, Center, Scaled.Size, Rotation);
+        return;
+    case ECollider3DShape::Capsule:
+    {
+        const FVector Reach = Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
+        AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
+        return;
+    }
+    case ECollider3DShape::Mesh:
+        if (Physics != nullptr)
+        {
+            AddMeshCollision(*Physics, Entity, Blended, Color, Out);
+        }
+        return;
+    case ECollider3DShape::HeightField:
+        AddHeightField(Physics, Scaled, Blended, Color, Out);
+        return;
+    }
+}
+
+void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform, float Alpha, FColor Color, TArray<FDebugShape>& Out)
+{
+    const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+    const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
+    if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
+    {
+        AddLine(Out, Color, Blended.Location, FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
+    }
+    if (Joint.Type != EJoint3DType::Hinge)
+    {
+        return;
+    }
+
+    // A small ring around the axis shows the way it turns about
+    const FVector Direction = Blended.Rotation.RotateVector(Joint.Axis.IsNearlyZero() ? FVector::Up() : Joint.Axis.GetSafeNormal());
+    const FVector Side = FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up()).GetSafeNormal();
+    AddLine(Out, Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
+    AddCircle(Out, Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
 }
 
 FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Layer, FColor Base)
@@ -204,7 +211,7 @@ FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Lay
     {
         return Base;
     }
-    const int32 Index = std::countr_zero(Mask);
+    const int32 Index = FMath::CountTrailingZeros(Mask);
     const float Hue = static_cast<float>((Index * LayerHueStep) % 360);
     return FColor::Lerp(Base, FColor::FromHsv(Hue, 0.75f, 1.0f), 0.5f);
 }

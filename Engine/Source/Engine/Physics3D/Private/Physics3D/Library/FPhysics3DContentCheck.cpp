@@ -9,8 +9,6 @@
 #include "Scenes/Library/FScene.h"
 #include "World/MWorld.h"
 
-#include <cmath>
-
 static constexpr float CheckStepTime = 1.0f / 60.0f;
 static constexpr int32 MeshSteps = 20;
 static constexpr int32 FieldSteps = 30;
@@ -66,37 +64,51 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
             Problems += FString::Format("{}: {}\n", Entry.SourcePath, Data.GetError().Message);
             continue;
         }
-        const FVector Min = Data.GetValue()->BoundsMin;
-        const FVector Max = Data.GetValue()->BoundsMax;
-        const FVector Where{Cursor - Min.X, 0.0f, 0.0f};
-        Cursor += Max.X - Min.X + MeshSpacing;
-
-        MEntity Static = World->CreateEntity(Entry.SourcePath);
-        Static.Add<FTransformComponent>().Local.Location = Where;
-        Static.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
-
-        MEntity Dynamic;
-        const FVector Size = Max - Min;
-        if (FMath::Min(Size.X, FMath::Min(Size.Y, Size.Z)) > FlatThickness)
-        {
-            Dynamic = World->CreateEntity(Entry.SourcePath);
-            Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Size.Y + MeshSpacing, 0.0f};
-            Dynamic.Add<FBody3DComponent>();
-            Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Entry.Id});
-        }
-
-        Checks.Add({.Name = Entry.SourcePath, .Static = Static, .Dynamic = Dynamic, .Top = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Max.Z}, .Bottom = Where + FVector{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, Min.Z}, .Ball = MEntity{}});
+        Checks.Add(PlaceMesh(*World, Entry.SourcePath, Entry.Id, *Data.GetValue(), Cursor));
     }
+    DropBalls(*World, Physics, Checks);
+    for (const FMeshCheck& Check : Checks)
+    {
+        ReportMeshCheck(Physics, Check, Problems);
+    }
+    return Checks.Num();
+}
 
+FPhysics3DContentCheck::FMeshCheck FPhysics3DContentCheck::PlaceMesh(MWorld& World, const FString& Name, FAssetId Id, const FMeshData& Mesh, float& InOutCursor)
+{
+    const FVector Min = Mesh.BoundsMin;
+    const FVector Max = Mesh.BoundsMax;
+    const FVector Where{InOutCursor - Min.X, 0.0f, 0.0f};
+    InOutCursor += Max.X - Min.X + MeshSpacing;
+
+    MEntity Static = World.CreateEntity(Name);
+    Static.Add<FTransformComponent>().Local.Location = Where;
+    Static.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+
+    MEntity Dynamic;
+    const FVector Size = Max - Min;
+    if (FMath::Min(Size.X, FMath::Min(Size.Y, Size.Z)) > FlatThickness)
+    {
+        Dynamic = World.CreateEntity(Name);
+        Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Size.Y + MeshSpacing, 0.0f};
+        Dynamic.Add<FBody3DComponent>();
+        Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+    }
+    const FVector Middle{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, 0.0f};
+    return {.Name = Name, .Static = Static, .Dynamic = Dynamic, .Top = Where + Middle + FVector{0.0f, 0.0f, Max.Z}, .Bottom = Where + Middle + FVector{0.0f, 0.0f, Min.Z}, .Ball = MEntity{}};
+}
+
+void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics, TArray<FMeshCheck>& Checks)
+{
     // Once the shapes are made, a ball listening for touches drops on the static body where a ray down its middle meets it;
     // a mesh open at its middle gets none
-    World->FixedUpdate(CheckStepTime);
+    World.FixedUpdate(CheckStepTime);
     for (FMeshCheck& Check : Checks)
     {
         const TOptional<FHit3D> Surface = Physics.CastRay(Check.Top + FVector::Up() * DropHeight, Check.Bottom - FVector::Up() * DropHeight);
         if (Surface.IsSet() && Surface->Entity == Check.Static)
         {
-            Check.Ball = World->CreateEntity("Ball");
+            Check.Ball = World.CreateEntity("Ball");
             Check.Ball.Add<FTransformComponent>().Local.Location = Surface->Point + FVector::Up() * (MeshBallRadius + DropHeight);
             Check.Ball.Add<FBody3DComponent>();
             Check.Ball.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = MeshBallRadius});
@@ -107,42 +119,40 @@ int32 FPhysics3DContentCheck::CheckMeshes(const MAssetRegistry& Assets, MAssetLo
     // A ball may roll off after landing, so a touch at any step counts
     for (int32 Index = 0; Index < MeshSteps; ++Index)
     {
-        World->FixedUpdate(CheckStepTime);
+        World.FixedUpdate(CheckStepTime);
         for (FMeshCheck& Check : Checks)
         {
             Check.bTouched = Check.bTouched || (Check.Ball.IsValid() && Physics.IsTouching(Check.Ball, Check.Static));
         }
     }
+}
 
-    for (const FMeshCheck& Check : Checks)
+void FPhysics3DContentCheck::ReportMeshCheck(const MPhysics3D& Physics, const FMeshCheck& Check, FString& Problems)
+{
+    if (Physics.GetShapeCount(Check.Static) == 0)
     {
-        if (Physics.GetShapeCount(Check.Static) == 0)
+        Problems += FString::Format("{}: makes no shape for a static body.\n", Check.Name);
+    }
+    if (Check.Dynamic.IsValid() && Physics.GetShapeCount(Check.Dynamic) == 0)
+    {
+        Problems += FString::Format("{}: makes no shape for a dynamic body.\n", Check.Name);
+    }
+    else if (Check.Dynamic.IsValid() && !(Physics.GetMass(Check.Dynamic) > 0.0f))
+    {
+        Problems += FString::Format("{}: makes a dynamic body with no mass.\n", Check.Name);
+    }
+    if (Check.Ball.IsValid() && !Check.bTouched)
+    {
+        Problems += FString::Format("{}: a ball dropped on a static body of it never touches it, so it falls through.\n", Check.Name);
+    }
+    if (Check.Dynamic.IsValid())
+    {
+        const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
+        if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
         {
-            Problems += FString::Format("{}: makes no shape for a static body.\n", Check.Name);
-        }
-        if (Check.Dynamic.IsValid() && Physics.GetShapeCount(Check.Dynamic) == 0)
-        {
-            Problems += FString::Format("{}: makes no shape for a dynamic body.\n", Check.Name);
-        }
-        else if (Check.Dynamic.IsValid() && !(Physics.GetMass(Check.Dynamic) > 0.0f))
-        {
-            Problems += FString::Format("{}: makes a dynamic body with no mass.\n", Check.Name);
-        }
-
-        if (Check.Ball.IsValid() && !Check.bTouched)
-        {
-            Problems += FString::Format("{}: a ball dropped on a static body of it never touches it, so it falls through.\n", Check.Name);
-        }
-        if (Check.Dynamic.IsValid())
-        {
-            const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
-            if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity) || !IsFinite(Body.AngularVelocity))
-            {
-                Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Check.Name, MeshSteps);
-            }
+            Problems += FString::Format("{}: a dynamic body of it has numbers that are not finite after {} steps.\n", Check.Name, MeshSteps);
         }
     }
-    return Checks.Num();
 }
 
 int32 FPhysics3DContentCheck::CheckHeightFields(const MAssetRegistry& Assets, const MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)
@@ -177,7 +187,7 @@ int32 FPhysics3DContentCheck::CheckHeightFields(const MAssetRegistry& Assets, co
         }
 
         World->Each<FCollider3DComponent>([&](MEntity Entity, const FCollider3DComponent& Collider)
-            {
+        {
             if (Collider.Shape != ECollider3DShape::HeightField || Checked.Contains(Collider.HeightMap))
             {
                 return;
@@ -250,10 +260,10 @@ void FPhysics3DContentCheck::Step(MWorld& World, int32 Steps)
 bool FPhysics3DContentCheck::IsFinite(const FTransform& Transform)
 {
     const FQuat& Rotation = Transform.Rotation;
-    return IsFinite(Transform.Location) && IsFinite(Transform.Scale) && std::isfinite(Rotation.X) && std::isfinite(Rotation.Y) && std::isfinite(Rotation.Z) && std::isfinite(Rotation.W);
+    return IsFinite(Transform.Location) && IsFinite(Transform.Scale) && FMath::IsFinite(Rotation.X) && FMath::IsFinite(Rotation.Y) && FMath::IsFinite(Rotation.Z) && FMath::IsFinite(Rotation.W);
 }
 
 bool FPhysics3DContentCheck::IsFinite(const FVector& Vector)
 {
-    return std::isfinite(Vector.X) && std::isfinite(Vector.Y) && std::isfinite(Vector.Z);
+    return FMath::IsFinite(Vector.X) && FMath::IsFinite(Vector.Y) && FMath::IsFinite(Vector.Z);
 }

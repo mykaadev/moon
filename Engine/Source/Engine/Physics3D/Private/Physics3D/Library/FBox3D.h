@@ -2,9 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
+#include "Meshes/Data/FMeshData.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 
 #include <box3d/box3d.h>
+
+/** The log category of the 3D physics */
+inline constexpr FLogCategory LogPhysics3D{"Physics3D"};
 
 // Between the engine's measures and the physics': centimeters and meters, degrees and
 // radians, positions relative to the engine's origin and world positions in double precision.
@@ -107,4 +111,28 @@ public: // Functions
 
     /** Adds each shape that a query overlaps to the stored shape ids that Context points to, but sensors; Box3D calls it */
     static bool OnOverlap(b3ShapeId Shape, void* Context);
+
+    /** Sets on the body Id each setting that differs between Old and New; the velocities only when New is set */
+    static void SetChangedSettings(b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New);
+
+    /** Sets on the wheel joint Joint what gameplay drives a wheel with, where it differs between Old and New, Steering in radians */
+    static void SetChangedWheelDrive(b3JointId Joint, const FWheel3DComponent& Old, const FWheel3DComponent& New, float Steering);
+
+    /** Sets on the hinge Joint what gameplay drives a hinge with, where it differs between Old and New */
+    static void SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old, const FJoint3DComponent& New);
+
+    /** The share of their density that the shapes of the body Id keep, so its rotational inertia fits Box3D's single precision; 1 when it fits */
+    [[nodiscard]] static double GetInertiaDensityScale(b3BodyId Id);
+
+    /** The convex hull around Points, in centimeters, with as many corners as Box3D takes; null when the points are flat */
+    [[nodiscard]] static b3HullData* MakeHull(TArrayView<const FVector> Points);
+
+    /** The triangles of Mesh's body, or of its part Part, with split corners joined; null when every one is flat */
+    [[nodiscard]] static b3MeshData* MakeTriangles(const FMeshData& Mesh, int32 Part);
+
+    /** The height field of Map, sized and ranged as Collider says, its holes included */
+    [[nodiscard]] static b3HeightFieldData* MakeHeightField(const FGrayImage& Map, const FCollider3DComponent& Collider);
+
+    /** Where the shapes of Event touch, the middle of the deepest manifold's points, and the normal from A to B */
+    static void GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoint, b3Vec3& OutNormal);
 };

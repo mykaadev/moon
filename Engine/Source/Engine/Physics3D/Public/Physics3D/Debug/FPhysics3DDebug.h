@@ -47,6 +47,12 @@ public: // Functions
     static void AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
 
 private: // Functions
+    /** Adds the lines of Entity's Collider at Blended, when its category is on in Debug, in its layer's color */
+    static void AddCollider(const class MDebugDraw& Debug, const class MPhysics3D* Physics, MEntity Entity, const struct FCollider3DComponent& Collider, const FTransform& Blended, TArray<FDebugShape>& Out);
+
+    /** Adds Entity's Joint as a line to the body it holds on to, and a hinge's axis with a ring around it, in Color, blended Alpha of the way into the step */
+    static void AddJoint(class MWorld& World, MEntity Entity, const struct FJoint3DComponent& Joint, const struct FTransformComponent& Transform, float Alpha, FColor Color, TArray<FDebugShape>& Out);
+
     /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
     [[nodiscard]] static FColor GetLayerColor(const class MPhysics3D* Physics, FStringView Layer, FColor Base);
 
