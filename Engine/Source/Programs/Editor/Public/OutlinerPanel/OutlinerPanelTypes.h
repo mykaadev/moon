@@ -94,6 +94,16 @@ struct FOutlinerEntityView final
     FString IdText{};
 };
 
+// The foot of the panel: what shows and is unsaved, and what is selected
+struct FOutlinerFootView final
+{
+    /** The counts of what shows and what is unsaved */
+    FString Left{};
+
+    /** How many entities are selected */
+    FString Right{};
+};
+
 // A folder's row as the panel draws it
 struct FOutlinerFolderView final
 {

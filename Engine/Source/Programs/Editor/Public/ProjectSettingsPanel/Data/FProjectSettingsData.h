@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "ProjectSettingsPanel/ProjectSettingsPanelTypes.h"
+#include "Settings/SettingsTypes.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
@@ -18,8 +19,8 @@ struct FProjectSettingsData final
     /** Show only values that a layer changed */
     bool bModifiedOnly = false;
 
-    /** Where changes to project settings go: 0 the project, 1 the platform, 2 the user */
-    int32 TargetIndex = 0;
+    /** Where changes to project settings go: the project's, the platform's or the user's layer */
+    ESettingLayer Target = ESettingLayer::Project;
 
     /** The settings whose layers are unfolded */
     TArray<FString> Unfolded{};

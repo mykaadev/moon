@@ -9,7 +9,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-static constexpr FStringView CommandsPanelId = "Agent.Commands";
 
 SCommandsPanel::SCommandsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -20,7 +19,7 @@ void SCommandsPanel::Start()
 {
     // Its tab counts the runs since it last showed
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(CommandsPanelId),
+        .Id = FString(FRecentCommands::PanelId),
         .Title = "Commands",
         .Group = "Scene",
         .Icon = EUIIcon::Terminal,
@@ -39,7 +38,7 @@ void SCommandsPanel::Start()
 
 void SCommandsPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(CommandsPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FRecentCommands::PanelId);
 }
 
 void SCommandsPanel::Draw()

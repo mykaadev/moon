@@ -5,6 +5,7 @@
 #include "Commands/MCommandArguments.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBuild/MProjectBuildTask.h"
@@ -303,7 +304,7 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
     Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
-    Items.Add(Action("History", EMainWindowAction::FocusPanel, "Scene.History"));
+    Items.Add(Action("History", EMainWindowAction::FocusPanel, FHistory::PanelId));
     return Items;
 }
 
@@ -338,7 +339,8 @@ TArray<FMenuItem> FMainWindow::BuildToolsMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-    for (const FStringView Panel : {"Scene.History", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"})
+    static constexpr FStringView Panels[] = {FHistory::PanelId, "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
+    for (const FStringView Panel : Panels)
     {
         if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel))
         {

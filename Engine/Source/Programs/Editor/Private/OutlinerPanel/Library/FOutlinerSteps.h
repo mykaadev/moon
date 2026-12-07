@@ -3,8 +3,6 @@
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 
-class MEditor;
-
 // The steps that the Outliner's source files share
 class FOutlinerSteps final
 {
@@ -17,10 +15,10 @@ public: // Functions
     static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames, bool bDescending);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
-    [[nodiscard]] static TMap<uint32, FString> GetProblems(MEditor& Editor);
+    [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
 
     /** Marks each row of List unsaved, with its problem and whether it matches, and counts what shows and is unsaved */
-    static void MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutlinerList& List);
+    static void MarkRows(const FOutlinerData& Data, class MEditor& Editor, FOutlinerList& List);
 
     /** True when Row passes the search and the filters of Data */
     [[nodiscard]] static bool Matches(const FOutlinerData& Data, const FOutlinerRow& Row);
@@ -40,10 +38,10 @@ public: // Functions
     // The lines
 
     /** Adds the line of Row, Depth steps in, then its children's unless folded; bTree false for a flat list */
-    static void AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree);
+    static void AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree);
 
     /** How the panel draws Row */
-    [[nodiscard]] static FOutlinerEntityView DescribeEntity(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren);
+    [[nodiscard]] static FOutlinerEntityView DescribeEntity(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren);
 
     // The menus
 
@@ -51,18 +49,18 @@ public: // Functions
     [[nodiscard]] static FString JoinReferences(TArrayView<const MEntity> Entities);
 
     /** The folders that the shown world's entities are in, sorted */
-    [[nodiscard]] static TArray<FString> GetWorldFolders(MEditor& Editor);
+    [[nodiscard]] static TArray<FString> GetWorldFolders(class MEditor& Editor);
 
     /** Adds the Create Child submenu for the entity Reference */
-    static void AddCreateChildItems(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Reference);
+    static void AddCreateChildItems(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Reference);
 
     /** Adds the Move to Folder submenu, which moves Targets, for the menu of Entity */
-    static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, MEditor& Editor, MEntity Entity, FStringView Targets);
+    static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor, MEntity Entity, FStringView Targets);
 
     /** Adds the Prefab submenu: the actions of Entity's instance, or making one */
-    static void AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, FStringView Reference);
+    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, FStringView Reference);
 
     /** Moves the entities of the last entity menu into the folder typed, then clears it */
-    static void MoveToNewFolder(FOutlinerData& Data, MEditor& Editor);
+    static void MoveToNewFolder(FOutlinerData& Data, class MEditor& Editor);
 
 };

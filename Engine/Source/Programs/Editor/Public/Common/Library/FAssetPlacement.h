@@ -8,12 +8,11 @@
 // scene as an instance. Each placing is one undo step, made of the commands that do the same
 class FAssetPlacement final
 {
-public: // Variables
-    /** The kind of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
-    static constexpr FStringView DragType = "Asset";
-
 public: // Functions
     FAssetPlacement() = delete;
+
+    /** The kind of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
+    static constexpr FStringView DragType = "Asset";
 
     /** True when Entry can be placed in the shown world now: a texture or a flipbook at any time; a prefab or a scene, not the open one, while the game is not playing */
     [[nodiscard]] static bool CanPlace(class MEditor& Editor, const struct FAssetEntry& Entry);

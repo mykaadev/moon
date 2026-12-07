@@ -11,6 +11,9 @@ class FProblems final
 public: // Functions
     FProblems() = delete;
 
+    /** The id of the Problems panel */
+    static constexpr FStringView PanelId = "Debug.Problems";
+
     /** How many problems the edit world has */
     [[nodiscard]] static int32 Count(class MEditor& Editor);
 

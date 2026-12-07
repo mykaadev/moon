@@ -25,8 +25,10 @@ public: // Functions
 
     // The bar
 
-    /** The search, and typing it */
+    /** The search text */
     [[nodiscard]] static const FString& GetSearch(const FProjectSettingsData& Data) { return Data.Search; }
+
+    /** Sets the search text, as the user types it */
     static void SetSearch(FProjectSettingsData& Data, FStringView Text) { Data.Search = FString(Text); }
 
     /** True while only changed values show */
@@ -41,11 +43,11 @@ public: // Functions
     /** What each layer project changes can go to means */
     [[nodiscard]] static TArray<FString> GetTargetTooltips();
 
-    /** The index of the layer project changes go to */
-    [[nodiscard]] static int32 GetTarget(const FProjectSettingsData& Data) { return Data.TargetIndex; }
+    /** The layer project changes go to */
+    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data) { return Data.Target; }
 
-    /** Chooses the layer project changes go to, by its index */
-    static void SetTarget(FProjectSettingsData& Data, int32 Index) { Data.TargetIndex = FMath::Clamp(Index, 0, 2); }
+    /** Chooses the layer project changes go to: the project's, the platform's or the user's */
+    static void SetTarget(FProjectSettingsData& Data, ESettingLayer Layer) { Data.Target = Layer; }
 
     // The sections and the page
 

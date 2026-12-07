@@ -111,6 +111,12 @@ public: // Functions
     /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
     void SetUserSetting(FStringView Name, FStringView Value);
 
+    /** Sets Name to Value in Layer and saves the layer's file; a run without that file keeps the change for this run only */
+    [[nodiscard]] TResult<void> SetSetting(FStringView Name, FStringView Value, ESettingLayer Layer);
+
+    /** Takes Name's value out of Layer and saves the layer's file, when the run has one */
+    [[nodiscard]] TResult<void> ResetSetting(FStringView Name, ESettingLayer Layer);
+
     /** Adds the entities of the scene asset Scene to the world, after freeing the mesh data that nothing holds. Returns how many. The startup scene loads this way before the client's OnStart */
     TResult<int32> LoadScene(FAssetId Scene);
 

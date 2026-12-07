@@ -89,10 +89,15 @@ void SProjectSettingsPanel::DrawBar()
     const TArray<FString> TargetTips = FProjectSettings::GetTargetTooltips();
     const FStringView Targets[] = {TargetLabels[0], TargetLabels[1], TargetLabels[2]};
     const FStringView Tips[] = {TargetTips[0], TargetTips[1], TargetTips[2]};
-    int32 Target = FProjectSettings::GetTarget(Data);
+    static constexpr ESettingLayer Layers[] = {ESettingLayer::Project, ESettingLayer::Platform, ESettingLayer::User};
+    int32 Target = 0;
+    while (Target < 2 && Layers[Target] != FProjectSettings::GetTarget(Data))
+    {
+        ++Target;
+    }
     if (SUI::Segmented("Target", Targets, Target, Tips))
     {
-        FProjectSettings::SetTarget(Data, Target);
+        FProjectSettings::SetTarget(Data, Layers[Target]);
     }
     SUI::SameLine();
     SUI::TextInFont("Editor Preferences always go to your own file", EUIFont::Small, EUITone::Faint);

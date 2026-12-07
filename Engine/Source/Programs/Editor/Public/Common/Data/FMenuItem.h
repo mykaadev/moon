@@ -41,7 +41,7 @@ struct FMenuItem final
     /** For an action or a field: which, in the numbers of the tool that built the menu */
     int32 Action = 0;
 
-    /** For a field: its text */
+    /** For a field: its text; for an action: the value it acts on, such as a folder or a path */
     FString Value{};
 
     /** For a field: true when the same line goes on with the next item, such as a button beside it */

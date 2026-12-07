@@ -1,7 +1,10 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
+#include "Application/MApplication.h"
 #include "Commands/MCommands.h"
+#include "MEditor.h"
+#include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
 void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Editor)
@@ -62,7 +65,7 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     for (const FSettingInfo& Info : Editor.GetApplication().GetSettings().GetSettings())
     {
         const FString Name = FProjectSettingsSteps::GetSectionOf(Info.Name);
-        if (!FProjectSettingsSteps::IsPreference(Name) && Name != "Keyboard Shortcuts")
+        if (!FProjectSettingsSteps::IsPreference(Name))
         {
             Areas.AddUnique(Name);
         }
@@ -102,7 +105,7 @@ ESettingsPage FProjectSettings::GetPage(const FProjectSettingsData& Data)
     {
         return ESettingsPage::MapsStartup;
     }
-    return Data.Section == "Keyboard Shortcuts" ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
+    return FProjectSettingsSteps::HasOwnPage(Data.Section) ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
 }
 
 FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
@@ -153,7 +156,7 @@ FStringView FProjectSettings::GetNoRowsText(const FProjectSettingsData& Data)
 
 FRunResult FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
 {
-    return FProjectSettingsSteps::Write(Editor, Name, Text, FProjectSettingsSteps::GetTarget(Data, Name));
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Name)));
 }
 
 FRunResult FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
@@ -183,7 +186,7 @@ FRunResult FProjectSettings::TypeText(FProjectSettingsData& Data, MEditor& Edito
 
 FRunResult FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    return FProjectSettingsSteps::Remove(Editor, Name, FProjectSettingsSteps::GetTarget(Data, Name));
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Name)));
 }
 
 void FProjectSettings::ToggleUnfolded(FProjectSettingsData& Data, FStringView Name)
@@ -250,10 +253,11 @@ FRunResult FProjectSettings::TakeKeys(FProjectSettingsData& Data, MEditor& Edito
     {
         return {};
     }
-    return FProjectSettingsSteps::Write(Editor, FString::Format("keys.{}", Command), Pressed == "Backspace" ? FStringView() : Pressed, ESettingLayer::User);
+    const FStringView Keys = Pressed == "Backspace" ? FStringView() : Pressed;
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(FString::Format("keys.{}", Command), Keys, ESettingLayer::User));
 }
 
 FRunResult FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
 {
-    return FProjectSettingsSteps::Remove(Editor, FString::Format("keys.{}", Id), ESettingLayer::User);
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(FString::Format("keys.{}", Id), ESettingLayer::User));
 }

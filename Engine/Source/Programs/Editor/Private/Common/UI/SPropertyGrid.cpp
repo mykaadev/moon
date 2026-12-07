@@ -4,6 +4,7 @@
 #include "Common/Library/FProperties.h"
 #include "Common/UI/SAssetThumbnail.h"
 #include "Math/FCurve.h"
+#include "Reflection/Data/FReflectionInfo.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"

@@ -1,7 +1,13 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
+#include "Application/MApplication.h"
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
+#include "Projects/Library/FProjects.h"
 #include "Components/MComponentRegistry.h"
 #include "Reflection/Library/FPropertyText.h"
 
@@ -21,9 +27,12 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, EAssetType::Scene, View.StartupSceneLabel, View.Scenes);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, EAssetType::Data, View.GameSettingsLabel, View.DataFiles);
-    for (const FStructInfo* const Struct : Loaded->GameSettings.IsValid() ? TArray<const FStructInfo*>() : Editor.GetApplication().GetComponentTypes().GetStructs())
+    if (!Loaded->GameSettings.IsValid())
     {
-        View.CreatableSettings.Add(Struct->DisplayName);
+        for (const FStructInfo* const Struct : Editor.GetApplication().GetComponentTypes().GetStructs())
+        {
+            View.CreatableSettings.Add(Struct->DisplayName);
+        }
     }
     return View;
 }

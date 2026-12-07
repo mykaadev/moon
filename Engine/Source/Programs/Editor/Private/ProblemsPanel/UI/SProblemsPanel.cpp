@@ -8,7 +8,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-static constexpr FStringView ProblemsPanelId = "Debug.Problems";
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -19,7 +18,7 @@ void SProblemsPanel::Start()
 {
     // Its tab counts the problems
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(ProblemsPanelId),
+        .Id = FString(FProblems::PanelId),
         .Title = "Problems",
         .Group = "Scene",
         .Icon = EUIIcon::Warning,
@@ -38,7 +37,7 @@ void SProblemsPanel::Start()
 
 void SProblemsPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(ProblemsPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FProblems::PanelId);
 }
 
 void SProblemsPanel::Draw()

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/Data/FReflectionInfo.h"
 #include "Reflection/ReflectionTypes.h"
 #include "UI/UITypes.h"
 
@@ -183,10 +182,10 @@ struct FPropertyRowView final
     FString Id{};
 
     /** The property */
-    const FPropertyInfo* Property = nullptr;
+    const struct FPropertyInfo* Property = nullptr;
 
     /** The struct the property is in */
-    const FStructInfo* Struct = nullptr;
+    const struct FStructInfo* Struct = nullptr;
 
     /** The object of that struct */
     void* Object = nullptr;
@@ -210,7 +209,7 @@ struct FPropertyRowView final
     int32 ElementIndex = IndexNone;
 
     /** For an element of a list, the list's description; null otherwise */
-    const FListInfo* List = nullptr;
+    const struct FListInfo* List = nullptr;
 
     /** For an element of a list, the list itself; null otherwise */
     void* ListValue = nullptr;

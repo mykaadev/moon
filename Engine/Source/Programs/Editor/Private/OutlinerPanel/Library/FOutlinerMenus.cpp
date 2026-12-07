@@ -2,6 +2,7 @@
 
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 
@@ -71,13 +72,13 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
 
 TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
-    TArray<FString> Members;
+    TArray<MEntity> Members;
     Editor.GetShownWorld().Each<FNameComponent>(
         [&Members, Folder](MEntity Entity, const FNameComponent&)
     {
         if (Entity.GetFolder() == Folder)
         {
-            Members.Add(FWorldCommands::GetReference(Entity));
+            Members.Add(Entity);
         }
     });
     TArray<FMenuItem> Items;
@@ -85,9 +86,12 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
     FMenuItem Rename = FMenus::Action("Rename Folder\xE2\x80\xA6", EOutlinerAction::RenameFolder, false, true, Folder);
     Rename.Tooltip = "Details shows the folder's name, which renames it for every entity in it";
     Items.Add(MoveTemp(Rename));
-    Items.Add(FMenus::Action(Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold", EOutlinerAction::ToggleFolded, false, true, Folder));
+    const FStringView FoldLabel = Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold";
+    Items.Add(FMenus::Action(FoldLabel, EOutlinerAction::ToggleFolded, false, true, Folder));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error));
+    MCommandArguments Arguments;
+    Arguments.Set("entities", FOutlinerSteps::JoinReferences(Members));
+    Items.Add(FMenus::Command(Editor, "entity.move", Arguments, "Remove Folder, Keep Entities", EUITone::Error));
     return Items;
 }
 
@@ -155,7 +159,7 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::RenameFolder:
         Editor.SelectFolder(Item.Value);
-        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", "Scene.Details"));
+        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FDetails::DetailsPanelId));
         break;
     }
     return {};

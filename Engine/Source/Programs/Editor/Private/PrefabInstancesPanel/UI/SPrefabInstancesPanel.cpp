@@ -7,7 +7,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-static constexpr FStringView PrefabInstancesPanelId = "Scene.PrefabInstances";
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -17,7 +16,7 @@ SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
 void SPrefabInstancesPanel::Start()
 {
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(PrefabInstancesPanelId),
+        .Id = FString(FPrefabInstances::PanelId),
         .Title = "Instances",
         .Group = "Scene",
         .Icon = EUIIcon::Prefab,
@@ -32,7 +31,7 @@ void SPrefabInstancesPanel::Start()
 
 void SPrefabInstancesPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(PrefabInstancesPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FPrefabInstances::PanelId);
 }
 
 void SPrefabInstancesPanel::Draw()

@@ -9,6 +9,9 @@ class FRecentCommands final
 public: // Functions
     FRecentCommands() = delete;
 
+    /** The id of the Commands panel */
+    static constexpr FStringView PanelId = "Agent.Commands";
+
     /** How many commands ran since the panel last showed them */
     [[nodiscard]] static int32 CountNew(const FCommandsData& Data, class MEditor& Editor);
 

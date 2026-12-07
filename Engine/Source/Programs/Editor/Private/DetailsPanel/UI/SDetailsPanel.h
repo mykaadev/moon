@@ -10,7 +10,7 @@
 // mark when its values differ from the defaults, its properties under their categories, and a
 // button that removes it. Several selected entities show the components they share, and a
 // selected Outliner folder its name. Beside it, World Settings (Scene.WorldSettings) edits the
-// open scene's settings. It only draws; the FDetails library does the rest over FDetailsData
+// open scene's settings. It only draws
 class SDetailsPanel final
 {
 public: // Functions

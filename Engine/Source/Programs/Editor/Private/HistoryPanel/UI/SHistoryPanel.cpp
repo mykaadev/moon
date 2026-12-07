@@ -10,7 +10,6 @@
 #include "UI/Widgets/SUICanvas.h"
 
 // The id of the History panel
-static constexpr FStringView HistoryPanelId = "Scene.History";
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -20,7 +19,7 @@ SHistoryPanel::SHistoryPanel(MEditor& InEditor)
 void SHistoryPanel::Start()
 {
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(HistoryPanelId),
+        .Id = FString(FHistory::PanelId),
         .OldIds = {"Level.History"},
         .Title = "History",
         .Group = "Scene",
@@ -35,7 +34,7 @@ void SHistoryPanel::Start()
 
 void SHistoryPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(HistoryPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FHistory::PanelId);
 }
 
 void SHistoryPanel::Draw()

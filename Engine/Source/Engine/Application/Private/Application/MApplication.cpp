@@ -459,10 +459,20 @@ void MApplication::SetWorldRunning(bool bRunning)
 
 void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 {
-    if (const TResult<void> Set = FApplicationSettings::SetUserSetting(Settings, Name, Value); Set.IsError())
+    if (const TResult<void> Set = SetSetting(Name, Value, ESettingLayer::User); Set.IsError())
     {
         UIContext->Notify(EUINotify::Error, Set.GetError().Message);
     }
+}
+
+TResult<void> MApplication::SetSetting(FStringView Name, FStringView Value, ESettingLayer Layer)
+{
+    return FApplicationSettings::SetSetting(Settings, Name, Value, Layer);
+}
+
+TResult<void> MApplication::ResetSetting(FStringView Name, ESettingLayer Layer)
+{
+    return FApplicationSettings::ResetSetting(Settings, Name, Layer);
 }
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)

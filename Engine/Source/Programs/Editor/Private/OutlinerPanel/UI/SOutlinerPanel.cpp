@@ -8,8 +8,6 @@
 #include "UI/Widgets/SUI.h"
 
 // The ids of the panels and of their menus
-static constexpr FStringView OutlinerPanelId = "Scene.Outliner";
-static constexpr FStringView ScenesPanelId = "Scene.Scenes";
 static constexpr FStringView FilterMenuId = "Outliner.Filter";
 static constexpr FStringView EntityMenuId = "Outliner.Entity";
 static constexpr FStringView FolderMenuId = "Outliner.Folder";
@@ -24,7 +22,7 @@ void SOutlinerPanel::Start()
 {
     MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     Panels.Register({
-        .Id = FString(OutlinerPanelId),
+        .Id = FString(FOutliner::PanelId),
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
         .Group = "Scene",
@@ -38,7 +36,7 @@ void SOutlinerPanel::Start()
     },
     });
     Panels.Register({
-        .Id = FString(ScenesPanelId),
+        .Id = FString(FOutliner::ScenesPanelId),
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
         .Group = "Scene",
@@ -57,8 +55,8 @@ void SOutlinerPanel::Stop()
 {
     FOutliner::UnregisterCommands(Editor);
     MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
-    Panels.Unregister(OutlinerPanelId);
-    Panels.Unregister(ScenesPanelId);
+    Panels.Unregister(FOutliner::PanelId);
+    Panels.Unregister(FOutliner::ScenesPanelId);
 }
 
 void SOutlinerPanel::Draw()
@@ -79,7 +77,10 @@ void SOutlinerPanel::Draw()
 void SOutlinerPanel::DrawBar(const FOutlinerList& List)
 {
     // Filter, the search, + for a new entity, the world
-    if (SUI::Button(FOutliner::GetFilterLabel(Data), FOutliner::HasFilters(Data) ? EUIButton::Outline : EUIButton::Ghost))
+    const int32 Filters = FOutliner::CountFilters(Data);
+    const FString FilterLabel = Filters > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), Filters)
+                                            : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
+    if (SUI::Button(FilterLabel, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(FilterMenuId);
     }
@@ -202,7 +203,7 @@ void SOutlinerPanel::DrawEmptyNote(const FOutlinerList& List)
 void SOutlinerPanel::DrawFoot(const FOutlinerList& List)
 {
     // What shows, what is unsaved, what is selected
-    const FOutliner::FFoot Foot = FOutliner::DescribeFoot(Editor, List);
+    const FOutlinerFootView Foot = FOutliner::DescribeFoot(Editor, List);
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
     SUI::TextInFont(Foot.Left, EUIFont::Small, EUITone::Faint);

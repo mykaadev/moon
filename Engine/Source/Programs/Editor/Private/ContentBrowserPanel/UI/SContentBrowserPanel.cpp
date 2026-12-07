@@ -93,7 +93,7 @@ void SContentBrowserPanel::DrawCrumbs()
         }
         if (SUI::Button(FString::Format("{}##Crumb.{}", Crumbs[Index].Label, Crumbs[Index].Path), Crumbs[Index].bCurrent ? EUIButton::Outline : EUIButton::Ghost))
         {
-            FContentBrowser::GoToFolder(Data, Crumbs[Index].Path);
+            FContentBrowser::ShowFolder(Data, Crumbs[Index].Path);
         }
     }
 }
@@ -144,7 +144,7 @@ void SContentBrowserPanel::DrawFilterChips()
             FContentBrowser::ChooseType(Data, Chips[Index]);
         }
     }
-    if (!Data.TypeFilters.IsEmpty())
+    if (FContentBrowser::HasFilters(Data))
     {
         SUI::SameLine(8.0f);
         if (SUI::Button("Clear##Filters", EUIButton::Ghost))
@@ -181,7 +181,7 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
             SUI::TableColumn();
             if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Path), Folder.bSelected))
             {
-                FContentBrowser::ChooseFolder(Data, Folder.Path);
+                FContentBrowser::ShowFolder(Data, Folder.Path);
             }
             SUI::IndentGuides(Folder.Depth, LevelStep);
             SUI::Indent(static_cast<float>(Folder.Depth) * LevelStep);

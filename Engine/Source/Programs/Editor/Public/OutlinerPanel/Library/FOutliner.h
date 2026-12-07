@@ -9,19 +9,14 @@
 // into the lines the panel draws, builds the panel's menus as items, and runs what the user chose
 class FOutliner final
 {
-public: // Types
-    /** The foot of the panel: what shows and is unsaved, and what is selected */
-    struct FFoot
-    {
-        /** The counts of what shows and what is unsaved */
-        FString Left;
-
-        /** How many entities are selected */
-        FString Right;
-    };
-
 public: // Functions
     FOutliner() = delete;
+
+    /** The id of the Outliner panel */
+    static constexpr FStringView PanelId = "Scene.Outliner";
+
+    /** The id of the Scenes panel */
+    static constexpr FStringView ScenesPanelId = "Scene.Scenes";
 
     /** Registers the Outliner's commands, such as outliner.rename (F2), which act on Data */
     static void RegisterCommands(FOutlinerData& Data, class MEditor& Editor);
@@ -47,15 +42,15 @@ public: // Functions
     [[nodiscard]] static bool IsNothingShown(const FOutlinerList& List) { return !List.Rows.IsEmpty() && List.Shown == 0; }
 
     /** The foot's two texts */
-    [[nodiscard]] static FFoot DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
+    [[nodiscard]] static FOutlinerFootView DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
 
     // The bar
 
-    /** The Filter button's label, with how many filters are on */
-    [[nodiscard]] static FString GetFilterLabel(const FOutlinerData& Data);
+    /** How many filters are on, shown on the Filter button */
+    [[nodiscard]] static int32 CountFilters(const FOutlinerData& Data);
 
     /** True when a filter is on, so the Filter button stands out */
-    [[nodiscard]] static bool HasFilters(const FOutlinerData& Data);
+    [[nodiscard]] static bool HasFilters(const FOutlinerData& Data) { return CountFilters(Data) > 0; }
 
     /** Turns every filter off and clears the search */
     static void ClearFilters(FOutlinerData& Data);
@@ -118,7 +113,7 @@ public: // Functions
     /** The menu of the empty space */
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in a menu, or among the chips: the Outliner's own actions here, commands through FMenus */
+    /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
     [[nodiscard]] static FRunResult RunMenuItem(FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     // Renaming in place

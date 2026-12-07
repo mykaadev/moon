@@ -9,6 +9,9 @@ class FHistory final
 public: // Functions
     FHistory() = delete;
 
+    /** The id of the History panel */
+    static constexpr FStringView PanelId = "Scene.History";
+
     /** The transactions, the newest first, as the panel shows them */
     [[nodiscard]] static TArray<FHistoryRowView> GetRows(const FHistoryData& Data, class MEditor& Editor);
 

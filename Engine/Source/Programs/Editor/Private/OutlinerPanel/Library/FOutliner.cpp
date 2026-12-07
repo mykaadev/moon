@@ -6,7 +6,6 @@
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "UI/Widgets/SUI.h"
 
 void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
 {
@@ -125,24 +124,19 @@ FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)
     return FString(Editor.IsPlaying() ? FStringView("The game's world is empty.") : FStringView("The edit world is empty. Add an entity with +, or press Play to run the game."));
 }
 
-FOutliner::FFoot FOutliner::DescribeFoot(MEditor& Editor, const FOutlinerList& List)
+FOutlinerFootView FOutliner::DescribeFoot(MEditor& Editor, const FOutlinerList& List)
 {
-    const int32 Selected = Editor.GetSelectedEntities().Num();
+    const int32 Entities = Editor.GetSelectedEntities().Num();
+    const int32 Selected = Entities > 0 ? Entities : (Editor.GetSelectedFolder().IsEmpty() ? 0 : 1);
     return {
         .Left = FString::Format("{} of {} entities \xC2\xB7 {} unsaved", List.Shown, List.Rows.Num(), List.Unsaved),
-        .Right = Selected > 0 ? FString::Format("{} selected", Selected) : (!Editor.GetSelectedFolder().IsEmpty() ? FString("1 selected") : FString("none selected")),
+        .Right = Selected > 0 ? FString::Format("{} selected", Selected) : FString("none selected"),
     };
 }
 
-FString FOutliner::GetFilterLabel(const FOutlinerData& Data)
+int32 FOutliner::CountFilters(const FOutlinerData& Data)
 {
-    const int32 On = (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
-    return On > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), On) : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
-}
-
-bool FOutliner::HasFilters(const FOutlinerData& Data)
-{
-    return Data.bOnlyUnsaved || Data.bOnlyProblems || Data.bOnlyPrefabs || !Data.HiddenKinds.IsEmpty();
+    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
 }
 
 void FOutliner::ClearFilters(FOutlinerData& Data)

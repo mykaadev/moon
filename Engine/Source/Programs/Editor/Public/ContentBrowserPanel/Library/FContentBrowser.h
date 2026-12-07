@@ -34,8 +34,8 @@ public: // Functions
     /** The breadcrumb: Content, then each folder down to the shown one */
     [[nodiscard]] static TArray<FContentCrumbView> GetCrumbs(const FContentBrowserData& Data);
 
-    /** Shows the folder at Path, from the breadcrumb */
-    static void GoToFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
+    /** Shows the folder at Path */
+    static void ShowFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
 
     /** The kind chips: each chosen kind the project has, or only the filters on while the row is hidden */
     [[nodiscard]] static TArray<FContentTypeChipView> GetTypeChips(const FContentBrowserData& Data, class MEditor& Editor);
@@ -48,6 +48,9 @@ public: // Functions
 
     /** Turns every filter off */
     static void ClearFilters(FContentBrowserData& Data) { Data.TypeFilters.SetNum(0); }
+
+    /** True when a type filter is on */
+    [[nodiscard]] static bool HasFilters(const FContentBrowserData& Data) { return !Data.TypeFilters.IsEmpty(); }
 
     /** The text that the shown names or ids must contain */
     [[nodiscard]] static const FString& GetSearch(const FContentBrowserData& Data) { return Data.Search; }
@@ -94,9 +97,6 @@ public: // Functions
 
     /** The folders, as a tree in path order, with the shown one marked */
     [[nodiscard]] static TArray<FContentFolderView> GetFolders(const FContentBrowserData& Data, class MEditor& Editor);
-
-    /** Shows the folder at Path, from the tree */
-    static void ChooseFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
 
     /** How tall a folder row is, in pixels before scaling */
     [[nodiscard]] static float GetFolderRowHeight(const FContentBrowserData& Data);
