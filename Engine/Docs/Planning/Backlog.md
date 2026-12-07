@@ -31,7 +31,7 @@
 | Three files outside Core read TOML through toml++ directly instead of `FTomlNode` (FAssetMetaFile, FInputActionFile, FGoldenImages) | the Core cleanup made `FTomlNode`; moving each reader belongs to its module's cleanup | each file read through `FTomlNode`, then toml++ leaves every module's dependencies but Core's |
 | Modules outside Core still call the standard library where `FSystem`, `FMemory` and `FMath` now exist: clocks, sleeps and environment values in FCookedFile, FImageFile, FGltfFile, MAudio, MSound, FCook and MVulkanDevice; `std::memcpy` in FCookedFile and FImageFile; a few math calls (SInsights' `std::ceil`, MVulkanScene, FScatterRules' `frexp`/`ldexp`) | the Core cleanup moved only Core and the files it touched | each module's cleanup moves its calls onto the Core libraries |
 | The packed-bytes reader and writer of `.mtrace` files (`Put`, `Take`, `PutText`, `TakeText`, with bounds checks) is private to the trace recording, while FCookedFile and FImageFile copy values in and out by hand | one user so far | a shared Core library of packed values that all three use, made when the cooked and image files move over |
-| Seven files outside Core still end a lambda with `} });` from an older formatter setting (MScatter, MTerrain, FAreas, MFlipbooks, FProjectSettings, FViewportScene, OutpostTests) | the formatter no longer makes it, but formatting again does not undo it | each module's cleanup puts the closing braces on their own lines by hand |
+| Six files outside Core still end a lambda with `} });` from an older formatter setting (MScatter, MTerrain, FAreas, MFlipbooks, FProjectSettings, FViewportScene) | the formatter no longer makes it, but formatting again does not undo it | each module's cleanup puts the closing braces on their own lines by hand |
 
 ## Shortcuts to evaluate
 
@@ -217,7 +217,7 @@
 | Outpost's HUD messages are worded in code | `SOutpostHud::Draw` | message nodes in `Hud.widget`, shown by flags |
 | Sensors do not notice height fields: Box3D asserts when it tests a sensor against one | `MPhysics3D::MakeShape` | a Box3D release that tests sensors against height fields and meshes |
 | A hull with too many edges for Box3D (255 half edges) is made again with half the corners, down to 8 | `FBox3D::MakeHull` | hulls simplified to the limit, so detail goes where the shape needs it |
-| Moon Miner's HUD messages are worded in code | `MMoonMinerGame.cpp` | message nodes in `Hud.widget`, shown by flags |
+| Moon Miner's HUD messages are worded in code | `MMoonMinerGameDrawing.cpp` | message nodes in `Hud.widget`, shown by flags |
 | A game that places no free camera cannot fly one from the console | `MFreeCamera` | a tool camera that runs in real time, leaves the game's own camera alone, goes away when switched off, and is refused in benchmark and golden-image runs |
 | The free camera moves in game time: `slomo` slows it and a paused world stops it | `MFreeCamera::OnUpdate` | real time for cameras that tools fly |
 | The free camera moves once a frame, not in fixed steps, so where it ends up, and the origin shifts that follow it, depend on frame timing and a run does not repeat exactly | `MFreeCamera::OnUpdate` | fixed-step flight blended between steps, if replays or benchmarks ever fly it |
@@ -279,6 +279,6 @@
 | The renderer's public API takes and keeps the UI library's `ImDrawData` | `MRenderer::RenderUI` | a plain UI draw list of engine types that the UI layer fills |
 | The instance scene's primitive flags and batch states are loose `uint32` and `uint8` constants, each with its own "mirrored" bit, since Core has no bit-flag enums and the shaders read the same bits | `MInstanceScene::Flag*`, `MInstanceScene::State*` | one E-enum of bit flags per record, once Core has bit-flag enum operators |
 | The part boxes view reads the world while drawing, the one view that does: only the renderer's loader holds the meshes' parts, which the frame builder cannot reach | `MWorldRenderer::DrawPartBoxes` | the frame builder adding the boxes as debug shapes, once it can read mesh data |
-| Tests that wait for a worker or a file change sleep with `std::this_thread::sleep_for` directly | `ShaderReloaderTests`, `FileWatcherTests`, `JobsTests`, `AudioTests` | `FSystem::Sleep`, which the tests and the job system share |
+| Tests that wait for a worker or a file change sleep with `std::this_thread::sleep_for` directly | `ShaderReloaderTests`, `FileWatcherTests`, `JobsTests` | `FSystem::Sleep`, which the tests and the job system share |
 | `clang-format` closes a lambda written as a call argument with `} });` and indents its body from the call, so code with a multi-line lambda names it in a local first | `.clang-format` (`AllowShortLambdasOnASingleLine`, `LambdaBodyIndentation`) | settings that keep the closer on its own line, then every file formatted again |
 | The scene document's header includes the command list only so its many users get it for free | `MSceneDocument.h` | each user including `Commands/MCommands.h` itself |

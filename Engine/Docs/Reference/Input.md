@@ -41,6 +41,8 @@ Bindings = [
 | `Negate`, `DeadZone` | flip the value; ignore small stick and trigger movement |
 | context `Priority` | higher contexts read inputs first; an action with `Consume = true` hides its inputs from lower ones |
 
+A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0` or `Negate = 1` stops the file with its place.
+
 Gamepad inputs are named by position, so `Gamepad.South` is A on an Xbox pad and Cross on a PlayStation pad. The sticks are `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, or `LeftStick` and `RightStick` for both axes; the triggers are `LeftTrigger` and `RightTrigger`.
 
 ## Reading actions in a behavior
@@ -76,6 +78,11 @@ The game loads its `.input` asset and turns contexts on:
 
 ```cpp
 Application.AddInputActions(View.InputActions);   // an .input asset id
+static constexpr FStringView Needed[] = {"Quit", "Turn", "Mine"};
+if (TResult<void> Found = Input.RequireActions(Needed); Found.IsError())
+{
+    return Found.GetError();                      // "The input actions have no 'Mine'. ..."
+}
 Input.ActivateContext("Game");
 Input.ActivateContext("Flight");                  // when a run starts
 Input.DeactivateContext("Menu");

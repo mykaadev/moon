@@ -32,15 +32,21 @@ private: // Variables
     MPROPERTY(EditAnywhere, Category("Tilt"), ClampMin(0.1f), Units("s"))
     float TiltPeriod = 15.0f;
 
-    /** The mount and the dish, or none when the entity has no such children */
+    /** The mount, which turns about the mast; none when the entity has no such child */
     MEntity Mount{};
+
+    /** The dish, which tilts about the axle; none when the mount has no such child */
     MEntity Dish{};
 
-    /** Their turns in the scene, which the sweep swings around */
+    /** The mount's turn in the scene, which the sweep swings around */
     FQuat MountRest = FQuat::Identity();
+
+    /** The dish's turn in the scene, which the nod swings around */
     FQuat DishRest = FQuat::Identity();
 
-    /** How far through its sweep the mount is, and the dish through its nod, from 0 to 1 */
+    /** How far through its sweep the mount is, from 0 to 1 */
     float PanPhase = 0.0f;
+
+    /** How far through its nod the dish is, from 0 to 1 */
     float TiltPhase = 0.0f;
 };

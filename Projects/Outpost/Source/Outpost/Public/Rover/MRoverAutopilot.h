@@ -32,6 +32,13 @@ public: // Functions
     /** Times something held the rover and it backed out, since the route was given */
     [[nodiscard]] int32 GetBackOutCount() const { return BackOutCount; }
 
+private:
+    /** How sharp the turn ahead is, from 0 to 1: the angle to the waypoint, or of the corner at it once ToTarget says it is near */
+    [[nodiscard]] float GetSharpness(const FVector& ToTarget, float Angle) const;
+
+    /** Counts the time the rover is held at Speed, and starts backing out once it was held too long */
+    void CheckHeld(float Speed, float FixedDeltaTime);
+
 private: // Variables
     /** How near a waypoint counts as reached, in centimeters, on the ground */
     MPROPERTY(EditAnywhere, ClampMin(50.0f))

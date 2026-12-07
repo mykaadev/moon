@@ -3,9 +3,9 @@
 #include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Rocks/MRock.h"
-#include "World/FScenePlane.h"
 #include "Run/MMiningRun.h"
 #include "Ship/MShipController.h"
+#include "World/FScenePlane.h"
 
 MMiningLaser::MMiningLaser()
 {

@@ -1,15 +1,13 @@
+#include "Audio/Library/FAudioSpace.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
-#include "Audio/Library/FAudioSpace.h"
-#include "Reflection/Library/FReflection.h"
-#include "Reflection/PropertyMarkers.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
+#include "Reflection/Library/FReflection.h"
+#include "Reflection/PropertyMarkers.h"
 
 #include <doctest/doctest.h>
-
-#include <chrono>
-#include <thread>
 
 // A silent .wav file of Seconds, 16-bit mono at 44100 samples a second, in the temporary folder.
 // Silence, so a test on a computer with speakers makes no sound
@@ -67,15 +65,29 @@ public: // Variables
     FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}.wav", FGuid::NewGuid()));
 };
 
-// Updates Audio about every 10 ms of real time, until Handle stops or a second passes
-static void WaitUntilStopped(MAudio& Audio, FSoundHandle Handle)
+// Runs an audio device in real time for the tests
+class FAudioTest final
 {
-    for (int32 Frame = 0; Frame < 100 && Audio.IsPlaying(Handle); ++Frame)
+public: // Functions
+    /** Updates Audio Count times, about every 10 ms of real time */
+    static void RunFrames(MAudio& Audio, int32 Count)
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        Audio.Update(0.01f);
+        for (int32 Frame = 0; Frame < Count; ++Frame)
+        {
+            FSystem::Sleep(0.01);
+            Audio.Update(0.01f);
+        }
     }
-}
+
+    /** Updates Audio about every 10 ms of real time, until Handle stops or a second passes */
+    static void WaitUntilStopped(MAudio& Audio, FSoundHandle Handle)
+    {
+        for (int32 Frame = 0; Frame < 100 && Audio.IsPlaying(Handle); ++Frame)
+        {
+            RunFrames(Audio, 1);
+        }
+    }
+};
 
 TEST_CASE("A sound reads its length from its .wav file, and a missing or broken file is an error")
 {
@@ -104,13 +116,9 @@ TEST_CASE("A sound plays to its end, a loop plays until it is stopped, with or w
     CHECK(Audio->GetPlayingCount() == 2);
 
     // The short sound ends on its own; the loop goes on after many of its lengths
-    WaitUntilStopped(*Audio, Once);
+    FAudioTest::WaitUntilStopped(*Audio, Once);
     CHECK_FALSE(Audio->IsPlaying(Once));
-    for (int32 Frame = 0; Frame < 10; ++Frame)
-    {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        Audio->Update(0.01f);
-    }
+    FAudioTest::RunFrames(*Audio, 10);
     CHECK(Audio->IsPlaying(Loop));
 
     Audio->Stop(Loop);
@@ -176,7 +184,7 @@ TEST_CASE("A sound follows its bus's volume, and a placed sound plays without a 
     const FSoundHandle Placed = Audio->Play(Sound, {.Volume = 1.0f, .Bus = "Effects", .Position = FVector2{300.0f, 0.0f}});
     CHECK(Audio->IsPlaying(Placed));
     Audio->SetPosition(Placed, {-300.0f, 0.0f});
-    WaitUntilStopped(*Audio, Placed);
+    FAudioTest::WaitUntilStopped(*Audio, Placed);
     CHECK_FALSE(Audio->IsPlaying(Placed));
 }
 
@@ -188,15 +196,11 @@ TEST_CASE("A held sound waits where it is, and goes on to its end when let go")
 
     const FSoundHandle Once = Audio->Play(Sound);
     Audio->SetPaused(Once, true);
-    for (int32 Frame = 0; Frame < 10; ++Frame)
-    {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        Audio->Update(0.01f);
-    }
+    FAudioTest::RunFrames(*Audio, 10);
     CHECK(Audio->IsPlaying(Once));
 
     Audio->SetPaused(Once, false);
-    WaitUntilStopped(*Audio, Once);
+    FAudioTest::WaitUntilStopped(*Audio, Once);
     CHECK_FALSE(Audio->IsPlaying(Once));
 }
 

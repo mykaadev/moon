@@ -68,7 +68,6 @@ private: // Variables
     /** The vehicle it follows */
     MEntity Target{};
 
-
     /** Where the eye would be with nothing in the way, in centimeters */
     FVector FreeEye{};
 

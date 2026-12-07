@@ -3,11 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
-#include "Rendering/MTexture.h"
 #include "Math/FCurve.h"
+#include "Rendering/MTexture.h"
 #include "World/FEntityRef.h"
-#include "World/MWorld.h"
-#include "Run/RunTypes.h"
 
 // How the game frames the moon, on one entity of the startup scene: the camera that follows
 // the ship, and how much of the moon the shorter side of the window shows, in centimeters

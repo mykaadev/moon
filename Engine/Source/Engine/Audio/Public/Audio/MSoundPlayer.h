@@ -56,6 +56,9 @@ private:
     /** Starts Cue's sound with Params, held while the world is paused */
     FSoundHandle Start(const FSoundCue& Cue, const FSoundParams& Params);
 
+    /** Stops every sound the world started */
+    void StopAll();
+
     /** The sound of Reference, loaded on first use; null when it cannot load */
     [[nodiscard]] TSharedPtr<MSound> Find(const TAssetRef<MSound>& Reference);
 

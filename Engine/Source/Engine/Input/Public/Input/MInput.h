@@ -59,6 +59,9 @@ public: // Functions
     /** The action named Name; an invalid id when there is none */
     [[nodiscard]] FInputActionId FindAction(FStringView Name) const;
 
+    /** Fails with the first of Names that is not an action, so a game checks its .input file once at start */
+    [[nodiscard]] TResult<void> RequireActions(TArrayView<const FStringView> Names) const;
+
     /** Turns a context on, so its bindings are read. Returns false when there is no such context */
     bool ActivateContext(FStringView Name);
 

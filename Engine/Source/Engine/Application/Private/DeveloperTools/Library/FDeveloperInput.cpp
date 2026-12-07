@@ -23,7 +23,7 @@ void FDeveloperInput::SetContextActive(MApplication& Application, FStringView Na
     MInput& Input = Application.GetInput();
     if (bActive)
     {
-        (void)Input.ActivateContext(Name);
+        Input.ActivateContext(Name);
     }
     else
     {

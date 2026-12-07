@@ -47,8 +47,17 @@ private:
     /** Adds the player's actions, checks that the game's are there, and turns on driving */
     TResult<void> SetUpInput(class MApplication& Application);
 
-    /** Starts the autopilot on the scene's route, for -Autopilot and -Benchmark */
-    void StartAutopilot();
+    /** Places the rover at the play start or the scene's player start, and finds its controller */
+    TResult<void> PlaceRover(class MApplication& Application);
+
+    /** Drops the crates of -Crates=N beside the base. Returns how many it dropped */
+    TResult<int32> DropCrates(class MApplication& Application);
+
+    /** Places the chase camera, following the rover, with its free camera off */
+    TResult<void> PlaceCamera(class MApplication& Application);
+
+    /** Starts the autopilot on the scene's route for -Autopilot and -Benchmark, and notes the run on the benchmark */
+    void SetUpAutopilot(class MApplication& Application, int32 CrateCount);
 
     /** Switches between the chase camera with the player driving, and photo mode with the camera flying */
     void TogglePhotoMode(class MInput& Input);
@@ -56,7 +65,19 @@ private:
     /** What the HUD shows this frame, as seen through View on a picture of PictureSize points */
     [[nodiscard]] struct FOutpostHudState MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const;
 
+    /** Sets State's bearing, distance and place on the picture of the delivery bay nearest to Location */
+    void AddNearestBay(struct FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View, FVector2 PictureSize) const;
+
+    /** The bearing of To seen from From, in degrees from +X toward +Y */
+    [[nodiscard]] static float GetBearing(const FVector& From, const FVector& To);
+
 #if !ENGINE_BUILD_SHIPPING
+    /** Adds the Outpost panel and the autopilot route's debug drawing category */
+    void RegisterDebugTools(class MApplication& Application);
+
+    /** Draws the autopilot's route when its debug category is on */
+    void DrawRoute() const;
+
     /** Shows the rover and the delivery job, for development */
     void DrawDebugPanel() const;
 #endif
@@ -77,15 +98,19 @@ private: // Variables
     /** The delivery job, on the world */
     class MCargoDelivery* Delivery = nullptr;
 
-    /** The rover and its controller */
+    /** The rover */
     MEntity Rover{};
+
+    /** The rover's controller */
     class MRoverController* Controller = nullptr;
 
     /** The rover's autopilot, or null while the player drives */
     class MRoverAutopilot* Autopilot = nullptr;
 
-    /** The camera's two ways of moving: chasing the rover, and flying free in photo mode */
+    /** The camera's behavior that chases the rover */
     class MChaseCamera* Chase = nullptr;
+
+    /** The camera's behavior that flies it free in photo mode */
     class MFreeCamera* FreeCamera = nullptr;
 
     /** Where the rover started, where a fall out of the world puts it back */
@@ -97,10 +122,20 @@ private: // Variables
     /** The input context while the player drives */
     static constexpr FStringView DriveContext = "Drive";
 
-    /** The always-on actions */
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
+
+    /** The action that quits the game */
     FInputActionId QuitAction;
+
+    /** The action that turns photo mode on and off */
     FInputActionId PhotoModeAction;
+
+    /** The action that puts the rover back on its wheels */
     FInputActionId ResetAction;
+
+    /** The name of the debug panel */
+    static constexpr FStringView PanelId = "Outpost.Rover";
 
     /** The debug drawing category of the autopilot's route */
     static constexpr FStringView RouteCategory = "outpost.route";
@@ -116,7 +151,4 @@ private: // Variables
 
     /** True while photo mode flies the camera */
     bool bPhotoMode = false;
-
-    /** The engine's benchmark when the run is one, or null */
-    class MBenchmark* Benchmark = nullptr;
 };

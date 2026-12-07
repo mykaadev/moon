@@ -18,9 +18,9 @@ void MDishSweep::OnUpdate(float DeltaTime)
 {
     // Sines of each phase, which wraps so it keeps its precision: the mount about up, the dish about the axle, which runs along right
     PanPhase += DeltaTime / PanPeriod;
-    PanPhase -= static_cast<float>(static_cast<int32>(PanPhase));
+    PanPhase -= FMath::Floor(PanPhase);
     TiltPhase += DeltaTime / TiltPeriod;
-    TiltPhase -= static_cast<float>(static_cast<int32>(TiltPhase));
+    TiltPhase -= FMath::Floor(TiltPhase);
     if (Mount.IsValid())
     {
         const float Pan = FMath::DegreesToRadians(PanRange) * FMath::Sin(2.0f * FMath::Pi * PanPhase);

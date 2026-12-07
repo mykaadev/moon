@@ -1,18 +1,16 @@
 #include "Input/MInputActions.h"
+
 #include "Input/Library/FInputActionFile.h"
-#include "Input/FInputSource.h"
-#include "Input/Data/FInputDeviceState.h"
+
+/** The length at which an input counts as down */
+static constexpr float PressThreshold = 0.5f;
 
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 {
     // Checked first, so a failed set changes nothing
     for (const FInputContextDesc& ContextDesc : Set.Contexts)
     {
-        const bool bTaken = Contexts.ContainsByPredicate([&ContextDesc](const FContext& Context)
-        {
-            return Context.Name.Equals(ContextDesc.Name, ECaseSensitivity::Insensitive);
-        });
-        if (bTaken)
+        if (FindContext(ContextDesc.Name) != nullptr)
         {
             return MakeError("A context named '{}' already exists.", ContextDesc.Name);
         }
@@ -21,36 +19,27 @@ TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
             const FInputActionId Existing = FindAction(ActionDesc.Name);
             if (Existing.IsValid() && Actions[Existing.Index].Type != ActionDesc.Type)
             {
-                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name, FInputActionFile::GetTypeName(Actions[Existing.Index].Type), FInputActionFile::GetTypeName(ActionDesc.Type));
+                return MakeError("The action '{}' is already {}, not {}.", ActionDesc.Name,
+                    FInputActionFile::GetTypeName(Actions[Existing.Index].Type), FInputActionFile::GetTypeName(ActionDesc.Type));
             }
         }
     }
 
     for (const FInputContextDesc& ContextDesc : Set.Contexts)
     {
-        FContext Context;
-        Context.Name = ContextDesc.Name;
-        Context.Priority = ContextDesc.Priority;
-        Context.Description = ContextDesc.Description;
+        FContext Context{.Name = ContextDesc.Name, .Priority = ContextDesc.Priority, .Description = ContextDesc.Description};
         for (const FInputActionDesc& ActionDesc : ContextDesc.Actions)
         {
             FInputActionId Id = FindAction(ActionDesc.Name);
             if (!Id.IsValid())
             {
                 Id.Index = Actions.Num();
-                FAction NewAction;
-                NewAction.Name = ActionDesc.Name;
-                NewAction.Type = ActionDesc.Type;
-                Actions.Add(MoveTemp(NewAction));
+                Actions.Add({.Name = ActionDesc.Name, .Type = ActionDesc.Type});
             }
-            FMapping Mapping;
-            Mapping.Action = Id.Index;
-            Mapping.bConsume = ActionDesc.bConsume;
+            FMapping Mapping{.Action = Id.Index, .bConsume = ActionDesc.bConsume, .Bindings = {}};
             for (const FInputBinding& Binding : ActionDesc.Bindings)
             {
-                FBindingState State;
-                State.Binding = Binding;
-                Mapping.Bindings.Add(MoveTemp(State));
+                Mapping.Bindings.Add({.Binding = Binding});
             }
             Context.Mappings.Add(MoveTemp(Mapping));
         }
@@ -80,38 +69,31 @@ FInputActionId MInputActions::FindAction(FStringView Name) const
 
 bool MInputActions::ActivateContext(FStringView Name)
 {
-    for (FContext& Context : Contexts)
+    FContext* const Context = FindContext(Name);
+    if (Context == nullptr)
     {
-        if (Context.Name.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            if (!Context.bActive)
-            {
-                Context.bActive = true;
-                Context.ActivationNumber = NextActivationNumber++;
-            }
-            return true;
-        }
+        return false;
     }
-    return false;
+    if (!Context->bActive)
+    {
+        Context->bActive = true;
+        Context->ActivationNumber = NextActivationNumber++;
+    }
+    return true;
 }
 
 void MInputActions::DeactivateContext(FStringView Name)
 {
-    for (FContext& Context : Contexts)
+    if (FContext* const Context = FindContext(Name))
     {
-        if (Context.Name.Equals(Name, ECaseSensitivity::Insensitive))
-        {
-            Context.bActive = false;
-        }
+        Context->bActive = false;
     }
 }
 
 bool MInputActions::IsContextActive(FStringView Name) const
 {
-    return Contexts.ContainsByPredicate([Name](const FContext& Context)
-    {
-        return Context.bActive && Context.Name.Equals(Name, ECaseSensitivity::Insensitive);
-    });
+    const FContext* const Context = FindContext(Name);
+    return Context != nullptr && Context->bActive;
 }
 
 void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceState& Previous, float DeltaTime)
@@ -124,123 +106,51 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
         Action.Value = FVector2::Zero();
     }
 
-    // Active contexts read first by priority; of two with the same priority, the newer
-    TArray<FContext*> Order;
-    for (FContext& Context : Contexts)
-    {
-        if (Context.bActive)
-        {
-            Order.Add(&Context);
-        }
-    }
-    Order.Sort([](const FContext* Left, const FContext* Right)
-    {
-        return Left->Priority != Right->Priority ? Left->Priority > Right->Priority : Left->ActivationNumber > Right->ActivationNumber;
-    });
-
-    TArray<FInputSource> ConsumedSources;
-    TArray<FString> ConsumedBy;
-    for (FContext* const Context : Order)
+    // An input that a consuming mapping read is hidden from the contexts read after it
+    TArray<FConsumedInput> Consumed;
+    for (FContext* const Context : GetReadOrder())
     {
         for (FMapping& Mapping : Context->Mappings)
         {
             FAction& Action = Actions[Mapping.Action];
             for (FBindingState& State : Mapping.Bindings)
             {
-                const FInputBinding& Binding = State.Binding;
-                const int32 Consumed = ConsumedSources.IndexOfByPredicate([&Binding](const FInputSource& Source)
+                const FInputSource Source = State.Binding.Source;
+                const FConsumedInput* const Blocker = Consumed.FindByPredicate([Source](const FConsumedInput& Input)
                 {
-                    return Source == Binding.Source;
+                    return Input.Source == Source;
                 });
-                if (Consumed != IndexNone && Current.Read(Binding.Source).Length() >= 0.5f && Previous.Read(Binding.Source).Length() < 0.5f)
+                const bool bPressed =
+                    Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
+                if (Blocker != nullptr && bPressed)
                 {
-                    Events.Add({.Action = Action.Name, .Change = EInputActionChange::Blocked, .Input = Binding.Source.GetName(), .BlockedBy = ConsumedBy[Consumed]});
+                    Events.Add({
+                        .Action = Action.Name,
+                        .Change = EInputActionChange::Blocked,
+                        .Input = Source.GetName(),
+                        .BlockedBy = Blocker->Context,
+                    });
                 }
 
                 // A consumed input reads as released, so its binding stops firing
-                const FVector2 Raw = Consumed == IndexNone ? ReadBinding(Binding, Current) : FVector2::Zero();
-                const bool bDown = Raw.Length() >= 0.5f;
-                State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
-                bool bFires = false;
-                switch (Binding.Trigger)
-                {
-                case EInputTrigger::Held:     bFires = bDown; break;
-                case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
-                case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
-                case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
-                }
-                State.bWasDown = bDown;
-                if (!bFires)
-                {
-                    continue;
-                }
-
-                // An analog input that is held gives its value; a key, a press or a release counts as 1
-                FVector2 Contribution;
-                if (Binding.Source.Is2D())
-                {
-                    Contribution = Raw;
-                }
-                else
-                {
-                    const bool bAnalogValue = Binding.Source.IsAnalog() && (Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold);
-                    const float Amount = bAnalogValue ? Raw.X : 1.0f;
-                    Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
-                }
-                if (Binding.bNegate)
-                {
-                    Contribution = -Contribution;
-                }
-                if (!Action.bActive)
-                {
-                    Action.FiredBy = Binding.Source;
-                }
-                Action.bActive = true;
-                Action.Value += Contribution;
+                const FVector2 Raw = Blocker == nullptr ? ReadBinding(State.Binding, Current) : FVector2::Zero();
+                UpdateBinding(State, Action, Raw, DeltaTime);
             }
-
-            if (Mapping.bConsume)
+            if (!Mapping.bConsume)
             {
-                for (const FBindingState& State : Mapping.Bindings)
-                {
-                    if (!ConsumedSources.Contains(State.Binding.Source))
-                    {
-                        ConsumedSources.Add(State.Binding.Source);
-                        ConsumedBy.Add(Context->Name);
-                    }
-                }
+                continue;
+            }
+            // An input consumed twice keeps its first context, the one found first above
+            for (const FBindingState& State : Mapping.Bindings)
+            {
+                Consumed.Add({.Source = State.Binding.Source, .Context = Context->Name});
             }
         }
     }
 
     for (FAction& Action : Actions)
     {
-        switch (Action.Type)
-        {
-        case EInputValueType::Bool:
-            Action.Value = Action.bActive ? FVector2{1.0f, 0.0f} : FVector2::Zero();
-            break;
-        case EInputValueType::Axis1D:
-            // Two opposite keys at once cancel out
-            Action.Value = {FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f};
-            Action.bActive = Action.Value.X != 0.0f;
-            break;
-        case EInputValueType::Axis2D:
-            if (Action.Value.LengthSquared() > 1.0f)
-            {
-                Action.Value = Action.Value.GetSafeNormal();
-            }
-            Action.bActive = Action.Value.LengthSquared() > 0.0f;
-            break;
-        }
-        if (Action.bActive && !Action.bWasActive)
-        {
-            Events.Add({.Action = Action.Name, .Change = EInputActionChange::Started, .Input = Action.FiredBy.GetName()});
-        }
-        else if (!Action.bActive && Action.bWasActive)
-        {
-            Events.Add({.Action = Action.Name, .Change = EInputActionChange::Ended});
-        }
+        FinishAction(Action);
     }
 }
 
@@ -291,7 +201,8 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
     for (int32 Index = 0; Index < Actions.Num(); ++Index)
     {
         const FAction& Action = Actions[Index];
-        FInputActionInfo Info{.Name = Action.Name, .Type = Action.Type, .Value = Action.Value, .bActive = Action.bActive, .bInActiveContext = false, .Bindings = {}};
+        FInputActionInfo Info{
+            .Name = Action.Name, .Type = Action.Type, .Value = Action.Value, .bActive = Action.bActive, .bInActiveContext = false, .Bindings = {}};
         for (const FContext& Context : Contexts)
         {
             for (const FMapping& Mapping : Context.Mappings)
@@ -303,9 +214,11 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
                 Info.bInActiveContext = Info.bInActiveContext || Context.bActive;
                 for (const FBindingState& State : Mapping.Bindings)
                 {
-                    const bool bDefaultTrigger = State.Binding.Trigger == EInputTrigger::Held;
-                    Info.Bindings.Add(bDefaultTrigger ? FString::Format("{}: {}", Context.Name, State.Binding.Source.GetName())
-                                                      : FString::Format("{}: {} ({})", Context.Name, State.Binding.Source.GetName(), FInputActionFile::GetTriggerName(State.Binding.Trigger)));
+                    const FInputBinding& Binding = State.Binding;
+                    const FString Name = FString::Format("{}: {}", Context.Name, Binding.Source.GetName());
+                    Info.Bindings.Add(Binding.Trigger == EInputTrigger::Held
+                            ? Name
+                            : FString::Format("{} ({})", Name, FInputActionFile::GetTriggerName(Binding.Trigger)));
                 }
             }
         }
@@ -361,4 +274,103 @@ const MInputActions::FAction& MInputActions::GetAction(FInputActionId Id) const
 {
     ENGINE_CHECKF(Id.Index >= 0 && Id.Index < Actions.Num(), "The input action id {} is not valid. Check FindAction's result.", Id.Index);
     return Actions[Id.Index];
+}
+
+MInputActions::FContext* MInputActions::FindContext(FStringView Name)
+{
+    return const_cast<FContext*>(static_cast<const MInputActions*>(this)->FindContext(Name));
+}
+
+const MInputActions::FContext* MInputActions::FindContext(FStringView Name) const
+{
+    return Contexts.FindByPredicate([Name](const FContext& Context)
+    {
+        return Context.Name.Equals(Name, ECaseSensitivity::Insensitive);
+    });
+}
+
+TArray<MInputActions::FContext*> MInputActions::GetReadOrder()
+{
+    TArray<FContext*> Order;
+    for (FContext& Context : Contexts)
+    {
+        if (Context.bActive)
+        {
+            Order.Add(&Context);
+        }
+    }
+    Order.Sort([](const FContext* Left, const FContext* Right)
+    {
+        return Left->Priority != Right->Priority ? Left->Priority > Right->Priority : Left->ActivationNumber > Right->ActivationNumber;
+    });
+    return Order;
+}
+
+void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime)
+{
+    const FInputBinding& Binding = State.Binding;
+    const bool bDown = Raw.Length() >= PressThreshold;
+    State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
+    bool bFires = false;
+    switch (Binding.Trigger)
+    {
+    case EInputTrigger::Held:     bFires = bDown; break;
+    case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
+    case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
+    case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
+    case EInputTrigger::Count:    break;
+    }
+    State.bWasDown = bDown;
+    if (!bFires)
+    {
+        return;
+    }
+
+    // An analog input that is held gives its value; a key, a press or a release counts as 1
+    FVector2 Contribution = Raw;
+    if (!Binding.Source.Is2D())
+    {
+        const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
+        const bool bAnalogValue = Binding.Source.IsAnalog() && bHeld;
+        const float Amount = bAnalogValue ? Raw.X : 1.0f;
+        Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
+    }
+    if (!Action.bActive)
+    {
+        Action.FiredBy = Binding.Source;
+    }
+    Action.bActive = true;
+    Action.Value += Binding.bNegate ? -Contribution : Contribution;
+}
+
+void MInputActions::FinishAction(FAction& Action)
+{
+    switch (Action.Type)
+    {
+    case EInputValueType::Bool:
+        Action.Value = Action.bActive ? FVector2{1.0f, 0.0f} : FVector2::Zero();
+        break;
+    case EInputValueType::Axis1D:
+        // Two opposite keys at once cancel out
+        Action.Value = {FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f};
+        Action.bActive = Action.Value.X != 0.0f;
+        break;
+    case EInputValueType::Axis2D:
+        if (Action.Value.LengthSquared() > 1.0f)
+        {
+            Action.Value = Action.Value.GetSafeNormal();
+        }
+        Action.bActive = Action.Value.LengthSquared() > 0.0f;
+        break;
+    case EInputValueType::Count:
+        break;
+    }
+    if (Action.bActive && !Action.bWasActive)
+    {
+        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Started, .Input = Action.FiredBy.GetName()});
+    }
+    else if (!Action.bActive && Action.bWasActive)
+    {
+        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Ended});
+    }
 }

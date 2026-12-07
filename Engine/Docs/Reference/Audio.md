@@ -60,7 +60,7 @@ The world's sounds hold when the game pauses and go on when it resumes, and they
 
 ## Distance
 
-A placed sound plays at full volume within 8 m of the camera, fades to silence at 40 m, and pans fully to one side 16 m to the left or right. The listener is the active camera with the highest priority.
+A placed sound plays at full volume within 8 m of the camera, fades to silence at 40 m, and pans fully to one side 16 m to the left or right. The listener is the camera the world is seen through: the active camera with the highest priority, on an active entity.
 
 ## Volume settings
 

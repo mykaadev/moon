@@ -1,5 +1,8 @@
 #pragma once
 
+#include "CoreTypes.h"
+
+#include <cstddef>
 #include <type_traits>
 
 /**
@@ -35,6 +38,18 @@ constexpr void Swap(ValueType& A, ValueType& B)
     ValueType Temporary = MoveTemp(A);
     A = MoveTemp(B);
     B = MoveTemp(Temporary);
+}
+
+/**
+ * The number of elements in a built-in array, such as a table with one entry for each value of an enum
+ *
+ *     static constexpr FStringView Names[] = {"Left", "Right"};
+ *     static_assert(GetArrayCount(Names) == static_cast<int32>(ESide::Count));
+ */
+template <typename ElementType, std::size_t Count>
+[[nodiscard]] constexpr int32 GetArrayCount(const ElementType (&)[Count])
+{
+    return static_cast<int32>(Count);
 }
 
 /** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a kind of class */

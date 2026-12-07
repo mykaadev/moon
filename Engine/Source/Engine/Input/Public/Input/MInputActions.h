@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Input/FInputSource.h"
-#include "Input/Data/FInputDeviceState.h"
 #include "CoreMinimal.h"
 #include "Input/Data/FInputActionSet.h"
+#include "Input/Data/FInputDeviceState.h"
+#include "Input/FInputSource.h"
 #include "Input/InputTypes.h"
 
 // Actions from .input files, evaluated each frame from the input devices. Gameplay code reads
@@ -96,7 +96,7 @@ private:
         bool bConsume = false;
 
         /** Its bindings in this context */
-        TArray<FBindingState> Bindings;
+        TArray<FBindingState> Bindings{};
     };
 
     /** A context */
@@ -118,7 +118,17 @@ private:
         uint64 ActivationNumber = 0;
 
         /** The actions it maps */
-        TArray<FMapping> Mappings;
+        TArray<FMapping> Mappings{};
+    };
+
+    /** An input that a consuming mapping read, hidden from the contexts read after it */
+    struct FConsumedInput final
+    {
+        /** The input */
+        FInputSource Source{};
+
+        /** The name of the context that consumed it */
+        FString Context;
     };
 
     /** An action and its value */
@@ -131,7 +141,7 @@ private:
         EInputValueType Type = EInputValueType::Bool;
 
         /** The value in this frame */
-        FVector2 Value;
+        FVector2 Value{};
 
         /** True while it fires */
         bool bActive = false;
@@ -140,7 +150,7 @@ private:
         bool bWasActive = false;
 
         /** The input that made it fire first in this frame, for events */
-        FInputSource FiredBy;
+        FInputSource FiredBy{};
     };
 
     /** The value of Binding's input after its dead zone, before Negate and Axis */
@@ -148,6 +158,21 @@ private:
 
     /** The checked action of Id */
     [[nodiscard]] const FAction& GetAction(FInputActionId Id) const;
+
+    /** The context named Name, compared without regard to case, or null */
+    [[nodiscard]] FContext* FindContext(FStringView Name);
+
+    /** The context named Name, compared without regard to case, or null */
+    [[nodiscard]] const FContext* FindContext(FStringView Name) const;
+
+    /** The active contexts in the order they read their bindings: highest priority first, and of two with the same priority the newer */
+    [[nodiscard]] TArray<FContext*> GetReadOrder();
+
+    /** Advances the binding State by one frame with its input's value Raw, and adds what it fires to Action */
+    static void UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime);
+
+    /** Limits Action's summed value to its type's range and records when it started or ended */
+    void FinishAction(FAction& Action);
 
 private: // Variables
     /** The contexts */

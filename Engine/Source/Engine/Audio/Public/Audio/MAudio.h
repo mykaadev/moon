@@ -135,6 +135,18 @@ private:
     /** The gain of Voice's stream: its volume, its bus's, the master volume and, when placed, its distance */
     [[nodiscard]] float GetGain(const FVoice& Voice) const;
 
+    /** Sets Voice's stream to its gain now, when it has a stream */
+    void ApplyGain(const FVoice& Voice) const;
+
+    /** Sets every stream to its gain now, after a bus or the master volume changed */
+    void ApplyGains() const;
+
+    /** The index of the playing sound of Handle, or IndexNone */
+    [[nodiscard]] int32 FindVoiceIndex(FSoundHandle Handle) const;
+
+    /** The playing sound of Handle, or null */
+    [[nodiscard]] FVoice* FindVoice(FSoundHandle Handle);
+
 private: // Variables
     /** The audio device, or 0 without one */
     uint32 Device = 0;

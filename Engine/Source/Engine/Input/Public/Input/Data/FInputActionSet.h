@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Input/FInputSource.h"
 #include "CoreMinimal.h"
+#include "Input/FInputSource.h"
 #include "Input/InputTypes.h"
 
 // One input that drives an action, and how

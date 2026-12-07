@@ -1,8 +1,8 @@
-#include "Input/MInputActions.h"
-#include "Input/Library/FInputActionFile.h"
-#include "Input/FInputSource.h"
 #include "Input/Data/FInputDeviceState.h"
+#include "Input/FInputSource.h"
+#include "Input/Library/FInputActionFile.h"
 #include "Input/MInput.h"
+#include "Input/MInputActions.h"
 #include "World/MBehavior.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
@@ -89,6 +89,14 @@ TEST_CASE("Mistakes in an .input file are refused with where they are")
     CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = \"Hold\" }]\n", "Bad.input").GetError().Message.Contains("HoldSeconds"));
     CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\n[Contexts.C.Actions.B]\nType = \"Bool\"\n", "Bad.input").GetError().Message.Contains("one type"));
     CHECK(FInputActionFile::Parse("Name = 1\n", "Empty.input").GetError().Message.Contains("no contexts"));
+
+    // A key of the wrong kind is refused rather than read as its default
+    const FStringView FloatPriority = "[Contexts.A]\nPriority = 2.0\n";
+    CHECK(FInputActionFile::Parse(FloatPriority, "Bad.input").GetError().Message.Contains("whole number"));
+    const FStringView NumberConsume = "[Contexts.A.Actions.B]\nConsume = 1\n";
+    CHECK(FInputActionFile::Parse(NumberConsume, "Bad.input").GetError().Message.Contains("true or false"));
+    const FStringView NumberNegate = "[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Negate = 1 }]\n";
+    CHECK(FInputActionFile::Parse(NumberNegate, "Bad.input").GetError().Message.Contains("true or false"));
 }
 
 TEST_CASE("Keys drive a 2D action on their axes, and a stick past its dead zone reaches full length")
@@ -184,7 +192,11 @@ class MInputTestPilot final : public MBehavior
 {
 public: // Functions
     void OnSetup() override { Move = GetWorld().GetSubsystem<MInput>()->FindAction("Move"); }
-    void OnFixedUpdate(float) override { Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move); ++Steps; }
+    void OnFixedUpdate(float) override
+    {
+        Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move);
+        ++Steps;
+    }
 
 public: // Variables
     /** The move action */

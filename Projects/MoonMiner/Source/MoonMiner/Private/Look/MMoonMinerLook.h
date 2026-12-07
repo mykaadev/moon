@@ -1,26 +1,8 @@
 #pragma once
 
-#include "Application/MApplication.h"
-#include "Application/MGame.h"
-#include "Audio/MAudio.h"
-#include "Audio/MSound.h"
-#include "Autopilot/Library/FMiningAutopilot.h"
-#include "Components/Data/Components.h"
-#include "Console/MConsole.h"
-#include "Content/Library/FMoonMinerContents.h"
 #include "CoreMinimal.h"
-#include "Debug/MDebugDraw.h"
-#include "Input/MInput.h"
-#include "Physics2D/MPhysics2D.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderer.h"
-#include "Rendering/MTexture.h"
-#include "Run/MMiningRun.h"
-#include "Scenes/Library/FScene.h"
-#include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
-#include "World/FScenePlane.h"
 #include "Look/Data/FMoonMinerLookState.h"
+#include "World/MSubsystem.h"
 
 // Keeps the look of the world in step with the run: the camera follows the ship, the crystals
 // shrink as rocks lose ore, the flame burns (a flipbook) while the engine fires, the base turns and pulses
@@ -32,13 +14,22 @@ public: // Variables
     static constexpr FStringView MiningRangeCategory = "mining.range";
 
 public: // Functions
-    /** A behavior that follows Look */
+    /** A look that follows Look */
     explicit MMoonMinerLook(FMoonMinerLookState& InLook);
 
-    /** Moves the camera, shows the ship and the flame, and shrinks the crystals, after each step of the rules */
+    /** Moves the camera, shows the ship, shrinks the crystals and plays the juice, after each step of the rules */
     void OnFixedUpdate(MWorld& World, float) override;
 
 private:
+    /** Moves the camera to the ship, or to the base, and widens its view with the ship's speed */
+    void MoveCamera(const struct FScenePlane& Plane, const struct FShip& Ship);
+
+    /** Shrinks each rock's crystal as the rock runs out of ore, and keeps it upright while the rock spins */
+    void ShapeCrystals(const struct FScenePlane& Plane);
+
+    /** Draws how far the laser reaches from the ship, and a line to the rock it would mine */
+    void DrawMiningRange(class MDebugDraw& Debug, const struct FScenePlane& Plane, const struct FShip& Ship) const;
+
     /** Starts the tweens of a bank and a hit, when the run had one since the last step */
     void PlayJuice(class MTweens& Tweens, const struct FMiningRunState& RunState);
 

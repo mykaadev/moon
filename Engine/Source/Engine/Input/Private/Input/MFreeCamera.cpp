@@ -19,7 +19,10 @@ void MFreeCamera::OnSetup()
     }
     if (!HasActions())
     {
-        FLog::Warning(LogFreeCamera, "The free camera on '{}' stays still: the game's input has no FreeCameraMove, FreeCameraLift, FreeCameraLook and FreeCameraFast actions. Add them to a FreeCamera context in the game's .input file.", GetEntity().GetName());
+        FLog::Warning(LogFreeCamera,
+            "The free camera on '{}' stays still: the game's input has no FreeCameraMove, FreeCameraLift, FreeCameraLook "
+            "and FreeCameraFast actions. Add them to a FreeCamera context in the game's .input file.",
+            GetEntity().GetName());
     }
 }
 
@@ -29,10 +32,7 @@ void MFreeCamera::OnUpdate(float DeltaTime)
     {
         return;
     }
-    if (!Input->IsContextActive(ContextName))
-    {
-        (void)Input->ActivateContext(ContextName);
-    }
+    Input->ActivateContext(ContextName);
 
     // Without input the camera stays exactly as it is, so other code may move it
     const FVector2 Look = Input->GetAxis2D(LookAction);
@@ -53,7 +53,8 @@ void MFreeCamera::OnUpdate(float DeltaTime)
 
     // Flying goes where the camera looks and lifting goes straight up or down, never faster than
     // full speed when they mix. The move shows at once, without blending from the last step
-    const FVector Direction = Rotation.RotateVector(FVector::Forward()) * Move.Y + Rotation.RotateVector(FVector::Right()) * Move.X + FVector::Up() * Lift;
+    const FVector Direction = Rotation.RotateVector(FVector::Forward()) * Move.Y
+        + Rotation.RotateVector(FVector::Right()) * Move.X + FVector::Up() * Lift;
     const float Length = Direction.Length();
     const float Speed = FlySpeed * (Input->IsActionActive(FastAction) ? FastMultiplier : 1.0f) / FMath::Max(Length, 1.0f);
     Transform.Local.Location += Direction * (Speed * DeltaTime);

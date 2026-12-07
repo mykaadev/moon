@@ -41,7 +41,25 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Flags.Add("ShowHints", State.bShowHints && !State.bPhotoMode);
     Bindings.Flags.Add("Autopilot", State.bAutopilot && !State.bPhotoMode);
 
-    // The message at the bottom, by what just happened
+    AddMessage(Bindings, State, Time);
+
+    // The bay's place, while it is in front of the camera
+    Bindings.Flags.Add("HasCargo", !State.bComplete);
+    if (State.BayOnScreen.IsSet())
+    {
+        Bindings.Points.Add("Bay", State.BayOnScreen.GetValue());
+        Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
+    }
+    Screen->Draw(Painter, Bindings);
+
+    if (!State.bPhotoMode)
+    {
+        DrawCompass(Painter, State);
+    }
+}
+
+void SOutpostHud::AddMessage(FWidgetBindings& Bindings, const FOutpostHudState& State, FStringView Time) const
+{
     FString Message;
     FColor MessageColor = GetColor("Text");
     if (State.bComplete)
@@ -62,20 +80,6 @@ void SOutpostHud::Draw(SUIPainter& Painter, const FOutpostHudState& State, const
     Bindings.Texts.Add("Message", Message);
     Bindings.Colors.Add("MessageColor", MessageColor);
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty() && !State.bPhotoMode);
-
-    // The bay's place, while it is in front of the camera
-    Bindings.Flags.Add("HasCargo", !State.bComplete);
-    if (State.BayOnScreen.IsSet())
-    {
-        Bindings.Points.Add("Bay", State.BayOnScreen.GetValue());
-        Bindings.Texts.Add("BayDistance", FString::Format("{:.0f}", State.BayDistanceMeters));
-    }
-    Screen->Draw(Painter, Bindings);
-
-    if (!State.bPhotoMode)
-    {
-        DrawCompass(Painter, State);
-    }
 }
 
 void SOutpostHud::DrawCompass(SUIPainter& Painter, const FOutpostHudState& State) const
