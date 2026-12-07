@@ -49,9 +49,9 @@ void MTerrain::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, 
         .UsedWith = {&FReflection::GetStruct<FTerrainComponent>()},
         .bInEditor = true,
         .Create = [InJobs, InLoader]()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MTerrain>(InJobs, InLoader));
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MTerrain>(InJobs, InLoader));
+    },
     });
 }
 
@@ -155,7 +155,7 @@ void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out)
 TSharedPtr<const FGrayImage> MTerrain::FindGround(MEntity Terrain) const
 {
     const FMade* const Made = Terrains.FindByPredicate([Terrain](const FMade& Each)
-        { return Each.Terrain == Terrain; });
+    { return Each.Terrain == Terrain; });
     return Made != nullptr ? Made->Ground : TSharedPtr<const FGrayImage>();
 }
 
@@ -164,12 +164,12 @@ void MTerrain::Refresh(MWorld& World)
     TArray<MEntity> Sources;
     World.Each<FTerrainComponent>(
         [&Sources](MEntity Entity, const FTerrainComponent&)
+    {
+        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
         {
-            if (Entity.IsActive() && Entity.Has<FTransformComponent>())
-            {
-                Sources.Add(Entity);
-            }
-        });
+            Sources.Add(Entity);
+        }
+    });
 
     // A terrain that went away, or was switched off, loses its ground
     for (int32 Index = Terrains.Num() - 1; Index >= 0; --Index)
@@ -191,7 +191,7 @@ void MTerrain::Refresh(MWorld& World)
     for (const MEntity Source : Sources)
     {
         FMade* Found = Terrains.FindByPredicate([Source](const FMade& Made)
-            { return Made.Terrain == Source; });
+        { return Made.Terrain == Source; });
         if (Found == nullptr)
         {
             Found = &Terrains[Terrains.Add({.Terrain = Source})];

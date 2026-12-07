@@ -24,26 +24,26 @@ void FPhysics2DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     const FScenePlane Plane = FScenePlane::Of(World);
     World.Each<FCollider2DComponent, FTransformComponent>(
         [&Debug, Alpha, &Out, Plane](MEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
+    {
+        // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
+        const FBody2DComponent* const Body = Entity.Find<FBody2DComponent>();
+        const FStringView Category = Collider.bSensor ? Triggers : (Body != nullptr && Body->Type != EBody2DType::Static ? Bodies : Colliders);
+        const FDebugCategory* const Found = Debug.FindCategory(Category);
+        if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
         {
-            // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
-            const FBody2DComponent* const Body = Entity.Find<FBody2DComponent>();
-            const FStringView Category = Collider.bSensor ? Triggers : (Body != nullptr && Body->Type != EBody2DType::Static ? Bodies : Colliders);
-            const FDebugCategory* const Found = Debug.FindCategory(Category);
-            if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
-            {
-                return;
-            }
+            return;
+        }
 
-            // The shape's center: its offset turns with the entity, X along its facing and Y to its left
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            const FVector2 Offset = Collider.Offset.Rotated(Plane.ToPlaneAngle(Blended.Rotation));
-            FDebugShape Shape;
-            Shape.Kind = Collider.Shape == ECollider2DShape::Circle ? EDebugShape::Circle : EDebugShape::Box;
-            Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));
-            Shape.Radius = Collider.Radius;
-            Shape.Size = Collider.Size;
-            Shape.Rotation = Blended.Rotation;
-            Shape.Color = Found->Color;
-            Out.Add(Shape);
-        });
+        // The shape's center: its offset turns with the entity, X along its facing and Y to its left
+        const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+        const FVector2 Offset = Collider.Offset.Rotated(Plane.ToPlaneAngle(Blended.Rotation));
+        FDebugShape Shape;
+        Shape.Kind = Collider.Shape == ECollider2DShape::Circle ? EDebugShape::Circle : EDebugShape::Box;
+        Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));
+        Shape.Radius = Collider.Radius;
+        Shape.Size = Collider.Size;
+        Shape.Rotation = Blended.Rotation;
+        Shape.Color = Found->Color;
+        Out.Add(Shape);
+    });
 }

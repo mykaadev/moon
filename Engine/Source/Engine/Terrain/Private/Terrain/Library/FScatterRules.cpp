@@ -68,14 +68,8 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
         return Points;
     }
 
-    // One cell per mesh at the highest density the rules allow, in centimeters, snapped down to a power of two so a small
-    // change to the density keeps every cell and its key; never more than MaxCells of them, which caps the density
-    const float MaxBoost = GetMaxBoost(Settings.Rules);
-    const float Covered = (High.X - Low.X) * (High.Y - Low.Y);
-    const float Cell = FMath::Max(FMath::FloorToPowerOfTwo(100.0f / FMath::Sqrt(Density * MaxBoost)),
-        FMath::CeilToPowerOfTwo(FMath::Sqrt(Covered / static_cast<float>(MaxCells))));
+    const float Cell = GetCellSize(Settings, Density, Low, High, bOutCapped);
     const float CellSquareMeters = Cell * Cell * 1.0e-4f;
-    bOutCapped = Density * MaxBoost * CellSquareMeters > 1.0f;
     const int32 FirstX = static_cast<int32>(FMath::Floor(Low.X / Cell));
     const int32 LastX = static_cast<int32>(FMath::Floor(High.X / Cell));
     const int32 FirstY = static_cast<int32>(FMath::Floor(Low.Y / Cell));
@@ -97,26 +91,9 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
             const float Tilt = FMath::DegreesToRadians(Random.FloatInRange(0.0f, Settings.MaxTilt));
             const FVector Shape{Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f)};
 
-            if (Point.X < -Size.X * 0.5f || Point.X > Size.X * 0.5f || Point.Y < -Size.Y * 0.5f || Point.Y > Size.Y * 0.5f
-                || FTerrainChunks::IsHole(Heights, Size, Point))
-            {
-                continue;
-            }
-
-            // The density here: the rectangle's rim, the areas', then the rules' factors; the cell keeps a mesh as often as it allows
-            const float Rim = GetRimFactor(Settings, Area, Point);
-            if (Rim <= 0.0f)
-            {
-                continue;
-            }
-            const float Areas = FAreas::GetDensityFactor(Clear, Point);
-            if (Areas <= 0.0f)
-            {
-                continue;
-            }
-            const FVector Normal = FTerrainChunks::SampleNormal(Heights, Size, HeightRange, Point);
-            const float Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Normal.Z, -1.0f, 1.0f)));
-            const float Factor = Rim * Areas * GetFactor(Settings.Rules, Slope, Point, Settings.Seed);
+            // The cell keeps a mesh as often as the density here allows
+            FVector Normal;
+            const float Factor = GetDensityFactor(Settings, Area, Heights, Size, HeightRange, Clear, Point, Normal);
             if (Keep >= Density * Factor * CellSquareMeters)
             {
                 continue;
@@ -135,8 +112,45 @@ TArray<FScatterPoint> FScatterRules::Place(const FScatterComponent& Settings, co
         }
     }
     Points.Sort([](const FScatterPoint& Left, const FScatterPoint& Right)
-        { return Left.Key < Right.Key; });
+    { return Left.Key < Right.Key; });
     return Points;
+}
+
+float FScatterRules::GetCellSize(const FScatterComponent& Settings, float Density, FVector2 Low, FVector2 High, bool& bOutCapped)
+{
+    // One cell per mesh at the highest density the rules allow, in centimeters, snapped down to a power of two so a small
+    // change to the density keeps every cell and its key; never more than MaxCells of them, which caps the density
+    const float MaxBoost = GetMaxBoost(Settings.Rules);
+    const float Covered = (High.X - Low.X) * (High.Y - Low.Y);
+    const float Cell = FMath::Max(FMath::FloorToPowerOfTwo(100.0f / FMath::Sqrt(Density * MaxBoost)),
+        FMath::CeilToPowerOfTwo(FMath::Sqrt(Covered / static_cast<float>(MaxCells))));
+    bOutCapped = Density * MaxBoost * Cell * Cell * 1.0e-4f > 1.0f;
+    return Cell;
+}
+
+float FScatterRules::GetDensityFactor(const FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
+    FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, FVector2 Point, FVector& OutNormal)
+{
+    if (Point.X < -Size.X * 0.5f || Point.X > Size.X * 0.5f || Point.Y < -Size.Y * 0.5f || Point.Y > Size.Y * 0.5f
+        || FTerrainChunks::IsHole(Heights, Size, Point))
+    {
+        return 0.0f;
+    }
+
+    // The rectangle's rim, the areas', then the rules' factors
+    const float Rim = GetRimFactor(Settings, Area, Point);
+    if (Rim <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float Areas = FAreas::GetDensityFactor(Clear, Point);
+    if (Areas <= 0.0f)
+    {
+        return 0.0f;
+    }
+    OutNormal = FTerrainChunks::SampleNormal(Heights, Size, HeightRange, Point);
+    const float Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(OutNormal.Z, -1.0f, 1.0f)));
+    return Rim * Areas * GetFactor(Settings.Rules, Slope, Point, Settings.Seed);
 }
 
 bool FScatterRules::GetBounds(const FScatterComponent& Settings, const FTransform& Area, FVector2 Size, FVector2& OutLow, FVector2& OutHigh)

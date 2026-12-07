@@ -38,6 +38,17 @@ private:
     /** The rectangle Settings covers at Area, clipped to the terrain Size across, as OutLow to OutHigh; false when nothing is left */
     static bool GetBounds(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, FVector2& OutLow, FVector2& OutHigh);
 
+    /** The side in centimeters of the cells that cover Low to High at Density; bOutCapped is set when the cell limit thins it */
+    [[nodiscard]] static float GetCellSize(const struct FScatterComponent& Settings, float Density, FVector2 Low, FVector2 High, bool& bOutCapped);
+
+    /**
+     * How much of the density is left at Point of the terrain of Heights: 0 off the terrain, over a hole, outside the
+     * rectangle or in a Clear area; else the rim's, the areas' and the rules' factors. OutNormal is set to the ground's normal
+     * when the rules are reached
+     */
+    [[nodiscard]] static float GetDensityFactor(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
+        FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, FVector2 Point, FVector& OutNormal);
+
     /** How much of the density the rectangle of Settings at Area leaves at Point: 0 outside it, thinning toward its rim when round */
     [[nodiscard]] static float GetRimFactor(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Point);
 

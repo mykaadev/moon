@@ -26,9 +26,9 @@ void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
         .Create = [InJobs]()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MPhysics2D>(InJobs));
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MPhysics2D>(InJobs));
+    },
     });
 }
 
@@ -47,7 +47,7 @@ MPhysics2D::MPhysics2D(MJobSystem* InJobs)
         {
             MPhysics2D& Physics = *static_cast<MPhysics2D*>(UserContext);
             TUniquePtr<FJobHandle> Handle = MakeUnique<FJobHandle>(Physics.Jobs->Start(1, 1, [Task, TaskContext](int32, int32, int32)
-                { Task(TaskContext); }));
+            { Task(TaskContext); }));
             Physics.Tasks.Add(MoveTemp(Handle));
             return Physics.Tasks.Last().Get();
         };

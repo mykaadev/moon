@@ -33,12 +33,12 @@ TArray<FAreaCapsule> FAreas::GatherClear(MEntity Space)
     const FTransform SpaceTransform = Space.ComputeWorldTransform();
     Space.GetWorld()->Each<FAreaComponent>(
         [&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
+    {
+        if (Area.Use == EAreaUse::Clear && Entity.IsActive())
         {
-            if (Area.Use == EAreaUse::Clear && Entity.IsActive())
-            {
-                Areas.Add(MakeCapsule(Entity, Area, SpaceTransform));
-            }
-        });
+            Areas.Add(MakeCapsule(Entity, Area, SpaceTransform));
+        }
+    });
     return Areas;
 }
 

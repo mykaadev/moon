@@ -10,7 +10,6 @@
 #include "Terrain/MTerrain.h"
 #include "World/MWorld.h"
 
-#include <cmath>
 #include <doctest/doctest.h>
 
 // Terrains and scatters for the tests: 64 by 64 cells of one meter, flat or rising at 45 degrees
@@ -55,7 +54,7 @@ public: // Functions
             }
         }
         Meshes.Sort([](const FScatterPoint& Left, const FScatterPoint& Right)
-            { return Left.Key < Right.Key; });
+        { return Left.Key < Right.Key; });
         return Meshes;
     }
 
@@ -197,7 +196,7 @@ TEST_CASE("FScatterRules places Density meshes per square meter, times its rules
     for (const FScatterPoint& Point : Plain)
     {
         const FScatterPoint* Same = Denser.FindByPredicate([&Point](const FScatterPoint& Other)
-            { return Other.Key == Point.Key; });
+        { return Other.Key == Point.Key; });
         Kept += Same != nullptr && Same->Transform == Point.Transform ? 1 : 0;
     }
     CHECK(Kept == Plain.Num());

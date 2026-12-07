@@ -32,9 +32,9 @@ void MScatter::RegisterSubsystem(MComponentRegistry& Types, MSettings& Settings)
         .UsedWith = {&FReflection::GetStruct<FScatterComponent>()},
         .bInEditor = true,
         .Create = [Density]()
-        {
-            return TUniquePtr<MSubsystem>(MakeUnique<MScatter>(Density));
-        },
+    {
+        return TUniquePtr<MSubsystem>(MakeUnique<MScatter>(Density));
+    },
     });
 }
 
@@ -69,12 +69,12 @@ void MScatter::Refresh(MWorld& World)
     TArray<MEntity> Sources;
     World.Each<FScatterComponent>(
         [&Sources](MEntity Entity, const FScatterComponent&)
+    {
+        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
         {
-            if (Entity.IsActive() && Entity.Has<FTransformComponent>())
-            {
-                Sources.Add(Entity);
-            }
-        });
+            Sources.Add(Entity);
+        }
+    });
 
     // A scatter that went away, or was switched off, loses its meshes
     for (int32 Index = Scatters.Num() - 1; Index >= 0; --Index)
@@ -94,7 +94,7 @@ void MScatter::Refresh(MWorld& World)
     for (const MEntity Source : Sources)
     {
         FPlaced* Found = Scatters.FindByPredicate([Source](const FPlaced& Placed)
-            { return Placed.Scatter == Source; });
+        { return Placed.Scatter == Source; });
         if (Found == nullptr)
         {
             Found = &Scatters[Scatters.Add({.Scatter = Source})];
@@ -221,7 +221,7 @@ int32 MScatter::Apply(MEntity Scatter, const FScatterComponent& Settings, const 
     // The meshes placed before, in the order of their cells' keys
     TArray<MEntity> Shown = FGeneratedChildren::Gather(Scatter);
     Shown.Sort([](const MEntity& Left, const MEntity& Right)
-        { return Left.Get<FGeneratedComponent>().Key < Right.Get<FGeneratedComponent>().Key; });
+    { return Left.Get<FGeneratedComponent>().Key < Right.Get<FGeneratedComponent>().Key; });
 
     // Walks both lists in key order: a cell only before is destroyed, one only now is made, and one in both changes only what differs
     int32 Changed = 0;
@@ -296,17 +296,17 @@ MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)
     MEntity Found;
     World.Each<FTerrainComponent>(
         [&Found, &Place](MEntity Entity, const FTerrainComponent& Terrain)
+    {
+        if (Found.IsValid() || !Entity.IsActive() || !Entity.Has<FTransformComponent>())
         {
-            if (Found.IsValid() || !Entity.IsActive() || !Entity.Has<FTransformComponent>())
-            {
-                return;
-            }
-            const FVector Local = FTransform{.Location = Place, .Rotation = FQuat::Identity(), .Scale = FVector::One()}.GetRelativeTo(Entity.ComputeWorldTransform()).Location;
-            if (FMath::Abs(Local.X) <= Terrain.Size.X * 0.5f && FMath::Abs(Local.Y) <= Terrain.Size.Y * 0.5f)
-            {
-                Found = Entity;
-            }
-        });
+            return;
+        }
+        const FVector Local = FTransform{.Location = Place, .Rotation = FQuat::Identity(), .Scale = FVector::One()}.GetRelativeTo(Entity.ComputeWorldTransform()).Location;
+        if (FMath::Abs(Local.X) <= Terrain.Size.X * 0.5f && FMath::Abs(Local.Y) <= Terrain.Size.Y * 0.5f)
+        {
+            Found = Entity;
+        }
+    });
     return Found;
 }
 

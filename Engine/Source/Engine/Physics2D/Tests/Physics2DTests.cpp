@@ -52,15 +52,15 @@ public: // Functions
         double Total = 0.0;
         FTrace::ReadFrames(
             [Zone, &Total](TArrayView<const FTraceFrame> Frames)
+        {
+            for (const FTraceFrame& Frame : Frames)
             {
-                for (const FTraceFrame& Frame : Frames)
+                for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
                 {
-                    for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
-                    {
-                        Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
-                    }
+                    Total += Timer.Name == Zone ? Timer.InclusiveMilliseconds : 0.0;
                 }
-            });
+            }
+        });
         FTrace::Clear();
         return Total / static_cast<double>(Steps);
     }
