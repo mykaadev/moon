@@ -13,7 +13,8 @@ class FPhysicsTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity, on Plane */
     explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr, EScenePlane Plane = EScenePlane::TopDown)
-        : World(MWorld::Create()), Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
+        : World(MWorld::Create()),
+          Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>({.Plane = Plane});
@@ -50,8 +51,7 @@ public: // Functions
             FTrace::BeginFrame();
         }
         double Total = 0.0;
-        FTrace::ReadFrames(
-            [Zone, &Total](TArrayView<const FTraceFrame> Frames)
+        FTrace::ReadFrames([Zone, &Total](TArrayView<const FTraceFrame> Frames)
         {
             for (const FTraceFrame& Frame : Frames)
             {
@@ -66,7 +66,10 @@ public: // Functions
     }
 
     /** Where Entity is on the 2D plane, in centimeters */
-    [[nodiscard]] static FVector2 GetPosition(MEntity Entity) { return FScenePlane{}.ToPlane(Entity.Get<FTransformComponent>().Local.Location); }
+    [[nodiscard]] static FVector2 GetPosition(MEntity Entity)
+    {
+        return FScenePlane{}.ToPlane(Entity.Get<FTransformComponent>().Local.Location);
+    }
 
 public: // Variables
     /** The world */
@@ -104,11 +107,13 @@ TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay
 {
     const FPhysicsTest Test;
     const MEntity Platform = Test.Make("Platform", {0.0f, 0.0f});
-    Platform.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic, .Velocity = {100.0f, 0.0f}, .AngularVelocity = 90.0f});
+    Platform.Add<FBody2DComponent>(
+        {.Type = EBody2DType::Kinematic, .Velocity = {100.0f, 0.0f}, .AngularVelocity = 90.0f});
     Test.Step(60);
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(100.0f).epsilon(0.001));
     // It started facing up, a quarter turn from the 2D x axis, and turned another quarter
-    CHECK(FScenePlane{}.ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation) == doctest::Approx(FMath::Pi).epsilon(0.001));
+    CHECK(FScenePlane{}.ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation)
+        == doctest::Approx(FMath::Pi).epsilon(0.001));
 
     Platform.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({1000.0f, 0.0f});
     Platform.Edit<FBody2DComponent>().Velocity = {0.0f, 60.0f};
@@ -264,7 +269,8 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
 }
 
-TEST_CASE("A body under a parent that gameplay moves before the physics is taken where the parent put it, in the same step")
+TEST_CASE(
+    "A body under a parent that gameplay moves before the physics is taken where the parent put it, in the same step")
 {
     const FPhysicsTest Test;
     const MEntity Cart = Test.Make("Cart", {0.0f, 0.0f});
@@ -299,7 +305,8 @@ TEST_CASE("The same scene, changed the same way, gives the same result to the bi
         TArray<MEntity> Balls;
         for (int32 Index = 0; Index < 60; ++Index)
         {
-            const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index % 10) * 60.0f - 300.0f, static_cast<float>(Index / 10) * 60.0f - 300.0f});
+            const MEntity Ball = Test.Make("Ball",
+                {static_cast<float>(Index % 10) * 60.0f - 300.0f, static_cast<float>(Index / 10) * 60.0f - 300.0f});
             Ball.Add<FBody2DComponent>();
             Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
             Balls.Add(Ball);
@@ -339,7 +346,8 @@ TEST_CASE("The same scene, changed the same way, gives the same result to the bi
     CHECK(Different == 0);
 }
 
-TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs what changed, and nothing once all rests")
+TEST_CASE(
+    "Benchmark: 20,000 static boxes and 300 falling balls; the take costs what changed, and nothing once all rests")
 {
     // Fewer in Debug, whose checks make each entity far slower
     const int32 Statics = ENGINE_BUILD_DEBUG ? 2000 : 20000;
@@ -349,7 +357,8 @@ TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs 
     Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {40000.0f, 100.0f}});
     for (int32 Index = 0; Index < Statics; ++Index)
     {
-        const MEntity Box = Test.Make("Box", {static_cast<float>(Index % 200) * 200.0f - 20000.0f, -1000.0f - static_cast<float>(Index / 200) * 200.0f});
+        const MEntity Box = Test.Make("Box",
+            {static_cast<float>(Index % 200) * 200.0f - 20000.0f, -1000.0f - static_cast<float>(Index / 200) * 200.0f});
         Box.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {100.0f, 100.0f}});
     }
     for (int32 Index = 0; Index < 300; ++Index)
@@ -367,10 +376,12 @@ TEST_CASE("Benchmark: 20,000 static boxes and 300 falling balls; the take costs 
     Test.Step(400);
     const double Resting = Test.MeasureZone("Physics2D.Take", 60);
     CHECK(Test.Physics.GetTakenCount() == 0);
-    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, take at rest " << Resting << " ms");
+    MESSAGE("First step " << FirstStep << " ms; take while falling " << Falling << " ms, take at rest " << Resting
+                          << " ms");
 }
 
-TEST_CASE("The physics' debug categories draw colliders from their components: a sensor is a trigger, a collider without a body is static")
+TEST_CASE("The physics' debug categories draw colliders from their components: a sensor is a trigger, a collider "
+          "without a body is static")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
@@ -402,7 +413,8 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
         TArray<MEntity> Balls;
         for (int32 Index = 0; Index < 400; ++Index)
         {
-            const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f});
+            const MEntity Ball = Test.Make(
+                "Ball", {static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f});
             Ball.Add<FBody2DComponent>({.Type = EBody2DType::Dynamic});
             Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
             Balls.Add(Ball);
@@ -452,7 +464,8 @@ TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept
     const FPhysicsTest Test({0.0f, -980.0f}, nullptr, EScenePlane::Side);
     const FScenePlane Side{.Plane = EScenePlane::Side};
     const MEntity Ball = Test.World->CreateEntity("Ball");
-    Ball.Add<FTransformComponent>({.Local = {Side.FromPlane({40.0f, 500.0f}, 7.0f), FQuat::Identity(), FVector::One()}});
+    Ball.Add<FTransformComponent>(
+        {.Local = {Side.FromPlane({40.0f, 500.0f}, 7.0f), FQuat::Identity(), FVector::One()}});
     Ball.Add<FBody2DComponent>();
     Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
 

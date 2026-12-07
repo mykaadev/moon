@@ -8,6 +8,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/Library/FBox3D.h"
+#include "Physics3D/MPhysics3DCollisions.h"
 #include "Scenes/Library/FScene.h"
 
 #include <box3d/box3d.h>
@@ -21,7 +22,8 @@ void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
     Types.RegisterSceneSettings<FPhysics3DSettings>();
 }
 
-void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
+void MPhysics3D::RegisterSubsystem(
+    MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
 {
     if (InDebug != nullptr)
     {
@@ -31,7 +33,8 @@ void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
         .bInEditor = true,
-        .Create = [InJobs, InLoader]()
+        .Create =
+            [InJobs, InLoader]()
     {
         return TUniquePtr<MSubsystem>(MakeUnique<MPhysics3D>(InJobs, InLoader));
     },
@@ -39,7 +42,8 @@ void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs
 }
 
 MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
-    : Jobs(InJobs), Loader(InLoader)
+    : Jobs(InJobs),
+      Collisions(MakeUnique<MCollisions>(InJobs, InLoader))
 {
     b3WorldDef Definition = b3DefaultWorldDef();
     Definition.gravity = {0.0f, 0.0f, 0.0f};
@@ -53,12 +57,10 @@ MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
         Definition.enqueueTask = [](b3TaskCallback* Task, void* TaskContext, void* UserContext, const char*) -> void*
         {
             MPhysics3D& Physics = *static_cast<MPhysics3D*>(UserContext);
-            TUniquePtr<FJobHandle> Handle = MakeUnique<FJobHandle>(Physics.Jobs->Start(1, 1, [Task, TaskContext](int32, int32, int32)
+            return Physics.Jobs->StartTask([Task, TaskContext]()
             {
                 Task(TaskContext);
-            }));
-            Physics.Tasks.Add(MoveTemp(Handle));
-            return Physics.Tasks.Last().Get();
+            }, Physics.Tasks);
         };
         Definition.finishTask = [](void* UserTask, void* UserContext)
         {
@@ -89,7 +91,11 @@ MPhysics3D::~MPhysics3D()
 void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World, FixedDeltaTime);
-    ReleaseHeightMaps();
+    if (bHeightFieldsDestroyed)
+    {
+        bHeightFieldsDestroyed = false;
+        Collisions->ReleaseHeightMaps(Bodies);
+    }
     {
         ENGINE_TRACE_SCOPE("Physics3D.Step");
         b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
@@ -99,14 +105,18 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     }
     WriteToEntities();
     ReadEvents();
-    DrawDebug(World, FixedDeltaTime);
+    DrawDebug(World);
     FireEvents(World);
 }
 
 void MPhysics3D::OnEditUpdate(MWorld& World, float)
 {
     TakeFromEntities(World, 0.0f);
-    ReleaseHeightMaps();
+    if (bHeightFieldsDestroyed)
+    {
+        bHeightFieldsDestroyed = false;
+        Collisions->ReleaseHeightMaps(Bodies);
+    }
 }
 
 void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
@@ -124,11 +134,12 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
     // Only the entities that changed since the last take; the first take lists every one
     if (Changes == IndexNone)
     {
-        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent, FJoint3DComponent, FStaticMeshComponent, FBody3DEvents>();
+        Changes = World.WatchChanges<FTransformComponent, FBody3DComponent, FCollider3DComponent, FWheel3DComponent,
+            FJoint3DComponent, FStaticMeshComponent, FBody3DEvents>();
     }
     ReloadCollisions();
     const TArray<MEntity> Changed = World.TakeChanges(Changes);
-    PrepareCollisions(Changed);
+    Collisions->Prepare(Changed);
     TakenCount = 0;
     for (const MEntity Entity : Changed)
     {
@@ -140,7 +151,8 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 
 bool MPhysics3D::WantsBody(MEntity Entity)
 {
-    if (!Entity.IsValid() || !Entity.Has<FTransformComponent>() || (!Entity.Has<FBody3DComponent>() && !Entity.Has<FCollider3DComponent>()))
+    if (!Entity.IsValid() || !Entity.Has<FTransformComponent>()
+        || (!Entity.Has<FBody3DComponent>() && !Entity.Has<FCollider3DComponent>()))
     {
         return false;
     }
@@ -167,7 +179,8 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
     FBody& Body = MakeOrChangeBody(Entity, Index);
 
     // A wheel or a joint, or one that went away, follows its entity once every body is taken
-    if (Entity.Has<FWheel3DComponent>() || Entity.Has<FJoint3DComponent>() || Body.WheelJointId != 0 || Body.JointId != 0)
+    if (Entity.Has<FWheel3DComponent>() || Entity.Has<FJoint3DComponent>() || Body.WheelJointId != 0
+        || Body.JointId != 0)
     {
         JointsToTake.Add(Entity);
     }
@@ -192,9 +205,13 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
     // Box3D sets fast turning, which wheels need, only when it makes a body; a height field's body sits at a corner of the field
     FBody& Body = Bodies[*Index];
     const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
-    const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField) || (Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::HeightField);
-    const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, Placed.Scale)) : TOptional<FCollider3DComponent>();
-    if (Body.bWheel != Entity.Has<FWheel3DComponent>() || (bHeightField && !HasSameGeometry(Body.Collider, NewCollider)))
+    const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
+        || (Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::HeightField);
+    const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr
+        ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, Placed.Scale))
+        : TOptional<FCollider3DComponent>();
+    if (Body.bWheel != Entity.Has<FWheel3DComponent>()
+        || (bHeightField && !HasSameGeometry(Body.Collider, NewCollider)))
     {
         DestroyBody(Body);
         MakeBody(Body, Placed);
@@ -259,7 +276,10 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
     {
         if (Type == b3_staticBody && StepTime > 0.0f && ++Body.StaticMoves == 2)
         {
-            FLog::Warning(LogPhysics3D, "'{}' has a static body that moves again and again. Give it a Body 3D of type Kinematic, so it carries and pushes what it meets.", Body.Entity.GetName());
+            FLog::Warning(LogPhysics3D,
+                "'{}' has a static body that moves again and again. Give it a Body 3D of type Kinematic, so it carries "
+                "and pushes what it meets.",
+                Body.Entity.GetName());
         }
         b3Body_SetTransform(Id, Where.p, Where.q);
 
@@ -272,11 +292,13 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
     Body.Transform = Placed;
 }
 
-void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const TOptional<FCollider3DComponent>& NewCollider, const FVector& Scale)
+void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings,
+    const TOptional<FCollider3DComponent>& NewCollider, const FVector& Scale)
 {
     // Each setting is set only when it changed
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
-    const TOptional<FBody3DComponent> NewSettings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
+    const TOptional<FBody3DComponent> NewSettings =
+        Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     const b3BodyType Type = FBox3D::GetType(NewSettings, NewCollider);
     const b3BodyType OldType = b3Body_GetType(Id);
     if (Type != OldType)
@@ -293,8 +315,10 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings, const
     // A new shape makes the shapes again, a scaled one included, and so does a mesh's collision at a new scale, from another
     // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
-    const FMeshKey MeshKey = bMesh ? GetMeshKey(Body.Entity, *NewCollider) : FMeshKey{};
-    const bool bMeshChanged = bMesh && (Body.Transform.Scale != Scale || Body.MeshKey != MeshKey || (OldType == b3_staticBody) != (Type == b3_staticBody));
+    const FMeshKey MeshKey = bMesh ? MCollisions::GetMeshKey(Body.Entity, *NewCollider) : FMeshKey{};
+    const bool bMeshChanged = bMesh
+        && (Body.Transform.Scale != Scale || Body.MeshKey != MeshKey
+            || (OldType == b3_staticBody) != (Type == b3_staticBody));
     if (!HasSameGeometry(Body.Collider, NewCollider) || bMeshChanged)
     {
         Body.Collider = NewCollider;
@@ -364,7 +388,8 @@ TArray<int32> MPhysics3D::FindMovedBodies()
             continue;
         }
         FBody& Body = Bodies[*Index];
-        const bool bDriven = Body.Settings->Type == EBody3DType::Kinematic && !Body.bTargeted && (Body.Settings->Velocity != FVector{} || Body.Settings->AngularVelocity != FVector{});
+        const bool bDriven = Body.Settings->Type == EBody3DType::Kinematic && !Body.bTargeted
+            && (Body.Settings->Velocity != FVector{} || Body.Settings->AngularVelocity != FVector{});
         if (Body.Settings->Type == EBody3DType::Dynamic || bDriven)
         {
             Moved.Add(*Index);
@@ -380,13 +405,11 @@ void MPhysics3D::WriteBody(FBody& Body)
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     FTransform Local;
     const FTransform Placed = ComputeNewWorld(Body.Entity, &Local);
-    if (!(Body.Entity.Get<FTransformComponent>().Local == Local))
-    {
-        Body.Entity.Edit<FTransformComponent>().Local = Local;
-    }
+    Body.Entity.SetIfChanged(&FTransformComponent::Local, Local);
     const FVector Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
     const FVector AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
-    if (const FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>(); Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
+    if (const FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>();
+        Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
     {
         FBody3DComponent& Changed = Body.Entity.Edit<FBody3DComponent>();
         Changed.Velocity = Velocity;
@@ -442,49 +465,73 @@ MPhysics3D::FBody* MPhysics3D::FindBody(MEntity Entity)
     return const_cast<FBody*>(static_cast<const MPhysics3D*>(this)->FindBody(Entity));
 }
 
-void MPhysics3D::DrawDebug(MWorld& World, float FixedDeltaTime)
+uint64 MPhysics3D::FindBodyId(MEntity Entity) const
 {
-    // Contacts stay drawn a little while, so a bump that lasts one step can be seen
-    for (int32 Index = RecentContacts.Num() - 1; Index >= 0; --Index)
+    const FBody* const Body = FindBody(Entity);
+    return Body != nullptr ? Body->BodyId : 0;
+}
+
+bool MPhysics3D::HasArtCollision(MEntity Entity) const
+{
+    const FBody* const Body = FindBody(Entity);
+    const MCollisions::FAssetCollision* const Collision = Body != nullptr ? Collisions->Find(Body->MeshKey) : nullptr;
+    return Collision != nullptr && !Collision->Pieces.IsEmpty();
+}
+
+const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id) const
+{
+    return Collisions->FindHeightMap(Id);
+}
+
+void MPhysics3D::ReloadCollisions()
+{
+    // The old collision lives until the bodies that use it have new shapes: triangle shapes point into it
+    const TArray<TUniquePtr<MCollisions::FAssetCollision>> Old = Collisions->Reload();
+    for (FBody& Body : Bodies)
     {
-        RecentContacts[Index].TimeLeft -= FixedDeltaTime;
-        if (RecentContacts[Index].TimeLeft <= 0.0f)
+        const bool bReloaded = Old.ContainsByPredicate([&Body](const TUniquePtr<MCollisions::FAssetCollision>& Each)
         {
-            RecentContacts.RemoveAt(Index);
+            return Each->Key == Body.MeshKey;
+        });
+        if (bReloaded && Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::Mesh)
+        {
+            RemakeShapes(Body);
         }
     }
-    for (const FContact3D& Contact : Contacts)
+}
+
+void MPhysics3D::OnOriginShifted(MWorld&, const FVector& Offset)
+{
+    // The bodies stay where they are; only the measures from the engine's origin change
+    Origin += FBox3D::ToWorldMeters(Offset);
+    for (FBody& Body : Bodies)
     {
-        RecentContacts.Add({.Contact = Contact, .TimeLeft = ContactDrawTime});
+        Body.Transform.Location -= Offset;
     }
+    for (FContact3D& Contact : Contacts)
+    {
+        Contact.Point -= Offset;
+    }
+}
+
+void MPhysics3D::DrawDebug(MWorld& World)
+{
     MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;
     }
-
-    // A small cross where they touched, with a line along the direction from A to B
-    if (Debug->IsShown(FPhysics3DDebug::Contacts))
+    for (const FContact3D& Contact : Contacts)
     {
-        for (const FRecentContact& Recent : RecentContacts)
-        {
-            const FVector Point = Recent.Contact.Point;
-            for (const FVector Axis : {FVector::Forward(), FVector::Right(), FVector::Up()})
-            {
-                Debug->Line3D(FPhysics3DDebug::Contacts, Point - Axis * 6.0f, Point + Axis * 6.0f);
-            }
-            Debug->Line3D(FPhysics3DDebug::Contacts, Point, Point + Recent.Contact.Normal * 30.0f);
-        }
+        FPhysics3DDebug::DrawContact(*Debug, Contact);
     }
-
-    // Each moving body's velocity, as the way it goes in a quarter of a second
     if (Debug->IsShown(FPhysics3DDebug::Velocities))
     {
         for (const FBody& Body : Bodies)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody3DType::Static)
             {
-                Debug->Line3D(FPhysics3DDebug::Velocities, Body.Transform.Location, Body.Transform.Location + Body.Settings->Velocity * 0.25f);
+                FPhysics3DDebug::DrawVelocity(*Debug, Body.Transform.Location, Body.Settings->Velocity);
             }
         }
     }

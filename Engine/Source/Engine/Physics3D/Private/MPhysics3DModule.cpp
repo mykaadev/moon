@@ -6,10 +6,7 @@
 class MPhysics3DModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override
-    {
-        MPhysics3D::RegisterComponents(Types);
-    }
+    void RegisterTypes(MComponentRegistry& Types) override { MPhysics3D::RegisterComponents(Types); }
 
     void Startup(const FModuleContext& Context) override
     {

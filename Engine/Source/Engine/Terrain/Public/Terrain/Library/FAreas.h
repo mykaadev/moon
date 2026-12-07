@@ -34,5 +34,6 @@ public: // Functions
 
 private:
     /** Area of Entity as a capsule in the space of the world transform Space */
-    [[nodiscard]] static FAreaCapsule MakeCapsule(MEntity Entity, const struct FAreaComponent& Area, const FTransform& Space);
+    [[nodiscard]] static FAreaCapsule MakeCapsule(
+        MEntity Entity, const struct FAreaComponent& Area, const FTransform& Space);
 };

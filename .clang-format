@@ -32,7 +32,7 @@ AllowShortFunctionsOnASingleLine: InlineOnly
 AllowShortBlocksOnASingleLine: Never
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
-AllowShortLambdasOnASingleLine: Inline
+AllowShortLambdasOnASingleLine: None
 LambdaBodyIndentation: OuterScope
 AllowShortEnumsOnASingleLine: false
 AllowShortCaseLabelsOnASingleLine: true

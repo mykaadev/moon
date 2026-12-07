@@ -43,6 +43,8 @@ A wait never sleeps:
 | `Wait(Job)` | runs its own job's batches first, then any other job's; spins when the workers hold what is left |
 | `WaitOwn(Job)` | runs only its own job's batches; the asset loader uses it when a model must be ready now, so the game thread never picks up someone else's long decode |
 
+`StartTask(Task, Handles)` starts one task and keeps its handle in `Handles` until the caller empties them; the physics hands Box2D's and Box3D's step tasks to it.
+
 What runs on it: each model's read, parse and image decode (one job per model), a terrain's chunks and the collision made for new meshes, the 2D and 3D physics' own tasks inside each step, the BC7 encode of `asset.cook`, and the writing of a live Insights session to its file.
 
 | The job system | |

@@ -31,8 +31,8 @@ public: // Functions
      * Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs,
      * or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when given
      */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs, class MAssetLoader* InLoader,
-        class MDebugDraw* InDebug);
+    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs,
+        class MAssetLoader* InLoader, class MDebugDraw* InDebug);
 
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
@@ -40,13 +40,10 @@ public: // Functions
     /** Waits for the builds still running, and lets go of the data every terrain holds */
     ~MTerrain() override;
 
-    //~ Begin MSubsystem
     void OnStart(class MWorld& World) override;
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
-    /** Adds the outlines of the areas over each terrain, on its ground, when Debug shows the areas overlay */
     void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const override;
-    //~ End MSubsystem
 
     /**
      * The heights Terrain's ground was last made from, with its holes, or null before it is made; a new
@@ -61,8 +58,8 @@ public: // Variables
     /** The overlay that outlines the areas: Clear areas with their falloff, and holes */
     static constexpr FStringView AreasCategory = "areas";
 
-private:
-    // What the workers build for one terrain, and when they finished
+private: // Types
+    /** What the workers build for one terrain, and when they finished */
     struct FBuild final
     {
         /** The heights the chunks are made from, with their holes */
@@ -91,7 +88,7 @@ private:
         uint64 Ended = 0;
     };
 
-    // One terrain and what was made for it
+    /** One terrain and what was made for it */
     struct FMade final
     {
         /** The terrain's entity */
@@ -124,6 +121,7 @@ private:
         FString Problem{};
     };
 
+private: // Functions
     /** Makes the ground again for each terrain of World whose inputs changed, and lets go of what went away; one still building waits */
     void Refresh(class MWorld& World);
 
@@ -134,7 +132,8 @@ private:
     void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
 
     /** Cuts the holes of HoleAreas into Made's ground, reusing OldGround when they are the same, and points its collider child at it */
-    void MakeGround(FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround, TArrayView<const struct FAreaCapsule> HoleAreas);
+    void MakeGround(FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround,
+        TArrayView<const struct FAreaCapsule> HoleAreas);
 
     /** Names each chunk of Made's ground by what it is made from, then shows them, or starts building the ones not made yet */
     void MakeChunks(FMade& Made, uint64 Shape);
@@ -154,24 +153,23 @@ private:
     /** Lets go of every id Made holds in the loader */
     void ReleaseAll(FMade& Made);
 
-    /** Logs Problem for Made, once while it stays the same */
-    static void Report(FMade& Made, FString Problem);
-
     /** Gives Material the layers, layer weights and color map of Terrain */
     static void ApplyMaterial(struct FMeshMaterial& Material, const struct FTerrainComponent& Terrain);
 
     /** A hash of what gives Terrain's ground its shape: its size, heights and chunks, and its image of PixelHash */
-    [[nodiscard]] static uint64 GetShapeHash(const struct FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash);
+    [[nodiscard]] static uint64 GetShapeHash(
+        const struct FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash);
 
     /** A hash of everything Terrain's ground is made from: its Shape, friction, material and HoleAreas; never 0 */
-    [[nodiscard]] static uint64 GetInputsHash(const struct FTerrainComponent& Terrain, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
+    [[nodiscard]] static uint64 GetInputsHash(
+        const struct FTerrainComponent& Terrain, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
 
     /** A hash of what Terrain's material is made from */
     [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
 
 private: // Variables
     /** The change list of terrains and areas, so a game makes the ground of ones added or changed after it starts */
-    int32 Watched = IndexNone;
+    int32 Changes = IndexNone;
 
     /** Runs the builds, or null to build at once; the application owns it */
     class MJobSystem* Jobs = nullptr;

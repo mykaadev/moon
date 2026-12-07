@@ -21,15 +21,15 @@ void MPhysics3D::TakeWheel(FBody& Body)
 {
     const FWheel3DComponent* const Wheel = Body.Entity.Find<FWheel3DComponent>();
     const FBody* const Parent = FindBody(Body.Entity.GetParent());
-    const bool bWanted = Wheel != nullptr && Parent != nullptr && b3Body_GetShapeCount(b3LoadBodyId(Body.BodyId)) > 0 && Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic;
+    const bool bDynamic = Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic;
+    const bool bWanted =
+        Wheel != nullptr && Parent != nullptr && bDynamic && b3Body_GetShapeCount(b3LoadBodyId(Body.BodyId)) > 0;
     const bool bAlive = Body.WheelJointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.WheelJointId));
-    const float Travel = bWanted && Wheel->SuspensionFrequency > 0.0f ? Wheel->SuspensionTravel / CentimetersPerMeter : 0.0f;
-    const float MaxSteering = bWanted ? FMath::DegreesToRadians(Wheel->MaxSteeringAngle) : 0.0f;
-    const float Steering = bWanted ? FMath::Clamp(FMath::DegreesToRadians(Wheel->SteeringAngle), -MaxSteering, MaxSteering) : 0.0f;
     if (bAlive && bWanted && Body.WheelParentId == Parent->BodyId && HasSameJoint(*Body.Wheel, *Wheel))
     {
         // Only what gameplay drives with changed
-        FBox3D::SetChangedWheelDrive(b3LoadJointId(Body.WheelJointId), *Body.Wheel, *Wheel, Steering);
+        const b3JointId Joint = b3LoadJointId(Body.WheelJointId);
+        FBox3D::SetChangedWheelDrive(Joint, *Body.Wheel, *Wheel, FBox3D::GetSteering(*Wheel));
         Body.Wheel = *Wheel;
         return;
     }
@@ -39,35 +39,9 @@ void MPhysics3D::TakeWheel(FBody& Body)
         return;
     }
 
-    // The joint's frame on the parent springs along x, the parent's up axis, and turns about z, its right axis; the wheel's frame lines up with it where the wheel is now
-    const b3Matrix3 Axes{.cx = {0.0f, 0.0f, 1.0f}, .cy = {1.0f, 0.0f, 0.0f}, .cz = {0.0f, 1.0f, 0.0f}};
-    const b3Quat FrameOnParent = b3MakeQuatFromMatrix(&Axes);
-    const FTransform& ParentPlaced = Parent->Transform;
-    const FTransform& WheelPlaced = Body.Transform;
-    b3WheelJointDef Definition = b3DefaultWheelJointDef();
-    Definition.base.userData = FBox3D::ToUserData(Body.Entity.GetNumber());
-    Definition.base.bodyIdA = b3LoadBodyId(Parent->BodyId);
-    Definition.base.bodyIdB = b3LoadBodyId(Body.BodyId);
-    Definition.base.localFrameA.p = FBox3D::ToMeters(ParentPlaced.Rotation.Inverse().RotateVector(WheelPlaced.Location - ParentPlaced.Location));
-    Definition.base.localFrameA.q = FrameOnParent;
-    Definition.base.localFrameB.p = {0.0f, 0.0f, 0.0f};
-    Definition.base.localFrameB.q = b3InvMulQuat(FBox3D::ToQuat(WheelPlaced.Rotation), b3MulQuat(FBox3D::ToQuat(ParentPlaced.Rotation), FrameOnParent));
-    Definition.enableSuspensionSpring = Wheel->SuspensionFrequency > 0.0f;
-    Definition.suspensionHertz = Wheel->SuspensionFrequency;
-    Definition.suspensionDampingRatio = Wheel->SuspensionDamping;
-    Definition.enableSuspensionLimit = true;
-    Definition.lowerSuspensionLimit = -Travel;
-    Definition.upperSuspensionLimit = Travel;
-    Definition.enableSpinMotor = Wheel->MaxMotorTorque > 0.0f;
-    Definition.maxSpinTorque = Wheel->MaxMotorTorque;
-    Definition.spinSpeed = FMath::DegreesToRadians(Wheel->MotorSpeed);
-    Definition.enableSteering = Wheel->bSteering;
-    Definition.steeringHertz = Wheel->SteeringFrequency;
-    Definition.maxSteeringTorque = Wheel->MaxSteeringTorque;
-    Definition.targetSteeringAngle = Steering;
-    Definition.enableSteeringLimit = true;
-    Definition.lowerSteeringLimit = -MaxSteering;
-    Definition.upperSteeringLimit = MaxSteering;
+    // The wheel's frame lines up with the parent's where the wheel is now
+    const b3WheelJointDef Definition = FBox3D::MakeWheelJointDef(*Wheel, Body.Entity.GetNumber(),
+        b3LoadBodyId(Body.BodyId), Body.Transform, b3LoadBodyId(Parent->BodyId), Parent->Transform);
     Body.WheelJointId = b3StoreJointId(b3CreateWheelJoint(b3LoadWorldId(WorldId), &Definition));
     Body.WheelParentId = Parent->BodyId;
     Body.Wheel = *Wheel;
@@ -114,7 +88,10 @@ bool MPhysics3D::FindJointOther(FBody& Body, const FJoint3DComponent& Joint, uin
     if (!bFound && !Body.bJointWarned)
     {
         Body.bJointWarned = true;
-        FLog::Warning(LogPhysics3D, "The Joint 3D of '{}' holds on to itself, or to an entity without a body. Name another entity with a Body 3D or a Collider 3D.", Body.Entity.GetName());
+        FLog::Warning(LogPhysics3D,
+            "The Joint 3D of '{}' holds on to itself, or to an entity without a body. Name another entity with a Body "
+            "3D or a Collider 3D.",
+            Body.Entity.GetName());
     }
     return bFound;
 }
@@ -136,7 +113,7 @@ void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 O
         Body.AnchorId = b3StoreBodyId(Other);
     }
     const b3WorldTransform OtherPlaced = b3Body_GetTransform(Other);
-    const auto Join = [&](b3JointDef& Base)
+    const auto Join = [&Body, &Joint, Own, Other, &Placed, &OtherPlaced, Frame](b3JointDef& Base)
     {
         Base.userData = FBox3D::ToUserData(Body.Entity.GetNumber());
         Base.bodyIdA = Other;

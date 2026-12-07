@@ -61,6 +61,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | Utility | Does |
 | --- | --- |
 | `FLog::Info`, `Warning`, `Error`, `Verbose` | writes `[   1.234] Rocks: Warning: …`; safe from any thread; Insights records it too |
+| `FLog::WarningOnChange(Category, Last, Message)` | a warning only when `Message` differs from `Last`, the caller's previous one, so a problem that stays is written once |
 | `ENGINE_CHECK(Expr)`, `ENGINE_CHECKF(Expr, Format, …)` | stops the program when code is wrong; compiled out of Shipping, so no side effects inside |
 | `FFileSystem` | `ReadTextFile`, `WriteTextFile` (through a temporary file), `ListFiles`, `CreateDirectories`, `Move`, `Replace`, `DeleteFile`… all returning `TResult` |
 | `FPath` | `Combine`, `GetFileName`, `GetExtension`, `GetDirectory`, `Normalize`; paths always use `/` |

@@ -19,7 +19,9 @@ struct FBody2DEvents final
 struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
 {
     /** What pulls every dynamic Body 2D, in centimeters per second squared on the 2D plane: x to the right, y up */
-    MPROPERTY(EditAnywhere, Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down scene; about (0, -980) for a side view"))
+    MPROPERTY(EditAnywhere,
+        Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down "
+                "scene; about (0, -980) for a side view"))
     FVector2 Gravity{};
 };
 
@@ -31,11 +33,14 @@ struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
 struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
 {
     /** How the body moves */
-    MPROPERTY(EditAnywhere, Tooltip("Static never moves, Kinematic moves at its velocity and pushes others, Dynamic also bounces off what it touches"))
+    MPROPERTY(EditAnywhere,
+        Tooltip("Static never moves, Kinematic moves at its velocity and pushes others, Dynamic also bounces off what "
+                "it touches"))
     EBody2DType Type = EBody2DType::Dynamic;
 
     /** The velocity, in centimeters per second on the 2D plane: x to the right, y up */
-    MPROPERTY(EditAnywhere, Tooltip("In cm/s on the 2D plane: x to the right, y up. Gameplay sets it to steer the body"))
+    MPROPERTY(
+        EditAnywhere, Tooltip("In cm/s on the 2D plane: x to the right, y up. Gameplay sets it to steer the body"))
     FVector2 Velocity{};
 
     /** How fast the body turns, in degrees per second, counterclockwise */
@@ -61,6 +66,9 @@ struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
     /** True for a small, fast body that must not pass through thin walls; it costs more */
     MPROPERTY(EditAnywhere, Tooltip("For small, fast bodies that must not pass through thin walls; costs more"))
     bool bBullet = false;
+
+    /** True when every setting is the same */
+    [[nodiscard]] bool operator==(const FBody2DComponent& Other) const = default;
 };
 
 // The shape that a 2D body touches with. On an entity without a Body 2D, the collider is a

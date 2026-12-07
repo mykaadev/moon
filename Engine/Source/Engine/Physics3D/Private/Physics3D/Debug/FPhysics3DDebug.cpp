@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "Images/Data/FGrayImage.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Components/Physics3DComponents.h"
@@ -26,19 +27,30 @@ static constexpr float MadeDimming = 0.45f;
 /** How far apart the hues of consecutive layers are, in degrees, so neighbors differ most */
 static constexpr int32 LayerHueStep = 137;
 
+/** How long a contact stays drawn, in seconds, so a bump that lasts one step can be seen */
+static constexpr float ContactDrawTime = 0.5f;
+
 /** How far a hinge's axis is drawn each way from its joint, in centimeters */
 static constexpr float JointAxisLength = 40.0f;
 
 void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
 {
-    Debug.AddCategory({.Name = FString(Colliders), .Label = "Static Colliders", .Group = "Physics", .Color = FColor::FromHex(0x7DCB9A)});
-    Debug.AddCategory({.Name = FString(Bodies), .Label = "Moving Bodies", .Group = "Physics", .Color = FColor::FromHex(0x86A9F4)});
-    Debug.AddCategory({.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
-    Debug.AddCategory({.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
-    Debug.AddCategory({.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
+    Debug.AddCategory({.Name = FString(Colliders),
+        .Label = "Static Colliders",
+        .Group = "Physics",
+        .Color = FColor::FromHex(0x7DCB9A)});
+    Debug.AddCategory(
+        {.Name = FString(Bodies), .Label = "Moving Bodies", .Group = "Physics", .Color = FColor::FromHex(0x86A9F4)});
+    Debug.AddCategory(
+        {.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
+    Debug.AddCategory(
+        {.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
+    Debug.AddCategory(
+        {.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
 }
 
-void FPhysics3DDebug::AddSphere(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
+void FPhysics3DDebug::AddSphere(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
 {
     const FVector Forward = Rotation.RotateVector(FVector::Forward());
     const FVector Right = Rotation.RotateVector(FVector::Right());
@@ -48,7 +60,8 @@ void FPhysics3DDebug::AddSphere(TArray<FDebugShape>& Out, FColor Color, const FV
     AddCircle(Out, Color, Center, Right, Up, Radius);
 }
 
-void FPhysics3DDebug::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End, const FQuat& Rotation, float Radius)
+void FPhysics3DDebug::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End,
+    const FQuat& Rotation, float Radius)
 {
     AddSphere(Out, Color, Start, Rotation, Radius);
     if (Start == End)
@@ -61,7 +74,9 @@ void FPhysics3DDebug::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const F
     const FVector Along = (End - Start).GetSafeNormal();
     const FVector Up = Rotation.RotateVector(FVector::Up());
     const FVector Forward = Rotation.RotateVector(FVector::Forward());
-    const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f ? FVector::CrossProduct(Along, Up).GetSafeNormal() : FVector::CrossProduct(Along, Forward).GetSafeNormal();
+    const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f
+        ? FVector::CrossProduct(Along, Up).GetSafeNormal()
+        : FVector::CrossProduct(Along, Forward).GetSafeNormal();
     const FVector Other = FVector::CrossProduct(Along, Side);
     for (const FVector Offset : {Side, -Side, Other, -Other})
     {
@@ -79,7 +94,8 @@ void FPhysics3DDebug::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVec
     Out.Add(Shape);
 }
 
-void FPhysics3DDebug::AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+void FPhysics3DDebug::AddCircle(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius)
 {
     FVector Last = Center + A * Radius;
     for (int32 Segment = 1; Segment <= CircleSegments; ++Segment)
@@ -91,7 +107,8 @@ void FPhysics3DDebug::AddCircle(TArray<FDebugShape>& Out, FColor Color, const FV
     }
 }
 
-void FPhysics3DDebug::AddBox(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
+void FPhysics3DDebug::AddBox(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
 {
     // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
     // an edge joins two corners that differ in one bit
@@ -119,9 +136,12 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
         return;
     }
     const MPhysics3D* const Physics = World.GetSubsystem<MPhysics3D>();
-    World.Each<FCollider3DComponent, FTransformComponent>([&Debug, Alpha, &Out, Physics](MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)
+    World.Each<FCollider3DComponent, FTransformComponent>(
+        [&Debug, Alpha, &Out, Physics](
+            MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)
     {
-        AddCollider(Debug, Physics, Entity, Collider, FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), Out);
+        AddCollider(
+            Debug, Physics, Entity, Collider, FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha), Out);
     });
 
     // Each joint as a line to the body it holds on to, and a hinge's axis through it
@@ -130,7 +150,9 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     {
         return;
     }
-    World.Each<FJoint3DComponent, FTransformComponent>([&World, Alpha, &Out, Moving](MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform)
+    World.Each<FJoint3DComponent, FTransformComponent>(
+        [&World, Alpha, &Out, Moving](
+            MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform)
     {
         if (Entity.IsActive())
         {
@@ -139,11 +161,13 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     });
 }
 
-void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Physics, MEntity Entity, const FCollider3DComponent& Collider, const FTransform& Blended, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Physics, MEntity Entity,
+    const FCollider3DComponent& Collider, const FTransform& Blended, TArray<FDebugShape>& Out)
 {
     // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
     const FBody3DComponent* const Body = Entity.Find<FBody3DComponent>();
-    const bool bMoving = Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
+    const bool bMoving =
+        Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
     const FStringView Category = Collider.bSensor ? Triggers : (bMoving ? Bodies : Colliders);
     const FDebugCategory* const Found = Debug.FindCategory(Category);
     if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
@@ -158,15 +182,12 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
     const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
     switch (Collider.Shape)
     {
-    case ECollider3DShape::Sphere:
-        AddSphere(Out, Color, Center, Rotation, Scaled.Radius);
-        return;
-    case ECollider3DShape::Box:
-        AddBox(Out, Color, Center, Scaled.Size, Rotation);
-        return;
+    case ECollider3DShape::Sphere: AddSphere(Out, Color, Center, Rotation, Scaled.Radius); return;
+    case ECollider3DShape::Box:    AddBox(Out, Color, Center, Scaled.Size, Rotation); return;
     case ECollider3DShape::Capsule:
     {
-        const FVector Reach = Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
+        const FVector Reach =
+            Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
         AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
         return;
     }
@@ -176,19 +197,19 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
             AddMeshCollision(*Physics, Entity, Blended, Color, Out);
         }
         return;
-    case ECollider3DShape::HeightField:
-        AddHeightField(Physics, Scaled, Blended, Color, Out);
-        return;
+    case ECollider3DShape::HeightField: AddHeightField(Physics, Scaled, Blended, Color, Out); return;
     }
 }
 
-void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComponent& Joint, const FTransformComponent& Transform, float Alpha, FColor Color, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComponent& Joint,
+    const FTransformComponent& Transform, float Alpha, FColor Color, TArray<FDebugShape>& Out)
 {
     const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
     const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
     if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
     {
-        AddLine(Out, Color, Blended.Location, FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
+        AddLine(Out, Color, Blended.Location,
+            FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
     }
     if (Joint.Type != EJoint3DType::Hinge)
     {
@@ -196,8 +217,11 @@ void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComp
     }
 
     // A small ring around the axis shows the way it turns about
-    const FVector Direction = Blended.Rotation.RotateVector(Joint.Axis.IsNearlyZero() ? FVector::Up() : Joint.Axis.GetSafeNormal());
-    const FVector Side = FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up()).GetSafeNormal();
+    const FVector Direction =
+        Blended.Rotation.RotateVector(Joint.Axis.IsNearlyZero() ? FVector::Up() : Joint.Axis.GetSafeNormal());
+    const FVector Side =
+        FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up())
+            .GetSafeNormal();
     AddLine(Out, Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
     AddCircle(Out, Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
 }
@@ -224,62 +248,83 @@ void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3Hu
     {
         if (Edge < Edges[Edge].twin)
         {
-            AddLine(Out, Color, Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edge].origin])), Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin])));
+            AddLine(Out, Color, Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edge].origin])),
+                Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin])));
         }
     }
 }
 
-void FPhysics3DDebug::AddMeshCollision(const MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddMeshCollision(
+    const MPhysics3D& Physics, MEntity Entity, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
-    const MPhysics3D::FBody* const Body = Physics.FindBody(Entity);
-    const MPhysics3D::FAssetCollision* const Collision = Body != nullptr ? Physics.Collisions.Find(Body->MeshKey) : nullptr;
-    if (Collision == nullptr)
+    // The shapes the body has, already scaled, so they are placed without the scale
+    const uint64 BodyId = Physics.FindBodyId(Entity);
+    if (BodyId == 0)
     {
         return;
     }
-
-    // The art's pieces: a ball or a capsule stays round, at the smallest of the scale's axes
-    const FVector Size{FMath::Abs(Where.Scale.X), FMath::Abs(Where.Scale.Y), FMath::Abs(Where.Scale.Z)};
-    const float Smallest = FMath::Min(FMath::Min(Size.X, Size.Y), Size.Z);
-    for (const MPhysics3D::FCollisionPiece& Piece : Collision->Pieces)
+    const FColor Drawn = Physics.HasArtCollision(Entity) ? Color : FColor::Lerp(Color, FColor::Black(), MadeDimming);
+    const FTransform Placed{.Location = Where.Location, .Rotation = Where.Rotation};
+    for (const b3ShapeId Shape : FBox3D::GetShapes(b3LoadBodyId(BodyId)))
     {
-        if (Piece.Hull != nullptr)
-        {
-            AddHull(Out, Color, *Piece.Hull, Where);
-            continue;
-        }
-        AddCapsule(Out, Color, Where.TransformPosition(Piece.Start), Where.TransformPosition(Piece.End), Where.Rotation, Piece.Radius * Smallest);
-    }
-    if (!Collision->Pieces.IsEmpty())
-    {
-        return;
-    }
-
-    // Without pieces, what the body collides on: the triangles of a static body, else the one hull
-    const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
-    const bool bTriangles = Body->Collider.IsSet() && FBox3D::UsesTriangles(FBox3D::GetType(Body->Settings, Body->Collider), Body->Collider->bSensor);
-    if (bTriangles && Collision->Triangles != nullptr)
-    {
-        const b3Vec3* const Corners = b3GetMeshVertices(Collision->Triangles);
-        const b3MeshTriangle* const Triangles = b3GetMeshTriangles(Collision->Triangles);
-        const int32 Step = FMath::Max(Collision->Triangles->triangleCount / MaxMeshTriangles, 1);
-        for (int32 Index = 0; Index < Collision->Triangles->triangleCount; Index += Step)
-        {
-            const FVector A = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index1]));
-            const FVector B = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index2]));
-            const FVector C = Where.TransformPosition(FBox3D::FromMeters(Corners[Triangles[Index].index3]));
-            AddLine(Out, Made, A, B);
-            AddLine(Out, Made, B, C);
-            AddLine(Out, Made, C, A);
-        }
-    }
-    else if (!bTriangles && Collision->Hull != nullptr)
-    {
-        AddHull(Out, Made, *Collision->Hull, Where);
+        AddShape(Out, Drawn, b3StoreShapeId(Shape), Placed);
     }
 }
 
-void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 ShapeId, const FTransform& Where)
+{
+    const b3ShapeId Shape = b3LoadShapeId(ShapeId);
+    switch (b3Shape_GetType(Shape))
+    {
+    case b3_sphereShape:
+    {
+        const b3Sphere Sphere = b3Shape_GetSphere(Shape);
+        const FVector Center = Where.TransformPosition(FBox3D::FromMeters(Sphere.center));
+        AddSphere(Out, Color, Center, Where.Rotation, FBox3D::FromMeters(Sphere.radius));
+        return;
+    }
+    case b3_capsuleShape:
+    {
+        const b3Capsule Capsule = b3Shape_GetCapsule(Shape);
+        const FVector Start = Where.TransformPosition(FBox3D::FromMeters(Capsule.center1));
+        const FVector End = Where.TransformPosition(FBox3D::FromMeters(Capsule.center2));
+        AddCapsule(Out, Color, Start, End, Where.Rotation, FBox3D::FromMeters(Capsule.radius));
+        return;
+    }
+    case b3_hullShape:
+    {
+        AddHull(Out, Color, *b3Shape_GetHull(Shape), Where);
+        return;
+    }
+    case b3_meshShape:
+    {
+        // A mesh of many triangles shows an even share of them
+        const b3Mesh Mesh = b3Shape_GetMesh(Shape);
+        const b3Vec3* const Corners = b3GetMeshVertices(Mesh.data);
+        const b3MeshTriangle* const Triangles = b3GetMeshTriangles(Mesh.data);
+        const FVector Scale = FBox3D::FromDirection(Mesh.scale);
+        const auto Corner = [&Where, Corners, Scale](int32 Index)
+        {
+            return Where.TransformPosition(FBox3D::FromMeters(Corners[Index]) * Scale);
+        };
+        const int32 Step = FMath::Max(Mesh.data->triangleCount / MaxMeshTriangles, 1);
+        for (int32 Index = 0; Index < Mesh.data->triangleCount; Index += Step)
+        {
+            const FVector A = Corner(Triangles[Index].index1);
+            const FVector B = Corner(Triangles[Index].index2);
+            const FVector C = Corner(Triangles[Index].index3);
+            AddLine(Out, Color, A, B);
+            AddLine(Out, Color, B, C);
+            AddLine(Out, Color, C, A);
+        }
+        return;
+    }
+    default: return;
+    }
+}
+
+void FPhysics3DDebug::AddMeshDataCollision(
+    const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
     // The art's pieces: each triangle's edges, at its node; one flag for the body, then one for each part, says whether it has its own
     TArray<uint8> Pieced;
@@ -320,13 +365,17 @@ void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransfo
         {
             continue;
         }
-        const FTransform Space = Section.Part >= 0 ? FMeshes::GetNodeTransform(Mesh, Mesh.Parts[Section.Part].Node) : FTransform();
+        const FTransform Space =
+            Section.Part >= 0 ? FMeshes::GetNodeTransform(Mesh, Mesh.Parts[Section.Part].Node) : FTransform();
         for (int32 Triangle = 0; Triangle < static_cast<int32>(Section.IndexCount / 3); Triangle += Step)
         {
             const int32 First = static_cast<int32>(Section.FirstIndex) + Triangle * 3;
-            const FVector A = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First])].Position));
-            const FVector B = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position));
-            const FVector C = Where.TransformPosition(Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position));
+            const FVector A = Where.TransformPosition(
+                Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First])].Position));
+            const FVector B = Where.TransformPosition(
+                Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position));
+            const FVector C = Where.TransformPosition(
+                Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position));
             AddLine(Out, Made, A, B);
             AddLine(Out, Made, B, C);
             AddLine(Out, Made, C, A);
@@ -334,24 +383,30 @@ void FPhysics3DDebug::AddMeshDataCollision(const FMeshData& Mesh, const FTransfo
     }
 }
 
-void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3DComponent& Collider, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
+void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3DComponent& Collider,
+    const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
     // The field spans Size around the entity, with the image's rows toward +X and each row toward -Y
-    const TSharedPtr<const FGrayImage>* const Held = Physics != nullptr ? Physics->HeightMaps.Find(Collider.HeightMap) : nullptr;
-    const FGrayImage* const Map = Held != nullptr ? Held->Get() : nullptr;
+    const FGrayImage* const Map = Physics != nullptr ? Physics->FindHeightMap(Collider.HeightMap) : nullptr;
     const float Lowest = Collider.HeightRange.X;
     const float Highest = Collider.HeightRange.Y;
     if (Map == nullptr || Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
     {
         const FVector Size{Collider.Size.X, Collider.Size.Y, FMath::Max(Highest - Lowest, 0.0f)};
-        AddBox(Out, Color, Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector::Up() * ((Lowest + Highest) * 0.5f)), Size, Where.Rotation);
+        AddBox(Out, Color,
+            Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector::Up() * ((Lowest + Highest) * 0.5f)),
+            Size, Where.Rotation);
         return;
     }
-    const FVector2 Cell{Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
+    const FVector2 Cell{
+        Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
     const auto PointAt = [&Collider, &Where, Map, Cell](int32 Row, int32 Column)
     {
         const float Height = Map->GetHeight(Column, Row, Collider.HeightRange);
-        return Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row), Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
+        return Where.Location
+            + Where.Rotation.RotateVector(Collider.Offset
+                + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row),
+                    Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
     };
     // A line leaves out the steps that start in a hole, judged by the cell after the step's first point
     const auto IsHole = [Map](int32 Row, int32 Column)
@@ -380,4 +435,18 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
             }
         }
     }
+}
+
+void FPhysics3DDebug::DrawContact(MDebugDraw& Debug, const FContact3D& Contact)
+{
+    for (const FVector Axis : {FVector::Forward(), FVector::Right(), FVector::Up()})
+    {
+        Debug.Line3D(Contacts, Contact.Point - Axis * 6.0f, Contact.Point + Axis * 6.0f, ContactDrawTime);
+    }
+    Debug.Line3D(Contacts, Contact.Point, Contact.Point + Contact.Normal * 30.0f, ContactDrawTime);
+}
+
+void FPhysics3DDebug::DrawVelocity(MDebugDraw& Debug, const FVector& Location, const FVector& Velocity)
+{
+    Debug.Line3D(Velocities, Location, Location + Velocity * 0.25f);
 }

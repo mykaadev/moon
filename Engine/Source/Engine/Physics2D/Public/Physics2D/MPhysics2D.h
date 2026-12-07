@@ -70,9 +70,6 @@ public: // Functions
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
 
-    /** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
-    static constexpr float CentimetersPerMeter = 100.0f;
-
 private: // Types
     /** A body, and what the physics last took from its entity or wrote into it */
     struct FBody
@@ -94,17 +91,7 @@ private: // Types
         float AngularVelocity = 0.0f;
     };
 
-    /** A contact that began a short time ago, still drawn */
-    struct FRecentContact
-    {
-        /** Where and which way */
-        FContact2D Contact;
-
-        /** Seconds before it stops being drawn */
-        float TimeLeft = 0.0f;
-    };
-
-private:
+private: // Functions
     /** Makes, changes and removes the bodies of the entities that changed, and passes on what gameplay changed */
     void TakeFromEntities(MWorld& World);
 
@@ -127,7 +114,7 @@ private:
     void ReadEvents(MWorld& World);
 
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
-    void DrawDebug(MWorld& World, float FixedDeltaTime);
+    void DrawDebug(MWorld& World);
 
     /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
     void SetTouching(MEntity A, MEntity B, bool bTouching);
@@ -180,12 +167,6 @@ private: // Variables
 
     /** The pairs that stopped touching in the last step */
     TArray<FContact2D> Ended;
-
-    /** The contacts that began a short time ago, for debug drawing */
-    TArray<FRecentContact> RecentContacts;
-
-    /** How long a contact stays drawn, in seconds */
-    static constexpr float ContactDrawTime = 0.5f;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

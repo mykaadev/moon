@@ -16,7 +16,9 @@ class FTerrainTest final
 public: // Functions
     /** Constructor */
     FTerrainTest()
-        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue()), Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)), World(MWorld::Create(nullptr, EWorldKind::Edit))
+        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue()),
+          Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
+          World(MWorld::Create(nullptr, EWorldKind::Edit))
     {
         World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
         FGrayImage Image{.Width = 9, .Height = 9};
@@ -62,7 +64,8 @@ public: // Variables
     MEntity Terrain;
 };
 
-TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the chunks a hole reaches or a material change, and lets go of the old meshes")
+TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the chunks a hole reaches or a material "
+          "change, and lets go of the old meshes")
 {
     FTerrainTest Test;
     Test.World->EditUpdate(0.0f);
@@ -118,7 +121,8 @@ TEST_CASE("MTerrain makes a chunk per 4 cells and a collider, remakes only the c
     CHECK(Layered != Meshes[0]);
     const TSharedPtr<const FMeshData> Data = Test.Loader->FindMeshData(Layered);
     REQUIRE(Data.IsValid());
-    CHECK(Data->Vertices.Num() == Test.Loader->FindMeshData(Test.GetPieces().FindChecked(3).Get<FStaticMeshComponent>().Mesh)->Vertices.Num());
+    CHECK(Data->Vertices.Num()
+        == Test.Loader->FindMeshData(Test.GetPieces().FindChecked(3).Get<FStaticMeshComponent>().Mesh)->Vertices.Num());
     REQUIRE(Data->Materials.Num() == 1);
     CHECK(Data->Materials[0].Layers == TArray<FMaterialLayer>{{.BaseColor = Sand, .Tiling = 8.0f}});
     CHECK(Data->Materials[0].Roughness == 1.0f);
@@ -193,10 +197,12 @@ TEST_CASE("MTerrain's collider splits each cell along the same diagonal as the g
     const FTerrainComponent& Terrain = Test.Terrain.Get<FTerrainComponent>();
 
     // A ray at points off both diagonals of several cells meets the collider where the ground's samples are
-    for (const FVector2 Point : {FVector2{-375.0f, -340.0f}, FVector2{-330.0f, -385.0f}, FVector2{25.0f, 60.0f}, FVector2{70.0f, 15.0f}, FVector2{230.0f, -160.0f}, FVector2{280.0f, 340.0f}})
+    for (const FVector2 Point : {FVector2{-375.0f, -340.0f}, FVector2{-330.0f, -385.0f}, FVector2{25.0f, 60.0f},
+             FVector2{70.0f, 15.0f}, FVector2{230.0f, -160.0f}, FVector2{280.0f, 340.0f}})
     {
         const TOptional<FHit3D> Hit = Physics.CastRay({Point.X, Point.Y, 5000.0f}, {Point.X, Point.Y, -5000.0f});
         REQUIRE(Hit.IsSet());
-        CHECK(FMath::Abs(Hit->Point.Z - FTerrainChunks::SampleHeight(*Ground, Terrain.Size, Terrain.HeightRange, Point)) < 1.0f);
+        CHECK(FMath::Abs(Hit->Point.Z - FTerrainChunks::SampleHeight(*Ground, Terrain.Size, Terrain.HeightRange, Point))
+            < 1.0f);
     }
 }

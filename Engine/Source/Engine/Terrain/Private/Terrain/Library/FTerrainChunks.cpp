@@ -21,15 +21,18 @@ int32 FTerrainChunks::GetChunkQuads(int32 Wanted)
     return static_cast<int32>(FMath::FloorToPowerOfTwo(static_cast<float>(FMath::Clamp(Wanted, 4, 256))));
 }
 
-FVector FTerrainChunks::GetChunkOrigin(const FGrayImage& Heights, FVector2 Size, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
+FVector FTerrainChunks::GetChunkOrigin(
+    const FGrayImage& Heights, FVector2 Size, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
     const int32 Quads = FMath::Max(ChunkQuads, 1);
-    FVector Origin = GetSamplePosition(Heights, Size, {0.0f, 0.0f}, FMath::Min(ChunkX * Quads, Heights.Width - 1), FMath::Min(ChunkY * Quads, Heights.Height - 1));
+    FVector Origin = GetSamplePosition(Heights, Size, {0.0f, 0.0f}, FMath::Min(ChunkX * Quads, Heights.Width - 1),
+        FMath::Min(ChunkY * Quads, Heights.Height - 1));
     Origin.Z = 0.0f;
     return Origin;
 }
 
-FMeshData FTerrainChunks::Build(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
+FMeshData FTerrainChunks::Build(
+    const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
     FMeshData Data;
     const int32 Width = Heights.Width;
@@ -42,7 +45,9 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, FVector2 Size, FVecto
     const int32 Quads = FMath::Max(ChunkQuads, 1);
     if ((Width - 1) % Quads != 0 || (Height - 1) % Quads != 0)
     {
-        Data.Warnings.Add(FString::Format("The height image's {} by {} cells do not divide into chunks of {}, so the last chunks repeat its last row and column.", Width - 1, Height - 1, Quads));
+        Data.Warnings.Add(FString::Format("The height image's {} by {} cells do not divide into chunks of {}, so the "
+                                          "last chunks repeat its last row and column.",
+            Width - 1, Height - 1, Quads));
     }
 
     // One set of corners: the grid of the chunk's samples, then a lowered copy of each edge
@@ -67,7 +72,8 @@ FMeshData FTerrainChunks::Build(const FGrayImage& Heights, FVector2 Size, FVecto
     return Data;
 }
 
-bool FTerrainChunks::AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 ChunkX, int32 ChunkY, int32 Quads)
+bool FTerrainChunks::AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange,
+    int32 ChunkX, int32 ChunkY, int32 Quads)
 {
     const FVector Origin = GetChunkOrigin(Heights, Size, ChunkX, ChunkY, Quads);
     const int32 FirstColumn = ChunkX * Quads;
@@ -84,7 +90,8 @@ bool FTerrainChunks::AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector
             Data.Vertices.Add({
                 .Position = GetSamplePosition(Heights, Size, HeightRange, Column, Row) - Origin,
                 .Normal = GetSampleNormal(Heights, Size, HeightRange, Column, Row),
-                .TextureCoordinate = {static_cast<float>(Column) / static_cast<float>(Heights.Width - 1), static_cast<float>(Row) / static_cast<float>(Heights.Height - 1)},
+                .TextureCoordinate = {static_cast<float>(Column) / static_cast<float>(Heights.Width - 1),
+                    static_cast<float>(Row) / static_cast<float>(Heights.Height - 1)},
             });
             bHasHole = bHasHole || (I < Quads && J < Quads && Heights.IsHole(FirstColumn + I, FirstRow + J));
         }
@@ -110,8 +117,10 @@ float FTerrainChunks::AddLodErrors(FMeshData& Data, int32 Quads, TArrayView<cons
             {
                 const int32 CellI = FMath::Min(I / Step, Quads / Step - 1) * Step;
                 const int32 CellJ = FMath::Min(J / Step, Quads / Step - 1) * Step;
-                const FVector2 Fraction{static_cast<float>(I - CellI) / static_cast<float>(Step), static_cast<float>(J - CellJ) / static_cast<float>(Step)};
-                const float Surface = Interpolate(HeightAt(CellI, CellJ), HeightAt(CellI + Step, CellJ), HeightAt(CellI, CellJ + Step), HeightAt(CellI + Step, CellJ + Step), Fraction);
+                const FVector2 Fraction{static_cast<float>(I - CellI) / static_cast<float>(Step),
+                    static_cast<float>(J - CellJ) / static_cast<float>(Step)};
+                const float Surface = Interpolate(HeightAt(CellI, CellJ), HeightAt(CellI + Step, CellJ),
+                    HeightAt(CellI, CellJ + Step), HeightAt(CellI + Step, CellJ + Step), Fraction);
                 const float Stray = FMath::Abs(Surface - HeightAt(I, J));
                 Error = FMath::Max(Error, Stray);
                 if (I == 0 || J == 0 || I == Quads || J == Quads)
@@ -132,14 +141,16 @@ void FTerrainChunks::AddSkirt(FMeshData& Data, int32 Quads, float Depth)
     {
         for (int32 K = 0; K <= Quads; ++K)
         {
-            FMeshVertex Lowered = Data.Vertices[GetGridIndex(GetEdgeColumn(Edge, K, Quads), GetEdgeRow(Edge, K, Quads), Quads)];
+            FMeshVertex Lowered =
+                Data.Vertices[GetGridIndex(GetEdgeColumn(Edge, K, Quads), GetEdgeRow(Edge, K, Quads), Quads)];
             Lowered.Position.Z -= Depth;
             Data.Vertices.Add(Lowered);
         }
     }
 }
 
-void FTerrainChunks::AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 FirstColumn, int32 FirstRow, int32 Quads, int32 Step, int32 Level, uint32 FirstSkirt)
+void FTerrainChunks::AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 FirstColumn, int32 FirstRow,
+    int32 Quads, int32 Step, int32 Level, uint32 FirstSkirt)
 {
     // The level's triangles, then its skirt, facing up and outward; the full level leaves out the holes
     const uint32 FirstIndex = static_cast<uint32>(Data.Indices.Num());
@@ -166,19 +177,25 @@ void FTerrainChunks::AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 
         {
             const int32 Column = GetEdgeColumn(Edge, K, Quads);
             const int32 Row = GetEdgeRow(Edge, K, Quads);
-            if (Step == 1 && Heights.IsHole(FirstColumn + FMath::Min(Column, Quads - 1), FirstRow + FMath::Min(Row, Quads - 1)))
+            if (Step == 1
+                && Heights.IsHole(FirstColumn + FMath::Min(Column, Quads - 1), FirstRow + FMath::Min(Row, Quads - 1)))
             {
                 continue;
             }
             const uint32 A = GetGridIndex(Column, Row, Quads);
-            const uint32 B = GetGridIndex(GetEdgeColumn(Edge, K + Step, Quads), GetEdgeRow(Edge, K + Step, Quads), Quads);
+            const uint32 B =
+                GetGridIndex(GetEdgeColumn(Edge, K + Step, Quads), GetEdgeRow(Edge, K + Step, Quads), Quads);
             const uint32 LowA = FirstSkirt + static_cast<uint32>(Edge * Side + K);
             const uint32 LowB = FirstSkirt + static_cast<uint32>(Edge * Side + K + Step);
             const bool bFlip = Edge == 1 || Edge == 2;
-            Data.Indices.Append(bFlip ? TArray<uint32>{A, B, LowA, B, LowB, LowA} : TArray<uint32>{A, LowA, B, B, LowA, LowB});
+            Data.Indices.Append(
+                bFlip ? TArray<uint32>{A, B, LowA, B, LowB, LowA} : TArray<uint32>{A, LowA, B, B, LowA, LowB});
         }
     }
-    Data.Sections.Add({.FirstIndex = FirstIndex, .IndexCount = static_cast<uint32>(Data.Indices.Num()) - FirstIndex, .Material = 0, .Lod = Level});
+    Data.Sections.Add({.FirstIndex = FirstIndex,
+        .IndexCount = static_cast<uint32>(Data.Indices.Num()) - FirstIndex,
+        .Material = 0,
+        .Lod = Level});
 }
 
 uint32 FTerrainChunks::GetGridIndex(int32 I, int32 J, int32 Quads)
@@ -205,8 +222,10 @@ float FTerrainChunks::SampleHeight(const FGrayImage& Heights, FVector2 Size, FVe
     const FVector2 Grid = ToGrid(Heights, Size, Point);
     const int32 Column = FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2);
     const int32 Row = FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2);
-    return Interpolate(GetSampleHeight(Heights, HeightRange, Column, Row), GetSampleHeight(Heights, HeightRange, Column + 1, Row), GetSampleHeight(Heights, HeightRange, Column, Row + 1),
-        GetSampleHeight(Heights, HeightRange, Column + 1, Row + 1), Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)});
+    return Interpolate(GetSampleHeight(Heights, HeightRange, Column, Row),
+        GetSampleHeight(Heights, HeightRange, Column + 1, Row), GetSampleHeight(Heights, HeightRange, Column, Row + 1),
+        GetSampleHeight(Heights, HeightRange, Column + 1, Row + 1),
+        Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)});
 }
 
 FVector FTerrainChunks::SampleNormal(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, FVector2 Point)
@@ -218,8 +237,11 @@ FVector FTerrainChunks::SampleNormal(const FGrayImage& Heights, FVector2 Size, F
     const FVector2 Grid = ToGrid(Heights, Size, Point);
     const int32 Column = FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2);
     const int32 Row = FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2);
-    return Interpolate(GetSampleNormal(Heights, Size, HeightRange, Column, Row), GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row), GetSampleNormal(Heights, Size, HeightRange, Column, Row + 1),
-        GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row + 1), Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)})
+    return Interpolate(GetSampleNormal(Heights, Size, HeightRange, Column, Row),
+        GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row),
+        GetSampleNormal(Heights, Size, HeightRange, Column, Row + 1),
+        GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row + 1),
+        Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)})
         .GetSafeNormal();
 }
 
@@ -235,7 +257,8 @@ bool FTerrainChunks::IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 P
         return false;
     }
     const FVector2 Grid = ToGrid(Heights, Size, Point);
-    return Heights.IsHole(FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2), FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2));
+    return Heights.IsHole(FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2),
+        FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2));
 }
 
 TArray<uint8> FTerrainChunks::MakeHoles(const FGrayImage& Heights, FVector2 Size, TArrayView<const FAreaCapsule> Areas)
@@ -252,7 +275,9 @@ TArray<uint8> FTerrainChunks::MakeHoles(const FGrayImage& Heights, FVector2 Size
         for (int32 Column = 0; Column < Heights.Width - 1; ++Column)
         {
             // Halfway between the cell's first and last corners
-            const FVector Middle = (GetSamplePosition(Heights, Size, {}, Column, Row) + GetSamplePosition(Heights, Size, {}, Column + 1, Row + 1)) * 0.5f;
+            const FVector Middle = (GetSamplePosition(Heights, Size, {}, Column, Row)
+                                       + GetSamplePosition(Heights, Size, {}, Column + 1, Row + 1))
+                * 0.5f;
             const FVector2 Center{Middle.X, Middle.Y};
             for (const FAreaCapsule& Area : Areas)
             {
@@ -298,10 +323,12 @@ TArray<uint8> FTerrainChunks::GetChunkHoles(const FGrayImage& Ground, int32 Chun
     return Holes;
 }
 
-FVector FTerrainChunks::GetSamplePosition(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
+FVector FTerrainChunks::GetSamplePosition(
+    const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
 {
     const FVector2 Cell = GetCellSize(Heights, Size);
-    return {-Size.X * 0.5f + static_cast<float>(Row) * Cell.Y, Size.Y * 0.5f - static_cast<float>(Column) * Cell.X, GetSampleHeight(Heights, HeightRange, Column, Row)};
+    return {-Size.X * 0.5f + static_cast<float>(Row) * Cell.Y, Size.Y * 0.5f - static_cast<float>(Column) * Cell.X,
+        GetSampleHeight(Heights, HeightRange, Column, Row)};
 }
 
 float FTerrainChunks::GetSampleHeight(const FGrayImage& Heights, FVector2 HeightRange, int32 Column, int32 Row)
@@ -311,7 +338,8 @@ float FTerrainChunks::GetSampleHeight(const FGrayImage& Heights, FVector2 Height
     return Heights.GetHeight(X, Y, HeightRange);
 }
 
-FVector FTerrainChunks::GetSampleNormal(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
+FVector FTerrainChunks::GetSampleNormal(
+    const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
 {
     // Central differences, one-sided at the image's edges; X grows with the row, Y shrinks with the column
     const FVector2 Cell = GetCellSize(Heights, Size);
@@ -319,18 +347,24 @@ FVector FTerrainChunks::GetSampleNormal(const FGrayImage& Heights, FVector2 Size
     const int32 Right = FMath::Min(Column + 1, Heights.Width - 1);
     const int32 Top = FMath::Max(Row - 1, 0);
     const int32 Bottom = FMath::Min(Row + 1, Heights.Height - 1);
-    const float SlopeX = (GetSampleHeight(Heights, HeightRange, Column, Bottom) - GetSampleHeight(Heights, HeightRange, Column, Top)) / (static_cast<float>(Bottom - Top) * Cell.Y);
-    const float SlopeY = -(GetSampleHeight(Heights, HeightRange, Right, Row) - GetSampleHeight(Heights, HeightRange, Left, Row)) / (static_cast<float>(Right - Left) * Cell.X);
+    const float SlopeX =
+        (GetSampleHeight(Heights, HeightRange, Column, Bottom) - GetSampleHeight(Heights, HeightRange, Column, Top))
+        / (static_cast<float>(Bottom - Top) * Cell.Y);
+    const float SlopeY =
+        -(GetSampleHeight(Heights, HeightRange, Right, Row) - GetSampleHeight(Heights, HeightRange, Left, Row))
+        / (static_cast<float>(Right - Left) * Cell.X);
     return FVector{-SlopeX, -SlopeY, 1.0f}.GetSafeNormal();
 }
 
 FVector2 FTerrainChunks::ToGrid(const FGrayImage& Heights, FVector2 Size, FVector2 Point)
 {
     const FVector2 Cell = GetCellSize(Heights, Size);
-    return {FMath::Clamp((Size.Y * 0.5f - Point.Y) / Cell.X, 0.0f, static_cast<float>(Heights.Width - 1)), FMath::Clamp((Point.X + Size.X * 0.5f) / Cell.Y, 0.0f, static_cast<float>(Heights.Height - 1))};
+    return {FMath::Clamp((Size.Y * 0.5f - Point.Y) / Cell.X, 0.0f, static_cast<float>(Heights.Width - 1)),
+        FMath::Clamp((Point.X + Size.X * 0.5f) / Cell.Y, 0.0f, static_cast<float>(Heights.Height - 1))};
 }
 
 FVector2 FTerrainChunks::GetCellSize(const FGrayImage& Heights, FVector2 Size)
 {
-    return {Size.Y / static_cast<float>(FMath::Max(Heights.Width - 1, 1)), Size.X / static_cast<float>(FMath::Max(Heights.Height - 1, 1))};
+    return {Size.Y / static_cast<float>(FMath::Max(Heights.Width - 1, 1)),
+        Size.X / static_cast<float>(FMath::Max(Heights.Height - 1, 1))};
 }

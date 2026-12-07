@@ -11,12 +11,15 @@
 #include <doctest/doctest.h>
 
 // A world with 3D physics, stepped at 60 steps a second, as the application steps a game
-class FPhysics3DTest final
+class MPhysics3DTest final
 {
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
-    explicit FPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
-        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue()), Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)), World(MWorld::Create()), Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Loader.Get()))
+    explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue()),
+          Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
+          World(MWorld::Create()),
+          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Loader.Get()))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>();
@@ -91,7 +94,9 @@ public: // Functions
             for (int32 Step = 0; Step < Steps; ++Step)
             {
                 const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / static_cast<float>(Steps);
-                const FVector Point = FVector{FMath::Sin(Polar) * FMath::Cos(Around), FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)} * Radius;
+                const FVector Point = FVector{FMath::Sin(Polar) * FMath::Cos(Around),
+                                          FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)}
+                    * Radius;
                 const float Apart = Point.X > 0.001f ? HalfLength : (Point.X < -0.001f ? -HalfLength : 0.0f);
                 Points.Add(Point + FVector{Apart, 0.0f, 0.0f});
             }
@@ -104,7 +109,8 @@ public: // Functions
     /** A mesh of closed cubes of Half on each side of each of Centers, their triangles facing out */
     [[nodiscard]] static FMeshData MakeBoxes(const TArray<FVector>& Centers, float Half)
     {
-        static constexpr uint32 Faces[] = {0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5};
+        static constexpr uint32 Faces[] = {
+            0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5};
         FMeshData Mesh;
         for (const FVector& Center : Centers)
         {
@@ -173,6 +179,7 @@ public: // Functions
         Events.OnTouchEnd.Add(this, &MPhysics3DTestGate::OnLeft);
     }
 
+    /** Counts a body that went in, and keeps it with the way from the sensor to it */
     void OnEntered(const FTouch3D& Touch)
     {
         ++Entered;
@@ -180,6 +187,7 @@ public: // Functions
         Normal = Touch.Normal;
     }
 
+    /** Counts Other leaving, when it is the last body that went in */
     void OnLeft(MEntity Other) { Left += Other == Visitor ? 1 : 0; }
 
 public: // Variables

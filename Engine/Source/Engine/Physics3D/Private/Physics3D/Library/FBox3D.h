@@ -35,8 +35,14 @@ public: // Types
 public: // Functions
     FBox3D() = delete;
 
+    /** A length in centimeters, in meters */
+    [[nodiscard]] static float ToMeters(float Centimeters);
+
     /** A vector in centimeters, in meters */
     [[nodiscard]] static b3Vec3 ToMeters(const FVector& Value);
+
+    /** A length in meters, in centimeters */
+    [[nodiscard]] static float FromMeters(float Meters);
 
     /** A vector in meters, in centimeters */
     [[nodiscard]] static FVector FromMeters(b3Vec3 Value);
@@ -44,11 +50,20 @@ public: // Functions
     /** The same direction, without changing its length */
     [[nodiscard]] static FVector FromDirection(b3Vec3 Direction) { return {Direction.x, Direction.y, Direction.z}; }
 
+    /** The same direction, or the same scale, without changing its length */
+    [[nodiscard]] static b3Vec3 ToDirection(const FVector& Direction)
+    {
+        return {Direction.X, Direction.Y, Direction.Z};
+    }
+
+    /** An offset in centimeters, in meters in double precision, to move the origin by */
+    [[nodiscard]] static FDoubleVector ToWorldMeters(const FVector& Offset);
+
     /** The world position of Location, in centimeters from the engine's origin, which is at Origin in meters */
-    [[nodiscard]] static b3Pos ToPosition(const double (&Origin)[3], const FVector& Location);
+    [[nodiscard]] static b3Pos ToPosition(const FDoubleVector& Origin, const FVector& Location);
 
     /** The location of Position, in centimeters from the engine's origin, which is at Origin in meters */
-    [[nodiscard]] static FVector FromPosition(const double (&Origin)[3], b3Pos Position);
+    [[nodiscard]] static FVector FromPosition(const FDoubleVector& Origin, b3Pos Position);
 
     /** The same rotation */
     [[nodiscard]] static b3Quat ToQuat(const FQuat& Rotation);
@@ -70,7 +85,8 @@ public: // Functions
      * height field's heights take each axis; a ball's radius takes the smallest axis, a capsule's
      * the smaller of X and Y and its height Z. A Mesh collider is returned as it is
      */
-    [[nodiscard]] static FCollider3DComponent GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale);
+    [[nodiscard]] static FCollider3DComponent GetScaledCollider(
+        const FCollider3DComponent& Collider, const FVector& Scale);
 
     /** True when Collider is a ball or a capsule that Scale stretches, which it can only follow in part */
     [[nodiscard]] static bool IsStretched(const FCollider3DComponent& Collider, const FVector& Scale);
@@ -79,20 +95,46 @@ public: // Functions
     [[nodiscard]] static bool IsUneven(const FVector& Scale);
 
     /**
-     * Where the body of an entity at Placed goes, with Collider, already scaled. A height field lies in the
-     * physics on its own x and z axes, from its corner, so its body sits at the field's back
-     * right corner, turned to lay the field on the entity's forward and right axes
+     * Where the body of an entity at Placed goes, with Collider, already scaled. A height field
+     * lies in the physics on its own x and z axes, from its corner, so its body sits at the
+     * field's back right corner, turned to lay the field on the entity's forward and right axes
      */
-    [[nodiscard]] static b3WorldTransform GetBodyPlacement(const double (&Origin)[3], const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider);
+    [[nodiscard]] static b3WorldTransform GetBodyPlacement(
+        const FDoubleVector& Origin, const FTransform& Placed, const TOptional<FCollider3DComponent>& Collider);
+
+    /**
+     * The definition of the body of the entity numbered Number at Placed, with Settings and
+     * Collider, already scaled; a wheel's body may turn fast
+     */
+    [[nodiscard]] static b3BodyDef MakeBodyDef(const FDoubleVector& Origin, const FTransform& Placed, uint32 Number,
+        const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider, bool bWheel);
+
+    /**
+     * The definition of Wheel's joint, named by the entity numbered Number, from the body Own at
+     * Placed to its parent's body Parent at ParentPlaced: it springs along the parent's up axis
+     * and turns about its right axis, from where the wheel is now
+     */
+    [[nodiscard]] static b3WheelJointDef MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32 Number, b3BodyId Own,
+        const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced);
+
+    /** Wheel's steering angle, in radians, within its largest one */
+    [[nodiscard]] static float GetSteering(const FWheel3DComponent& Wheel);
 
     /** The physics' kind of body for Settings and Collider; static without settings, and always for a height field */
-    [[nodiscard]] static b3BodyType GetType(const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider);
+    [[nodiscard]] static b3BodyType GetType(
+        const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider);
 
     /** True when a Mesh collider whose art gives no pieces collides on the mesh's triangles, on a body of Type: a static body that is not a sensor. Any other collides on one hull */
     [[nodiscard]] static bool UsesTriangles(b3BodyType Type, bool bSensor) { return Type == b3_staticBody && !bSensor; }
 
     /** The shapes of the body Id */
     [[nodiscard]] static TArray<b3ShapeId> GetShapes(b3BodyId Id);
+
+    /** Adds a ball to the body Id, as Shape describes it, when Start and End are the same, else a capsule between them; all in meters */
+    static void AddRoundShape(b3BodyId Id, const b3ShapeDef& Shape, b3Vec3 Start, b3Vec3 End, float Radius);
+
+    /** The joints on the body Id */
+    [[nodiscard]] static TArray<b3JointId> GetJoints(b3BodyId Id);
 
     /** The user data that names the entity with the number Number */
     [[nodiscard]] static void* ToUserData(uint32 Number);
@@ -101,7 +143,8 @@ public: // Functions
     [[nodiscard]] static uint32 FromUserData(void* UserData);
 
     /** Keeps the closest hit of a ray or a shape cast that is not a sensor or a shape of the ignored body; Box3D calls it */
-    static float OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle, int Child, void* Context);
+    static float OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle,
+        int Child, void* Context);
 
     /** The filter of a cast or an overlap that meets the shapes on Layers, a mask of layer bits */
     [[nodiscard]] static b3QueryFilter GetQueryFilter(uint64 Layers);
@@ -110,10 +153,12 @@ public: // Functions
     static bool OnOverlap(b3ShapeId Shape, void* Context);
 
     /** Sets on the body Id each setting that differs between Old and New; the velocities only when New is set */
-    static void SetChangedSettings(b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New);
+    static void SetChangedSettings(
+        b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New);
 
     /** Sets on the wheel joint Joint what gameplay drives a wheel with, where it differs between Old and New, Steering in radians */
-    static void SetChangedWheelDrive(b3JointId Joint, const FWheel3DComponent& Old, const FWheel3DComponent& New, float Steering);
+    static void SetChangedWheelDrive(
+        b3JointId Joint, const FWheel3DComponent& Old, const FWheel3DComponent& New, float Steering);
 
     /** Sets on the hinge Joint what gameplay drives a hinge with, where it differs between Old and New */
     static void SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old, const FJoint3DComponent& New);
@@ -128,7 +173,8 @@ public: // Functions
     [[nodiscard]] static b3MeshData* MakeTriangles(const FMeshData& Mesh, int32 Part);
 
     /** The height field of Map, sized and ranged as Collider says, its holes included */
-    [[nodiscard]] static b3HeightFieldData* MakeHeightField(const FGrayImage& Map, const FCollider3DComponent& Collider);
+    [[nodiscard]] static b3HeightFieldData* MakeHeightField(
+        const FGrayImage& Map, const FCollider3DComponent& Collider);
 
     /** Where the shapes of Event touch, the middle of the deepest manifold's points, and the normal from A to B */
     static void GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoint, b3Vec3& OutNormal);

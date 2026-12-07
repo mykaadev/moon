@@ -3,14 +3,22 @@
 #include "Physics2D/MPhysics2D.h"
 #include "World/MWorld.h"
 
+/** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
+static constexpr float CentimetersPerMeter = 100.0f;
+
+float FBox2D::ToMeters(float Centimeters)
+{
+    return Centimeters / CentimetersPerMeter;
+}
+
 b2Vec2 FBox2D::ToMeters(FVector2 Value)
 {
-    return {Value.X / MPhysics2D::CentimetersPerMeter, Value.Y / MPhysics2D::CentimetersPerMeter};
+    return {ToMeters(Value.X), ToMeters(Value.Y)};
 }
 
 FVector2 FBox2D::FromMeters(b2Vec2 Value)
 {
-    return {Value.x * MPhysics2D::CentimetersPerMeter, Value.y * MPhysics2D::CentimetersPerMeter};
+    return FromDirection(Value) * CentimetersPerMeter;
 }
 
 b2Vec2 FBox2D::GetPosition(const FScenePlane& Plane, const FTransform& Placed)
@@ -38,8 +46,8 @@ b2BodyType FBox2D::GetType(const TOptional<FBody2DComponent>& Settings)
     return b2_staticBody;
 }
 
-b2BodyDef FBox2D::MakeBodyDef(const FScenePlane& Plane, const FTransform& Placed,
-    const TOptional<FBody2DComponent>& Settings, uint32 Number)
+b2BodyDef FBox2D::MakeBodyDef(
+    const FScenePlane& Plane, const FTransform& Placed, const TOptional<FBody2DComponent>& Settings, uint32 Number)
 {
     b2BodyDef Definition = b2DefaultBodyDef();
     Definition.type = GetType(Settings);
@@ -71,10 +79,10 @@ uint64 FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
     Shape.enableContactEvents = !Collider.bSensor;
     if (Collider.Shape == ECollider2DShape::Circle)
     {
-        const b2Circle Circle{.center = ToMeters(Collider.Offset), .radius = Collider.Radius / MPhysics2D::CentimetersPerMeter};
+        const b2Circle Circle{.center = ToMeters(Collider.Offset), .radius = ToMeters(Collider.Radius)};
         return b2StoreShapeId(b2CreateCircleShape(Body, &Shape, &Circle));
     }
-    const FVector2 HalfSize = Collider.Size * (0.5f / MPhysics2D::CentimetersPerMeter);
+    const FVector2 HalfSize = Collider.Size * ToMeters(0.5f);
     const b2Polygon Box = b2MakeOffsetBox(HalfSize.X, HalfSize.Y, ToMeters(Collider.Offset), b2Rot_identity);
     return b2StoreShapeId(b2CreatePolygonShape(Body, &Shape, &Box));
 }
@@ -95,7 +103,7 @@ FContact2D FBox2D::MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEv
             Normal = Data.manifold.normal;
         }
     }
-    return {.A = A, .B = B, .Point = FromMeters(Point), .Normal = FVector2{Normal.x, Normal.y}};
+    return {.A = A, .B = B, .Point = FromMeters(Point), .Normal = FromDirection(Normal)};
 }
 
 FContact2D FBox2D::MakeSensorContact(MEntity Sensor, MEntity Visitor, const b2SensorBeginTouchEvent& Event)
@@ -103,7 +111,7 @@ FContact2D FBox2D::MakeSensorContact(MEntity Sensor, MEntity Visitor, const b2Se
     const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.sensorShapeId));
     const b2Vec2 VisitorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.visitorShapeId));
     const b2Vec2 Normal = b2Normalize(b2Sub(VisitorCenter, SensorCenter));
-    return {.A = Sensor, .B = Visitor, .Point = FromMeters(VisitorCenter), .Normal = FVector2{Normal.x, Normal.y}};
+    return {.A = Sensor, .B = Visitor, .Point = FromMeters(VisitorCenter), .Normal = FromDirection(Normal)};
 }
 
 MEntity FBox2D::FindEntity(MWorld& World, b2ShapeId Shape)

@@ -17,10 +17,12 @@ public: // Functions
     FScatterRules() = delete;
 
     /** The factor Rule gives the density where the ground is SlopeDegrees steep at Point, in the terrain's space; 0 outside its Range */
-    [[nodiscard]] static float Evaluate(const struct FScatterRule& Rule, float SlopeDegrees, FVector2 Point, int32 Seed);
+    [[nodiscard]] static float Evaluate(
+        const struct FScatterRule& Rule, float SlopeDegrees, FVector2 Point, int32 Seed);
 
     /** The factors of every rule of Rules at Point, multiplied together; each noise rule takes its own seed from Seed and its place in the list */
-    [[nodiscard]] static float GetFactor(TArrayView<const struct FScatterRule> Rules, float SlopeDegrees, FVector2 Point, int32 Seed);
+    [[nodiscard]] static float GetFactor(
+        TArrayView<const struct FScatterRule> Rules, float SlopeDegrees, FVector2 Point, int32 Seed);
 
     /** The most Rules can multiply the density by anywhere, at least 1 */
     [[nodiscard]] static float GetMaxBoost(TArrayView<const struct FScatterRule> Rules);
@@ -31,7 +33,8 @@ public: // Functions
      * multiplies the density. The cells are never smaller than four million over its whole area allow
      */
     [[nodiscard]] static FScatterPlacement Place(const struct FScatterComponent& Settings, const FTransform& Area,
-        const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, float DensityScale);
+        const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear,
+        float DensityScale);
 
 private: // Types
     /** The grid of square cells a scatter tries, by cell index on each axis */
@@ -57,21 +60,25 @@ private: // Types
 
 private: // Functions
     /** The cells that cover the rectangle Settings covers at Area, clipped to the terrain Size across; empty when nothing is left */
-    [[nodiscard]] static TOptional<FCells> GetCells(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, float Density);
+    [[nodiscard]] static TOptional<FCells> GetCells(
+        const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Size, float Density);
 
     /**
      * How much of the density is left at Point of the terrain of Heights: 0 off the terrain, over a hole, outside the
      * rectangle or in a Clear area; else the rim's, the areas' and the rules' factors. OutNormal is set to the ground's normal,
      * or to up where the factor is 0
      */
-    [[nodiscard]] static float GetDensityFactor(const struct FScatterComponent& Settings, const FTransform& Area, const FGrayImage& Heights,
-        FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear, FVector2 Point, FVector& OutNormal);
+    [[nodiscard]] static float GetDensityFactor(const struct FScatterComponent& Settings, const FTransform& Area,
+        const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, TArrayView<const FAreaCapsule> Clear,
+        FVector2 Point, FVector& OutNormal);
 
     /** How much of the density the rectangle of Settings at Area leaves at Point: 0 outside it, thinning toward its rim when round */
-    [[nodiscard]] static float GetRimFactor(const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Point);
+    [[nodiscard]] static float GetRimFactor(
+        const struct FScatterComponent& Settings, const FTransform& Area, FVector2 Point);
 
     /** The scale of a Mesh placed by Settings, from the random SizeAlpha from 0 to 1 and Shape from -1 to 1 on each axis */
-    [[nodiscard]] static FVector GetScale(const struct FScatterComponent& Settings, const struct FScatterMesh& Mesh, float SizeAlpha, const FVector& Shape);
+    [[nodiscard]] static FVector GetScale(const struct FScatterComponent& Settings, const struct FScatterMesh& Mesh,
+        float SizeAlpha, const FVector& Shape);
 
     /** The random seed of the cell X, Y of a scatter with Seed */
     [[nodiscard]] static uint64 CellSeed(int32 Seed, int32 X, int32 Y);

@@ -23,7 +23,8 @@ public: // Functions
      * and prefabs; Jobs, when set, reads and builds on its threads. Returns how many meshes and
      * height maps it checked, or every problem it found, one per line
      */
-    [[nodiscard]] static TResult<int32> CheckFolder(FStringView Path, const class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
+    [[nodiscard]] static TResult<int32> CheckFolder(
+        FStringView Path, const class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
 
 private: // Types
     /** A mesh being checked: a static body of it, a dynamic copy beside it, and a ball dropped on the static body */
@@ -49,10 +50,12 @@ private: // Types
 
 private: // Functions
     /** Checks every mesh of Assets in one world, adding a line to Problems for each problem; returns how many meshes it checked */
-    static int32 CheckMeshes(const class MAssetRegistry& Assets, class MAssetLoader& Loader, class MJobSystem* Jobs, FString& Problems);
+    static int32 CheckMeshes(
+        const class MAssetRegistry& Assets, class MAssetLoader& Loader, class MJobSystem* Jobs, FString& Problems);
 
     /** Places the mesh Id, named Name, of bounds Mesh's, in World at InOutCursor along X, static, with a dynamic copy beside it unless it is flat; moves the cursor past it */
-    [[nodiscard]] static FMeshCheck PlaceMesh(class MWorld& World, const FString& Name, FAssetId Id, const struct FMeshData& Mesh, float& InOutCursor);
+    [[nodiscard]] static FMeshCheck PlaceMesh(
+        class MWorld& World, const FString& Name, FAssetId Id, const struct FMeshData& Mesh, float& InOutCursor);
 
     /** Drops a ball on each of Checks' static bodies where a ray down its middle meets it, steps World, and records which balls touched */
     static void DropBalls(class MWorld& World, const class MPhysics3D& Physics, TArray<FMeshCheck>& Checks);
@@ -61,10 +64,12 @@ private: // Functions
     static void ReportMeshCheck(const class MPhysics3D& Physics, const FMeshCheck& Check, FString& Problems);
 
     /** Checks each height map that a collider of a scene or a prefab of Assets names, once, adding a line to Problems for each problem; returns how many it checked */
-    static int32 CheckHeightFields(const class MAssetRegistry& Assets, const class MComponentRegistry& Types, class MAssetLoader& Loader, FString& Problems);
+    static int32 CheckHeightFields(const class MAssetRegistry& Assets, const class MComponentRegistry& Types,
+        class MAssetLoader& Loader, FString& Problems);
 
     /** Checks the height field Placed at Place, named Name in Problems, with a ball dropped on its middle */
-    static void CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place, FStringView Name, class MAssetLoader& Loader, FString& Problems);
+    static void CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place, FStringView Name,
+        class MAssetLoader& Loader, FString& Problems);
 
     /** Takes Steps fixed steps of World */
     static void Step(class MWorld& World, int32 Steps);

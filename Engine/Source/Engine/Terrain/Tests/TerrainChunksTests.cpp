@@ -57,8 +57,10 @@ TEST_CASE("FTerrainChunks builds levels of detail with skirts, and an error that
     CHECK(CornerSkirt.Position.Z == doctest::Approx(Corner.Position.Z - 5.0f));
 
     // The bump's sample: three rows from the back edge, three columns from the right edge
-    CHECK(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {-100.0f, 100.0f}) == doctest::Approx(1000.0f));
-    CHECK(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {300.0f, -300.0f}) == doctest::Approx(0.0f));
+    CHECK(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {-100.0f, 100.0f})
+        == doctest::Approx(1000.0f));
+    CHECK(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {300.0f, -300.0f})
+        == doctest::Approx(0.0f));
 }
 
 TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and neighbors share their edges")
@@ -89,7 +91,10 @@ TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and nei
                     continue; // a skirt triangle, which stands upright
                 }
                 const FVector Center = (A + B + C) / 3.0f + Origin;
-                CHECK(FMath::Abs(FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {Center.X, Center.Y}) - Center.Z) < 0.01f);
+                CHECK(FMath::Abs(
+                          FTerrainChunks::SampleHeight(Test.Heights, Test.Size, Test.HeightRange, {Center.X, Center.Y})
+                          - Center.Z)
+                    < 0.01f);
                 CHECK(FVector::CrossProduct(B - A, C - A).Z < 0.0f); // a front face, in the engine's left-handed axes
             }
         }
@@ -102,7 +107,8 @@ TEST_CASE("FTerrainChunks samples the same surface that its chunks draw, and nei
     const FVector SecondOrigin = FTerrainChunks::GetChunkOrigin(Test.Heights, Test.Size, 1, 0, 4);
     for (int32 Row = 0; Row <= 4; ++Row)
     {
-        CHECK((First.Vertices[Row * 5 + 4].Position + FirstOrigin).Equals(Second.Vertices[Row * 5].Position + SecondOrigin, 0.01f));
+        CHECK((First.Vertices[Row * 5 + 4].Position + FirstOrigin)
+                .Equals(Second.Vertices[Row * 5].Position + SecondOrigin, 0.01f));
     }
 }
 

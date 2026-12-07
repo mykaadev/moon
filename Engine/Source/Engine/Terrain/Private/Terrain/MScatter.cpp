@@ -3,7 +3,6 @@
 #include "Components/Data/Components.h"
 #include "Components/Library/FGeneratedChildren.h"
 #include "Components/MComponentRegistry.h"
-#include "Misc/Library/FHash.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Profiling/MTraceScope.h"
 #include "Settings/MSettings.h"
@@ -32,7 +31,8 @@ void MScatter::RegisterSubsystem(MComponentRegistry& Types, MSettings& Settings)
         .Group = ETickGroup::PrePhysics,
         .UsedWith = {&FReflection::GetStruct<FScatterComponent>()},
         .bInEditor = true,
-        .Create = [Density]()
+        .Create =
+            [Density]()
     {
         return TUniquePtr<MSubsystem>(MakeUnique<MScatter>(Density));
     },
@@ -47,14 +47,14 @@ MScatter::MScatter(TSetting<float> InDensity)
 void MScatter::OnStart(MWorld& World)
 {
     // Before the first physics step, so the meshes that collide are there from the start
-    Watched = World.WatchChanges<FScatterComponent, FTerrainComponent, FAreaComponent>();
+    Changes = World.WatchChanges<FScatterComponent, FTerrainComponent, FAreaComponent>();
     Refresh(World);
-    static_cast<void>(World.TakeChanges(Watched));
+    static_cast<void>(World.TakeChanges(Changes));
 }
 
 void MScatter::OnUpdate(MWorld& World, float)
 {
-    if (!World.TakeChanges(Watched).IsEmpty())
+    if (!World.TakeChanges(Changes).IsEmpty())
     {
         Refresh(World);
     }
@@ -68,8 +68,7 @@ void MScatter::OnEditUpdate(MWorld& World, float)
 void MScatter::Refresh(MWorld& World)
 {
     TArray<MEntity> Sources;
-    World.Each<FScatterComponent>(
-        [&Sources](MEntity Entity, const FScatterComponent&)
+    World.Each<FScatterComponent>([&Sources](MEntity Entity, const FScatterComponent&)
     {
         if (Entity.IsActive() && Entity.Has<FTransformComponent>())
         {
@@ -95,7 +94,9 @@ void MScatter::Refresh(MWorld& World)
     for (const MEntity Source : Sources)
     {
         FPlaced* Found = Scatters.FindByPredicate([Source](const FPlaced& Placed)
-        { return Placed.Scatter == Source; });
+        {
+            return Placed.Scatter == Source;
+        });
         if (Found == nullptr)
         {
             Found = &Scatters[Scatters.Add({.Scatter = Source})];
@@ -115,20 +116,25 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     const MEntity Terrain = FindTerrain(World, Source);
     if (!Terrain.IsValid())
     {
-        Report(Placed, FString::Format("Scatter '{}' has no terrain under it, so it places nothing. Move it over a terrain.", Source.GetName()));
-        if (Placed.Inputs != 0)
+        FLog::WarningOnChange(LogScatter, Placed.Problem,
+            FString::Format("Scatter '{}' has no terrain under it, so it places nothing. Move it over a terrain.",
+                Source.GetName()));
+        if (Placed.Inputs.IsSet())
         {
             FGeneratedChildren::DestroyAll(Source);
-            Placed.Inputs = 0;
+            Placed.Inputs.Reset();
             Placed.Ground.Reset();
         }
         return false;
     }
     const MTerrain* const Terrains = World.GetSubsystem<MTerrain>();
-    const TSharedPtr<const FGrayImage> Heights = Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FGrayImage>();
+    const TSharedPtr<const FGrayImage> Heights =
+        Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FGrayImage>();
     if (!Heights.IsValid())
     {
-        Report(Placed, FString::Format("Scatter '{}' has no ground to place on: its terrain '{}' has none made.", Source.GetName(), Terrain.GetName()));
+        FLog::WarningOnChange(LogScatter, Placed.Problem,
+            FString::Format("Scatter '{}' has no ground to place on: its terrain '{}' has none made.", Source.GetName(),
+                Terrain.GetName()));
         return false;
     }
 
@@ -136,23 +142,29 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     const FTerrainComponent& Ground = Terrain.Get<FTerrainComponent>();
     const FScatterComponent& Settings = Source.Get<FScatterComponent>();
     const FTransform Area = Source.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-    const TArray<FAreaCapsule> Clear = FAreas::GatherClear(Terrain);
-    const float Scale = Density.IsValid() ? FMath::Max(Density.Get(), 0.0f) : 1.0f;
-    const uint64 Inputs = GetInputsHash(Settings, Ground, Area, *Heights, Scale, Clear);
-    if (Inputs == Placed.Inputs)
+    FInputs Inputs{.Settings = Settings,
+        .Area = Area,
+        .Clear = FAreas::GatherClear(Terrain),
+        .Size = Ground.Size,
+        .HeightRange = Ground.HeightRange,
+        .Scale = Density.IsValid() ? FMath::Max(Density.Get(), 0.0f) : 1.0f,
+        .Ground = Heights.Get()};
+    if (Placed.Inputs.IsSet() && *Placed.Inputs == Inputs)
     {
         return false;
     }
-    Placed.Inputs = Inputs;
+    const FInputs& Used = Placed.Inputs.Emplace(MoveTemp(Inputs));
     Placed.Ground = Heights;
 
     ENGINE_TRACE_SCOPE("Scatter.Place");
-    const FScatterPlacement Made = FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Clear, Scale);
+    const FScatterPlacement Made =
+        FScatterRules::Place(Settings, Area, *Heights, Ground.Size, Ground.HeightRange, Used.Clear, Used.Scale);
     if (Made.bCapped)
     {
-        Report(Placed, FString::Format("Scatter '{}' places fewer meshes than its density asks: its area holds too many cells. "
-                                       "Lower the density or split the area.",
-            Source.GetName()));
+        FLog::WarningOnChange(LogScatter, Placed.Problem,
+            FString::Format("Scatter '{}' places fewer meshes than its density asks: its area holds too many cells. "
+                            "Lower the density or split the area.",
+                Source.GetName()));
     }
     else
     {
@@ -164,65 +176,21 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     ENGINE_TRACE_COUNTER("Scatter.Placed", Made.Points.Num());
     if (World.GetKind() != EWorldKind::Edit)
     {
-        FLog::Info(LogScatter, "'{}' placed {} meshes from {} cells.", Source.GetName(), Made.Points.Num(), Made.Candidates);
+        FLog::Info(
+            LogScatter, "'{}' placed {} meshes from {} cells.", Source.GetName(), Made.Points.Num(), Made.Candidates);
     }
     return true;
 }
 
-uint64 MScatter::GetInputsHash(const FScatterComponent& Settings, const FTerrainComponent& Ground, const FTransform& Area,
-    const FGrayImage& Heights, float Scale, TArrayView<const FAreaCapsule> Clear)
-{
-    TArray<float> Values{
-        Area.Location.X,
-        Area.Location.Y,
-        Area.Location.Z,
-        Area.Rotation.X,
-        Area.Rotation.Y,
-        Area.Rotation.Z,
-        Area.Rotation.W,
-        Area.Scale.X,
-        Area.Scale.Y,
-        Area.Scale.Z,
-        Ground.Size.X,
-        Ground.Size.Y,
-        Ground.HeightRange.X,
-        Ground.HeightRange.Y,
-        Scale,
-        Settings.Size.X,
-        Settings.Size.Y,
-        Settings.Falloff,
-        Settings.Density,
-        static_cast<float>(Settings.Seed),
-        Settings.SizeBias,
-        Settings.GroundAlignment,
-        Settings.MaxTilt,
-        Settings.ShapeVariation,
-    };
-    for (const FScatterRule& Rule : Settings.Rules)
-    {
-        Values.Append(TArray<float>{static_cast<float>(Rule.Kind), Rule.Range.X, Rule.Range.Y, Rule.Factor.X, Rule.Factor.Y, Rule.NoiseSize});
-    }
-
-    // The ground image by its address: the terrain makes a new one whenever its heights or holes change
-    uint64 Inputs = HashCombine(reinterpret_cast<uintptr_t>(&Heights), Settings.Rules.Num());
-    for (const FScatterMesh& Mesh : Settings.Meshes)
-    {
-        Inputs = HashCombine(Inputs, Mesh.Mesh.GetTypeHash());
-        Values.Append(TArray<float>{Mesh.Weight, Mesh.MinScale, Mesh.MaxScale, Mesh.Sink, Mesh.bCollides ? 1.0f : 0.0f});
-    }
-    for (const FAreaCapsule& Capsule : Clear)
-    {
-        Values.Append(TArray<float>{Capsule.Start.X, Capsule.Start.Y, Capsule.End.X, Capsule.End.Y, Capsule.Radius, Capsule.Falloff});
-    }
-    return FHash::Floats(Inputs, Values) | 1;
-}
-
-int32 MScatter::Apply(MEntity Scatter, const FScatterComponent& Settings, const FTransform& Area, TArrayView<const FScatterPoint> Points)
+int32 MScatter::Apply(
+    MEntity Scatter, const FScatterComponent& Settings, const FTransform& Area, TArrayView<const FScatterPoint> Points)
 {
     // The meshes placed before, in the order of their cells' keys
     TArray<MEntity> Shown = FGeneratedChildren::Gather(Scatter);
     Shown.Sort([](const MEntity& Left, const MEntity& Right)
-    { return Left.Get<FGeneratedComponent>().Key < Right.Get<FGeneratedComponent>().Key; });
+    {
+        return Left.Get<FGeneratedComponent>().Key < Right.Get<FGeneratedComponent>().Key;
+    });
 
     // Walks both lists in key order: a cell only before is destroyed, one only now is made, and one in both changes only what differs
     int32 Changed = 0;
@@ -248,7 +216,7 @@ int32 MScatter::Apply(MEntity Scatter, const FScatterComponent& Settings, const 
             Mesh.Add<FStaticMeshComponent>().Mesh = Kind.Mesh;
             if (Kind.bCollides)
             {
-                Mesh.Add<FCollider3DComponent>(MakeCollider());
+                Mesh.Add<FCollider3DComponent>(MakeCollider(Kind));
             }
             ++Changed;
             continue;
@@ -260,43 +228,37 @@ int32 MScatter::Apply(MEntity Scatter, const FScatterComponent& Settings, const 
 
 bool MScatter::UpdateMesh(MEntity Mesh, const FScatterMesh& Kind, const FTransform& Local)
 {
-    bool bChanged = false;
-    if (Mesh.Get<FTransformComponent>().Local != Local)
+    bool bChanged = Mesh.SetIfChanged(&FTransformComponent::Local, Local);
+    bChanged = Mesh.SetIfChanged(&FStaticMeshComponent::Mesh, Kind.Mesh) || bChanged;
+    const FCollider3DComponent* const Collider = Mesh.Find<FCollider3DComponent>();
+    if (!Kind.bCollides && Collider != nullptr)
     {
-        Mesh.Edit<FTransformComponent>().Local = Local;
+        Mesh.Remove<FCollider3DComponent>();
         bChanged = true;
     }
-    if (Mesh.Get<FStaticMeshComponent>().Mesh != Kind.Mesh)
+    else if (Kind.bCollides && Collider == nullptr)
     {
-        Mesh.Edit<FStaticMeshComponent>().Mesh = Kind.Mesh;
+        Mesh.Add<FCollider3DComponent>(MakeCollider(Kind));
         bChanged = true;
     }
-    if (Mesh.Has<FCollider3DComponent>() != Kind.bCollides)
+    else if (Kind.bCollides && *Collider != MakeCollider(Kind))
     {
-        if (Kind.bCollides)
-        {
-            Mesh.Add<FCollider3DComponent>(MakeCollider());
-        }
-        else
-        {
-            Mesh.Remove<FCollider3DComponent>();
-        }
+        Mesh.Edit<FCollider3DComponent>() = MakeCollider(Kind);
         bChanged = true;
     }
     return bChanged;
 }
 
-FCollider3DComponent MScatter::MakeCollider()
+FCollider3DComponent MScatter::MakeCollider(const FScatterMesh& Kind)
 {
-    return {.Shape = ECollider3DShape::Mesh, .Friction = 0.9f};
+    return {.Shape = ECollider3DShape::Mesh, .Friction = Kind.Friction};
 }
 
 MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)
 {
     const FVector Place = Scatter.ComputeWorldTransform().Location;
     MEntity Found;
-    World.Each<FTerrainComponent>(
-        [&Found, &Place](MEntity Entity, const FTerrainComponent& Terrain)
+    World.Each<FTerrainComponent>([&Found, &Place](MEntity Entity, const FTerrainComponent& Terrain)
     {
         if (Found.IsValid() || !Entity.IsActive() || !Entity.Has<FTransformComponent>())
         {
@@ -309,13 +271,4 @@ MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)
         }
     });
     return Found;
-}
-
-void MScatter::Report(FPlaced& Placed, FString Problem)
-{
-    if (Placed.Problem != Problem)
-    {
-        FLog::Warning(LogScatter, "{}", Problem);
-        Placed.Problem = MoveTemp(Problem);
-    }
 }

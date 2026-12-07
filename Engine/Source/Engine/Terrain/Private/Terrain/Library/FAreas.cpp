@@ -31,8 +31,7 @@ TArray<FAreaCapsule> FAreas::GatherClear(MEntity Space)
         return Areas;
     }
     const FTransform SpaceTransform = Space.ComputeWorldTransform();
-    Space.GetWorld()->Each<FAreaComponent>(
-        [&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
+    Space.GetWorld()->Each<FAreaComponent>([&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
     {
         if (Area.Use == EAreaUse::Clear && Entity.IsActive())
         {
@@ -46,7 +45,9 @@ float FAreas::SignedDistance(const FAreaCapsule& Area, FVector2 Point)
 {
     const FVector2 Along = Area.End - Area.Start;
     const float LengthSquared = Along.LengthSquared();
-    const float Alpha = LengthSquared > FMath::SmallNumber ? FMath::Clamp(FVector2::DotProduct(Point - Area.Start, Along) / LengthSquared, 0.0f, 1.0f) : 0.0f;
+    const float Alpha = LengthSquared > FMath::SmallNumber
+        ? FMath::Clamp(FVector2::DotProduct(Point - Area.Start, Along) / LengthSquared, 0.0f, 1.0f)
+        : 0.0f;
     return FVector2::Distance(Point, Area.Start + Along * Alpha) - Area.Radius;
 }
 
@@ -72,8 +73,10 @@ bool FAreas::Reaches(const FAreaCapsule& Area, FVector2 Size)
 {
     const float Reach = Area.Radius + Area.Falloff;
     const FVector2 Half = Size * 0.5f;
-    return FMath::Min(Area.Start.X, Area.End.X) - Reach <= Half.X && FMath::Max(Area.Start.X, Area.End.X) + Reach >= -Half.X
-        && FMath::Min(Area.Start.Y, Area.End.Y) - Reach <= Half.Y && FMath::Max(Area.Start.Y, Area.End.Y) + Reach >= -Half.Y;
+    return FMath::Min(Area.Start.X, Area.End.X) - Reach <= Half.X
+        && FMath::Max(Area.Start.X, Area.End.X) + Reach >= -Half.X
+        && FMath::Min(Area.Start.Y, Area.End.Y) - Reach <= Half.Y
+        && FMath::Max(Area.Start.Y, Area.End.Y) + Reach >= -Half.Y;
 }
 
 TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Grow, float Spacing)
@@ -112,5 +115,8 @@ FAreaCapsule FAreas::MakeCapsule(MEntity Entity, const FAreaComponent& Area, con
 {
     const FTransform Local = Entity.ComputeWorldTransform().GetRelativeTo(Space);
     const FVector End = Local.Location + Local.Rotation.RotateVector(FVector::Forward()) * Area.Length;
-    return {.Start = {Local.Location.X, Local.Location.Y}, .End = {End.X, End.Y}, .Radius = Area.Radius, .Falloff = Area.Use == EAreaUse::Clear ? Area.Falloff : 0.0f};
+    return {.Start = {Local.Location.X, Local.Location.Y},
+        .End = {End.X, End.Y},
+        .Radius = Area.Radius,
+        .Falloff = Area.Use == EAreaUse::Clear ? Area.Falloff : 0.0f};
 }

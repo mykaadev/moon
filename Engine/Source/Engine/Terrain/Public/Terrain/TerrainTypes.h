@@ -23,6 +23,9 @@ struct FAreaCapsule final
 
     /** How far past its edge a scatter thins back to its full density, in centimeters; 0 for a sharp edge */
     float Falloff = 0.0f;
+
+    /** True when both are the same capsule */
+    [[nodiscard]] bool operator==(const FAreaCapsule& Other) const = default;
 };
 
 // What a scatter rule measures at each place
