@@ -3,13 +3,12 @@
 #include "CoreMinimal.h"
 #include "Rendering/Data/FShadowCascade.h"
 
-// The meshes one scene draws, kept by the renderer from frame to frame: its own copy, in the
-// records the GPU reads, changed at once by each call. A mesh fills one primitive, and each of its
-// runs of triangles one section; sections of the same run share a batch, which is one draw. The
-// caller's slot is the primitive record; freed records are given out again and never compacted.
-// What changed since the GPU was last sent the scene is listed, so only that is sent. A mesh
-// placed somewhere else within MovingWindow changes of its last move is moving lately: it leaves
-// the still shadow casters until it stays put for that long
+// The meshes one scene draws, kept by the renderer from frame to frame: its own copy, in the records the GPU reads,
+// changed at once by each call. A mesh fills one primitive, and each of its runs of triangles one section; sections of
+// the same run share a batch, which is one draw. The caller's slot is the primitive record; freed records are given
+// out again and never compacted. What changed since the GPU was last sent the scene is listed, so only that is sent. A
+// mesh placed somewhere else within MovingWindow changes of its last move is moving lately: it leaves the still shadow
+// casters until it stays put for that long
 //
 //     Scene.Set(Slot, Mesh, MInstanceScene::MakeSections(*Mesh), Primitive);
 //     Upload(Scene.GetChangedPrimitives(), Scene.GetChangedSections());
@@ -64,31 +63,6 @@ public: // Types
         uint32 Lod = 0;
     };
 
-    /** One draw: every section of one run of one mesh, drawn the same way */
-    struct FBatch final
-    {
-        /** The mesh page that holds the run, and where the mesh's vertices start in it */
-        int32 Page = 0;
-        int32 VertexOffset = 0;
-
-        /** The run's indices, where they start in the page */
-        uint32 FirstIndex = 0;
-        uint32 IndexCount = 0;
-
-        /** How it is drawn, as State* bits */
-        uint8 State = 0;
-
-        /**
-         * How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in
-         * centimeters of the mesh's own space
-         */
-        float LodError = 0.0f;
-        float NextLodError = 0.0f;
-
-        /** How many sections it has; 0 for a free batch */
-        int32 Count = 0;
-    };
-
     /** A run of a mesh's triangles, as a placed mesh is given them */
     struct FMeshSection final
     {
@@ -115,6 +89,16 @@ public: // Types
          */
         float LodError = 0.0f;
         float NextLodError = 0.0f;
+    };
+
+    /** One draw: every section of one run of one mesh, drawn the same way */
+    struct FBatch final
+    {
+        /** The run, its State with its primitives' StateMirrored bit; Material and Lod are its first section's */
+        FMeshSection Run;
+
+        /** How many sections it has; 0 for a free batch */
+        int32 Count = 0;
     };
 
     /** A sphere in the world */
@@ -145,14 +129,9 @@ public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
 
-    /**
-     * The primitive of Mesh's part Part, or of its body for -1, moved by Transform, its base color times Tint's red,
-     * green and blue and its light times EmissiveScale, showing the cell Cell; bCastShadows, bMoved and Id as a placed
-     * mesh has them
-     */
-    [[nodiscard]] static FPrimitive MakePrimitive(const class MStaticMesh& Mesh, int32 Part,
-        const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved,
-        uint32 Id);
+    /** The primitive of Mesh's part Part, or of its body for -1, placed, tinted and flagged as Instance says */
+    [[nodiscard]] static FPrimitive MakePrimitive(
+        const class MStaticMesh& Mesh, int32 Part, const struct FRenderMesh& Instance);
 
     /** The runs of triangles of Mesh's part Part, or of its body for -1, as Set takes them */
     [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh, int32 Part);

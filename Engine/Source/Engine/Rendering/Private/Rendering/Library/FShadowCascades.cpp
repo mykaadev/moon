@@ -29,10 +29,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
 
     // The light's axes, fixed by the sun alone, so the maps do not turn with the eye; while the farthest map is
     // cached, every cascade uses its snapped sun, so near and far shadows agree
-    const FVector LightForward = GetSunDirection(View, bCache);
-    FVector LightRight;
-    FVector LightDown;
-    GetLightAxes(LightForward, LightRight, LightDown);
+    const FLightAxes Light = GetLightAxes(GetSunDirection(View, bCache));
 
     TArray<float> Starts;
     TArray<float> Ends;
@@ -47,8 +44,8 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         }
         FShadowCascade& Cascade = Cascades.Emplace();
         FitCascade(View, Aspect, Starts[Index], Ends[Index], Cascade);
-        SnapToTexels(View, LightRight, LightDown, Cascade);
-        SetProjection(Cascade, LightRight, LightDown, LightForward);
+        SnapToTexels(View, Light, Cascade);
+        SetProjection(Cascade, Light);
     }
     return Cascades;
 }
@@ -111,8 +108,7 @@ void FShadowCascades::FitCascade(
     OutCascade.Center = View.Rotation.RotateVector(FVector::Forward()) * Depth;
 }
 
-void FShadowCascades::SnapToTexels(
-    const FSceneView& View, const FVector& Right, const FVector& Down, FShadowCascade& OutCascade)
+void FShadowCascades::SnapToTexels(const FSceneView& View, const FLightAxes& Axes, FShadowCascade& OutCascade)
 {
     // The box moves by whole texels in the world, so shadow edges stay still as the eye moves
     const FVector Center = OutCascade.Center;
@@ -123,7 +119,7 @@ void FShadowCascades::SnapToTexels(
             + static_cast<double>(FVector::DotProduct(Center, Axis));
         return static_cast<float>(FMath::Floor(Along / Texel) * Texel - Along);
     };
-    OutCascade.Center = Center + Right * SnapOffset(Right) + Down * SnapOffset(Down);
+    OutCascade.Center = Center + Axes.Right * SnapOffset(Axes.Right) + Axes.Down * SnapOffset(Axes.Down);
 }
 
 FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect)
@@ -139,10 +135,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     FShadowCascade Cascade;
     Cascade.bCached = true;
     GetSunSteps(View, Cascade.LightDirection);
-    const FVector LightForward = GetSunDirection(View, true);
-    FVector LightRight;
-    FVector LightDown;
-    GetLightAxes(LightForward, LightRight, LightDown);
+    const FLightAxes Light = GetLightAxes(GetSunDirection(View, true));
 
     // A sphere around the eye holds the whole view out to the shadow distance, whichever way the eye turns. A
     // cell is 1/16 of the box's width, and the eye moves at most half a cell from the box's middle, so the box
@@ -160,7 +153,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     // A cell is an even number of texels, so the box's edges stay on the world's texel grid
     const double Step =
         static_cast<double>(FMath::Max(2 * (Resolution / 32), 2)) * static_cast<double>(Cascade.TexelSize);
-    const FVector Axes[3] = {LightRight, LightDown, LightForward};
+    const FVector Axes[3] = {Light.Right, Light.Down, Light.Forward};
     FVector Center = FVector::Zero();
     for (int32 Axis = 0; Axis < 3; ++Axis)
     {
@@ -171,7 +164,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
         Center = Center + Axes[Axis] * static_cast<float>((Cell + 0.5) * Step - Along);
     }
     Cascade.Center = Center;
-    SetProjection(Cascade, LightRight, LightDown, LightForward);
+    SetProjection(Cascade, Light);
     return Cascade;
 }
 
@@ -410,21 +403,20 @@ void FShadowCascades::GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2])
     }
 }
 
-void FShadowCascades::GetLightAxes(const FVector& Forward, FVector& OutRight, FVector& OutDown)
+FShadowCascades::FLightAxes FShadowCascades::GetLightAxes(const FVector& Forward)
 {
     const FVector Reference = FMath::Abs(Forward.Z) < 0.99f ? FVector::Up() : FVector::Forward();
-    OutRight = FVector::CrossProduct(Reference, Forward).GetSafeNormal();
-    OutDown = FVector::CrossProduct(OutRight, Forward);
+    const FVector Right = FVector::CrossProduct(Reference, Forward).GetSafeNormal();
+    return {.Right = Right, .Down = FVector::CrossProduct(Right, Forward), .Forward = Forward};
 }
 
-void FShadowCascades::SetProjection(
-    FShadowCascade& Cascade, const FVector& Right, const FVector& Down, const FVector& Forward)
+void FShadowCascades::SetProjection(FShadowCascade& Cascade, const FLightAxes& Axes)
 {
     // The light's eye sits one box width before the sphere, so casters outside it still reach the map
     Cascade.DepthRange = 4.0f * Cascade.HalfWidth;
-    const FVector LightEye = Cascade.Center - Forward * (3.0f * Cascade.HalfWidth);
+    const FVector LightEye = Cascade.Center - Axes.Forward * (3.0f * Cascade.HalfWidth);
     FMatrix44 LightView;
-    const FVector Rows[3] = {Right, Down, Forward};
+    const FVector Rows[3] = {Axes.Right, Axes.Down, Axes.Forward};
     for (int32 Row = 0; Row < 3; ++Row)
     {
         LightView.M[0][Row] = Rows[Row].X;

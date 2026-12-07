@@ -2,21 +2,28 @@
 
 #include <doctest/doctest.h>
 
-// A Width by Height image of one color
-static FImage MakeImage(int32 Width, int32 Height, uint8 Red, uint8 Green, uint8 Blue)
+// Builds the images the golden image tests compare
+class FGoldenImageTestLibrary final
 {
-    FImage Image;
-    Image.Width = Width;
-    Image.Height = Height;
-    for (int32 Pixel = 0; Pixel < Width * Height; ++Pixel)
+public: // Functions
+    FGoldenImageTestLibrary() = delete;
+
+    /** A Width by Height image of one color */
+    static FImage MakeImage(int32 Width, int32 Height, uint8 Red, uint8 Green, uint8 Blue)
     {
-        Image.Pixels.Add(Red);
-        Image.Pixels.Add(Green);
-        Image.Pixels.Add(Blue);
-        Image.Pixels.Add(255);
+        FImage Image;
+        Image.Width = Width;
+        Image.Height = Height;
+        for (int32 Pixel = 0; Pixel < Width * Height; ++Pixel)
+        {
+            Image.Pixels.Add(Red);
+            Image.Pixels.Add(Green);
+            Image.Pixels.Add(Blue);
+            Image.Pixels.Add(255);
+        }
+        return Image;
     }
-    return Image;
-}
+};
 
 TEST_CASE("FGoldenImages::Parse reads a test and places its picture beside the file")
 {
@@ -77,8 +84,8 @@ ProbeTolerance = 1.5
 
 TEST_CASE("FGoldenImages::Compare counts only the pixels past the tolerance")
 {
-    const FImage Reference = MakeImage(10, 10, 100, 100, 100);
-    FImage Actual = MakeImage(10, 10, 104, 97, 100);
+    const FImage Reference = FGoldenImageTestLibrary::MakeImage(10, 10, 100, 100, 100);
+    FImage Actual = FGoldenImageTestLibrary::MakeImage(10, 10, 104, 97, 100);
 
     // Two pixels of a hundred far off: 2% differ
     Actual.Pixels[0] = 200;
@@ -106,12 +113,13 @@ TEST_CASE("FGoldenImages::Compare counts only the pixels past the tolerance")
 
 TEST_CASE("FGoldenImages::Compare fails for pictures of different sizes")
 {
-    CHECK(FGoldenImages::Compare(MakeImage(4, 4, 0, 0, 0), MakeImage(4, 5, 0, 0, 0), 0, 0.0f).IsError());
+    const FImage Square = FGoldenImageTestLibrary::MakeImage(4, 4, 0, 0, 0);
+    CHECK(FGoldenImages::Compare(Square, FGoldenImageTestLibrary::MakeImage(4, 5, 0, 0, 0), 0, 0.0f).IsError());
 }
 
 TEST_CASE("FGoldenImages::Compare fails for pictures stored as blocks")
 {
-    FImage Blocks = MakeImage(4, 4, 0, 0, 0);
+    FImage Blocks = FGoldenImageTestLibrary::MakeImage(4, 4, 0, 0, 0);
     Blocks.Format = EImageFormat::Bc7;
-    CHECK(FGoldenImages::Compare(Blocks, MakeImage(4, 4, 0, 0, 0), 0, 0.0f).IsError());
+    CHECK(FGoldenImages::Compare(Blocks, FGoldenImageTestLibrary::MakeImage(4, 4, 0, 0, 0), 0, 0.0f).IsError());
 }

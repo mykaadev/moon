@@ -27,6 +27,7 @@
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/MGoldenProbes.h"
 #include "Images/Library/FImageFile.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
@@ -793,7 +794,7 @@ int32 MApplication::Run(MApplicationClient& Client)
                 Renderer->ResetViewport();
                 SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
                 const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
-                MWorldRenderer::DrawDebugTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
+                FDebugShapes::DrawTexts(Frame.DebugShapes, View, Painter, UIContext->GetToolFont(EUIFont::MonoSmall));
                 Client.OnDrawUI(Painter, View);
 
                 // The view's legend and probe over the game's own UI, so its hints never hide them

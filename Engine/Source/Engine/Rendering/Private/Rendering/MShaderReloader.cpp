@@ -5,8 +5,6 @@
 #include "FileSystem/MFileWatcher.h"
 #include "Platform/MProcess.h"
 
-#include <cstring>
-
 static constexpr FLogCategory LogShaders{"Shaders"};
 
 TResult<TUniquePtr<MShaderReloader>> MShaderReloader::Create(FStringView Directory, FStringView Compiler)
@@ -85,10 +83,15 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
         }
         else
         {
+            // SPIR-V is a list of 32-bit words, written lowest byte first
+            const TArray<uint8>& Code = Bytes.GetValue();
             FCompiled Shader{.Name = Compile.Name, .Spirv = {}};
-            Shader.Spirv.SetNum(Bytes.GetValue().Num() / 4);
-            std::memcpy(
-                Shader.Spirv.GetData(), Bytes.GetValue().GetData(), static_cast<size_t>(Bytes.GetValue().Num()));
+            Shader.Spirv.Reserve(Code.Num() / 4);
+            for (int32 Byte = 0; Byte < Code.Num(); Byte += 4)
+            {
+                Shader.Spirv.Add(static_cast<uint32>(Code[Byte]) | (static_cast<uint32>(Code[Byte + 1]) << 8)
+                    | (static_cast<uint32>(Code[Byte + 2]) << 16) | (static_cast<uint32>(Code[Byte + 3]) << 24));
+            }
             Compiled.Add(MoveTemp(Shader));
         }
         (void)FFileSystem::DeleteFile(Compile.Output);

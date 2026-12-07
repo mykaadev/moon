@@ -1,9 +1,13 @@
 #include "Rendering/MRenderer.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
+
+// The texture coordinates of a quad that shows a whole texture, corner by corner clockwise from the top left
+static constexpr FVector2 UnitQuadCoordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
 
 void MRenderer::SetCamera(const FCameraView& InCamera)
 {
@@ -19,8 +23,7 @@ void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
     const FVector2 Corners[4] = {
         Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
-    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
-    AddQuad(Corners, Coordinates, Color, 0);
+    AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
 
 void MRenderer::DrawTexture(
@@ -43,13 +46,11 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
 {
     static constexpr int32 SegmentCount = 64;
     const FVector2 OutputSize = GetOutputSize();
-    FVector2 Previous = Camera.PlaneToScreen(Center + FVector2::FromAngle(0.0f) * Radius, OutputSize);
-    for (int32 Index = 1; Index <= SegmentCount; ++Index)
+    const TArray<FVector2> Ring = FDebugShapes::GetCirclePoints(SegmentCount);
+    for (int32 Index = 0; Index + 1 < Ring.Num(); ++Index)
     {
-        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(SegmentCount);
-        const FVector2 Next = Camera.PlaneToScreen(Center + FVector2::FromAngle(Angle) * Radius, OutputSize);
-        DrawLine(Previous, Next, Color);
-        Previous = Next;
+        DrawLine(Camera.PlaneToScreen(Center + Ring[Index] * Radius, OutputSize),
+            Camera.PlaneToScreen(Center + Ring[Index + 1] * Radius, OutputSize), Color);
     }
 }
 
@@ -90,8 +91,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
     }
     const FVector2 Side = FVector2{-Along.Y, Along.X} * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
     const FVector2 Corners[4] = {From + Side, To + Side, To - Side, From - Side};
-    static constexpr FVector2 Coordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
-    AddQuad(Corners, Coordinates, Color, 0);
+    AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
 
 void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,

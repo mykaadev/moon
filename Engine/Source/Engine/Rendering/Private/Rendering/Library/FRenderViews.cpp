@@ -1,6 +1,7 @@
 #include "Rendering/Library/FRenderViews.h"
 
 #include "Debug/MDebugDraw.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
@@ -296,13 +297,12 @@ void FRenderViews::DrawCircle(
     MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius)
 {
     static constexpr int32 Segments = 32;
-    FVector Previous = Center + A * Radius;
-    for (int32 Index = 1; Index <= Segments; ++Index)
+    const TArray<FVector2> Ring = FDebugShapes::GetCirclePoints(Segments);
+    for (int32 Index = 0; Index + 1 < Ring.Num(); ++Index)
     {
-        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(Segments);
-        const FVector Point = Center + (A * FMath::Cos(Angle) + B * FMath::Sin(Angle)) * Radius;
-        Renderer.DrawLine3D(Previous, Point, RangeColor);
-        Previous = Point;
+        const FVector From = Center + (A * Ring[Index].X + B * Ring[Index].Y) * Radius;
+        const FVector To = Center + (A * Ring[Index + 1].X + B * Ring[Index + 1].Y) * Radius;
+        Renderer.DrawLine3D(From, To, RangeColor);
     }
 }
 

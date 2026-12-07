@@ -5,9 +5,10 @@
 #include "Math/FDoubleVector.h"
 #include "Rendering/MMeshTracker.h"
 
-// Draws a world's render frame. The sprites, lights and shapes come from the frame the game built
-// (FRenderFrames::Build); the meshes are kept on the renderer from frame to frame, and only what
-// changed in the world since the last frame is sent. It keeps the textures the frames name
+// Draws a world's render frame. The sprites, lights and shapes come from the frame the game built; the meshes are kept
+// on the renderer from frame to frame, and only what changed in the world since the last frame is sent. The boxes
+// around mesh parts are read from the world, since only the renderer's loader holds the parts. It keeps the textures
+// the frames name
 class MWorldRenderer final
 {
 public: // Functions
@@ -44,26 +45,6 @@ public: // Functions
     void DrawDebug(const struct FRenderFrame& Frame);
 
     /**
-     * Draws Shape with Renderer, on Plane: with a 3D scene, a line, circle or box as 3D lines on the plane, over the
-     * scene; texts are drawn by DrawDebugTexts
-     */
-    static void DrawShape(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FDebugShape& Shape);
-
-    /**
-     * A line, circle or box shape as the ends of its 3D segments on Plane, two points per segment, at the depth of its
-     * center; a circle has 32 segments. Empty for other kinds
-     */
-    [[nodiscard]] static TArray<FVector> GetPlaneSegments(
-        const struct FScenePlane& Plane, const struct FDebugShape& Shape);
-
-    /**
-     * Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind
-     * the view, nor without a view
-     */
-    static void DrawDebugTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View,
-        const class SUIPainter& Painter, struct FUIFont Font);
-
-    /**
      * The texture Id when it is loaded; else it asks the render assets to load it on a worker, and returns null until
      * it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here
      */
@@ -71,7 +52,7 @@ public: // Functions
 
 private: // Functions
     /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
-    static void WarnOnRise(bool bNow, bool& bBefore, const char* Message);
+    static void WarnOnRise(bool bNow, bool& bBefore, FStringView Message);
 
     /**
      * Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to

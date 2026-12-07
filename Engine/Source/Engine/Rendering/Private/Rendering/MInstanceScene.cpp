@@ -3,6 +3,7 @@
 #include "Math/FMatrix44.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MStaticMesh.h"
+#include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
 #include <cfloat>
@@ -11,10 +12,9 @@ MInstanceScene::MInstanceScene(uint64 InSerial) : Serial(InSerial)
 {
 }
 
-MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part,
-    const FTransform& Transform, FColor Tint, bool bCastShadows, float EmissiveScale, int32 Cell, bool bMoved,
-    uint32 Id)
+MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part, const FRenderMesh& Instance)
 {
+    const FTransform& Transform = Instance.Transform;
     // The matrix holds the place relative to the world's origin; the shaders take the eye away before they add the
     // turned and scaled vertex, so precision stays near the eye
     const FMatrix44 World = FMatrix44::FromTransform(Transform);
@@ -38,18 +38,18 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     Primitive.Sphere[1] = Center.Y;
     Primitive.Sphere[2] = Center.Z;
     Primitive.Sphere[3] = (BoundsMax - BoundsMin).Length() * 0.5f * LargestScale;
-    const FLinearColor Multiply = FLinearColor::FromColor(Tint);
+    const FLinearColor Multiply = FLinearColor::FromColor(Instance.Tint);
     Primitive.Tint[0] = Multiply.R;
     Primitive.Tint[1] = Multiply.G;
     Primitive.Tint[2] = Multiply.B;
-    Primitive.EmissiveScale = EmissiveScale;
-    Primitive.Id = Id;
-    Primitive.Cell = static_cast<uint32>(FMath::Max(Cell, 0));
+    Primitive.EmissiveScale = Instance.EmissiveScale;
+    Primitive.Id = Instance.Id;
+    Primitive.Cell = static_cast<uint32>(FMath::Max(Instance.Cell, 0));
 
     // A rotation never mirrors, so only an odd number of negative scales does
     const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
-    Primitive.Flags =
-        (bCastShadows ? FlagCastsShadows : 0u) | (bMoved ? FlagMoved : 0u) | (bMirrored ? FlagMirrored : 0u);
+    Primitive.Flags = (Instance.bCastShadows ? FlagCastsShadows : 0u) | (Instance.bMoved ? FlagMoved : 0u)
+        | (bMirrored ? FlagMirrored : 0u);
     return Primitive;
 }
 
@@ -241,15 +241,15 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
             {
                 const FBatch& A = Batches[Left];
                 const FBatch& B = Batches[Right];
-                if (A.Page != B.Page)
+                if (A.Run.Page != B.Run.Page)
                 {
-                    return A.Page < B.Page;
+                    return A.Run.Page < B.Run.Page;
                 }
-                if (A.State != B.State)
+                if (A.Run.State != B.Run.State)
                 {
-                    return A.State < B.State;
+                    return A.Run.State < B.Run.State;
                 }
-                return A.FirstIndex < B.FirstIndex;
+                return A.Run.FirstIndex < B.Run.FirstIndex;
             });
         bOrderChanged = false;
     }
@@ -265,7 +265,7 @@ void MInstanceScene::FreeSections(int32 Index)
         FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
         if (--Batch.Count == 0)
         {
-            BatchNumbers.Remove(GetBatchKey(Batch.Page, Batch.FirstIndex, Batch.State));
+            BatchNumbers.Remove(GetBatchKey(Batch.Run.Page, Batch.Run.FirstIndex, Batch.Run.State));
             FreeBatches.Add(static_cast<int32>(Sections[Record].Batch));
             bOrderChanged = true;
         }
@@ -297,8 +297,8 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
             return false;
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
-        const bool bSame = Batch.Page == Section.Page && Batch.FirstIndex == Section.FirstIndex
-            && Batch.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material
+        const bool bSame = Batch.Run.Page == Section.Page && Batch.Run.FirstIndex == Section.FirstIndex
+            && Batch.Run.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material
             && Sections[Record].Lod == Section.Lod;
         if (!bSame)
         {
@@ -370,14 +370,8 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
         Batches.Add({});
         Number = Batches.Num() - 1;
     }
-    Batches[Number] = {.Page = Section.Page,
-        .VertexOffset = Section.VertexOffset,
-        .FirstIndex = Section.FirstIndex,
-        .IndexCount = Section.IndexCount,
-        .State = State,
-        .LodError = Section.LodError,
-        .NextLodError = Section.NextLodError,
-        .Count = 0};
+    Batches[Number] = {.Run = Section, .Count = 0};
+    Batches[Number].Run.State = State;
     BatchNumbers.Add(Key, Number);
     bOrderChanged = true;
     return Number;

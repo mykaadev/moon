@@ -4,9 +4,9 @@
 #include "CoreMinimal.h"
 #include "Jobs/JobsTypes.h"
 
-// Loads the textures and meshes of the project by id. Each texture is loaded once: loading it
-// again returns the same object while anything still holds it. The CPU data of meshes and
-// height maps comes from its loader. Textures and meshes whose files change reload in place
+// Loads the textures and meshes of the project by id. Each texture is loaded once: loading it again returns the same
+// object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures and
+// meshes whose files change reload in place
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetRenderAssets().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
@@ -70,7 +70,7 @@ public: // Functions
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return Registry; }
 
-private:
+private: // Types
     /** What a decoded image becomes */
     enum class ETextureUse : uint8
     {
@@ -103,6 +103,23 @@ private:
         ETextureUse Use = ETextureUse::Sprite;
     };
 
+    /** A kept texture's name: its asset and what its image became */
+    struct FTextureKey final
+    {
+        /** The asset */
+        FAssetId Id;
+
+        /** What the image became */
+        ETextureUse Use = ETextureUse::Sprite;
+
+        /** True when both name the same asset for the same use */
+        [[nodiscard]] bool operator==(const FTextureKey& Other) const = default;
+
+        /** The key's hash, for maps */
+        [[nodiscard]] uint64 GetTypeHash() const { return HashCombine(Id.GetTypeHash(), static_cast<uint64>(Use)); }
+    };
+
+private: // Functions
     /** Turns the images that workers decoded into textures */
     void FinishTextures();
 
@@ -144,30 +161,26 @@ private: // Variables
     /** Decodes textures off the main thread */
     class MJobSystem& Jobs;
 
-    /** Textures loaded by request, kept while the manager lives */
-    TMap<FAssetId, TSharedPtr<class MTexture>> RequestedTextures;
-
-    /** Textures being decoded */
-    TArray<FPendingTexture> PendingTextures;
-
-    /** Textures that failed to load, so they are not requested again */
-    TSet<FAssetId> FailedTextures;
-
     /** The index of every asset of the project */
     const class MAssetRegistry& Registry;
 
     /** Reads and shares the CPU data of meshes and height maps */
     TUniquePtr<class MAssetLoader> Loader;
 
-    /** Loaded textures, by asset */
+    /** Loaded textures, by asset, while anything holds them */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
 
     /**
-     * Image assets that meshes' materials name, with their smaller sizes, as display-encoded color and as linear
-     * values, kept while the manager lives
+     * Textures loaded by request, and the images meshes' materials name with their smaller sizes, by asset and use, kept
+     * while the manager lives
      */
-    TMap<FAssetId, TSharedPtr<class MTexture>> ColorMeshTextures;
-    TMap<FAssetId, TSharedPtr<class MTexture>> LinearMeshTextures;
+    TMap<FTextureKey, TSharedPtr<class MTexture>> KeptTextures;
+
+    /** Textures being decoded */
+    TArray<FPendingTexture> PendingTextures;
+
+    /** Textures that failed to load, so they are not requested again */
+    TSet<FAssetId> FailedTextures;
 
     /** Loaded meshes, by asset, kept while the manager lives */
     TMap<FAssetId, TSharedPtr<class MStaticMesh>> Meshes;

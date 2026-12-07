@@ -291,7 +291,7 @@ void MRenderer::Submit(bool bReadBack)
             Stats.EmptyScenes += MVulkanScene::IsEmpty(Scene) ? 1 : 0;
             for (const MInstanceScene::FBatch& Batch : Scene.Instances->GetBatches())
             {
-                Stats.MaskedDraws += (Batch.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
+                Stats.MaskedDraws += (Batch.Run.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows

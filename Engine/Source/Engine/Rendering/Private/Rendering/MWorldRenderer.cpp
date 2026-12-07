@@ -8,6 +8,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/FCameraView.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FSpriteBatches.h"
@@ -15,8 +16,6 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
-#include "UI/UITypes.h"
-#include "UI/Widgets/SUIPainter.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
@@ -68,8 +67,8 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
 
 void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay)
 {
-    // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A
-    // moved origin moves every place the renderer keeps, and no change list hears of it
+    // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A moved origin moves
+    // every place the renderer keeps, and no change list hears of it
     if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
     {
         MeshReloads = Assets.GetMeshReloads();
@@ -137,9 +136,9 @@ void MWorldRenderer::DrawLights(const FRenderFrame& Frame)
 
 void MWorldRenderer::DrawPartBoxes(MWorld& World)
 {
-    // A part an entity draws, in a color of its own between green and violet, so it never looks
-    // like a warning; a name its mesh lacks, in red around the whole mesh; a part that no entity
-    // under its body draws, in orange where it rests on that body
+    // A part an entity draws, in a color of its own between green and violet, so it never looks like a warning; a name
+    // its mesh lacks, in red around the whole mesh; a part that no entity under its body draws, in orange where it
+    // rests on that body
     World.Each<FStaticMeshComponent, FTransformComponent>(
         [this](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
         {
@@ -246,7 +245,7 @@ void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
     }
 }
 
-void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, const char* Message)
+void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, FStringView Message)
 {
     if (bNow && !bBefore)
     {
@@ -298,129 +297,6 @@ void MWorldRenderer::DrawDebug(const FRenderFrame& Frame)
 {
     for (const FDebugShape& Shape : Frame.DebugShapes)
     {
-        DrawShape(Renderer, Frame.Plane, Shape);
-    }
-}
-
-void MWorldRenderer::DrawShape(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
-{
-    switch (Shape.Kind)
-    {
-    case EDebugShape::Line:
-    case EDebugShape::Circle:
-    case EDebugShape::Box:
-    {
-        // In a 3D scene they are 3D lines on the plane, over the scene
-        if (Renderer.HasScene())
-        {
-            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
-            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
-            {
-                Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, 1.0f, EDepthTest::OnTop);
-            }
-            break;
-        }
-
-        // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
-        if (Shape.Kind == EDebugShape::Line)
-        {
-            Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
-        }
-        else if (Shape.Kind == EDebugShape::Circle)
-        {
-            Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
-        }
-        else
-        {
-            const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
-            for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
-            {
-                Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color);
-            }
-        }
-        break;
-    }
-    case EDebugShape::Line3D:
-        Renderer.DrawLine3D(
-            Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-        break;
-    case EDebugShape::Point3D:
-        Renderer.DrawPoint3D(
-            Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
-        break;
-    case EDebugShape::Text: break;
-    }
-}
-
-TArray<FVector> MWorldRenderer::GetPlaneSegments(const FScenePlane& Plane, const FDebugShape& Shape)
-{
-    static constexpr int32 CircleSegments = 32;
-    const FVector2 Center = Plane.ToPlane(Shape.From);
-    const float Depth = Plane.GetDepth(Shape.From);
-    TArray<FVector2> Corners;
-    switch (Shape.Kind)
-    {
-    case EDebugShape::Line: Corners = {Center, Plane.ToPlane(Shape.To)}; break;
-    case EDebugShape::Circle:
-        for (int32 Index = 0; Index < CircleSegments; ++Index)
-        {
-            const float Angle = 2.0f * FMath::Pi * static_cast<float>(Index) / static_cast<float>(CircleSegments);
-            const float NextAngle =
-                2.0f * FMath::Pi * static_cast<float>(Index + 1) / static_cast<float>(CircleSegments);
-            Corners.Add(Center + FVector2::FromAngle(Angle) * Shape.Radius);
-            Corners.Add(Center + FVector2::FromAngle(NextAngle) * Shape.Radius);
-        }
-        break;
-    case EDebugShape::Box:
-    {
-        // The corners, turned with the box's facing: X along it, Y across
-        const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
-        const FVector2 Box[] = {
-            Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
-        for (int32 Index = 0; Index < 4; ++Index)
-        {
-            Corners.Add(Box[Index]);
-            Corners.Add(Box[(Index + 1) % 4]);
-        }
-        break;
-    }
-    case EDebugShape::Line3D:
-    case EDebugShape::Point3D:
-    case EDebugShape::Text:    break;
-    }
-    TArray<FVector> Points;
-    Points.Reserve(Corners.Num());
-    for (const FVector2 Corner : Corners)
-    {
-        Points.Add(Plane.FromPlane(Corner, Depth));
-    }
-    return Points;
-}
-
-void MWorldRenderer::DrawDebugTexts(
-    TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUIPainter& Painter, FUIFont Font)
-{
-    if (!View.IsSet())
-    {
-        return;
-    }
-
-    // The same size at any zoom, with a dark copy behind for any background
-    static constexpr float FontSize = 13.0f;
-    for (const FDebugShape& Shape : Shapes)
-    {
-        if (Shape.Kind != EDebugShape::Text)
-        {
-            continue;
-        }
-        const FCameraPoint Point = View->Project(Shape.From, Painter.GetSize());
-        if (Point.Depth <= 0.0f)
-        {
-            continue;
-        }
-        const FVector2 Position = Point.Screen - SUIPainter::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
-        Painter.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
-        Painter.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
+        FDebugShapes::Draw(Renderer, Frame.Plane, Shape);
     }
 }

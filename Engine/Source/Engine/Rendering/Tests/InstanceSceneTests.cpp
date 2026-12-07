@@ -38,7 +38,7 @@ public: // Functions
     {
         for (const MInstanceScene::FBatch& Batch : Scene.GetBatches())
         {
-            if (Batch.Count > 0 && Batch.Page == Page && Batch.FirstIndex == FirstIndex && Batch.State == State)
+            if (Batch.Count > 0 && Batch.Run.Page == Page && Batch.Run.FirstIndex == FirstIndex && Batch.Run.State == State)
             {
                 return Batch.Count;
             }
@@ -95,12 +95,12 @@ TEST_CASE("A page's cut-out batches come after all its plain ones, so its shadow
     int32 Switches = 0;
     for (int32 Index = 1; Index < Order.Num(); ++Index)
     {
-        const bool bMasked = (Scene.GetBatches()[Order[Index]].State & MInstanceScene::StateMasked) != 0;
-        const bool bBeforeMasked = (Scene.GetBatches()[Order[Index - 1]].State & MInstanceScene::StateMasked) != 0;
+        const bool bMasked = (Scene.GetBatches()[Order[Index]].Run.State & MInstanceScene::StateMasked) != 0;
+        const bool bBeforeMasked = (Scene.GetBatches()[Order[Index - 1]].Run.State & MInstanceScene::StateMasked) != 0;
         Switches += bMasked != bBeforeMasked ? 1 : 0;
     }
     CHECK(Switches == 1);
-    CHECK((Scene.GetBatches()[Order[0]].State & MInstanceScene::StateMasked) == 0);
+    CHECK((Scene.GetBatches()[Order[0]].Run.State & MInstanceScene::StateMasked) == 0);
 }
 
 TEST_CASE("A placed mesh that only moves changes its primitive alone, and one that turns mirrored moves to the "
@@ -271,10 +271,10 @@ TEST_CASE("Batches are ordered by page, then state, then first index, and removi
     Scene.Set(2, nullptr, Early, FInstanceSceneTestLibrary::MakePrimitive(20.0f));
     const TArrayView<const int32> Order = Scene.GetBatchOrder();
     REQUIRE(Order.Num() == 3);
-    CHECK(Scene.GetBatches()[Order[0]].FirstIndex == 0);
-    CHECK(Scene.GetBatches()[Order[0]].Page == 0);
-    CHECK(Scene.GetBatches()[Order[1]].FirstIndex == 72);
-    CHECK(Scene.GetBatches()[Order[2]].Page == 1);
+    CHECK(Scene.GetBatches()[Order[0]].Run.FirstIndex == 0);
+    CHECK(Scene.GetBatches()[Order[0]].Run.Page == 0);
+    CHECK(Scene.GetBatches()[Order[1]].Run.FirstIndex == 72);
+    CHECK(Scene.GetBatches()[Order[2]].Run.Page == 1);
     Scene.RemoveAll();
     CHECK(Scene.GetSectionCount() == 0);
     CHECK(Scene.GetBatchOrder().IsEmpty());

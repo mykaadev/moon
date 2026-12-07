@@ -106,16 +106,29 @@ public: // Functions
      */
     [[nodiscard]] static float GetMinCasterRadius(const FShadowCascade& Cascade) { return 0.5f * Cascade.TexelSize; }
 
-private:
+private: // Types
+    // The light's axes across, down and along its maps
+    struct FLightAxes final
+    {
+        /** Across the maps */
+        FVector Right;
+
+        /** Down the maps */
+        FVector Down;
+
+        /** Along the light, the sun's direction */
+        FVector Forward;
+    };
+
+private: // Functions
     /** Where each cascade of View starts and ends along its axis, in centimeters */
     static void GetCascadeRanges(const FSceneView& View, int32 Count, TArray<float>& OutStarts, TArray<float>& OutEnds);
 
     /** Sizes OutCascade to the smallest sphere around the part of View from Near to Far, and centers it there */
     static void FitCascade(const FSceneView& View, float Aspect, float Near, float Far, FShadowCascade& OutCascade);
 
-    /** Moves OutCascade's center by less than a texel along Right and Down, onto the world's texel grid */
-    static void SnapToTexels(
-        const FSceneView& View, const FVector& Right, const FVector& Down, FShadowCascade& OutCascade);
+    /** Moves OutCascade's center by less than a texel across and down the light's maps, onto the world's texel grid */
+    static void SnapToTexels(const FSceneView& View, const FLightAxes& Axes, FShadowCascade& OutCascade);
 
     /** The regions of the rectangle from FirstColumn to LastColumn and FirstRow to LastRow, one bit each */
     [[nodiscard]] static uint64 GetRectRegions(int32 FirstColumn, int32 LastColumn, int32 FirstRow, int32 LastRow);
@@ -133,15 +146,11 @@ private:
     /** The sun's yaw and pitch for View, in tenths of a degree */
     static void GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2]);
 
-    /** The light's axes across and down its maps, which depend on Forward, the sun's direction, alone */
-    static void GetLightAxes(const FVector& Forward, FVector& OutRight, FVector& OutDown);
+    /** The light's axes, which depend on Forward, the sun's direction, alone */
+    [[nodiscard]] static FLightAxes GetLightAxes(const FVector& Forward);
 
-    /**
-     * Sets Cascade's depth range and its view and projection, along the light's axes Right, Down and Forward, from its
-     * center and half width
-     */
-    static void SetProjection(
-        FShadowCascade& Cascade, const FVector& Right, const FVector& Down, const FVector& Forward);
+    /** Sets Cascade's depth range and its view and projection, along the light's Axes, from its center and half width */
+    static void SetProjection(FShadowCascade& Cascade, const FLightAxes& Axes);
 
 public: // Variables
     /** Texels kept free at each edge of a cascade's map, for filtering and for surfaces moved along their normals */

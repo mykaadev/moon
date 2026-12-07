@@ -62,9 +62,7 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
         return;
     }
     const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part);
-    Instances.Set(Instance.Slot, Mesh, Sections,
-        MInstanceScene::MakePrimitive(*Mesh, Part, Instance.Transform, Instance.Tint, Instance.bCastShadows,
-            Instance.EmissiveScale, Instance.Cell, Instance.bMoved, Instance.Id));
+    Instances.Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)

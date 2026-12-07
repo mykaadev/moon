@@ -166,13 +166,14 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
 
 TSharedPtr<MTexture> MRenderAssets::FindMeshTexture(FAssetId Id, bool bSrgb) const
 {
-    const TSharedPtr<MTexture>* const Found = (bSrgb ? ColorMeshTextures : LinearMeshTextures).Find(Id);
+    const TSharedPtr<MTexture>* const Found =
+        KeptTextures.Find({.Id = Id, .Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear});
     return Found != nullptr ? *Found : TSharedPtr<MTexture>();
 }
 
 TSharedPtr<MTexture> MRenderAssets::FindTexture(FAssetId Id) const
 {
-    if (const TSharedPtr<MTexture>* const Requested = RequestedTextures.Find(Id))
+    if (const TSharedPtr<MTexture>* const Requested = KeptTextures.Find({.Id = Id, .Use = ETextureUse::Sprite}))
     {
         return *Requested;
     }
@@ -231,8 +232,7 @@ void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MText
 {
     if (Pending.Use != ETextureUse::Sprite)
     {
-        (Pending.Use == ETextureUse::MeshColor ? ColorMeshTextures : LinearMeshTextures)
-            .Add(Pending.Id, TSharedPtr<MTexture>(MoveTemp(Texture)));
+        KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = Pending.Use}, TSharedPtr<MTexture>(MoveTemp(Texture)));
         return;
     }
     if (const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>())
@@ -244,7 +244,7 @@ void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MText
     }
     TSharedPtr<MTexture> Shared(MoveTemp(Texture));
     Textures.Add(Pending.Id, TWeakPtr<MTexture>(Shared));
-    RequestedTextures.Add(Pending.Id, Shared);
+    KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = ETextureUse::Sprite}, Shared);
 }
 
 bool MRenderAssets::IsLoading() const

@@ -7,6 +7,7 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
@@ -192,7 +193,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
         if (Debug != nullptr && Data.bPlayCameraShown)
         {
-            MWorldRenderer::DrawDebugTexts(Debug->GetShapes(), Data.PlayView, Painter, Font);
+            FDebugShapes::DrawTexts(Debug->GetShapes(), Data.PlayView, Painter, Font);
         }
         Editor.GetGame()->OnDrawUI(Painter, Data.PlayView);
 
@@ -615,7 +616,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
         if (FViewport::GetPlaySelection(Data, Editor, Place, Radius))
         {
             const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-            MWorldRenderer::DrawShape(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Plane.FromPlane(Place, 0.0f), .Radius = Radius, .Color = SUI::GetStyle().Colors.Accent});
+            FDebugShapes::Draw(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Plane.FromPlane(Place, 0.0f), .Radius = Radius, .Color = SUI::GetStyle().Colors.Accent});
         }
         return;
     }
@@ -644,7 +645,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
     {
         for (const FDebugShape& Line : View->Lines)
         {
-            MWorldRenderer::DrawShape(Renderer, Plane, Line);
+            FDebugShapes::Draw(Renderer, Plane, Line);
         }
     }
     for (const FOverlayMarker& Marker : Marks.Markers)
