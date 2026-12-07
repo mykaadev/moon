@@ -52,7 +52,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the Show menu: Grid, Bounds and Sockets change the viewer only; the rest change every view */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    [[nodiscard]] static FRunResult RunMenuItem(FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     /** The name of the shown asset's file; empty before one is opened */
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);

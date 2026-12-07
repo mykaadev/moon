@@ -50,7 +50,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in one of the viewport's menus */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    [[nodiscard]] static FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
 private:
     /** Adds the Place Here submenu, which places entities, lights and prefabs at At */

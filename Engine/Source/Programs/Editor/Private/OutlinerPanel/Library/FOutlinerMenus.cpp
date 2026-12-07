@@ -9,9 +9,9 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
 {
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Section("Show only"));
-    Items.Add(FMenus::Action(FString::Format("Unsaved Changes  ({})", List.Unsaved), static_cast<int32>(EOutlinerAction::ToggleOnlyUnsaved), Data.bOnlyUnsaved));
-    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()), static_cast<int32>(EOutlinerAction::ToggleOnlyProblems), Data.bOnlyProblems));
-    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")), static_cast<int32>(EOutlinerAction::ToggleOnlyPrefabs), Data.bOnlyPrefabs));
+    Items.Add(FMenus::Action(FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
+    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()), EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
+    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")), EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
     // The kinds that the scene has, with their counts
     Items.Add(FMenus::Separator());
@@ -21,15 +21,15 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
         const int32 Count = FOutlinerSteps::CountKind(List, Kind);
         if (Count > 0)
         {
-            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), static_cast<int32>(EOutlinerAction::ToggleKind), !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
+            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), EOutlinerAction::ToggleKind, !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
         }
     }
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Section("View"));
-    Items.Add(FMenus::Action("Show Folders", static_cast<int32>(EOutlinerAction::ToggleFolders), Data.bShowFolders));
-    Items.Add(FMenus::Action("Show Id Column", static_cast<int32>(EOutlinerAction::ToggleIds), Data.bShowIds));
-    Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", static_cast<int32>(EOutlinerAction::ToggleSort)));
+    Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
+    Items.Add(FMenus::Action("Show Id Column", EOutlinerAction::ToggleIds, Data.bShowIds));
+    Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", EOutlinerAction::ToggleSort));
     return Items;
 }
 
@@ -82,10 +82,10 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
     });
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Header(FString::Format("Folder \xC2\xB7 {}", Folder)));
-    FMenuItem Rename = FMenus::Action("Rename Folder\xE2\x80\xA6", static_cast<int32>(EOutlinerAction::RenameFolder), false, true, Folder);
+    FMenuItem Rename = FMenus::Action("Rename Folder\xE2\x80\xA6", EOutlinerAction::RenameFolder, false, true, Folder);
     Rename.Tooltip = "Details shows the folder's name, which renames it for every entity in it";
     Items.Add(MoveTemp(Rename));
-    Items.Add(FMenus::Action(Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold", static_cast<int32>(EOutlinerAction::ToggleFolded), false, true, Folder));
+    Items.Add(FMenus::Action(Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold", EOutlinerAction::ToggleFolded, false, true, Folder));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", FString::Join(Members, ",")), "Remove Folder, Keep Entities", EUITone::Error));
     return Items;
@@ -100,12 +100,12 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& 
     Items.Add(FMenus::Lines(Editor, "entity.create", "Create Sprite", Sprite));
     Items.Add(FMenus::Paste(Editor, "Paste"));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Action("Show Folders", static_cast<int32>(EOutlinerAction::ToggleFolders), Data.bShowFolders));
-    Items.Add(FMenus::Action("Unfold All", static_cast<int32>(EOutlinerAction::UnfoldAll)));
+    Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
+    Items.Add(FMenus::Action("Unfold All", EOutlinerAction::UnfoldAll));
     return Items;
 }
 
-FMenus::FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
     if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
     {
@@ -145,7 +145,7 @@ FMenus::FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, 
         Data.FoldedFolders.SetNum(0);
         break;
     case EOutlinerAction::ClearFilters:
-        FOutlinerSteps::ClearFilters(Data);
+        FOutliner::ClearFilters(Data);
         break;
     case EOutlinerAction::TypeNewFolder:
         Data.NewFolder = Choice.Value;

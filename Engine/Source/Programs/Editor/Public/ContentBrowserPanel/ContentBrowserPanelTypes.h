@@ -206,7 +206,7 @@ enum class EContentAction : uint8
     ShowReferences,
     CopyId,
     Delete,
-    RowsCompact, // The view menu's actions start here
+    RowsCompact,
     RowsComfortable,
     TilesSmall,
     TilesMedium,

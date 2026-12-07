@@ -171,7 +171,7 @@ TArray<FMenuItem> FViewportMenus::BuildShowMenu(const FViewportData& Data, MEdit
     TArray<FMenuItem> Items;
     for (const FViewportShownThing& Thing : ShownThings)
     {
-        Items.Add(FMenus::Action(Thing.Label, static_cast<int32>(EViewportAction::ToggleShow), Data.*Thing.Flag, true, Thing.Name));
+        Items.Add(FMenus::Action(Thing.Label, EViewportAction::ToggleShow, Data.*Thing.Flag, true, Thing.Name));
     }
     AddDebugItems(Items, Editor);
     return Items;
@@ -194,7 +194,7 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
             Group = Category.Group;
             Items.Add(FMenus::Header(Group));
         }
-        FMenuItem Item = Category.bMode ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label) : FMenus::Action(Category.Label, static_cast<int32>(EViewportAction::ToggleDebug), false, true, Category.Name);
+        FMenuItem Item = Category.bMode ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label) : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name);
         Item.bChecked = Debug->IsShown(Category.Name);
         Item.Tooltip = FString::Format("show {}", Category.Name);
         Items.Add(MoveTemp(Item));
@@ -279,8 +279,8 @@ void FViewportMenus::AddFolderItems(TArray<FMenuItem>& Items, const FViewportDat
 {
     Items.Add(FMenus::SubmenuBegin("Group into Folder", Selected.IsValid() && !Editor.IsPlaying()));
     Items.Add(FMenus::Note("Folder name"));
-    Items.Add(FMenus::Field("Enemies", Data.GroupFolder, static_cast<int32>(EViewportAction::TypeGroupFolder)));
-    Items.Add(FMenus::Action("Group", static_cast<int32>(EViewportAction::GroupIntoFolder), false, !Data.GroupFolder.IsEmpty()));
+    Items.Add(FMenus::Field("Enemies", Data.GroupFolder, EViewportAction::TypeGroupFolder));
+    Items.Add(FMenus::Action("Group", EViewportAction::GroupIntoFolder, false, !Data.GroupFolder.IsEmpty()));
     Items.Add(FMenus::SubmenuEnd());
     if (Selected.IsValid() && MPrefabLibrary::IsSavedAsObject(Selected))
     {
@@ -334,7 +334,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     return Items;
 }
 
-FMenus::FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
     if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
     {

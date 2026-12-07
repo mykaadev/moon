@@ -74,7 +74,7 @@ TArray<FString> FContentBrowser::DescribeMesh(const FMeshData& Mesh)
     return {Counts, FString::Join(More, " \xC2\xB7 ")};
 }
 
-FMenus::FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
+FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
     const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Id);
     if (Found == nullptr)
@@ -119,35 +119,34 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
     if (Entry->Type == EAssetType::Scene)
     {
-        Items.Add(FContentBrowserSteps::Action("Open Scene", EContentAction::OpenScene, bCanEdit));
+        Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
 
         // A scene goes into another as an instance; not into itself
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
-        Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit && !bOpen, false,
-            bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {}, bOpen ? "This scene is open: a scene cannot hold itself." : "Places this scene as an instance: its entities under a new root, without its World Settings. command: prefab.place"));
     }
     else if (Entry->Type == EAssetType::Mesh)
     {
-        Items.Add(FContentBrowserSteps::Action("View Mesh", EContentAction::ViewAsset, true, false, "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
-        Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit, false, "Places the mesh in the middle of the view"));
-        Items.Add(FContentBrowserSteps::Action("Open in Default App", EContentAction::OpenInApp));
+        Items.Add(FMenus::Action("View Mesh", EContentAction::ViewAsset, false, true, {}, "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "Places the mesh in the middle of the view"));
+        Items.Add(FMenus::Action("Open in Default App", EContentAction::OpenInApp));
     }
     else if (Entry->Type == EAssetType::Sound)
     {
-        Items.Add(FContentBrowserSteps::Action("Play Sound", EContentAction::PlaySound, true, false, "Plays the sound once, to hear it"));
+        Items.Add(FMenus::Action("Play Sound", EContentAction::PlaySound, false, true, {}, "Plays the sound once, to hear it"));
     }
     else if (Entry->Type == EAssetType::Prefab)
     {
-        Items.Add(FContentBrowserSteps::Action("Edit Prefab", EContentAction::EditPrefab, bCanEdit, false, "Opens the prefab in a tab of its own. command: prefab.edit"));
-        Items.Add(FContentBrowserSteps::Action("Place in Scene", EContentAction::PlaceInScene, bCanEdit, false, "command: prefab.place"));
+        Items.Add(FMenus::Action("Edit Prefab", EContentAction::EditPrefab, false, bCanEdit, {}, "Opens the prefab in a tab of its own. command: prefab.edit"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
     else
     {
-        Items.Add(FContentBrowserSteps::Action("Open in Default App", EContentAction::OpenInApp));
+        Items.Add(FMenus::Action("Open in Default App", EContentAction::OpenInApp));
     }
-    Items.Add(FContentBrowserSteps::Action("Show in Folder", EContentAction::ShowInFolder));
-    Items.Add(FContentBrowserSteps::Action("Rename", EContentAction::Rename, bCanEdit, false, "command: asset.rename"));
-    Items.Add(FContentBrowserSteps::Action("Duplicate", EContentAction::Duplicate, bCanEdit, false, "command: asset.duplicate"));
+    Items.Add(FMenus::Action("Show in Folder", EContentAction::ShowInFolder));
+    Items.Add(FMenus::Action("Rename", EContentAction::Rename, false, bCanEdit, {}, "command: asset.rename"));
+    Items.Add(FMenus::Action("Duplicate", EContentAction::Duplicate, false, bCanEdit, {}, "command: asset.duplicate"));
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Unavailable("Reimport", "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet"));
@@ -159,29 +158,50 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::SubmenuEnd());
 
     Items.Add(FMenus::Separator());
-    Items.Add(FContentBrowserSteps::Action("Show References", EContentAction::ShowReferences, true, false, "The details beside the tiles list what points at the asset"));
-    Items.Add(FContentBrowserSteps::Action("Copy GUID", EContentAction::CopyId));
+    Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {}, "The details beside the tiles list what points at the asset"));
+    Items.Add(FMenus::Action("Copy GUID", EContentAction::CopyId));
 
     Items.Add(FMenus::Separator());
-    FMenuItem Delete = FContentBrowserSteps::Action("Delete", EContentAction::Delete, bCanEdit, false, "command: asset.delete; asks first when references would break");
+    FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {}, "command: asset.delete; asks first when references would break");
     Delete.Tone = EUITone::Error;
     Items.Add(MoveTemp(Delete));
     return Items;
 }
 
-FMenus::FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Editor, const FMenuItem& Item)
+FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind != EMenuItemKind::Action)
     {
         return FMenus::Run(Editor, Item);
     }
     const EContentAction Action = static_cast<EContentAction>(Item.Action);
-    if (Action >= EContentAction::RowsCompact)
+    switch (Action)
     {
+    case EContentAction::OpenScene:
+    case EContentAction::EditPrefab:
+    case EContentAction::PlaceInScene:
+    case EContentAction::PlaySound:
+    case EContentAction::ViewAsset:
+    case EContentAction::OpenInApp:
+    case EContentAction::ShowInFolder:
+    case EContentAction::Rename:
+    case EContentAction::Duplicate:
+    case EContentAction::ShowReferences:
+    case EContentAction::CopyId:
+    case EContentAction::Delete:
+        return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
+    case EContentAction::RowsCompact:
+    case EContentAction::RowsComfortable:
+    case EContentAction::TilesSmall:
+    case EContentAction::TilesMedium:
+    case EContentAction::TilesLarge:
+    case EContentAction::ToggleFilters:
+    case EContentAction::ToggleFilterChip:
+    case EContentAction::ClearFilters:
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
-        return {};
+        break;
     }
-    return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
+    return {};
 }
 
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
@@ -309,7 +329,7 @@ void FContentBrowser::ConfirmDelete(FContentBrowserData& Data, MEditor& Editor)
     Data.bConfirmingDelete = false;
 }
 
-FMenus::FRunResult FContentBrowser::CopyId(const FContentBrowserData& Data)
+FRunResult FContentBrowser::CopyId(const FContentBrowserData& Data)
 {
     SUI::CopyToClipboard(Data.Selected.ToString());
     return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};

@@ -182,7 +182,7 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ES
 TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEditor& Editor)
 {
     // The viewer's own things, each named by the value its item runs with
-    const int32 Toggle = static_cast<int32>(EViewportAction::ToggleShow);
+    const EViewportAction Toggle = EViewportAction::ToggleShow;
     TArray<FMenuItem> Items = {
         FMenus::Action("Grid", Toggle, Data.bShowGrid, true, "grid"),
         FMenus::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
@@ -192,7 +192,7 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
     return Items;
 }
 
-FMenus::FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
     // The viewer's own things last only while the editor runs
     if (Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))

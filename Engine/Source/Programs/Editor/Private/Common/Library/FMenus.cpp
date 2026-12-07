@@ -40,11 +40,6 @@ FMenuItem FMenus::Lines(MEditor& Editor, FStringView Id, FStringView Label, TArr
     return Item;
 }
 
-FMenuItem FMenus::Action(FStringView Label, int32 Action, bool bChecked, bool bEnabled, FStringView Value)
-{
-    return {.Kind = EMenuItemKind::Action, .Label = FString(Label), .bEnabled = bEnabled, .bChecked = bChecked, .Action = Action, .Value = FString(Value)};
-}
-
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)
 {
     return {.Kind = EMenuItemKind::Unavailable, .Label = FString(Label), .Shortcut = FString(Shortcut), .Tooltip = FString(Why), .bEnabled = false};
@@ -78,11 +73,6 @@ FMenuItem FMenus::SubmenuBegin(FStringView Label, bool bEnabled)
 FMenuItem FMenus::SubmenuEnd()
 {
     return {.Kind = EMenuItemKind::SubmenuEnd};
-}
-
-FMenuItem FMenus::Field(FStringView Hint, FStringView Value, int32 Action, bool bSameLine)
-{
-    return {.Kind = EMenuItemKind::Field, .Label = FString(Hint), .Action = Action, .Value = FString(Value), .bSameLine = bSameLine};
 }
 
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Where)
@@ -122,7 +112,7 @@ FMenuItem FMenus::Paste(MEditor& Editor, FStringView Label, FStringView Parent)
     return Command(Editor, "edit.paste", Arguments, Label);
 }
 
-FMenus::FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
+FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind == EMenuItemKind::Command)
     {

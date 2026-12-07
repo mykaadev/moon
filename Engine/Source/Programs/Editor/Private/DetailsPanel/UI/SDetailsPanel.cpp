@@ -51,14 +51,6 @@ void SDetailsPanel::Stop()
     Panels.Unregister(FDetails::WorldSettingsPanelId);
 }
 
-void SDetailsPanel::Notify(const FMenus::FRunResult& Result)
-{
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.Kind, Result.Message);
-    }
-}
-
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
     const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
@@ -151,7 +143,7 @@ void SDetailsPanel::DrawHeader()
         SUI::SameLine();
         if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
         {
-            Notify(FDetails::CopyId(Editor));
+            SMenuList::Notify(FDetails::CopyId(Editor));
         }
     }
     SUI::TextInFont(Header.Place, EUIFont::Small, EUITone::Faint);
@@ -187,7 +179,7 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
         SUI::SameLine(4.0f);
         if (SUI::Button("Apply", EUIButton::Secondary))
         {
-            Notify(FDetails::ApplyToPrefab(Editor));
+            SMenuList::Notify(FDetails::ApplyToPrefab(Editor));
         }
         SUI::Tooltip("Write this instance's values into the prefab; every other instance follows them where it did not change a value");
     }

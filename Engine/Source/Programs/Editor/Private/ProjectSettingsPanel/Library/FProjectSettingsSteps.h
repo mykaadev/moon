@@ -15,9 +15,6 @@ class FProjectSettingsSteps final
 public: // Functions
     FProjectSettingsSteps() = delete;
 
-    /** A failed result that says Error */
-    [[nodiscard]] static FProjectSettings::FResult Fail(const FError& Error) { return {.Message = Error.Message, .bFailed = true}; }
-
     /** The section that the setting named Name belongs to: r is Rendering, p is Physics, ui is Appearance */
     [[nodiscard]] static FString GetSectionOf(FStringView Name)
     {
@@ -130,12 +127,12 @@ public: // Functions
     }
 
     /** Sets Name to Text in Layer and saves the layer's file; automated runs have no file and keep the change for this run only */
-    [[nodiscard]] static FProjectSettings::FResult Write(MEditor& Editor, FStringView Name, FStringView Text, ESettingLayer Layer)
+    [[nodiscard]] static FRunResult Write(MEditor& Editor, FStringView Name, FStringView Text, ESettingLayer Layer)
     {
         MSettings& Settings = Editor.GetApplication().GetSettings();
         if (const TResult<void> Set = Settings.SetValue(Name, Text, Layer); Set.IsError())
         {
-            return Fail(Set.GetError());
+            return {.Message = Set.GetError().Message, .Kind = EUINotify::Warning};
         }
         const FString& File = Settings.GetFile(Layer);
         if (File.IsEmpty())
@@ -144,13 +141,13 @@ public: // Functions
         }
         if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
         {
-            return Fail(Saved.GetError());
+            return {.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
         }
         return {};
     }
 
     /** Takes Name's value out of Layer and saves the layer's file */
-    [[nodiscard]] static FProjectSettings::FResult Remove(MEditor& Editor, FStringView Name, ESettingLayer Layer)
+    [[nodiscard]] static FRunResult Remove(MEditor& Editor, FStringView Name, ESettingLayer Layer)
     {
         MSettings& Settings = Editor.GetApplication().GetSettings();
         Settings.ResetValue(Name, Layer);
@@ -158,7 +155,7 @@ public: // Functions
         {
             if (const TResult<void> Saved = Settings.SaveFile(Layer); Saved.IsError())
             {
-                return Fail(Saved.GetError());
+                return {.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
             }
         }
         return {};
@@ -246,13 +243,13 @@ public: // Functions
     }
 
     /** Saves Project to the project file, with a line for people */
-    [[nodiscard]] static FProjectSettings::FResult SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
+    [[nodiscard]] static FRunResult SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
     {
         const FString File = Editor.GetProjectFile();
         if (const TResult<void> Saved = FProjects::SaveDescriptor(Project, File); Saved.IsError())
         {
-            return Fail(Saved.GetError());
+            return {.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
         }
-        return {.Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File))};
+        return {.Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File)), .Kind = EUINotify::Success};
     }
 };

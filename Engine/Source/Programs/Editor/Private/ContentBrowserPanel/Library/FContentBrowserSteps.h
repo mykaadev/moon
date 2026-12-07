@@ -46,11 +46,8 @@ public: // Functions
     /** Forgets what was being done to the asset, when another one is selected */
     static void ResetSelectionState(FContentBrowserData& Data);
 
-    /** An item of the browser's own */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, EContentAction Action, bool bEnabled = true, bool bChecked = false, FStringView Tooltip = {});
-
     /** Runs an action of the asset menu on the selected asset */
-    [[nodiscard]] static FMenus::FRunResult RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action);
+    [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action);
 
     /** Runs an action of the view menu; Value names the kind for a filter chip */
     static void RunViewAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action, FStringView Value);
@@ -59,19 +56,19 @@ public: // Functions
     static void ToggleFilterChip(FContentBrowserData& Data, MEditor& Editor, EAssetType Type);
 
     /** Opens the asset Entry in the Asset Viewer, through asset.view; a failure is the note */
-    [[nodiscard]] static FMenus::FRunResult ViewAsset(MEditor& Editor, const FAssetEntry& Entry);
+    [[nodiscard]] static FRunResult ViewAsset(MEditor& Editor, const FAssetEntry& Entry);
 
     /** Opens the prefab Entry in a tab of its own, through prefab.edit */
     static void EditPrefab(MEditor& Editor, const FAssetEntry& Entry);
 
     /** Plays the sound Entry once, ending the one heard before */
-    [[nodiscard]] static FMenus::FRunResult PlaySound(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry);
+    [[nodiscard]] static FRunResult PlaySound(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry);
 
     /** Opens the scene Entry, asking first when work would be lost */
     static void OpenScene(MEditor& Editor, const FAssetEntry& Entry);
 
     /** Opens Path with the system's program for it */
-    [[nodiscard]] static FMenus::FRunResult OpenWithSystem(FStringView Path);
+    [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);
 
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
     static void RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments);

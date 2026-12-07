@@ -78,8 +78,6 @@ private:
     /** Draws the question before a delete, with the references that will break */
     void DrawDeleteConfirm(const FContentDetailsView& Details);
 
-    /** Shows what an action gave, when it has something to say */
-    static void Notify(const FMenus::FRunResult& Result);
 
 private: // Variables
     /** The editor */

@@ -145,6 +145,15 @@ bool FOutliner::HasFilters(const FOutlinerData& Data)
     return Data.bOnlyUnsaved || Data.bOnlyProblems || Data.bOnlyPrefabs || !Data.HiddenKinds.IsEmpty();
 }
 
+void FOutliner::ClearFilters(FOutlinerData& Data)
+{
+    Data.bOnlyUnsaved = false;
+    Data.bOnlyProblems = false;
+    Data.bOnlyPrefabs = false;
+    Data.HiddenKinds.SetNum(0);
+    Data.Search.Clear();
+}
+
 FStringView FOutliner::GetWorldTag(MEditor& Editor)
 {
     return Editor.IsPlaying() ? FStringView("Play world") : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
@@ -164,21 +173,21 @@ TArray<FMenuItem> FOutliner::GetChips(const FOutlinerData& Data)
     }
     if (Data.bOnlyUnsaved)
     {
-        Chips.Add(FMenus::Action("Unsaved \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyUnsaved)));
+        Chips.Add(FMenus::Action("Unsaved \xC3\x97", EOutlinerAction::ToggleOnlyUnsaved));
     }
     if (Data.bOnlyProblems)
     {
-        Chips.Add(FMenus::Action("Problems \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyProblems)));
+        Chips.Add(FMenus::Action("Problems \xC3\x97", EOutlinerAction::ToggleOnlyProblems));
     }
     if (Data.bOnlyPrefabs)
     {
-        Chips.Add(FMenus::Action("Prefab Instances \xC3\x97", static_cast<int32>(EOutlinerAction::ToggleOnlyPrefabs)));
+        Chips.Add(FMenus::Action("Prefab Instances \xC3\x97", EOutlinerAction::ToggleOnlyPrefabs));
     }
     for (const FString& Kind : Data.HiddenKinds)
     {
-        Chips.Add(FMenus::Action(FString::Format("No {} \xC3\x97", Kind), static_cast<int32>(EOutlinerAction::ToggleKind), false, true, Kind));
+        Chips.Add(FMenus::Action(FString::Format("No {} \xC3\x97", Kind), EOutlinerAction::ToggleKind, false, true, Kind));
     }
-    Chips.Add(FMenus::Action("Clear All", static_cast<int32>(EOutlinerAction::ClearFilters)));
+    Chips.Add(FMenus::Action("Clear All", EOutlinerAction::ClearFilters));
     return Chips;
 }
 

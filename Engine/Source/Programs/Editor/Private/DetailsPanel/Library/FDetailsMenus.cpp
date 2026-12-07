@@ -29,7 +29,7 @@ TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
                 Items.Add(FMenus::Section(bBehaviors ? "Behaviors" : "Components"));
                 bSectionAdded = true;
             }
-            Items.Add(FMenus::Action(Type.Struct->DisplayName, static_cast<int32>(EDetailsAction::AddComponent), false, true, Type.Struct->DisplayName));
+            Items.Add(FMenus::Action(Type.Struct->DisplayName, EDetailsAction::AddComponent, false, true, Type.Struct->DisplayName));
         }
     }
     return Items;
@@ -69,7 +69,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     return Items;
 }
 
-FMenus::FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
+FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind != EMenuItemKind::Action)
     {

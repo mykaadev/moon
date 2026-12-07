@@ -75,7 +75,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     return Items;
 }
 
-FMenus::FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
+FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind != EMenuItemKind::Action)
     {
@@ -255,7 +255,7 @@ FAboutView FMainWindow::GetAbout(MEditor& Editor)
 
 FMenuItem FMainWindow::Action(FStringView Label, EMainWindowAction Action, FStringView Value, bool bEnabled, bool bChecked, FStringView Shortcut)
 {
-    FMenuItem Item = FMenus::Action(Label, static_cast<int32>(Action), bChecked, bEnabled, Value);
+    FMenuItem Item = FMenus::Action(Label, Action, bChecked, bEnabled, Value);
     Item.Shortcut = FString(Shortcut);
     return Item;
 }

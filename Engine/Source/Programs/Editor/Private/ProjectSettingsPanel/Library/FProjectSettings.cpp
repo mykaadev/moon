@@ -151,17 +151,17 @@ FStringView FProjectSettings::GetNoRowsText(const FProjectSettingsData& Data)
     return Data.bModifiedOnly ? FStringView("No value here differs from its default.") : FStringView("No setting matches.");
 }
 
-FProjectSettings::FResult FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
+FRunResult FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
 {
     return FProjectSettingsSteps::Write(Editor, Name, Text, FProjectSettingsSteps::GetTarget(Data, Name));
 }
 
-FProjectSettings::FResult FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
+FRunResult FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
 {
     return SetValue(Data, Editor, Row.Name, bOn ? "true" : "false");
 }
 
-FProjectSettings::FResult FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, int32 Choice)
+FRunResult FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, int32 Choice)
 {
     if (Choice < 0 || Choice >= Row.Choices.Num())
     {
@@ -170,7 +170,7 @@ FProjectSettings::FResult FProjectSettings::SetChoice(const FProjectSettingsData
     return SetValue(Data, Editor, Row.Name, Row.Choices[Choice]);
 }
 
-FProjectSettings::FResult FProjectSettings::TypeText(FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
+FRunResult FProjectSettings::TypeText(FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
 {
     Data.Drafts.FindOrAdd(Row.Name) = FString(Text);
     const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSettings().FindSetting(Row.Name);
@@ -181,7 +181,7 @@ FProjectSettings::FResult FProjectSettings::TypeText(FProjectSettingsData& Data,
     return SetValue(Data, Editor, Row.Name, Text);
 }
 
-FProjectSettings::FResult FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
+FRunResult FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
     return FProjectSettingsSteps::Remove(Editor, Name, FProjectSettingsSteps::GetTarget(Data, Name));
 }
@@ -238,7 +238,7 @@ void FProjectSettings::ToggleRecording(FProjectSettingsData& Data, FStringView I
     Data.RecordingFor = Data.RecordingFor == Id ? FString() : FString(Id);
 }
 
-FProjectSettings::FResult FProjectSettings::TakeKeys(FProjectSettingsData& Data, MEditor& Editor, FStringView Pressed)
+FRunResult FProjectSettings::TakeKeys(FProjectSettingsData& Data, MEditor& Editor, FStringView Pressed)
 {
     if (Data.RecordingFor.IsEmpty() || Pressed.IsEmpty())
     {
@@ -253,7 +253,7 @@ FProjectSettings::FResult FProjectSettings::TakeKeys(FProjectSettingsData& Data,
     return FProjectSettingsSteps::Write(Editor, FString::Format("keys.{}", Command), Pressed == "Backspace" ? FStringView() : Pressed, ESettingLayer::User);
 }
 
-FProjectSettings::FResult FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
+FRunResult FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
 {
     return FProjectSettingsSteps::Remove(Editor, FString::Format("keys.{}", Id), ESettingLayer::User);
 }

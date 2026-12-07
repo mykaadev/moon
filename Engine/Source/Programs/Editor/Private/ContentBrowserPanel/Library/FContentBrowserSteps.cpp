@@ -17,10 +17,10 @@
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MTransactions.h"
 
-FMenus::FRunResult FContentBrowserSteps::ViewAsset(MEditor& Editor, const FAssetEntry& Entry)
+FRunResult FContentBrowserSteps::ViewAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
     const TResult<FCommandResult> Result = Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
-    return Result.IsError() ? FMenus::FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FMenus::FRunResult{};
+    return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FRunResult{};
 }
 
 void FContentBrowserSteps::EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
@@ -199,7 +199,7 @@ TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
     return Folders;
 }
 
-FMenus::FRunResult FContentBrowserSteps::PlaySound(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry)
+FRunResult FContentBrowserSteps::PlaySound(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry)
 {
     MAudio& Audio = Editor.GetApplication().GetAudio();
     Audio.Stop(Data.Hearing);
@@ -217,7 +217,7 @@ void FContentBrowserSteps::OpenScene(MEditor& Editor, const FAssetEntry& Entry)
     FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry())));
 }
 
-FMenus::FRunResult FContentBrowserSteps::OpenWithSystem(FStringView Path)
+FRunResult FContentBrowserSteps::OpenWithSystem(FStringView Path)
 {
     if (const TResult<void> Opened = FPlatformShell::OpenFile(Path); Opened.IsError())
     {
@@ -231,13 +231,6 @@ void FContentBrowserSteps::ResetSelectionState(FContentBrowserData& Data)
     Data.bRenaming = false;
     Data.bConfirmingDelete = false;
     Data.Note.Clear();
-}
-
-FMenuItem FContentBrowserSteps::Action(FStringView Label, EContentAction Action, bool bEnabled, bool bChecked, FStringView Tooltip)
-{
-    FMenuItem Item = FMenus::Action(Label, static_cast<int32>(Action), bChecked, bEnabled);
-    Item.Tooltip = FString(Tooltip);
-    return Item;
 }
 
 FStringView FContentBrowserSteps::GetOpenHint(EAssetType Type)
@@ -256,12 +249,17 @@ FStringView FContentBrowserSteps::GetOpenHint(EAssetType Type)
         return "Double-click to place it on the ground, or drag it into the view";
     case EAssetType::Sound:
         return "Double-click to hear it";
-    default:
+    case EAssetType::Font:
+    case EAssetType::Data:
+    case EAssetType::InputActions:
+    case EAssetType::Widget:
+    case EAssetType::Style:
         return {};
     }
+    return {};
 }
 
-FMenus::FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
+FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
 {
     const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
     const FAssetEntry Entry = Found != nullptr ? *Found : FAssetEntry();

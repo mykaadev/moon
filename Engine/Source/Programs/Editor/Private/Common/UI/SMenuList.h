@@ -14,7 +14,10 @@ public: // Functions
     [[nodiscard]] static FMenuChoice Draw(TArrayView<const FMenuItem> Items);
 
     /** Draws Items, hands the item chosen in this frame to Run, and shows what Run answers as a notice */
-    static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FMenus::FRunResult(const FMenuItem&, const FMenuChoice&)>& Run);
+    static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run);
+
+    /** Shows Result as a notice of its kind; nothing when its message is empty */
+    static void Notify(const FRunResult& Result);
 
 private:
     /** Draws a command, lines or action item in its tone, with its tooltip; true when chosen */

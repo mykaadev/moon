@@ -114,7 +114,7 @@ void SOutlinerPanel::DrawChips()
     {
         if (SUI::Button(Chips[Index].Label, Index + 1 < Chips.Num() ? EUIButton::Outline : EUIButton::Ghost))
         {
-            (void)FOutliner::RunMenuItem(Data, Editor, Chips[Index], {.Index = Index});
+            SMenuList::Notify(FOutliner::RunMenuItem(Data, Editor, Chips[Index], {.Index = Index}));
         }
         if (Index + 1 < Chips.Num())
         {
@@ -193,10 +193,9 @@ void SOutlinerPanel::DrawEmptyNote(const FOutlinerList& List)
     }
     SUI::Text("Nothing matches.", EUITone::Faint);
     SUI::SameLine();
-    const FMenuItem Clear = FMenus::Action("Clear Filters", static_cast<int32>(EOutlinerAction::ClearFilters));
-    if (SUI::Button(Clear.Label, EUIButton::Ghost))
+    if (SUI::Button("Clear Filters", EUIButton::Ghost))
     {
-        (void)FOutliner::RunMenuItem(Data, Editor, Clear, {.Index = 0});
+        FOutliner::ClearFilters(Data);
     }
 }
 

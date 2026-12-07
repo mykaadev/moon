@@ -118,7 +118,7 @@ void FDetails::SetActive(MEditor& Editor, bool bActive)
     (void)Editor.RunCommand("entity.setActive", MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("active", bActive ? "true" : "false"));
 }
 
-FMenus::FRunResult FDetails::CopyId(MEditor& Editor)
+FRunResult FDetails::CopyId(MEditor& Editor)
 {
     SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
     return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};
@@ -137,7 +137,7 @@ void FDetails::RevertToPrefab(MEditor& Editor)
     (void)Editor.RunCommand("prefab.revert", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
-FMenus::FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
+FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 {
     if (const TOptional<FCommandResult> Applied = Editor.RunCommand("prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
     {

@@ -56,8 +56,6 @@ private:
     /** Draws the commands with their keys */
     void DrawShortcuts();
 
-    /** Shows what a change gave, when it has something to say */
-    static void Notify(const FProjectSettings::FResult& Result);
 
 private: // Variables
     /** The editor */

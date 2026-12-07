@@ -57,6 +57,9 @@ public: // Functions
     /** True when a filter is on, so the Filter button stands out */
     [[nodiscard]] static bool HasFilters(const FOutlinerData& Data);
 
+    /** Turns every filter off and clears the search */
+    static void ClearFilters(FOutlinerData& Data);
+
     /** The world the list shows, as its tag says it */
     [[nodiscard]] static FStringView GetWorldTag(class MEditor& Editor);
 
@@ -116,7 +119,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in a menu, or among the chips: the Outliner's own actions here, commands through FMenus */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    [[nodiscard]] static FRunResult RunMenuItem(FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     // Renaming in place
 

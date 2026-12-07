@@ -87,6 +87,16 @@ struct FMenuChoice final
     [[nodiscard]] bool IsSet() const { return Index != IndexNone; }
 };
 
+// What running an editor action gave, for a notice; an empty message shows nothing
+struct FRunResult final
+{
+    /** The notice's text */
+    FString Message{};
+
+    /** The notice's kind: Warning when the action failed */
+    EUINotify Kind = EUINotify::Info;
+};
+
 // A change that the property grid is about to make
 struct FPropertyEdit final
 {

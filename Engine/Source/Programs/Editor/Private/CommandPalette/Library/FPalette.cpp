@@ -107,7 +107,7 @@ bool FPalette::CanRun(MEditor& Editor, const FCommandDesc& Command)
     return Editor.GetCommands().CanRun(Command.Id);
 }
 
-FPalette::FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FCommandDesc& Command)
+FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FCommandDesc& Command)
 {
     // The typed inputs read as the console reads them
     const FString Id = Command.Id;
@@ -115,7 +115,7 @@ FPalette::FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, co
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
     if (Arguments.IsError())
     {
-        return {.Message = Arguments.GetError().Message, .bFailed = true};
+        return {.Message = Arguments.GetError().Message, .Kind = EUINotify::Warning};
     }
     MCommandArguments Given;
     for (const FCommandArgument& Argument : Arguments->GetValues())
@@ -126,7 +126,7 @@ FPalette::FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, co
         }
     }
     const TOptional<FCommandResult> Result = Editor.RunCommand(Id, Given);
-    return {.Message = Result.IsSet() ? Result->Message : FString(), .bFailed = false};
+    return {.Message = Result.IsSet() ? Result->Message : FString(), .Kind = EUINotify::Success};
 }
 
 FString FPalette::GetUnavailableReason(MEditor& Editor, const FCommandDesc& Command)

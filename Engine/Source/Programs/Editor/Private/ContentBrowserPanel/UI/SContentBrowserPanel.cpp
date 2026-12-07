@@ -46,17 +46,9 @@ void SContentBrowserPanel::BrowseTo(FAssetId Id)
     FContentBrowser::BrowseTo(Data, Editor, Id);
 }
 
-void SContentBrowserPanel::Notify(const FMenus::FRunResult& Result)
-{
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.Kind, Result.Message);
-    }
-}
-
 void SContentBrowserPanel::Draw()
 {
-    Notify(FContentBrowser::Update(Data, Editor));
+    SMenuList::Notify(FContentBrowser::Update(Data, Editor));
     DrawToolBar();
 
     // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
@@ -225,7 +217,7 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         }
         if (DrawTile(Tiles[Index], TileWidth))
         {
-            Notify(FContentBrowser::Open(Data, Editor, Tiles[Index].Id));
+            SMenuList::Notify(FContentBrowser::Open(Data, Editor, Tiles[Index].Id));
         }
     }
     if (Tiles.IsEmpty())
@@ -374,7 +366,7 @@ void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
         SUI::SameLine();
         if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
         {
-            Notify(FContentBrowser::CopyId(Data));
+            SMenuList::Notify(FContentBrowser::CopyId(Data));
         }
         SUI::Property("Identity in");
         SUI::TextInFont(Details.MetaFile, EUIFont::MonoSmall, EUITone::Muted);

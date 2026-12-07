@@ -57,8 +57,6 @@ private:
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<FMenuItem>& Items);
 
-    /** Shows what an action gave, when it has something to say */
-    static void Notify(const FMenus::FRunResult& Result);
 
 private: // Variables
     /** The editor */

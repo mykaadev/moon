@@ -44,7 +44,7 @@ public: // Functions
     static void SetActive(class MEditor& Editor, bool bActive);
 
     /** Puts the entity's id on the clipboard */
-    [[nodiscard]] static FMenus::FRunResult CopyId(class MEditor& Editor);
+    [[nodiscard]] static FRunResult CopyId(class MEditor& Editor);
 
     /** Selects the instance's prefab in the Content Browser */
     static void SelectPrefabAsset(class MEditor& Editor);
@@ -53,7 +53,7 @@ public: // Functions
     static void RevertToPrefab(class MEditor& Editor);
 
     /** Writes the instance's values into its prefab */
-    [[nodiscard]] static FMenus::FRunResult ApplyToPrefab(class MEditor& Editor);
+    [[nodiscard]] static FRunResult ApplyToPrefab(class MEditor& Editor);
 
     /** Makes the instance's entities plain entities */
     static void Unpack(class MEditor& Editor);
@@ -130,5 +130,5 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the Add menu or the property menu */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
 };

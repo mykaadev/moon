@@ -2,6 +2,7 @@
 
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
+#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -212,9 +213,5 @@ void SCommandPalette::RunChosen(const FCommandDesc& Command)
 {
     // The palette closes, then says what the command did
     SUI::CloseDialog();
-    const FPalette::FRunResult Result = FPalette::Run(Data, Editor, Command);
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.bFailed ? EUINotify::Warning : EUINotify::Success, Result.Message);
-    }
+    SMenuList::Notify(FPalette::Run(Data, Editor, Command));
 }

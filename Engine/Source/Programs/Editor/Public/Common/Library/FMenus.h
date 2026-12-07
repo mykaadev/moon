@@ -7,17 +7,6 @@
 // Builds the menu items that the editor's tools share, and runs the ones that run commands
 class FMenus final
 {
-public: // Types
-    /** What running an item gave, for a notification; an empty message shows nothing */
-    struct FRunResult
-    {
-        /** The notification's text */
-        FString Message;
-
-        /** The notification's kind */
-        EUINotify Kind = EUINotify::Info;
-    };
-
 public: // Functions
     FMenus() = delete;
 
@@ -27,8 +16,14 @@ public: // Functions
     /** An item that runs Lines as one undo step titled Label, when the command Id can run */
     [[nodiscard]] static FMenuItem Lines(class MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);
 
-    /** An item of the tool that builds the menu: Action and Value say which, and its library runs it */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, int32 Action, bool bChecked = false, bool bEnabled = true, FStringView Value = {});
+    /** An item of the tool that builds the menu, with Tooltip: Action, one of the tool's actions, and Value say which, and its library runs it */
+    template <typename ActionType>
+    [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false, bool bEnabled = true, FStringView Value = {},
+                                          FStringView Tooltip = {})
+    {
+        return {.Kind = EMenuItemKind::Action, .Label = FString(Label), .Tooltip = FString(Tooltip), .bEnabled = bEnabled, .bChecked = bChecked,
+                .Action = static_cast<int32>(Action), .Value = FString(Value)};
+    }
 
     /** An item that cannot be chosen, with Why as its tooltip */
     [[nodiscard]] static FMenuItem Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});
@@ -51,8 +46,12 @@ public: // Functions
     /** The end of the submenu started last */
     [[nodiscard]] static FMenuItem SubmenuEnd();
 
-    /** A text field holding Value, with Hint, that reports typing as Action */
-    [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, int32 Action, bool bSameLine = false);
+    /** A text field holding Value, with Hint, that reports typing as Action, one of the tool's actions */
+    template <typename ActionType>
+    [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, ActionType Action, bool bSameLine = false)
+    {
+        return {.Kind = EMenuItemKind::Field, .Label = FString(Hint), .Action = static_cast<int32>(Action), .Value = FString(Value), .bSameLine = bSameLine};
+    }
 
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
     static void AddPrefabs(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Where);

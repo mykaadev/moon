@@ -292,7 +292,7 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
 
 void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, const FPropertyInfo& Property, const FString& Path, const FString& Reference)
 {
-    Items.Add(FMenus::Action("Copy Value", static_cast<int32>(EDetailsAction::CopyValue)));
+    Items.Add(FMenus::Action("Copy Value", EDetailsAction::CopyValue));
     const FString Clipboard(SUI::GetClipboard().View().TrimStartAndEnd());
     if (Clipboard.IsEmpty() || !Property.bEditable)
     {
@@ -304,17 +304,14 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
 
 void FDetailsSteps::AddSourceItems(TArray<FMenuItem>& Items, const FPropertyInfo& Property)
 {
-    FMenuItem CopyPath = FMenus::Action("Copy Property Path", static_cast<int32>(EDetailsAction::CopyPath));
-    CopyPath.Tooltip = "The path that property.set and property.reset take";
-    Items.Add(MoveTemp(CopyPath));
+    Items.Add(FMenus::Action("Copy Property Path", EDetailsAction::CopyPath, false, true, {}, "The path that property.set and property.reset take"));
     if (Property.SourceFile.IsEmpty())
     {
         Items.Add(FMenus::Unavailable("Show in C++ Source", "This build has no reflection, so it does not know where the member is declared"));
         return;
     }
-    FMenuItem Source = FMenus::Action("Show in C++ Source", static_cast<int32>(EDetailsAction::ShowSource));
-    Source.Tooltip = FString::Format("{}:{}", Property.SourceFile, Property.SourceLine);
-    Items.Add(MoveTemp(Source));
+    const FString Where = FString::Format("{}:{}", Property.SourceFile, Property.SourceLine);
+    Items.Add(FMenus::Action("Show in C++ Source", EDetailsAction::ShowSource, false, true, {}, Where));
 }
 
 FMenuItem FDetailsSteps::GetPrefabItem(const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)

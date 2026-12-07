@@ -24,7 +24,7 @@ public: // Functions
     static void Stop(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Each frame, before drawing: forgets a selected asset that is gone, and imports a file the dialog picked */
-    [[nodiscard]] static FMenus::FRunResult Update(FContentBrowserData& Data, class MEditor& Editor);
+    [[nodiscard]] static FRunResult Update(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows the folder of the asset Id and selects it */
     static void BrowseTo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
@@ -120,13 +120,13 @@ public: // Functions
     static void Select(FContentBrowserData& Data, FAssetId Id);
 
     /** A double click on a tile: places a texture as a sprite, views a mesh in the Asset Viewer, edits a prefab, plays a sound, opens a scene */
-    [[nodiscard]] static FMenus::FRunResult Open(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
+    [[nodiscard]] static FRunResult Open(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 
     /** The menu of the selected asset */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the asset menu or the view menu */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     // The selected asset
 
@@ -173,7 +173,7 @@ public: // Functions
     static void CancelDelete(FContentBrowserData& Data) { Data.bConfirmingDelete = false; }
 
     /** Puts the asset's id on the clipboard */
-    [[nodiscard]] static FMenus::FRunResult CopyId(const FContentBrowserData& Data);
+    [[nodiscard]] static FRunResult CopyId(const FContentBrowserData& Data);
 
     /** Selects the asset Id, one that the selected one points at */
     static void SelectDependency(FContentBrowserData& Data, FAssetId Id) { Data.Selected = Id; }

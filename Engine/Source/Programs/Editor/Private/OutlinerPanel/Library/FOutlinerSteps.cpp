@@ -231,8 +231,8 @@ void FOutlinerSteps::AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutli
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Note("New folder"));
-    Items.Add(FMenus::Field("Enemies", Data.NewFolder, static_cast<int32>(EOutlinerAction::TypeNewFolder)));
-    Items.Add(FMenus::Action("Move to New Folder", static_cast<int32>(EOutlinerAction::MoveToNewFolder), false, !Data.NewFolder.IsEmpty()));
+    Items.Add(FMenus::Field("Enemies", Data.NewFolder, EOutlinerAction::TypeNewFolder));
+    Items.Add(FMenus::Action("Move to New Folder", EOutlinerAction::MoveToNewFolder, false, !Data.NewFolder.IsEmpty()));
     Items.Add(FMenus::SubmenuEnd());
 }
 
@@ -268,13 +268,4 @@ void FOutlinerSteps::MoveToNewFolder(FOutlinerData& Data, MEditor& Editor)
     }
     (void)Editor.RunCommand("entity.move", MCommandArguments().Set("entities", JoinReferences(Data.MoveTargets)).Set("folder", Data.NewFolder));
     Data.NewFolder.Clear();
-}
-
-void FOutlinerSteps::ClearFilters(FOutlinerData& Data)
-{
-    Data.bOnlyUnsaved = false;
-    Data.bOnlyProblems = false;
-    Data.bOnlyPrefabs = false;
-    Data.HiddenKinds.SetNum(0);
-    Data.Search.Clear();
 }

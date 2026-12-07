@@ -43,7 +43,7 @@ void FContentBrowser::Stop(FContentBrowserData& Data, MEditor& Editor)
     }
 }
 
-FMenus::FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
+FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
     if (Data.Selected.IsValid() && Editor.GetApplication().GetAssetRegistry().Find(Data.Selected) == nullptr)
     {
@@ -149,21 +149,21 @@ TArray<FMenuItem> FContentBrowser::BuildViewMenu(const FContentBrowserData& Data
 {
     TArray<FMenuItem> Items{
         FMenus::Section("Folder Rows"),
-        FContentBrowserSteps::Action("Compact", EContentAction::RowsCompact, true, !Data.bComfortableRows),
-        FContentBrowserSteps::Action("Comfortable", EContentAction::RowsComfortable, true, Data.bComfortableRows),
+        FMenus::Action("Compact", EContentAction::RowsCompact, !Data.bComfortableRows, true),
+        FMenus::Action("Comfortable", EContentAction::RowsComfortable, Data.bComfortableRows, true),
         FMenus::Separator(),
         FMenus::Section("Tiles"),
-        FContentBrowserSteps::Action("Small", EContentAction::TilesSmall, true, Data.TileSize == EContentTileSize::Small),
-        FContentBrowserSteps::Action("Medium", EContentAction::TilesMedium, true, Data.TileSize == EContentTileSize::Medium),
-        FContentBrowserSteps::Action("Large", EContentAction::TilesLarge, true, Data.TileSize == EContentTileSize::Large),
+        FMenus::Action("Small", EContentAction::TilesSmall, Data.TileSize == EContentTileSize::Small, true),
+        FMenus::Action("Medium", EContentAction::TilesMedium, Data.TileSize == EContentTileSize::Medium, true),
+        FMenus::Action("Large", EContentAction::TilesLarge, Data.TileSize == EContentTileSize::Large, true),
         FMenus::Separator(),
         FMenus::Section("Filters"),
-        FContentBrowserSteps::Action("Show Filters", EContentAction::ToggleFilters, true, Data.bShowFilters),
+        FMenus::Action("Show Filters", EContentAction::ToggleFilters, Data.bShowFilters, true),
         FMenus::SubmenuBegin("Filter Chips", Data.bShowFilters),
     };
     for (const EAssetType Type : FContentBrowserSteps::ContentTypes)
     {
-        FMenuItem Item = FContentBrowserSteps::Action(FAssetThumbnails::GetTypeName(Type), EContentAction::ToggleFilterChip, true, Data.FilterChips.Contains(Type));
+        FMenuItem Item = FMenus::Action(FAssetThumbnails::GetTypeName(Type), EContentAction::ToggleFilterChip, Data.FilterChips.Contains(Type), true);
         Item.Value = FString(FAssetTypes::GetName(Type));
         Items.Add(Item);
     }

@@ -60,14 +60,18 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
     return Choice;
 }
 
-void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FMenus::FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
+void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
 {
     const FMenuChoice Choice = Draw(Items);
     if (!Choice.IsSet())
     {
         return;
     }
-    const FMenus::FRunResult Result = Run(Items[Choice.Index], Choice);
+    Notify(Run(Items[Choice.Index], Choice));
+}
+
+void SMenuList::Notify(const FRunResult& Result)
+{
     if (!Result.Message.IsEmpty())
     {
         SUI::Notify(Result.Kind, Result.Message);

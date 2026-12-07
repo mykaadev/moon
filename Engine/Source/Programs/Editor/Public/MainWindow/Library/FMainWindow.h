@@ -25,7 +25,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
 
     /** Runs what was chosen in one of the main window's menus */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
 
     /** The play controls: Play or Pause, one fixed step, Stop */
     [[nodiscard]] static FPlayControlsView GetPlayControls(class MEditor& Editor);

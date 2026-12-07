@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CommandPalette/Data/FPaletteData.h"
+#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 #include "UI/Data/FUIStyle.h"
 
@@ -8,17 +9,6 @@
 // chosen command, the arguments typed for it, and running it
 class FPalette final
 {
-public: // Types
-    /** What running a command gave: a message for people, and whether it failed */
-    struct FRunResult
-    {
-        /** What happened, for people */
-        FString Message;
-
-        /** True when the command failed */
-        bool bFailed = false;
-    };
-
 public: // Functions
     FPalette() = delete;
 

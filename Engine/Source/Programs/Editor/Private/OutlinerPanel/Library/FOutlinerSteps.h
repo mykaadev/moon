@@ -65,6 +65,4 @@ public: // Functions
     /** Moves the entities of the last entity menu into the folder typed, then clears it */
     static void MoveToNewFolder(FOutlinerData& Data, MEditor& Editor);
 
-    /** Turns every filter off and clears the search */
-    static void ClearFilters(FOutlinerData& Data);
 };
