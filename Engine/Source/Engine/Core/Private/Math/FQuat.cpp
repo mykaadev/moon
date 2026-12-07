@@ -50,6 +50,11 @@ FQuat FQuat::GetNormalized() const
     return {X * Scale, Y * Scale, Z * Scale, W * Scale};
 }
 
+FQuat FQuat::GetYawOnly() const
+{
+    return FRotator{.Pitch = 0.0f, .Yaw = ToRotator().Yaw, .Roll = 0.0f}.ToQuat();
+}
+
 FRotator FQuat::ToRotator() const
 {
     // Near straight up or down, yaw and roll turn about the same axis; all of it goes to yaw

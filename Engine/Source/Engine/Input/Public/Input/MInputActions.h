@@ -24,7 +24,8 @@ public: // Functions
     MInputActions(const MInputActions&) = delete;
     MInputActions& operator=(const MInputActions&) = delete;
 
-    /** Adds the contexts and actions of Set. Fails when a context name is taken, or an action already exists with another type */
+    /** Adds the contexts and actions of Set. Fails when a context name is taken, or an action already exists with
+     *  another type */
     TResult<void> AddSet(const FInputActionSet& Set);
 
     /** Removes every context and action. Ids found before become invalid */
@@ -42,7 +43,8 @@ public: // Functions
     /** True while the context Name is on */
     [[nodiscard]] bool IsContextActive(FStringView Name) const;
 
-    /** Evaluates every action from the device states of this frame and the last one. DeltaTime is the real time between them, in seconds */
+    /** Evaluates every action from the device states of this frame and the last one. DeltaTime is the real time between
+     *  them, in seconds */
     void Update(const FInputDeviceState& Current, const FInputDeviceState& Previous, float DeltaTime);
 
     /** True while the action fires */
@@ -165,7 +167,8 @@ private:
     /** The context named Name, compared without regard to case, or null */
     [[nodiscard]] const FContext* FindContext(FStringView Name) const;
 
-    /** The active contexts in the order they read their bindings: highest priority first, and of two with the same priority the newer */
+    /** The active contexts in the order they read their bindings: highest priority first, and of two with the same
+     *  priority the newer */
     [[nodiscard]] TArray<FContext*> GetReadOrder();
 
     /** Advances the binding State by one frame with its input's value Raw, and adds what it fires to Action */

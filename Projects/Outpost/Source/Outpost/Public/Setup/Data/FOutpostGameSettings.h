@@ -35,7 +35,8 @@ struct MSTRUCT(DisplayName("Outpost Game Settings")) FOutpostGameSettings final
     FString PlayerStartName = "Player Start";
 
     /** Where the rover starts when the scene has no player start, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Scene"), Units("cm"), Tooltip("Used only when the scene has no entity named Player Start Name"))
+    MPROPERTY(EditAnywhere, Category("Scene"), Units("cm"),
+        Tooltip("Used only when the scene has no entity named Player Start Name"))
     FVector FallbackStart{};
 
     /** Which way the rover faces at Fallback Start, in degrees from +X toward +Y */

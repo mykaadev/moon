@@ -68,7 +68,11 @@ void MChaseCamera::Place(const FVector& Eye, const FVector& LookPoint)
 {
     const FVector Direction = (LookPoint - Eye).GetSafeNormal();
     const float Flat = FMath::Sqrt(Direction.X * Direction.X + Direction.Y * Direction.Y);
-    const FRotator Look{.Pitch = FMath::RadiansToDegrees(FMath::Atan2(Direction.Z, Flat)), .Yaw = FMath::RadiansToDegrees(FMath::Atan2(Direction.Y, Direction.X)), .Roll = 0.0f};
+    const FRotator Look{
+        .Pitch = FMath::RadiansToDegrees(FVector2{Flat, Direction.Z}.GetAngle()),
+        .Yaw = FMath::RadiansToDegrees(FVector2{Direction.X, Direction.Y}.GetAngle()),
+        .Roll = 0.0f,
+    };
     FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     Transform.Local.Location = Eye;
     Transform.Local.Rotation = Look.ToQuat();

@@ -10,6 +10,7 @@
 #include "Content/Library/FMoonMinerContents.h"
 #include "Debug/MDebugDraw.h"
 #include "GameUI/MWidgetScreen.h"
+#include "Hud/UI/SMoonMinerHud.h"
 #include "Input/MInput.h"
 #include "Look/MMoonMinerLook.h"
 #include "Records/MMoonMinerRecords.h"
@@ -18,10 +19,13 @@
 #include "UI/MUIContext.h"
 #include "World/FScenePlane.h"
 
+MMoonMinerGame::MMoonMinerGame() = default;
+
+MMoonMinerGame::~MMoonMinerGame() = default;
+
 void MMoonMinerGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    Prefabs = &Application.GetPrefabs();
     Audio = &Application.GetAudio();
     PlayerInput = &Application.GetInput();
     Benchmark = Application.GetBenchmark();
@@ -54,7 +58,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
 
 void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
 {
-    if (!Content.IsSet())
+    if (Run == nullptr)
     {
         return;
     }
@@ -65,7 +69,8 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
         EndRun(Application.GetInput());
     }
 
-    // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the player's actions
+    // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the
+    // player's actions
     Run->SetPlayerControlled(State == EMoonMinerState::Playing);
     if (State == EMoonMinerState::Playing && bAutopilot)
     {
@@ -80,7 +85,7 @@ void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
     {
         Application.RequestExit();
     }
-    if (State != EMoonMinerState::Playing && Screens.Title.IsValid())
+    if (State != EMoonMinerState::Playing && Hud != nullptr)
     {
         UpdateMenu(Application, Input);
     }
@@ -114,28 +119,14 @@ TResult<void> MMoonMinerGame::LoadView(MApplication& Application)
     {
         return Loaded.GetError();
     }
+    TResult<TUniquePtr<SMoonMinerHud>> Screens = SMoonMinerHud::Load(Application, View, Loaded.GetValue().Arrow);
+    if (Screens.IsError())
+    {
+        return Screens.GetError();
+    }
     Content = Loaded.StealValue();
-    if (const TResult<void> ScreensReady = LoadScreens(Application); ScreensReady.IsError())
-    {
-        return ScreensReady.GetError();
-    }
+    Hud = Screens.StealValue();
     return SetUpInput(Application);
-}
-
-TResult<void> MMoonMinerGame::LoadScreens(MApplication& Application)
-{
-    TUniquePtr<MWidgetScreen>* const Targets[] = {&Screens.Hud, &Screens.Title, &Screens.GameOver};
-    const FAssetId Ids[] = {View.HudScreen, View.TitleScreen, View.GameOverScreen};
-    for (int32 Index = 0; Index < GetArrayCount(Ids); ++Index)
-    {
-        TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), Ids[Index]);
-        if (Loaded.IsError())
-        {
-            return Loaded.GetError();
-        }
-        *Targets[Index] = Loaded.StealValue();
-    }
-    return {};
 }
 
 TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
@@ -172,21 +163,27 @@ void MMoonMinerGame::SetUpPlayStart(MApplication& Application)
 void MMoonMinerGame::SetUpWorld(MApplication& Application)
 {
     // The rules and the look run on the application's world, which steps them
-    Run = &MMiningRun::AddSubsystems(*GameWorld, *Prefabs);
-    GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics, Look);
-    Look.Run = Run;
-    Look.SpeedZoom = View.SpeedZoom;
+    Run = &MMiningRun::AddSubsystems(*GameWorld, Application.GetPrefabs());
+    Look = &GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics);
     Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)
     {
-        Records = &Application.GetSession().AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
+        MSession& Session = Application.GetSession();
+        Records = &Session.AddSubsystem<MMoonMinerRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
     }
 
     // Without a camera of its own in the scene, the game makes one
-    const MEntity Camera = View.Camera.Resolve(*GameWorld);
-    Look.Camera = Camera.IsValid() && Camera.Has<FCameraComponent>() ? Camera : GameWorld->CreateEntity("Camera");
-    (void)Look.Camera.FindOrAdd<FCameraComponent>();
-    (void)Look.Camera.FindOrAdd<FTransformComponent>();
+    const MEntity Found = View.Camera.Resolve(*GameWorld);
+    const MEntity Camera = Found.IsValid() && Found.Has<FCameraComponent>() ? Found : GameWorld->CreateEntity("Camera");
+    if (!Camera.Has<FCameraComponent>())
+    {
+        Camera.Add<FCameraComponent>();
+    }
+    if (!Camera.Has<FTransformComponent>())
+    {
+        Camera.Add<FTransformComponent>();
+    }
+    Look->Follow(*Run, Camera, View.SpeedZoom);
 }
 
 void MMoonMinerGame::SetUpField(MApplication& Application)
@@ -199,10 +196,12 @@ void MMoonMinerGame::SetUpField(MApplication& Application)
         return;
     }
     const MEntity SceneSettings = FScene::FindSettings(*GameWorld);
-    FMiningRunSettings* const Field = SceneSettings.IsValid() ? SceneSettings.FindToEdit<FMiningRunSettings>() : nullptr;
+    FMiningRunSettings* const Field =
+        SceneSettings.IsValid() ? SceneSettings.FindToEdit<FMiningRunSettings>() : nullptr;
     if (Field == nullptr)
     {
-        FLog::Warning(LogMoonMiner, "The scene has no Mining Run settings, so -Rocks, -Debris and -Benchmark leave the field as it is.");
+        FLog::Warning(LogMoonMiner, "The scene has no Mining Run settings, so -Rocks, -Debris and -Benchmark leave "
+                                    "the field as it is.");
         return;
     }
 
@@ -233,6 +232,10 @@ void MMoonMinerGame::SetUpField(MApplication& Application)
 void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
 {
 #if !ENGINE_BUILD_SHIPPING
+    const auto DrawPanel = [this]()
+    {
+        DrawDebugPanel();
+    };
     Application.GetUI().GetPanels().Register({
         .Id = FString(DebugPanelId),
         .Title = "Moon Miner",
@@ -240,15 +243,24 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
         .Icon = EUIIcon::Moon,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
-        .Draw = [this]()
-    { DrawDebugPanel(); },
+        .Draw = DrawPanel,
     });
 
     // The console's show and the viewport's Show menu switch these with the engine's categories
     if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
-        Debug->AddCategory({.Name = FString(MMoonMinerLook::MiningRangeCategory), .Label = "Mining Range", .Group = "Moon Miner", .Color = FColor::FromHex(0xF2A27E)});
-        Debug->AddCategory({.Name = FString(MMiningRun::DebrisHitsCategory), .Label = "Debris Hits", .Group = "Moon Miner", .Color = FColor::FromHex(0xE06C75)});
+        Debug->AddCategory({
+            .Name = FString(MMoonMinerLook::MiningRangeCategory),
+            .Label = "Mining Range",
+            .Group = "Moon Miner",
+            .Color = FColor::FromHex(0xF2A27E),
+        });
+        Debug->AddCategory({
+            .Name = FString(MMiningRun::DebrisHitsCategory),
+            .Label = "Debris Hits",
+            .Group = "Moon Miner",
+            .Color = FColor::FromHex(0xE06C75),
+        });
     }
 #else
     (void)Application;
@@ -257,13 +269,16 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
 
 void MMoonMinerGame::RegisterCheats(MApplication& Application)
 {
+    const auto RunGiveOre = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    {
+        GiveOre(Console, Arguments);
+    };
     Application.GetConsole().RegisterCommand({
         .Name = FString(GiveOreCommand),
         .Arguments = "<count>",
         .Description = "Put ore in the ship's hold",
         .bCheat = true,
-        .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
-    { GiveOre(Console, Arguments); },
+        .Run = RunGiveOre,
     });
 }
 
@@ -289,13 +304,12 @@ void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
     if (NewState != State && NewState != EMoonMinerState::Title && Audio != nullptr)
     {
         const bool bStart = NewState == EMoonMinerState::Playing;
-        Audio->Play(bStart ? Content->StartSound : Content->OverSound, {.Volume = bStart ? View.StartSound.Volume : View.OverSound.Volume, .Bus = "UI"});
+        const float Volume = bStart ? View.StartSound.Volume : View.OverSound.Volume;
+        Audio->Play(bStart ? Content->StartSound : Content->OverSound, {.Volume = Volume, .Bus = "UI"});
     }
-    Look.bCameraJump = Look.bCameraJump || (State == EMoonMinerState::Title) != (NewState == EMoonMinerState::Title);
     State = NewState;
-    Look.bFollowShip = State != EMoonMinerState::Title;
-    Look.bShowShip = State != EMoonMinerState::Title;
-    Look.ViewSize = State == EMoonMinerState::Title ? View.TitleViewSize : View.FlyingViewSize;
+    const bool bFlying = State != EMoonMinerState::Title;
+    Look->ShowScreen(bFlying, bFlying ? View.FlyingViewSize : View.TitleViewSize);
     const bool bPlaying = State == EMoonMinerState::Playing;
     Input.DeactivateContext(bPlaying ? MenuContext : FlightContext);
     Input.ActivateContext(bPlaying ? FlightContext : MenuContext);
@@ -314,9 +328,8 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
         const FScenePlane Plane = FScenePlane::Of(*GameWorld);
         Ship.Local.Location = Plane.FromPlane(ShipStart.GetValue(), Plane.GetDepth(Ship.Local.Location));
     }
-    Look.ShipLook = Run->GetState().Ship.FindChild("Look");
-    Look.ShipLook.Edit<FSpriteComponent>().bVisible = Look.bShowShip;
-    Look.bCameraJump = true;
+    Look->SetShipLook(Run->GetState().Ship.FindChild("Look"));
+    Look->JumpCamera();
 }
 
 void MMoonMinerGame::StartRun(MInput& Input)
@@ -347,7 +360,7 @@ void MMoonMinerGame::EndRun(MInput& Input)
 
 void MMoonMinerGame::UpdateMenu(MApplication& Application, MInput& Input)
 {
-    MWidgetScreen& Menu = State == EMoonMinerState::Title ? *Screens.Title : *Screens.GameOver;
+    MWidgetScreen& Menu = Hud->GetMenu(State);
     if (Input.WasActionPressed(MenuUpAction))
     {
         Menu.MoveFocus(-1);

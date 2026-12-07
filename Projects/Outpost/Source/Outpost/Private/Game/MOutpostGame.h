@@ -25,9 +25,6 @@ public: // Functions
     /** Destructor */
     ~MOutpostGame() override;
 
-    MOutpostGame(const MOutpostGame&) = delete;
-    MOutpostGame& operator=(const MOutpostGame&) = delete;
-
     //~ Begin MApplicationClient
     void OnStart(class MApplication& Application) override;
 
@@ -66,7 +63,8 @@ private:
     [[nodiscard]] struct FOutpostHudState MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const;
 
     /** Sets State's bearing, distance and place on the picture of the delivery bay nearest to Location */
-    void AddNearestBay(struct FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View, FVector2 PictureSize) const;
+    void AddNearestBay(struct FOutpostHudState& State, const FVector& Location, const TOptional<FCameraView>& View,
+        FVector2 PictureSize) const;
 
     /** The bearing of To seen from From, in degrees from +X toward +Y */
     [[nodiscard]] static float GetBearing(const FVector& From, const FVector& To);
@@ -83,6 +81,30 @@ private:
 #endif
 
 private: // Variables
+    /** The input context that is always on: Quit, PhotoMode, Reset */
+    static constexpr FStringView GameContext = "Game";
+
+    /** The input context while the player drives */
+    static constexpr FStringView DriveContext = "Drive";
+
+    /** The actions the game's .input file must have */
+    static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
+
+    /** The name of the debug panel */
+    static constexpr FStringView PanelId = "Outpost.Rover";
+
+    /** The debug drawing category of the autopilot's route */
+    static constexpr FStringView RouteCategory = "outpost.route";
+
+    /** Meters in a centimeter */
+    static constexpr float MetersPerCentimeter = 0.01f;
+
+    /** Kilometers per hour in a centimeter per second */
+    static constexpr float KilometersPerHourPerCentimeterPerSecond = 0.036f;
+
+    /** The height below which the rover counts as fallen out of the world, in centimeters */
+    static constexpr float FallLimit = -10000.0f;
+
     /** The project's game settings */
     FOutpostGameSettings Settings;
 
@@ -116,15 +138,6 @@ private: // Variables
     /** Where the rover started, where a fall out of the world puts it back */
     FTransform Start{};
 
-    /** The input context that is always on: Quit, PhotoMode, Reset */
-    static constexpr FStringView GameContext = "Game";
-
-    /** The input context while the player drives */
-    static constexpr FStringView DriveContext = "Drive";
-
-    /** The actions the game's .input file must have */
-    static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
-
     /** The action that quits the game */
     FInputActionId QuitAction;
 
@@ -133,15 +146,6 @@ private: // Variables
 
     /** The action that puts the rover back on its wheels */
     FInputActionId ResetAction;
-
-    /** The name of the debug panel */
-    static constexpr FStringView PanelId = "Outpost.Rover";
-
-    /** The debug drawing category of the autopilot's route */
-    static constexpr FStringView RouteCategory = "outpost.route";
-
-    /** The height below which the rover counts as fallen out of the world, in centimeters */
-    static constexpr float FallLimit = -10000.0f;
 
     /** Seconds since the game started, for the hints */
     float RunTime = 0.0f;

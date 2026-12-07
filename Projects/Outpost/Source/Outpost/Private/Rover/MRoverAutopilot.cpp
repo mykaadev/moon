@@ -52,7 +52,7 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         return;
     }
     const FVector Local = Rover.Rotation.Inverse().RotateVector(ToTarget);
-    const float Angle = FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X));
+    const float Angle = FMath::RadiansToDegrees(FVector2{Local.X, Local.Y}.GetAngle());
     const float Steer = FMath::Clamp(Angle / FullSteeringAngle, -1.0f, 1.0f);
 
     // Held against something: back out with the wheels turned the other way, then try again
@@ -62,7 +62,8 @@ void MRoverAutopilot::OnFixedUpdate(float FixedDeltaTime)
         Controller->SetControls({.Throttle = -1.0f, .Steer = -Steer});
         return;
     }
-    // Slower into sharper turns, as the Moon's grip brakes slowly: a fast rover slides wide and circles a waypoint it cannot reach
+    // Slower into sharper turns, as the Moon's grip brakes slowly: a fast rover slides wide and circles a waypoint it
+    // cannot reach
     const float Sharpness = GetSharpness(ToTarget, Angle);
     const float Speed = Controller->GetForwardSpeed();
     const float WantedSpeed = FMath::Lerp(Controller->GetTopSpeed() * CruiseThrottle, TurnSpeed, Sharpness);

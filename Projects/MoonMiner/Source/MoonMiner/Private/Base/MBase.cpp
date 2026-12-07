@@ -32,6 +32,7 @@ void MBase::OnUpdate(float DeltaTime)
     // It turns in frame time, so it is not blended between steps
     FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
     const FScenePlane Plane = FScenePlane::Of(GetWorld());
-    Transform.Local.Rotation = Plane.FromPlaneAngle(Plane.ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime);
+    const float Angle = Plane.ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime;
+    Transform.Local.Rotation = Plane.FromPlaneAngle(Angle);
     Transform.bTeleport = true;
 }

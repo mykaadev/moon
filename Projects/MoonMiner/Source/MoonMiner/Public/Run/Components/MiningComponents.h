@@ -16,15 +16,18 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     FEntityRef Camera{};
 
     /** The moon shown during a run */
-    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f), Tooltip("Centimeters of moon across the shorter side of the window, while flying"))
+    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f),
+        Tooltip("Centimeters of moon across the shorter side of the window, while flying"))
     float FlyingViewSize = 1500.0f;
 
     /** The moon shown on the title screen */
-    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f), Tooltip("Centimeters of moon across the shorter side of the window, on the title screen"))
+    MPROPERTY(EditAnywhere, Category("Framing"), ClampMin(500.0f), ClampMax(6000.0f),
+        Tooltip("Centimeters of moon across the shorter side of the window, on the title screen"))
     float TitleViewSize = 3200.0f;
 
     /** How much more of the moon shows as the ship speeds up: the flying view size times this, by the ship's speed */
-    MPROPERTY(EditAnywhere, Category("Framing"), Tooltip("The flying view size times this, by the ship's speed in cm/s: the view widens as the ship goes faster"))
+    MPROPERTY(EditAnywhere, Category("Framing"),
+        Tooltip("The flying view size times this, by the ship's speed in cm/s: the view widens as the ship goes faster"))
     FCurve SpeedZoom = FCurve::MakeLine(0.0f, 1.0f, 900.0f, 1.3f);
 
     /** The input actions that the game reads */

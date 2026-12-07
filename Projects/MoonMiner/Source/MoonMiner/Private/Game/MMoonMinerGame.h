@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "Game/GameTypes.h"
 #include "Input/InputTypes.h"
-#include "Look/Data/FMoonMinerLookState.h"
 #include "Run/Components/MiningComponents.h"
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
@@ -22,6 +21,12 @@
 class MMoonMinerGame final : public MGame
 {
 public: // Functions
+    /** Constructor */
+    MMoonMinerGame();
+
+    /** Destructor */
+    ~MMoonMinerGame() override;
+
     //~ Begin MApplicationClient
     void OnStart(MApplication& Application) override;
 
@@ -41,9 +46,6 @@ public: // Functions
 private:
     /** Finds the startup scene's view, and loads its content, screens and input actions */
     TResult<void> LoadView(MApplication& Application);
-
-    /** Loads the HUD, the title and the game-over screens that the view names */
-    TResult<void> LoadScreens(MApplication& Application);
 
     /** Adds the actions that the view names, and checks that the game's are there */
     TResult<void> SetUpInput(MApplication& Application);
@@ -75,7 +77,8 @@ private:
     /** Starts a new run with the next seed */
     void StartRun(class MInput& Input);
 
-    /** Reacts to the end of a run: the next run for a benchmark, the game-over screen for a player, a new field on the title */
+    /** Reacts to the end of a run: the next run for a benchmark, the game-over screen for a player, a new field on the
+     *  title */
     void EndRun(class MInput& Input);
 
     /** Moves the menu's focus and chooses its button, on the title and game-over screens */
@@ -90,23 +93,8 @@ private:
     /** Draws the base ring and the ring around the rock being mined, on top of the world's sprites */
     void DrawRings(MRenderer& Renderer) const;
 
-    /** Draws the oxygen, the ore, the score, the time and the arrow to the base, seen through CameraView */
-    void DrawHud(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const;
-
-    /** Adds the HUD's message at the bottom, by what the ship does, to Bindings */
-    void AddHudMessage(struct FWidgetBindings& Bindings) const;
-
-    /** Draws an arrow at the screen edge that points to the base, while CameraView shows the base off screen */
-    void DrawBaseArrow(SUIPainter& Painter, const TOptional<FCameraView>& CameraView) const;
-
-    /** Draws the title screen: the name of the game, the controls and the menu */
-    void DrawTitle(SUIPainter& Painter) const;
-
-    /** Draws the result of the run and the menu */
-    void DrawGameOver(SUIPainter& Painter) const;
-
-    /** The color that the HUD's style names Color.<Name> */
-    [[nodiscard]] FColor GetColor(FStringView Name) const;
+    /** What the screens show this frame */
+    [[nodiscard]] struct FMoonMinerHudState MakeHudState() const;
 
 #if !ENGINE_BUILD_SHIPPING
     /** Shows the state of the run, for development */
@@ -125,15 +113,6 @@ private: // Variables
 
     /** How fast the stars move compared to the world, from 0 to 1 */
     static constexpr float StarParallax = 0.4f;
-
-    /** Size of the arrow to the base, in units of the HUD */
-    static constexpr float ArrowSize = 44.0f;
-
-    /** Distance from the arrow to the screen edge, in units of the HUD */
-    static constexpr float ArrowInset = 40.0f;
-
-    /** Distance from the arrow to its label, in units of the HUD */
-    static constexpr float ArrowLabelGap = 46.0f;
 
     /** The input context that is always on: Quit */
     static constexpr FStringView GameContext = "Game";
@@ -166,17 +145,14 @@ private: // Variables
     /** The arrow texture and the sounds. Empty when they did not load */
     TOptional<FMoonMinerContent> Content;
 
-    /** The HUD, the title and the game-over screens */
-    FMoonMinerScreens Screens;
+    /** The HUD, the title and the game-over screens, once they loaded */
+    TUniquePtr<class SMoonMinerHud> Hud;
 
     /** Plays the start and game-over sounds */
     class MAudio* Audio = nullptr;
 
     /** The player's input, whose bindings the screens name */
     const class MInput* PlayerInput = nullptr;
-
-    /** The project's prefabs, which make the run's entities */
-    class MPrefabLibrary* Prefabs = nullptr;
 
     /** The application's world, where the run lives */
     class MWorld* GameWorld = nullptr;
@@ -190,8 +166,8 @@ private: // Variables
     /** The engine's benchmark when the run is one, or null */
     class MBenchmark* Benchmark = nullptr;
 
-    /** What the look subsystem follows */
-    FMoonMinerLookState Look;
+    /** The look of the world: the camera, the ship's sprite and the juice */
+    class MMoonMinerLook* Look = nullptr;
 
     /** Which screen the game shows */
     EMoonMinerState State = EMoonMinerState::Title;

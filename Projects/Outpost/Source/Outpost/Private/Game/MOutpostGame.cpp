@@ -49,7 +49,8 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     {
         return InputReady.GetError();
     }
-    TResult<TUniquePtr<SOutpostHud>> Loaded = SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
+    TResult<TUniquePtr<SOutpostHud>> Loaded =
+        SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
     if (Loaded.IsError())
     {
         return Loaded.GetError();
@@ -104,9 +105,12 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
     }
     else if (!GameWorld->Find(Settings.PlayerStartName).IsValid())
     {
-        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' Fallback Start.", Settings.PlayerStartName);
+        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' "
+                                  "Fallback Start.",
+            Settings.PlayerStartName);
     }
-    TResult<MEntity> Placed = FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
+    TResult<MEntity> Placed =
+        FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
     if (Placed.IsError())
     {
         return Placed.GetError();
@@ -168,7 +172,8 @@ void MOutpostGame::SetUpAutopilot(MApplication& Application, int32 CrateCount)
         const TArray<FVector> Route = FOutpostSetup::ReadRoute(*GameWorld);
         if (Route.IsEmpty())
         {
-            FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. Add one, and its points, in the editor.");
+            FLog::Warning(LogOutpost, "The scene has no Autopilot Route with points, so the rover stands still. "
+                                      "Add one, and its points, in the editor.");
         }
         Autopilot = &Rover.AddBehavior<MRoverAutopilot>();
         Autopilot->FollowRoute(Route, true);
@@ -176,23 +181,22 @@ void MOutpostGame::SetUpAutopilot(MApplication& Application, int32 CrateCount)
     if (Benchmark != nullptr)
     {
         Benchmark->AddNote("Crates", FString::Format("{}", CrateCount));
-        Benchmark->AddNote("Waypoints", FString::Format("{}", Autopilot != nullptr ? Autopilot->GetWaypoints().Num() : 0));
+        const int32 Waypoints = Autopilot != nullptr ? Autopilot->GetWaypoints().Num() : 0;
+        Benchmark->AddNote("Waypoints", FString::Format("{}", Waypoints));
     }
 }
 
-void MOutpostGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
+void MOutpostGame::OnFixedUpdate(MApplication&, float)
 {
-    (void)Application;
-    (void)FixedDeltaTime;
     if (!bReady)
     {
         return;
     }
 
     // A rover that fell out of the world goes back to where it started
-    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
-    if (Transform.Local.Location.Z < FallLimit)
+    if (Rover.Get<FTransformComponent>().Local.Location.Z < FallLimit)
     {
+        FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
         Transform.Local.Location = Start.Location;
         Transform.Local.Rotation = Start.Rotation;
         Controller->RequestReset();
@@ -228,7 +232,8 @@ void MOutpostGame::OnUpdate(MApplication& Application, float DeltaTime)
 
 void MOutpostGame::TogglePhotoMode(MInput& Input)
 {
-    // In photo mode the camera flies, with its own controls, and the rover rolls on by itself, or as the autopilot drives it
+    // In photo mode the camera flies, with its own controls, and the rover rolls on by itself, or as the autopilot
+    // drives it
     bPhotoMode = !bPhotoMode;
     Chase->SetEnabled(!bPhotoMode);
     FreeCamera->SetEnabled(bPhotoMode);
@@ -259,6 +264,10 @@ void MOutpostGame::OnShutdown(MApplication& Application)
 #if !ENGINE_BUILD_SHIPPING
 void MOutpostGame::RegisterDebugTools(MApplication& Application)
 {
+    const auto DrawPanel = [this]()
+    {
+        DrawDebugPanel();
+    };
     Application.GetUI().GetPanels().Register({
         .Id = FString(PanelId),
         .Title = "Outpost",
@@ -266,14 +275,16 @@ void MOutpostGame::RegisterDebugTools(MApplication& Application)
         .Icon = EUIIcon::Moon,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = false,
-        .Draw = [this]()
-    {
-        DrawDebugPanel();
-    },
+        .Draw = DrawPanel,
     });
     if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
-        Debug->AddCategory({.Name = FString(RouteCategory), .Label = "Autopilot Route", .Group = "Outpost", .Color = FColor::FromHex(0xF0AC46)});
+        Debug->AddCategory({
+            .Name = FString(RouteCategory),
+            .Label = "Autopilot Route",
+            .Group = "Outpost",
+            .Color = FColor::FromHex(0xF0AC46),
+        });
     }
 }
 #endif

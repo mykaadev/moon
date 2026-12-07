@@ -65,7 +65,8 @@ private:
     /** Turns the steering toward the controls' over FixedDeltaTime, less far the faster the rover goes at Speed */
     void UpdateSteering(float Speed, float FixedDeltaTime);
 
-    /** Sets each wheel's motor to the speed of its own arc in the turn, as the rover's middle runs at WheelSpeed, with Torque, and its steering */
+    /** Sets each wheel's motor to the speed of its own arc in the turn, as the rover's middle runs at WheelSpeed, with
+     *  Torque, and its steering */
     void SetWheels(float WheelSpeed, float Torque);
 
     /** Stands the rover upright, lifted, with its wheels where they were placed, and stops it */

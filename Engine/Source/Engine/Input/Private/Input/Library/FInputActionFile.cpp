@@ -162,8 +162,9 @@ TResult<FInputBinding> FInputActionFile::ReadBinding(const FTomlNode& Table, con
     if (const TOptional<FString> Unknown = FindUnknownKey(Table, Keys))
     {
         return MakeError(
-            "{} has a binding with the unknown key '{}'. Bindings take Input, Trigger, HoldSeconds, Negate, Axis and DeadZone.", Path,
-            *Unknown);
+            "{} has a binding with the unknown key '{}'. Bindings take Input, Trigger, HoldSeconds, Negate, Axis "
+            "and DeadZone.",
+            Path, *Unknown);
     }
 
     FInputBinding Binding;
@@ -182,7 +183,8 @@ TResult<FInputBinding> FInputActionFile::ReadBinding(const FTomlNode& Table, con
     Binding.Source = *Source;
     if (Binding.Source.Is2D() && ActionType == EInputValueType::Axis1D)
     {
-        return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path, *InputName);
+        return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path,
+            *InputName);
     }
 
     const FString Trigger = Table["Trigger"].GetString().Get(FString("Held"));

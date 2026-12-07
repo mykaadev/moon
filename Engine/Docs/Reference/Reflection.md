@@ -60,7 +60,7 @@ Names for people come from the code: `FSpriteComponent` shows as "Sprite", `bIsD
 | `FColor` | a swatch and its `#RRGGBBAA` text |
 | `TAssetRef<T>`, `FAssetId` | a picker of the project's assets of that kind, with pictures |
 | `FEntityRef`, `TBehaviorRef<T>` | a picker of the world's entities (for a behavior, only those that have one) |
-| any `enum class` | a menu of its values |
+| any `enum class` | a menu of its values; a last value named `Count` is left out |
 | `FCurve` | a small graph that opens the curve editor |
 | a struct with properties of its own | its properties, indented |
 | `TArray` of any of these | "N items", a **+** that adds one, then each element as `[0]`, `[1]`; right-click an element to remove or move it |

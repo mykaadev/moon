@@ -38,10 +38,13 @@ public: // Functions
     /** True only in the frame the mouse button went down */
     [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
 
-    /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
+    /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed
+     *  applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
     [[nodiscard]] FVector2 GetMouseMotion() const { return MouseMotion; }
 
-    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask in every frame it should stay held, from a per-frame update rather than a fixed step; a frame without the request lets it go */
+    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask
+     *  in every frame it should stay held, from a per-frame update rather than a fixed step; a frame without the
+     *  request lets it go */
     void CaptureMouse() { bCaptureAsked = true; }
 
     /** True while the mouse is held, from the frame after the request */
@@ -53,7 +56,8 @@ public: // Functions
     /** Loads the .input asset Id of Assets and adds its contexts and actions */
     TResult<void> AddActions(const class MAssetRegistry& Assets, FAssetId Id);
 
-    /** Removes every context and action; ids found before turn invalid. An editor clears them when a game it plays stops */
+    /** Removes every context and action; ids found before turn invalid. An editor clears them when a game it plays
+     *  stops */
     void ClearActions();
 
     /** The action named Name; an invalid id when there is none */
@@ -86,7 +90,8 @@ public: // Functions
     /** The value of a 2D action, no longer than 1; X is right, Y is forward */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
-    /** Mutes the actions, or lets them be read again: while muted every action is idle, as in an editor that runs the game without giving it the controls. The keys and buttons still read for tools */
+    /** Mutes the actions, or lets them be read again: while muted every action is idle, as in an editor that runs the
+     *  game without giving it the controls. The keys and buttons still read for tools */
     void SetActionsMuted(bool bMuted) { bActionsMuted = bMuted; }
 
     /** True while the actions are muted */
@@ -104,10 +109,12 @@ public: // Functions
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
-    /** The inputs that drive Action, for people: its keys, or its gamepad inputs while a gamepad is connected, such as "W / Up" */
+    /** The inputs that drive Action, for people: its keys, or its gamepad inputs while a gamepad is connected, such as
+     *  "W / Up" */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
-    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame asked. The application calls it before reading the frame's events */
+    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame
+     *  asked. The application calls it before reading the frame's events */
     void BeginFrame();
 
     /**
