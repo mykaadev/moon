@@ -280,7 +280,7 @@ public: // Functions
     static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
     {
         const FPropertyInfo& Property = *Row.Property;
-        const FAssetId& Asset = *static_cast<const FAssetId*>(Row.Value);
+        const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
         const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
         View.bMissing = Asset.IsValid() && Entry == nullptr;
         View.Label = !Asset.IsValid() ? FString("None") : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
@@ -312,7 +312,7 @@ public: // Functions
     /** A mesh part picker: the part's name, or Body for none, and a menu of the mesh's parts; a name the mesh has no part for is missing */
     static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
     {
-        const FString& Part = *static_cast<const FString*>(Row.Value);
+        const FString& Part = FProperties::Read<FString>(Row);
         const TOptional<TArray<FString>> Parts = GetPartChoices(Row, Context);
         View.Choices.Add(FString("Body"));
         View.Choices.Append(Parts.Get(TArray<FString>()));
@@ -328,7 +328,7 @@ public: // Functions
     /** An entity picker: the entity's name, and a menu of the world's authored entities */
     static void DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
     {
-        const FEntityRef& Reference = *static_cast<const FEntityRef*>(Row.Value);
+        const FEntityRef& Reference = FProperties::Read<FEntityRef>(Row);
         const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
         View.bMissing = Reference.IsSet() && !Entity.IsValid();
         View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
@@ -442,16 +442,18 @@ bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContex
     return Entry != nullptr && (!Kind.IsSet() || Entry->Type == Kind.GetValue());
 }
 
-bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload, const TFunction<void()>& BeforeWrite)
+bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
+                       const FPropertyEditFunction& OnBeforeEdit)
 {
     if (!CanDrop(Row, Context, Payload))
     {
         return false;
     }
-    return Write(Row.Value, FAssetId::Parse(Payload).GetValue(), BeforeWrite);
+    Write(Row, FAssetId::Parse(Payload).GetValue(), OnBeforeEdit);
+    return true;
 }
 
-bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const TFunction<void()>& BeforeWrite)
+bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const FPropertyEditFunction& OnBeforeEdit)
 {
     const FPropertyInfo& Property = *Row.Property;
     if (Property.Kind == EPropertyKind::Enum)
@@ -461,7 +463,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         {
             return false;
         }
-        BeforeWrite();
+        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path});
         Enum.SetValue(Row.Value, Enum.Values[Index]);
         return true;
     }
@@ -473,7 +475,8 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         {
             Picked = Choices[Index - 1].Id;
         }
-        return Write(Row.Value, Picked, BeforeWrite);
+        Write(Row, Picked, OnBeforeEdit);
+        return true;
     }
     if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
     {
@@ -482,7 +485,8 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         {
             return false;
         }
-        return Write(Row.Value, Index == 0 ? FString() : Parts[Index - 1], BeforeWrite);
+        Write(Row, Index == 0 ? FString() : Parts[Index - 1], OnBeforeEdit);
+        return true;
     }
     if (Property.Kind == EPropertyKind::EntityRef)
     {
@@ -495,23 +499,22 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
                 Picked = FEntityRef::To(Entities[Index - 1]);
             }
         }
-        return Write(Row.Value, Picked, BeforeWrite);
+        Write(Row, Picked, OnBeforeEdit);
+        return true;
     }
     return false;
 }
 
-void FProperties::GetAngles(const void* Value, float OutAngles[3])
+FVector FProperties::GetAngles(const FPropertyRowView& Row)
 {
     // Roll, pitch and yaw in degrees; adding zero turns a negative zero into a plain one
-    const FRotator Rotator = static_cast<const FQuat*>(Value)->ToRotator();
-    OutAngles[0] = Rotator.Roll + 0.0f;
-    OutAngles[1] = Rotator.Pitch + 0.0f;
-    OutAngles[2] = Rotator.Yaw + 0.0f;
+    const FRotator Rotator = Read<FQuat>(Row).ToRotator();
+    return {Rotator.Roll + 0.0f, Rotator.Pitch + 0.0f, Rotator.Yaw + 0.0f};
 }
 
-bool FProperties::SetAngles(void* Value, const float Angles[3], const TFunction<void()>& BeforeWrite)
+void FProperties::SetAngles(const FPropertyRowView& Row, const FVector& Angles, const FPropertyEditFunction& OnBeforeEdit)
 {
-    return Write(Value, FRotator{.Pitch = Angles[1], .Yaw = Angles[2], .Roll = Angles[0]}.ToQuat(), BeforeWrite);
+    Write(Row, FRotator{.Pitch = Angles.Y, .Yaw = Angles.Z, .Roll = Angles.X}.ToQuat(), OnBeforeEdit);
 }
 
 bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
@@ -554,12 +557,4 @@ bool FProperties::MoveElement(const FPropertyRowView& Row, int32 To, const FProp
     FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.ListPath});
     Row.List->MoveElement(Row.ListValue, Row.ElementIndex, To);
     return true;
-}
-
-TFunction<void()> FProperties::MakeBeforeWrite(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
-{
-    return [Path = Row.Path, &OnBeforeEdit]()
-    {
-        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Path});
-    };
 }

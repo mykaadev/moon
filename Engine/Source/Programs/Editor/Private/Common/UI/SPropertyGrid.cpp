@@ -145,61 +145,101 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     // Each field edits a copy, which the library writes into the value after telling OnBeforeEdit
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
-    const TFunction<void()> BeforeWrite = FProperties::MakeBeforeWrite(Row, OnBeforeEdit);
     SUI::SetNextWidth(Width);
     switch (Property.Kind)
     {
     case EPropertyKind::Bool:
     {
-        bool bEdited = *static_cast<bool*>(Row.Value);
-        return SUI::Checkbox(FString::Format("##{}", Id), bEdited) && FProperties::Write(Row.Value, bEdited, BeforeWrite);
+        bool bEdited = FProperties::Read<bool>(Row);
+        if (!SUI::Checkbox(FString::Format("##{}", Id), bEdited))
+        {
+            return false;
+        }
+        FProperties::Write(Row, bEdited, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Int32:
     {
-        int32 Edited = *static_cast<int32*>(Row.Value);
-        return SUI::DragInt(Id, Edited, Property.ClampMin.IsSet() ? static_cast<int32>(Property.ClampMin.GetValue()) : INT32_MIN, Property.ClampMax.IsSet() ? static_cast<int32>(Property.ClampMax.GetValue()) : INT32_MAX) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        int32 Edited = FProperties::Read<int32>(Row);
+        const int32 Min = Property.ClampMin.IsSet() ? static_cast<int32>(Property.ClampMin.GetValue()) : INT32_MIN;
+        const int32 Max = Property.ClampMax.IsSet() ? static_cast<int32>(Property.ClampMax.GetValue()) : INT32_MAX;
+        if (!SUI::DragInt(Id, Edited, Min, Max))
+        {
+            return false;
+        }
+        FProperties::Write(Row, Edited, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Float:
-        return DrawFloat(Row, Width, BeforeWrite);
+        return DrawFloat(Row, Width, OnBeforeEdit);
     case EPropertyKind::String:
     {
         if (!Property.MeshPartOf.IsEmpty())
         {
-            return DrawChoices(Row, Context, Width, BeforeWrite);
+            return DrawChoices(Row, Context, Width, OnBeforeEdit);
         }
-        FString Edited = *static_cast<FString*>(Row.Value);
-        return SUI::TextField(Id, Edited) && FProperties::Write(Row.Value, MoveTemp(Edited), BeforeWrite);
+        FString Edited = FProperties::Read<FString>(Row);
+        if (!SUI::TextField(Id, Edited))
+        {
+            return false;
+        }
+        FProperties::Write(Row, MoveTemp(Edited), OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Vector2:
     {
-        FVector2 Edited = *static_cast<FVector2*>(Row.Value);
-        return DrawNumbers(Id, &Edited.X, 2, 1.0f, Property.Units, Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        FVector2 Edited = FProperties::Read<FVector2>(Row);
+        if (!DrawNumbers(Id, &Edited.X, 2, 1.0f, Property.Units, Property, Width))
+        {
+            return false;
+        }
+        FProperties::Write(Row, Edited, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Vector:
     {
-        FVector Edited = *static_cast<FVector*>(Row.Value);
-        return DrawNumbers(Id, &Edited.X, 3, 1.0f, Property.Units, Property, Width) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        FVector Edited = FProperties::Read<FVector>(Row);
+        if (!DrawNumbers(Id, &Edited.X, 3, 1.0f, Property.Units, Property, Width))
+        {
+            return false;
+        }
+        FProperties::Write(Row, Edited, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Rotation:
     {
-        float Angles[3];
-        FProperties::GetAngles(Row.Value, Angles);
-        return DrawNumbers(Id, Angles, 3, 0.5f, "\xC2\xB0", Property, Width) && FProperties::SetAngles(Row.Value, Angles, BeforeWrite);
+        FVector Angles = FProperties::GetAngles(Row);
+        if (!DrawNumbers(Id, &Angles.X, 3, 0.5f, "\xC2\xB0", Property, Width))
+        {
+            return false;
+        }
+        FProperties::SetAngles(Row, Angles, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Color:
     {
-        FColor Edited = *static_cast<FColor*>(Row.Value);
-        return SUI::ColorHexField(Id, Edited) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+        FColor Edited = FProperties::Read<FColor>(Row);
+        if (!SUI::ColorHexField(Id, Edited))
+        {
+            return false;
+        }
+        FProperties::Write(Row, Edited, OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Curve:
     {
-        FCurve Edited = *static_cast<FCurve*>(Row.Value);
-        return SUI::CurveField(Id, Edited, Width) && FProperties::Write(Row.Value, MoveTemp(Edited), BeforeWrite);
+        FCurve Edited = FProperties::Read<FCurve>(Row);
+        if (!SUI::CurveField(Id, Edited, Width))
+        {
+            return false;
+        }
+        FProperties::Write(Row, MoveTemp(Edited), OnBeforeEdit);
+        return true;
     }
     case EPropertyKind::Enum:
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:
-        return DrawChoices(Row, Context, Width, BeforeWrite);
+        return DrawChoices(Row, Context, Width, OnBeforeEdit);
     case EPropertyKind::Struct:
     case EPropertyKind::List:
         return false;
@@ -207,34 +247,51 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     return false;
 }
 
-bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const TFunction<void()>& BeforeWrite)
+bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit)
 {
     // Limited on both sides: a slider, with the number beside it
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     const float Min = Property.ClampMin.Get(-3.0e38f);
     const float Max = Property.ClampMax.Get(3.0e38f);
-    float Edited = *static_cast<float*>(Row.Value);
+    float Edited = FProperties::Read<float>(Row);
+    bool bEdited = false;
     if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
     {
         const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
         SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
-        bool bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
+        bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
         SUI::SameLine();
         SUI::SetNextWidth(NumberWidth);
         bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Unit = Property.Units, .Decimals = 2}) || bEdited;
-        return bEdited && FProperties::Write(Row.Value, Edited, BeforeWrite);
     }
-    return SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2}) && FProperties::Write(Row.Value, Edited, BeforeWrite);
+    else
+    {
+        bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2});
+    }
+    if (bEdited)
+    {
+        FProperties::Write(Row, Edited, OnBeforeEdit);
+    }
+    return bEdited;
 }
 
-bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const TFunction<void()>& BeforeWrite)
+bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+                                const FPropertyEditFunction& OnBeforeEdit)
 {
     // The value's name, and a menu of what it can be
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
-    const EUIIcon Icon = Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String ? EUIIcon::More : (Property.Kind == EPropertyKind::AssetId ? EUIIcon::Sprite : EUIIcon::Entity);
+    EUIIcon Icon = EUIIcon::Entity;
+    if (Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String)
+    {
+        Icon = EUIIcon::More;
+    }
+    else if (Property.Kind == EPropertyKind::AssetId)
+    {
+        Icon = EUIIcon::Sprite;
+    }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
     const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
@@ -244,7 +301,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     {
         SUI::OpenPopupMenu(MenuId);
     }
-    if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, BeforeWrite))
+    if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, OnBeforeEdit))
     {
         return true;
     }
@@ -258,7 +315,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
         // Assets as rows, each with its picture and kind
         const int32 Picked = DrawAssetMenu(Id, Picker);
         SUI::EndPopupMenu();
-        return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, BeforeWrite);
+        return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, OnBeforeEdit);
     }
     if (Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
     {
@@ -266,7 +323,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
         {
             if (SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen))
             {
-                bPicked = FProperties::Pick(Row, Context, Index, BeforeWrite) || bPicked;
+                bPicked = FProperties::Pick(Row, Context, Index, OnBeforeEdit) || bPicked;
             }
         }
         SUI::EndPopupMenu();

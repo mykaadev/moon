@@ -37,10 +37,11 @@ private:
     [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a float field, a slider with the number beside it when limited on both sides; true when it changed */
-    [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const TFunction<void()>& BeforeWrite);
+    [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit);
 
     /** A value picked from a menu, such as an enum, an asset, an entity or a mesh's part: its name, and its menu when clicked */
-    [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const TFunction<void()>& BeforeWrite);
+    [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+                                          const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws the right-click menu of an element row, MenuId, while it is open: remove the element, or move it up or down; true when the list changed */
     static bool DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
