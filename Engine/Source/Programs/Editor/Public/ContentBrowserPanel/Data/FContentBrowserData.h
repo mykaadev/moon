@@ -1,13 +1,13 @@
 #pragma once
 
-#include "Commands/Library/FAssetCommands.h"
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"
+#include "Commands/Library/FAssetCommands.h"
+#include "ContentBrowserPanel/ContentBrowserPanelTypes.h"
 #include "CoreMinimal.h"
 #include "Platform/MFileDialog.h"
 #include "UI/Data/FUIStyle.h"
-#include "ContentBrowserPanel/ContentBrowserPanelTypes.h"
 
 // The Content Browser's state
 struct FContentBrowserData final
@@ -15,24 +15,37 @@ struct FContentBrowserData final
     /** The shown folder in Content; empty for Content itself */
     FString Folder{};
 
-    /** The kinds shown, or every kind when empty, and text that the names must contain */
+    /** The kinds shown, or every kind when empty */
     TArray<EAssetType> TypeFilters{};
+
+    /** Text that the shown names or ids must contain */
     FString Search{};
 
-    /** True while the row of filter chips shows; and the kinds that have a chip there */
+    /** True while the row of filter chips shows */
     bool bShowFilters = false;
+
+    /** The kinds that have a chip in the filter row */
     TArray<EAssetType> FilterChips{};
 
     /** The selected asset */
     FAssetId Selected{};
 
+    /** The sound being heard */
     FSoundHandle Hearing{};
 
-    /** What points at the selected asset, what it points at, and the line about it; the asset and the change count they were found at */
+    /** What points at the selected asset */
     TArray<FAssetReference> References{};
+
+    /** What the selected asset points at */
     TArray<FAssetId> Dependencies{};
+
+    /** A line about the selected asset */
     FString Info{};
+
+    /** The asset that the references and the lines were found for */
     FAssetId ReferencesOf{};
+
+    /** The change count they were found at; the largest value finds them again */
     uint64 ReferencesAt = UINT64_MAX;
 
     /** A second line about the selected asset, empty when it has nothing to add */
@@ -44,8 +57,10 @@ struct FContentBrowserData final
     /** True while the selected asset is still being read, so the lines about it are made again each frame */
     bool bInfoPending = false;
 
-    /** True while the selected asset's name is typed, and the name being typed */
+    /** True while the selected asset's name is typed */
     bool bRenaming = false;
+
+    /** The name being typed */
     FString Draft{};
 
     /** True while a delete waits for a yes */
@@ -54,18 +69,24 @@ struct FContentBrowserData final
     /** The folder typed in the Move… menu */
     FString MoveTarget{};
 
-    /** The last command's message about the selected asset, and whether it failed */
+    /** The last command's message about the selected asset */
     FString Note{};
+
+    /** True when the last command failed */
     bool bNoteFailed = false;
 
     /** The dialog that picks a file to import */
     MFileDialog ImportDialog{};
 
-    /** The widths of the folders and of the details, in pixels before scaling */
+    /** The width of the folders, in pixels before scaling */
     float FoldersWidth = 170.0f;
+
+    /** The width of the details, in pixels before scaling */
     float DetailsWidth = 270.0f;
 
-    /** True for taller folder rows, and how big the tiles are */
+    /** True for taller folder rows */
     bool bComfortableRows = false;
+
+    /** How big the tiles are */
     EContentTileSize TileSize = EContentTileSize::Medium;
 };

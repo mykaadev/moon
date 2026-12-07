@@ -1,5 +1,5 @@
-#include "UI/Library/FUIStyles.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
+#include "UI/Library/FUIStyles.h"
 
 #include "Application/MApplication.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -7,9 +7,9 @@
 #include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/MUIContext.h"
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -29,9 +29,9 @@ void SContentBrowserPanel::Start()
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 
@@ -79,7 +79,17 @@ void SContentBrowserPanel::Draw()
 
 void SContentBrowserPanel::DrawToolBar()
 {
-    // The breadcrumb: Content, then each folder down to the shown one; a click goes there
+    DrawCrumbs();
+    DrawSearchAndImport();
+    if (FContentBrowser::IsFilterRowShown(Data))
+    {
+        DrawFilterChips();
+    }
+}
+
+void SContentBrowserPanel::DrawCrumbs()
+{
+    // A click on a folder of the breadcrumb goes there
     const TArray<FContentCrumbView> Crumbs = FContentBrowser::GetCrumbs(Data);
     for (int32 Index = 0; Index < Crumbs.Num(); ++Index)
     {
@@ -94,8 +104,10 @@ void SContentBrowserPanel::DrawToolBar()
             FContentBrowser::GoToFolder(Data, Crumbs[Index].Path);
         }
     }
+}
 
-    // The search, the view options, then Import…
+void SContentBrowserPanel::DrawSearchAndImport()
+{
     SUI::SameLine(12.0f);
     const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
     SUI::SetNextWidth(FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f, SUI::Scaled(80.0f)));
@@ -122,32 +134,32 @@ void SContentBrowserPanel::DrawToolBar()
             FContentBrowser::Import(Data, Editor);
         }
     }
+    SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
+}
 
-    // The filter row: a chip for each chosen kind, in its color, filled while it filters
-    if (FContentBrowser::IsFilterRowShown(Data))
+void SContentBrowserPanel::DrawFilterChips()
+{
+    // A chip for each chosen kind, in its color, filled while it filters
+    const TArray<FContentTypeChipView> Chips = FContentBrowser::GetTypeChips(Data, Editor);
+    for (int32 Index = 0; Index < Chips.Num(); ++Index)
     {
-        const TArray<FContentTypeChipView> Chips = FContentBrowser::GetTypeChips(Data, Editor);
-        for (int32 Index = 0; Index < Chips.Num(); ++Index)
+        if (Index > 0)
         {
-            if (Index > 0)
-            {
-                SUI::SameLine(4.0f);
-            }
-            if (SUI::ToggleChip(Chips[Index].Label, Chips[Index].Label, Chips[Index].Color, Chips[Index].bOn))
-            {
-                FContentBrowser::ChooseType(Data, Chips[Index]);
-            }
+            SUI::SameLine(4.0f);
         }
-        if (!Data.TypeFilters.IsEmpty())
+        if (SUI::ToggleChip(Chips[Index].Label, Chips[Index].Label, Chips[Index].Color, Chips[Index].bOn))
         {
-            SUI::SameLine(8.0f);
-            if (SUI::Button("Clear##Filters", EUIButton::Ghost))
-            {
-                FContentBrowser::ClearFilters(Data);
-            }
+            FContentBrowser::ChooseType(Data, Chips[Index]);
         }
     }
-    SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
+    if (!Data.TypeFilters.IsEmpty())
+    {
+        SUI::SameLine(8.0f);
+        if (SUI::Button("Clear##Filters", EUIButton::Ghost))
+        {
+            FContentBrowser::ClearFilters(Data);
+        }
+    }
 }
 
 void SContentBrowserPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -305,7 +317,19 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
         SUI::EndRegion();
         return;
     }
+    DrawDetailsHeader(Details);
+    DrawIdentity(Details);
+    DrawAssetButtons(Details);
+    if (Details.bConfirmingDelete)
+    {
+        DrawDeleteConfirm(Details);
+    }
+    DrawReferences(Details);
+    SUI::EndRegion();
+}
 
+void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
+{
     // The kind, the name (which Rename turns into a field), and a line about it
     SUI::Tag(Details.TypeTag, Details.Tone);
     SUI::SameLine();
@@ -335,8 +359,10 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
             }
         }
     }
+}
 
-    // Where it is, its id, and the file that keeps the id
+void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
+{
     SUI::Space(4.0f);
     if (SUI::BeginProperties("Identity"))
     {
@@ -359,8 +385,11 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
     {
         SUI::TextWrapped(Details.Note, Details.bNoteFailed ? EUITone::Error : EUITone::Ok);
     }
+}
 
-    // Rename, Duplicate, Move… and Delete; the open scene and a playing game keep their files
+void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
+{
+    // A playing game keeps its files
     SUI::Space(4.0f);
     {
         const SUIDisabledScope Disabled(!Details.bCanEdit);
@@ -405,12 +434,10 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
         DrawMoveMenu();
         SUI::EndPopupMenu();
     }
-    if (Details.bConfirmingDelete)
-    {
-        DrawDeleteConfirm(Details);
-    }
+}
 
-    // What points at it, and what it points at
+void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
+{
     SUI::Space(6.0f);
     SUI::SectionLabel(Details.ReferencesTitle);
     if (Details.References.IsEmpty())
@@ -440,7 +467,6 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
         }
         SUI::TextInFont(Dependency.Path, EUIFont::MonoSmall, EUITone::Muted);
     }
-    SUI::EndRegion();
 }
 
 void SContentBrowserPanel::DrawMoveMenu()
