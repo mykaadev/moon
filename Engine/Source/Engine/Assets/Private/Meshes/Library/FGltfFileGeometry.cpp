@@ -224,17 +224,44 @@ void FGltfFile::AddSections(FGltfImport& Import)
 
 void FGltfFile::MakeTangents(FGltfImport& Import)
 {
-    // The triangles that have a corner without a tangent from the file. MikkTSpace takes a front
-    // face as counterclockwise in a right-handed space; the engine's axes are left-handed, so
-    // each triangle's last two corners swap places
+    FGltfTangents Tangents{
+        .Mesh = Import.Mesh, .FileTangents = Import.FileTangents, .Faces = FGltfTangents::FindFaces(Import)};
+    if (Tangents.Faces.IsEmpty())
+    {
+        return;
+    }
+    SMikkTSpaceInterface Interface{};
+    Interface.m_getNumFaces = &FGltfTangents::GetFaceCount;
+    Interface.m_getNumVerticesOfFace = &FGltfTangents::GetCornerCount;
+    Interface.m_getPosition = &FGltfTangents::GetPosition;
+    Interface.m_getNormal = &FGltfTangents::GetNormal;
+    Interface.m_getTexCoord = &FGltfTangents::GetTextureCoordinate;
+    Interface.m_setTSpaceBasic = &FGltfTangents::SetTangent;
+    SMikkTSpaceContext Mikk{.m_pInterface = &Interface, .m_pUserData = &Tangents};
+    if (genTangSpaceDefault(&Mikk) == 0)
+    {
+        Import.Mesh.Warnings.AddUnique(
+            FString("The tangents for normal maps cannot be made; normal maps will look flat."));
+    }
+}
+
+FMeshVertex& FGltfTangents::GetCorner(int Face, int Vertex) const
+{
+    return Mesh.Vertices[static_cast<int32>(Faces[Face * 3 + Vertex])];
+}
+
+TArray<uint32> FGltfTangents::FindFaces(const FGltfImport& Import)
+{
+    // MikkTSpace takes a front face as counterclockwise in a right-handed space; the engine's axes are left-handed,
+    // so each triangle's last two corners swap places
     TArray<uint32> Faces;
     const TArray<uint32>& Indices = Import.Mesh.Indices;
+    const TArray<uint8>& Given = Import.FileTangents;
     for (int32 Index = 0; Index + 2 < Indices.Num(); Index += 3)
     {
         const uint32 A = Indices[Index];
         const uint32 B = Indices[Index + 1];
         const uint32 C = Indices[Index + 2];
-        const TArray<uint8>& Given = Import.FileTangents;
         if (Given[static_cast<int32>(A)] == 0 || Given[static_cast<int32>(B)] == 0 || Given[static_cast<int32>(C)] == 0)
         {
             Faces.Add(A);
@@ -242,81 +269,55 @@ void FGltfFile::MakeTangents(FGltfImport& Import)
             Faces.Add(B);
         }
     }
-    if (Faces.IsEmpty())
-    {
-        return;
-    }
+    return Faces;
+}
 
-    // What MikkTSpace reads and writes
-    struct FTangentContext final
-    {
-        /** The mesh, which takes the tangents */
-        FMeshData& Mesh;
+FGltfTangents& FGltfTangents::From(const SMikkTSpaceContext* Mikk)
+{
+    return *static_cast<FGltfTangents*>(Mikk->m_pUserData);
+}
 
-        /** For each corner, 1 when the file gives its tangent, which stays */
-        const TArray<uint8>& FileTangents;
+int FGltfTangents::GetFaceCount(const SMikkTSpaceContext* Mikk)
+{
+    return From(Mikk).Faces.Num() / 3;
+}
 
-        /** Three corners per triangle */
-        const TArray<uint32>& Faces;
+int FGltfTangents::GetCornerCount(const SMikkTSpaceContext*, int)
+{
+    return 3;
+}
 
-        /** The context MikkTSpace hands back */
-        [[nodiscard]] static FTangentContext& From(const SMikkTSpaceContext* Mikk)
-        {
-            return *static_cast<FTangentContext*>(Mikk->m_pUserData);
-        }
+void FGltfTangents::GetPosition(const SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex)
+{
+    const FVector& Position = From(Mikk).GetCorner(Face, Vertex).Position;
+    Out[0] = Position.X;
+    Out[1] = Position.Y;
+    Out[2] = Position.Z;
+}
 
-        /** The corner Vertex of the triangle Face */
-        [[nodiscard]] FMeshVertex& GetCorner(int Face, int Vertex) const
-        {
-            return Mesh.Vertices[static_cast<int32>(Faces[Face * 3 + Vertex])];
-        }
-    };
-    FTangentContext Context{.Mesh = Import.Mesh, .FileTangents = Import.FileTangents, .Faces = Faces};
-    SMikkTSpaceInterface Interface{};
-    Interface.m_getNumFaces = [](const SMikkTSpaceContext* Mikk)
+void FGltfTangents::GetNormal(const SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex)
+{
+    const FVector& Normal = From(Mikk).GetCorner(Face, Vertex).Normal;
+    Out[0] = Normal.X;
+    Out[1] = Normal.Y;
+    Out[2] = Normal.Z;
+}
+
+void FGltfTangents::GetTextureCoordinate(const SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex)
+{
+    // V runs down the image; a normal map's up is the image's top, so V is turned to run up
+    const FVector2& Coordinate = From(Mikk).GetCorner(Face, Vertex).TextureCoordinate;
+    Out[0] = Coordinate.X;
+    Out[1] = 1.0f - Coordinate.Y;
+}
+
+void FGltfTangents::SetTangent(const SMikkTSpaceContext* Mikk, const float Tangent[], float Sign, int Face, int Vertex)
+{
+    FGltfTangents& Into = From(Mikk);
+    const int32 Index = static_cast<int32>(Into.Faces[Face * 3 + Vertex]);
+    if (Into.FileTangents[Index] == 0)
     {
-        return FTangentContext::From(Mikk).Faces.Num() / 3;
-    };
-    Interface.m_getNumVerticesOfFace = [](const SMikkTSpaceContext*, const int)
-    {
-        return 3;
-    };
-    Interface.m_getPosition = [](const SMikkTSpaceContext* Mikk, float Out[], const int Face, const int Vertex)
-    {
-        const FVector& Position = FTangentContext::From(Mikk).GetCorner(Face, Vertex).Position;
-        Out[0] = Position.X;
-        Out[1] = Position.Y;
-        Out[2] = Position.Z;
-    };
-    Interface.m_getNormal = [](const SMikkTSpaceContext* Mikk, float Out[], const int Face, const int Vertex)
-    {
-        const FVector& Normal = FTangentContext::From(Mikk).GetCorner(Face, Vertex).Normal;
-        Out[0] = Normal.X;
-        Out[1] = Normal.Y;
-        Out[2] = Normal.Z;
-    };
-    Interface.m_getTexCoord = [](const SMikkTSpaceContext* Mikk, float Out[], const int Face, const int Vertex)
-    {
-        // V runs down the image; a normal map's up is the image's top, so V is turned to run up
-        const FVector2& Coordinate = FTangentContext::From(Mikk).GetCorner(Face, Vertex).TextureCoordinate;
-        Out[0] = Coordinate.X;
-        Out[1] = 1.0f - Coordinate.Y;
-    };
-    Interface.m_setTSpaceBasic =
-        [](const SMikkTSpaceContext* Mikk, const float Tangent[], const float Sign, const int Face, const int Vertex)
-    {
-        FTangentContext& Into = FTangentContext::From(Mikk);
-        const int32 Index = static_cast<int32>(Into.Faces[Face * 3 + Vertex]);
-        if (Into.FileTangents[Index] == 0)
-        {
-            Into.Mesh.Tangents[Index] = {.Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal(),
-                .Sign = Sign < 0.0f ? -1.0f : 1.0f};
-        }
-    };
-    SMikkTSpaceContext Mikk{.m_pInterface = &Interface, .m_pUserData = &Context};
-    if (genTangSpaceDefault(&Mikk) == 0)
-    {
-        Import.Mesh.Warnings.AddUnique(
-            FString("The tangents for normal maps cannot be made; normal maps will look flat."));
+        Into.Mesh.Tangents[Index] = {
+            .Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal(), .Sign = Sign < 0.0f ? -1.0f : 1.0f};
     }
 }

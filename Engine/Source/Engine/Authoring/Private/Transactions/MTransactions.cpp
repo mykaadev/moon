@@ -206,48 +206,14 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         }
     }
 
-    // Then the components: each property that is kept goes back to its default, then reads the text
+    // Then the components, then the ids, so that the parents can be found by theirs, and last the placement
     for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
-        const FEntityState& State = Wanted[Index];
-        const MEntity Entity = Entities[Index];
-        if (!State.bAlive || !Entity.IsValid())
+        if (Wanted[Index].bAlive && Entities[Index].IsValid())
         {
-            continue;
+            ApplyComponents(Entities[Index], Wanted[Index]);
         }
-        Entity.Edit<FNameComponent>().Name = State.Name;
-        TArray<FString> Keys;
-        for (const FComponentState& Component : State.Components)
-        {
-            Keys.Add(Component.Key);
-        }
-        Types.SetParts(Entity, Keys);
-        for (const FComponentState& Component : State.Components)
-        {
-            const TOptional<FComponentPart> Part = Types.FindPart(Entity, Component.Key);
-            if (!Part.IsSet())
-            {
-                continue;
-            }
-            for (const FPropertyInfo& Property : Component.Struct->Properties)
-            {
-                if (!Property.bTransient)
-                {
-                    FReflection::ResetToDefault(*Component.Struct, Property, Part->Object);
-                }
-            }
-            if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text);
-                Read.IsError())
-            {
-                FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name,
-                    Component.Struct->DisplayName, Read.GetError().Message);
-            }
-        }
-        Entity.MarkChanged();
-        MComponentRegistry::Validate(Entity);
     }
-
-    // Then the ids, so that the parents can be found by theirs
     for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
         if (Wanted[Index].bAlive && Entities[Index].IsValid() && Entities[Index].GetId() != Wanted[Index].Id)
@@ -255,51 +221,87 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
             Entities[Index].SetId(Wanted[Index].Id);
         }
     }
-
-    // Last the folders, links, switches and parents
     for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
-        const FEntityState& State = Wanted[Index];
-        const MEntity Entity = Entities[Index];
-        if (!State.bAlive || !Entity.IsValid())
+        if (Wanted[Index].bAlive && Entities[Index].IsValid())
         {
-            continue;
-        }
-        if (Entity.GetFolder() != State.Folder)
-        {
-            Entity.SetFolder(State.Folder);
-        }
-        if (State.Prefab.IsValid())
-        {
-            if (FPrefabLinkComponent* const Link = Entity.FindToEdit<FPrefabLinkComponent>())
-            {
-                *Link = {.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
-            }
-            else
-            {
-                Entity.Add<FPrefabLinkComponent>(
-                    {.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot});
-            }
-        }
-        else if (Entity.Has<FPrefabLinkComponent>())
-        {
-            Entity.Remove<FPrefabLinkComponent>();
-        }
-        if (Entity.IsActiveSelf() != State.bActiveSelf)
-        {
-            Entity.SetActive(State.bActiveSelf);
-        }
-        const MEntity Parent = World.FindById(State.Parent);
-        if (State.Parent.IsValid() && !Parent.IsValid())
-        {
-            FLog::Warning(LogTransactions, "'{}' cannot find its parent again.", State.Name);
-        }
-        if (Entity.GetParent() != Parent)
-        {
-            Entity.SetParent(Parent);
+            ApplyPlacement(Entities[Index], Wanted[Index]);
         }
     }
     World.RefreshTransforms();
+}
+
+void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
+{
+    Entity.Edit<FNameComponent>().Name = State.Name;
+    TArray<FString> Keys;
+    for (const FComponentState& Component : State.Components)
+    {
+        Keys.Add(Component.Key);
+    }
+    Types.SetParts(Entity, Keys);
+
+    // Each property that is kept goes back to its default, then reads the text
+    for (const FComponentState& Component : State.Components)
+    {
+        const TOptional<FComponentPart> Part = Types.FindPart(Entity, Component.Key);
+        if (!Part.IsSet())
+        {
+            continue;
+        }
+        for (const FPropertyInfo& Property : Component.Struct->Properties)
+        {
+            if (!Property.bTransient)
+            {
+                FReflection::ResetToDefault(*Component.Struct, Property, Part->Object);
+            }
+        }
+        if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text);
+            Read.IsError())
+        {
+            FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name,
+                Component.Struct->DisplayName, Read.GetError().Message);
+        }
+    }
+    Entity.MarkChanged();
+    MComponentRegistry::Validate(Entity);
+}
+
+void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
+{
+    if (Entity.GetFolder() != State.Folder)
+    {
+        Entity.SetFolder(State.Folder);
+    }
+    if (State.Prefab.IsValid())
+    {
+        const FPrefabLinkComponent Wanted{.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
+        if (FPrefabLinkComponent* const Link = Entity.FindToEdit<FPrefabLinkComponent>())
+        {
+            *Link = Wanted;
+        }
+        else
+        {
+            Entity.Add<FPrefabLinkComponent>(Wanted);
+        }
+    }
+    else if (Entity.Has<FPrefabLinkComponent>())
+    {
+        Entity.Remove<FPrefabLinkComponent>();
+    }
+    if (Entity.IsActiveSelf() != State.bActiveSelf)
+    {
+        Entity.SetActive(State.bActiveSelf);
+    }
+    const MEntity Parent = World.FindById(State.Parent);
+    if (State.Parent.IsValid() && !Parent.IsValid())
+    {
+        FLog::Warning(LogTransactions, "'{}' cannot find its parent again.", State.Name);
+    }
+    if (Entity.GetParent() != Parent)
+    {
+        Entity.SetParent(Parent);
+    }
 }
 
 bool MTransactions::IsKept(MEntity Entity) const

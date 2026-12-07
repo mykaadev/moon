@@ -97,6 +97,10 @@ private: // Functions
     template <typename Type>
     [[nodiscard]] static bool Read(FReader& Reader, Type& Value);
 
+    /** Reads a list as Write wrote it, its count first; false when the count cannot be right */
+    template <typename Type>
+    [[nodiscard]] static bool ReadList(FReader& Reader, Type& List);
+
     /** True when Type is numbers only, with no gaps between them, so its bytes can be copied as they are */
     template <typename Type>
     [[nodiscard]] static consteval bool IsBlock();

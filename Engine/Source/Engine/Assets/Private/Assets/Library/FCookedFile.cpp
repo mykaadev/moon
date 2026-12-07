@@ -137,33 +137,7 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
     }
     else if constexpr (IsList<Type>())
     {
-        using ElementType = std::remove_cvref_t<decltype(*Value.GetData())>;
-        int32 Count = 0;
-        // Every element takes at least one byte, so a count above what is left is damage
-        if (!Read(Reader, Count) || Count < 0 || Count > Reader.GetLeft())
-        {
-            return false;
-        }
-        Value.SetNum(Count);
-        if constexpr (IsBlock<ElementType>())
-        {
-            if (static_cast<int64>(Count) * static_cast<int64>(sizeof(ElementType)) > Reader.GetLeft())
-            {
-                return false;
-            }
-            return Reader.Take(Value.GetData(), Count * static_cast<int32>(sizeof(ElementType)));
-        }
-        else
-        {
-            for (ElementType& Element : Value)
-            {
-                if (!Read(Reader, Element))
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
+        return ReadList(Reader, Value);
     }
     else if constexpr (std::is_array_v<Type>)
     {
@@ -185,6 +159,38 @@ bool FCookedFile::Read(FReader& Reader, Type& Value)
             bRead = bRead && Read(Reader, Value.[:Member:]);
         }
         return bRead;
+    }
+}
+
+template <typename Type>
+bool FCookedFile::ReadList(FReader& Reader, Type& List)
+{
+    using ElementType = std::remove_cvref_t<decltype(*List.GetData())>;
+    int32 Count = 0;
+    // Every element takes at least one byte, so a count above what is left is damage
+    if (!Read(Reader, Count) || Count < 0 || Count > Reader.GetLeft())
+    {
+        return false;
+    }
+    List.SetNum(Count);
+    if constexpr (IsBlock<ElementType>())
+    {
+        if (static_cast<int64>(Count) * static_cast<int64>(sizeof(ElementType)) > Reader.GetLeft())
+        {
+            return false;
+        }
+        return Reader.Take(List.GetData(), Count * static_cast<int32>(sizeof(ElementType)));
+    }
+    else
+    {
+        for (ElementType& Element : List)
+        {
+            if (!Read(Reader, Element))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
 

@@ -396,7 +396,7 @@ TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArgument
     }
     for (const MEntity Entity : Entities)
     {
-        Entity.Edit<FEntityFolderComponent>().Folder = Name;
+        Entity.SetFolder(Name);
     }
     return FCommandResult{.Message = FString::Format("Renamed the folder {} to {}.", Folder, Name)};
 }

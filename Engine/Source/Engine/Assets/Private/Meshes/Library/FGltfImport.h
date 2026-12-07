@@ -66,3 +66,43 @@ struct FGltfImport final
     /** The levels of detail beside the full mesh that nodes hold, one bit each: bit 1 for _LOD1 up to bit 7 */
     uint8 LodMask = 0;
 };
+
+// The triangles MikkTSpace makes tangents for, and the functions it calls to read and write them
+struct FGltfTangents final
+{
+    /** The mesh, which takes the tangents */
+    FMeshData& Mesh;
+
+    /** For each corner, 1 when the file gives its tangent, which stays */
+    const TArray<uint8>& FileTangents;
+
+    /** Three corners per triangle that has a corner without a tangent from the file, wound for MikkTSpace */
+    TArray<uint32> Faces{};
+
+    /** The corner Vertex of the triangle Face */
+    [[nodiscard]] FMeshVertex& GetCorner(int Face, int Vertex) const;
+
+    /** The triangles of Import that have a corner without a tangent from the file */
+    [[nodiscard]] static TArray<uint32> FindFaces(const FGltfImport& Import);
+
+    /** The tangents of Mikk's context */
+    [[nodiscard]] static FGltfTangents& From(const struct SMikkTSpaceContext* Mikk);
+
+    /** The number of triangles */
+    [[nodiscard]] static int GetFaceCount(const struct SMikkTSpaceContext* Mikk);
+
+    /** The number of corners of a triangle, always 3 */
+    [[nodiscard]] static int GetCornerCount(const struct SMikkTSpaceContext* Mikk, int Face);
+
+    /** Writes the position of a corner to Out */
+    static void GetPosition(const struct SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex);
+
+    /** Writes the normal of a corner to Out */
+    static void GetNormal(const struct SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex);
+
+    /** Writes the texture coordinate of a corner to Out, with V running up */
+    static void GetTextureCoordinate(const struct SMikkTSpaceContext* Mikk, float Out[], int Face, int Vertex);
+
+    /** Keeps the tangent made for a corner whose file gives none */
+    static void SetTangent(const struct SMikkTSpaceContext* Mikk, const float Tangent[], float Sign, int Face, int Vertex);
+};

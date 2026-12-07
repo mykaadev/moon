@@ -43,32 +43,15 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     {
         return Images.GetError();
     }
-    for (FImage& Image : Images.GetValue())
+    if (const TResult<void> Compressed = CompressImages(Images.GetValue(), SourcePath, Jobs); Compressed.IsError())
     {
-        if (Image.Width == 0 || Image.Format != EImageFormat::Rgba8)
-        {
-            continue;
-        }
-        TResult<FImage> Encoded = EncodeBc7(Image, Jobs);
-        if (Encoded.IsError())
-        {
-            return MakeError("'{}' cannot be cooked: {}", SourcePath, Encoded.GetError().Message);
-        }
-        Image = Encoded.StealValue();
+        return Compressed.GetError();
     }
 
     // Each file goes in whole or not at all, so a load never takes half of one
     const TArray<uint8> MeshBytes = FCookedFile::WriteMesh(Data.GetValue(), Key.GetValue());
     const TArray<uint8> ImageBytes = FCookedFile::WriteImages(Images.GetValue(), Warnings, Key.GetValue());
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(MeshPath)); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
-    {
-        return Written.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes); Written.IsError())
+    if (const TResult<void> Written = WriteFiles(MeshPath, MeshBytes, ImagesPath, ImageBytes); Written.IsError())
     {
         return Written.GetError();
     }
@@ -116,34 +99,69 @@ TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
     {
         const int32 Width = FMath::Max(1, Image.Width >> Mip);
         const int32 Height = FMath::Max(1, Image.Height >> Mip);
-        const int32 BlocksX = (Width + 3) / 4;
-        const int32 BlocksY = (Height + 3) / 4;
-        const uint8* const Pixels = Image.Pixels.GetData() + From;
-        uint8* const Blocks = Encoded.Pixels.GetData() + To;
-
-        // A row of blocks a batch; a block past the edge of a small size repeats its last pixels
-        Jobs.ParallelFor(BlocksY, 4, [&](int32 Begin, int32 End, int32)
-        {
-            uint8 Block[16 * 4];
-            for (int32 BlockY = Begin; BlockY < End; ++BlockY)
-            {
-                for (int32 BlockX = 0; BlockX < BlocksX; ++BlockX)
-                {
-                    for (int32 Pixel = 0; Pixel < 16; ++Pixel)
-                    {
-                        const int32 X = FMath::Min(BlockX * 4 + Pixel % 4, Width - 1);
-                        const int32 Y = FMath::Min(BlockY * 4 + Pixel / 4, Height - 1);
-                        FMemory::Copy(Block + Pixel * 4, Pixels + (static_cast<int64>(Y) * Width + X) * 4, 4);
-                    }
-                    uint8* const Target = Blocks + (static_cast<int64>(BlockY) * BlocksX + BlockX) * 16;
-                    bc7enc_compress_block(Target, Block, &Params);
-                }
-            }
-        });
+        EncodeMip(Image.Pixels.GetData() + From, Width, Height, Encoded.Pixels.GetData() + To, Params, Jobs);
         From += static_cast<int64>(Width) * Height * 4;
-        To += static_cast<int64>(BlocksX) * BlocksY * 16;
+        To += static_cast<int64>((Width + 3) / 4) * ((Height + 3) / 4) * 16;
     }
     return Encoded;
+}
+
+TResult<void> FCook::CompressImages(TArray<FImage>& Images, FStringView SourcePath, MJobSystem& Jobs)
+{
+    for (FImage& Image : Images)
+    {
+        if (Image.Width == 0 || Image.Format != EImageFormat::Rgba8)
+        {
+            continue;
+        }
+        TResult<FImage> Encoded = EncodeBc7(Image, Jobs);
+        if (Encoded.IsError())
+        {
+            return MakeError("'{}' cannot be cooked: {}", SourcePath, Encoded.GetError().Message);
+        }
+        Image = Encoded.StealValue();
+    }
+    return {};
+}
+
+TResult<void> FCook::WriteFiles(
+    FStringView MeshPath, TArrayView<const uint8> MeshBytes, FStringView ImagesPath, TArrayView<const uint8> ImageBytes)
+{
+    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(MeshPath)); Made.IsError())
+    {
+        return Made.GetError();
+    }
+    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
+    {
+        return Written.GetError();
+    }
+    return FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes);
+}
+
+void FCook::EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blocks,
+    const bc7enc_compress_block_params& Params, MJobSystem& Jobs)
+{
+    // A row of blocks a batch; a block past the edge of a small size repeats its last pixels
+    const int32 BlocksX = (Width + 3) / 4;
+    const int32 BlocksY = (Height + 3) / 4;
+    Jobs.ParallelFor(BlocksY, 4, [&](int32 Begin, int32 End, int32)
+    {
+        uint8 Block[16 * 4];
+        for (int32 BlockY = Begin; BlockY < End; ++BlockY)
+        {
+            for (int32 BlockX = 0; BlockX < BlocksX; ++BlockX)
+            {
+                for (int32 Pixel = 0; Pixel < 16; ++Pixel)
+                {
+                    const int32 X = FMath::Min(BlockX * 4 + Pixel % 4, Width - 1);
+                    const int32 Y = FMath::Min(BlockY * 4 + Pixel / 4, Height - 1);
+                    FMemory::Copy(Block + Pixel * 4, Pixels + (static_cast<int64>(Y) * Width + X) * 4, 4);
+                }
+                uint8* const Target = Blocks + (static_cast<int64>(BlockY) * BlocksX + BlockX) * 16;
+                bc7enc_compress_block(Target, Block, &Params);
+            }
+        }
+    });
 }
 
 FString FCook::Describe(const FReport& Report)

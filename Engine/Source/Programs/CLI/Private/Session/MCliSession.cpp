@@ -1,5 +1,6 @@
 #include "Session/MCliSession.h"
 
+#include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -44,10 +45,13 @@ TResult<void> MCliSession::Start()
             .Types = &Types,
             .Prefabs = Prefabs.Get(),
             .Meshes = Meshes.Get(),
-            .GetSelection = [this]() { return Selection; },
+            .GetSelection = [this]()
+    { return Selection; },
             .Select = Select,
         });
-    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument& { return *Scene; }, .OnSceneAdded = Rescan});
+    FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+    { return *Scene; },
+                                           .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
     return {};
@@ -119,9 +123,9 @@ FString MCliSession::Help(FStringView Id) const
     TArray<FCommandDesc> Sorted = Commands.GetCommands();
     Sorted.Sort(
         [](const FCommandDesc& Left, const FCommandDesc& Right)
-        {
-            return Left.Category != Right.Category ? Left.Category < Right.Category : Left.Id < Right.Id;
-        });
+    {
+        return Left.Category != Right.Category ? Left.Category < Right.Category : Left.Id < Right.Id;
+    });
     for (const FCommandDesc& Command : Sorted)
     {
         if (Command.Category != Category)

@@ -152,6 +152,12 @@ private: // Functions
     /** Makes the entities that are as Current be as Wanted, entry by entry */
     void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
 
+    /** Gives Entity the name and components State keeps, each property reset to its default before its text is read */
+    void ApplyComponents(MEntity Entity, const FEntityState& State);
+
+    /** Gives Entity the folder, prefab link, switch and parent State keeps */
+    void ApplyPlacement(MEntity Entity, const FEntityState& State);
+
     /** True when the open transaction already keeps Entity */
     [[nodiscard]] bool IsKept(MEntity Entity) const;
 

@@ -5,6 +5,7 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/Library/FSceneProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"

@@ -2,7 +2,6 @@
 
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/ScenesTypes.h"
 
 // The document that a tool has open in its world, a scene or a prefab: its file, and each
