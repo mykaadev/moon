@@ -2,13 +2,18 @@
 
 #include "Assets/FAssetId.h"
 #include "Components/Data/Components.h"
+#include "Input/MInput.h"
+#include "Rendering/MRenderer.h"
+#include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogSandbox{"Sandbox"};
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
-    if (const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue()); Added.IsError())
+    const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue());
+    if (Added.IsError())
     {
         FLog::Error(LogSandbox, "{}", Added.GetError().Message);
     }
@@ -37,30 +42,29 @@ void MSandboxGame::OnStart(MApplication& Application)
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            DrawDebugPanel();
-        },
+    {
+        DrawDebugPanel();
+    },
     });
     Application.GetUI().SetPanelsVisible(true);
 #endif
 
-    FLog::Info(LogSandbox, "Arrow keys or WASD move, Space changes color, F1 shows or hides the developer overlay, and Escape quits.");
+    FLog::Info(LogSandbox,
+        "Arrow keys or WASD move, Space changes color, F1 shows or hides the developer overlay, and Escape quits.");
 }
 
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
 {
     if (bSceneMode)
     {
-        // Each moving mesh bobs a meter up and down, out of step with its neighbors; they are spread evenly over the field
-        MovingSeconds += FixedDeltaTime;
-        const int64 Moving = FMath::Min<int64>(MovingMeshes, StressMeshes.Num());
-        const int64 Stride = Moving > 0 ? StressMeshes.Num() / Moving : 1;
-        for (int64 Index = 0; Index < Moving; ++Index)
-        {
-            StressMeshes[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
-        }
+        MoveStressMeshes(FixedDeltaTime);
         return;
     }
+    MoveSquare(Application, FixedDeltaTime);
+}
+
+void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
+{
     const MInput& Input = Application.GetInput();
 
     // Screen Y points down, so "up" is negative Y
@@ -103,19 +107,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     }
     if (bSceneMode)
     {
-        // Churned meshes leave and come back as new entities, which take other slots in the renderer
-        if (ChurnedMeshes > 0 && ChurnFrames > 0 && !StressMeshes.IsEmpty())
-        {
-            --ChurnFrames;
-            MWorld& World = Application.GetWorld();
-            for (int64 Churned = 0; Churned < ChurnedMeshes; ++Churned)
-            {
-                const int64 Index = (ChurnCursor * 7919) % StressMeshes.Num();
-                ++ChurnCursor;
-                StressMeshes[Index].Destroy();
-                StressMeshes[Index] = PlaceStressMesh(World, Index, StressMeshes.Num(), StressSpheres);
-            }
-        }
+        ChurnStressMeshes(Application.GetWorld());
         return;
     }
     if (Input.WasKeyPressed(EKey::Space))
@@ -165,12 +157,48 @@ void MSandboxGame::PlaceStressMeshes(MApplication& Application)
     if (CommandLine.HasFlag("Wall"))
     {
         MEntity Wall = World.CreateEntity("Wall");
-        Wall.Add<FTransformComponent>().Local = {.Location = {-400.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity(), .Scale = {0.2f, 20.0f, 12.0f}};
+        Wall.Add<FTransformComponent>().Local = {
+            .Location = {-400.0f, 0.0f, 0.0f},
+            .Rotation = FQuat::Identity(),
+            .Scale = {0.2f, 20.0f, 12.0f},
+        };
         Wall.Add<FStaticMeshComponent>({.Mesh = FAssetId::Parse(CrateMeshId).GetValue()});
     }
     if (Total > 0)
     {
-        FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres; {} move, {} churn.", Crates, StressSpheres, FMath::Min(MovingMeshes, Total), FMath::Min(ChurnedMeshes, Total));
+        FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres; {} move, {} churn.", Crates, StressSpheres,
+            FMath::Min(MovingMeshes, Total), FMath::Min(ChurnedMeshes, Total));
+    }
+}
+
+void MSandboxGame::MoveStressMeshes(float FixedDeltaTime)
+{
+    // Each moving mesh bobs a meter up and down, out of step with its neighbors; they are spread
+    // evenly over the field
+    MovingSeconds += FixedDeltaTime;
+    const int64 Moving = FMath::Min<int64>(MovingMeshes, StressMeshes.Num());
+    const int64 Stride = Moving > 0 ? StressMeshes.Num() / Moving : 1;
+    for (int64 Index = 0; Index < Moving; ++Index)
+    {
+        const float Height = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
+        StressMeshes[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = Height;
+    }
+}
+
+void MSandboxGame::ChurnStressMeshes(MWorld& World)
+{
+    // Churned meshes leave and come back as new entities, which take other slots in the renderer
+    if (ChurnedMeshes <= 0 || ChurnFrames <= 0 || StressMeshes.IsEmpty())
+    {
+        return;
+    }
+    --ChurnFrames;
+    for (int64 Churned = 0; Churned < ChurnedMeshes; ++Churned)
+    {
+        const int64 Index = (ChurnCursor * 7919) % StressMeshes.Num();
+        ++ChurnCursor;
+        StressMeshes[Index].Destroy();
+        StressMeshes[Index] = PlaceStressMesh(World, Index, StressMeshes.Num(), StressSpheres);
     }
 }
 
@@ -182,7 +210,9 @@ MEntity MSandboxGame::PlaceStressMesh(MWorld& World, int64 Index, int64 Total, i
     const bool bSphere = (Index * Spheres) / Total != ((Index + 1) * Spheres) / Total;
     const FStringView MeshId = bSphere ? SpheresMeshId : (Index % 2 == 0 ? CrateMeshId : PillarMeshId);
     MEntity Placed = World.CreateEntity("Stress");
-    Placed.Add<FTransformComponent>().Local.Location = {static_cast<float>(Index / Side) * Spacing, (static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f) * Spacing, 0.0f};
+    const float Row = static_cast<float>(Index / Side);
+    const float Column = static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f;
+    Placed.Add<FTransformComponent>().Local.Location = {Row * Spacing, Column * Spacing, 0.0f};
     Placed.Add<FStaticMeshComponent>({.Mesh = FAssetId::Parse(MeshId).GetValue()});
     return Placed;
 }
