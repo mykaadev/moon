@@ -14,7 +14,7 @@ public: // Functions
     /** Draws the whole window over Data, and shows the messages the library left */
     static void Draw(FProjectBrowserData& Data, class MApplication& Application);
 
-private:
+private: // Functions
     /** The sidebar: the brand, the pages and, when wide, the toolchain card */
     static void DrawSidebar(FProjectBrowserData& Data, bool bCompact);
 
@@ -30,6 +30,18 @@ private:
     /** The selected project's picture, facts and actions */
     static void DrawProjectDetails(FProjectBrowserData& Data, class MApplication& Application, FVector2 Size);
 
+    /** The row of the project at Index of the list: its tile, name, folder, status and when it was opened */
+    static void DrawProjectRow(FProjectBrowserData& Data, int32 Index);
+
+    /** The selected project's id, version, startup scene and folder */
+    static void DrawProjectProperties(const FProjectBrowserData& Data, const FProjectEntry& Project);
+
+    /** The build configuration's switch */
+    static void DrawConfiguration(FProjectBrowserData& Data);
+
+    /** The buttons that build, open and remove Project; false once it was removed */
+    [[nodiscard]] static bool DrawProjectActions(FProjectBrowserData& Data, class MApplication& Application, const FProjectEntry& Project);
+
     /** A picture area for a project: a faint grid, a square in the project's color, and a note */
     static void DrawProjectPicture(const FProjectEntry& Project);
 
@@ -38,6 +50,18 @@ private:
 
     /** The New Project page: the templates, the form and what it will make */
     static void DrawNewProjectView(FProjectBrowserData& Data, class MApplication& Application);
+
+    /** The new project's name, folder and description, with Create and Cancel */
+    static void DrawNewProjectForm(FProjectBrowserData& Data, class MApplication& Application, FVector2 Size);
+
+    /** Draws the new project's name field, with why it cannot be used (Check) or what it becomes */
+    static void DrawNewProjectName(FProjectBrowserData& Data, const TResult<void>& Check);
+
+    /** Draws the new project's folder field and its Browse button */
+    static void DrawNewProjectFolder(FProjectBrowserData& Data, class MApplication& Application);
+
+    /** What the form will make: the files and the command line */
+    static void DrawNewProjectPreview(const FProjectBrowserData& Data);
 
     /** The Templates page */
     static void DrawTemplatesView(FProjectBrowserData& Data);
@@ -54,6 +78,15 @@ private:
     /** A template's picture: a little ground and a hero on it */
     static void DrawTemplatePicture(float Height);
 
+    /** The little ground and hero of a template's picture, between Min and Max of Canvas */
+    static void DrawTemplateScene(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
+
+    /** How many cards at least MinWidth wide fit side by side in Available */
+    [[nodiscard]] static int32 GetCardColumns(float Available, float MinWidth);
+
+    /** The width of each of Columns cards that fill Available */
+    [[nodiscard]] static float GetCardWidth(float Available, int32 Columns);
+
 private: // Variables
     /** Below this window width, the sidebar shows icons only */
     static constexpr float CompactSidebarBelowWidth = 760.0f;
@@ -61,8 +94,10 @@ private: // Variables
     /** Below this width, the details sit under the list instead of beside it */
     static constexpr float StackedDetailsBelowWidth = 600.0f;
 
-    /** The sidebar's width, wide and compact */
+    /** The sidebar's width */
     static constexpr float SidebarWidth = 220.0f;
+
+    /** The sidebar's width when it shows icons only */
     static constexpr float CompactSidebarWidth = 48.0f;
 
     /** The width of the details beside the list */
@@ -73,4 +108,7 @@ private: // Variables
 
     /** The width of the project search */
     static constexpr float SearchWidth = 240.0f;
+
+    /** The gap between template cards */
+    static constexpr float CardGap = 10.0f;
 };

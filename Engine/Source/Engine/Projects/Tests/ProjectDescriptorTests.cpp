@@ -18,6 +18,9 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjects::ValidateName("World").IsError());
     CHECK(FProjects::ValidateName("physics2d").IsError());
     CHECK(FProjects::ValidateName("EditorProgram").IsError());
+    CHECK(FProjects::ValidateName("Rendering").IsError());
+    CHECK(FProjects::ValidateName("terrain").IsError());
+    CHECK(FProjects::ValidateName("GameUI").IsError());
     CHECK(FProjects::ValidateName("Box2D").IsError());
 }
 

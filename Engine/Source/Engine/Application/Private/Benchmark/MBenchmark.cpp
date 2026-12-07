@@ -172,11 +172,6 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
         const FString Stamp = FString::Format("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second);
         Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, Stamp));
     }
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(FPath::GetDirectory(Path)); Created.IsError())
-    {
-        FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Created.GetError().Message);
-        return;
-    }
     if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Program, FBuild::GetConfigurationName())); Written.IsError())
     {
         FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Written.GetError().Message);

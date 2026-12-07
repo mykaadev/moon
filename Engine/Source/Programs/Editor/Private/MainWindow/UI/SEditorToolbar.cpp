@@ -5,9 +5,9 @@
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/MUIContext.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
     : Editor(InEditor)
@@ -265,7 +265,10 @@ void SEditorToolbar::DrawDialogs()
             SUI::TextMono(About.EngineFolder, EUITone::Muted);
             SUI::EndProperties();
         }
-        (void)SUI::DialogButtons("Close", EUIButton::Primary);
+        if (SUI::DialogButtons("Close", EUIButton::Primary) != EUIConfirm::Waiting)
+        {
+            SUI::CloseDialog();
+        }
         SUI::EndDialog();
     }
 }

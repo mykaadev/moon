@@ -1,5 +1,5 @@
-#include "UI/Library/FUIStyles.h"
 #include "UI/Data/FUIStyle.h"
+#include "UI/Library/FUIStyles.h"
 
 #include <doctest/doctest.h>
 

@@ -48,6 +48,10 @@ void SSceneDialogs::DrawSaveAs()
     {
         FSceneDialogs::ConfirmSaveAs(Editor);
     }
+    if (Answer != EUIConfirm::Waiting)
+    {
+        SUI::CloseDialog();
+    }
     SUI::EndDialog();
 }
 
@@ -72,9 +76,14 @@ void SSceneDialogs::DrawOpen()
             FSceneDialogs::Choose(Editor, Reference);
         }
     }
-    if (SUI::DialogButtons("Open", EUIButton::Primary, !FSceneDialogs::GetChosen(Editor).IsEmpty()) == EUIConfirm::Confirmed)
+    const EUIConfirm Answer = SUI::DialogButtons("Open", EUIButton::Primary, !FSceneDialogs::GetChosen(Editor).IsEmpty());
+    if (Answer == EUIConfirm::Confirmed)
     {
         FSceneDialogs::OpenChosen(Editor);
+    }
+    if (Answer != EUIConfirm::Waiting)
+    {
+        SUI::CloseDialog();
     }
     SUI::EndDialog();
 }

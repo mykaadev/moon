@@ -1,0 +1,120 @@
+#include "UI/Library/FUIImGui.h"
+
+#include "Misc/Library/FMemory.h"
+#include "UI/Library/FUIFonts.h"
+
+ImGuiStyle FUIImGui::ToStyle(const FUIStyle& Style, float Scale)
+{
+    ImGuiStyle Target;
+    SetSizes(Style.Metrics, Target);
+    SetColors(Style.Colors, Target);
+    Target.ScaleAllSizes(Scale);
+    Target.FontScaleDpi = Scale;
+    return Target;
+}
+
+void FUIImGui::SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target)
+{
+    Target.WindowPadding = ToVec2(Metrics.WindowPadding);
+    Target.FramePadding = ToVec2(Metrics.FramePadding);
+    Target.ItemSpacing = ToVec2(Metrics.ItemSpacing);
+    Target.ItemInnerSpacing = ImVec2(4.0f, 4.0f);
+    Target.CellPadding = ToVec2(Metrics.CellPadding);
+    Target.IndentSpacing = 14.0f;
+    Target.ScrollbarSize = Metrics.ScrollbarSize;
+    Target.ScrollbarRounding = Metrics.ScrollbarSize * 0.5f;
+    Target.GrabMinSize = 8.0f;
+    Target.WindowRounding = 0.0f;
+    Target.ChildRounding = Metrics.Rounding + 2.0f;
+    Target.PopupRounding = Metrics.Rounding + 1.0f;
+    Target.FrameRounding = Metrics.Rounding;
+    Target.GrabRounding = Metrics.Rounding;
+    Target.TabRounding = Metrics.Rounding;
+    Target.WindowBorderSize = 1.0f;
+    Target.ChildBorderSize = 1.0f;
+    Target.PopupBorderSize = 1.0f;
+    Target.FrameBorderSize = 1.0f;
+    Target.TabBorderSize = 0.0f;
+    Target.TabBarBorderSize = 1.0f;
+    Target.TabBarOverlineSize = 2.0f;
+    Target.FontSizeBase = FUIFonts::TextLineHeight(Metrics.TextSize);
+}
+
+void FUIImGui::SetColors(const FUIColors& Colors, ImGuiStyle& Target)
+{
+    // Selected rows show the accent at 22% opacity
+    const FColor Selected = Colors.Accent.WithAlpha(56);
+    ImVec4* const Slots = Target.Colors;
+    Slots[ImGuiCol_Text] = ToVec4(Colors.Text);
+    Slots[ImGuiCol_TextDisabled] = ToVec4(Colors.TextFaint);
+    Slots[ImGuiCol_WindowBg] = ToVec4(Colors.Panel);
+    Slots[ImGuiCol_ChildBg] = ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_PopupBg] = ToVec4(Colors.Raised);
+    Slots[ImGuiCol_Border] = ToVec4(Colors.Line);
+    Slots[ImGuiCol_BorderShadow] = ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_FrameBg] = ToVec4(Colors.Field);
+    Slots[ImGuiCol_FrameBgHovered] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_FrameBgActive] = ToVec4(Colors.Field);
+    Slots[ImGuiCol_TitleBg] = ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_TitleBgActive] = ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_TitleBgCollapsed] = ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_MenuBarBg] = ToVec4(Colors.Chrome);
+    Slots[ImGuiCol_ScrollbarBg] = ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_ScrollbarGrab] = ToVec4(Colors.Line);
+    Slots[ImGuiCol_ScrollbarGrabHovered] = ToVec4(Colors.ControlLine);
+    Slots[ImGuiCol_ScrollbarGrabActive] = ToVec4(Colors.TextFaint);
+    Slots[ImGuiCol_CheckMark] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_CheckboxSelectedBg] = ToVec4(Colors.Field);
+    Slots[ImGuiCol_SliderGrab] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_SliderGrabActive] = ToVec4(FColor::Lerp(Colors.Accent, FColor::White(), 0.25f));
+    Slots[ImGuiCol_Button] = ToVec4(Colors.Control);
+    Slots[ImGuiCol_ButtonHovered] = ToVec4(FColor::Lerp(Colors.Control, FColor::White(), 0.06f));
+    Slots[ImGuiCol_ButtonActive] = ToVec4(Colors.ControlActive);
+    Slots[ImGuiCol_Header] = ToVec4(Selected);
+    Slots[ImGuiCol_HeaderHovered] = ToVec4(Colors.Hover);
+    Slots[ImGuiCol_HeaderActive] = ToVec4(Colors.Accent.WithAlpha(77));
+    Slots[ImGuiCol_Separator] = ToVec4(Colors.LineSoft);
+    Slots[ImGuiCol_SeparatorHovered] = ToVec4(Colors.Accent.WithAlpha(150));
+    Slots[ImGuiCol_SeparatorActive] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_ResizeGrip] = ToVec4(FColor::Transparent());
+    Slots[ImGuiCol_ResizeGripHovered] = ToVec4(Colors.Accent.WithAlpha(100));
+    Slots[ImGuiCol_ResizeGripActive] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_InputTextCursor] = ToVec4(Colors.Text);
+    Slots[ImGuiCol_Tab] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TabHovered] = ToVec4(Colors.Hover);
+    Slots[ImGuiCol_TabSelected] = ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TabSelectedOverline] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_TabDimmed] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TabDimmedSelected] = ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TabDimmedSelectedOverline] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_DockingPreview] = ToVec4(Colors.Accent.WithAlpha(120));
+    Slots[ImGuiCol_DockingEmptyBg] = ToVec4(Colors.Base);
+    Slots[ImGuiCol_PlotLines] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_PlotLinesHovered] = ToVec4(Colors.Warning);
+    Slots[ImGuiCol_PlotHistogram] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_PlotHistogramHovered] = ToVec4(Colors.Warning);
+    Slots[ImGuiCol_TableHeaderBg] = ToVec4(Colors.PanelHeader);
+    Slots[ImGuiCol_TableBorderStrong] = ToVec4(Colors.Line);
+    Slots[ImGuiCol_TableBorderLight] = ToVec4(Colors.LineSoft);
+    Slots[ImGuiCol_TableRowBg] = ToVec4(Colors.Panel);
+    Slots[ImGuiCol_TableRowBgAlt] = ToVec4(Colors.RowAlt);
+    Slots[ImGuiCol_TextLink] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_TextSelectedBg] = ToVec4(Colors.Accent.WithAlpha(90));
+    Slots[ImGuiCol_TreeLines] = ToVec4(Colors.Line);
+    Slots[ImGuiCol_DragDropTarget] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_DragDropTargetBg] = ToVec4(Colors.Accent.WithAlpha(40));
+    Slots[ImGuiCol_UnsavedMarker] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_NavCursor] = ToVec4(Colors.Accent);
+    Slots[ImGuiCol_NavWindowingHighlight] = ToVec4(Colors.Accent.WithAlpha(180));
+    Slots[ImGuiCol_NavWindowingDimBg] = ToVec4(FColor::Black().WithAlpha(120));
+    Slots[ImGuiCol_ModalWindowDimBg] = ToVec4(FColor::Black().WithAlpha(140));
+}
+
+FUITextBuffer FUIImGui::ToTextBuffer(FStringView Text)
+{
+    FUITextBuffer Buffer;
+    const int32 Length = FMath::Min(Text.Len(), Buffer.Num() - 1);
+    FMemory::Copy(Buffer.GetData(), Text.GetData(), static_cast<size_t>(Length));
+    Buffer[Length] = '\0';
+    return Buffer;
+}

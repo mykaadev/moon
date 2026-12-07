@@ -33,10 +33,6 @@ TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct
         MemorySlots.Add(FString(Slot), Text);
         return {};
     }
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(Directory); Made.IsError())
-    {
-        return Made;
-    }
     return FFileSystem::WriteTextFile(GetSlotPath(Slot), Text);
 }
 

@@ -38,4 +38,7 @@ public: // Functions
 
     /** The path resolved against the current working directory, then normalized */
     [[nodiscard]] static FString MakeAbsolute(FStringView Path);
+
+    /** The path as people write it, with the user's home folder at its start shown as ~ */
+    [[nodiscard]] static FString ToDisplayPath(FStringView Path);
 };

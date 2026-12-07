@@ -21,6 +21,18 @@ public: // Functions
     /** Style's fill and text colors of a chip or tag in Tone */
     [[nodiscard]] static FUIChipColors GetChipColors(const FUIStyle& Style, EUITone Tone);
 
+    /** The background color of Surface */
+    [[nodiscard]] static FColor GetSurfaceColor(const FUIStyle& Style, EUISurface Surface);
+
+    /** The fill, border and text colors of a button of the kind Kind */
+    [[nodiscard]] static FUIButtonColors GetButtonColors(const FUIStyle& Style, EUIButton Kind);
+
+    /** The icon that goes with a message of Tone */
+    [[nodiscard]] static EUIIcon GetMessageIcon(EUITone Tone);
+
+    /** The tone a notification of Kind is shown in */
+    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
+
     /** The densities people can choose, in menu order */
     [[nodiscard]] static TArrayView<const EUIDensity> GetDensities();
 
@@ -34,12 +46,16 @@ public: // Functions
     [[nodiscard]] static TArrayView<const float> GetScales();
 
 public: // Variables
-    /** The smallest and largest user scale */
+    /** The smallest user scale */
     static constexpr float MinScale = 0.5f;
+
+    /** The largest user scale */
     static constexpr float MaxScale = 3.0f;
 
 private: // Variables
-    /** The choices of GetDensities and GetScales */
+    /** The densities people can choose, in menu order */
     static constexpr EUIDensity Densities[] = {EUIDensity::Compact, EUIDensity::Comfortable};
+
+    /** The user scales people can choose, in menu order */
     static constexpr float Scales[] = {1.0f, 1.25f, 1.5f};
 };

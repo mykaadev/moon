@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
 
@@ -24,4 +25,16 @@ public: // Functions
 
     /** Text with each {Name} replaced by the text bound to Name; an unbound name stays as it is */
     [[nodiscard]] static FString ResolveText(FStringView Text, const FWidgetBindings& Bindings);
+
+    /** The shown buttons of Tree, by their place in it, in the tree's order; Rects are where they were last drawn, or empty before the first draw */
+    [[nodiscard]] static TArray<int32> GetShownButtons(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects);
+
+    /** The place in Tree of the first shown button at Point, or -1 */
+    [[nodiscard]] static int32 FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point);
+
+    /** The style named Name in Styles, or a plain one when there is none */
+    [[nodiscard]] static const FWidgetStyle& FindStyle(const FWidgetStyleSet& Styles, FStringView Name);
+
+    /** How far right a text goes in a box with Room to spare, for Align */
+    [[nodiscard]] static float GetAlignOffset(EWidgetAlign Align, float Room);
 };

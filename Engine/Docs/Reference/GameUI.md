@@ -44,6 +44,8 @@ Color = "OxygenFill"
 
 Sizes and offsets are in units of a screen 720 tall (change it with `Height` under `[Widget]`), so a screen looks the same in any window: it is scaled to fill the picture's height.
 
+A file that is not valid TOML, or a value of the wrong kind (a color that is not `#RRGGBBAA`, an `Image` or `Font` that is not an asset id), fails to load with the file, line or widget, and the reason: `Hud.widget:3: expected '='.` A screen being edited keeps its last good version until the file loads again.
+
 ## A style file
 
 ```toml
@@ -72,6 +74,8 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
     Hud->Draw(Painter, Bindings);
 }
 ```
+
+`Draw` places the widgets with `FWidgetLayout` (which also finds buttons and styles), keeps the focus and the clicked button, then draws them. A changed `.widget` or `.style` file is read again on the next `Draw`.
 
 `FWidgetKeys::Add(Bindings, Input)` adds a `Keys.<Action>` text for every input action, so a widget can say `"{Keys.Mine} to mine"` and follow the player's bindings ([Input](Input.md#key-hints)).
 

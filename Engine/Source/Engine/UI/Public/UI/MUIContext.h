@@ -88,16 +88,13 @@ public: // Functions
     TResult<void> SaveLayoutAs(FStringView Name);
 
     /** The name of the layout in use */
-    [[nodiscard]] const FString& GetLayoutName() const { return LayoutName; }
+    [[nodiscard]] const FString& GetLayoutName() const { return CurrentLayout.Name; }
 
     /** True when the user changed the layout after choosing it */
-    [[nodiscard]] bool IsLayoutModified() const { return bLayoutModified; }
+    [[nodiscard]] bool IsLayoutModified() const { return CurrentLayout.bModified; }
 
     /** The engine's preset layouts, then the user's saved layouts */
     [[nodiscard]] TArray<FString> GetLayoutNames() const;
-
-    /** True when Name is one of the engine's preset layouts */
-    [[nodiscard]] static bool IsPresetLayout(FStringView Name);
 
     /** Asks for a name and saves the current layout under it; the dialog shows in the next frame */
     void OpenSaveLayoutDialog();
@@ -129,9 +126,12 @@ public: // Functions
     /** One of the tools' fonts, for drawing with a painter */
     [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return {GetFont(Font)}; }
 
-private:
+private: // Functions
     // The widgets read the fonts, the style and the panels
     friend class SUI;
+
+    // The dialog and the notifications read and change the layout and notification state
+    friend class SUIOverlays;
 
     /** One notification on screen */
     struct FNotification final
@@ -152,6 +152,12 @@ private:
     /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
     void DrawOverlays();
 
+    /** Writes the layout file a moment after the last change, not on every frame of a drag */
+    void SaveSettingsWhenSettled();
+
+    /** Counts down the notifications' time on screen and removes those whose time is up */
+    void ExpireNotifications();
+
     /** Registers ui.Density and ui.Scale; a change to either, from any layer, changes the look */
     void RegisterSettings();
 
@@ -161,7 +167,7 @@ private:
     /** Sets the user's value of the setting Name, and saves the user's settings file when there is one */
     void SetUserValue(FStringView Name, FStringView Value);
 
-    /** Writes the style into the ImGui style */
+    /** Writes the style, at the current scale, into the ImGui style */
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
@@ -179,8 +185,26 @@ private:
     /** Draws the dock space and the open panels */
     void DrawPanels();
 
+    /** Builds the layout asked for since the last frame, or the default layout in the first frame */
+    void BuildPendingLayout(uint32 DockSpaceId);
+
+    /** Draws the open panel Panel in its window */
+    void DrawPanel(const FUIPanel& Panel);
+
+    /** Places the next window where the layout floats the panel Desc, once */
+    void PlaceFloatingPanel(const FUIPanelDesc& Desc);
+
     /** Docks the panels that the layout does not place and runs the moves asked for since the last frame */
     void PlacePanels(uint32 DockSpaceId);
+
+    /** Docks each panel that no layout has placed yet where the layout keeps its id, or else at its default dock */
+    void PlaceNewPanels(uint32 DockSpaceId);
+
+    /** The live dock node where the layout keeps the id of the panel Desc, taken out of the unknown tabs, or 0 */
+    [[nodiscard]] uint32 TakeKeptNode(const FUIPanelDesc& Desc);
+
+    /** Where the panel Desc floats when moved out of its dock, in design pixels: a little below where it was, or centered for Size */
+    [[nodiscard]] FVector2 GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) const;
 
     /** Marks the layout as modified when the user changed what it shows */
     void UpdateLayoutModified();
@@ -188,20 +212,26 @@ private:
     /** Draws the menu of a panel's tab: close, move, float */
     void DrawTabMenu(const FUIPanel& Panel);
 
-    /** Draws the dialog of Save Layout as, while it is open */
-    void DrawSaveLayoutDialog();
+    /** Closes the open panels that can close in the dock node DockId, except the panel Id */
+    void CloseOtherTabs(FStringView Id, uint32 DockId);
 
-    /** Where the saved layout Name is written, with the home folder as ~ */
-    [[nodiscard]] FString GetSavedLayoutPath(FStringView Name) const;
-
-    /** The tone of a notification's dot */
-    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
+    /** Saves the layout under the typed name and reports it. On failure keeps the reason to show and returns false */
+    [[nodiscard]] bool SaveTypedLayout();
 
     /** Builds the dock tree of Layout, and opens and places its panels */
     void BuildLayout(const FUILayout& Layout, uint32 DockSpaceId);
 
     /** Builds the node NodeId of Layout into the dock node DockNode. Adds the front tabs to ActiveTabs */
     void BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs);
+
+    /** Splits DockNode in two as the split node Node of Layout asks, and builds both sides. A side with nothing to show gives its space to the other */
+    void BuildLayoutSplit(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
+
+    /** The share of DockNode that the first side of the split node Node of Layout takes, keeping a side next to the central area readable */
+    [[nodiscard]] float GetSplitRatio(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode) const;
+
+    /** Docks the tabs of the leaf node Node into DockNode and records its dock positions. Adds its front tab to ActiveTabs */
+    void BuildLayoutLeaf(const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
 
     /** Keeps the tab ids below the node NodeId of Layout with DockNode, for a part of the tree that is not built */
     void KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode);
@@ -215,23 +245,23 @@ private:
     /** The layout as the user sees it now, from the dock tree, or the last known layout when the tree does not exist */
     [[nodiscard]] FUILayout CaptureLayout() const;
 
-    /** Adds the dock node Node and the nodes below it to Layout, and returns its id. Maps dock node ids to node indices in Leaves */
-    int32 CaptureLayoutNode(const struct ImGuiDockNode& Node, FUILayout& Layout, TMap<uint32, int32>& Leaves) const;
+    /** Adds the dock node NodeId and the nodes below it to Layout, and returns its id in Layout. Maps dock node ids to node indices in Leaves */
+    int32 CaptureLayoutNode(uint32 NodeId, FUILayout& Layout, TMap<uint32, int32>& Leaves) const;
 
-    /** What the layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
-    [[nodiscard]] FString GetLayoutShape() const;
+    /** Fills Leaf from the dock node NodeId that holds tabs: the central flag, the panels' tabs, the front tab and the dock positions */
+    void CaptureLayoutLeaf(uint32 NodeId, FUILayoutNode& Leaf) const;
 
     /** The dock position that the panel is in now, Floating when it floats, or empty when it is elsewhere */
     [[nodiscard]] TOptional<EUIDock> GetPanelDock(const FUIPanelDesc& Desc) const;
-
-    /** The preset or saved layout Name */
-    [[nodiscard]] TResult<FUILayout> FindLayout(FStringView Name) const;
 
     /** The folder of the user's saved layouts, or empty when layouts are not kept */
     [[nodiscard]] FString GetSavedLayoutDirectory() const;
 
     /** Writes the layout file, when there is one */
     void SaveSettings();
+
+    /** The ImGui id of the dock space that holds the panels */
+    [[nodiscard]] static uint32 GetDockSpaceId();
 
     /** The ImGui window name of a panel: its title, and its id after "###" so that renaming keeps its place */
     [[nodiscard]] static FString GetWindowName(const FUIPanelDesc& Desc);
@@ -246,9 +276,8 @@ private: // Variables
     /** True once ImGui reads the window's events */
     bool bPlatformStarted = false;
 
-    /** The fonts added from files, by path, and the files' bytes, which the atlas reads from */
+    /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
-    TArray<TUniquePtr<TArray<uint8>>> FileFontData;
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
@@ -265,6 +294,9 @@ private: // Variables
     /** Seconds that an error notification stays on screen */
     static constexpr float ErrorNotificationSeconds = 8.0f;
 
+    /** The widest a notification's text gets before it wraps, in design pixels */
+    static constexpr float NotificationWrapWidth = 320.0f;
+
     /** The most notifications on screen at once */
     static constexpr int32 MaxNotifications = 4;
 
@@ -276,6 +308,9 @@ private: // Variables
 
     /** The lowest a row above or below the central area gets when a layout is built, in design pixels */
     static constexpr float MinSideHeight = 160.0f;
+
+    /** The number of dock positions, Floating being the last */
+    static constexpr int32 DockCount = static_cast<int32>(EUIDock::Floating) + 1;
 
     /** The look in use */
     FUIStyle Style;
@@ -304,8 +339,8 @@ private: // Variables
     /** The layout to build in the next frame that draws panels */
     TOptional<FUILayout> PendingLayout;
 
-    /** The layout as last read or saved, which is saved again while the dock tree does not exist */
-    TOptional<FUILayout> KnownLayout;
+    /** The layout in use: its name, whether the user changed it, and its shape as last read or saved, which is saved again while the dock tree does not exist */
+    FUILayout CurrentLayout;
 
     /** The shape of the layout right after it was built, to tell when the user changes it */
     FString LayoutBaseline;
@@ -313,14 +348,8 @@ private: // Variables
     /** True once the dock tree has been built in this session */
     bool bDockTreeBuilt = false;
 
-    /** The name of the layout in use */
-    FString LayoutName = "Default";
-
     /** The layout that the panels start with, and that ResetLayout brings back */
     FString DefaultLayoutName = "Default";
-
-    /** True when the user changed the layout after choosing it */
-    bool bLayoutModified = false;
 
     /** Frames since a layout was built; changes right after building are not the user's */
     int32 FramesSinceLayoutBuilt = 0;
@@ -338,7 +367,7 @@ private: // Variables
     uint64 SavedPanelRevision = 0;
 
     /** The dock node of each dock position in the current layout, or 0 */
-    TStaticArray<uint32, 7> DockNodes;
+    TStaticArray<uint32, DockCount> DockNodes;
 
     /** Panel ids that the current layout names but no panel has, by the dock node they belong to, kept for saving */
     TMap<uint32, TArray<FString>> UnknownTabs;

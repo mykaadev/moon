@@ -46,26 +46,32 @@ public: // Functions
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
 
     /** The text color of the style named Name, so code can pick colors that the style file sets */
-    [[nodiscard]] FColor GetStyleColor(FStringView Name) const { return FindStyle(Name).Color; }
+    [[nodiscard]] FColor GetStyleColor(FStringView Name) const;
 
     /** The font of the style Name; empty when it has none */
     [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
 
     /** The font size of the style Name on a picture of PictureHeight points */
-    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const { return FindStyle(Name).FontSize * GetScale(PictureHeight); }
+    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const;
 
     /** Points per unit of the screen on a picture of PictureHeight points */
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
 
-private:
+private: // Functions
+    // The screen's drawing reads its tree, rects, styles, focus and assets
+    friend class SWidgetScreen;
+
     /** A screen of WidgetId in Assets, not loaded yet */
     MWidgetScreen(class MRenderAssets& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
 
-    /** Reads the files and loads the fonts */
+    /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
     TResult<void> Reload();
 
-    /** The style Name, or a plain one */
-    [[nodiscard]] const FWidgetStyle& FindStyle(FStringView Name) const;
+    /** Reads the .style asset StylesId into OutStyles, with its file in OutStyleFile; nothing when StylesId is invalid */
+    [[nodiscard]] TResult<void> ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutStyles, FString& OutStyleFile) const;
+
+    /** The font of each style of StyleSet that names one, by the style's name */
+    [[nodiscard]] TResult<TMap<FString, FUIFont>> LoadFonts(const FWidgetStyleSet& StyleSet) const;
 
     /** True when a file of the screen changed this frame */
     [[nodiscard]] bool HasChangedFiles() const;
@@ -80,8 +86,10 @@ private: // Variables
     /** The .widget asset */
     FAssetId WidgetId;
 
-    /** The widgets and the styles */
+    /** The widgets */
     FWidgetTree Tree;
+
+    /** The styles the widgets name */
     FWidgetStyleSet Styles;
 
     /** The font of each style, by the style's name */
@@ -96,7 +104,9 @@ private: // Variables
     /** The focused button, by its place in the tree; -1 for none */
     int32 Focused = -1;
 
-    /** The source files, to notice when they change */
+    /** The .widget source file, to notice when it changes */
     FString WidgetFile;
+
+    /** The .style source file, to notice when it changes; empty for none */
     FString StyleFile;
 };

@@ -103,3 +103,88 @@ TArrayView<const float> FUIStyles::GetScales()
 {
     return Scales;
 }
+
+FColor FUIStyles::GetSurfaceColor(const FUIStyle& Style, EUISurface Surface)
+{
+    const FUIColors& Colors = Style.Colors;
+    switch (Surface)
+    {
+    case EUISurface::Chrome: return Colors.Chrome;
+    case EUISurface::Base:   return Colors.Base;
+    case EUISurface::Panel:  return Colors.Panel;
+    case EUISurface::Raised: return Colors.Raised;
+    case EUISurface::Field:  return Colors.Field;
+    }
+    return Colors.Panel;
+}
+
+FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind)
+{
+    const FUIColors& Colors = Style.Colors;
+    FColor Fill = Colors.Control;
+    FColor Hovered = FColor::Lerp(Colors.Control, FColor::White(), 0.06f);
+    FColor Pressed = Colors.ControlActive;
+    FColor Border = Colors.ControlLine;
+    FColor TextColor = Colors.Text;
+    switch (Kind)
+    {
+    case EUIButton::Primary:
+        Fill = Colors.Accent;
+        Hovered = FColor::Lerp(Colors.Accent, FColor::White(), 0.12f);
+        Pressed = FColor::Lerp(Colors.Accent, FColor::Black(), 0.12f);
+        Border = Colors.Accent;
+        TextColor = Colors.OnAccent;
+        break;
+    case EUIButton::Secondary:
+        break;
+    case EUIButton::Ghost:
+        Fill = FColor::Transparent();
+        Hovered = Colors.Hover;
+        Border = FColor::Transparent();
+        TextColor = Colors.TextCode;
+        break;
+    case EUIButton::Outline:
+        Fill = FColor::Transparent();
+        Hovered = Colors.Hover;
+        Border = Colors.Line;
+        TextColor = Colors.TextCode;
+        break;
+    case EUIButton::Alert:
+        Fill = FColor::Transparent();
+        Hovered = Colors.ChipError;
+        Border = Colors.DangerLine;
+        TextColor = Colors.ChipErrorText;
+        break;
+    case EUIButton::Danger:
+        Fill = Colors.ChipError;
+        Hovered = FColor::Lerp(Colors.ChipError, FColor::White(), 0.06f);
+        Pressed = FColor::Lerp(Colors.ChipError, FColor::Black(), 0.12f);
+        Border = Colors.DangerLine;
+        TextColor = Colors.ChipErrorText;
+        break;
+    }
+    return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
+}
+
+EUIIcon FUIStyles::GetMessageIcon(EUITone Tone)
+{
+    switch (Tone)
+    {
+    case EUITone::Error:   return EUIIcon::Error;
+    case EUITone::Warning: return EUIIcon::Warning;
+    case EUITone::Ok:      return EUIIcon::Success;
+    default:               return EUIIcon::Info;
+    }
+}
+
+EUITone FUIStyles::GetNotifyTone(EUINotify Kind)
+{
+    switch (Kind)
+    {
+    case EUINotify::Info:    return EUITone::Accent;
+    case EUINotify::Success: return EUITone::Ok;
+    case EUINotify::Warning: return EUITone::Warning;
+    case EUINotify::Error:   return EUITone::Error;
+    }
+    return EUITone::Accent;
+}

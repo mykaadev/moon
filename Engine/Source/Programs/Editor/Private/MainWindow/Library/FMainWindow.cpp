@@ -2,18 +2,18 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Rendering/MRenderAssets.h"
 #include "Commands/MCommandArguments.h"
-#include "MEditor.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
 // The steps the public functions share
 class FMainWindowSteps final
@@ -156,7 +156,7 @@ TArray<FMenuItem> FMainWindow::BuildViewItems(MEditor& Editor)
 TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    for (const FStringView Configuration : {"Debug", "Development", "Shipping"})
+    for (const FStringView Configuration : MProjectBuildTask::Configurations)
     {
         Items.Add(FMainWindowSteps::Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true, Editor.GetBuildConfiguration() == Configuration));
     }

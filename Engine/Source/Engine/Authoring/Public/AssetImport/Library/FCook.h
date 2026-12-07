@@ -57,11 +57,6 @@ private: // Functions
     [[nodiscard]] static TResult<void> CompressImages(
         TArray<FImage>& Images, FStringView SourcePath, class MJobSystem& Jobs);
 
-    /** Writes the cooked mesh and images files, making their folder first */
-    [[nodiscard]] static TResult<void> WriteFiles(
-        FStringView MeshPath, TArrayView<const uint8> MeshBytes, FStringView ImagesPath,
-        TArrayView<const uint8> ImageBytes);
-
     /** Compresses one size of an image, Width by Height RGBA pixels, into BC7 blocks */
     static void EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blocks,
         const struct bc7enc_compress_block_params& Params, class MJobSystem& Jobs);

@@ -26,7 +26,8 @@ Parent = "Panel"
 Anchor = "Center"
 Text = "SCORE {Score}"
 Visible = "!Paused"
-)", "Hud.widget");
+)",
+        "Hud.widget");
     REQUIRE(Tree.IsOk());
     REQUIRE(Tree->Nodes.Num() == 2);
     CHECK(Tree->Styles.IsValid());
@@ -45,6 +46,8 @@ Visible = "!Paused"
     CHECK(Styles->Styles[0].FontSize == 30.0f);
     CHECK(Styles->Styles[0].Color == FColor::FromHex(0xE4E7EC));
     CHECK(FWidgetFile::ParseStyles("[[Style]]\nName = \"Hud\"\nColor = \"red\"\n", "Game.style").IsError());
+    CHECK(FWidgetFile::ParseTree("[[Node]]\nName = \"A\"\nImage = \"not an id\"\n", "Bad.widget").IsError());
+    CHECK(FWidgetFile::ParseStyles("[[Style]]\nName = \"Hud\"\nFont = \"\"\n", "Game.style").IsError());
 }
 
 TEST_CASE("Widgets keep to their anchors as the screen changes size, and read their bindings")

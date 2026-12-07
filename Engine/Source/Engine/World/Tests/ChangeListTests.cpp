@@ -104,7 +104,9 @@ TEST_CASE("A change list starts with what has the components, then holds only wh
     // Reading is no change; editing is, once however often
     CHECK(Second.Get<FChangeTestA>().Value == 0);
     CHECK(Second.Find<FChangeTestA>() != nullptr);
-    World->Each<FChangeTestA>([](MEntity, const FChangeTestA&) {});
+    World->Each<FChangeTestA>([](MEntity, const FChangeTestA&)
+    {
+    });
     CHECK(World->TakeChanges(List).IsEmpty());
     Second.Edit<FChangeTestA>().Value = 1;
     Second.Edit<FChangeTestA>().Value = 2;
