@@ -128,6 +128,18 @@ FStringView MEntity::GetName() const
     return Name != nullptr ? Name->Name.View() : FStringView();
 }
 
+void MEntity::SetName(FStringView Name) const
+{
+    if (Has<FNameComponent>())
+    {
+        Edit<FNameComponent>().Name = FString(Name);
+    }
+    else
+    {
+        Add<FNameComponent>({.Name = FString(Name)});
+    }
+}
+
 FEntityId MEntity::GetId() const
 {
     const FEntityIdComponent* const Id = Find<FEntityIdComponent>();

@@ -1,6 +1,6 @@
 #include "Commands/MPrefabCommandRunner.h"
 
-#include "Commands/Library/FWorldCommands.h"
+#include "Commands/Library/FPrefabInstances.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -21,7 +21,7 @@ TResult<int32> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& Pre
     return Written;
 }
 
-TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())
@@ -46,31 +46,32 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
     MWorld* const PrefabWorld = Context.Prefabs->GetWorld(Prefab);
     if (PrefabWorld == nullptr)
     {
-        return MakeError("{}", Context.Prefabs->GetProblem(Prefab).GetValue());
+        return FError{Context.Prefabs->GetProblem(Prefab).GetValue()};
     }
 
-    const TArray<FFollower> Followers = CaptureFollowers(GetWorld(), Root.GetId());
+    // Every other instance takes the prefab's new values and keeps its own
     const FString* const Path = Arguments.Find("path");
-    if (Path != nullptr)
+    int32 Others = 0;
+    const TResult<int32> Written = FPrefabInstances::FollowPrefabs(GetWorld(), *Context.Types, *Context.Prefabs,
+        Root.GetId(),
+        [this, Path, &Entity, Root, Prefab, &File, PrefabWorld]() -> TResult<int32>
     {
-        if (const TResult<void> Applied = ApplyProperty(*Entity, Prefab, *Path); Applied.IsError())
+        if (Path == nullptr)
+        {
+            ApplyInstance(Root, Prefab);
+        }
+        else if (const TResult<void> Applied = ApplyProperty(*Entity, Prefab, *Path); Applied.IsError())
         {
             return Applied.GetError();
         }
-    }
-    else
-    {
-        ApplyInstance(Root, Prefab);
-    }
-    const TResult<int32> Written = SavePrefab(*File, *PrefabWorld);
+        return SavePrefab(*File, *PrefabWorld);
+    },
+        Others);
     if (Written.IsError())
     {
         return Written.GetError();
     }
-    Context.Prefabs->Forget();
-    RestoreFollowers(GetWorld(), Followers);
 
-    const int32 Others = Followers.Num();
     const FStringView OthersNoun = Others == 1 ? "entity" : "entities";
     if (Path != nullptr)
     {
@@ -92,7 +93,7 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
     const MEntity Target = Context.Prefabs->FindPath(Prefab, Entity.Get<FPrefabLinkComponent>().Path);
     if (Target.IsValid() && Path == "Name")
     {
-        Target.Edit<FNameComponent>().Name = FString(Entity.GetName());
+        Target.SetName(Entity.GetName());
         return {};
     }
     if (Target.IsValid() && Path == "Active")
@@ -105,9 +106,11 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
     {
         return Own.GetError();
     }
-    const TResult<FPropertyTarget> Into = Target.IsValid()
-        ? FWorldCommands::FindProperty(*Context.Types, Target, Path)
-        : TResult<FPropertyTarget>(MakeError("The prefab has no {}.", Path));
+    if (!Target.IsValid())
+    {
+        return MakeError("The prefab has no {}.", Path);
+    }
+    const TResult<FPropertyTarget> Into = FWorldCommands::FindProperty(*Context.Types, Target, Path);
     if (Into.IsError())
     {
         return MakeError("The prefab has no {}.", Path);
@@ -120,9 +123,7 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
 void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
 {
     // References between the instance's entities follow into the prefab's ids
-    TArray<FString> PrefabIds;
-    TArray<FString> InstanceIds;
-    GetIds(Prefab, Root.GetId(), PrefabIds, InstanceIds);
+    const TMap<FString, FString> InstanceToPrefab = FPrefabInstances::GetIds(*Context.Prefabs, Prefab, Root.GetId(), true);
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
         const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
@@ -130,16 +131,16 @@ void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
         {
             continue;
         }
-        CopyComponents(Member, Target, Member == Root, true, InstanceIds, PrefabIds);
+        FPrefabInstances::CopyComponents(*Context.Types, Member, Target, Member == Root, true, InstanceToPrefab);
         if (Member != Root)
         {
-            Target.Edit<FNameComponent>().Name = FString(Member.GetName());
+            Target.SetName(Member.GetName());
             Target.SetActive(Member.IsActiveSelf());
         }
     }
 }
 
-TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())
@@ -163,14 +164,12 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
     }
 
     // Every component but a root's place, with the name and the switch of an entity inside the instance
-    TArray<FString> PrefabIds;
-    TArray<FString> InstanceIds;
-    GetIds(Link->Prefab, Link->Root, PrefabIds, InstanceIds);
     const bool bRoot = Link->Path.IsEmpty();
-    CopyComponents(Base, *Entity, bRoot, false, PrefabIds, InstanceIds);
+    FPrefabInstances::CopyComponents(*Context.Types, Base, *Entity, bRoot, false,
+        FPrefabInstances::GetIds(*Context.Prefabs, Link->Prefab, Link->Root, false));
     if (!bRoot)
     {
-        Entity->Edit<FNameComponent>().Name = FString(Base.GetName());
+        Entity->SetName(Base.GetName());
         Entity->SetActive(Base.IsActiveSelf());
     }
     GetWorld().RefreshTransforms();
@@ -185,7 +184,7 @@ TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEn
         .Entity = Entity};
     if (Path == "Name")
     {
-        Entity.Edit<FNameComponent>().Name = FString(Base.GetName());
+        Entity.SetName(Base.GetName());
         return Reverted;
     }
     if (Path == "Active")
@@ -209,7 +208,7 @@ TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEn
     return Reverted;
 }
 
-TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())

@@ -22,9 +22,6 @@ public: // Functions
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FPrefabCommandContext& Context);
 
-    /** Removes them */
-    static void Unregister(MCommands& Commands);
-
     /** Runs ChangePrefabs, which writes prefab files, so that World's instances take the prefabs' new values and keep
      *  their own changes. Returns what ChangePrefabs returns */
     static TResult<int32> FollowPrefabs(class MWorld& World, const class MComponentRegistry& Types,

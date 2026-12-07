@@ -352,6 +352,18 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
     return FString();
 }
 
+TResult<void> FPropertyText::ReadOverDefaults(const FStructInfo& Struct, void* Object, FStringView Document)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (!Property.bTransient)
+        {
+            FReflection::ResetToDefault(Struct, Property, Object);
+        }
+    }
+    return Read(Struct, Object, Document);
+}
+
 TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
     const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);

@@ -68,7 +68,7 @@ public: // Functions
     template <typename RunnerType>
     [[nodiscard]] static TFunction<TResult<FCommandResult>(const MCommandArguments&)> Bind(
         const TSharedPtr<RunnerType>& Runner,
-        TResult<FCommandResult> (RunnerType::*Method)(const MCommandArguments&) const)
+        TResult<FCommandResult> (RunnerType::*Method)(const MCommandArguments&))
     {
         return [Runner, Method](const MCommandArguments& Arguments)
         {

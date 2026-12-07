@@ -1,14 +1,13 @@
 #include "Commands/MWorldCommandRunner.h"
 
 #include "Assets/MAssetLoader.h"
-#include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 
-TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Found = GetEntity(Arguments);
     if (Found.IsError())
@@ -45,7 +44,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     }
     const int32 Added = AddPartEntities(Owner, Template, Data);
     GetWorld().RefreshTransforms();
-    Select(Owner);
+    FWorldCommands::Select(Context.Select, Owner);
     const FString Message = Added == 0
         ? FString::Format("'{}' has an entity for each of its {} parts already.", Owner.GetName(), Data.Parts.Num())
         : FString::Format("Added {} part entities under '{}'.", Added, Owner.GetName());
@@ -73,9 +72,7 @@ int32 MWorldCommandRunner::AddPartEntities(
         const FTransform Local = Data.Parts.IsValidIndex(ParentPart)
             ? Rest.GetRelativeTo(FMeshes::GetNodeTransform(Data, Data.Parts[ParentPart].Node))
             : Rest;
-        const FStringView Name = Names[Index];
-        const MEntity Entity =
-            MakeEntity(Name.StartsWith("PART_", ECaseSensitivity::Insensitive) ? Name.Mid(5) : Name, Local, Parent);
+        const MEntity Entity = MakeEntity(FMeshes::GetPartDisplayName(Names[Index]), Local, Parent);
         FStaticMeshComponent Piece = Template;
         Piece.Part = Names[Index];
         Entity.Add<FStaticMeshComponent>(MoveTemp(Piece));
@@ -85,7 +82,7 @@ int32 MWorldCommandRunner::AddPartEntities(
     return Added;
 }
 
-TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments& Arguments, bool bAdd) const
+TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments& Arguments, bool bAdd)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())
@@ -170,7 +167,7 @@ TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStri
     return Target;
 }
 
-TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())
@@ -183,19 +180,19 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
     {
         return Target.GetError();
     }
-    GetTransactions().Modify(*Entity);
-    Entity->MarkChanged();
     if (Target->Owner == nullptr)
     {
         return MakeError("{} is an element of a list, which has no default; set it, or reset the whole list.", Path);
     }
+    GetTransactions().Modify(*Entity);
+    Entity->MarkChanged();
     FReflection::ResetToDefault(*Target->Owner, *Target->Property, Target->Object);
     MComponentRegistry::Validate(*Entity);
     GetWorld().RefreshTransforms();
     return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = *Entity};
 }
 
-TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     if (Entity.IsError())
@@ -222,13 +219,14 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
         return Text.GetError();
     }
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
-    if (Read.IsError() || !FWorldCommands::IsWithinLimits(Property, Value))
+    const TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
+    if (Kept.IsError())
     {
         if (!bStruct)
         {
             (void)FPropertyText::ReadValue(Property, Value, Old);
         }
-        return Read.IsError() ? Read.GetError() : GetLimitError(Property, Path);
+        return Kept.GetError();
     }
     MComponentRegistry::Validate(*Entity);
     GetWorld().RefreshTransforms();
@@ -258,28 +256,10 @@ TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property
     return FString::Format("\"{}\"", Named->GetId().ToString());
 }
 
-FError MWorldCommandRunner::GetLimitError(const FPropertyInfo& Property, FStringView Path)
-{
-    if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
-    {
-        return MakeError(
-            "{} must be within {} and {}.", Path, Property.ClampMin.GetValue(), Property.ClampMax.GetValue());
-    }
-    if (Property.ClampMin.IsSet())
-    {
-        return MakeError("{} must be at least {}.", Path, Property.ClampMin.GetValue());
-    }
-    if (Property.ClampMax.IsSet())
-    {
-        return MakeError("{} must be at most {}.", Path, Property.ClampMax.GetValue());
-    }
-    return MakeError("{} must be a number.", Path);
-}
-
 void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
 {
     const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
-    const FCommandInput Entity = GetEntityInput();
+    const FCommandInput Entity = FWorldCommands::GetEntityInput();
     const FCommandInput Path{.Name = "path",
         .Type = "FString",
         .bRequired = true,
@@ -295,7 +275,10 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
         .Inputs = {Entity, Component},
         .bUndoable = true,
         .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::AddComponent)});
+        .Run = [Runner](const MCommandArguments& Arguments)
+    {
+        return Runner->AddOrRemove(Arguments, true);
+    }});
     Commands.Register({.Id = "component.remove",
         .Title = "Remove Component",
         .Category = "Component",
@@ -304,7 +287,10 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
         .bUndoable = true,
         .bDestructive = true,
         .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::RemoveComponent)});
+        .Run = [Runner](const MCommandArguments& Arguments)
+    {
+        return Runner->AddOrRemove(Arguments, false);
+    }});
     Commands.Register({.Id = "mesh.addparts",
         .Title = "Add Part Entities",
         .Category = "Entity",

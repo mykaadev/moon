@@ -1,11 +1,10 @@
 #include "Commands/MWorldCommandRunner.h"
 
-#include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 
-TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Arguments)
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
     if (Entities.IsError())
@@ -17,7 +16,7 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
     TArray<MEntity> Copied;
     for (const MEntity Root : *Entities)
     {
-        AddWithChildren(Root, Copied);
+        FWorldCommands::AddHierarchy(Root, Copied);
     }
     // An instance is its root's object, which brings the rest of the instance; an entity copied without its
     // instance's root is copied plain
@@ -44,14 +43,14 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
         .Message = FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities")};
 }
 
-TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Arguments)
 {
     const FString Text = Context.GetClipboard ? Context.GetClipboard() : Clipboard;
     if (!Text.StartsWith(ClipboardHeader))
     {
         return MakeError("The clipboard holds no entities: copy some with edit.copy first.");
     }
-    const TResult<MEntity> Parent = GetOptionalEntity(Arguments, "parent");
+    const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     if (Parent.IsError())
     {
         return Parent.GetError();
@@ -71,15 +70,13 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     int32 Count = 0;
     for (const MEntity Entity : *Made)
     {
-        Count += RecordCreated(Entity);
+        Count += FWorldCommands::RecordCreated(GetTransactions(), Entity);
         if (Entity.GetParent().IsValid() && Made->Contains(Entity.GetParent()))
         {
             continue;
         }
         First = First.IsValid() ? First : Entity;
-        const FString Base(Entity.GetName());
-        Entity.Edit<FNameComponent>().Name.Clear();
-        Entity.Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+        FWorldCommands::GiveFreeName(Entity);
         if (Parent->IsValid())
         {
             Entity.SetParent(*Parent);
@@ -87,25 +84,9 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
         }
     }
     GetWorld().RefreshTransforms();
-    Select(First);
+    FWorldCommands::Select(Context.Select, First);
     return FCommandResult{
         .Message = FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), .Entity = First};
-}
-
-void MWorldCommandRunner::AddWithChildren(MEntity Entity, TArray<MEntity>& List) const
-{
-    if (List.Contains(Entity))
-    {
-        return;
-    }
-    List.Add(Entity);
-    for (const MEntity Child : GetWorld().GetAuthoredEntities())
-    {
-        if (Child.GetParent() == Entity)
-        {
-            AddWithChildren(Child, List);
-        }
-    }
 }
 
 void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
@@ -115,9 +96,7 @@ void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const T
         .Category = "Edit",
         .Description = "Puts entities and their children on the clipboard, as the text of their objects.",
         .Shortcut = "Ctrl C",
-        .Inputs = {{.Name = "entities",
-            .Type = "names",
-            .Description = "Names or numbers, separated by commas; left out, the selection"}},
+        .Inputs = {FWorldCommands::GetEntitiesInput()},
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Copy)});
     Commands.Register({.Id = "edit.paste",
         .Title = "Paste",

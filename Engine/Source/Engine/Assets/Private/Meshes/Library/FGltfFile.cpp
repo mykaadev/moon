@@ -8,9 +8,6 @@
 
 #include <cgltf.h>
 
-// The start of the name of a node that moves on its own
-static constexpr FStringView PartPrefix = "PART_";
-
 TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
 {
     ENGINE_TRACE_SCOPE("Gltf.Load");
@@ -199,7 +196,7 @@ TResult<void> FGltfFile::AddNode(FGltfImport& Import, const cgltf_node& Node, in
 int32 FGltfFile::GetPart(
     FGltfImport& Import, FStringView Name, int32 NodeIndex, int32 ParentPart, const FMatrix44& World)
 {
-    if (!Name.StartsWith(PartPrefix, ECaseSensitivity::Insensitive))
+    if (!Name.StartsWith(FMeshes::PartPrefix, ECaseSensitivity::Insensitive))
     {
         return ParentPart;
     }

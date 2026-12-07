@@ -13,6 +13,9 @@
 class FMeshes final
 {
 public: // Functions
+    /** The start of the name of a node that moves on its own */
+    static constexpr FStringView PartPrefix = "PART_";
+
     FMeshes() = delete;
 
     /** Sets Data's box around the corners of the full mesh's body and of each part, builds its tree of boxes around the
@@ -33,6 +36,9 @@ public: // Functions
 
     /** The names of Data's parts without a level of detail's ending, parents first */
     [[nodiscard]] static TArray<FString> GetPartNames(const FMeshData& Data);
+
+    /** A part's name for people: Name without PartPrefix, such as "Dish" for PART_Dish */
+    [[nodiscard]] static FStringView GetPartDisplayName(FStringView Name);
 
     /** The number that names a part called Name in a frame, the same for every case and level of detail's ending; never
      *  0, which is the body */

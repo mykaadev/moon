@@ -131,7 +131,7 @@ public: // Functions
             {
                 return MakeError("'{}' cannot read what it changes on {}: {}", Root.GetName(), Path, Read.GetError().Message);
             }
-            Entity.Edit<FNameComponent>().Name = Header.Name;
+            Entity.SetName(Header.Name);
             Entity.SetActive(Header.bActive);
             if (const TResult<void> Read = ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)); Read.IsError())
             {
@@ -325,7 +325,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
             }
             Types.SetParts(Target, Keys);
             Types.CopyParts(Member, Target, Ids);
-            Target.Edit<FNameComponent>().Name = FString(Member.GetName());
+            Target.SetName(Member.GetName());
             Target.SetActive(Member.IsActiveSelf());
             MComponentRegistry::Validate(Target);
         }
@@ -437,7 +437,7 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
             if (Made.IsOk())
             {
                 Entity = *Made;
-                Entity.Edit<FNameComponent>().Name = Header.Name;
+                Entity.SetName(Header.Name);
                 bInstance = true;
             }
             else

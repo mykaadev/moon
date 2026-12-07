@@ -9,20 +9,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 
-TResult<void> MPrefabCommandRunner::CheckPrefabName(const FString& Name, const FString& Folder)
-{
-    if (Name.IsEmpty() || Name.Contains("/") || Name.Contains("\\") || Name.Contains(":"))
-    {
-        return MakeError("'{}' cannot name a prefab: give a name without slashes or colons.", Name);
-    }
-    if (Folder.Contains("..") || Folder.Contains(":") || Folder.StartsWith("/"))
-    {
-        return MakeError("'{}' is not a folder in Content.", Folder);
-    }
-    return {};
-}
-
-TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Root = GetEntity(Arguments);
     if (Root.IsError())
@@ -31,12 +18,18 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     }
     const FString* const GivenName = Arguments.Find("name");
     const FString Name = GivenName != nullptr ? *GivenName : FString(Root->GetName());
-    const FString* const GivenFolder = Arguments.Find("folder");
-    const FString Folder = GivenFolder != nullptr ? FPath::Normalize(*GivenFolder) : FString("Prefabs");
-    if (const TResult<void> Checked = CheckPrefabName(Name, Folder); Checked.IsError())
+    if (const TResult<void> Checked = FAssetCommands::CheckName(Name, "a prefab"); Checked.IsError())
     {
         return Checked.GetError();
     }
+    const FString* const GivenFolder = Arguments.Find("folder");
+    const TResult<FString> CheckedFolder =
+        FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"));
+    if (CheckedFolder.IsError())
+    {
+        return CheckedFolder.GetError();
+    }
+    const FString& Folder = *CheckedFolder;
 
     // The root and everything under it. Instances among them nest in the new prefab; an instance's root as the root
     // makes a variant of its prefab
@@ -46,7 +39,8 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
                          "instance first with prefab.unpack.",
             Root->GetName(), MPrefabLibrary::FindInstanceRoot(*Root).GetName());
     }
-    const TArray<MEntity> Entities = GetHierarchy(*Root);
+    TArray<MEntity> Entities;
+    FWorldCommands::AddHierarchy(*Root, Entities);
     for (const MEntity Entity : Entities)
     {
         if (!Entity.GetId().IsValid())
@@ -100,7 +94,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
         return Copies.GetError();
     }
     const MEntity CopiedRoot = (*Copies)[0];
-    CopiedRoot.Edit<FNameComponent>().Name = Name;
+    CopiedRoot.SetName(Name);
     CopiedRoot.SetFolder("");
     if (FTransformComponent* const Transform = CopiedRoot.FindToEdit<FTransformComponent>())
     {
@@ -165,11 +159,8 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     {
         return Instance.GetError();
     }
-    for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(*Instance))
-    {
-        GetTransactions().Created(Member);
-    }
-    Instance->Edit<FNameComponent>().Name = RootName;
+    FWorldCommands::RecordCreated(GetTransactions(), *Instance);
+    Instance->SetName(RootName);
     Instance->SetFolder(RootFolder);
 
     // References elsewhere in the scene to the old entities point at the instance's
@@ -188,35 +179,11 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
         Transform->bTeleport = true;
     }
     GetWorld().RefreshTransforms();
-    if (Context.Select)
-    {
-        Context.Select(*Instance);
-    }
+    FWorldCommands::Select(Context.Select, *Instance);
     return Instance;
 }
 
-TResult<FVector> MPrefabCommandRunner::GetLocation(const MCommandArguments& Arguments) const
-{
-    const FString* const Text = Arguments.Find("location");
-    if (Text == nullptr)
-    {
-        return Context.GetNewLocation ? Context.GetNewLocation() : FVector::Zero();
-    }
-    const TArray<FString> Parts = Text->Replace("[", "").Replace("]", "").Split(",", true);
-    TOptional<double> Numbers[3];
-    for (int32 Index = 0; Index < 3 && Index < Parts.Num(); ++Index)
-    {
-        Numbers[Index] = Parts[Index].View().TrimStartAndEnd().ToDouble();
-    }
-    if (Parts.Num() != 3 || !Numbers[0].IsSet() || !Numbers[1].IsSet() || !Numbers[2].IsSet())
-    {
-        return MakeError("--location takes [X, Y, Z], such as [100, 0, 0].");
-    }
-    return FVector{static_cast<float>(Numbers[0].GetValue()), static_cast<float>(Numbers[1].GetValue()),
-        static_cast<float>(Numbers[2].GetValue())};
-}
-
-TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments) const
+TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
     const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("prefab"), *Context.Assets);
     if (Entry.IsError())
@@ -228,13 +195,12 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
         return MakeError(
             "{} is neither a prefab nor a scene.", FAssetCommands::GetContentPath(*Entry, *Context.Assets));
     }
-    const TResult<MEntity> Parent =
-        Arguments.Find("parent") != nullptr ? GetEntity(Arguments, "parent") : TResult<MEntity>(MEntity());
+    const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     if (Parent.IsError())
     {
         return Parent.GetError();
     }
-    const TResult<FVector> Location = GetLocation(Arguments);
+    const TResult<FVector> Location = FWorldCommands::ReadLocation(Arguments, Context.GetNewLocation);
     if (Location.IsError())
     {
         return Location.GetError();
@@ -244,24 +210,15 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     {
         return Root.GetError();
     }
-    for (const MEntity Entity : MPrefabLibrary::GetInstanceEntities(*Root))
-    {
-        GetTransactions().Created(Entity);
-    }
-    // A name of its own, which its own name does not count against
-    const FString Base(Root->GetName());
-    Root->Edit<FNameComponent>().Name.Clear();
-    Root->Edit<FNameComponent>().Name = FWorldCommands::MakeUniqueName(GetWorld(), Base);
+    FWorldCommands::RecordCreated(GetTransactions(), *Root);
+    FWorldCommands::GiveFreeName(*Root);
     if (FTransformComponent* const Transform = Root->FindToEdit<FTransformComponent>())
     {
         Transform->Local.Location = *Location;
         Transform->bTeleport = true;
     }
     GetWorld().RefreshTransforms();
-    if (Context.Select)
-    {
-        Context.Select(*Root);
-    }
+    FWorldCommands::Select(Context.Select, *Root);
     return FCommandResult{.Message = FString::Format("Placed '{}', an instance of {}.", Root->GetName(),
                               FAssetCommands::GetContentPath(*Entry, *Context.Assets)),
         .Entity = *Root};

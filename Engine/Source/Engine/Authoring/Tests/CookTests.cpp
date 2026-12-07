@@ -176,9 +176,9 @@ TEST_SUITE("Cook")
         REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb"), "not a model").IsOk());
         REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Test.Content, "Broken.glb.meta"), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", FAssetId::New())).IsOk());
         Test.WriteMeta("# changed\n");
-        FAssetCommands::Unregister(Commands);
-        FAssetCommands::Register(Commands, {.Assets = Test.Registry.Get(), .Scene = nullptr, .Types = nullptr, .ProjectFile = {}, .CanEdit = {}, .OnChanged = {}});
-        const TResult<FCommandResult> Partly = Commands.RunLine("asset.cook", EChangeSource::Console);
+        MCommands Fresh(Transactions);
+        FAssetCommands::Register(Fresh, {.Assets = Test.Registry.Get(), .Scene = nullptr, .Types = nullptr, .ProjectFile = {}, .CanEdit = {}, .OnChanged = {}});
+        const TResult<FCommandResult> Partly = Fresh.RunLine("asset.cook", EChangeSource::Console);
         REQUIRE(Partly.IsError());
         CHECK(Partly.GetError().Message.StartsWith("Cooked 1 of 2 models (0 up to date)"));
         CHECK(Partly.GetError().Message.Contains("1 could not be cooked: Broken.glb: "));

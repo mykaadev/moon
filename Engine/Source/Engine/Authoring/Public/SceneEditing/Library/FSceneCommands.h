@@ -4,8 +4,8 @@
 #include "CoreMinimal.h"
 #include "SceneEditing/ScenesTypes.h"
 
-// The document commands: scene.new, scene.open (Ctrl O), scene.saveAs, prefab.edit and file.saveAll (Ctrl S). Leaving
-// a document with unsaved changes fails unless --discard is given
+// The commands that make, open and save scenes and open prefabs for editing. Leaving a document with unsaved changes
+// fails unless --discard is given
 //
 //     FSceneCommands::Register(Commands, {.GetScene = [&]() -> MSceneDocument& { return Scene; }});
 //     Commands.RunLine("scene.open --scene=Scenes/Arena", EChangeSource::Console);
@@ -16,9 +16,6 @@ public: // Functions
 
     /** Registers the commands, working on what Context gives */
     static void Register(MCommands& Commands, const FSceneCommandContext& Context);
-
-    /** Removes them */
-    static void Unregister(MCommands& Commands);
 
 private: // Functions
     /** scene.new */

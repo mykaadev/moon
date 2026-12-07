@@ -76,8 +76,11 @@ public: // Functions
     /** The entities directly under this one, in the order they were put there */
     [[nodiscard]] TArray<MEntity> GetChildren() const;
 
-    /** The name given when the entity was created */
+    /** The entity's name: the one given when it was created, or by SetName */
     [[nodiscard]] FStringView GetName() const;
+
+    /** Renames the entity */
+    void SetName(FStringView Name) const;
 
     /** The lasting id of an authored entity, or the empty id */
     [[nodiscard]] FEntityId GetId() const;

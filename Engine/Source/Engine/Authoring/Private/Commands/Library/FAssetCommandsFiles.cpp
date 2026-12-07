@@ -58,9 +58,9 @@ TResult<FCommandResult> FAssetCommands::Rename(const MCommandArguments& Argument
         return Entry.GetError();
     }
     const FString& Name = *Arguments.Find("name");
-    if (!IsValidName(Name))
+    if (const TResult<void> Checked = CheckName(Name, "a file"); Checked.IsError())
     {
-        return MakeError("'{}' cannot name a file: give a name without slashes or colons.", Name);
+        return Checked.GetError();
     }
 
     // A scene's folder takes the new name too
@@ -223,13 +223,13 @@ TResult<FCommandResult> FAssetCommands::Delete(const MCommandArguments& Argument
 TResult<FString> FAssetCommands::GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const FString* const Given = Arguments.Find("folder");
-    const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
-    if (Folder.Contains("..") || Folder.Contains(":") || Folder.StartsWith("/"))
+    const TResult<FString> Folder = CheckFolder(Given != nullptr ? Given->View() : FStringView());
+    if (Folder.IsError())
     {
-        return MakeError("'{}' is not a folder in Content: give a path such as Sprites/Ships.", Folder);
+        return Folder.GetError();
     }
     const FString Content(Context.Assets->GetContentDirectory());
-    return Folder.IsEmpty() ? Content : FPath::Combine(Content, Folder);
+    return Folder->IsEmpty() ? Content : FPath::Combine(Content, *Folder);
 }
 
 TResult<FAssetEntry> FAssetCommands::GetAsset(
@@ -354,11 +354,25 @@ FString FAssetCommands::GetDottedExtension(FStringView Path)
     return Extension.IsEmpty() ? FString() : FString::Format(".{}", Extension);
 }
 
-bool FAssetCommands::IsValidName(FStringView Name)
+TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
 {
     const FStringView Trimmed = Name.TrimStartAndEnd();
-    return !Trimmed.IsEmpty() && Trimmed == Name && Trimmed != "." && Trimmed != ".." && !Name.Contains("/")
-        && !Name.Contains("\\") && !Name.Contains(":");
+    if (Trimmed.IsEmpty() || Trimmed != Name || Name == "." || Name == ".." || Name.Contains("/") || Name.Contains("\\")
+        || Name.Contains(":"))
+    {
+        return MakeError("'{}' cannot name {}: give a name without slashes or colons.", Name, Noun);
+    }
+    return {};
+}
+
+TResult<FString> FAssetCommands::CheckFolder(FStringView Folder)
+{
+    FString Normalized = FPath::Normalize(Folder);
+    if (Normalized.Contains("..") || Normalized.Contains(":") || Normalized.StartsWith("/"))
+    {
+        return MakeError("'{}' is not a folder in Content: give a path such as Sprites/Ships.", Normalized);
+    }
+    return Normalized;
 }
 
 void FAssetCommands::NotifyChanged(const FAssetCommandContext& Context)

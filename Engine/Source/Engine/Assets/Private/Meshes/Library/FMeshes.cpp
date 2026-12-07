@@ -268,6 +268,11 @@ int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
     });
 }
 
+FStringView FMeshes::GetPartDisplayName(FStringView Name)
+{
+    return Name.StartsWith(PartPrefix, ECaseSensitivity::Insensitive) ? Name.Mid(PartPrefix.Len()) : Name;
+}
+
 TArray<FString> FMeshes::GetPartNames(const FMeshData& Data)
 {
     TArray<FString> Names;

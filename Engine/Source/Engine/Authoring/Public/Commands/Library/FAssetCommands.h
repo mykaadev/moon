@@ -6,13 +6,13 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 
-// The commands that change the project's assets as files: asset.import, asset.rename, asset.duplicate, asset.move,
-// asset.delete and asset.cook, which cooks models for faster loads. Import copies a file into Content and gives it a
-// .meta file with a new id. An asset keeps its id through a rename or a move, because the id lives in its .meta file,
-// which goes with it; a duplicate gets a new id. A scene or a prefab moves with its folder and its objects. Delete
-// moves the files to the project's Saved/Deleted folder, and refuses while something still points at the asset,
-// unless --force is given. The open scene cannot be renamed, moved or deleted. These commands change files, not the
-// world, so they have no undo. An asset is named by its id or by its path in Content, such as "Sprites/Ship.png"
+// The commands that change the project's assets as files: they import, rename, duplicate, move and delete assets, and
+// cook models for faster loads. Import copies a file into Content and gives it a .meta file with a new id. An asset
+// keeps its id through a rename or a move, because the id lives in its .meta file, which goes with it; a duplicate gets
+// a new id. A scene or a prefab moves with its folder and its objects. Delete moves the files to the project's
+// Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. The open scene
+// cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
+// named by its id or by its path in Content, such as "Sprites/Ship.png"
 //
 //     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
 //     Commands.RunLine("asset.rename --asset=Sprites/Ship.png --name=Lander", EChangeSource::Console);
@@ -20,7 +20,7 @@ class FAssetCommands final
 {
 public: // Types
     /** One place in a text where an id appears */
-    struct FTextReference
+    struct FTextReference final
     {
         /** The name of the object, when the text is an object file */
         FString ObjectName;
@@ -34,9 +34,6 @@ public: // Functions
 
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FAssetCommandContext& Context);
-
-    /** Removes them */
-    static void Unregister(MCommands& Commands);
 
     /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
      *  the project file */
@@ -57,6 +54,13 @@ public: // Functions
 
     /** The places in Text, a TOML file such as an object file, where IdText appears */
     [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
+
+    /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
+     *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */
+    [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);
+
+    /** Folder, a folder in Content such as Sprites/Ships, normalized; an error for a path that leaves Content */
+    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder);
 
 private: // Functions
     /** The texts that may name other assets: a scene's objects (the open scene's entities as they are now), or a data
@@ -123,9 +127,6 @@ private: // Functions
 
     /** The extension of Path with its dot, or empty without one */
     [[nodiscard]] static FString GetDottedExtension(FStringView Path);
-
-    /** True when Name can name a file: not empty, and without slashes, colons or dots alone */
-    [[nodiscard]] static bool IsValidName(FStringView Name);
 
     /** Tells the tool that the assets' files changed */
     static void NotifyChanged(const FAssetCommandContext& Context);

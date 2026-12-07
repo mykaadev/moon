@@ -5,9 +5,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
 
-/** The id of every command the documents register */
-static constexpr FStringView CommandIds[] = {"scene.new", "scene.open", "scene.saveAs", "prefab.edit", "file.saveAll"};
-
 void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& Context)
 {
     const FCommandInput Discard{
@@ -61,14 +58,6 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
                        "not change them.",
         .Shortcut = "Ctrl S",
         .Run = MCommands::Bind(&SaveAll, Context)});
-}
-
-void FSceneCommands::Unregister(MCommands& Commands)
-{
-    for (const FStringView Id : CommandIds)
-    {
-        Commands.Unregister(Id);
-    }
 }
 
 TResult<FCommandResult> FSceneCommands::New(const MCommandArguments& Arguments, const FSceneCommandContext& Context)

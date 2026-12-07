@@ -14,10 +14,6 @@ static constexpr FLogCategory LogCook{"Cook"};
 /** The bytes in a megabyte, for the cook's summary */
 static constexpr double BytesPerMegabyte = 1048576.0;
 
-/** The id of every command the assets register */
-static constexpr FStringView CommandIds[] = {
-    "asset.import", "asset.rename", "asset.duplicate", "asset.move", "asset.delete", "asset.cook"};
-
 /** The mark between a scene and one of its objects in a reference's place */
 static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
 
@@ -83,14 +79,6 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
             .Type = "asset id or path",
             .Description = "The model's id, or its path in Content; left out, every model"}},
         .Run = MCommands::Bind(&Cook, Context)});
-}
-
-void FAssetCommands::Unregister(MCommands& Commands)
-{
-    for (const FStringView Id : CommandIds)
-    {
-        Commands.Unregister(Id);
-    }
 }
 
 FString FAssetCommands::GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets)

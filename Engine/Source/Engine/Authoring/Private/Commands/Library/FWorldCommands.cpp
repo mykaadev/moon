@@ -1,35 +1,24 @@
 #include "Commands/Library/FWorldCommands.h"
 
 #include "Commands/MWorldCommandRunner.h"
+#include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
-
-/** The id of every command the world registers */
-static constexpr FStringView CommandIds[] = {"entity.create", "entity.rename", "entity.delete", "entity.duplicate",
-    "entity.move", "entity.setActive", "entity.list", "entity.show", "entity.references", "edit.copy", "edit.paste",
-    "folder.rename", "component.add", "component.remove", "property.set", "property.reset", "mesh.addparts"};
+#include "Prefabs/MPrefabLibrary.h"
+#include "Reflection/Library/FPropertyText.h"
 
 void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& Context)
 {
     ENGINE_CHECKF(Context.Types != nullptr, "The world's commands need the component types.");
     const TSharedPtr<MWorldCommandRunner> Runner = MakeShared<MWorldCommandRunner>(Commands, Context);
     MWorldCommandRunner::RegisterEntityCommands(Commands, Runner);
-    MWorldCommandRunner::RegisterClipboardCommands(Commands, Runner);
     MWorldCommandRunner::RegisterComponentCommands(Commands, Runner);
-}
-
-void FWorldCommands::Unregister(MCommands& Commands)
-{
-    for (const FStringView Id : CommandIds)
-    {
-        Commands.Unregister(Id);
-    }
 }
 
 TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)
 {
     if (Reference.StartsWith("#"))
     {
-        const TOptional<int64> Number = FString(Reference.Mid(1)).ToInt64();
+        const TOptional<int64> Number = Reference.Mid(1).ToInt64();
         const MEntity Entity = Number.IsSet() && Number.GetValue() >= 0 && Number.GetValue() <= UINT32_MAX
             ? World.GetEntity(static_cast<uint32>(Number.GetValue()))
             : MEntity();
@@ -89,11 +78,7 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
             Element = static_cast<int32>(Number.GetValue());
             Name = Name.Left(Bracket);
         }
-        Target.Property = nullptr;
-        for (const FPropertyInfo& Property : Target.Owner->Properties)
-        {
-            Target.Property = Property.Name == Name ? &Property : Target.Property;
-        }
+        Target.Property = FReflection::FindProperty(*Target.Owner, Name);
         if (Target.Property == nullptr)
         {
             return MakeError("{} has no property named '{}'.", Target.Owner->DisplayName, Name);
@@ -166,10 +151,17 @@ FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
     }
 }
 
-bool FWorldCommands::IsWithinLimits(const FPropertyInfo& Property, const void* Value)
+void FWorldCommands::GiveFreeName(MEntity Entity)
 {
-    const float Min = Property.ClampMin.Get(-3.0e38f);
-    const float Max = Property.ClampMax.Get(3.0e38f);
+    const FString Base(Entity.GetName());
+    Entity.SetName("");
+    Entity.SetName(MakeUniqueName(*Entity.GetWorld(), Base));
+}
+
+TResult<void> FWorldCommands::CheckLimits(const FPropertyInfo& Property, const void* Value, FStringView Path)
+{
+    const float Min = Property.ClampMin.Get(-FMath::MaxFloat);
+    const float Max = Property.ClampMax.Get(FMath::MaxFloat);
     const auto IsWithin = [Min, Max](const float* Values, int32 Count)
     {
         for (int32 Index = 0; Index < Count; ++Index)
@@ -181,16 +173,123 @@ bool FWorldCommands::IsWithinLimits(const FPropertyInfo& Property, const void* V
         }
         return true;
     };
+    bool bWithin = true;
     switch (Property.Kind)
     {
     case EPropertyKind::Int32:
     {
         const float Number = static_cast<float>(*static_cast<const int32*>(Value));
-        return IsWithin(&Number, 1);
+        bWithin = IsWithin(&Number, 1);
+        break;
     }
-    case EPropertyKind::Float:   return IsWithin(static_cast<const float*>(Value), 1);
-    case EPropertyKind::Vector2: return IsWithin(&static_cast<const FVector2*>(Value)->X, 2);
-    case EPropertyKind::Vector:  return IsWithin(&static_cast<const FVector*>(Value)->X, 3);
-    default:                     return true;
+    case EPropertyKind::Float:   bWithin = IsWithin(static_cast<const float*>(Value), 1); break;
+    case EPropertyKind::Vector2: bWithin = IsWithin(&static_cast<const FVector2*>(Value)->X, 2); break;
+    case EPropertyKind::Vector:  bWithin = IsWithin(&static_cast<const FVector*>(Value)->X, 3); break;
+    default:                     break;
     }
+    if (bWithin)
+    {
+        return {};
+    }
+    if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
+    {
+        return MakeError(
+            "{} must be within {} and {}.", Path, Property.ClampMin.GetValue(), Property.ClampMax.GetValue());
+    }
+    if (Property.ClampMin.IsSet())
+    {
+        return MakeError("{} must be at least {}.", Path, Property.ClampMin.GetValue());
+    }
+    if (Property.ClampMax.IsSet())
+    {
+        return MakeError("{} must be at most {}.", Path, Property.ClampMax.GetValue());
+    }
+    return MakeError("{} must be a number.", Path);
+}
+
+TResult<MEntity> FWorldCommands::GetEntity(
+    MWorld& World, const MCommandArguments& Arguments, const TFunction<MEntity()>& GetSelection, FStringView Input)
+{
+    if (const FString* const Reference = Arguments.Find(Input))
+    {
+        return FindEntity(World, *Reference);
+    }
+    const MEntity Selected = GetSelection ? GetSelection() : MEntity();
+    if (!Selected.IsValid() || Selected.GetWorld() != &World)
+    {
+        return MakeError("Nothing is selected; name the entity with --{}.", Input);
+    }
+    return Selected;
+}
+
+TResult<MEntity> FWorldCommands::GetOptionalEntity(MWorld& World, const MCommandArguments& Arguments, FStringView Input)
+{
+    const FString* const Reference = Arguments.Find(Input);
+    return Reference != nullptr ? FindEntity(World, *Reference) : TResult<MEntity>(MEntity());
+}
+
+TResult<FVector> FWorldCommands::ReadLocation(
+    const MCommandArguments& Arguments, const TFunction<FVector()>& GetNewLocation)
+{
+    FVector Location = GetNewLocation ? GetNewLocation() : FVector::Zero();
+    if (const FString* const Text = Arguments.Find("location"))
+    {
+        FPropertyInfo LocationProperty;
+        LocationProperty.Name = "location";
+        LocationProperty.Kind = EPropertyKind::Vector;
+        if (const TResult<void> Read = FPropertyText::ReadValue(LocationProperty, &Location, *Text); Read.IsError())
+        {
+            return Read.GetError();
+        }
+    }
+    return Location;
+}
+
+int32 FWorldCommands::RecordCreated(MTransactions& Transactions, MEntity Made)
+{
+    const TArray<MEntity> Members =
+        Made.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Made) : TArray<MEntity>{Made};
+    for (const MEntity Member : Members)
+    {
+        Transactions.Created(Member);
+    }
+    return Members.Num();
+}
+
+void FWorldCommands::Select(const TFunction<void(MEntity)>& OnSelect, MEntity Entity)
+{
+    if (OnSelect)
+    {
+        OnSelect(Entity);
+    }
+}
+
+void FWorldCommands::AddHierarchy(MEntity Root, TArray<MEntity>& List)
+{
+    if (List.Contains(Root))
+    {
+        return;
+    }
+    List.Add(Root);
+    for (const MEntity Child : Root.GetChildren())
+    {
+        if (Child.GetId().IsValid())
+        {
+            AddHierarchy(Child, List);
+        }
+    }
+}
+
+FCommandInput FWorldCommands::GetEntityInput()
+{
+    return {.Name = "entity",
+        .Type = "entity",
+        .Description = "The entity: its name, or # and its number. Without it, the selection"};
+}
+
+FCommandInput FWorldCommands::GetEntitiesInput()
+{
+    return {.Name = "entities",
+        .Type = "TArray<entity>",
+        .Description = "The entities, separated by commas. Without it, the selection"};
 }

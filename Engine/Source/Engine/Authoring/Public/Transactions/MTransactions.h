@@ -13,7 +13,7 @@
 //
 //     Transactions.Begin("Rename Entity", EChangeSource::Editor);
 //     Transactions.Modify(Ship);
-//     Ship.Edit<FNameComponent>().Name = "Hero";
+//     Ship.SetName("Hero");
 //     Transactions.End();
 //     Transactions.Undo();   // the ship is "Ship" again
 //

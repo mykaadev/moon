@@ -233,7 +233,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
 
 void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
 {
-    Entity.Edit<FNameComponent>().Name = State.Name;
+    Entity.SetName(State.Name);
     TArray<FString> Keys;
     for (const FComponentState& Component : State.Components)
     {
@@ -241,7 +241,7 @@ void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
     }
     Types.SetParts(Entity, Keys);
 
-    // Each property that is kept goes back to its default, then reads the text
+    // Each kept component holds only what its text gives
     for (const FComponentState& Component : State.Components)
     {
         const TOptional<FComponentPart> Part = Types.FindPart(Entity, Component.Key);
@@ -249,14 +249,7 @@ void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
         {
             continue;
         }
-        for (const FPropertyInfo& Property : Component.Struct->Properties)
-        {
-            if (!Property.bTransient)
-            {
-                FReflection::ResetToDefault(*Component.Struct, Property, Part->Object);
-            }
-        }
-        if (const TResult<void> Read = FPropertyText::Read(*Component.Struct, Part->Object, Component.Text);
+        if (const TResult<void> Read = FPropertyText::ReadOverDefaults(*Component.Struct, Part->Object, Component.Text);
             Read.IsError())
         {
             FLog::Error(LogTransactions, "'{}' cannot read back its {}: {}", State.Name,
