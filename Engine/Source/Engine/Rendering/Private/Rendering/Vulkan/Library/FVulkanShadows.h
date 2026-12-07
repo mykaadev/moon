@@ -19,7 +19,7 @@ public: // Functions
 
     /** Picks the view's cascades this frame, whether its farthest one is kept and which of its regions are drawn again;
      *  makes ShadowMap large enough for them, and marks the kept map as drawn for Instances' changes so far */
-    [[nodiscard]] static FVulkanShadowFrame Plan(const FVulkanScenePass& Pass, const class MInstanceScene& Instances,
+    [[nodiscard]] static FVulkanShadowFrame Plan(FVulkanScenePass& Pass, const class MInstanceScene& Instances,
         TUniquePtr<struct FVulkanImage>& ShadowMap);
 
     /** Writes the cascades of Shadows as the mesh shader reads them */
@@ -28,17 +28,17 @@ public: // Functions
     /** Records the cascades of Shadows: the ones drawn each frame, the kept map's redrawn regions, then the kept map
      *  copied into its tile under the moving casters. Runs after culling */
     static void Record(
-        const FVulkanScenePass& Pass, const class MInstanceScene& Instances, const FVulkanShadowFrame& Shadows);
+        FVulkanScenePass& Pass, const class MInstanceScene& Instances, const FVulkanShadowFrame& Shadows);
 
     /** Adds to OutShapes the lines of each slice of the view that the cascades drawn with perspective cull their
      *  casters by, swept toward the sun */
     static void AddCascadeVolumes(
-        const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<struct FDrawShape>& OutShapes);
+        FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<struct FDrawShape>& OutShapes);
 
 private:
     /** Decides whether the view keeps its farthest cascade's still casters this frame, and makes or releases the map
      *  that keeps them; gives the decision */
-    static bool KeepFarCascade(const FVulkanScenePass& Pass, const FShadowCascade& Key, int32 Resolution);
+    static bool KeepFarCascade(FVulkanScenePass& Pass, const FShadowCascade& Key, int32 Resolution);
 
     /** Makes ShadowMap hold four tiles of at least Resolution texels across */
     static void ReserveShadowMap(
@@ -46,13 +46,13 @@ private:
 
     /** Records Cascades into Map's tiles from FirstTile on, culled as views from FirstView, timed as cascades from
      *  FirstZone; Area is cleared first unless bKeep */
-    static void RecordCascades(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
+    static void RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
         TArrayView<const FShadowCascade> Cascades, int32 FirstZone, int32 FirstTile, int32 FirstView,
         struct FVulkanImage& Map, VkRect2D Area, bool bKeep);
 
     /** Copies the view's kept map into the shared map's tile of the kept cascade, then draws over it the moving casters
      *  culled as view MovingView, unless that is IndexNone */
-    static void RecordKeptCascade(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView);
+    static void RecordKeptCascade(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView);
 
     /** Where tile Tile of a shadow map cut into tiles TileSide texels across, two across and then down, begins */
     [[nodiscard]] static VkOffset2D GetTileOrigin(int32 Tile, int32 TileSide);

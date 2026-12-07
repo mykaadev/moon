@@ -109,6 +109,36 @@ TResult<VkPipeline> FVulkanPipelines::CreateCompute(const MVulkanDevice& Device,
     return Finish(Device, Result, Created, Label);
 }
 
+void FVulkanPipelines::BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
+    VkAttachmentLoadOp Load, const VkClearColorValue& Clear)
+{
+    const VkRenderingAttachmentInfo ColorAttachment{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = Color,
+        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = Load,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue = {.color = Clear},
+    };
+    const VkRenderingAttachmentInfo DepthAttachment{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = Depth,
+        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+        .loadOp = Load,
+        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+        .clearValue = {.depthStencil = {0.0f, 0}},
+    };
+    const VkRenderingInfo Rendering{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+        .renderArea = Area,
+        .layerCount = 1,
+        .colorAttachmentCount = Color != VK_NULL_HANDLE ? 1u : 0u,
+        .pColorAttachments = Color != VK_NULL_HANDLE ? &ColorAttachment : nullptr,
+        .pDepthAttachment = Depth != VK_NULL_HANDLE ? &DepthAttachment : nullptr,
+    };
+    vkCmdBeginRendering(Commands, &Rendering);
+}
+
 TResult<VkShaderModule> FVulkanPipelines::CreateModule(
     const MVulkanDevice& Device, TArrayView<const uint32> Spirv, FStringView Label)
 {

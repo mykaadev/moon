@@ -71,17 +71,34 @@ private:
     [[nodiscard]] TOptional<FVulkanScenePass> FindPass(
         VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
+    /** What the passes of the view State drawing Scene with the images Set share, in the view's last frame */
+    [[nodiscard]] FVulkanScenePass MakePass(VkCommandBuffer Commands, class MVulkanFrames& Frames,
+        const struct FDrawScene& Scene, FVulkanViewState& State, FVulkanSceneImages& Set);
+
     /** Clears the depth of a view with nothing to light, for its shapes */
-    static void RecordEmpty(const FVulkanScenePass& Pass);
+    static void RecordEmpty(FVulkanScenePass& Pass);
 
     /** Records the passes of a scene with meshes: shadows, culling, meshes, exposure and bloom */
     void RecordLit(FVulkanScenePass& Pass, class MInstanceScene& Instances);
 
     /** Writes the view's shapes and, when the cascade volumes are shown, the slices Shadows culled their casters by */
-    static void UploadShapes(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
+    static void UploadShapes(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
 
     /** The GPU copy of Instances, made the first time, with its changes sent once in frame Frame */
     FVulkanGpuScene& FindGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, uint64 Frame);
+
+    /** Sends Instances' changes since the last time to its GPU copy Gpu, in frame Frame; the whole of it when the copy
+     *  is new or had to grow */
+    void UploadGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame);
+
+    /** Writes into Staging from Start the records of Records listed in Changed, in order, or all of them when bWhole,
+     *  and gives the copies that move each run of neighbors to its place */
+    template <typename Type>
+    [[nodiscard]] static TArray<VkBufferCopy> Stage(TArrayView<const Type> Records, TArrayView<const int32> Changed,
+        bool bWhole, struct FVulkanBuffer& Staging, uint64 Start);
+
+    /** Indices, smallest first */
+    [[nodiscard]] static TArray<int32> GetSorted(TArrayView<const int32> Indices);
 
     /** The state of the view Key drawn into the target TargetSerial, made the first time */
     FVulkanViewState& FindView(uint64 Key, uint64 TargetSerial);
@@ -89,14 +106,22 @@ private:
     /** The images for views Size large, made the first time; Frame marks them used */
     FVulkanSceneImages& FindImages(VkExtent2D Size, uint64 Frame);
 
-    /** Releases everything State holds, once the GPU is done with it */
-    void ReleaseView(FVulkanViewState& State);
+    /** Releases, once the GPU is done with them, the GPU resources of every entry of Held last used more than
+     *  KeptFrames frames before frame Frame, and removes those entries */
+    template <typename Type>
+    void ReleaseUnused(TMap<uint64, Type>& Held, uint64 KeptFrames, uint64 Frame);
 
-    /** Releases everything Gpu holds, once the GPU is done with it */
-    void ReleaseGpuScene(FVulkanGpuScene& Gpu);
+    /** Releases every buffer and image Held keeps, found by reflection, once the GPU is done with them */
+    template <typename Type>
+    void ReleaseMembers(Type& Held);
 
-    /** Releases everything Images holds, once the GPU is done with it */
-    void ReleaseImages(FVulkanSceneImages& Images);
+    /** Releases Member when it is a buffer or an image, a list of them, or a frame slot; anything else stays */
+    template <typename Type>
+    void Release(Type& Member);
+
+    /** The resource Result made; a failure stops the program */
+    template <typename Type>
+    [[nodiscard]] static TUniquePtr<Type> Made(TResult<TUniquePtr<Type>> Result);
 
     /** The size of Scene's view in pixels, at least one each way */
     [[nodiscard]] static VkExtent2D GetSize(const struct FDrawScene& Scene);

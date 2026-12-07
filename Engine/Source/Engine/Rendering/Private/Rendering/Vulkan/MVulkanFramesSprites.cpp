@@ -134,23 +134,10 @@ void MVulkanFrames::RecordPass(
     const FGpuAccess Drawn[] = {{.Image = &Target, .Use = EGpuUse::ColorTarget}};
     FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
     const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
-    const VkRenderingAttachmentInfo Attachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Target.View,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = Pass.Clear.IsSet() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {Clear.R / 255.0f, Clear.G / 255.0f, Clear.B / 255.0f, Clear.A / 255.0f}}},
-    };
-    const VkRenderingInfo Rendering{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, Target.Extent},
-        .layerCount = 1,
-        .colorAttachmentCount = 1,
-        .pColorAttachments = &Attachment,
-    };
     Device.BeginLabel(Commands, Pass.Target != nullptr ? "Render target" : "Frame");
-    vkCmdBeginRendering(Commands, &Rendering);
+    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
+        Pass.Clear.IsSet() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD,
+        {.float32 = {Clear.R / 255.0f, Clear.G / 255.0f, Clear.B / 255.0f, Clear.A / 255.0f}});
     if (Pass.Scene.IsSet())
     {
         BeginZone(Commands, "GPU.Tonemap");

@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -12,7 +13,7 @@
 static constexpr int32 MaxBloomLevels = 7;
 static constexpr uint32 SmallestBloomSide = 8;
 
-void FVulkanPostProcess::RecordExposure(const FVulkanScenePass& Pass)
+void FVulkanPostProcess::RecordExposure(FVulkanScenePass& Pass)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FDrawScene& Scene = *Pass.Scene;
@@ -47,7 +48,7 @@ void FVulkanPostProcess::RecordExposure(const FVulkanScenePass& Pass)
     // The light at the probe's pixel, in nits, for the CPU to read once the frame is done
     if (Scene.ProbePixel.IsSet())
     {
-        FVulkanBuffer& Result = *State.ProbeResults[Pass.Slot];
+        FVulkanBuffer& Result = *Pass.GetSlot().ProbeResult;
         const FGpuAccess Probed[] = {{.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead},
             {.Buffer = &Result, .Use = EGpuUse::ShaderWrite}};
         FVulkanBarriers::Use(Commands, Pass.Frame, Probed);
@@ -67,13 +68,13 @@ void FVulkanPostProcess::RecordExposure(const FVulkanScenePass& Pass)
         vkCmdDispatch(Commands, 1, 1, 1);
         const FGpuAccess Read[] = {{.Buffer = &Result, .Use = EGpuUse::HostRead}};
         FVulkanBarriers::Use(Commands, Pass.Frame, Read);
-        State.ProbePixels[Pass.Slot] = FVector2{static_cast<float>(Probe.X), static_cast<float>(Probe.Y)};
-        State.ProbeRequests[Pass.Slot] = Scene.ProbeRequest;
+        Pass.GetSlot().ProbePixel = FVector2{static_cast<float>(Probe.X), static_cast<float>(Probe.Y)};
+        Pass.GetSlot().ProbeRequest = Scene.ProbeRequest;
     }
     Pass.Frames->EndZone(Commands);
 }
 
-void FVulkanPostProcess::RecordBloom(const FVulkanScenePass& Pass)
+void FVulkanPostProcess::RecordBloom(FVulkanScenePass& Pass)
 {
     if (!HasBloom(*Pass.Scene))
     {
@@ -113,7 +114,7 @@ void FVulkanPostProcess::RecordBloom(const FVulkanScenePass& Pass)
     Pass.Frames->EndZone(Commands);
 }
 
-void FVulkanPostProcess::DrawTonemap(const FVulkanScenePass& Pass)
+void FVulkanPostProcess::DrawTonemap(FVulkanScenePass& Pass)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FVulkanSceneImages& Images = *Pass.Images;
@@ -134,31 +135,28 @@ void FVulkanPostProcess::DrawTonemap(const FVulkanScenePass& Pass)
     Pass.Frames->CountDraws(1);
 }
 
-void FVulkanPostProcess::ReadProbes(MVulkanDevice& Device, TMap<uint64, FVulkanViewState>& Views, int32 Slot)
+void FVulkanPostProcess::ReadProbe(MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe)
 {
-    for (auto& [Key, State] : Views)
+    if (!InFlight.ProbePixel.IsSet() || !InFlight.ProbeResult.IsValid())
     {
-        if (!State.ProbePixels[Slot].IsSet() || !State.ProbeResults[Slot].IsValid())
-        {
-            continue;
-        }
-        const FVulkanBuffer& Buffer = *State.ProbeResults[Slot];
-        Device.InvalidateBuffer(Buffer);
-        FProbeResult Result;
-        std::memcpy(&Result, Buffer.Mapped, sizeof(Result));
-
-        // A light meter's exposure value for a luminance L in nits is log2(L * 100 / 12.5)
-        FLightProbe Probe;
-        Probe.Pixel = State.ProbePixels[Slot].GetValue();
-        Probe.Light = {Result.Light[0], Result.Light[1], Result.Light[2], Result.Light[3]};
-        Probe.Luminance = 0.2126f * Result.Light[0] + 0.7152f * Result.Light[1] + 0.0722f * Result.Light[2];
-        Probe.Ev100 = FMath::Log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
-        Probe.Stops = FMath::Log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
-        Probe.ViewEv100 = FExposureState::ToEv100(FMath::Max(Result.Exposure, 1.0e-30f));
-        Probe.Request = State.ProbeRequests[Slot];
-        State.Probe = Probe;
-        State.ProbePixels[Slot].Reset();
+        return;
     }
+    const FVulkanBuffer& Buffer = *InFlight.ProbeResult;
+    Device.InvalidateBuffer(Buffer);
+    FProbeResult Result;
+    std::memcpy(&Result, Buffer.Mapped, sizeof(Result));
+
+    // A light meter's exposure value for a luminance L in nits is log2(L * 100 / 12.5)
+    FLightProbe Probe;
+    Probe.Pixel = InFlight.ProbePixel.GetValue();
+    Probe.Light = {Result.Light[0], Result.Light[1], Result.Light[2], Result.Light[3]};
+    Probe.Luminance = 0.2126f * Result.Light[0] + 0.7152f * Result.Light[1] + 0.0722f * Result.Light[2];
+    Probe.Ev100 = FMath::Log2(FMath::Max(Probe.Luminance, 1.0e-10f) * 8.0f);
+    Probe.Stops = FMath::Log2(FMath::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
+    Probe.ViewEv100 = FExposureState::ToEv100(FMath::Max(Result.Exposure, 1.0e-30f));
+    Probe.Request = InFlight.ProbeRequest;
+    OutProbe = Probe;
+    InFlight.ProbePixel.Reset();
 }
 
 ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
@@ -215,25 +213,12 @@ void FVulkanPostProcess::ReserveBloom(MVulkanDevice& Device, FVulkanSceneImages&
     }
 }
 
-void FVulkanPostProcess::DrawOver(const FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
+void FVulkanPostProcess::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
     const FBloomConstants& Constants, bool bLoad)
 {
     const VkCommandBuffer Commands = Pass.Commands;
-    const VkRenderingAttachmentInfo Attachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Target.View,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-    };
-    const VkRenderingInfo Rendering{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, Target.Extent},
-        .layerCount = 1,
-        .colorAttachmentCount = 1,
-        .pColorAttachments = &Attachment,
-    };
-    vkCmdBeginRendering(Commands, &Rendering);
+    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
+        bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
     const VkViewport Viewport{
         0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
     const VkRect2D Scissor{{0, 0}, Target.Extent};

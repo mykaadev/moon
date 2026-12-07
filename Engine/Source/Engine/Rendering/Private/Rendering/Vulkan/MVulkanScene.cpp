@@ -4,6 +4,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanMeshPass.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanPostProcess.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
@@ -12,6 +13,10 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
+
+#include <cstring>
+#include <meta>
+#include <type_traits>
 
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
 {
@@ -30,40 +35,20 @@ MVulkanScene::MVulkanScene(MVulkanDevice& InDevice, TUniquePtr<MVulkanScenePipel
 
 MVulkanScene::~MVulkanScene()
 {
+    // Every frame number is past every entry's last use, so all are released
     vkDeviceWaitIdle(Device.GetDevice());
-    for (auto& [Key, State] : Views)
-    {
-        ReleaseView(State);
-    }
-    for (auto& [Key, Set] : Images)
-    {
-        ReleaseImages(Set);
-    }
-    for (auto& [Key, Gpu] : GpuScenes)
-    {
-        ReleaseGpuScene(Gpu);
-    }
+    ReleaseUnused(Views, 0, ~0ull);
+    ReleaseUnused(Images, 0, ~0ull);
+    ReleaseUnused(GpuScenes, 0, ~0ull);
     Device.ReleaseLater(MoveTemp(ShadowMap));
 }
 
 void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
     uint64 TargetSerial, uint64 Frame)
 {
-    const VkExtent2D Size = GetSize(Scene);
     FVulkanViewState& State = FindView(ViewKey, TargetSerial);
     State.LastFrame = Frame;
-    FVulkanScenePass Pass{
-        .Commands = Commands,
-        .Frames = &Frames,
-        .Device = &Device,
-        .Pipelines = Pipelines.Get(),
-        .Scene = &Scene,
-        .State = &State,
-        .Images = &FindImages(Size, Frame),
-        .Size = Size,
-        .Slot = static_cast<int32>(Frame % 2),
-        .Frame = Frame,
-    };
+    FVulkanScenePass Pass = MakePass(Commands, Frames, Scene, State, FindImages(GetSize(Scene), Frame));
 
     // The placed meshes' changes, sent once a frame however many views draw them
     MInstanceScene& Instances = *Scene.Instances;
@@ -71,12 +56,12 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its shapes,
     // and its exposure holds still
-    State.ProbePixels[Pass.Slot].Reset();
+    Pass.GetSlot().ProbePixel.Reset();
     if (IsEmpty(Scene))
     {
         State.Kept = {};
         State.bSeenValid = false;
-        FVulkanShapes::Upload(Device, State, Pass.Slot, Scene.Shapes);
+        FVulkanShapes::Upload(Device, Pass.GetSlot(), Scene.Shapes);
         RecordEmpty(Pass);
         return;
     }
@@ -85,32 +70,32 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
 void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
-    const TOptional<FVulkanScenePass> Pass = FindPass(Commands, Frames, Scene, ViewKey);
-    if (!Pass.IsSet())
+    TOptional<FVulkanScenePass> Found = FindPass(Commands, Frames, Scene, ViewKey);
+    if (!Found.IsSet())
     {
         return;
     }
 
     // An empty scene leaves the target's own background as it is
+    FVulkanScenePass& Pass = Found.GetValue();
     if (!IsEmpty(Scene))
     {
-        FVulkanPostProcess::DrawTonemap(Pass.GetValue());
+        FVulkanPostProcess::DrawTonemap(Pass);
     }
-    FVulkanShapes::Draw(Pass.GetValue(), 0, Pass.GetValue().State->TestedShapes[Pass.GetValue().Slot]);
+    FVulkanShapes::Draw(Pass, 0, Pass.GetSlot().TestedShapes);
 }
 
 void MVulkanScene::DrawForeground(
     VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
-    const TOptional<FVulkanScenePass> Pass = FindPass(Commands, Frames, Scene, ViewKey);
-    if (!Pass.IsSet())
+    TOptional<FVulkanScenePass> Found = FindPass(Commands, Frames, Scene, ViewKey);
+    if (!Found.IsSet())
     {
         return;
     }
-    const FVulkanViewState& State = *Pass.GetValue().State;
-    const int32 Slot = Pass.GetValue().Slot;
-    const uint32 Tested = State.TestedShapes[Slot];
-    FVulkanShapes::Draw(Pass.GetValue(), Tested, static_cast<uint32>(State.ShapeCount[Slot]) - Tested);
+    FVulkanScenePass& Pass = Found.GetValue();
+    const uint32 Tested = Pass.GetSlot().TestedShapes;
+    FVulkanShapes::Draw(Pass, Tested, static_cast<uint32>(Pass.GetSlot().ShapeCount) - Tested);
 }
 
 bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
@@ -120,43 +105,22 @@ bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
 
 void MVulkanScene::ReleaseUnused(uint64 Frame)
 {
-    for (const uint64 Key : Views.GetKeys())
-    {
-        FVulkanViewState& State = Views.FindChecked(Key);
-        if (State.LastFrame + UnusedSceneFrames < Frame)
-        {
-            ReleaseView(State);
-            Views.Remove(Key);
-        }
-    }
-
-    // The placed meshes of a scene no view drew for a while, as when it was let go of; drawn again, they are sent whole
-    for (const uint64 Key : GpuScenes.GetKeys())
-    {
-        FVulkanGpuScene& Gpu = GpuScenes.FindChecked(Key);
-        if (Gpu.LastFrame + UnusedSceneFrames < Frame)
-        {
-            ReleaseGpuScene(Gpu);
-            GpuScenes.Remove(Key);
-        }
-    }
-
-    // A size no view drew in the last frame, as when a pane is being resized, gives its images back at once
-    for (const uint64 Key : Images.GetKeys())
-    {
-        FVulkanSceneImages& Set = Images.FindChecked(Key);
-        if (Set.LastFrame + 1 < Frame)
-        {
-            ReleaseImages(Set);
-            Images.Remove(Key);
-        }
-    }
+    // The placed meshes of a scene no view drew for a while, as when it was let go of, are sent whole when drawn again;
+    // a size no view drew in the last frame, as when a pane is being resized, gives its images back at once
+    ReleaseUnused(Views, UnusedSceneFrames, Frame);
+    ReleaseUnused(GpuScenes, UnusedSceneFrames, Frame);
+    ReleaseUnused(Images, 1, Frame);
 }
 
 void MVulkanScene::ReadFinished(int32 Slot)
 {
-    FVulkanCulling::ReadCounts(Device, Views, Slot);
-    FVulkanPostProcess::ReadProbes(Device, Views, Slot);
+    TArray<FVulkanViewSlot*> Finished;
+    for (auto& [Key, State] : Views)
+    {
+        FVulkanPostProcess::ReadProbe(Device, State.Slots[Slot], State.Probe);
+        Finished.Add(&State.Slots[Slot]);
+    }
+    FVulkanCulling::ReadCounts(Device, Finished);
 }
 
 TOptional<FLightProbe> MVulkanScene::GetLightProbe(uint64 TargetSerial) const
@@ -199,30 +163,35 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
 TOptional<FVulkanScenePass> MVulkanScene::FindPass(
     VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
 {
-    const VkExtent2D Size = GetSize(Scene);
     FVulkanViewState* const State = Views.Find(ViewKey);
-    FVulkanSceneImages* const Set = Images.Find(GetImagesKey(Size));
+    FVulkanSceneImages* const Set = Images.Find(GetImagesKey(GetSize(Scene)));
     if (State == nullptr || Set == nullptr)
     {
         return {};
     }
+    return MakePass(Commands, Frames, Scene, *State, *Set);
+}
+
+FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene,
+    FVulkanViewState& State, FVulkanSceneImages& Set)
+{
     return FVulkanScenePass{
         .Commands = Commands,
         .Frames = &Frames,
         .Device = &Device,
         .Pipelines = Pipelines.Get(),
         .Scene = &Scene,
-        .State = State,
-        .Images = Set,
-        .Size = Size,
-        .Slot = static_cast<int32>(State->LastFrame % 2),
-        .Frame = State->LastFrame,
+        .State = &State,
+        .Images = &Set,
+        .Size = GetSize(Scene),
+        .Slot = static_cast<int32>(State.LastFrame % FramesInFlight),
+        .Frame = State.LastFrame,
     };
 }
 
-void MVulkanScene::RecordEmpty(const FVulkanScenePass& Pass)
+void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 {
-    if (Pass.State->ShapeCount[Pass.Slot] == 0)
+    if (Pass.GetSlot().ShapeCount == 0)
     {
         return;
     }
@@ -231,19 +200,8 @@ void MVulkanScene::RecordEmpty(const FVulkanScenePass& Pass)
     Pass.Frames->BeginZone(Commands, "GPU.Scene");
     const FGpuAccess Cleared[] = {{.Image = &Depth, .Use = EGpuUse::DepthTarget}};
     FVulkanBarriers::Use(Commands, Pass.Frame, Cleared);
-    const VkRenderingAttachmentInfo ClearedDepth{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Depth.View,
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {0.0f, 0}},
-    };
-    const VkRenderingInfo DepthOnly{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, Pass.Size},
-        .layerCount = 1,
-        .pDepthAttachment = &ClearedDepth};
-    vkCmdBeginRendering(Commands, &DepthOnly);
+    FVulkanPipelines::BeginRendering(
+        Commands, {{0, 0}, Pass.Size}, VK_NULL_HANDLE, Depth.View, VK_ATTACHMENT_LOAD_OP_CLEAR);
     vkCmdEndRendering(Commands);
     const FGpuAccess Read[] = {{.Image = &Depth, .Use = EGpuUse::ShaderRead}};
     FVulkanBarriers::Use(Commands, Pass.Frame, Read);
@@ -259,23 +217,23 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     // The draws, with a set for the camera and each shadow view; with occlusion culling, last a set for the camera's
     // second pass. Views without perspective cull without it
     const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.Projection == ECameraProjection::Perspective;
-    const int32 SecondView = 1 + Shadows.ViewCount;
+    Pass.SecondView = 1 + Shadows.ViewCount;
     const TArray<MInstanceScene::FBatch> Batches =
-        FVulkanSceneDraws::WriteDraws(Pass, Instances, SecondView + (bOcclusion ? 1 : 0), bOcclusion);
+        FVulkanSceneDraws::WriteDraws(Pass, Instances, Pass.SecondView + (bOcclusion ? 1 : 0), bOcclusion);
     Pass.Batches = Batches;
     const bool bDraws = !Batches.IsEmpty();
-    const bool bTwoPasses = bOcclusion && bDraws;
+    Pass.bTwoPasses = bOcclusion && bDraws;
 
     // Then culled on the GPU, for the camera and each cascade drawn: each view's draws show only the instances it sees
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Scene");
     FCullConstants Cull{};
     if (bDraws)
     {
-        Cull = FVulkanCulling::Record(Pass, Instances, Shadows, bTwoPasses, SecondView);
+        Cull = FVulkanCulling::Record(Pass, Instances, Shadows);
         FVulkanShadows::Record(Pass, Instances, Shadows);
     }
-    FVulkanMeshPass::Record(Pass, Shadows, Cull, bTwoPasses, SecondView);
-    FVulkanCulling::Finish(Pass, Instances, bTwoPasses, bDraws);
+    FVulkanMeshPass::Record(Pass, Shadows, Cull);
+    FVulkanCulling::Finish(Pass, Instances, bDraws);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
     UploadShapes(Pass, Shadows);
@@ -290,7 +248,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     Pass.Frames->EndZone(Pass.Commands);
 }
 
-void MVulkanScene::UploadShapes(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
+void MVulkanScene::UploadShapes(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
     TArray<FDrawShape> Volumes;
@@ -300,12 +258,12 @@ void MVulkanScene::UploadShapes(const FVulkanScenePass& Pass, const FVulkanShado
     }
     if (Volumes.IsEmpty())
     {
-        FVulkanShapes::Upload(*Pass.Device, *Pass.State, Pass.Slot, Scene.Shapes);
+        FVulkanShapes::Upload(*Pass.Device, Pass.GetSlot(), Scene.Shapes);
         return;
     }
     TArray<FDrawShape> Shapes = Scene.Shapes;
     Shapes.Append(Volumes);
-    FVulkanShapes::Upload(*Pass.Device, *Pass.State, Pass.Slot, Shapes);
+    FVulkanShapes::Upload(*Pass.Device, Pass.GetSlot(), Shapes);
 }
 
 FVulkanGpuScene& MVulkanScene::FindGpuScene(VkCommandBuffer Commands, MInstanceScene& Instances, uint64 Frame)
@@ -315,9 +273,117 @@ FVulkanGpuScene& MVulkanScene::FindGpuScene(VkCommandBuffer Commands, MInstanceS
     if (Gpu.UploadFrame != Frame)
     {
         Gpu.UploadFrame = Frame;
-        FVulkanSceneDraws::Upload(Commands, Device, Instances, Gpu, Frame);
+        UploadGpuScene(Commands, Instances, Gpu, Frame);
     }
     return Gpu;
+}
+
+void MVulkanScene::UploadGpuScene(
+    VkCommandBuffer Commands, MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame)
+{
+    ENGINE_TRACE_SCOPE("Render.Upload");
+    using FPrimitive = MInstanceScene::FPrimitive;
+    using FSection = MInstanceScene::FSection;
+
+    // A copy that is new or too small is made twice the size needed, and sent whole
+    const TArrayView<const FPrimitive> Primitives = Instances.GetPrimitives();
+    const TArrayView<const FSection> Sections = Instances.GetSections();
+    static constexpr VkBufferUsageFlags CopyUsage =
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives,
+        static_cast<uint64>(Primitives.Num()) * sizeof(FPrimitive), CopyUsage, false, "Primitives", 2.0f);
+    const bool bNewSections = Device.ReserveBuffer(
+        Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
+    const bool bWhole = bNewPrimitives || bNewSections;
+
+    // The changed records in order, so neighbors go in one copy
+    TArray<int32> ChangedPrimitives;
+    TArray<int32> ChangedSections;
+    if (!bWhole)
+    {
+        ChangedPrimitives = GetSorted(Instances.GetChangedPrimitives());
+        ChangedSections = GetSorted(Instances.GetChangedSections());
+    }
+    Instances.FinishChanges();
+    const int32 PrimitiveCount = bWhole ? Primitives.Num() : ChangedPrimitives.Num();
+    const int32 SectionCount = bWhole ? Sections.Num() : ChangedSections.Num();
+    const uint64 PrimitiveBytes = static_cast<uint64>(PrimitiveCount) * sizeof(FPrimitive);
+    const uint64 Bytes = PrimitiveBytes + static_cast<uint64>(SectionCount) * sizeof(FSection);
+    if (Bytes == 0)
+    {
+        return;
+    }
+
+    // Each record written into this frame's staging buffer, the primitives first, and copied from there to its place
+    const int32 Slot = static_cast<int32>(Frame % FramesInFlight);
+    Device.ReserveBuffer(Gpu.Staging[Slot], Bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, "Scene changes");
+    FVulkanBuffer& Staging = *Gpu.Staging[Slot];
+    const TArray<VkBufferCopy> PrimitiveCopies = Stage(Primitives, ChangedPrimitives, bWhole, Staging, 0);
+    const TArray<VkBufferCopy> SectionCopies = Stage(Sections, ChangedSections, bWhole, Staging, PrimitiveBytes);
+    FPrimitive* const StagedPrimitives = static_cast<FPrimitive*>(Staging.Mapped);
+    for (int32 Staged = 0; Staged < PrimitiveCount; ++Staged)
+    {
+        StagedPrimitives[Staged].UploadFrame = static_cast<uint32>(Frame);
+    }
+    Device.FlushBuffer(Staging);
+    const FGpuAccess Written[] = {{.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::TransferWrite},
+        {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::TransferWrite}};
+    FVulkanBarriers::Use(Commands, Frame, Written);
+    if (!PrimitiveCopies.IsEmpty())
+    {
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Primitives->Buffer, static_cast<uint32>(PrimitiveCopies.Num()),
+            PrimitiveCopies.GetData());
+    }
+    if (!SectionCopies.IsEmpty())
+    {
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()),
+            SectionCopies.GetData());
+    }
+}
+
+template <typename Type>
+TArray<VkBufferCopy> MVulkanScene::Stage(TArrayView<const Type> Records, TArrayView<const int32> Changed, bool bWhole,
+    FVulkanBuffer& Staging, uint64 Start)
+{
+    TArray<VkBufferCopy> Copies;
+    uint8* const Staged = static_cast<uint8*>(Staging.Mapped) + Start;
+    if (bWhole)
+    {
+        // Every record, in one copy
+        const uint64 Bytes = static_cast<uint64>(Records.Num()) * sizeof(Type);
+        if (Bytes > 0)
+        {
+            std::memcpy(Staged, Records.GetData(), Bytes);
+            Copies.Add({.srcOffset = Start, .dstOffset = 0, .size = Bytes});
+        }
+        return Copies;
+    }
+    for (int32 Index = 0; Index < Changed.Num(); ++Index)
+    {
+        const uint64 Source = Start + static_cast<uint64>(Index) * sizeof(Type);
+        const uint64 Target = static_cast<uint64>(Changed[Index]) * sizeof(Type);
+        std::memcpy(Staged + static_cast<uint64>(Index) * sizeof(Type), &Records[Changed[Index]], sizeof(Type));
+        VkBufferCopy* const Last = Copies.IsEmpty() ? nullptr : &Copies.Last();
+        if (Last != nullptr && Last->srcOffset + Last->size == Source && Last->dstOffset + Last->size == Target)
+        {
+            Last->size += sizeof(Type);
+            continue;
+        }
+        Copies.Add({.srcOffset = Source, .dstOffset = Target, .size = sizeof(Type)});
+    }
+    return Copies;
+}
+
+TArray<int32> MVulkanScene::GetSorted(TArrayView<const int32> Indices)
+{
+    TArray<int32> Sorted;
+    Sorted.Reserve(Indices.Num());
+    for (const int32 Index : Indices)
+    {
+        Sorted.Add(Index);
+    }
+    Sorted.Sort();
+    return Sorted;
 }
 
 FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
@@ -330,40 +396,29 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
     }
 
     // The first exposure, until the first measure: a sunny day's
-    TResult<TUniquePtr<FVulkanBuffer>> Exposure =
-        Device.CreateBuffer(sizeof(FExposureState), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Exposure");
-    ENGINE_CHECKF(Exposure.IsOk(), "{}", Exposure.GetError().Message);
-    State.Exposure = Exposure.StealValue();
+    State.Exposure =
+        Made(Device.CreateBuffer(sizeof(FExposureState), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Exposure"));
     static constexpr float SunnyEv100 = 15.0f;
     const FExposureState Initial{
         .Ev100 = SunnyEv100, .Exposure = FExposureState::FromEv100(SunnyEv100), .Scale = 1.0f, .Measured = 0.0f};
     const TResult<void> Uploaded = Device.Upload(
         *State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
     ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);
-    for (int32 Slot = 0; Slot < 2; ++Slot)
+    for (FVulkanViewSlot& InFlight : State.Slots)
     {
-        TResult<TUniquePtr<FVulkanBuffer>> Constants =
-            Device.CreateBuffer(sizeof(FSceneConstants), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Scene constants");
-        TResult<TUniquePtr<FVulkanBuffer>> CullViews = Device.CreateBuffer(
-            sizeof(FCullView) * MaxCullViews, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Culling views");
-        TResult<TUniquePtr<FVulkanBuffer>> Probe = Device.CreateReadBackBuffer(sizeof(FProbeResult), "Light probe");
-        ENGINE_CHECKF(Constants.IsOk() && CullViews.IsOk() && Probe.IsOk(), "Cannot create the buffers of a 3D view.");
-        State.Constants[Slot] = Constants.StealValue();
-        State.CullViews[Slot] = CullViews.StealValue();
-        State.ProbeResults[Slot] = Probe.StealValue();
+        InFlight.Constants = Made(
+            Device.CreateBuffer(sizeof(FSceneConstants), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Scene constants"));
+        InFlight.CullViews = Made(Device.CreateBuffer(
+            sizeof(FCullView) * MaxCullViews, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Culling views"));
+        InFlight.ProbeResult = Made(Device.CreateReadBackBuffer(sizeof(FProbeResult), "Light probe"));
+#if !ENGINE_BUILD_SHIPPING
+        InFlight.VisibleCounts = Made(Device.CreateReadBackBuffer(sizeof(FCullCounts), "Culling counts"));
+#endif
     }
 #if !ENGINE_BUILD_SHIPPING
     // The count of what the camera sees, for Insights; Shipping counts nothing
-    TResult<TUniquePtr<FVulkanBuffer>> Counter = Device.CreateBuffer(sizeof(FCullCounts),
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Culling counter");
-    ENGINE_CHECKF(Counter.IsOk(), "{}", Counter.GetError().Message);
-    State.VisibleCounter = Counter.StealValue();
-    for (int32 Slot = 0; Slot < 2; ++Slot)
-    {
-        TResult<TUniquePtr<FVulkanBuffer>> Counted = Device.CreateReadBackBuffer(sizeof(FCullCounts), "Culling counts");
-        ENGINE_CHECKF(Counted.IsOk(), "{}", Counted.GetError().Message);
-        State.VisibleCounts[Slot] = Counted.StealValue();
-    }
+    State.VisibleCounter = Made(Device.CreateBuffer(sizeof(FCullCounts),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false, "Culling counter"));
 #endif
     return State;
 }
@@ -379,64 +434,72 @@ FVulkanSceneImages& MVulkanScene::FindImages(VkExtent2D Size, uint64 Frame)
 
     // Depth is also read by later drawing, so it is kept and sampled
     static constexpr VkImageUsageFlags Usage = VK_IMAGE_USAGE_SAMPLED_BIT;
-    TResult<TUniquePtr<FVulkanImage>> Light = Device.CreateImage(Size.width, Size.height,
-        MVulkanScenePipelines::LightFormat, Usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, "Scene light");
-    TResult<TUniquePtr<FVulkanImage>> Depth = Device.CreateImage(Size.width, Size.height,
-        MVulkanScenePipelines::DepthFormat, Usage | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, "Scene depth");
-    ENGINE_CHECKF(Light.IsOk() && Depth.IsOk(), "Cannot create the images of a 3D scene.");
-    Set.Light = Light.StealValue();
-    Set.Depth = Depth.StealValue();
+    Set.Light = Made(Device.CreateImage(Size.width, Size.height, MVulkanScenePipelines::LightFormat,
+        Usage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, "Scene light"));
+    Set.Depth = Made(Device.CreateImage(Size.width, Size.height, MVulkanScenePipelines::DepthFormat,
+        Usage | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, "Scene depth"));
     Device.AddTexture(*Set.Light);
     Device.AddTexture(*Set.Depth);
     return Set;
 }
 
-void MVulkanScene::ReleaseView(FVulkanViewState& State)
+template <typename Type>
+void MVulkanScene::ReleaseUnused(TMap<uint64, Type>& Held, uint64 KeptFrames, uint64 Frame)
 {
-    Device.ReleaseLater(MoveTemp(State.Exposure));
-    for (int32 Slot = 0; Slot < 2; ++Slot)
+    for (const uint64 Key : Held.GetKeys())
     {
-        TUniquePtr<FVulkanBuffer>* const Buffers[] = {
-            &State.Constants[Slot],
-            &State.BatchDraws[Slot],
-            &State.DrawCommands[Slot],
-            &State.Visible[Slot],
-            &State.CullViews[Slot],
-            &State.ProbeResults[Slot],
-            &State.VisibleCounts[Slot],
-            &State.Shapes[Slot],
-            &State.Seen[Slot],
-            &State.Occlusion[Slot],
-        };
-        for (TUniquePtr<FVulkanBuffer>* const Buffer : Buffers)
+        Type& Value = Held.FindChecked(Key);
+        if (Value.LastFrame + KeptFrames < Frame)
         {
-            Device.ReleaseLater(MoveTemp(*Buffer));
+            ReleaseMembers(Value);
+            Held.Remove(Key);
         }
     }
-    Device.ReleaseLater(MoveTemp(State.Pyramid));
-    Device.ReleaseLater(MoveTemp(State.VisibleCounter));
-    Device.ReleaseLater(MoveTemp(State.CachedMap));
 }
 
-void MVulkanScene::ReleaseGpuScene(FVulkanGpuScene& Gpu)
+template <typename Type>
+void MVulkanScene::ReleaseMembers(Type& Held)
 {
-    Device.ReleaseLater(MoveTemp(Gpu.Primitives));
-    Device.ReleaseLater(MoveTemp(Gpu.Sections));
-    for (TUniquePtr<FVulkanBuffer>& Staging : Gpu.Staging)
+    template for (constexpr std::meta::info Member : std::define_static_array(
+                      std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
     {
-        Device.ReleaseLater(MoveTemp(Staging));
+        Release(Held.[:Member:]);
     }
 }
 
-void MVulkanScene::ReleaseImages(FVulkanSceneImages& Set)
+template <typename Type>
+void MVulkanScene::Release(Type& Member)
 {
-    Device.ReleaseLater(MoveTemp(Set.Light));
-    Device.ReleaseLater(MoveTemp(Set.Depth));
-    for (TUniquePtr<FVulkanImage>& Level : Set.Bloom)
+    if constexpr (std::is_same_v<Type, TUniquePtr<FVulkanBuffer>> || std::is_same_v<Type, TUniquePtr<FVulkanImage>>)
     {
-        Device.ReleaseLater(MoveTemp(Level));
+        Device.ReleaseLater(MoveTemp(Member));
     }
-    Set.Bloom.Clear();
+    else if constexpr (std::is_array_v<Type>)
+    {
+        for (std::remove_extent_t<Type>& Element : Member)
+        {
+            Release(Element);
+        }
+    }
+    else if constexpr (std::is_same_v<Type, TArray<TUniquePtr<FVulkanImage>>>)
+    {
+        for (TUniquePtr<FVulkanImage>& Element : Member)
+        {
+            Release(Element);
+        }
+        Member.Clear();
+    }
+    else if constexpr (std::is_same_v<Type, FVulkanViewSlot>)
+    {
+        ReleaseMembers(Member);
+    }
+}
+
+template <typename Type>
+TUniquePtr<Type> MVulkanScene::Made(TResult<TUniquePtr<Type>> Result)
+{
+    ENGINE_CHECKF(Result.IsOk(), "Cannot create a GPU resource of a 3D view: {}", Result.GetError().Message);
+    return Result.StealValue();
 }
 
 VkExtent2D MVulkanScene::GetSize(const FDrawScene& Scene)

@@ -44,9 +44,12 @@ struct FGraphicsPipelineDesc final
     VkPipelineLayout Layout = VK_NULL_HANDLE;
 };
 
-// Makes Vulkan pipelines from SPIR-V, each named for tools and GPU debuggers
+// Makes Vulkan pipelines from SPIR-V, each named for tools and GPU debuggers, and starts the
+// drawing into the images they draw into
 //
 //     const TResult<VkPipeline> Pipeline = FVulkanPipelines::CreateGraphics(Device, Desc, "Sprites");
+//     FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
+//         VK_ATTACHMENT_LOAD_OP_LOAD);
 class FVulkanPipelines final
 {
 public: // Functions
@@ -59,6 +62,11 @@ public: // Functions
     /** The compute pipeline of Spirv's entry point Entry with Layout, named Label */
     [[nodiscard]] static TResult<VkPipeline> CreateCompute(const class MVulkanDevice& Device,
         TArrayView<const uint32> Spirv, const char* Entry, VkPipelineLayout Layout, FStringView Label);
+
+    /** Starts drawing into Area of the color view Color and the depth view Depth, either VK_NULL_HANDLE for none;
+     *  each loaded with Load, a cleared color set to Clear and a cleared depth to 0, the far plane */
+    static void BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
+        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = {});
 
 private:
     /** The shader module of Spirv; the caller destroys it */

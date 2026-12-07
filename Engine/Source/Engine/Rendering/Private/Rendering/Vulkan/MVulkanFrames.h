@@ -4,6 +4,9 @@
 
 #include <volk.h>
 
+/** Frames the CPU may record ahead of the GPU; what a frame writes is kept once per frame in flight */
+inline constexpr int32 FramesInFlight = 2;
+
 // The GPU side of each frame: the frame's image, the passes drawn into it and into render
 // targets, the UI over it, and the copy to the window. Two frames are in flight: the CPU
 // records one while the GPU draws the other
@@ -218,7 +221,7 @@ private: // Variables
     class MVulkanSwapchain* Swapchain = nullptr;
 
     /** The frames in flight */
-    FFrameSlot Slots[2];
+    FFrameSlot Slots[FramesInFlight];
 
     /** The slot of the current frame */
     int32 Current = 0;

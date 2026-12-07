@@ -21,17 +21,17 @@ public: // Functions
 
     /** Measures the view's exposure from what was drawn, unless its view mode shows the colors as they are, then reads
      *  the light at the probe's pixel if the scene asks */
-    static void RecordExposure(const FVulkanScenePass& Pass);
+    static void RecordExposure(FVulkanScenePass& Pass);
 
     /** Records the bloom chain of the view's light, when the scene blooms: down to the smallest image, then back up.
      *  Makes the chain the first time */
-    static void RecordBloom(const FVulkanScenePass& Pass);
+    static void RecordBloom(FVulkanScenePass& Pass);
 
     /** Draws the view's light tonemapped over the target. Recorded inside the target's rendering */
-    static void DrawTonemap(const FVulkanScenePass& Pass);
+    static void DrawTonemap(FVulkanScenePass& Pass);
 
-    /** Reads the light each view's probe asked for in the finished frame slot Slot */
-    static void ReadProbes(class MVulkanDevice& Device, TMap<uint64, FVulkanViewState>& Views, int32 Slot);
+    /** Reads into OutProbe the light the view's probe asked for in its finished frame slot InFlight, if it asked */
+    static void ReadProbe(class MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe);
 
     /** How the tonemap shows the image in the view Mode */
     [[nodiscard]] static ETonemapMode GetTonemapMode(ESceneViewMode Mode);
@@ -46,6 +46,6 @@ private:
 
     /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what
      *  Target holds */
-    static void DrawOver(const FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
+    static void DrawOver(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
         const FBloomConstants& Constants, bool bLoad);
 };

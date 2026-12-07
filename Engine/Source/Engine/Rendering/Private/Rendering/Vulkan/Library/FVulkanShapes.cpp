@@ -8,18 +8,18 @@
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 void FVulkanShapes::Upload(
-    MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const FDrawShape> Shapes)
+    MVulkanDevice& Device, FVulkanViewSlot& InFlight, TArrayView<const FDrawShape> Shapes)
 {
-    State.ShapeCount[Slot] = Shapes.Num();
-    State.TestedShapes[Slot] = 0;
+    InFlight.ShapeCount = Shapes.Num();
+    InFlight.TestedShapes = 0;
     if (Shapes.IsEmpty())
     {
         return;
     }
     const uint64 Bytes = static_cast<uint64>(Shapes.Num()) * sizeof(FDrawShape);
-    Device.ReserveBuffer(State.Shapes[Slot], Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Shapes");
-    State.TestedShapes[Slot] = Write(Shapes, static_cast<FDrawShape*>(State.Shapes[Slot]->Mapped));
-    Device.FlushBuffer(*State.Shapes[Slot]);
+    Device.ReserveBuffer(InFlight.Shapes, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Shapes");
+    InFlight.TestedShapes = Write(Shapes, static_cast<FDrawShape*>(InFlight.Shapes->Mapped));
+    Device.FlushBuffer(*InFlight.Shapes);
 }
 
 uint32 FVulkanShapes::Write(TArrayView<const FDrawShape> Shapes, FDrawShape* Out)
@@ -44,14 +44,13 @@ uint32 FVulkanShapes::Write(TArrayView<const FDrawShape> Shapes, FDrawShape* Out
     return Tested;
 }
 
-void FVulkanShapes::Draw(const FVulkanScenePass& Pass, uint32 First, uint32 Count)
+void FVulkanShapes::Draw(FVulkanScenePass& Pass, uint32 First, uint32 Count)
 {
     if (Count == 0)
     {
         return;
     }
     const FDrawScene& Scene = *Pass.Scene;
-    const FVulkanViewState& State = *Pass.State;
     const FVector2 Size = FVulkanSceneDraws::SetSceneViewport(Pass);
 
     // Each shape is a quad the shader builds: six corners. The shader reads from the first shape asked for
@@ -61,7 +60,7 @@ void FVulkanShapes::Draw(const FVulkanScenePass& Pass, uint32 First, uint32 Coun
         .ViewProjection = Scene.ViewProjection,
         .Right = {Right.X, Right.Y, Right.Z, 0.0f},
         .Up = {Up.X, Up.Y, Up.Z, 0.0f},
-        .Shapes = State.Shapes[State.LastFrame % 2]->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape),
+        .Shapes = Pass.GetSlot().Shapes->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape),
         .ViewportPosition = {Scene.ViewportPosition.X, Scene.ViewportPosition.Y},
         .ViewportSize = {Size.X, Size.Y},
         .DepthTexture = Pass.Images->Depth->TextureIndex,

@@ -312,11 +312,6 @@ public: // Functions
     /** The texture array */
     [[nodiscard]] VkDescriptorSet GetTextureSet() const { return TextureSet; }
 
-    /** Records a barrier that moves the image Image from Old to New layout; Aspect says whether it holds colors or
-     *  depth */
-    static void TransitionImage(VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New,
-        VkImageAspectFlags Aspect = VK_IMAGE_ASPECT_COLOR_BIT);
-
     /** True when Format holds depth */
     [[nodiscard]] static bool IsDepthFormat(VkFormat Format);
 

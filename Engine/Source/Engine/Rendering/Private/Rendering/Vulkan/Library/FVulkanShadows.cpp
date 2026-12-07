@@ -4,6 +4,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -16,7 +17,7 @@ static constexpr FLogCategory LogVulkanShadows{"Vulkan"};
 static constexpr float SteadyKeySeconds = 1.0f;
 
 FVulkanShadowFrame FVulkanShadows::Plan(
-    const FVulkanScenePass& Pass, const MInstanceScene& Instances, TUniquePtr<FVulkanImage>& ShadowMap)
+    FVulkanScenePass& Pass, const MInstanceScene& Instances, TUniquePtr<FVulkanImage>& ShadowMap)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FSceneView& View = Scene.View;
@@ -97,7 +98,7 @@ void FVulkanShadows::WriteCascades(const FVulkanShadowFrame& Shadows, FSceneCons
 }
 
 void FVulkanShadows::Record(
-    const FVulkanScenePass& Pass, const MInstanceScene& Instances, const FVulkanShadowFrame& Shadows)
+    FVulkanScenePass& Pass, const MInstanceScene& Instances, const FVulkanShadowFrame& Shadows)
 {
     if (Shadows.CascadeCount == 0)
     {
@@ -133,7 +134,7 @@ void FVulkanShadows::Record(
 }
 
 void FVulkanShadows::AddCascadeVolumes(
-    const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<FDrawShape>& OutShapes)
+    FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<FDrawShape>& OutShapes)
 {
     // Lines relative to the eye, over the scene's surfaces: each slice's edges, and a ray toward the sun from each
     // corner
@@ -172,7 +173,7 @@ void FVulkanShadows::AddCascadeVolumes(
     }
 }
 
-bool FVulkanShadows::KeepFarCascade(const FVulkanScenePass& Pass, const FShadowCascade& Key, int32 Resolution)
+bool FVulkanShadows::KeepFarCascade(FVulkanScenePass& Pass, const FShadowCascade& Key, int32 Resolution)
 {
     FVulkanViewState& State = *Pass.State;
     MVulkanDevice& Device = *Pass.Device;
@@ -241,13 +242,12 @@ void FVulkanShadows::ReserveShadowMap(MVulkanDevice& Device, TUniquePtr<FVulkanI
     Device.AddTexture(*ShadowMap);
 }
 
-void FVulkanShadows::RecordCascades(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
+void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
     TArrayView<const FShadowCascade> Cascades, int32 FirstZone, int32 FirstTile, int32 FirstView, FVulkanImage& Map,
     VkRect2D Area, bool bKeep)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     MVulkanFrames& Frames = *Pass.Frames;
-    const FVulkanViewState& State = *Pass.State;
     const int32 Resolution = Shadows.Resolution;
 
     // Drawing a part of a map keeps the rest, which must have been drawn before
@@ -256,25 +256,14 @@ void FVulkanShadows::RecordCascades(const FVulkanScenePass& Pass, const FVulkanS
     ENGINE_CHECKF(bWhole || Map.LastUse != EGpuUse::None, "A part of a shadow map is drawn before the whole of it.");
     const FGpuAccess Drawn[] = {
         {.Image = &Map, .Use = EGpuUse::DepthTarget},
-        {.Buffer = State.DrawCommands[Pass.Slot].Get(), .Use = EGpuUse::IndirectRead},
-        {.Buffer = State.Visible[Pass.Slot].Get(), .Use = EGpuUse::ShaderRead},
+        {.Buffer = Pass.GetSlot().DrawCommands.Get(), .Use = EGpuUse::IndirectRead},
+        {.Buffer = Pass.GetSlot().Visible.Get(), .Use = EGpuUse::ShaderRead},
         {.Buffer = Pass.Gpu->Primitives.Get(), .Use = EGpuUse::ShaderRead},
         {.Buffer = Pass.Gpu->Sections.Get(), .Use = EGpuUse::ShaderRead},
     };
     FVulkanBarriers::Use(Commands, Pass.Frame, Drawn);
-    const VkRenderingAttachmentInfo DepthAttachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Map.View,
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
-        .loadOp = bKeep ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {0.0f, 0}},
-    };
-    const VkRenderingInfo Rendering{.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = Area,
-        .layerCount = 1,
-        .pDepthAttachment = &DepthAttachment};
-    vkCmdBeginRendering(Commands, &Rendering);
+    FVulkanPipelines::BeginRendering(
+        Commands, Area, VK_NULL_HANDLE, Map.View, bKeep ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR);
 
     // Each cascade timed on its own, drawn into its tile within Area
     static constexpr const char* CascadeZones[MaxShadowCascades] = {
@@ -302,7 +291,7 @@ void FVulkanShadows::RecordCascades(const FVulkanScenePass& Pass, const FVulkanS
             .Unused = 0,
             .Primitives = Pass.Gpu->Primitives->Address,
             .Sections = Pass.Gpu->Sections->Address,
-            .Visible = State.Visible[Pass.Slot]->Address,
+            .Visible = Pass.GetSlot().Visible->Address,
             .Materials = Pass.Device->GetMaterialBuffer().Address,
         };
         Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
@@ -316,7 +305,7 @@ void FVulkanShadows::RecordCascades(const FVulkanScenePass& Pass, const FVulkanS
 }
 
 void FVulkanShadows::RecordKeptCascade(
-    const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView)
+    FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView)
 {
     // The still casters' map copied whole into the cascade's tile: the shared map is drawn by every view, so the tile
     // cannot keep it

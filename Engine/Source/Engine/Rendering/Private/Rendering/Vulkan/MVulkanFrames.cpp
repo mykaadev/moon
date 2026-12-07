@@ -4,6 +4,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
@@ -65,7 +66,7 @@ MVulkanFrames::~MVulkanFrames()
 void MVulkanFrames::BeginFrame(VkExtent2D Size)
 {
     ++FrameNumber;
-    Current = static_cast<int32>(FrameNumber % 2);
+    Current = static_cast<int32>(FrameNumber % FramesInFlight);
     FFrameSlot& Slot = Slots[Current];
     {
         ENGINE_TRACE_SCOPE("Render.WaitForGpu");
@@ -180,21 +181,8 @@ void MVulkanFrames::RecordUI(VkCommandBuffer Commands, ImDrawData* UI)
     }
     const FGpuAccess Drawn[] = {{.Image = FrameImage.Get(), .Use = EGpuUse::ColorTarget}};
     FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
-    const VkRenderingAttachmentInfo Attachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = FrameImage->View,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-    };
-    const VkRenderingInfo Rendering{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, FrameImage->Extent},
-        .layerCount = 1,
-        .colorAttachmentCount = 1,
-        .pColorAttachments = &Attachment,
-    };
-    vkCmdBeginRendering(Commands, &Rendering);
+    FVulkanPipelines::BeginRendering(
+        Commands, {{0, 0}, FrameImage->Extent}, FrameImage->View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
     ImGui_ImplVulkan_RenderDrawData(UI, Commands);
     vkCmdEndRendering(Commands);
 }
@@ -218,7 +206,7 @@ void MVulkanFrames::RecordCopyToWindow(VkCommandBuffer Commands, FFrameSlot& Slo
     const VkExtent2D TargetSize = Swapchain->GetExtent();
     const FGpuAccess Copied[] = {{.Image = FrameImage.Get(), .Use = EGpuUse::TransferRead}};
     FVulkanBarriers::Use(Commands, FrameNumber, Copied);
-    MVulkanDevice::TransitionImage(Commands, Target, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    FVulkanBarriers::UseUntracked(Commands, Target, EGpuUse::None, EGpuUse::TransferWrite);
     const VkImageBlit Region{
         .srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
         .srcOffsets = {{0, 0, 0},
@@ -228,8 +216,7 @@ void MVulkanFrames::RecordCopyToWindow(VkCommandBuffer Commands, FFrameSlot& Slo
     };
     vkCmdBlitImage(Commands, FrameImage->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Target,
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region, VK_FILTER_LINEAR);
-    MVulkanDevice::TransitionImage(
-        Commands, Target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    FVulkanBarriers::UseUntracked(Commands, Target, EGpuUse::TransferWrite, EGpuUse::Present);
 }
 
 void MVulkanFrames::RecordReadBack(VkCommandBuffer Commands)

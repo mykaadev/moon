@@ -17,6 +17,7 @@ enum class EGpuUse : uint8
     TransferRead,  // Copied or blitted from
     TransferWrite, // Copied or blitted into
     HostRead,      // Read back by the CPU once the frame is done
+    Present,       // Shown in the window
 };
 
 // What one barrier between two uses of a resource holds
@@ -73,6 +74,10 @@ public: // Functions
      *  one's last. A last use from an earlier frame is waited for as any earlier work */
     static void Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<const FGpuAccess> Accesses);
 
+    /** Records one barrier for a color image that no resource tracks, as the window's, between its use Before and its
+     *  use After. A use Before of None waits for all earlier work, as the wait for the window's image */
+    static void UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpuUse Before, EGpuUse After);
+
 private: // Types
     /** What one use does to a resource */
     struct FUseInfo final
@@ -93,4 +98,8 @@ private: // Types
 private:
     /** What Use does to a resource */
     [[nodiscard]] static FUseInfo Describe(EGpuUse Use);
+
+    /** The barrier Plan describes for the image Image; Aspect says whether it holds colors or depth */
+    [[nodiscard]] static VkImageMemoryBarrier2 MakeImageBarrier(
+        const FBarrierPlan& Plan, VkImage Image, VkImageAspectFlags Aspect);
 };

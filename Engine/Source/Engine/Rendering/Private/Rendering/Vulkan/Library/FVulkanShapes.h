@@ -8,15 +8,15 @@
 //
 //     FVulkanShapes::Upload(Device, State, Slot, Scene.Shapes);
 //     // ... inside the target's rendering ...
-//     FVulkanShapes::Draw(Pass, 0, State.TestedShapes[Slot]);
+//     FVulkanShapes::Draw(Pass, 0, InFlight.TestedShapes);
 class FVulkanShapes final
 {
 public: // Functions
     FVulkanShapes() = delete;
 
-    /** Writes Shapes where the view State's drawing in the frame in flight Slot reads them */
+    /** Writes Shapes where the view's drawing in the frame slot InFlight reads them */
     static void Upload(
-        class MVulkanDevice& Device, FVulkanViewState& State, int32 Slot, TArrayView<const struct FDrawShape> Shapes);
+        class MVulkanDevice& Device, FVulkanViewSlot& InFlight, TArrayView<const struct FDrawShape> Shapes);
 
     /** Copies Shapes into Out, those that test depth first and those on top after them, each in its order; gives how
      *  many test depth */
@@ -24,5 +24,5 @@ public: // Functions
 
     /** Records Count of the view's shapes of its last frame from First on, over the scene's part of the target, tested
      *  against the scene's depth */
-    static void Draw(const FVulkanScenePass& Pass, uint32 First, uint32 Count);
+    static void Draw(FVulkanScenePass& Pass, uint32 First, uint32 Count);
 };

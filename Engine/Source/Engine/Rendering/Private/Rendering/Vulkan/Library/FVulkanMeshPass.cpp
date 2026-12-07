@@ -4,6 +4,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -12,7 +13,7 @@
 
 #include <cstring>
 
-void FVulkanMeshPass::WriteConstants(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
+void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FSceneView& View = Scene.View;
@@ -51,22 +52,21 @@ void FVulkanMeshPass::WriteConstants(const FVulkanScenePass& Pass, const FVulkan
     {
         Constants.Lights[Index] = Scene.Lights[Index];
     }
-    FVulkanBuffer& Buffer = *Pass.State->Constants[Pass.Slot];
+    FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
 }
 
-void FVulkanMeshPass::Record(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
-    const FCullConstants& Cull, bool bTwoPasses, int32 SecondView)
+void FVulkanMeshPass::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullConstants& Cull)
 {
     // With occlusion culling, first what the camera saw last frame, then what the second pass finds the depth of those
     // leaves in sight
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Meshes");
-    RecordPass(Pass, Shadows, Cull, 0, SecondView);
-    if (bTwoPasses)
+    RecordPass(Pass, Shadows, Cull, 0);
+    if (Pass.bTwoPasses)
     {
         FVulkanCulling::RecordSecondPass(Pass, Cull);
-        RecordPass(Pass, Shadows, Cull, 1, SecondView);
+        RecordPass(Pass, Shadows, Cull, 1);
     }
     Pass.Frames->EndZone(Pass.Commands);
 }
@@ -98,8 +98,8 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     return EScenePipeline::Mesh;
 }
 
-void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
-    const FCullConstants& Cull, int32 MeshPass, int32 SecondView)
+void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
+    const FCullConstants& Cull, int32 MeshPass)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanViewState& State = *Pass.State;
@@ -114,8 +114,8 @@ void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShad
     int32 AccessCount = 3;
     if (bDraws)
     {
-        Accesses[AccessCount++] = {.Buffer = State.DrawCommands[Pass.Slot].Get(), .Use = EGpuUse::IndirectRead};
-        Accesses[AccessCount++] = {.Buffer = State.Visible[Pass.Slot].Get(), .Use = EGpuUse::ShaderRead};
+        Accesses[AccessCount++] = {.Buffer = Pass.GetSlot().DrawCommands.Get(), .Use = EGpuUse::IndirectRead};
+        Accesses[AccessCount++] = {.Buffer = Pass.GetSlot().Visible.Get(), .Use = EGpuUse::ShaderRead};
         Accesses[AccessCount++] = {.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::ShaderRead};
         Accesses[AccessCount++] = {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::ShaderRead};
     }
@@ -126,32 +126,8 @@ void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShad
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, AccessCount));
 
     // The second pass draws over the first
-    const VkAttachmentLoadOp Load = MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
-    const VkRenderingAttachmentInfo ColorAttachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Images.Light->View,
-        .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-        .loadOp = Load,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 0.0f}}},
-    };
-    const VkRenderingAttachmentInfo DepthAttachment{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = Images.Depth->View,
-        .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
-        .loadOp = Load,
-        .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = {.depthStencil = {0.0f, 0}},
-    };
-    const VkRenderingInfo Rendering{
-        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-        .renderArea = {{0, 0}, Pass.Size},
-        .layerCount = 1,
-        .colorAttachmentCount = 1,
-        .pColorAttachments = &ColorAttachment,
-        .pDepthAttachment = &DepthAttachment,
-    };
-    vkCmdBeginRendering(Commands, &Rendering);
+    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Pass.Size}, Images.Light->View, Images.Depth->View,
+        MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD);
     const VkViewport Viewport{
         0.0f, 0.0f, static_cast<float>(Pass.Size.width), static_cast<float>(Pass.Size.height), 0.0f, 1.0f};
     const VkRect2D Scissor{{0, 0}, Pass.Size};
@@ -160,11 +136,11 @@ void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShad
     if (bDraws)
     {
         const FMeshConstants Constants{
-            .Scene = State.Constants[Pass.Slot]->Address,
+            .Scene = Pass.GetSlot().Constants->Address,
             .Exposure = State.Exposure->Address,
             .Primitives = Gpu.Primitives->Address,
             .Sections = Gpu.Sections->Address,
-            .Visible = State.Visible[Pass.Slot]->Address,
+            .Visible = Pass.GetSlot().Visible->Address,
             .Materials = Pass.Device->GetMaterialBuffer().Address,
             .Eye = Pass.Scene->View.Eye,
             .Frame = static_cast<uint32>(Pass.Frame),
@@ -174,6 +150,6 @@ void FVulkanMeshPass::RecordPass(const FVulkanScenePass& Pass, const FVulkanShad
         Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
     }
     FVulkanSceneDraws::DrawBatches(
-        Pass, MeshPass == 0 ? 0 : SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
+        Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
     vkCmdEndRendering(Commands);
 }

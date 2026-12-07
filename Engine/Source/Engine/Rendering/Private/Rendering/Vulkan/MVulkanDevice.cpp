@@ -126,28 +126,6 @@ TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
     return CpuNanoseconds - (SteadyNow - static_cast<int64>(TraceNow));
 }
 
-void MVulkanDevice::TransitionImage(
-    VkCommandBuffer Commands, VkImage Image, VkImageLayout Old, VkImageLayout New, VkImageAspectFlags Aspect)
-{
-    // Everything before finishes before anything after starts: simple, and enough for a few passes a frame
-    const VkImageMemoryBarrier2 Barrier{
-        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
-        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
-        .oldLayout = Old,
-        .newLayout = New,
-        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        .image = Image,
-        .subresourceRange = {Aspect, 0, VK_REMAINING_MIP_LEVELS, 0, 1},
-    };
-    const VkDependencyInfo Dependency{
-        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &Barrier};
-    vkCmdPipelineBarrier2(Commands, &Dependency);
-}
-
 bool MVulkanDevice::IsDepthFormat(VkFormat Format)
 {
     return Format == VK_FORMAT_D32_SFLOAT || Format == VK_FORMAT_D16_UNORM || Format == VK_FORMAT_D24_UNORM_S8_UINT
