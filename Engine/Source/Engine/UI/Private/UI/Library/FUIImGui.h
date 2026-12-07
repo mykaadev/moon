@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIStyle.h"
 
 #include <cfloat>
 #include <imgui.h>
@@ -34,4 +35,14 @@ public: // Functions
 
     /** One past the last character of Text, for ImGui calls that take a range */
     [[nodiscard]] static const char* End(FStringView Text) { return Text.GetData() + Text.Len(); }
+
+    /** Style as ImGui's style, with every size multiplied by Scale */
+    [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
+
+private: // Functions
+    /** Writes the paddings, spacings, roundings and borders of Metrics into Target */
+    static void SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target);
+
+    /** Writes Colors into the color slots of Target */
+    static void SetColors(const FUIColors& Colors, ImGuiStyle& Target);
 };

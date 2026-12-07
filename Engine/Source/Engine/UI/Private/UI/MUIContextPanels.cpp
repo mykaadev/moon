@@ -169,37 +169,7 @@ void MUIContext::PlaceFloatingPanel(const FUIPanelDesc& Desc)
 
 void MUIContext::PlacePanels(uint32 DockSpaceId)
 {
-    // Panels that the layout does not place go where the layout keeps their id, or else to their default dock, once
-    for (const FUIPanel& Panel : Panels.GetPanels())
-    {
-        if (PlacedPanels.Contains(Panel.Desc.Id))
-        {
-            continue;
-        }
-        PlacedPanels.Add(Panel.Desc.Id);
-
-        uint32 KeptNode = 0;
-        for (auto& [Node, Tabs] : UnknownTabs)
-        {
-            const int32 Index = Tabs.IndexOfByPredicate([&Panel](const FString& Tab)
-            { return Panel.Desc.HasId(Tab); });
-            if (Index != IndexNone && ImGui::DockBuilderGetNode(Node) != nullptr)
-            {
-                KeptNode = Node;
-                Tabs.RemoveAt(Index);
-                break;
-            }
-        }
-        if (KeptNode != 0)
-        {
-            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), KeptNode);
-        }
-        else if (Panel.Desc.DefaultDock != EUIDock::Floating)
-        {
-            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), EnsureDockNode(DockSpaceId, Panel.Desc.DefaultDock));
-        }
-    }
-
+    PlaceNewPanels(DockSpaceId);
     for (const auto& [Id, Dock] : PendingMoves)
     {
         const FUIPanel* const Panel = FindPanel(Id);
@@ -209,29 +179,71 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         }
         Panels.SetOpen(Id, true);
         PanelsToFocus.Add(Id);
-        if (Dock != EUIDock::Floating)
+        if (Dock == EUIDock::Floating)
+        {
+            const FVector2 Size{360.0f, 260.0f};
+            PendingFloating.Add(Id, FUILayoutFloating{Id, GetFloatPosition(Panel->Desc, Size), Size});
+        }
+        else
         {
             ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), EnsureDockNode(DockSpaceId, Dock));
-            continue;
         }
-
-        // Float a little below where the panel was, or in the middle of the window
-        const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-        const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
-        const FVector2 Size{360.0f, 260.0f};
-        FVector2 Position = FUIImGui::FromVec2(Viewport->WorkSize) / GetScale() * 0.5f - Size * 0.5f;
-        if (Window != nullptr)
-        {
-            Position = FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
-        }
-        PendingFloating.Add(Id, FUILayoutFloating{Id, Position, Size});
     }
     PendingMoves.Clear();
 }
 
+void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
+{
+    // Panels that the layout does not place go where the layout keeps their id, or else to their default dock, once
+    for (const FUIPanel& Panel : Panels.GetPanels())
+    {
+        if (PlacedPanels.Contains(Panel.Desc.Id))
+        {
+            continue;
+        }
+        PlacedPanels.Add(Panel.Desc.Id);
+        if (const uint32 KeptNode = TakeKeptNode(Panel.Desc); KeptNode != 0)
+        {
+            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), KeptNode);
+        }
+        else if (Panel.Desc.DefaultDock != EUIDock::Floating)
+        {
+            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), EnsureDockNode(DockSpaceId, Panel.Desc.DefaultDock));
+        }
+    }
+}
+
+uint32 MUIContext::TakeKeptNode(const FUIPanelDesc& Desc)
+{
+    for (auto& [Node, Tabs] : UnknownTabs)
+    {
+        const int32 Index = Tabs.IndexOfByPredicate([&Desc](const FString& Tab)
+        { return Desc.HasId(Tab); });
+        if (Index != IndexNone && ImGui::DockBuilderGetNode(Node) != nullptr)
+        {
+            Tabs.RemoveAt(Index);
+            return Node;
+        }
+    }
+    return 0;
+}
+
+FVector2 MUIContext::GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) const
+{
+    // A little below where the panel was, or in the middle of the window
+    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
+    if (const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Desc).GetCStr()))
+    {
+        return FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
+    }
+    return FUIImGui::FromVec2(Viewport->WorkSize) / GetScale() * 0.5f - Size * 0.5f;
+}
+
 void MUIContext::DrawTabMenu(const FUIPanel& Panel)
 {
-    // Right after Begin, the last item is the panel's tab or title bar. The menu's window takes the border while it begins
+    // Right after Begin, the last item is the panel's tab or title bar, and the current window is the panel's
+    const ImGuiDockNode* const DockNode = ImGui::GetWindowDockNode();
+    // The menu's window takes the border while it begins
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Style.Colors.PopupLine));
     const bool bMenuOpen = ImGui::BeginPopupContextItem("##TabMenu");
     ImGui::PopStyleColor();
@@ -241,8 +253,6 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     }
     const FString Id = Panel.Desc.Id;
     const TOptional<EUIDock> Dock = GetPanelDock(Panel.Desc);
-    const ImGuiID DockId = ImGui::GetWindowDockID();
-    const ImGuiDockNode* const DockNode = ImGui::GetWindowDockNode();
     const bool bHasOtherTabs = DockNode != nullptr && DockNode->Windows.Size > 1;
     const auto IsAt = [&Dock](EUIDock Place)
     {
@@ -259,14 +269,7 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     }
     if (SUI::MenuItem("Close Other Tabs", "", false, bHasOtherTabs))
     {
-        for (const FUIPanel& Other : Panels.GetPanels())
-        {
-            const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Other.Desc).GetCStr());
-            if (Other.Desc.Id != Id && Other.bOpen && Other.Desc.bCanClose && Window != nullptr && Window->DockId == DockId)
-            {
-                Panels.SetOpen(Other.Desc.Id, false);
-            }
-        }
+        CloseOtherTabs(Id, DockNode->ID);
     }
     SUI::Separator();
     if (SUI::MenuItem("Move to Left", "", false, !IsAt(EUIDock::Left)))
@@ -291,6 +294,18 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
     ImGui::EndPopup();
+}
+
+void MUIContext::CloseOtherTabs(FStringView Id, uint32 DockId)
+{
+    for (const FUIPanel& Other : Panels.GetPanels())
+    {
+        const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Other.Desc).GetCStr());
+        if (Other.Desc.Id != Id && Other.bOpen && Other.Desc.bCanClose && Window != nullptr && Window->DockId == DockId)
+        {
+            Panels.SetOpen(Other.Desc.Id, false);
+        }
+    }
 }
 
 TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const

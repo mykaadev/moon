@@ -45,44 +45,8 @@ void SProjectBrowser::DrawNewProjectForm(FProjectBrowserData& Data, MApplication
 {
     const TResult<void> Check = FProjectBrowser::ValidateNewProject(Data);
     SUI::BeginPanel("Form", Size, EUISurface::Base, false);
-    SUI::TextInFont("Name", EUIFont::Strong, EUITone::Muted);
-    FString Name = Data.NewProjectName;
-    if (SUI::TextField("Name", Name, "MyGame", EUIFont::Text, Check.IsError() ? EUITone::Error : EUITone::Normal))
-    {
-        FProjectBrowser::SetNewProjectName(Data, Name);
-    }
-    if (Check.IsError())
-    {
-        SUI::Icon(EUIIcon::Error, EUITone::Error);
-        SUI::SameLine(6.0f);
-        SUI::TextInFont(Check.GetError().Message, EUIFont::Small, EUITone::Error);
-    }
-    else
-    {
-        SUI::Icon(EUIIcon::Check, EUITone::Ok);
-        SUI::SameLine(6.0f);
-        SUI::TextInFont(FString::Format("Becomes the folder, module, executable and the class M{}Game.", Data.NewProjectName), EUIFont::Small, EUITone::Ok);
-    }
-    SUI::Space(4.0f);
-
-    SUI::TextInFont("Folder", EUIFont::Strong, EUITone::Muted);
-    static constexpr FStringView BrowseLabel = "Browse\xE2\x80\xA6";
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetButtonWidth(BrowseLabel) - SUI::GetItemSpacing().X);
-    FString Folder = Data.NewProjectFolder;
-    if (SUI::TextField("Folder", Folder, "", EUIFont::Mono))
-    {
-        FProjectBrowser::SetNewProjectFolder(Data, Folder);
-    }
-    SUI::SameLine();
-    {
-        const SUIDisabledScope Disabled(FProjectBrowser::IsChoosingFolder(Data));
-        if (SUI::Button(BrowseLabel))
-        {
-            FProjectBrowser::BrowseNewProjectFolder(Data, Application);
-        }
-    }
-    SUI::Space(4.0f);
-
+    DrawNewProjectName(Data, Check);
+    DrawNewProjectFolder(Data, Application);
     SUI::TextInFont("Description", EUIFont::Strong, EUITone::Muted);
     SUI::SameLine(4.0f);
     SUI::Text("(optional)", EUITone::Faint);
@@ -105,6 +69,50 @@ void SProjectBrowser::DrawNewProjectForm(FProjectBrowserData& Data, MApplication
         FProjectBrowser::SetView(Data, EBrowserView::Projects);
     }
     SUI::EndPanel();
+}
+
+void SProjectBrowser::DrawNewProjectName(FProjectBrowserData& Data, const TResult<void>& Check)
+{
+    SUI::TextInFont("Name", EUIFont::Strong, EUITone::Muted);
+    FString Name = Data.NewProjectName;
+    if (SUI::TextField("Name", Name, "MyGame", EUIFont::Text, Check.IsError() ? EUITone::Error : EUITone::Normal))
+    {
+        FProjectBrowser::SetNewProjectName(Data, Name);
+    }
+    if (Check.IsError())
+    {
+        SUI::Icon(EUIIcon::Error, EUITone::Error);
+        SUI::SameLine(6.0f);
+        SUI::TextInFont(Check.GetError().Message, EUIFont::Small, EUITone::Error);
+    }
+    else
+    {
+        SUI::Icon(EUIIcon::Check, EUITone::Ok);
+        SUI::SameLine(6.0f);
+        SUI::TextInFont(FString::Format("Becomes the folder, module, executable and the class M{}Game.", Data.NewProjectName), EUIFont::Small, EUITone::Ok);
+    }
+    SUI::Space(4.0f);
+}
+
+void SProjectBrowser::DrawNewProjectFolder(FProjectBrowserData& Data, MApplication& Application)
+{
+    SUI::TextInFont("Folder", EUIFont::Strong, EUITone::Muted);
+    static constexpr FStringView BrowseLabel = "Browse\xE2\x80\xA6";
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetButtonWidth(BrowseLabel) - SUI::GetItemSpacing().X);
+    FString Folder = Data.NewProjectFolder;
+    if (SUI::TextField("Folder", Folder, "", EUIFont::Mono))
+    {
+        FProjectBrowser::SetNewProjectFolder(Data, Folder);
+    }
+    SUI::SameLine();
+    {
+        const SUIDisabledScope Disabled(FProjectBrowser::IsChoosingFolder(Data));
+        if (SUI::Button(BrowseLabel))
+        {
+            FProjectBrowser::BrowseNewProjectFolder(Data, Application);
+        }
+    }
+    SUI::Space(4.0f);
 }
 
 void SProjectBrowser::DrawNewProjectPreview(const FProjectBrowserData& Data)

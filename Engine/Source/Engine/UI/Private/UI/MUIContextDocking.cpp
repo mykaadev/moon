@@ -71,54 +71,70 @@ void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
     {
         return;
     }
-
     if (Node->bSplit)
     {
-        const bool bFirstUsed = IsLayoutNodeUsed(Layout, Node->Children[0]);
-        const bool bSecondUsed = IsLayoutNodeUsed(Layout, Node->Children[1]);
-        if (!bFirstUsed || !bSecondUsed)
-        {
-            // Only one side has something to show, so it takes the whole space
-            BuildLayoutNode(Layout, bFirstUsed ? Node->Children[0] : Node->Children[1], DockNode, ActiveTabs);
-            KeepLayoutTabs(Layout, bFirstUsed ? Node->Children[1] : Node->Children[0], DockNode);
-            return;
-        }
+        BuildLayoutSplit(Layout, *Node, DockNode, ActiveTabs);
+    }
+    else
+    {
+        BuildLayoutLeaf(*Node, DockNode, ActiveTabs);
+    }
+}
 
-        // A side next to the central area is never thinner than a readable minimum, up to half the space
-        const bool bCentralFirst = FUILayouts::ContainsCentral(Layout, Node->Children[0]);
-        const bool bCentralSecond = FUILayouts::ContainsCentral(Layout, Node->Children[1]);
-        const int32 Axis = Node->Axis == 'X' ? 0 : 1;
-        const ImGuiDockNode* const Parent = ImGui::DockBuilderGetNode(DockNode);
-        const float Extent = Parent != nullptr ? Parent->Size[Axis] : 0.0f;
-        float Ratio = FMath::Clamp(Node->Ratio, 0.05f, 0.95f);
-        if (Extent > 0.0f && bCentralFirst != bCentralSecond)
-        {
-            const float MinShare = FMath::Min((Axis == 0 ? MinSideWidth : MinSideHeight) * GetScale() / Extent, 0.5f);
-            Ratio = bCentralFirst ? FMath::Min(Ratio, 1.0f - MinShare) : FMath::Max(Ratio, MinShare);
-        }
-
-        // Splitting hands the central area to the side opposite the split direction, so split
-        // toward the side that does not hold it
-        ImGuiID First = 0;
-        ImGuiID Second = 0;
-        if (bCentralFirst)
-        {
-            Second = ImGui::DockBuilderSplitNode(DockNode, Node->Axis == 'X' ? ImGuiDir_Right : ImGuiDir_Down, 1.0f - Ratio, nullptr, &First);
-        }
-        else
-        {
-            First = ImGui::DockBuilderSplitNode(DockNode, Node->Axis == 'X' ? ImGuiDir_Left : ImGuiDir_Up, Ratio, nullptr, &Second);
-        }
-        BuildLayoutNode(Layout, Node->Children[0], First, ActiveTabs);
-        BuildLayoutNode(Layout, Node->Children[1], Second, ActiveTabs);
+void MUIContext::BuildLayoutSplit(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs)
+{
+    const bool bFirstUsed = IsLayoutNodeUsed(Layout, Node.Children[0]);
+    const bool bSecondUsed = IsLayoutNodeUsed(Layout, Node.Children[1]);
+    if (!bFirstUsed || !bSecondUsed)
+    {
+        // Only one side has something to show, so it takes the whole space
+        BuildLayoutNode(Layout, bFirstUsed ? Node.Children[0] : Node.Children[1], DockNode, ActiveTabs);
+        KeepLayoutTabs(Layout, bFirstUsed ? Node.Children[1] : Node.Children[0], DockNode);
         return;
     }
 
-    for (const EUIDock Dock : Node->Docks)
+    // Splitting hands the central area to the side opposite the split direction, so split
+    // toward the side that does not hold it
+    const bool bCentralFirst = FUILayouts::ContainsCentral(Layout, Node.Children[0]);
+    const float Ratio = GetSplitRatio(Layout, Node, DockNode);
+    ImGuiID First = 0;
+    ImGuiID Second = 0;
+    if (bCentralFirst)
+    {
+        Second = ImGui::DockBuilderSplitNode(DockNode, Node.Axis == 'X' ? ImGuiDir_Right : ImGuiDir_Down, 1.0f - Ratio, nullptr, &First);
+    }
+    else
+    {
+        First = ImGui::DockBuilderSplitNode(DockNode, Node.Axis == 'X' ? ImGuiDir_Left : ImGuiDir_Up, Ratio, nullptr, &Second);
+    }
+    BuildLayoutNode(Layout, Node.Children[0], First, ActiveTabs);
+    BuildLayoutNode(Layout, Node.Children[1], Second, ActiveTabs);
+}
+
+float MUIContext::GetSplitRatio(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode) const
+{
+    // A side next to the central area is never thinner than a readable minimum, up to half the space
+    const bool bCentralFirst = FUILayouts::ContainsCentral(Layout, Node.Children[0]);
+    const bool bCentralSecond = FUILayouts::ContainsCentral(Layout, Node.Children[1]);
+    const int32 Axis = Node.Axis == 'X' ? 0 : 1;
+    const ImGuiDockNode* const Parent = ImGui::DockBuilderGetNode(DockNode);
+    const float Extent = Parent != nullptr ? Parent->Size[Axis] : 0.0f;
+    const float Ratio = FMath::Clamp(Node.Ratio, 0.05f, 0.95f);
+    if (Extent <= 0.0f || bCentralFirst == bCentralSecond)
+    {
+        return Ratio;
+    }
+    const float MinShare = FMath::Min((Axis == 0 ? MinSideWidth : MinSideHeight) * GetScale() / Extent, 0.5f);
+    return bCentralFirst ? FMath::Min(Ratio, 1.0f - MinShare) : FMath::Max(Ratio, MinShare);
+}
+
+void MUIContext::BuildLayoutLeaf(const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs)
+{
+    for (const EUIDock Dock : Node.Docks)
     {
         DockNodes[static_cast<int32>(Dock)] = DockNode;
     }
-    for (const FString& Tab : Node->Tabs)
+    for (const FString& Tab : Node.Tabs)
     {
         const FUIPanel* const Panel = FindPanel(Tab);
         if (Panel == nullptr)
@@ -130,7 +146,7 @@ void MUIContext::BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 D
         Panels.SetOpen(Panel->Desc.Id, true);
         PlacedPanels.Add(Panel->Desc.Id);
     }
-    if (const FUIPanel* const Active = Node->Active.IsEmpty() ? nullptr : FindPanel(Node->Active))
+    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : FindPanel(Node.Active))
     {
         ActiveTabs.Add(Active->Desc.Id);
     }
@@ -308,7 +324,12 @@ int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout
     }
 
     Leaves.Add(Node.ID, Index);
-    FUILayoutNode& Leaf = Layout.Nodes[Index];
+    CaptureLayoutLeaf(Node, Layout.Nodes[Index]);
+    return Id;
+}
+
+void MUIContext::CaptureLayoutLeaf(const ImGuiDockNode& Node, FUILayoutNode& Leaf) const
+{
     Leaf.bCentral = Node.IsCentralNode();
     if (Node.TabBar != nullptr)
     {
@@ -345,5 +366,4 @@ int32 MUIContext::CaptureLayoutNode(const ImGuiDockNode& Node, FUILayout& Layout
             Leaf.Docks.Add(static_cast<EUIDock>(Slot));
         }
     }
-    return Id;
 }

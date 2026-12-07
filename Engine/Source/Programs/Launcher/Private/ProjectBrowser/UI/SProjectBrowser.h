@@ -54,6 +54,12 @@ private: // Functions
     /** The new project's name, folder and description, with Create and Cancel */
     static void DrawNewProjectForm(FProjectBrowserData& Data, class MApplication& Application, FVector2 Size);
 
+    /** Draws the new project's name field, with why it cannot be used (Check) or what it becomes */
+    static void DrawNewProjectName(FProjectBrowserData& Data, const TResult<void>& Check);
+
+    /** Draws the new project's folder field and its Browse button */
+    static void DrawNewProjectFolder(FProjectBrowserData& Data, class MApplication& Application);
+
     /** What the form will make: the files and the command line */
     static void DrawNewProjectPreview(const FProjectBrowserData& Data);
 

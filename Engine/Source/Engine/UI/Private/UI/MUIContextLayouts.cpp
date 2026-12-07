@@ -173,13 +173,22 @@ void MUIContext::DrawSaveLayoutDialog()
     {
         return;
     }
-
     if (!SUI::BeginDialog(DialogName))
     {
         bSaveLayoutDialogOpen = false;
         return;
     }
+    const EUIConfirm Choice = DrawSaveLayoutForm();
+    if (Choice == EUIConfirm::Cancelled || (Choice == EUIConfirm::Confirmed && SaveTypedLayout()))
+    {
+        bSaveLayoutDialogOpen = false;
+        ImGui::CloseCurrentPopup();
+    }
+    SUI::EndDialog();
+}
 
+EUIConfirm MUIContext::DrawSaveLayoutForm()
+{
     // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
     SUI::Heading("Save Layout as");
     if (ImGui::IsWindowAppearing())
@@ -209,23 +218,20 @@ void MUIContext::DrawSaveLayoutDialog()
     const bool bSave = SUI::Button("Save", EUIButton::Primary) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
     if (bCancel)
     {
-        bSaveLayoutDialogOpen = false;
-        ImGui::CloseCurrentPopup();
+        return EUIConfirm::Cancelled;
     }
-    else if (bSave)
+    return bSave ? EUIConfirm::Confirmed : EUIConfirm::Waiting;
+}
+
+bool MUIContext::SaveTypedLayout()
+{
+    if (const TResult<void> Saved = SaveLayoutAs(SaveLayoutName); Saved.IsError())
     {
-        if (const TResult<void> Saved = SaveLayoutAs(SaveLayoutName); Saved.IsError())
-        {
-            SaveLayoutError = Saved.GetError().Message;
-        }
-        else
-        {
-            Notify(EUINotify::Success, FString::Format("Saved \xE2\x80\x9C{}\xE2\x80\x9D to {}.", LayoutName, GetSavedLayoutPath(LayoutName)));
-            bSaveLayoutDialogOpen = false;
-            ImGui::CloseCurrentPopup();
-        }
+        SaveLayoutError = Saved.GetError().Message;
+        return false;
     }
-    SUI::EndDialog();
+    Notify(EUINotify::Success, FString::Format("Saved \xE2\x80\x9C{}\xE2\x80\x9D to {}.", LayoutName, GetSavedLayoutPath(LayoutName)));
+    return true;
 }
 
 FString MUIContext::GetSavedLayoutPath(FStringView Name) const

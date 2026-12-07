@@ -52,12 +52,18 @@ private: // Variables
     /** Where the shapes go */
     struct ImDrawList* DrawList = nullptr;
 
-    /** The area's top-left corner in window points, and its size */
+    /** The area's top-left corner in window points */
     FVector2 Origin;
+
+    /** The area's size in window points */
     FVector2 Size;
 
-    /** The mouse this frame */
+    /** True while the mouse is over the area this frame */
     bool bHovered = false;
+
+    /** True when the area was clicked this frame */
     bool bClicked = false;
+
+    /** True when the mouse moved over the area this frame */
     bool bMouseMoved = false;
 };

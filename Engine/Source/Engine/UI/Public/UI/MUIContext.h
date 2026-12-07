@@ -149,6 +149,18 @@ private: // Functions
     /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
     void DrawOverlays();
 
+    /** Writes the layout file a moment after the last change, not on every frame of a drag */
+    void SaveSettingsWhenSettled();
+
+    /** Counts down the notifications' time on screen and removes those whose time is up */
+    void ExpireNotifications();
+
+    /** Draws the notifications as cards in the bottom-right corner, newest at the bottom */
+    void DrawNotifications() const;
+
+    /** Draws the card of Notification, whose text area is TextWidth wide */
+    void DrawNotificationCard(const FNotification& Notification, float TextWidth) const;
+
     /** Registers ui.Density and ui.Scale; a change to either, from any layer, changes the look */
     void RegisterSettings();
 
@@ -158,7 +170,7 @@ private: // Functions
     /** Sets the user's value of the setting Name, and saves the user's settings file when there is one */
     void SetUserValue(FStringView Name, FStringView Value);
 
-    /** Writes the style into the ImGui style */
+    /** Writes the style, at the current scale, into the ImGui style */
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
@@ -188,14 +200,32 @@ private: // Functions
     /** Docks the panels that the layout does not place and runs the moves asked for since the last frame */
     void PlacePanels(uint32 DockSpaceId);
 
+    /** Docks each panel that no layout has placed yet where the layout keeps its id, or else at its default dock */
+    void PlaceNewPanels(uint32 DockSpaceId);
+
+    /** The live dock node where the layout keeps the id of the panel Desc, taken out of the unknown tabs, or 0 */
+    [[nodiscard]] uint32 TakeKeptNode(const FUIPanelDesc& Desc);
+
+    /** Where the panel Desc floats when moved out of its dock, in design pixels: a little below where it was, or centered for Size */
+    [[nodiscard]] FVector2 GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) const;
+
     /** Marks the layout as modified when the user changed what it shows */
     void UpdateLayoutModified();
 
     /** Draws the menu of a panel's tab: close, move, float */
     void DrawTabMenu(const FUIPanel& Panel);
 
+    /** Closes the open panels that can close in the dock node DockId, except the panel Id */
+    void CloseOtherTabs(FStringView Id, uint32 DockId);
+
     /** Draws the dialog of Save Layout as, while it is open */
     void DrawSaveLayoutDialog();
+
+    /** Draws the Save Layout as dialog's title, name field and buttons, and returns what the user chose */
+    [[nodiscard]] EUIConfirm DrawSaveLayoutForm();
+
+    /** Saves the layout under the typed name and reports it. On failure keeps the reason to show and returns false */
+    [[nodiscard]] bool SaveTypedLayout();
 
     /** Where the saved layout Name is written, with the home folder as ~ */
     [[nodiscard]] FString GetSavedLayoutPath(FStringView Name) const;
@@ -208,6 +238,15 @@ private: // Functions
 
     /** Builds the node NodeId of Layout into the dock node DockNode. Adds the front tabs to ActiveTabs */
     void BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs);
+
+    /** Splits DockNode in two as the split node Node of Layout asks, and builds both sides. A side with nothing to show gives its space to the other */
+    void BuildLayoutSplit(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
+
+    /** The share of DockNode that the first side of the split node Node of Layout takes, keeping a side next to the central area readable */
+    [[nodiscard]] float GetSplitRatio(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode) const;
+
+    /** Docks the tabs of the leaf node Node into DockNode and records its dock positions. Adds its front tab to ActiveTabs */
+    void BuildLayoutLeaf(const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
 
     /** Keeps the tab ids below the node NodeId of Layout with DockNode, for a part of the tree that is not built */
     void KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode);
@@ -223,6 +262,9 @@ private: // Functions
 
     /** Adds the dock node Node and the nodes below it to Layout, and returns its id. Maps dock node ids to node indices in Leaves */
     int32 CaptureLayoutNode(const struct ImGuiDockNode& Node, FUILayout& Layout, TMap<uint32, int32>& Leaves) const;
+
+    /** Fills Leaf from the dock node Node that holds tabs: the central flag, the panels' tabs, the front tab and the dock positions */
+    void CaptureLayoutLeaf(const struct ImGuiDockNode& Node, FUILayoutNode& Leaf) const;
 
     /** What the layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
     [[nodiscard]] FString GetLayoutShape() const;
@@ -252,8 +294,10 @@ private: // Variables
     /** True once ImGui reads the window's events */
     bool bPlatformStarted = false;
 
-    /** The fonts added from files, by path, and the files' bytes, which the atlas reads from */
+    /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
+
+    /** The bytes of the font files, which the atlas reads from */
     TArray<TUniquePtr<TArray<uint8>>> FileFontData;
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
@@ -270,6 +314,9 @@ private: // Variables
 
     /** Seconds that an error notification stays on screen */
     static constexpr float ErrorNotificationSeconds = 8.0f;
+
+    /** The widest a notification's text gets before it wraps, in design pixels */
+    static constexpr float NotificationWrapWidth = 320.0f;
 
     /** The most notifications on screen at once */
     static constexpr int32 MaxNotifications = 4;

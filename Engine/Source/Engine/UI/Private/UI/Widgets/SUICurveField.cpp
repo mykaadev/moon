@@ -5,25 +5,46 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
 
-// The curve field's steps: what part of the curve a graph shows, and where a point of the curve
-// lands in it. A graph keeps its range in the UI's state while a key is dragged, so the key
-// stays under the mouse
+// The curve field's steps: what part of the curve a graph shows, where a point of the curve lands
+// in it, and the editor's parts. The editor keeps its range in the UI's state while a key is
+// dragged, so the key stays under the mouse
 class FCurveFieldSteps final
 {
-public: // Functions
-    FCurveFieldSteps() = delete;
-
+public: // Types
     // The part of the curve a graph shows
     struct FRange final
     {
-        /** The first and last time shown */
+        /** The first time shown */
         float MinTime = 0.0f;
+
+        /** The last time shown */
         float MaxTime = 1.0f;
 
-        /** The lowest and highest value shown */
+        /** The lowest value shown */
         float MinValue = 0.0f;
+
+        /** The highest value shown */
         float MaxValue = 1.0f;
     };
+
+    // What the editor remembers between frames
+    struct FEditorState final
+    {
+        /** The key being dragged, or -1 */
+        int32 Dragged = -1;
+
+        /** The key whose numbers and menu are shown, or -1 */
+        int32 Chosen = -1;
+
+        /** The range shown, held still while a key is dragged */
+        FRange Range;
+
+        /** The offset from the mouse to the dragged key, so the key moves as much as the mouse does */
+        FVector2 Grab = FVector2::Zero();
+    };
+
+public: // Functions
+    FCurveFieldSteps() = delete;
 
     /** The keys' range with room around it, never empty */
     [[nodiscard]] static FRange Fit(const FCurve& Curve)
@@ -83,171 +104,194 @@ public: // Functions
         }
         return -1;
     }
-};
 
-bool SUI::CurveField(FStringView Id, FCurve& Value, float Width)
-{
-    const FUIColors& Colors = GetStyle().Colors;
-    const FString EditorId = FString::Format("{}.Editor", Id);
-    bool bChanged = false;
-
-    // The field: the curve in a small box; a click opens the editor
+    /** "1 key" or "N keys" for Curve */
+    [[nodiscard]] static FString CountKeys(const FCurve& Curve)
     {
-        const SUICanvas Preview(FString::Format("{}.Preview", Id), {Width, GetFieldHeight()});
+        return FString::Format("{} {}", Curve.Keys.Num(), Curve.Keys.Num() == 1 ? "key" : "keys");
+    }
+
+    /** Draws the field, a small box with the curve, and opens the editor EditorId when it is clicked */
+    static void DrawPreview(FStringView Id, const FCurve& Value, float Width, FStringView EditorId)
+    {
+        const FUIColors& Colors = SUI::GetStyle().Colors;
+        const SUICanvas Preview(FString::Format("{}.Preview", Id), {Width, SUI::GetFieldHeight()});
         const FVector2 Size = Preview.GetSize();
-        Preview.FillRect(FVector2::Zero(), Size, Preview.IsHovered() ? Colors.Hover : Colors.Field, Scaled(2.0f));
-        Preview.StrokeRect(FVector2::Zero(), Size, Colors.Line, 1.0f, Scaled(2.0f));
-        const FVector2 Inset{Scaled(4.0f), Scaled(3.0f)};
-        FCurveFieldSteps::DrawCurve(Preview, Value, FCurveFieldSteps::Fit(Value), Inset, Size - Inset * 2.0f, Colors.Accent, 1.0f);
+        Preview.FillRect(FVector2::Zero(), Size, Preview.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(2.0f));
+        Preview.StrokeRect(FVector2::Zero(), Size, Colors.Line, 1.0f, SUI::Scaled(2.0f));
+        const FVector2 Inset{SUI::Scaled(4.0f), SUI::Scaled(3.0f)};
+        DrawCurve(Preview, Value, Fit(Value), Inset, Size - Inset * 2.0f, Colors.Accent, 1.0f);
         if (Preview.WasClicked())
         {
-            OpenPopupMenu(EditorId);
+            SUI::OpenPopupMenu(EditorId);
         }
-        Tooltip(Value.Keys.IsEmpty() ? FString("A curve without keys: click to edit") : FString::Format("{} {}: click to edit", Value.Keys.Num(), Value.Keys.Num() == 1 ? "key" : "keys"));
-    }
-    if (!BeginPopupMenu(EditorId))
-    {
-        return false;
+        SUI::Tooltip(Value.Keys.IsEmpty() ? FString("A curve without keys: click to edit") : FString::Format("{}: click to edit", CountKeys(Value)));
     }
 
-    // The editor, whose graph ends before the popup does
+    /** The editor's state from the UI's storage, with the range fitted to Value unless a key is being dragged */
+    [[nodiscard]] static FEditorState LoadState(const FCurve& Value)
     {
-        // The editor's state: the range shown, the key being dragged and the chosen key
-        ImGuiStorage* const State = ImGui::GetStateStorage();
-        const ImGuiID DraggedKey = ImGui::GetID("Dragged");
-        const ImGuiID ChosenKey = ImGui::GetID("Chosen");
-        const ImGuiID RangeKeys[] = {ImGui::GetID("MinTime"), ImGui::GetID("MaxTime"), ImGui::GetID("MinValue"), ImGui::GetID("MaxValue")};
-        const ImGuiID GrabKeys[] = {ImGui::GetID("GrabX"), ImGui::GetID("GrabY")};
-        int32 Dragged = State->GetInt(DraggedKey, -1);
-        int32 Chosen = State->GetInt(ChosenKey, -1);
-        FCurveFieldSteps::FRange Range = FCurveFieldSteps::Fit(Value);
-        if (Dragged >= 0)
+        const ImGuiStorage* const Storage = ImGui::GetStateStorage();
+        FEditorState State;
+        State.Dragged = Storage->GetInt(ImGui::GetID("Dragged"), -1);
+        State.Chosen = Storage->GetInt(ImGui::GetID("Chosen"), -1);
+        State.Range = Fit(Value);
+        if (State.Dragged >= 0)
         {
-            Range = {State->GetFloat(RangeKeys[0]), State->GetFloat(RangeKeys[1]), State->GetFloat(RangeKeys[2]), State->GetFloat(RangeKeys[3])};
+            State.Range = {Storage->GetFloat(ImGui::GetID("MinTime")), Storage->GetFloat(ImGui::GetID("MaxTime")), Storage->GetFloat(ImGui::GetID("MinValue")),
+                Storage->GetFloat(ImGui::GetID("MaxValue"))};
         }
+        State.Grab = {Storage->GetFloat(ImGui::GetID("GrabX")), Storage->GetFloat(ImGui::GetID("GrabY"))};
+        return State;
+    }
 
-        // The graph: a grid with its edges' numbers, the curve, and the keys
-        TextInFont(FString::Format("Curve \xC2\xB7 {} {}", Value.Keys.Num(), Value.Keys.Num() == 1 ? "key" : "keys"), EUIFont::Strong);
-        TextInFont("Double-click adds a key \xC2\xB7 drag moves one \xC2\xB7 right-click for its mode", EUIFont::Small, EUITone::Faint);
-        // The graph and what the mouse does in it, which end before the controls below it, so they are not clipped
+    /** Keeps State in the UI's storage for the next frame */
+    static void SaveState(const FEditorState& State)
+    {
+        ImGuiStorage* const Storage = ImGui::GetStateStorage();
+        Storage->SetInt(ImGui::GetID("Dragged"), State.Dragged);
+        Storage->SetInt(ImGui::GetID("Chosen"), State.Chosen);
+        Storage->SetFloat(ImGui::GetID("MinTime"), State.Range.MinTime);
+        Storage->SetFloat(ImGui::GetID("MaxTime"), State.Range.MaxTime);
+        Storage->SetFloat(ImGui::GetID("MinValue"), State.Range.MinValue);
+        Storage->SetFloat(ImGui::GetID("MaxValue"), State.Range.MaxValue);
+        Storage->SetFloat(ImGui::GetID("GrabX"), State.Grab.X);
+        Storage->SetFloat(ImGui::GetID("GrabY"), State.Grab.Y);
+    }
+
+    /** Draws the graph's grid, the numbers at its edges, the curve and its keys, with the key under the mouse (Hovered) larger */
+    static void DrawGraph(const SUICanvas& Graph, const FCurve& Value, const FEditorState& State, int32 Hovered)
+    {
+        const FUIColors& Colors = SUI::GetStyle().Colors;
+        const FVector2 Size = Graph.GetSize();
+        Graph.FillRect(FVector2::Zero(), Size, Colors.Field);
+        for (int32 Line = 1; Line < 4; ++Line)
         {
-            const SUICanvas Graph("Graph", {Scaled(360.0f), Scaled(150.0f)});
-            const FVector2 Size = Graph.GetSize();
-            const FVector2 Mouse = Graph.GetMousePosition();
-            Graph.FillRect(FVector2::Zero(), Size, Colors.Field);
-            for (int32 Line = 1; Line < 4; ++Line)
-            {
-                const float Across = Size.X * static_cast<float>(Line) / 4.0f;
-                const float Down = Size.Y * static_cast<float>(Line) / 4.0f;
-                Graph.Line({Across, 0.0f}, {Across, Size.Y}, Colors.LineSoft);
-                Graph.Line({0.0f, Down}, {Size.X, Down}, Colors.LineSoft);
-            }
-            Graph.StrokeRect(FVector2::Zero(), Size, Colors.Line);
-            {
-                const SUIFontScope Font(EUIFont::MonoSmall);
-                Graph.Text({Scaled(4.0f), Scaled(2.0f)}, FString::Format("{:.3g}", Range.MaxValue), Colors.TextQuiet);
-                Graph.Text({Scaled(4.0f), Size.Y - Scaled(16.0f)}, FString::Format("{:.3g}", Range.MinValue), Colors.TextQuiet);
-                const FString Last = FString::Format("{:.3g}", Range.MaxTime);
-                Graph.Text({Size.X - MeasureText(Last, EUIFont::MonoSmall) - Scaled(4.0f), Size.Y - Scaled(16.0f)}, Last, Colors.TextQuiet);
-            }
-            FCurveFieldSteps::DrawCurve(Graph, Value, Range, FVector2::Zero(), Size, Colors.Accent, Scaled(1.5f));
-            const int32 Hovered = Graph.IsHovered() ? FCurveFieldSteps::FindKey(Value, Range, Size, Mouse) : -1;
-            for (int32 Index = 0; Index < Value.Keys.Num(); ++Index)
-            {
-                const FVector2 Point = FCurveFieldSteps::ToGraph(Range, Size, Value.Keys[Index].Time, Value.Keys[Index].Value);
-                Graph.FillCircle(Point, Scaled(Index == Hovered || Index == Dragged ? 5.0f : 4.0f), Index == Chosen ? Colors.Warning : Colors.Text);
-            }
-
-            // A press on a key picks it and starts its drag, with the range held still
-            if (Graph.WasPressed() && Hovered >= 0)
-            {
-                Dragged = Hovered;
-                Chosen = Hovered;
-                State->SetFloat(RangeKeys[0], Range.MinTime);
-                State->SetFloat(RangeKeys[1], Range.MaxTime);
-                State->SetFloat(RangeKeys[2], Range.MinValue);
-                State->SetFloat(RangeKeys[3], Range.MaxValue);
-
-                // Where the mouse holds the key, so a drag moves it by as much as the mouse moves
-                const FVector2 Grab = FCurveFieldSteps::ToGraph(Range, Size, Value.Keys[Hovered].Time, Value.Keys[Hovered].Value) - Mouse;
-                State->SetFloat(GrabKeys[0], Grab.X);
-                State->SetFloat(GrabKeys[1], Grab.Y);
-            }
-            if (Dragged >= 0 && Graph.IsDragging(EUIMouseButton::Left))
-            {
-                const FVector2 Held = Mouse + FVector2{State->GetFloat(GrabKeys[0]), State->GetFloat(GrabKeys[1])};
-                const FVector2 Point = FCurveFieldSteps::ToCurve(Range, Size, {FMath::Clamp(Held.X, 0.0f, Size.X), FMath::Clamp(Held.Y, 0.0f, Size.Y)});
-                Dragged = Value.MoveKey(Dragged, Point.X, Point.Y);
-                Chosen = Dragged;
-                bChanged = true;
-            }
-            else if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
-            {
-                Dragged = -1;
-            }
-
-            // A double-click on the empty graph adds a key there
-            if (Graph.WasDoubleClicked() && Hovered < 0)
-            {
-                const FVector2 Point = FCurveFieldSteps::ToCurve(Range, Size, Mouse);
-                Chosen = Value.AddKey(Point.X, Point.Y);
-                bChanged = true;
-            }
-            if (Graph.WasRightClicked() && Hovered >= 0)
-            {
-                Chosen = Hovered;
-                OpenPopupMenu("Key");
-            }
+            const float Across = Size.X * static_cast<float>(Line) / 4.0f;
+            const float Down = Size.Y * static_cast<float>(Line) / 4.0f;
+            Graph.Line({Across, 0.0f}, {Across, Size.Y}, Colors.LineSoft);
+            Graph.Line({0.0f, Down}, {Size.X, Down}, Colors.LineSoft);
         }
-        if (BeginPopupMenu("Key"))
+        Graph.StrokeRect(FVector2::Zero(), Size, Colors.Line);
         {
-            for (const ECurveMode Mode : {ECurveMode::Constant, ECurveMode::Linear, ECurveMode::Cubic})
-            {
-                if (Value.Keys.IsValidIndex(Chosen) && MenuItem(FString(FCurve::GetModeName(Mode)), "", Value.Keys[Chosen].Mode == Mode))
-                {
-                    Value.Keys[Chosen].Mode = Mode;
-                    bChanged = true;
-                }
-            }
-            if (MenuItem("Smooth"))
-            {
-                Value.SmoothKey(Chosen);
-                bChanged = true;
-            }
-            if (MenuItem("Delete"))
-            {
-                Value.RemoveKey(Chosen);
-                Chosen = -1;
-                bChanged = true;
-            }
-            EndPopupMenu();
+            const SUIFontScope Font(EUIFont::MonoSmall);
+            const float Bottom = Size.Y - SUI::Scaled(16.0f);
+            const FString Last = FString::Format("{:.3g}", State.Range.MaxTime);
+            Graph.Text({SUI::Scaled(4.0f), SUI::Scaled(2.0f)}, FString::Format("{:.3g}", State.Range.MaxValue), Colors.TextQuiet);
+            Graph.Text({SUI::Scaled(4.0f), Bottom}, FString::Format("{:.3g}", State.Range.MinValue), Colors.TextQuiet);
+            Graph.Text({Size.X - SUI::MeasureText(Last, EUIFont::MonoSmall) - SUI::Scaled(4.0f), Bottom}, Last, Colors.TextQuiet);
         }
-
-        // The chosen key's numbers, to type exact values
-        if (Value.Keys.IsValidIndex(Chosen))
+        DrawCurve(Graph, Value, State.Range, FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(1.5f));
+        for (int32 Index = 0; Index < Value.Keys.Num(); ++Index)
         {
-            FCurveKey& Key = Value.Keys[Chosen];
-            float Time = Key.Time;
-            float KeyValue = Key.Value;
-            TextInFont("Time", EUIFont::Small, EUITone::Muted);
-            SameLine();
-            SetNextWidth(Scaled(90.0f));
-            const bool bTime = DragFloat("Time", Time, {.Speed = 0.01f, .Decimals = 3});
-            SameLine();
-            TextInFont("Value", EUIFont::Small, EUITone::Muted);
-            SameLine();
-            SetNextWidth(Scaled(90.0f));
-            const bool bValue = DragFloat("Value", KeyValue, {.Speed = 0.01f, .Decimals = 3});
-            if (bTime || bValue)
+            const FVector2 Point = ToGraph(State.Range, Size, Value.Keys[Index].Time, Value.Keys[Index].Value);
+            Graph.FillCircle(Point, SUI::Scaled(Index == Hovered || Index == State.Dragged ? 5.0f : 4.0f), Index == State.Chosen ? Colors.Warning : Colors.Text);
+        }
+    }
+
+    /** Does what the mouse does in the graph: a press picks a key and starts its drag, a drag moves it, a double-click on empty space adds a key, and a right-click opens a key's menu. Returns true when Value changed */
+    [[nodiscard]] static bool UseGraphMouse(const SUICanvas& Graph, FCurve& Value, FEditorState& State, int32 Hovered)
+    {
+        const FVector2 Size = Graph.GetSize();
+        const FVector2 Mouse = Graph.GetMousePosition();
+        bool bChanged = false;
+        if (Graph.WasPressed() && Hovered >= 0)
+        {
+            State.Dragged = Hovered;
+            State.Chosen = Hovered;
+            State.Grab = ToGraph(State.Range, Size, Value.Keys[Hovered].Time, Value.Keys[Hovered].Value) - Mouse;
+        }
+        if (State.Dragged >= 0 && Graph.IsDragging(EUIMouseButton::Left))
+        {
+            const FVector2 Held = Mouse + State.Grab;
+            const FVector2 Point = ToCurve(State.Range, Size, {FMath::Clamp(Held.X, 0.0f, Size.X), FMath::Clamp(Held.Y, 0.0f, Size.Y)});
+            State.Dragged = Value.MoveKey(State.Dragged, Point.X, Point.Y);
+            State.Chosen = State.Dragged;
+            bChanged = true;
+        }
+        else if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        {
+            State.Dragged = -1;
+        }
+        if (Graph.WasDoubleClicked() && Hovered < 0)
+        {
+            const FVector2 Point = ToCurve(State.Range, Size, Mouse);
+            State.Chosen = Value.AddKey(Point.X, Point.Y);
+            bChanged = true;
+        }
+        if (Graph.WasRightClicked() && Hovered >= 0)
+        {
+            State.Chosen = Hovered;
+            SUI::OpenPopupMenu("Key");
+        }
+        return bChanged;
+    }
+
+    /** Draws the chosen key's menu while it is open: its mode, Smooth and Delete. Returns true when Value changed */
+    [[nodiscard]] static bool DrawKeyMenu(FCurve& Value, FEditorState& State)
+    {
+        if (!SUI::BeginPopupMenu("Key"))
+        {
+            return false;
+        }
+        bool bChanged = false;
+        for (const ECurveMode Mode : {ECurveMode::Constant, ECurveMode::Linear, ECurveMode::Cubic})
+        {
+            if (Value.Keys.IsValidIndex(State.Chosen) && SUI::MenuItem(FString(FCurve::GetModeName(Mode)), "", Value.Keys[State.Chosen].Mode == Mode))
             {
-                Chosen = Value.MoveKey(Chosen, Time, KeyValue);
+                Value.Keys[State.Chosen].Mode = Mode;
                 bChanged = true;
             }
         }
+        if (SUI::MenuItem("Smooth"))
+        {
+            Value.SmoothKey(State.Chosen);
+            bChanged = true;
+        }
+        if (SUI::MenuItem("Delete"))
+        {
+            Value.RemoveKey(State.Chosen);
+            State.Chosen = -1;
+            bChanged = true;
+        }
+        SUI::EndPopupMenu();
+        return bChanged;
+    }
 
-        // Common shapes over the shown times
-        TextInFont("Shapes", EUIFont::Small, EUITone::Muted);
-        SameLine();
+    /** Draws the chosen key's time and value, to type exact numbers. Returns true when Value changed */
+    [[nodiscard]] static bool DrawKeyNumbers(FCurve& Value, FEditorState& State)
+    {
+        if (!Value.Keys.IsValidIndex(State.Chosen))
+        {
+            return false;
+        }
+        float Time = Value.Keys[State.Chosen].Time;
+        float KeyValue = Value.Keys[State.Chosen].Value;
+        const bool bTime = DrawNumber("Time", Time);
+        SUI::SameLine();
+        const bool bValue = DrawNumber("Value", KeyValue);
+        if (!bTime && !bValue)
+        {
+            return false;
+        }
+        State.Chosen = Value.MoveKey(State.Chosen, Time, KeyValue);
+        return true;
+    }
+
+    /** Draws Label and a field that drags Number. Returns true when it changed */
+    [[nodiscard]] static bool DrawNumber(FStringView Label, float& Number)
+    {
+        SUI::TextInFont(Label, EUIFont::Small, EUITone::Muted);
+        SUI::SameLine();
+        SUI::SetNextWidth(SUI::Scaled(90.0f));
+        return SUI::DragFloat(Label, Number, {.Speed = 0.01f, .Decimals = 3});
+    }
+
+    /** Draws the buttons that turn Value into a common shape over its times and values. Returns true when Value changed */
+    [[nodiscard]] static bool DrawShapes(FCurve& Value)
+    {
+        SUI::TextInFont("Shapes", EUIFont::Small, EUITone::Muted);
+        SUI::SameLine();
         float MinTime = 0.0f;
         float MaxTime = 1.0f;
         float MinValue = 0.0f;
@@ -255,26 +299,52 @@ bool SUI::CurveField(FStringView Id, FCurve& Value, float Width)
         Value.GetRange(MinTime, MaxTime, MinValue, MaxValue);
         MaxTime = MaxTime > MinTime ? MaxTime : MinTime + 1.0f;
         MaxValue = MaxValue > MinValue ? MaxValue : MinValue + 1.0f;
-        if (Button("Line", EUIButton::Outline))
+        bool bChanged = false;
+        if (SUI::Button("Line", EUIButton::Outline))
         {
             Value = FCurve::MakeLine(MinTime, MinValue, MaxTime, MaxValue);
             bChanged = true;
         }
-        SameLine();
-        if (Button("Ease", EUIButton::Outline))
+        SUI::SameLine();
+        if (SUI::Button("Ease", EUIButton::Outline))
         {
             Value.Keys = {{.Time = MinTime, .Value = MinValue}, {.Time = MaxTime, .Value = MaxValue}};
             bChanged = true;
         }
-        SameLine();
-        if (Button("Flat", EUIButton::Outline))
+        SUI::SameLine();
+        if (SUI::Button("Flat", EUIButton::Outline))
         {
             Value.Keys = {{.Time = MinTime, .Value = MaxValue, .Mode = ECurveMode::Constant}};
             bChanged = true;
         }
-        State->SetInt(DraggedKey, Dragged);
-        State->SetInt(ChosenKey, Chosen);
+        return bChanged;
     }
+};
+
+bool SUI::CurveField(FStringView Id, FCurve& Value, float Width)
+{
+    const FString EditorId = FString::Format("{}.Editor", Id);
+    FCurveFieldSteps::DrawPreview(Id, Value, Width, EditorId);
+    if (!BeginPopupMenu(EditorId))
+    {
+        return false;
+    }
+
+    FCurveFieldSteps::FEditorState State = FCurveFieldSteps::LoadState(Value);
+    TextInFont(FString::Format("Curve \xC2\xB7 {}", FCurveFieldSteps::CountKeys(Value)), EUIFont::Strong);
+    TextInFont("Double-click adds a key \xC2\xB7 drag moves one \xC2\xB7 right-click for its mode", EUIFont::Small, EUITone::Faint);
+    bool bChanged = false;
+    // The graph ends before the controls below it, so they are not clipped
+    {
+        const SUICanvas Graph("Graph", {Scaled(360.0f), Scaled(150.0f)});
+        const int32 Hovered = Graph.IsHovered() ? FCurveFieldSteps::FindKey(Value, State.Range, Graph.GetSize(), Graph.GetMousePosition()) : -1;
+        FCurveFieldSteps::DrawGraph(Graph, Value, State, Hovered);
+        bChanged |= FCurveFieldSteps::UseGraphMouse(Graph, Value, State, Hovered);
+    }
+    bChanged |= FCurveFieldSteps::DrawKeyMenu(Value, State);
+    bChanged |= FCurveFieldSteps::DrawKeyNumbers(Value, State);
+    bChanged |= FCurveFieldSteps::DrawShapes(Value);
+    FCurveFieldSteps::SaveState(State);
     EndPopupMenu();
     return bChanged;
 }

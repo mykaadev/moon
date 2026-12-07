@@ -34,12 +34,16 @@ public: // Functions
     [[nodiscard]] static TArrayView<const float> GetScales();
 
 public: // Variables
-    /** The smallest and largest user scale */
+    /** The smallest user scale */
     static constexpr float MinScale = 0.5f;
+
+    /** The largest user scale */
     static constexpr float MaxScale = 3.0f;
 
 private: // Variables
-    /** The choices of GetDensities and GetScales */
+    /** The densities people can choose, in menu order */
     static constexpr EUIDensity Densities[] = {EUIDensity::Compact, EUIDensity::Comfortable};
+
+    /** The user scales people can choose, in menu order */
     static constexpr float Scales[] = {1.0f, 1.25f, 1.5f};
 };
