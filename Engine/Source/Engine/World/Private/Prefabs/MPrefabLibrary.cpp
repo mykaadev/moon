@@ -1,10 +1,10 @@
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "Assets/MAssetRegistry.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "FileSystem/Library/FPath.h"
-#include "Components/MComponentRegistry.h"
+#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 
 MPrefabLibrary::MPrefabLibrary(const MAssetRegistry& InAssets, const MComponentRegistry& InTypes)
@@ -175,6 +175,18 @@ void MPrefabLibrary::Forget()
 {
     Loaded.Clear();
     ++ForgetCount;
+}
+
+void MPrefabLibrary::ForgetChanged()
+{
+    for (const FFileChange& Change : Assets.GetChangedFiles())
+    {
+        if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
+        {
+            Forget();
+            return;
+        }
+    }
 }
 
 MEntity MPrefabLibrary::FindPath(FAssetId Prefab, FStringView Path)

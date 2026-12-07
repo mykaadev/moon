@@ -18,22 +18,22 @@ public: // Functions
     /** The overlay of InApplication, shown and hidden by InToggleKey, with the console on InConsoleKey */
     SDeveloperTools(class MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey);
 
-    /** Checks that Stop ran */
+    /** The developer tools that Application's description asks for, started; in overlay mode the panels hide until the toggle key. Null when the description turns them off */
+    [[nodiscard]] static TUniquePtr<SDeveloperTools> Create(class MApplication& Application, const struct FApplicationDesc& Desc);
+
+    /** Removes the panels and stops the console, the Input panel and Insights */
     ~SDeveloperTools();
 
     SDeveloperTools(const SDeveloperTools&) = delete;
     SDeveloperTools& operator=(const SDeveloperTools&) = delete;
 
-    /** Adds the panels and starts the console, the Input panel and Insights */
-    void Start();
-
-    /** Removes them */
-    void Stop();
-
     /** Shows or hides the overlay on its key, and draws the menu bar, the console and the Input panel's live parts. Called once per frame */
     void Update();
 
 private:
+    /** Adds the panels and starts the console, the Input panel and Insights */
+    void Start();
+
     /** Draws the menu bar: Window, View, and how to hide the overlay */
     void DrawMenuBar();
 

@@ -65,6 +65,9 @@ public: // Functions
     /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
     void Forget();
 
+    /** Forgets every prefab read so far when a prefab, scene or data file changed in this frame, as the registry found them */
+    void ForgetChanged();
+
     /** A number that grows each time the library forgets its prefabs */
     [[nodiscard]] uint64 GetForgetCount() const { return ForgetCount; }
 

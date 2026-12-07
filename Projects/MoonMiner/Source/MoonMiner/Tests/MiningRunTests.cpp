@@ -1,10 +1,10 @@
-#include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FMoonMinerTypes.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/MModule.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -26,7 +26,7 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MApplication::RegisterModuleTypes(Types);
+        MModule::RegisterAllTypes(MModule::CreateLinked(), Types);
         MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
         MTweens::RegisterSubsystem(Types);
         FMoonMinerTypes::Register(Types);

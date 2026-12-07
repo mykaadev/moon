@@ -1,4 +1,4 @@
 engine_module(Input
     PUBLIC_DEPS   Core Assets World
-    PRIVATE_DEPS  SDL3 toml++
+    PRIVATE_DEPS  UI Platform SDL3 toml++
 )

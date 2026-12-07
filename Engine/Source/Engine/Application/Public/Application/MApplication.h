@@ -1,30 +1,33 @@
 #pragma once
 
+#include "Application/ApplicationTypes.h"
+#include "Application/Data/FApplicationDesc.h"
+#include "Application/Data/FEngineSettings.h"
+#include "Application/MFrameClock.h"
 #include "Assets/FAssetId.h"
+#include "Benchmark/MBenchmark.h"
+#include "Components/MComponentRegistry.h"
+#include "Console/MConsole.h"
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
 #include "Rendering/RenderingTypes.h"
-#include "Console/MConsole.h"
 #include "Settings/MSettings.h"
-#include "Components/MComponentRegistry.h"
-#include "World/MWorld.h"
 #include "UI/Data/FUIStyle.h"
-#include "Application/ApplicationTypes.h"
-#include "Application/Data/FApplicationDesc.h"
+#include "World/MWorld.h"
 
-// Runs an application: owns the platform layer, the window, input, the renderer, the
-// assets, the ImGui context and the UI layer, and runs the frame loop for an MApplicationClient
+// Runs an application: opens the window, starts the engine's services and the project, and runs
+// the frame loop for an MApplicationClient
+//
+//     TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
+//     return Application.GetValue()->Run(Client);
 class MApplication final
 {
 public: // Functions
     /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Registers the components, behaviors and scene settings of every module linked into the program, beyond the world's own, with Types; a tool that makes worlds without an application starts here */
-    static void RegisterModuleTypes(class MComponentRegistry& Types);
-
-    /** Releases the world and its renderer, the modules, the audio, ImGui, the assets, the renderer, the window and the platform layer, in that order */
+    /** Releases the world and its renderer, the modules, the audio, the UI, the assets, the renderer and the window, in that order */
     ~MApplication();
 
     MApplication(const MApplication&) = delete;
@@ -36,10 +39,10 @@ public: // Functions
     /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
     void RequestExit(int32 InExitCode = 0);
 
-    /** Keyboard state for this frame */
+    /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] MInput& GetInput() { return *Input; }
 
-    /** Keyboard state for this frame */
+    /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] const MInput& GetInput() const { return *Input; }
 
     /** The renderer that draws the frames */
@@ -143,29 +146,30 @@ public: // Functions
     TResult<void> AddInputActions(FAssetId Id);
 
     /** Frames completed since Run started */
-    [[nodiscard]] uint64 GetFrameCount() const { return FrameCount; }
+    [[nodiscard]] uint64 GetFrameCount() const { return Clock.GetFrameCount(); }
 
     /** Seconds of real time since Run started, for what moves in tools, such as an animated thumbnail */
-    [[nodiscard]] double GetRunSeconds() const;
+    [[nodiscard]] double GetRunSeconds() const { return Clock.GetRunSeconds(); }
 
     /** Frames per second, measured over the last half second; 0 until the first half second has passed */
-    [[nodiscard]] float GetFrameRate() const { return FrameRate; }
+    [[nodiscard]] float GetFrameRate() const { return Clock.GetFrameRate(); }
 
     /** The most fixed steps the application takes in one frame, to catch up after a slow one */
-    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return MaxStepsSetting.Get(); }
+    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return EngineSettings.MaxSteps.Get(); }
 
     /** Seconds that each fixed step advances */
-    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / FixedStepRateSetting.Get(); }
+    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / EngineSettings.FixedStepRate.Get(); }
 
     /**
      * How far the current frame lies between the last fixed step and the next one, from 0
      * to 1. Positions blended with this value move smoothly when the frame rate and the
-     * fixed step rate differ
+     * fixed step rate differ. Read it after the frame's fixed steps, such as in OnUpdate: during
+     * them it already holds the frame's final value
      */
-    [[nodiscard]] float GetFixedStepAlpha() const { return FixedStepAccumulator / GetFixedDeltaTime(); }
+    [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
     /** Game time for each second of real time: the setting p.TimeScale */
-    [[nodiscard]] float GetTimeScale() const { return TimeScaleSetting.Get(); }
+    [[nodiscard]] float GetTimeScale() const { return EngineSettings.TimeScale.Get(); }
 
     /** Asks the game to start its player at Location, as an editor's Play from Here does; nothing for the game's own start */
     void SetPlayStart(TOptional<FVector> Location) { PlayStart = Location; }
@@ -180,90 +184,57 @@ private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
 
-    /** Starts every module linked into the program, in dependency order, with the services the application owns */
-    void StartModules();
-
     /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
     [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
 
-    /** Registers the engine's settings and console commands, and reads the settings files and the command line */
-    TResult<void> InitializeSettings();
+    /** Opens the window, starts the renderer and the worker threads */
+    [[nodiscard]] TResult<void> StartPlatform();
 
-    /** Sets the log's minimum level to the setting log.Level */
-    void ApplyLogLevel();
+    /** Opens the project: its assets, the audio, the saves, the modules, the prefabs and an empty world */
+    [[nodiscard]] TResult<void> StartProject();
 
-    /** Sends platform events to ImGui and to the input state */
-    void PollEvents();
+    /** Creates every module linked into the program, registers their types and starts them, in dependency order, with the services the application owns */
+    void StartModules();
 
-    /** Hides the cursor and reads only its motion while the input holds the mouse; puts the cursor back where it was when the input lets it go */
-    void UpdateMouseCapture();
+    /** Starts the UI layer, the developer tools and the panels the command line asks for */
+    [[nodiscard]] TResult<void> StartUI();
 
-    /** Gives the UI the scripted clicks of this frame */
-    void ApplyScriptedClicks();
+    /** Starts the benchmark, loads the startup scene, starts the client and runs the -Exec commands */
+    void StartRun(class MApplicationClient& Client);
 
-    /** True for the key with the platform Scancode when it is the developer key or the console key */
-    [[nodiscard]] bool IsToolKey(uint32 Scancode) const;
+    /** Runs one frame: the events, the fixed steps, the update, the drawing and the present */
+    void RunFrame(class MApplicationClient& Client);
 
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
 
-    /** Writes the benchmark's report and trace, and logs its summary */
-    void FinishBenchmark();
+    /** Runs the once-per-frame update of the client, the world, the audio and the developer tools */
+    void UpdateFrame(class MApplicationClient& Client, float DeltaTime, float GameDeltaTime);
 
-    /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
-    void CaptureLastFrame();
+    /** Reloads the assets whose files changed, draws the frame and the UI over it */
+    void RenderFrame(class MApplicationClient& Client, float DeltaTime);
 
-    /** Draws the view tools that are shown over the game: the legend of the view mode, and the brightness under the mouse. Position is the game's top-left corner and PixelScale its pixels per point */
-    void DrawViewTools(const class SUIPainter& Painter, FVector2 Position, FVector2 PixelScale);
+    /** Draws the game's world into the window's central area, then the client's drawing, its UI and the view tools over it */
+    void DrawWorld(class MApplicationClient& Client);
 
-    /** Creates the ImGui context, the UI layer, and the ImGui platform and renderer backends */
-    TResult<void> InitializeImGui();
+    /** Starts timing Phase of the frame in the benchmark, when there is one */
+    void StartBenchmarkPhase(EBenchmarkPhase Phase);
 
-    /** Destroys the UI layer, the ImGui backends and the ImGui context */
-    void ShutdownImGui();
-
-    /** Starts the ImGui frame, before the client builds its windows */
-    void BeginImGuiFrame();
-
-    /** Draws the UI overlays, then the ImGui windows on top of the frame */
-    void RenderImGui();
+    /** Ends the benchmark's frame, and ends the run when the benchmark is done */
+    void EndBenchmarkFrame();
 
 private: // Variables
-    /** Longest frame that the client sees, in seconds. Longer pauses, such as a breakpoint, would otherwise arrive as one huge step */
-    static constexpr float MaxDeltaTime = 0.25f;
-
     /** The settings the application started with */
     FApplicationDesc Desc;
 
     /** The engine's settings and the game's */
     MSettings Settings;
 
+    /** The engine's own settings, such as r.VSync */
+    FEngineSettings EngineSettings;
+
     /** The worker threads for loading, decoding and physics; it outlives the worlds */
     TUniquePtr<class MJobSystem> Jobs;
-
-    /** r.VSync: wait for the display between frames */
-    TSetting<bool> VSyncSetting;
-
-    /** r.ShadowCache: keep the farthest shadow cascade over frames */
-    TSetting<bool> ShadowCacheSetting;
-
-    /** r.OcclusionCulling: skip meshes hidden behind what the camera saw last frame */
-    TSetting<bool> OcclusionCullingSetting;
-
-    /** r.LodError: the most pixels a simpler level of detail may stray from the full mesh on screen */
-    TSetting<float> LodErrorSetting;
-
-    /** p.FixedStepRate: fixed steps per second, read at start */
-    TSetting<float> FixedStepRateSetting;
-
-    /** p.MaxStepsPerFrame: the most fixed steps in one frame */
-    TSetting<int32> MaxStepsSetting;
-
-    /** log.Level: the least important log messages that are written */
-    TSetting<FString> LogLevelSetting;
-
-    /** p.TimeScale: game time for each second of real time, a cheat */
-    TSetting<float> TimeScaleSetting;
 
     /** Where the game is asked to start its player, or unset */
     TOptional<FVector> PlayStart;
@@ -271,35 +242,14 @@ private: // Variables
     /** The view the game's camera culls by while culling is frozen, or unset */
     TOptional<FFrozenCulling> FrozenCulling;
 
-    /** audio.Volume: how loud every sound plays, from 0 to 1 */
-    TSetting<float> VolumeSetting;
-
-    /** audio.MusicVolume, audio.EffectsVolume and audio.UIVolume: the volumes of the standard buses */
-    TArray<TSetting<float>> BusVolumeSettings;
-
-    /** debug.Show: the debug drawing categories that are on, separated by commas */
-    TSetting<FString> DebugShowSetting;
-
     /** The console, which changes the settings */
     MConsole Console{Settings};
-
-    /** True once the platform layer is started */
-    bool bPlatformInitialized = false;
-
-    /** True once the ImGui context exists */
-    bool bImGuiInitialized = false;
 
     /** The window */
     TUniquePtr<class MWindow> Window;
 
     /** The input devices and actions, a subsystem of the session */
     MInput* Input = nullptr;
-
-    /** True while the window reads the mouse's motion only, with the cursor hidden */
-    bool bMouseRelative = false;
-
-    /** Where the cursor was in the window when the mouse was taken, to put it back there */
-    FVector2 MouseCapturePlace{};
 
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;
@@ -360,36 +310,12 @@ private: // Variables
     /** True once RequestExit was called */
     bool bExitRequested = false;
 
-    /** True when the window was asked to close in this frame's events */
-    bool bCloseRequested = false;
-
     /** What Run returns: 0, or the first nonzero code given to RequestExit */
     int32 ExitCode = 0;
 
-    /** Frames completed since Run started */
-    uint64 FrameCount = 0;
+    /** The frame loop's time: the frames, the frame rate and the fixed steps */
+    MFrameClock Clock;
 
-    /** Reads the golden-image test's probes after its picture; null without probes */
-    TUniquePtr<class MGoldenProbes> GoldenProbes;
-
-    /** When Run started, in nanoseconds of the platform's clock */
-    uint64 RunStartNanoseconds = 0;
-
-    /** When the frame to save first waited for loading assets, in nanoseconds of the platform's clock; 0 before that */
-    uint64 CaptureWaitStartNanoseconds = 0;
-
-    /** Seconds over which the frame rate is measured */
-    static constexpr float FrameRateWindow = 0.5f;
-
-    /** Frames per second, measured over the last window */
-    float FrameRate = 0.0f;
-
-    /** Frames counted in the current frame-rate window */
-    int32 FrameRateFrames = 0;
-
-    /** Seconds counted in the current frame-rate window */
-    float FrameRateTime = 0.0f;
-
-    /** Simulation time not yet covered by a fixed step, in seconds */
-    float FixedStepAccumulator = 0.0f;
+    /** Ends an automated run at its last frame, and saves and compares that frame */
+    TUniquePtr<class MFrameCapture> FrameCapture;
 };

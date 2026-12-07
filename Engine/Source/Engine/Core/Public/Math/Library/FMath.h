@@ -184,6 +184,18 @@ public: // Functions
         return std::round(Value);
     }
 
+    /** The smallest whole number not below Value */
+    [[nodiscard]] static double Ceil(double Value)
+    {
+        return std::ceil(Value);
+    }
+
+    /** The nearest whole number, halves away from zero */
+    [[nodiscard]] static double Round(double Value)
+    {
+        return std::round(Value);
+    }
+
     /** The nearest whole number as an integer, halves away from zero */
     [[nodiscard]] static int32 RoundToInt(float Value)
     {

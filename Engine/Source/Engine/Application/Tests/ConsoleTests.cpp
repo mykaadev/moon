@@ -40,17 +40,17 @@ TEST_CASE("A command gets the words after its name, and the longest matching nam
     TArray<FString> Received;
     FString Ran;
     Console.RegisterCommand({.Name = "give", .Run = [&Ran](MConsole&, TArrayView<const FString>)
-    {
-        Ran = "give";
-    }});
-    Console.RegisterCommand({.Name = "give ore", .Arguments = "<count>", .bCheat = true, .Run = [&Ran, &Received](MConsole&, TArrayView<const FString> Arguments)
-    {
-        Ran = "give ore";
-        for (const FString& Argument : Arguments)
         {
-            Received.Add(Argument);
-        }
-    }});
+            Ran = "give";
+        }});
+    Console.RegisterCommand({.Name = "give ore", .Arguments = "<count>", .bCheat = true, .Run = [&Ran, &Received](MConsole&, TArrayView<const FString> Arguments)
+        {
+            Ran = "give ore";
+            for (const FString& Argument : Arguments)
+            {
+                Received.Add(Argument);
+            }
+        }});
 
     Console.Execute("GIVE ore 5 now");
 #if ENGINE_BUILD_SHIPPING

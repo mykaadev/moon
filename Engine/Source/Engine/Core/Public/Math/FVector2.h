@@ -31,6 +31,9 @@ struct FVector2 final
     /** Both components multiplied by Scale */
     [[nodiscard]] constexpr FVector2 operator*(float Scale) const { return {X * Scale, Y * Scale}; }
 
+    /** Component-wise product */
+    [[nodiscard]] constexpr FVector2 operator*(FVector2 Other) const { return {X * Other.X, Y * Other.Y}; }
+
     /** Both components divided by Divisor */
     [[nodiscard]] constexpr FVector2 operator/(float Divisor) const { return {X / Divisor, Y / Divisor}; }
 

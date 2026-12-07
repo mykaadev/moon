@@ -169,7 +169,7 @@ frame ─┬─ input: events, then actions (real time)
        └─ render: each moved transform blended between its last two steps
 ```
 
-The frame's time (at most 0.25 s, times `p.TimeScale`) is added to a store; each step takes 1/60 s from it, at most `p.MaxStepsPerFrame` (5) steps a frame. What is still too much after that is dropped in whole steps, so a very slow frame slows the game instead of piling up work. What is left, less than a step, says how far the frame is between two steps: drawing blends each moved transform from its place at the step before (`PreviousWorld`) toward its place now (`World`) by that much, so motion is smooth at any frame rate. A `-Benchmark` run takes exactly one step a frame, so every machine plays the same run. The step rate is `p.FixedStepRate`, set from the game's `FApplicationDesc::FixedUpdateRate`.
+The frame's time (at most 0.25 s, times `p.TimeScale`) is added to a store; each step takes 1/60 s from it, at most `p.MaxStepsPerFrame` (5) steps a frame. What is still too much after that is dropped in whole steps, so a very slow frame slows the game instead of piling up work. What is left, less than a step, says how far the frame is between two steps: drawing blends each moved transform from its place at the step before (`PreviousWorld`) toward its place now (`World`) by that much, so motion is smooth at any frame rate. A `-Benchmark` run takes exactly one step a frame, so every machine plays the same run. The step rate is `p.FixedStepRate`, set from the game's `FApplicationDesc::FixedUpdateRate`. The application's `MFrameClock` keeps this store, each frame's seconds and the frame rate.
 
 | A fixed step | |
 | --- | --- |

@@ -1,9 +1,7 @@
 #include "Logging/Library/FLog.h"
 #include "Misc/Library/FSystem.h"
+#include "Misc/Library/FTerminal.h"
 #include "Profiling/Library/FTrace.h"
-
-#include <cstdio>
-#include <print>
 
 TAtomic<ELogLevel> FLog::MinimumLevel = ELogLevel::Info;
 MMutex FLog::OutputMutex;
@@ -15,11 +13,8 @@ void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Mess
 #if !ENGINE_BUILD_SHIPPING
     FTrace::Message(Level, Category.Name, Message);
 #endif
-    std::FILE* const Stream = Level >= ELogLevel::Warning ? stderr : stdout;
-
     const MScopeLock Lock(OutputMutex);
-    std::println(Stream, "[{:8.3f}] {}: {}{}", Seconds, Category.Name, GetLevelPrefix(Level), Message);
-    std::fflush(Stream);
+    FTerminal::WriteLine(FString::Format("[{:8.3f}] {}: {}{}", Seconds, Category.Name, GetLevelPrefix(Level), Message), Level >= ELogLevel::Warning);
 
     if (!Listeners.IsEmpty())
     {

@@ -17,4 +17,7 @@ public: // Functions
 
     /** The home directory of the current user */
     [[nodiscard]] static FString GetHomeDirectory();
+
+    /** The name of the operating system, such as "Linux" or "Windows" */
+    [[nodiscard]] static FStringView GetPlatformName();
 };

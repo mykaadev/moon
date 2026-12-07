@@ -7,7 +7,7 @@ Core
 ├─ Containers   TArray · TArrayView · TMap · TSet · TStaticArray
 ├─ Strings      FString · FStringView · FString::Format
 ├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
-├─ Misc         TResult · FGuid · MCommandLine · ENGINE_CHECK · FSystem · FMemory
+├─ Misc         TResult · FGuid · MCommandLine · FTerminal · ENGINE_CHECK · FSystem · FMemory · FBuild
 ├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
@@ -67,16 +67,18 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
-| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Log2`, `IsFinite`, `RoundToInt`…; bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
+| `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
+| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Log2`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
 | `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
 | `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
+| `FBuild` | `GetConfigurationName()`: Debug, Development or Shipping, such as for a report's header |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
 | `FCurve` | a value that changes over a range, edited as a graph in Details |
 | `HashCombine`, `FHash` | `HashCombine(Seed, Hash)`; `FHash::Floats(Seed, Values)` and `FHash::Bytes(Seed, Bytes)` hash runs of values, for data named by its content; `Bytes` is XXH64, fast on whole files and the same on every machine |
 | `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
 | `MMutex`, `TAtomic<T>` | for the rare data shared between threads |
 
-The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`, its size and whether it is minimized), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders) and `FPlatformShell` (opens a file or a web page in the program the user chose).
+The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders) and `FPlatformShell` (opens a file or a web page in the program the user chose).
 
 ## Rules of thumb
 

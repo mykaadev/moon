@@ -142,9 +142,7 @@ TArray<const FConsoleCommandDesc*> MConsole::GetCommands() const
         Sorted.Add(&Command);
     }
     Sorted.Sort([](const FConsoleCommandDesc* Left, const FConsoleCommandDesc* Right)
-    {
-        return Left->Name.ToLower() < Right->Name.ToLower();
-    });
+        { return Left->Name.ToLower() < Right->Name.ToLower(); });
     return Sorted;
 }
 

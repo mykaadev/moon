@@ -1,10 +1,11 @@
 #include "GameProgram.h"
 
-#include "Project/Library/FGameProjectLocator.h"
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/MCommandLine.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Project/Library/FGameProjectLocator.h"
 #include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogGameProgram{"GameProgram"};
@@ -20,7 +21,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
     if (Project.IsError())
     {
-        return MakeError("{} Pass -Project=<path to {}.project> when the executable is not in its project.", Project.GetError().Message, ProjectName);
+        return MakeError("{} Pass -Project=<path to {}.{}> when the executable is not in its project.", Project.GetError().Message, ProjectName, FProjectDescriptor::FileExtension);
     }
 
     FApplicationDesc Desc;
@@ -33,7 +34,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     {
         Desc.SaveDirectory = FPath::Combine(UserData.GetValue(), "SaveGames");
     }
-    if (const TResult<void> Applied = Desc.ApplyCommandLine(CommandLine); Applied.IsError())
+    if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError())
     {
         return Applied.GetError();
     }
@@ -56,7 +57,6 @@ int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName,
         FLog::Error(LogGameProgram, "{}", Application.GetError().Message);
         return 1;
     }
-
 
     // Declared after the application, so that it is destroyed first
     const TUniquePtr<MGame> Game = CreateGameFunction();

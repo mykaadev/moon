@@ -40,6 +40,9 @@ public: // Functions
     /** The name of the mode that is on, in lowercase; empty while no mode was added */
     [[nodiscard]] FStringView GetMode() const { return Mode; }
 
+    /** Switches every category that is not a view mode on or off; the mode stays */
+    void SetAllShown(bool bShown);
+
     /** The names of the categories that are on, apart from the mode, joined by commas, sorted */
     [[nodiscard]] FString GetShownList() const;
 

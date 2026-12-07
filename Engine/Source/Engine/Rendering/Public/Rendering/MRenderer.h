@@ -15,9 +15,6 @@
 class MRenderer final
 {
 public: // Functions
-    /** The platform window flags the renderer needs, for the window it draws into */
-    [[nodiscard]] static uint64 GetWindowFlags();
-
     /**
      * Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking
      * layer is installed

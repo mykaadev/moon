@@ -229,6 +229,12 @@ public: // Functions
     /** The size of the area between the docked panels, in pixels. The work area while no panels show */
     [[nodiscard]] static FVector2 GetCentralSize();
 
+    /** The size of the whole window, in pixels */
+    [[nodiscard]] static FVector2 GetDisplaySize();
+
+    /** The window's drawable pixels for each UI pixel, on each axis: 2 on a high-density screen at 200 % */
+    [[nodiscard]] static FVector2 GetPixelScale();
+
     /** The width of a Button with Label and Icon, in pixels, for laying out a row of buttons */
     [[nodiscard]] static float GetButtonWidth(FStringView Label, EUIIcon Icon = EUIIcon::None);
 
@@ -326,6 +332,9 @@ public: // Functions
 
     /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
     [[nodiscard]] static bool WantsKeyboard();
+
+    /** True while the mouse is over the UI, or the UI holds it for a drag; false while clicks go to the program */
+    [[nodiscard]] static bool WantsMouse();
 
     /** True in the frame the keys of Shortcut are pressed with exactly its modifiers. Shortcut is the names of the keys with spaces between, modifiers first, such as "Ctrl Shift N", "Del", "F2" or "Alt P". False while a text field has the keyboard, unless bWhileTyping */
     [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);

@@ -6,9 +6,9 @@
     #include "Application/UI/SViewMenu.h"
     #include "DeveloperTools/Library/FDeveloperTools.h"
     #include "Input/MInput.h"
+    #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
-    #include "UI/MUIContext.h"
 
 // Ids of the engine's panels
 static constexpr FStringView StatsPanelId = "Debug.Stats";
@@ -20,9 +20,19 @@ SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> In
     Data.ToggleKey = InToggleKey;
 }
 
-SDeveloperTools::~SDeveloperTools()
+TUniquePtr<SDeveloperTools> SDeveloperTools::Create(MApplication& Application, const FApplicationDesc& Desc)
 {
-    ENGINE_CHECKF(!Data.bStarted, "Call Stop before destroying the developer tools.");
+    if (Desc.DeveloperTools == EDeveloperTools::None)
+    {
+        return nullptr;
+    }
+
+    // The overlay toggles with its key and draws its menu bar; docked panels always show
+    const bool bOverlay = Desc.DeveloperTools == EDeveloperTools::Overlay;
+    TUniquePtr<SDeveloperTools> Tools = MakeUnique<SDeveloperTools>(Application, bOverlay ? Desc.DeveloperKey : TOptional<EKey>(), Desc.ConsoleKey);
+    Tools->Start();
+    Application.GetUI().SetPanelsVisible(!bOverlay);
+    return Tools;
 }
 
 void SDeveloperTools::Start()
@@ -55,21 +65,15 @@ void SDeveloperTools::Start()
     Console.Start();
     InputPanel.Start();
     Insights.Start();
-    Data.bStarted = true;
 }
 
-void SDeveloperTools::Stop()
+SDeveloperTools::~SDeveloperTools()
 {
-    if (!Data.bStarted)
-    {
-        return;
-    }
     Application.GetUI().GetPanels().Unregister(StatsPanelId);
     Application.GetUI().GetPanels().Unregister(LogPanelId);
     Console.Stop();
     InputPanel.Stop();
     Insights.Stop();
-    Data.bStarted = false;
 }
 
 void SDeveloperTools::Update()
