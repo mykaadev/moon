@@ -1,8 +1,8 @@
-#include "Input/MInputActions.h"
-#include "Input/Library/FInputActionFile.h"
-#include "Input/FInputSource.h"
 #include "Input/Data/FInputDeviceState.h"
+#include "Input/FInputSource.h"
+#include "Input/Library/FInputActionFile.h"
 #include "Input/MInput.h"
+#include "Input/MInputActions.h"
 #include "World/MBehavior.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
@@ -184,7 +184,11 @@ class MInputTestPilot final : public MBehavior
 {
 public: // Functions
     void OnSetup() override { Move = GetWorld().GetSubsystem<MInput>()->FindAction("Move"); }
-    void OnFixedUpdate(float) override { Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move); ++Steps; }
+    void OnFixedUpdate(float) override
+    {
+        Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move);
+        ++Steps;
+    }
 
 public: // Variables
     /** The move action */

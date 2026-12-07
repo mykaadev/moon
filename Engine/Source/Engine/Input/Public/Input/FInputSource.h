@@ -23,6 +23,9 @@ public: // Functions
     /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or up */
     [[nodiscard]] bool IsAnalog() const;
 
+    /** The name of the input on its device as written in files, such as "W" or "LeftStick" */
+    [[nodiscard]] FStringView GetInputName() const;
+
     /** The name as written in files, such as "Keyboard.W" */
     [[nodiscard]] FString GetName() const;
 

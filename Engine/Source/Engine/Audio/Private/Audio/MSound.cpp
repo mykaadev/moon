@@ -1,18 +1,18 @@
 #include "Audio/MSound.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Misc/Library/FMemory.h"
 
 #include <SDL3/SDL.h>
 
 #include <cstdlib>
-#include <cstring>
 
 #define STB_VORBIS_HEADER_ONLY
 #include <stb_vorbis.c>
 
 TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
 {
-    if (FString(Path).EndsWith(".ogg") || FString(Path).EndsWith(".OGG"))
+    if (Path.EndsWith(".ogg") || Path.EndsWith(".OGG"))
     {
         return LoadOgg(Path);
     }
@@ -50,7 +50,7 @@ TResult<TUniquePtr<MSound>> MSound::LoadOgg(FStringView Path)
         std::free(Decoded);
         return MakeError("The sound '{}' needs more memory than there is.", Path);
     }
-    std::memcpy(Samples, Decoded, ByteCount);
+    FMemory::Copy(Samples, Decoded, ByteCount);
     std::free(Decoded);
     return TUniquePtr<MSound>(new MSound(Samples, ByteCount, static_cast<int32>(SDL_AUDIO_S16), Channels, SampleRate));
 }
@@ -66,15 +66,16 @@ TArray<float> MSound::GetPeaks(int32 Count) const
 {
     // The samples as 32-bit mono, then the loudest in each part
     TArray<float> Peaks;
-    for (int32 Part = 0; Part < Count; ++Part)
+    if (Count <= 0)
     {
-        Peaks.Add(0.0f);
+        return Peaks;
     }
+    Peaks.SetNum(Count, 0.0f);
     const SDL_AudioSpec Source{.format = static_cast<SDL_AudioFormat>(FormatCode), .channels = Channels, .freq = SampleRate};
     const SDL_AudioSpec Mono{.format = SDL_AUDIO_F32, .channels = 1, .freq = SampleRate};
     Uint8* Converted = nullptr;
     int ConvertedBytes = 0;
-    if (Count <= 0 || !SDL_ConvertAudioSamples(&Source, Samples, static_cast<int>(ByteCount), &Mono, &Converted, &ConvertedBytes))
+    if (!SDL_ConvertAudioSamples(&Source, Samples, static_cast<int>(ByteCount), &Mono, &Converted, &ConvertedBytes))
     {
         return Peaks;
     }

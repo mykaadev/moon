@@ -14,42 +14,32 @@ void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio,
     Types.RegisterSubsystem<MSoundPlayer>({
         .Group = ETickGroup::Late,
         .Create = [Audio = &InAudio, Assets = &InAssets]()
-        {
-            return MakeUnique<MSoundPlayer>(*Audio, *Assets);
-        },
+    {
+        return MakeUnique<MSoundPlayer>(*Audio, *Assets);
+    },
     });
 }
 
 MSoundPlayer::MSoundPlayer(MAudio& InAudio, const MAssetRegistry& InAssets)
-    : Audio(InAudio)
-    , Assets(InAssets)
+    : Audio(InAudio), Assets(InAssets)
 {
 }
 
 MSoundPlayer::~MSoundPlayer()
 {
-    for (const FSoundHandle Handle : Playing)
-    {
-        Audio.Stop(Handle);
-    }
+    StopAll();
 }
 
 void MSoundPlayer::OnUpdate(MWorld& World, float)
 {
-    // The active camera with the highest priority hears
-    bool bFound = false;
-    int32 BestPriority = 0;
-    const FScenePlane Plane = FScenePlane::Of(World);
-    World.Each<FCameraComponent, FTransformComponent>([this, &bFound, &BestPriority, Plane](MEntity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    if (const MEntity Camera = World.FindViewCamera(); Camera.IsValid())
     {
-        if (Camera.bActive && (!bFound || Camera.Priority > BestPriority))
-        {
-            Audio.SetListener(Plane.ToPlane(Transform.World.Location));
-            bFound = true;
-            BestPriority = Camera.Priority;
-        }
+        Audio.SetListener(FScenePlane::Of(World).ToPlane(Camera.Get<FTransformComponent>().World.Location));
+    }
+    Playing.RemoveAll([this](FSoundHandle Handle)
+    {
+        return !Audio.IsPlaying(Handle);
     });
-    Playing.RemoveAll([this](FSoundHandle Handle) { return !Audio.IsPlaying(Handle); });
 }
 
 FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Position, float VolumeScale)
@@ -105,11 +95,7 @@ void MSoundPlayer::SetMuted(bool bInMuted)
     bMuted = bInMuted;
     if (bMuted)
     {
-        for (const FSoundHandle Handle : Playing)
-        {
-            Audio.Stop(Handle);
-        }
-        Playing.SetNum(0);
+        StopAll();
     }
 }
 
@@ -136,4 +122,13 @@ TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
     const TSharedPtr<MSound> Result = Sound.IsOk() ? Sound.GetValue() : nullptr;
     Loaded.Add(Reference.Id, Result);
     return Result;
+}
+
+void MSoundPlayer::StopAll()
+{
+    for (const FSoundHandle Handle : Playing)
+    {
+        Audio.Stop(Handle);
+    }
+    Playing.SetNum(0);
 }

@@ -1,15 +1,13 @@
+#include "Audio/Library/FAudioSpace.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
-#include "Audio/Library/FAudioSpace.h"
-#include "Reflection/Library/FReflection.h"
-#include "Reflection/PropertyMarkers.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
+#include "Reflection/Library/FReflection.h"
+#include "Reflection/PropertyMarkers.h"
 
 #include <doctest/doctest.h>
-
-#include <chrono>
-#include <thread>
 
 // A silent .wav file of Seconds, 16-bit mono at 44100 samples a second, in the temporary folder.
 // Silence, so a test on a computer with speakers makes no sound
@@ -72,7 +70,7 @@ static void WaitUntilStopped(MAudio& Audio, FSoundHandle Handle)
 {
     for (int32 Frame = 0; Frame < 100 && Audio.IsPlaying(Handle); ++Frame)
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        FSystem::Sleep(0.01);
         Audio.Update(0.01f);
     }
 }
@@ -108,7 +106,7 @@ TEST_CASE("A sound plays to its end, a loop plays until it is stopped, with or w
     CHECK_FALSE(Audio->IsPlaying(Once));
     for (int32 Frame = 0; Frame < 10; ++Frame)
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        FSystem::Sleep(0.01);
         Audio->Update(0.01f);
     }
     CHECK(Audio->IsPlaying(Loop));
@@ -190,7 +188,7 @@ TEST_CASE("A held sound waits where it is, and goes on to its end when let go")
     Audio->SetPaused(Once, true);
     for (int32 Frame = 0; Frame < 10; ++Frame)
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        FSystem::Sleep(0.01);
         Audio->Update(0.01f);
     }
     CHECK(Audio->IsPlaying(Once));
