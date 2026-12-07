@@ -3,17 +3,19 @@
 #include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 
-// The property grid's library: which properties of a reflected struct show and in which rows,
-// whether a value differs from its default or a prefab's, what a read-only value or a picker
-// says, and writing a value, picking one from a menu, or setting one back. The grid draws the
-// rows and hands each change here
+// The rows of a reflected struct's properties, whether each value differs from its default or
+// a prefab's, what pickers offer, and every write: a value, a pick from a menu, a reset
 class FProperties final
 {
 public: // Functions
     FProperties() = delete;
 
-    /** The rows of Struct's properties in Object, in the grid's order: those without a category, then each category under its header; structs with theirs, indented */
-    [[nodiscard]] static TArray<FPropertyRowView> BuildRows(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
+    /**
+     * The rows of Struct's properties in Object, in the grid's order: those without a category, then each category
+     * under its header; structs with theirs, indented
+     */
+    [[nodiscard]] static TArray<FPropertyRowView> BuildRows(
+        FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
 
     /** How many visible values in Object differ from their defaults, or from Base's */
     [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object, const void* Base = nullptr);
@@ -27,24 +29,37 @@ public: // Functions
     /** True when the row is an asset field that takes the asset whose id is Payload: one of its kind */
     [[nodiscard]] static bool CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload);
 
-    /** Sets an asset field to the asset whose id is Payload, after BeforeWrite; false when it does not take it */
-    static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload, const TFunction<void()>& BeforeWrite);
+    /** Sets an asset field to the asset whose id is Payload, after OnBeforeEdit hears of it; false when it does not take it */
+    static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
+                     const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Sets a picker row's value to its menu's choice Index, after BeforeWrite; false when nothing changes */
-    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index, const TFunction<void()>& BeforeWrite);
+    /** Sets a picker row's value to its menu's choice Index, after OnBeforeEdit hears of it; false when nothing changes */
+    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
+        const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Writes Edited into Value after BeforeWrite, so the value from before can be kept */
+    /** The row's value, a ValueType */
     template <typename ValueType>
-    static bool Write(void* Value, ValueType&& Edited, const TFunction<void()>& BeforeWrite)
+    [[nodiscard]] static const ValueType& Read(const FPropertyRowView& Row)
     {
-        BeforeWrite();
-        *static_cast<std::remove_cvref_t<ValueType>*>(Value) = Forward<ValueType>(Edited);
-        return true;
+        return *static_cast<const ValueType*>(Row.Value);
     }
 
-    /** A rotation's roll, pitch and yaw in degrees, and writing them back */
-    static void GetAngles(const void* Value, float OutAngles[3]);
-    static bool SetAngles(void* Value, const float Angles[3], const TFunction<void()>& BeforeWrite);
+    /** Writes Edited into the row's value after OnBeforeEdit hears of it, so the value from before can be kept */
+    template <typename ValueType>
+    static void Write(const FPropertyRowView& Row, ValueType&& Edited, const FPropertyEditFunction& OnBeforeEdit)
+    {
+        if (OnBeforeEdit)
+        {
+            OnBeforeEdit({.Path = Row.Path});
+        }
+        *static_cast<TRemoveCVRef<ValueType>*>(Row.Value) = Forward<ValueType>(Edited);
+    }
+
+    /** A rotation row's roll, pitch and yaw in degrees, as X, Y and Z */
+    [[nodiscard]] static FVector GetAngles(const FPropertyRowView& Row);
+
+    /** Writes a rotation row from roll, pitch and yaw in degrees (X, Y and Z), after OnBeforeEdit hears of it */
+    static void SetAngles(const FPropertyRowView& Row, const FVector& Angles, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Sets the row's value back to its default, or to the prefab's, after OnBeforeEdit hears of it */
     static bool Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
@@ -57,11 +72,4 @@ public: // Functions
 
     /** Moves the element of an element row to index To of its list, after OnBeforeEdit hears of the change to the list */
     static bool MoveElement(const FPropertyRowView& Row, int32 To, const FPropertyEditFunction& OnBeforeEdit);
-
-    /** The function that tells OnBeforeEdit about a change to the row's value */
-    [[nodiscard]] static TFunction<void()> MakeBeforeWrite(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
-
-private:
-    /** The assets a property's picker offers, in its menu's order after None */
-    [[nodiscard]] static TArray<struct FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 };

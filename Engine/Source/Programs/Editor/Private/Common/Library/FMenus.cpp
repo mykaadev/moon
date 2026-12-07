@@ -2,11 +2,11 @@
 #include "Transactions/MScopedTransaction.h"
 
 #include "Application/MApplication.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Assets/MAssetRegistry.h"
-#include "Rendering/MRenderAssets.h"
-#include "MEditor.h"
+#include "Commands/Library/FAssetCommands.h"
 #include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
+#include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 
@@ -23,7 +23,10 @@ FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArgumen
     Item.Label = Label.IsEmpty() ? Desc->Title : FString(Label);
     Item.Shortcut = Desc->Shortcut;
     Item.bEnabled = !Desc->CanRun || Desc->CanRun();
-    Item.Tooltip = Item.bEnabled ? FString::Format("{}\ncommand: {}", Desc->Description, Id) : FString(Editor.IsPlaying() ? FStringView("Not while the game plays: press Stop first") : FStringView("This cannot run now"));
+    Item.Tooltip = Item.bEnabled
+        ? FString::Format("{}\ncommand: {}", Desc->Description, Id)
+        : FString(Editor.IsPlaying() ? FStringView("Not while the game plays: press Stop first")
+                                     : FStringView("This cannot run now"));
     return Item;
 }
 
@@ -40,14 +43,13 @@ FMenuItem FMenus::Lines(MEditor& Editor, FStringView Id, FStringView Label, TArr
     return Item;
 }
 
-FMenuItem FMenus::Action(FStringView Label, int32 Action, bool bChecked, bool bEnabled, FStringView Value)
-{
-    return {.Kind = EMenuItemKind::Action, .Label = FString(Label), .bEnabled = bEnabled, .bChecked = bChecked, .Action = Action, .Value = FString(Value)};
-}
-
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)
 {
-    return {.Kind = EMenuItemKind::Unavailable, .Label = FString(Label), .Shortcut = FString(Shortcut), .Tooltip = FString(Why), .bEnabled = false};
+    return {.Kind = EMenuItemKind::Unavailable,
+        .Label = FString(Label),
+        .Shortcut = FString(Shortcut),
+        .Tooltip = FString(Why),
+        .bEnabled = false};
 }
 
 FMenuItem FMenus::Header(FStringView Text)
@@ -80,11 +82,6 @@ FMenuItem FMenus::SubmenuEnd()
     return {.Kind = EMenuItemKind::SubmenuEnd};
 }
 
-FMenuItem FMenus::Field(FStringView Hint, FStringView Value, int32 Action, bool bSameLine)
-{
-    return {.Kind = EMenuItemKind::Field, .Label = FString(Hint), .Action = Action, .Value = FString(Value), .bSameLine = bSameLine};
-}
-
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Where)
 {
     // The project's prefabs; one placed runs prefab.place with Where, as one undo step named after it
@@ -98,7 +95,8 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView W
         }
         ++Count;
         const FString Line = FString::Format("prefab.place --prefab={} {}", Entry.Id.ToString(), Where);
-        FMenuItem Item = Lines(Editor, "prefab.place", FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Registry)), TArrayView<const FString>(&Line, 1));
+        FMenuItem Item = Lines(Editor, "prefab.place",
+            FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Registry)), TArrayView<const FString>(&Line, 1));
         Item.Value = FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath));
         Items.Add(MoveTemp(Item));
     }
@@ -122,7 +120,7 @@ FMenuItem FMenus::Paste(MEditor& Editor, FStringView Label, FStringView Parent)
     return Command(Editor, "edit.paste", Arguments, Label);
 }
 
-FMenus::FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
+FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind == EMenuItemKind::Command)
     {
@@ -138,7 +136,8 @@ FMenus::FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
     if (Item.Kind == EMenuItemKind::Lines)
     {
         // One transaction, so one undo takes back every line; its title is the item's value when it has one
-        const MScopedTransaction Transaction(Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
+        const MScopedTransaction Transaction(
+            Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
         for (const FString& Line : Item.Lines)
         {
             const TResult<FCommandResult> Result = Editor.GetCommands().RunLine(Line, EChangeSource::Editor);

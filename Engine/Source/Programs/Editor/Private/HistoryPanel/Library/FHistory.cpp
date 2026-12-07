@@ -42,8 +42,12 @@ TArray<FHistoryRowView> FHistory::GetRows(const FHistoryData& Data, MEditor& Edi
     {
         const FTransactionInfo& Info = Transactions.GetInfo(Index);
         const bool bConsole = Info.Source == EChangeSource::Console;
-        FHistoryRowView Row{.Time = Info.Time, .Title = Info.Title, .Source = bConsole ? FStringView("Console") : FStringView("You"), .bConsole = bConsole};
-        Row.Detail = FString::Format("{} {} \xC2\xB7 {}", Info.Commands.Num(), Info.Commands.Num() == 1 ? "command" : "commands", FEditorText::FormatAge(Info.Time));
+        FHistoryRowView Row{.Time = Info.Time,
+            .Title = Info.Title,
+            .Source = bConsole ? FStringView("Console") : FStringView("You"),
+            .bConsole = bConsole};
+        Row.Detail = FString::Format("{} \xC2\xB7 {}", FString::FormatCount(Info.Commands.Num(), "command", "commands"),
+            FEditorText::FormatAge(Info.Time));
         Row.bUndone = Index >= Done;
         Row.bExpanded = Data.Expanded.Contains(Info.Time);
         Row.Commands = Info.Commands;
@@ -59,5 +63,6 @@ FStringView FHistory::GetEmptyMessage(MEditor& Editor)
     {
         return {};
     }
-    return Editor.IsPlaying() ? FStringView("The play world keeps no history; Stop throws its changes away.") : FStringView("Changes to the edit world appear here, and can be undone.");
+    return Editor.IsPlaying() ? FStringView("The play world keeps no history; Stop throws its changes away.")
+                              : FStringView("Changes to the edit world appear here, and can be undone.");
 }

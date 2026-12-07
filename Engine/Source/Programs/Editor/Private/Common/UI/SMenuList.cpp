@@ -21,13 +21,9 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
         case EMenuItemKind::Command:
         case EMenuItemKind::Lines:
         case EMenuItemKind::Action:
-            if (Item.Tone == EUITone::Normal ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled) : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled))
+            if (DrawChoosable(Item))
             {
                 Choice.Index = Index;
-            }
-            if (!Item.Tooltip.IsEmpty())
-            {
-                SUI::Tooltip(Item.Tooltip);
             }
             break;
         case EMenuItemKind::Unavailable:
@@ -54,34 +50,54 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
             SUI::EndMenu();
             break;
         case EMenuItemKind::Field:
-        {
-            FString Text = Item.Value;
-            SUI::SetNextWidth(SUI::Scaled(140.0f));
-            if (SUI::TextField(FString::Format("MenuField.{}", Index), Text, Item.Label))
+            if (TOptional<FString> Text = DrawField(Item, Index); Text.IsSet())
             {
-                Choice = {.Index = Index, .Value = Text};
-            }
-            if (Item.bSameLine)
-            {
-                SUI::SameLine();
+                Choice = {.Index = Index, .Value = MoveTemp(Text.GetValue())};
             }
             break;
-        }
         }
     }
     return Choice;
 }
 
-void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FMenus::FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
+void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
 {
     const FMenuChoice Choice = Draw(Items);
     if (!Choice.IsSet())
     {
         return;
     }
-    const FMenus::FRunResult Result = Run(Items[Choice.Index], Choice);
+    Notify(Run(Items[Choice.Index], Choice));
+}
+
+void SMenuList::Notify(const FRunResult& Result)
+{
     if (!Result.Message.IsEmpty())
     {
         SUI::Notify(Result.Kind, Result.Message);
     }
+}
+
+bool SMenuList::DrawChoosable(const FMenuItem& Item)
+{
+    const bool bChosen = Item.Tone == EUITone::Normal
+        ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled)
+        : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);
+    if (!Item.Tooltip.IsEmpty())
+    {
+        SUI::Tooltip(Item.Tooltip);
+    }
+    return bChosen;
+}
+
+TOptional<FString> SMenuList::DrawField(const FMenuItem& Item, int32 Index)
+{
+    FString Text = Item.Value;
+    SUI::SetNextWidth(SUI::Scaled(140.0f));
+    const bool bTyped = SUI::TextField(FString::Format("MenuField.{}", Index), Text, Item.Label);
+    if (Item.bSameLine)
+    {
+        SUI::SameLine();
+    }
+    return bTyped ? TOptional<FString>(MoveTemp(Text)) : TOptional<FString>();
 }

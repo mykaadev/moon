@@ -4,46 +4,67 @@
 #include "CoreMinimal.h"
 #include "UI/MUIContext.h"
 
-// Builds the menu items that the editor's tools share, and runs the ones that run commands. A
-// tool's library builds its menus as lists of FMenuItem; its panel draws them with SMenuList and
-// hands the choice back to the library, which runs it here or, for its own actions, itself
+// Builds the menu items that the editor's tools share, and runs the ones that run commands
 class FMenus final
 {
-public: // Types
-    /** What running an item gave, for a notification; an empty message shows nothing */
-    struct FRunResult
-    {
-        FString Message;
-        EUINotify Kind = EUINotify::Info;
-    };
-
 public: // Functions
     FMenus() = delete;
 
     /** An item that runs the command Id with Arguments, named Label or the command's title; it can be chosen when the command can run */
-    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id, const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
+    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id,
+        const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
 
     /** An item that runs Lines as one undo step titled Label, when the command Id can run */
     [[nodiscard]] static FMenuItem Lines(class MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);
 
-    /** An item of the tool that builds the menu: Action and Value say which, and its library runs it */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, int32 Action, bool bChecked = false, bool bEnabled = true, FStringView Value = {});
+    /**
+     * An item of the tool that builds the menu, with Tooltip: Action, one of the tool's actions, and Value say which,
+     * and its library runs it
+     */
+    template <typename ActionType>
+    [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false,
+        bool bEnabled = true, FStringView Value = {}, FStringView Tooltip = {})
+    {
+        return {.Kind = EMenuItemKind::Action,
+            .Label = FString(Label),
+            .Tooltip = FString(Tooltip),
+            .bEnabled = bEnabled,
+            .bChecked = bChecked,
+            .Action = static_cast<int32>(Action),
+            .Value = FString(Value)};
+    }
 
     /** An item that cannot be chosen, with Why as its tooltip */
     [[nodiscard]] static FMenuItem Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});
 
-    /** A header, a section label, a separator, a note */
+    /** A header: small faint text over a separator */
     [[nodiscard]] static FMenuItem Header(FStringView Text);
+
+    /** A section label */
     [[nodiscard]] static FMenuItem Section(FStringView Text);
+
+    /** A separator line */
     [[nodiscard]] static FMenuItem Separator();
+
+    /** A small faint note */
     [[nodiscard]] static FMenuItem Note(FStringView Text);
 
-    /** The start and the end of a submenu named Label */
+    /** The start of a submenu named Label */
     [[nodiscard]] static FMenuItem SubmenuBegin(FStringView Label, bool bEnabled = true);
+
+    /** The end of the submenu started last */
     [[nodiscard]] static FMenuItem SubmenuEnd();
 
-    /** A text field holding Value, with Hint, that reports typing as Action */
-    [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, int32 Action, bool bSameLine = false);
+    /** A text field holding Value, with Hint, that reports typing as Action, one of the tool's actions */
+    template <typename ActionType>
+    [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, ActionType Action, bool bSameLine = false)
+    {
+        return {.Kind = EMenuItemKind::Field,
+            .Label = FString(Hint),
+            .Action = static_cast<int32>(Action),
+            .Value = FString(Value),
+            .bSameLine = bSameLine};
+    }
 
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
     static void AddPrefabs(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Where);

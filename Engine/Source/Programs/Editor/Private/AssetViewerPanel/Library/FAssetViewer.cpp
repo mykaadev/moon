@@ -35,8 +35,12 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         .Id = "asset.view",
         .Title = "View Asset",
         .Category = "Asset",
-        .Description = "Opens a mesh in the Asset Viewer, on its own: its collision, sockets and box, and what its file holds.",
-        .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true, .Description = "The asset's id, or its path in Content such as Meshes/Rover.glb"}},
+        .Description =
+            "Opens a mesh in the Asset Viewer, on its own: its collision, sockets and box, and what its file holds.",
+        .Inputs = {{.Name = "asset",
+            .Type = "asset id or path",
+            .bRequired = true,
+            .Description = "The asset's id, or its path in Content such as Meshes/Rover.glb"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString* const Asset = Arguments.Find("asset");
@@ -149,20 +153,31 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
                 continue;
             }
             const FTransform Place = FMeshes::GetNodeTransform(Mesh, Index);
-            Shapes.Add({.Kind = EDebugShape::Point3D, .From = Place.Location, .Thickness = SocketPixels, .bOnTop = true, .Color = SocketColor});
+            Shapes.Add({.Kind = EDebugShape::Point3D,
+                .From = Place.Location,
+                .Thickness = SocketPixels,
+                .bOnTop = true,
+                .Color = SocketColor});
             const FVector Axes[] = {FVector::Forward(), FVector::Right(), FVector::Up()};
             for (int32 Axis = 0; Axis < 3; ++Axis)
             {
-                Shapes.Add({.Kind = EDebugShape::Line3D, .From = Place.Location, .To = Place.Location + Place.Rotation.RotateVector(Axes[Axis]) * Reach, .Color = FViewportGizmo::GetAxisColor(Axis)});
+                Shapes.Add({.Kind = EDebugShape::Line3D,
+                    .From = Place.Location,
+                    .To = Place.Location + Place.Rotation.RotateVector(Axes[Axis]) * Reach,
+                    .Color = FViewportGizmo::GetAxisColor(Axis)});
             }
-            Shapes.Add({.Kind = EDebugShape::Text, .From = Place.Location + FVector::Up() * (Reach * 0.5f), .Text = Mesh.Nodes[Index].Name, .Color = SocketColor});
+            Shapes.Add({.Kind = EDebugShape::Text,
+                .From = Place.Location + FVector::Up() * (Reach * 0.5f),
+                .Text = Mesh.Nodes[Index].Name,
+                .Color = SocketColor});
         }
     }
 
     // The box around the full mesh
     if (bBounds)
     {
-        FPhysics3DDebug::AddBox(Shapes, BoundsColor, (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f, Mesh.BoundsMax - Mesh.BoundsMin, FQuat::Identity());
+        FPhysics3DDebug::AddBox(Shapes, BoundsColor, (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
+            Mesh.BoundsMax - Mesh.BoundsMin, FQuat::Identity());
     }
     return Shapes;
 }
@@ -182,7 +197,7 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ES
 TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEditor& Editor)
 {
     // The viewer's own things, each named by the value its item runs with
-    const int32 Toggle = static_cast<int32>(EViewportAction::ToggleShow);
+    const EViewportAction Toggle = EViewportAction::ToggleShow;
     TArray<FMenuItem> Items = {
         FMenus::Action("Grid", Toggle, Data.bShowGrid, true, "grid"),
         FMenus::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
@@ -192,12 +207,14 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
     return Items;
 }
 
-FMenus::FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
     // The viewer's own things last only while the editor runs
     if (Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
     {
-        bool* const Shown = Item.Value == "grid" ? &Data.bShowGrid : (Item.Value == "bounds" ? &Data.bShowBounds : (Item.Value == "sockets" ? &Data.bShowSockets : nullptr));
+        bool* const Shown = Item.Value == "grid"
+            ? &Data.bShowGrid
+            : (Item.Value == "bounds" ? &Data.bShowBounds : (Item.Value == "sockets" ? &Data.bShowSockets : nullptr));
         if (Shown != nullptr)
         {
             *Shown = !*Shown;

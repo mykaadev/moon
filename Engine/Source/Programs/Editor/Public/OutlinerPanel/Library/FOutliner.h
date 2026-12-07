@@ -5,26 +5,23 @@
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
 
-// The Outliner's library: everything the Outliner shows and does, as static functions over its
-// state. It gathers and filters the world's entities, turns them into the lines the panel draws,
-// builds the panel's menus as items, and runs what the user chose
+// Everything the Outliner shows and does: it gathers and filters the world's entities, turns them
+// into the lines the panel draws, builds the panel's menus as items, and runs what the user chose
 class FOutliner final
 {
-public: // Types
-    /** The foot of the panel: what shows and is unsaved, and what is selected */
-    struct FFoot
-    {
-        FString Left;
-        FString Right;
-    };
-
 public: // Functions
     FOutliner() = delete;
+
+    /** The id of the Outliner panel */
+    static constexpr FStringView PanelId = "Scene.Outliner";
+
+    /** The id of the Scenes panel */
+    static constexpr FStringView ScenesPanelId = "Scene.Scenes";
 
     /** Registers the Outliner's commands, such as outliner.rename (F2), which act on Data */
     static void RegisterCommands(FOutlinerData& Data, class MEditor& Editor);
 
-    /** Removes them */
+    /** Removes the Outliner's commands */
     static void UnregisterCommands(class MEditor& Editor);
 
     // The list
@@ -32,7 +29,10 @@ public: // Functions
     /** The shown world's entities as rows, sorted and filtered by Data, with the folders and the counts */
     [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
 
-    /** The lines to draw, in order: a flat list while filtered, otherwise folders with their roots, then the other roots, each with its children unless folded. Keeps the entities' order for Shift clicks */
+    /**
+     * The lines to draw, in order: a flat list while filtered, otherwise folders with their roots, then the other
+     * roots, each with its children unless folded. Keeps the entities' order for Shift clicks
+     */
     [[nodiscard]] static TArray<FOutlinerLine> BuildLines(FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
     /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
@@ -45,18 +45,23 @@ public: // Functions
     [[nodiscard]] static bool IsNothingShown(const FOutlinerList& List) { return !List.Rows.IsEmpty() && List.Shown == 0; }
 
     /** The foot's two texts */
-    [[nodiscard]] static FFoot DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
+    [[nodiscard]] static FOutlinerFootView DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
 
     // The bar
 
-    /** The Filter button's label, with how many filters are on */
-    [[nodiscard]] static FString GetFilterLabel(const FOutlinerData& Data);
+    /** How many filters are on, shown on the Filter button */
+    [[nodiscard]] static int32 CountFilters(const FOutlinerData& Data);
 
     /** True when a filter is on, so the Filter button stands out */
-    [[nodiscard]] static bool HasFilters(const FOutlinerData& Data);
+    [[nodiscard]] static bool HasFilters(const FOutlinerData& Data) { return CountFilters(Data) > 0; }
 
-    /** The world the list shows, as its tag says it, and the tag's tone */
+    /** Turns every filter off and clears the search */
+    static void ClearFilters(FOutlinerData& Data);
+
+    /** The world the list shows, as its tag says it */
     [[nodiscard]] static FStringView GetWorldTag(class MEditor& Editor);
+
+    /** The tone of the world's tag */
     [[nodiscard]] static EUITone GetWorldTagTone(class MEditor& Editor);
 
     /** The chips of the filters that are on, each an action that takes its filter off, then Clear All */
@@ -91,8 +96,10 @@ public: // Functions
     /** Hides Entity in the editor's viewport, or shows it again */
     static void ToggleHidden(class MEditor& Editor, MEntity Entity);
 
-    /** Folds Entity's children, or Folder's content, or unfolds them */
+    /** Folds Entity's children, or unfolds them */
     static void ToggleFolded(FOutlinerData& Data, MEntity Entity);
+
+    /** Folds Folder's content, or unfolds it */
     static void ToggleFolded(FOutlinerData& Data, FStringView Folder);
 
     // Menus
@@ -109,8 +116,9 @@ public: // Functions
     /** The menu of the empty space */
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in a menu, or among the chips: the Outliner's own actions here, commands through FMenus */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
+    [[nodiscard]] static FRunResult RunMenuItem(
+        FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     // Renaming in place
 
@@ -149,7 +157,9 @@ public: // Functions
     /** Opens the scene Reference, asking first when work would be lost */
     static void OpenScene(class MEditor& Editor, FStringView Reference);
 
-    /** Starts a new scene, or saves the open one under a new name, through the scene dialogs */
+    /** Starts a new scene, asking first when work would be lost */
     static void NewScene(class MEditor& Editor);
+
+    /** Asks for a new name and saves the open scene under it */
     static void SaveSceneAs(class MEditor& Editor);
 };

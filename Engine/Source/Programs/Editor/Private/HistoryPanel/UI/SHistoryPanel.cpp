@@ -5,12 +5,11 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Profiling/Library/FTrace.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/MUIContext.h"
 
 // The id of the History panel
-static constexpr FStringView HistoryPanelId = "Scene.History";
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -20,22 +19,22 @@ SHistoryPanel::SHistoryPanel(MEditor& InEditor)
 void SHistoryPanel::Start()
 {
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(HistoryPanelId),
+        .Id = FString(FHistory::PanelId),
         .OldIds = {"Level.History"},
         .Title = "History",
         .Group = "Scene",
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
 }
 
 void SHistoryPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(HistoryPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FHistory::PanelId);
 }
 
 void SHistoryPanel::Draw()
@@ -117,8 +116,10 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
         const float ChipWidth = SUI::MeasureText(Source, EUIFont::Small) + SUI::Scaled(12.0f);
         const float ChipHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(2.0f);
         const float ChipTop = (Size.Y - ChipHeight) * 0.5f;
-        Canvas.FillRect({X, ChipTop}, {X + ChipWidth, ChipTop + ChipHeight}, (bConsole ? Colors.ChipPrefab : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
-        Canvas.Text({X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)}, Source, (bConsole ? Colors.ChipPrefabText : Colors.ChipAccentText).WithAlpha(Alpha));
+        Canvas.FillRect({X, ChipTop}, {X + ChipWidth, ChipTop + ChipHeight},
+            (bConsole ? Colors.ChipPrefab : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
+        Canvas.Text({X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)}, Source,
+            (bConsole ? Colors.ChipPrefabText : Colors.ChipAccentText).WithAlpha(Alpha));
         X += ChipWidth + Gap;
     }
 
@@ -127,10 +128,13 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
     {
         const SUIFontScope Font(EUIFont::Small);
         DetailWidth = SUI::MeasureText(Detail, EUIFont::Small);
-        Canvas.Text({Size.X - Padding - DetailWidth, (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Detail, Colors.TextFaint.WithAlpha(Alpha));
+        Canvas.Text({Size.X - Padding - DetailWidth, (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Detail,
+            Colors.TextFaint.WithAlpha(Alpha));
     }
     const float TitleTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.TextInBox({X, TitleTop}, {Size.X - Padding - DetailWidth - Gap, TitleTop + SUI::GetLineHeight(EUIFont::Text)}, Info.Title, Colors.Text.WithAlpha(Alpha));
+    Canvas.TextInBox({X, TitleTop},
+        {Size.X - Padding - DetailWidth - Gap, TitleTop + SUI::GetLineHeight(EUIFont::Text)}, Info.Title,
+        Colors.Text.WithAlpha(Alpha));
     if (bUndone)
     {
         const float TitleWidth = FMath::Min(SUI::MeasureText(Info.Title), Size.X - Padding - DetailWidth - Gap - X);

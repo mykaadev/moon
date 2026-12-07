@@ -192,12 +192,17 @@ void MEditor::RegisterPlayCommands()
         .Id = "play.start",
         .Title = "Play in Editor",
         .Category = "Play",
-        .Description = "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it without the game's controls, with the view free; --here starts the player in the middle of the view.",
+        .Description =
+            "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it "
+            "without the game's controls, with the view free; --here starts the player in the middle of the view.",
         .Shortcut = "Alt P",
-        .Inputs = {
-            {.Name = "simulate", .Type = "bool", .Description = "Run the world without giving the game its controls"},
-            {.Name = "here", .Type = "bool", .Description = "Start the player in the middle of the view"},
-        },
+        .Inputs =
+            {
+                {.Name = "simulate",
+                    .Type = "bool",
+                    .Description = "Run the world without giving the game its controls"},
+                {.Name = "here", .Type = "bool", .Description = "Start the player in the middle of the view"},
+            },
         .CanRun = CanEdit,
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -210,13 +215,16 @@ void MEditor::RegisterPlayCommands()
         .Id = "play.eject",
         .Title = "Eject or Possess",
         .Category = "Play",
-        .Description = "While the game plays, leaves its camera for the editor's free view, muting its controls; again, gives the game its view and controls back.",
+        .Description = "While the game plays, leaves its camera for the editor's free view, muting its controls; "
+                       "again, gives the game its view and controls back.",
         .Shortcut = "F8",
         .CanRun = IsInPlay,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         SetEjected(!bEjected);
-        return FCommandResult{.Message = bEjected ? FString("Ejected: the view is free, and the game's controls are muted.") : FString("Possessed: the game has its view and controls.")};
+        return FCommandResult{.Message = bEjected
+                ? FString("Ejected: the view is free, and the game's controls are muted.")
+                : FString("Possessed: the game has its view and controls.")};
     },
     });
     Commands->Register({
@@ -294,7 +302,8 @@ void MEditor::RegisterRunCommands()
         .Id = "prefab.simulate",
         .Title = "Simulate Prefab",
         .Category = "Play",
-        .Description = "Runs a copy of the open prefab in the play world, with its physics, flipbooks and behaviors but no game. Stop throws the copy away.",
+        .Description = "Runs a copy of the open prefab in the play world, with its physics, flipbooks and behaviors "
+                       "but no game. Stop throws the copy away.",
         .CanRun = CanSimulatePrefab,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
@@ -385,9 +394,11 @@ void MEditor::RegisterRestartCommands()
         .Id = "editor.restart",
         .Title = "Restart Editor",
         .Category = "Build",
-        .Description = "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
+        .Description = "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, "
+                       "the selection and the views. Needs everything saved.",
         .CanRun = CanEdit,
-        .Run = [this](const MCommandArguments&)
+        .Run =
+            [this](const MCommandArguments&)
     {
         return Restart(false);
     },
@@ -396,10 +407,12 @@ void MEditor::RegisterRestartCommands()
         .Id = "editor.rebuildRestart",
         .Title = "Rebuild and Restart Editor",
         .Category = "Build",
-        .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the selection and the views. Needs everything saved.",
+        .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the "
+                       "prefab tabs, the selection and the views. Needs everything saved.",
         .Shortcut = "Ctrl Alt R",
         .CanRun = CanRestart,
-        .Run = [this](const MCommandArguments&)
+        .Run =
+            [this](const MCommandArguments&)
     {
         return Restart(true);
     },
@@ -515,7 +528,8 @@ void MEditor::RegisterConsoleCommands()
 void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
 {
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
-    const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console) : TResult<FCommandResult>(Arguments.GetError());
+    const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
+                                                            : TResult<FCommandResult>(Arguments.GetError());
     if (Result.IsError())
     {
         Console.Print(Result.GetError().Message, EConsoleTone::Warning);
@@ -548,7 +562,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         Found.Add(*Entity);
     }
     SelectMany(Found);
-    Console.Print(FString::Format("Selected {} {}.", Found.Num(), Found.Num() == 1 ? "entity" : "entities"));
+    Console.Print(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
 }
 
 void MEditor::RegisterShortcutSettings()
@@ -570,8 +584,10 @@ void MEditor::RegisterShortcutSettings()
         const TSetting<FString> Keys = Settings.Register<FString>(
             {
                 .Name = Name,
-                .Description = FString::Format("The keys of {}: modifiers then a key, such as Ctrl Shift D; empty for none", Command->Title),
-                .OnChanged = [this, Id, Name]()
+                .Description = FString::Format(
+                    "The keys of {}: modifiers then a key, such as Ctrl Shift D; empty for none", Command->Title),
+                .OnChanged =
+                    [this, Id, Name]()
         {
             if (const TOptional<FSettingInfo> Info = Application->GetSettings().FindSetting(Name))
             {

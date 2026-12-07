@@ -1,6 +1,6 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
-#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -30,7 +30,10 @@ public: // Functions
         return Loaded.StealValue();
     }
 
-    /** One triangle at the corners (0, 0, 0), (100, 0, 0) and (0, 100, 0), drawn twice as simple at a second level, under a node moved 50 cm up with a socket below it */
+    /**
+     * One triangle at the corners (0, 0, 0), (100, 0, 0) and (0, 100, 0), drawn twice as simple at a second level,
+     * under a node moved 50 cm up with a socket below it
+     */
     [[nodiscard]] static FMeshData MakeTriangle()
     {
         FMeshData Mesh;
@@ -58,7 +61,7 @@ public: // Functions
 TEST_CASE("A mesh's two lines say what its file holds, then how a body collides on it without collision shapes")
 {
     const FMeshData Pebble = FAssetViewerTest::LoadPebble();
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Pebble);
+    const TArray<FString> Lines = FEditorText::DescribeMesh(Pebble);
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "100 triangles \xC2\xB7 1 draw \xC2\xB7 1 image \xC2\xB7 1 node \xC2\xB7 0 sockets");
     CHECK(Lines[1] == "collides on its triangles, or a hull when moving");
@@ -69,7 +72,7 @@ TEST_CASE("The Content Browser's second mesh line counts collision shapes, each 
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
     Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}}});
     Mesh.Warnings = {"One.", "Two."};
-    const TArray<FString> Lines = FContentBrowser::DescribeMesh(Mesh);
+    const TArray<FString> Lines = FEditorText::DescribeMesh(Mesh);
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "2 triangles \xC2\xB7 1 draw \xC2\xB7 0 images \xC2\xB7 2 nodes \xC2\xB7 1 socket");
     CHECK(Lines[1] == "1 collision shape \xC2\xB7 2 LODs: 2 / 1 triangles \xC2\xB7 2 warnings");
@@ -81,16 +84,19 @@ TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")
     const TUniquePtr<MWorld> Preview = FAssetViewer::MakePreview(Rock, "Rock");
     CHECK(Preview->GetEntityCount() == 1);
     int32 Meshes = 0;
-    Preview->Each<FStaticMeshComponent, FTransformComponent>([&Meshes, Rock](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
-        {
+    Preview->Each<FStaticMeshComponent, FTransformComponent>(
+        [&Meshes, Rock](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    {
         Meshes += 1;
         CHECK(Entity.GetName() == "Rock");
         CHECK(Mesh.Mesh == Rock);
-        CHECK(Transform.World.Location == FVector{}); });
+        CHECK(Transform.World.Location == FVector{});
+    });
     CHECK(Meshes == 1);
 }
 
-TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, else the mesh's triangles dimmer, and the sockets and the box when asked")
+TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, else the mesh's triangles dimmer, and the "
+          "sockets and the box when asked")
 {
     MDebugDraw Debug;
     FAssetViewerTest::ShowColliders(Debug, true);
@@ -98,7 +104,9 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
 
     // A piece of one triangle under the node 50 cm up: its three edges, raised with the node, in the category's color
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
-    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Node = 0, .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull,
+        .Node = 0,
+        .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
     TArray<FDebugShape> Lines;
     FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Colliders, Lines);
     REQUIRE(Lines.Num() == 3);
@@ -152,7 +160,10 @@ TEST_CASE("The Asset Viewer decides pieces for the body and each part on its own
     Mesh.Parts.Add({.Node = 0});
     Mesh.Indices.Append({0, 1, 2});
     Mesh.Sections.Add({.FirstIndex = 9, .IndexCount = 3, .Lod = 0, .Part = 0});
-    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Node = 0, .Part = 0, .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull,
+        .Node = 0,
+        .Part = 0,
+        .Points = {{0.0f, 0.0f, 0.0f}, {10.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 0.0f}}});
 
     // The part's piece, then the body's two triangles, dimmer, as the body has no piece of its own
     TArray<FDebugShape> Lines;

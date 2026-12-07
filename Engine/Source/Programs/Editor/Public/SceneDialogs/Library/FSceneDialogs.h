@@ -3,22 +3,29 @@
 #include "CoreMinimal.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
 
-// The scene dialogs' library: starting a new scene, opening one and quitting, each after asking
-// when the open scene has unsaved changes; saving, or saving under a new name; and what the
-// dialogs show. The state is the editor's FSceneDialogsData; every step ends in a scene command
+// The scene dialogs' logic: new, open and quit, each after asking when the open scene has
+// unsaved changes; saving, or saving under a new name; and what the dialogs show
 class FSceneDialogs final
 {
 public: // Functions
     FSceneDialogs() = delete;
 
-    /** The ids of the dialogs */
+    /** The id of the "Save changes before closing?" dialog */
     static constexpr FStringView SavePromptId = "Scene.SavePrompt";
+
+    /** The id of the Save Scene as dialog */
     static constexpr FStringView SaveAsDialogId = "Scene.SaveAs";
+
+    /** The id of the Open Scene dialog */
     static constexpr FStringView OpenDialogId = "Scene.Open";
 
-    /** Starts a new scene, opens the scene Reference, such as "Scenes/Arena", or quits; each asks first when the open scene has unsaved changes */
+    /** Starts a new scene, after asking when the open scene has unsaved changes */
     static void New(class MEditor& Editor);
+
+    /** Opens the scene Reference, such as "Scenes/Arena", after asking when the open scene has unsaved changes */
     static void Open(class MEditor& Editor, FStringView Reference);
+
+    /** Quits the editor, after asking when the open scene has unsaved changes */
     static void Quit(class MEditor& Editor);
 
     /** Shows the Open Scene dialog, with the first scene chosen */
@@ -42,8 +49,10 @@ public: // Functions
     /** Forgets what waited, as Cancel does */
     static void Cancel(class MEditor& Editor);
 
-    /** The name typed in Save Scene as, and keeping what is typed */
+    /** The name typed in Save Scene as */
     [[nodiscard]] static const FString& GetName(class MEditor& Editor);
+
+    /** Keeps the name typed in Save Scene as */
     static void SetName(class MEditor& Editor, FStringView Name);
 
     /** Whether the typed name can be used, and what the line under the field says */
@@ -52,11 +61,22 @@ public: // Functions
     /** Saves the scene under the typed name, then does what waited for it */
     static void ConfirmSaveAs(class MEditor& Editor);
 
-    /** The project's scenes, the one chosen in Open Scene, and choosing one */
+    /** The project's scenes */
     [[nodiscard]] static TArray<FString> GetScenes(class MEditor& Editor);
+
+    /** The scene chosen in Open Scene */
     [[nodiscard]] static const FString& GetChosen(class MEditor& Editor);
+
+    /** Chooses the scene Reference in Open Scene */
     static void Choose(class MEditor& Editor, FStringView Reference);
 
     /** Opens the chosen scene */
     static void OpenChosen(class MEditor& Editor);
+
+private:
+    /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
+    static void AskOrRun(class MEditor& Editor);
+
+    /** Runs the waiting action now, throwing unsaved changes away */
+    static void RunPending(class MEditor& Editor);
 };

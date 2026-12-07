@@ -5,9 +5,8 @@
 #include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
 
-// Pictures of what assets are, for the Content Browser's tiles and the asset pickers: a texture
-// itself, a flipbook's frame of now, a prefab's sprites, a sound's waveform, or the kind's icon.
-// Each kind of asset has one color and one icon, the same everywhere
+// Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,
+// a sound's waveform, or the kind's icon. Each kind of asset has one color and one icon
 class FAssetThumbnails final
 {
 public: // Functions

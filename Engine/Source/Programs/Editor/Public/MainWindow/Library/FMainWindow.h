@@ -25,7 +25,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
 
     /** Runs what was chosen in one of the main window's menus */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
 
     /** The play controls: Play or Pause, one fixed step, Stop */
     [[nodiscard]] static FPlayControlsView GetPlayControls(class MEditor& Editor);
@@ -65,7 +65,8 @@ public: // Functions
 
 private: // Functions
     /** An item of the main window's own */
-    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {}, bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});
+    [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {},
+        bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});
 
     /** The File menu: a new scene, one of the project's, saving */
     [[nodiscard]] static TArray<FMenuItem> BuildFileMenu(class MEditor& Editor);

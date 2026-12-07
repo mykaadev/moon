@@ -17,7 +17,8 @@ void SViewportPanel::DrawSceneStrip()
     DrawDocumentTabs(Strip);
 
     // A prefab with unsaved changes asks before its tab closes
-    const EUIConfirm Answer = SUI::ConfirmDialog("Viewport.CloseDocument", FString::Format("Close {} without saving?", FViewport::GetPendingCloseName(Data, Editor)),
+    const EUIConfirm Answer = SUI::ConfirmDialog("Viewport.CloseDocument",
+        FString::Format("Close {} without saving?", FViewport::GetPendingCloseName(Data, Editor)),
         "Its changes are lost. Save All (Ctrl S) keeps them and updates its instances.", "Close", EUIButton::Danger);
     if (Answer != EUIConfirm::Waiting)
     {
@@ -51,7 +52,8 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
 
         // Then + opens another scene
         const bool bOverPlus = Canvas.IsHovered() && Mouse.X > Left && Mouse.X < Left + SUI::Scaled(28.0f);
-        Canvas.Text({Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f}, "+", bOverPlus ? Colors.Text : Colors.TextMuted);
+        Canvas.Text({Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f}, "+",
+            bOverPlus ? Colors.Text : Colors.TextMuted);
         if (bOverPlus)
         {
             Tooltip = "Open another scene";
@@ -72,7 +74,8 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     const float CloseWidth = SUI::Scaled(TabClosePixels);
-    const float Width = SUI::MeasureText(Tab.Name) + SUI::MeasureText(Tab.Kind, EUIFont::Small) + SUI::Scaled(46.0f) + (Tab.bCanClose ? CloseWidth : 0.0f);
+    const float Width = SUI::MeasureText(Tab.Name) + SUI::MeasureText(Tab.Kind, EUIFont::Small) + SUI::Scaled(46.0f)
+        + (Tab.bCanClose ? CloseWidth : 0.0f);
     const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
     Canvas.FillRect({Left, 0.0f}, {Left + Width, Size.Y}, Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
     if (Tab.bActive)
@@ -84,7 +87,8 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
     }
     Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
-    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene), Tab.bActive ? Colors.TextMuted : Colors.TextFaint);
+    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene),
+        Tab.bActive ? Colors.TextMuted : Colors.TextFaint);
     Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     {
         const SUIFontScope Font(EUIFont::Small);
@@ -128,7 +132,8 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     }
     SUI::Tooltip("Shows the prefab in the Content Browser");
     SUI::SameLine(12.0f);
-    if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None, Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
+    if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None,
+            Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
     {
         FViewportMenus::ToggleCollision(Editor);
     }
@@ -140,11 +145,14 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     }
     SUI::Tooltip("Shows the prefab's origin, where an instance's place is");
     SUI::SameLine(12.0f);
-    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Stop : EUIIcon::Play, Prefab.bSimulating ? EUITone::Warning : EUITone::Ok))
+    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Stop : EUIIcon::Play,
+            Prefab.bSimulating ? EUITone::Warning : EUITone::Ok))
     {
         Editor.RunCommand(Prefab.bSimulating ? "play.stop" : "prefab.simulate");
     }
-    SUI::Tooltip(Prefab.bSimulating ? "Throws the running copy away" : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
+    SUI::Tooltip(Prefab.bSimulating
+            ? "Throws the running copy away"
+            : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
 }
 
 void SViewportPanel::DrawPilotStrip(FStringView Piloted)
@@ -182,7 +190,8 @@ void SViewportPanel::DrawToolBar()
     {
         FViewport::ToggleSpace(Data);
     }
-    SUI::Tooltip(FViewport::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's" : "The gizmo follows the world's axes; click for the selection's own");
+    SUI::Tooltip(FViewport::IsLocalSpace(Data) ? "The gizmo follows the selection's own axes; click for the world's"
+                                               : "The gizmo follows the world's axes; click for the selection's own");
     SUI::SameLine(2.0f);
     if (SUI::Button(FViewportNavigation::GetViewLabel(Data), EUIButton::Ghost))
     {

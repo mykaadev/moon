@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 
 // The editor's scene dialogs: Open Scene, with a list of the project's scenes; Save Scene as,
-// which asks for a name; and "Save changes before closing?", with Save All, Don't Save and
-// Cancel. It only draws; what they do is the FSceneDialogs library's, over the editor's
-// FSceneDialogsData
+// which asks for a name; and "Save changes before closing?", with Save All, Don't Save and Cancel
 class SSceneDialogs final
 {
 public: // Functions

@@ -1,5 +1,6 @@
 #include "Common/Library/FEditorText.h"
 
+#include "Meshes/Library/FMeshes.h"
 #include "Profiling/Library/FTrace.h"
 
 FString FEditorText::FormatAge(double Time)
@@ -14,4 +15,79 @@ FString FEditorText::FormatAge(double Time)
         return FString::Format("{} min", static_cast<int32>(Seconds / 60.0));
     }
     return FString::Format("{} h", static_cast<int32>(Seconds / 3600.0));
+}
+
+TArray<FString> FEditorText::DescribeMesh(const FMeshData& Mesh)
+{
+    // The full mesh: its triangles and draws, the images its materials show, its nodes; and each level's triangles
+    int32 Draws = 0;
+    TArray<int32> LodTriangles;
+    LodTriangles.Add(0);
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        while (LodTriangles.Num() <= Section.Lod)
+        {
+            LodTriangles.Add(0);
+        }
+        LodTriangles[Section.Lod] += static_cast<int32>(Section.IndexCount / 3);
+        Draws += Section.Lod == 0 ? 1 : 0;
+    }
+    const int32 Triangles = LodTriangles[0];
+    TArray<int32> Images;
+    for (const FMeshMaterial& Material : Mesh.Materials)
+    {
+        const int32 MaterialImages[] = {Material.BaseColorImage, Material.MetalRoughImage, Material.NormalImage, Material.OcclusionImage,
+                                        Material.EmissiveImage};
+        for (const int32 Image : MaterialImages)
+        {
+            if (Image >= 0)
+            {
+                Images.AddUnique(Image);
+            }
+        }
+    }
+    int32 Sockets = 0;
+    for (const FMeshNode& Node : Mesh.Nodes)
+    {
+        Sockets += Node.bSocket ? 1 : 0;
+    }
+    const FString CountParts[] = {
+        FString::FormatCount(Triangles, "triangle", "triangles"),
+        FString::FormatCount(Draws, "draw", "draws"),
+        FString::FormatCount(Images.Num(), "image", "images"),
+        FString::FormatCount(Mesh.Nodes.Num(), "node", "nodes"),
+        FString::FormatCount(Sockets, "socket", "sockets"),
+    };
+    const FString Counts = FString::Join(CountParts, Separator);
+
+    // Then how a body collides on it, and only what it has of simpler levels and warnings
+    TArray<FString> More;
+    More.Add(Mesh.Collision.IsEmpty() ? FString("collides on its triangles, or a hull when moving")
+                                      : FString::FormatCount(Mesh.Collision.Num(), "collision shape", "collision shapes"));
+    if (LodTriangles.Num() > 1)
+    {
+        TArray<FString> Levels;
+        for (const int32 Count : LodTriangles)
+        {
+            Levels.Add(FString::GroupDigits(Count));
+        }
+        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
+    }
+    if (!Mesh.Parts.IsEmpty())
+    {
+        // Parts draw only on entities whose mesh component names them, so the list says which they are
+        const TArray<FString> Names = FMeshes::GetPartNames(Mesh);
+        const FString Parts = FString::FormatCount(Names.Num(), "part", "parts");
+        More.Add(FString::Format("{} ({}), drawn only by entities that name them", Parts, FString::Join(Names, ", ")));
+    }
+    if (!Mesh.Warnings.IsEmpty())
+    {
+        More.Add(FString::FormatCount(Mesh.Warnings.Num(), "warning", "warnings"));
+    }
+    return {Counts, FString::Join(More, Separator)};
+}
+
+FString FEditorText::Shorten(FStringView Text)
+{
+    return Text.Len() > 24 ? FString::Format("{}\xE2\x80\xA6", Text.Left(24)) : FString(Text);
 }

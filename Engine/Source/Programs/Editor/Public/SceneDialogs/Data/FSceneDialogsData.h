@@ -1,15 +1,16 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/Data/FUIStyle.h"
 #include "SceneDialogs/SceneDialogsTypes.h"
+#include "UI/Data/FUIStyle.h"
 
-// The scene dialogs' state: the one source of truth for the tool, which only its library reads
-// and writes. The editor keeps it, as every tool may ask for a dialog
+// The scene dialogs' state, kept by the editor as every tool may ask for a dialog
 struct FSceneDialogsData final
 {
-    /** What waits, and the scene that Open waits to open */
+    /** What waits for the answer */
     ESceneDialogsPending Pending = ESceneDialogsPending::None;
+
+    /** The scene that Open waits to open */
     FString PendingReference{};
 
     /** The dialog to open in the next frame, or empty */
@@ -21,4 +22,3 @@ struct FSceneDialogsData final
     /** The scene chosen in Open Scene */
     FString Chosen{};
 };
-

@@ -11,9 +11,6 @@
 // problem. The foot counts what shows, what is unsaved and what is selected. A right-click
 // opens a menu of commands for an entity, a folder or the empty space; F2 renames the selected
 // entity in place. Beside it, the Scenes panel lists the project's scenes
-//
-// It only draws: the Outliner's state is FOutlinerData, which it reads and changes through the
-// FOutliner library
 class SOutlinerPanel final
 {
 public: // Functions
@@ -23,12 +20,30 @@ public: // Functions
     /** Registers the panel, the Scenes panel and the rename command */
     void Start();
 
-    /** Removes them */
+    /** Removes the panels and the rename command */
     void Stop();
 
 private:
     /** Draws the panel */
     void Draw();
+
+    /** Draws the bar: Filter and its menu, the search, + and the world's tag */
+    void DrawBar(const FOutlinerList& List);
+
+    /** Draws the chips of the filters that are on */
+    void DrawChips();
+
+    /** Draws the table of folders and entities */
+    void DrawTable(const FOutlinerList& List);
+
+    /** Opens and draws the menus of the rows and of the empty space */
+    void DrawMenus();
+
+    /** Draws what the list says when it has nothing to show */
+    void DrawEmptyNote(const FOutlinerList& List);
+
+    /** Draws the foot: what shows, what is unsaved, what is selected */
+    void DrawFoot(const FOutlinerList& List);
 
     /** Draws the Scenes panel: the project's scenes */
     void DrawScenes();
@@ -38,6 +53,9 @@ private:
 
     /** Draws the row of an entity, Depth steps in */
     void DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth);
+
+    /** Draws the label cell of an entity's row, Depth steps in */
+    void DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth);
 
     /** Draws the row of a folder */
     void DrawFolderRow(const FOutlinerFolderView& Folder);
@@ -49,11 +67,15 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The Outliner's state, which only the FOutliner library reads and writes */
+    /** The Outliner's state */
     FOutlinerData Data;
 
-    /** What was right-clicked, and the menu to open in this frame, until it opens */
+    /** The entity whose row was right-clicked */
     MEntity ContextEntity;
+
+    /** The folder whose row was right-clicked */
     FString ContextFolder;
+
+    /** The menu to open in this frame, until it opens */
     FStringView OpenMenu;
 };

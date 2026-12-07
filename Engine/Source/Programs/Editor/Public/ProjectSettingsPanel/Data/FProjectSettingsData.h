@@ -2,11 +2,12 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "UI/UITypes.h"
-#include "UI/Data/FUIStyle.h"
 #include "ProjectSettingsPanel/ProjectSettingsPanelTypes.h"
+#include "Settings/SettingsTypes.h"
+#include "UI/Data/FUIStyle.h"
+#include "UI/UITypes.h"
 
-// Project Settings' state: the one source of truth for the tool, which only its library reads and writes
+// Project Settings' state
 struct FProjectSettingsData final
 {
     /** The shown section */
@@ -18,8 +19,8 @@ struct FProjectSettingsData final
     /** Show only values that a layer changed */
     bool bModifiedOnly = false;
 
-    /** Where changes to project settings go: 0 the project, 1 the platform, 2 the user */
-    int32 TargetIndex = 0;
+    /** Where changes to project settings go: the project's, the platform's or the user's layer */
+    ESettingLayer Target = ESettingLayer::Project;
 
     /** The settings whose layers are unfolded */
     TArray<FString> Unfolded{};
@@ -30,8 +31,10 @@ struct FProjectSettingsData final
     /** The values being typed, by setting name or project field */
     TMap<FString, FString> Drafts{};
 
-    /** The game settings file being edited, and its text with the edits so far */
+    /** The game settings file being edited */
     FString GameSettingsFile{};
+
+    /** The game settings file's text, with the edits so far */
     FString GameSettingsText{};
 
     /** True when GameSettingsText has edits that its file does not have yet */

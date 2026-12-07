@@ -3,11 +3,14 @@
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
 
-// The History panel's library: which transactions show their commands, and undo and redo
+// The History panel's logic: which transactions show their commands, and undo and redo
 class FHistory final
 {
 public: // Functions
     FHistory() = delete;
+
+    /** The id of the History panel */
+    static constexpr FStringView PanelId = "Scene.History";
 
     /** The transactions, the newest first, as the panel shows them */
     [[nodiscard]] static TArray<FHistoryRowView> GetRows(const FHistoryData& Data, class MEditor& Editor);
@@ -21,11 +24,15 @@ public: // Functions
     /** Shows the commands of the transaction made at Time, or hides them */
     static void ToggleExpanded(FHistoryData& Data, double Time);
 
-    /** True when there is a change to take back, or to make again */
+    /** True when there is a change to take back */
     [[nodiscard]] static bool CanUndo(class MEditor& Editor);
+
+    /** True when there is an undone change to make again */
     [[nodiscard]] static bool CanRedo(class MEditor& Editor);
 
-    /** Takes back the last change, or makes the change that was undone again, through the commands */
+    /** Takes back the last change, through the commands */
     static void Undo(class MEditor& Editor);
+
+    /** Makes the change that was undone last again, through the commands */
     static void Redo(class MEditor& Editor);
 };

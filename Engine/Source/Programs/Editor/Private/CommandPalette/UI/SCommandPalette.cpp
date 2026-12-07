@@ -1,9 +1,10 @@
-#include "UI/Library/FUIStyles.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
+#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -31,50 +32,16 @@ void SCommandPalette::Draw()
         return;
     }
 
-    // The search, which keeps the keyboard; the arrows choose and Enter runs
+    // The arrows choose and Enter runs
     const TArray<const FCommandDesc*> Matches = FPalette::FindMatches(Data, Editor);
     const bool bDown = SUI::IsShortcutPressed("Down", true);
     const bool bUp = SUI::IsShortcutPressed("Up", true);
     const int32 ChosenIndex = FPalette::Choose(Data, Matches, (bDown ? 1 : 0) - (bUp ? 1 : 0));
-
     const float Width = SUI::Scaled(780.0f);
-    const float KeysWidth = SUI::MeasureText("\xE2\x86\x91\xE2\x86\x93 Enter", EUIFont::MonoSmall) + SUI::Scaled(14.0f);
-    SUI::SetNextWidth(Width - KeysWidth - SUI::GetItemSpacing().X);
-    if (FPalette::TakeFocus(Data))
-    {
-        SUI::FocusNext();
-    }
-    FString Query = FPalette::GetQuery(Data);
-    if (SUI::SearchBox("Palette.Search", Query, "Type a command, e.g. create, play, rename\xE2\x80\xA6"))
-    {
-        FPalette::SetQuery(Data, Query);
-    }
-    SUI::SameLine();
-    SUI::Tag("\xE2\x86\x91\xE2\x86\x93 Enter", EUITone::Muted);
-    SUI::Space(4.0f);
-
-    // The matches on the left
     const float Height = SUI::Scaled(380.0f);
     const float ListWidth = SUI::Scaled(340.0f);
-    bool bRun = false;
-    SUI::BeginPanel("Palette.List", {ListWidth, Height}, EUISurface::Panel, false);
-    for (int32 Index = 0; Index < Matches.Num(); ++Index)
-    {
-        if (DrawRow(*Matches[Index], Index == ChosenIndex, bRun))
-        {
-            FPalette::Choose(Data, Matches[Index]->Id);
-        }
-        if (Index == ChosenIndex && (bUp || bDown))
-        {
-            SUI::KeepLastVisible();
-        }
-    }
-    if (Matches.IsEmpty())
-    {
-        SUI::Space(16.0f);
-        SUI::TextWrapped("No command matches. The console's help lists them all.", EUITone::Faint);
-    }
-    SUI::EndPanel();
+    DrawSearch(Width);
+    const bool bRun = DrawMatches(Matches, ChosenIndex, bUp || bDown, {ListWidth, Height});
 
     // The chosen one on the right
     SUI::SameLine(0.0f);
@@ -97,6 +64,49 @@ void SCommandPalette::Draw()
     SUI::EndDialog();
 }
 
+void SCommandPalette::DrawSearch(float Width)
+{
+    // The search keeps the keyboard
+    const float KeysWidth = SUI::MeasureText("\xE2\x86\x91\xE2\x86\x93 Enter", EUIFont::MonoSmall) + SUI::Scaled(14.0f);
+    SUI::SetNextWidth(Width - KeysWidth - SUI::GetItemSpacing().X);
+    if (FPalette::TakeFocus(Data))
+    {
+        SUI::FocusNext();
+    }
+    FString Query = FPalette::GetQuery(Data);
+    if (SUI::SearchBox("Palette.Search", Query, "Type a command, e.g. create, play, rename\xE2\x80\xA6"))
+    {
+        FPalette::SetQuery(Data, Query);
+    }
+    SUI::SameLine();
+    SUI::Tag("\xE2\x86\x91\xE2\x86\x93 Enter", EUITone::Muted);
+    SUI::Space(4.0f);
+}
+
+bool SCommandPalette::DrawMatches(TArrayView<const FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size)
+{
+    bool bRun = false;
+    SUI::BeginPanel("Palette.List", Size, EUISurface::Panel, false);
+    for (int32 Index = 0; Index < Matches.Num(); ++Index)
+    {
+        if (DrawRow(*Matches[Index], Index == ChosenIndex, bRun))
+        {
+            FPalette::Choose(Data, Matches[Index]->Id);
+        }
+        if (Index == ChosenIndex && bScrollToChosen)
+        {
+            SUI::KeepLastVisible();
+        }
+    }
+    if (Matches.IsEmpty())
+    {
+        SUI::Space(16.0f);
+        SUI::TextWrapped("No command matches. The console's help lists them all.", EUITone::Faint);
+    }
+    SUI::EndPanel();
+    return bRun;
+}
+
 bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& bRun)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -117,7 +127,8 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
     // The category, then the title over the id
     {
         const SUIFontScope Font(EUIFont::Small);
-        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category, FUIStyles::GetToneColor(SUI::GetStyle(), FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
+        Canvas.Text({Padding, Top + (TextHeight - SmallHeight) * 0.5f}, Command.Category,
+            FUIStyles::GetToneColor(SUI::GetStyle(), FPalette::GetCategoryTone(Command.Category)).WithAlpha(Alpha));
     }
     const float TitleX = Padding + SUI::Scaled(76.0f);
 
@@ -129,8 +140,10 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
         {
             const float ChipWidth = SUI::MeasureText(Command.Shortcut, EUIFont::MonoSmall) + SUI::Scaled(10.0f);
             const float ChipTop = (Size.Y - MonoHeight - SUI::Scaled(2.0f)) * 0.5f;
-            Canvas.StrokeRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + MonoHeight + SUI::Scaled(2.0f)}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-            Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, Command.Shortcut, Colors.TextMuted.WithAlpha(Alpha));
+            Canvas.StrokeRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + MonoHeight + SUI::Scaled(2.0f)},
+                Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+            Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, Command.Shortcut,
+                Colors.TextMuted.WithAlpha(Alpha));
             Right -= ChipWidth + SUI::Scaled(6.0f);
         }
     }
@@ -139,7 +152,8 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, bool bChosen, bool& b
         const SUIFontScope Font(EUIFont::Small);
         const float ChipWidth = SUI::MeasureText("deletes", EUIFont::Small) + SUI::Scaled(10.0f);
         const float ChipTop = (Size.Y - SmallHeight - SUI::Scaled(2.0f)) * 0.5f;
-        Canvas.FillRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + SmallHeight + SUI::Scaled(2.0f)}, Colors.ChipError, SUI::Scaled(3.0f));
+        Canvas.FillRect({Right - ChipWidth, ChipTop}, {Right, ChipTop + SmallHeight + SUI::Scaled(2.0f)},
+            Colors.ChipError, SUI::Scaled(3.0f));
         Canvas.Text({Right - ChipWidth + SUI::Scaled(5.0f), ChipTop + SUI::Scaled(1.0f)}, "deletes", Colors.ChipErrorText.WithAlpha(Alpha));
         Right -= ChipWidth + SUI::Scaled(6.0f);
     }
@@ -203,9 +217,5 @@ void SCommandPalette::RunChosen(const FCommandDesc& Command)
 {
     // The palette closes, then says what the command did
     SUI::CloseDialog();
-    const FPalette::FRunResult Result = FPalette::Run(Data, Editor, Command);
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.bFailed ? EUINotify::Warning : EUINotify::Success, Result.Message);
-    }
+    SMenuList::Notify(FPalette::Run(Data, Editor, Command));
 }

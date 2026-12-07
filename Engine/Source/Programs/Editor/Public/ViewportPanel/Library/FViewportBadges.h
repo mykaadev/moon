@@ -35,6 +35,9 @@ private:
     /** The edge of Shape, HalfWidth either side of it */
     [[nodiscard]] static FShape Outline(FShape Shape, float HalfWidth);
 
-    /** Paints Color over Image where Distance, from a point in the badge's units to the edge of a shape, is below zero, blending the edge */
+    /**
+     * Paints Color over Image where Distance, from a point in the badge's units to the edge of a shape, is below zero,
+     * blending the edge
+     */
     static void PaintBadge(FImage& Image, FColor Color, const FShape& Distance);
 };

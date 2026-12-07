@@ -48,11 +48,13 @@ void MEditor::FollowContentChanges()
         bOthersChanged = (ReopenChangedDocument(Index, Changes) && Index > 0) || bOthersChanged;
     }
 
-    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside Prefabs/Ship/Ship.prefab: the scene's instances take their new values and keep their own
+    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside Prefabs/Ship/Ship.prefab: the scene's instances take
+    // their new values and keep their own
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
         const FString Folder = FPath::GetDirectory(FPath::GetDirectory(Change.Path));
-        return FFileSystem::IsFile(FPath::Combine(Folder, FString::Format("{}.{}", FPath::GetFileName(Folder), MPrefabLibrary::FileExtension)));
+        return FFileSystem::IsFile(FPath::Combine(
+            Folder, FString::Format("{}.{}", FPath::GetFileName(Folder), MPrefabLibrary::FileExtension)));
     };
     const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
     if (bPrefabChanged && !IsPlaying())
@@ -77,7 +79,9 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     }
     if (File.GetUnsavedCount() > 0)
     {
-        SUI::Notify(EUINotify::Warning, FString::Format("{} changed on disk. Saving here writes over those changes; reopen it to take them.", File.GetName()));
+        SUI::Notify(EUINotify::Warning,
+            FString::Format(
+                "{} changed on disk. Saving here writes over those changes; reopen it to take them.", File.GetName()));
         return false;
     }
 
@@ -135,7 +139,8 @@ void MEditor::StartBuild(bool bRun)
         SUI::Notify(EUINotify::Info, "A build is running already.");
         return;
     }
-    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), BuildConfiguration.Get(), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
+    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(),
+        BuildConfiguration.Get(), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     if (Started.IsError())
     {
         FLog::Error(LogBuild, "{}", Started.GetError().Message);
@@ -291,7 +296,8 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 #endif
     if (bRebuild)
     {
-        TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), Configuration, EBuildTarget::Editor);
+        TResult<TUniquePtr<MProjectBuildTask>> Started =
+            MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), Configuration, EBuildTarget::Editor);
         if (Started.IsError())
         {
             return Started.GetError();
@@ -303,7 +309,8 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     }
 
     // Without a build, the same program starts again
-    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FPlatformPaths::GetExecutableFileName(FProjects::GetEditorTargetName(ProjectName)));
+    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(),
+        FPlatformPaths::GetExecutableFileName(FProjects::GetEditorTargetName(ProjectName)));
     FProcessDesc Program;
     Program.Arguments = {Executable, "-RestoreSession"};
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
@@ -370,7 +377,9 @@ void MEditor::RestoreSession(const FEditorSession& Session)
     const TArray<MEntity> Entities = FindByIds(GetShownWorld(), Ids);
     SelectMany(Entities);
     Viewport->ReadViews(Session.Views);
-    FLog::Info(LogEditor, "Restored the session: {}, {} {} open, {} selected.", Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene, Documents.Num(), Documents.Num() == 1 ? "tab" : "tabs", Entities.Num());
+    FLog::Info(LogEditor, "Restored the session: {}, {} open, {} selected.",
+        Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene,
+        FString::FormatCount(Documents.Num(), "tab", "tabs"), Entities.Num());
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()

@@ -2,6 +2,8 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-07 | Editor libraries share steps one way: a helper only one source file uses is a private static member of the library; steps that several source files of a tool share live in `Library/F<Tool>Steps.h` + `.cpp`, never as a class declared inside a `.cpp` | one place to look, and headers stay small |
+| 2026-12-07 | A count with its word is `FString::FormatCount(N, "item", "items")`, with digits grouped by threes; tools no longer build `N == 1 ? ... : ...` by hand | one rule for every count the tools show |
 | 2026-12-07 | Command groups without state (assets, scenes, prefab lookups) bind plain functions with their context through `MCommands::Bind(&Function, Context)`; groups that share state between commands (the world's clipboard, the prefab runner) bind methods of a runner. Free names count on from a number the name ends in, with a space for entities ("Rock 2") and `_` for files ("Base_2") | a runner for a stateless group adds a class and a lifetime for nothing; file names stay free of spaces |
 | 2026-12-07 | Asset files and prefabs share one name rule (no slashes, colons, dots alone or spaces around it); a scene keeps the stricter one of letters, digits, `_` and `-` from a letter, as a project does | a scene's name is typed as a reference in commands and project settings, so it keeps the identifier form |
 | 2026-12-07 | `.clang-format` never puts a lambda on one line (`AllowShortLambdasOnASingleLine: None`): the body starts on its own line, as the standard asks, and every file that had a one-line lambda body was formatted again | the formatter and the standard agree, so formatting no longer undoes the standard |

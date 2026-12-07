@@ -2,8 +2,8 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Common/Library/FEditorText.h"
 #include "Common/UI/SMenuList.h"
-#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -78,7 +78,8 @@ void SAssetViewerPanel::Draw()
     if (Mesh.IsValid())
     {
         const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter,
+            Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }
     else
@@ -96,7 +97,7 @@ void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
     if (Mesh != nullptr && !Mesh->Warnings.IsEmpty())
     {
         SUI::SameLine();
-        const FString Warnings = FString::Format("{} {}", Mesh->Warnings.Num(), Mesh->Warnings.Num() == 1 ? "warning" : "warnings");
+        const FString Warnings = FString::FormatCount(Mesh->Warnings.Num(), "warning", "warnings");
         if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
         {
             bShowWarnings = !bShowWarnings;
@@ -145,7 +146,7 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     const SUIFontScope Font(EUIFont::MonoSmall);
     const float LineHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
     FVector2 At{SUI::Scaled(8.0f), SUI::Scaled(6.0f)};
-    for (const FString& Line : FContentBrowser::DescribeMesh(Mesh))
+    for (const FString& Line : FEditorText::DescribeMesh(Mesh))
     {
         Canvas.Text(At, Line, Colors.Text);
         At.Y += LineHeight;
@@ -159,7 +160,8 @@ void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mes
     const float Width = Canvas.GetSize().X - At.X * 2.0f;
     for (int32 Index = 0; Index < Mesh.Warnings.Num(); ++Index)
     {
-        Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight}, Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
+        Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight},
+            Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
         Canvas.Text({At.X + SUI::Scaled(4.0f), At.Y}, Mesh.Warnings[Index], Colors.TextFaint);
         At.Y += LineHeight;
     }

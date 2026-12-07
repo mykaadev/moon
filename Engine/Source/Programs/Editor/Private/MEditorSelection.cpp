@@ -16,7 +16,8 @@ MEntity MEditor::AddEntity(const FVector& Location)
 {
     if (!IsPlaying())
     {
-        const TOptional<FCommandResult> Result = RunCommand("entity.create", MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        const TOptional<FCommandResult> Result = RunCommand("entity.create",
+            MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
         return Result.IsSet() ? Result->Entity : MEntity();
     }
 

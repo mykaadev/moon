@@ -6,20 +6,24 @@
 #include "DetailsPanel/Data/FDetailsData.h"
 
 // Details' library: what Details shows for the selection (one entity, several, or an Outliner
-// folder) and for the scene's World Settings; the components and the property grid's context
-// for each; and every change. In the edit world, each edit is one transaction, from the press on
-// a field to its release, with the commands that make the same change; an edit to several
-// entities goes to all of them. The play world keeps no history
+// folder) and for the scene's World Settings, and every change. In the edit world, each edit is
+// one transaction, from the press on a field to its release; an edit to several entities goes to
+// all of them. The play world keeps no history
 class FDetails final
 {
 public: // Functions
     FDetails() = delete;
 
-    /** The ids of the panels */
+    /** The id of the Details panel */
     static constexpr FStringView DetailsPanelId = "Scene.Details";
+
+    /** The id of the World Settings panel */
     static constexpr FStringView WorldSettingsPanelId = "Scene.WorldSettings";
 
-    /** Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of another selection */
+    /**
+     * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
+     * another selection
+     */
     static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
 
     /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
@@ -43,20 +47,30 @@ public: // Functions
     static void SetActive(class MEditor& Editor, bool bActive);
 
     /** Puts the entity's id on the clipboard */
-    [[nodiscard]] static FMenus::FRunResult CopyId(class MEditor& Editor);
+    [[nodiscard]] static FRunResult CopyId(class MEditor& Editor);
 
-    /** The instance's prefab: select its asset, revert the entity to it, apply the instance to it, unpack the instance */
+    /** Selects the instance's prefab in the Content Browser */
     static void SelectPrefabAsset(class MEditor& Editor);
+
+    /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
-    [[nodiscard]] static FMenus::FRunResult ApplyToPrefab(class MEditor& Editor);
+
+    /** Writes the instance's values into its prefab */
+    [[nodiscard]] static FRunResult ApplyToPrefab(class MEditor& Editor);
+
+    /** Makes the instance's entities plain entities */
     static void Unpack(class MEditor& Editor);
 
-    /** The search over property names, and typing it */
+    /** The search over property names */
     [[nodiscard]] static const FString& GetSearch(const FDetailsData& Data) { return Data.Search; }
+
+    /** Keeps the typed search */
     static void SetSearch(FDetailsData& Data, FStringView Text) { Data.Search = FString(Text); }
 
-    /** True while only changed values show, and switching it */
+    /** True while only changed values show */
     [[nodiscard]] static bool IsChangedOnly(const FDetailsData& Data) { return Data.bChangedOnly; }
+
+    /** Shows only changed values, or every value */
     static void ToggleChangedOnly(FDetailsData& Data) { Data.bChangedOnly = !Data.bChangedOnly; }
 
     /** The Add menu: each registered component the entity does not have */
@@ -71,10 +85,13 @@ public: // Functions
     /** Folds a component's properties, or shows them */
     static void ToggleFolded(FDetailsData& Data, FStringView Key);
 
-    /** Removes the component TypeName from the entity of View */
+    /** Removes the component of View from the selected entity */
     static void RemoveComponent(class MEditor& Editor, const FDetailsComponentView& View);
 
-    /** After a component's grid changed a value: the entity jumps there instead of sliding, and several selected entities take the change */
+    /**
+     * After a component's grid changed a value: the entity jumps there instead of sliding, and several selected
+     * entities take the change
+     */
     static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
 
     /** Destroys the selected entities and their children */
@@ -93,8 +110,10 @@ public: // Functions
     /** The selected folder, with the name being typed */
     [[nodiscard]] static FDetailsFolderView GetFolder(FDetailsData& Data, class MEditor& Editor);
 
-    /** Keeps the name typed for the folder, and renames it */
+    /** Keeps the name typed for the folder */
     static void SetFolderName(FDetailsData& Data, FStringView Name) { Data.FolderName = FString(Name); }
+
+    /** Gives the folder the typed name */
     static void RenameFolder(FDetailsData& Data, class MEditor& Editor);
 
     // World Settings
@@ -117,5 +136,5 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the Add menu or the property menu */
-    [[nodiscard]] static FMenus::FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
 };

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 #include "PrefabInstancesPanel/PrefabInstancesPanelTypes.h"
 #include "World/FEntityId.h"
 
@@ -17,9 +17,13 @@ struct FPrefabInstancesKey final
     /** The instance that shows its overrides */
     FEntityId Expanded{};
 
-    /** The editor's command runs, the active tab's history changes and the prefab library's reloads */
+    /** The editor's command runs */
     uint64 Runs = 0;
+
+    /** The active tab's history changes */
     uint64 Changes = 0;
+
+    /** The prefab library's reloads */
     uint64 Reloads = 0;
 
     [[nodiscard]] bool operator==(const FPrefabInstancesKey& Other) const = default;
@@ -28,8 +32,10 @@ struct FPrefabInstancesKey final
 // What the Instances panel keeps between frames
 struct FPrefabInstancesData final
 {
-    /** The view, and what it was made from */
+    /** The view */
     FPrefabInstancesView View{};
+
+    /** What the view was made from; unset before the first */
     TOptional<FPrefabInstancesKey> ViewKey{};
 
     /** The instance root that shows its overrides; none for none */

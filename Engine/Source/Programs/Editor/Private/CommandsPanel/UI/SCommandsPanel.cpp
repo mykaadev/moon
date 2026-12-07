@@ -6,10 +6,9 @@
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Profiling/Library/FTrace.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
-static constexpr FStringView CommandsPanelId = "Agent.Commands";
 
 SCommandsPanel::SCommandsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -20,26 +19,26 @@ void SCommandsPanel::Start()
 {
     // Its tab counts the runs since it last showed
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(CommandsPanelId),
+        .Id = FString(FRecentCommands::PanelId),
         .Title = "Commands",
         .Group = "Scene",
         .Icon = EUIIcon::Terminal,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
         .GetCount = [this]()
-        {
-            return FRecentCommands::CountNew(Data, Editor);
-        },
+    {
+        return FRecentCommands::CountNew(Data, Editor);
+    },
     });
 }
 
 void SCommandsPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(CommandsPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FRecentCommands::PanelId);
 }
 
 void SCommandsPanel::Draw()
@@ -52,7 +51,8 @@ void SCommandsPanel::Draw()
         {.Label = "Command", .Width = 0.0f},
         {.Label = "Result", .Width = 0.0f},
     };
-    if (SUI::BeginTable("Commands.Runs", Columns, SUI::GetAvailableSize().Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(8.0f), false))
+    if (SUI::BeginTable("Commands.Runs", Columns,
+            SUI::GetAvailableSize().Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(8.0f), false))
     {
         for (const FCommandRunView& Run : Runs)
         {

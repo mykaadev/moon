@@ -10,7 +10,8 @@
 // step, written to History as property.set lines
 //
 //     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
-//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle || Input.Wheel != 0.0f);
+//     FViewportEdits::UpdatePilot(Data, Editor, Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle ||
+// Input.Wheel != 0.0f);
 class FViewportEdits final
 {
 public: // Functions
@@ -19,7 +20,10 @@ public: // Functions
     /** Starts, follows and ends a drag of the gizmo, one undo step per drag; true while the mouse works the gizmo */
     [[nodiscard]] static bool UpdateDrag(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
 
-    /** Moves each selected entity up or down until its box rests on the highest mesh under it, or on the ground when no mesh is there; one undo step */
+    /**
+     * Moves each selected entity up or down until its box rests on the highest mesh under it, or on the ground when no
+     * mesh is there; one undo step
+     */
     static TResult<FCommandResult> SnapToFloor(class MEditor& Editor);
 
     /** Looks through the camera entity Camera from the current pane, with its lens; moving the view then moves the camera */
@@ -28,7 +32,10 @@ public: // Functions
     /** Stops piloting; the camera stays where the view left it, and the pane that piloted gets its own field of view back */
     static void StopPiloting(FViewportData& Data);
 
-    /** Writes the view into the piloted camera, one undo step, once the view stood still after a move; bMouseMoving is true while the mouse moves it. Stops piloting when the pane or projection changes */
+    /**
+     * Writes the view into the piloted camera, one undo step, once the view stood still after a move; bMouseMoving is
+     * true while the mouse moves it. Stops piloting when the pane or projection changes
+     */
     static void UpdatePilot(FViewportData& Data, class MEditor& Editor, bool bMouseMoving);
 
     /** Adds a camera that sees what the view sees, with the same lens, and selects it; in a prefab's tab it goes under the prefab's root */
@@ -42,7 +49,8 @@ public: // Functions
 
 private:
     /** Lights the gizmo handle under the mouse, and starts a drag of the selected Entity when it is pressed */
-    static void HoverGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, MEntity Entity, const struct FTransformComponent& Transform);
+    static void HoverGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, MEntity Entity,
+        const struct FTransformComponent& Transform);
 
     /** Ends the gizmo's drag, closing its undo step when one is open */
     static void EndDrag(FViewportData& Data, class MEditor& Editor);
@@ -65,13 +73,23 @@ private:
     /** Writes a property.set line for each transform part of Entities, brings the world's transforms up to date and closes the undo step */
     static void EndEdit(class MEditor& Editor, TArrayView<const MEntity> Entities);
 
-    /** Moves Entity to the world point Location and, when it is set, turns it to the world rotation Rotation, through its local transform under its parent */
+    /**
+     * Moves Entity to the world point Location and, when it is set, turns it to the world rotation Rotation, through
+     * its local transform under its parent
+     */
     static void SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation = {});
 
-    /** The floor under the box from Min to Max: the highest mesh met by five lines down, leaving out Ignored and their children, else the ground; unset for nothing */
-    [[nodiscard]] static TOptional<float> FindFloor(class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored);
+    /**
+     * The floor under the box from Min to Max: the highest mesh met by five lines down, leaving out Ignored and their
+     * children, else the ground; unset for nothing
+     */
+    [[nodiscard]] static TOptional<float> FindFloor(
+        class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const MEntity> Ignored);
 
-    /** True when a camera placed at A sees what one placed at B sees: the same eye and direction in perspective, the same center and zoom in a flat view */
+    /**
+     * True when a camera placed at A sees what one placed at B sees: the same eye and direction in perspective, the
+     * same center and zoom in a flat view
+     */
     [[nodiscard]] static bool IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B);
 
     /** The selected entities with a transform whose parents are not selected too */

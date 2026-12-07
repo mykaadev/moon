@@ -25,7 +25,12 @@ struct FUnsavedSummary final
 // What a name typed in Save Scene as gives: whether it can be used, and the line under the field
 struct FSceneNameCheck final
 {
+    /** True when the name can be used */
     bool bValid = false;
+
+    /** The line under the field */
     FString Hint{};
+
+    /** The tone of the line under the field */
     EUITone Tone = EUITone::Faint;
 };

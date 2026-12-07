@@ -3,12 +3,9 @@
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
 
-// The History panel (Scene.History): the edit world's transactions, the newest first, with
-// who made each one, how many commands it ran and when. A click shows its commands. The
-// transactions that were undone are faded and struck through above a line that marks where
-// the world is now; Undo and Redo move that line
-//
-// It only draws; its state is FHistoryData, read and changed through the FHistory library
+// The History panel (Scene.History): the edit world's transactions, the newest first; a click
+// shows a transaction's commands, and undone ones are faded above a line that marks where the
+// world is now
 class SHistoryPanel final
 {
 public: // Functions
@@ -32,6 +29,6 @@ private: // Variables
     /** The editor */
     class MEditor& Editor;
 
-    /** The panel's state, which only the FHistory library reads and writes */
+    /** The panel's state */
     FHistoryData Data;
 };

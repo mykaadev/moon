@@ -20,7 +20,8 @@ static constexpr float MaximumPixelsPerCentimeter = 20.0f;
 static constexpr float MinimumFieldOfView = 1.0f;
 static constexpr float MaximumFieldOfView = 170.0f;
 
-// The smallest radius Frame fits, in centimeters: in perspective, and in the orthographic views, which keep some of the world around a small thing as a 2D scene expects
+// The smallest radius Frame fits, in centimeters: in perspective, and in the orthographic views, which keep some of the
+// world around a small thing as a 2D scene expects
 static constexpr float SmallestFrame = 25.0f;
 static constexpr float SmallestOrthographicFrame = 350.0f;
 
@@ -80,7 +81,8 @@ void MEditorViewCamera::Pan(FVector2 Delta, FVector2 PictureSize)
 {
     // The world size of a pixel at the target, so the point there stays under the mouse
     Goal.Reset();
-    const float Scale = Pose.IsOrthographic() ? 1.0f / Pose.PixelsPerCentimeter : Pose.Distance / (GetFocalPerHeight() * FMath::Max(PictureSize.Y, 1.0f));
+    const float Scale = Pose.IsOrthographic() ? 1.0f / Pose.PixelsPerCentimeter
+                                              : Pose.Distance / (GetFocalPerHeight() * FMath::Max(PictureSize.Y, 1.0f));
     Pose.Target = Pose.Target - Pose.GetRight() * (Delta.X * Scale) + Pose.GetUp() * (Delta.Y * Scale);
 }
 
@@ -235,8 +237,10 @@ void MEditorViewCamera::Advance(float Seconds)
     // Close enough: the move ends exactly at its goal
     const float Size = Pose.IsOrthographic() ? 1000.0f / To.PixelsPerCentimeter : To.Distance;
     const bool bPlaced = (Pose.Target - To.Target).Length() <= Size * SnapPlace;
-    const bool bScaled = FMath::Abs(FMath::Log(Pose.Distance / To.Distance)) <= SnapRatio && FMath::Abs(FMath::Log(Pose.PixelsPerCentimeter / To.PixelsPerCentimeter)) <= SnapRatio;
-    const bool bTurned = FMath::Abs(FMath::Remainder(To.Yaw - Pose.Yaw, 360.0f)) <= SnapDegrees && FMath::Abs(To.Pitch - Pose.Pitch) <= SnapDegrees;
+    const bool bScaled = FMath::Abs(FMath::Log(Pose.Distance / To.Distance)) <= SnapRatio
+        && FMath::Abs(FMath::Log(Pose.PixelsPerCentimeter / To.PixelsPerCentimeter)) <= SnapRatio;
+    const bool bTurned = FMath::Abs(FMath::Remainder(To.Yaw - Pose.Yaw, 360.0f)) <= SnapDegrees
+        && FMath::Abs(To.Pitch - Pose.Pitch) <= SnapDegrees;
     if (bPlaced && bScaled && bTurned)
     {
         Pose = To;

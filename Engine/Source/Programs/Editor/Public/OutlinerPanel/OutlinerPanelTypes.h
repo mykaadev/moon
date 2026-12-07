@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
+#include "World/MEntity.h"
 
 // An entity of the Outliner's list
 struct FOutlinerRow final
@@ -40,25 +41,50 @@ struct FOutlinerList final
     /** The folders of the roots, sorted; empty while folders are not shown or the list is filtered */
     TArray<FString> Folders{};
 
-    /** How many entities pass the search and the filters, and how many are not saved */
+    /** How many entities pass the search and the filters */
     int32 Shown = 0;
+
+    /** How many entities are not saved */
     int32 Unsaved = 0;
 };
 
 // An entity's row as the panel draws it
 struct FOutlinerEntityView final
 {
+    /** The entity */
     MEntity Entity{};
+
+    /** Its name */
     FString Name{};
+
+    /** Its kind for people */
     FStringView Kind{};
+
+    /** The icon of its kind */
     EUIIcon Icon{};
+
+    /** The icon's tone: accent when selected, prefab for an instance's entity */
     EUITone IconTone = EUITone::Faint;
+
+    /** The name's tone: faint while hidden in the viewport */
     EUITone NameTone = EUITone::Normal;
+
+    /** True when it is selected */
     bool bSelected = false;
+
+    /** True when it differs from the saved scene */
     bool bUnsaved = false;
+
+    /** True when it is hidden in the editor's viewport */
     bool bHidden = false;
+
+    /** True when it has children in the list */
     bool bHasChildren = false;
+
+    /** True when its children are folded */
     bool bFolded = false;
+
+    /** True while it is renamed in place */
     bool bRenaming = false;
 
     /** The first problem of the entity, for people, or empty */
@@ -68,53 +94,72 @@ struct FOutlinerEntityView final
     FString IdText{};
 };
 
+// The foot of the panel: what shows and is unsaved, and what is selected
+struct FOutlinerFootView final
+{
+    /** The counts of what shows and what is unsaved */
+    FString Left{};
+
+    /** How many entities are selected */
+    FString Right{};
+};
+
 // A folder's row as the panel draws it
 struct FOutlinerFolderView final
 {
+    /** The folder's name */
     FString Folder{};
+
+    /** How many roots it holds */
     int32 Count = 0;
+
+    /** True when it is selected */
     bool bSelected = false;
+
+    /** True when its content is folded */
     bool bFolded = false;
 };
 
 // One line of the list, in the order the panel draws them: a folder or an entity, Depth steps in
 struct FOutlinerLine final
 {
+    /** True for a folder's line, false for an entity's */
     bool bFolder = false;
-    int32 Depth = 0;
-    FOutlinerFolderView Folder{};
-    FOutlinerEntityView Entity{};
-};
 
-// What the Outliner can be asked to show only
-enum class EOutlinerOnly : uint8
-{
-    Unsaved,  // Entities with changes that are not saved
-    Problems, // Entities with a problem
-    Prefabs,  // The entities of prefab instances
+    /** How many steps in the line is */
+    int32 Depth = 0;
+
+    /** The folder, on a folder's line */
+    FOutlinerFolderView Folder{};
+
+    /** The entity, on an entity's line */
+    FOutlinerEntityView Entity{};
 };
 
 // The Outliner's own menu actions, as menu items carry them
 enum class EOutlinerAction : uint8
 {
-    ToggleOnlyUnsaved,
-    ToggleOnlyProblems,
-    ToggleOnlyPrefabs,
-    ToggleKind,     // Value: the kind
-    ToggleFolders,
-    ToggleIds,
-    ToggleSort,
-    ToggleFolded,   // Value: the folder
-    UnfoldAll,
-    ClearFilters,
-    TypeNewFolder,  // Value: the text typed
-    MoveToNewFolder,
-    RenameFolder,   // Value: the folder
+    ToggleOnlyUnsaved,  // Show only the unsaved entities, or all
+    ToggleOnlyProblems, // Show only the entities with problems, or all
+    ToggleOnlyPrefabs,  // Show only the entities of prefab instances, or all
+    ToggleKind,         // Hide or show a kind; Value: the kind
+    ToggleFolders,      // Group the roots by folder, or not
+    ToggleIds,          // Show the Id column, or hide it
+    ToggleSort,         // Sort the other way
+    ToggleFolded,       // Fold a folder, or unfold it; Value: the folder
+    UnfoldAll,          // Unfold every entity and folder
+    ClearFilters,       // Turn every filter off and clear the search
+    TypeNewFolder,      // Keep the new folder's name; Value: the text typed
+    MoveToNewFolder,    // Move the menu's entities into the new folder
+    RenameFolder,       // Show a folder's name in Details; Value: the folder
 };
 
 // A scene of the project, as the Scenes panel lists it
 struct FOutlinerScene final
 {
+    /** The scene's reference */
     FString Reference{};
+
+    /** True for the open scene */
     bool bOpen = false;
 };

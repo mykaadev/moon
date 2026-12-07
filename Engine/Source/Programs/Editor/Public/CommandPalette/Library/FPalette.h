@@ -1,21 +1,14 @@
 #pragma once
 
-#include "CoreMinimal.h"
 #include "CommandPalette/Data/FPaletteData.h"
+#include "Common/CommonTypes.h"
+#include "CoreMinimal.h"
 #include "UI/Data/FUIStyle.h"
 
-// The command palette's library: the search over every command by title, id and category, the
+// The command palette's logic: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it
 class FPalette final
 {
-public: // Types
-    /** What running a command gave: a message for people, and whether it failed */
-    struct FRunResult
-    {
-        FString Message;
-        bool bFailed = false;
-    };
-
 public: // Functions
     FPalette() = delete;
 
@@ -37,7 +30,10 @@ public: // Functions
     /** The commands whose title, id or category holds every word of the search, in the registry's order */
     [[nodiscard]] static TArray<const struct FCommandDesc*> FindMatches(const FPaletteData& Data, class MEditor& Editor);
 
-    /** The index of the chosen command in Matches, moved by Step (an arrow key's -1 or 1) and kept within them; the first when none is chosen */
+    /**
+     * The index of the chosen command in Matches, moved by Step (an arrow key's -1 or 1) and kept within them; the
+     * first when none is chosen
+     */
     [[nodiscard]] static int32 Choose(FPaletteData& Data, TArrayView<const struct FCommandDesc* const> Matches, int32 Step);
 
     /** Chooses the command Id */
@@ -61,8 +57,10 @@ public: // Functions
     /** Why Command cannot run now, for people, or empty when it can */
     [[nodiscard]] static FString GetUnavailableReason(class MEditor& Editor, const struct FCommandDesc& Command);
 
-    /** Whether Command changes the document, as a badge says it: "undoable" in the Ok tone, or "no document change" */
+    /** Whether Command changes the document, as a badge says it: "undoable", or "no document change" */
     [[nodiscard]] static FStringView GetChangeLabel(const struct FCommandDesc& Command);
+
+    /** The tone of the change badge: Ok for a command that changes the document */
     [[nodiscard]] static EUITone GetChangeTone(const struct FCommandDesc& Command);
 
     /** What running Command does, beside its Run button */

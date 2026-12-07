@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Settings/SettingsTypes.h"
 
 // Reads an application's settings: the project's, the platform's and the user's files, the
 // command line, the engine's own settings, and the project's game settings
@@ -36,8 +37,11 @@ public: // Functions
     /** Keeps which panels UI shows in the user's Layouts file, unless the run is automated; a file that cannot be used is reported and the panels start with their defaults */
     static void LoadLayouts(const struct FApplicationDesc& Desc, class MUIContext& UI);
 
-    /** Sets Name to Value in the user's layer of Settings and saves the user's file, when the run has one */
-    [[nodiscard]] static TResult<void> SetUserSetting(class MSettings& Settings, FStringView Name, FStringView Value);
+    /** Sets Name to Value in Layer of Settings and saves the layer's file, when the run has one */
+    [[nodiscard]] static TResult<void> SetSetting(class MSettings& Settings, FStringView Name, FStringView Value, ESettingLayer Layer);
+
+    /** Takes Name's value out of Layer of Settings and saves the layer's file, when the run has one */
+    [[nodiscard]] static TResult<void> ResetSetting(class MSettings& Settings, FStringView Name, ESettingLayer Layer);
 
     /** Reads the game settings file GameSettings of Registry into OutValues, an instance of Struct; a key that Struct does not have is a warning */
     [[nodiscard]] static TResult<void> ReadGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, void* OutValues);

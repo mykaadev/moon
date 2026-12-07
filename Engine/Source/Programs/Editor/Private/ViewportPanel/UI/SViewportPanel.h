@@ -68,7 +68,10 @@ private:
     /** Pane Index's picture, or null before it is made */
     [[nodiscard]] class MTexture* GetPicture(int32 Index) const;
 
-    /** Draws pane Index at Size: its picture with its overlays, and the mouse's work when it is the active pane. True when it asks for the right-click menu */
+    /**
+     * Draws pane Index at Size: its picture with its overlays, and the mouse's work when it is the active pane. True
+     * when it asks for the right-click menu
+     */
     [[nodiscard]] bool DrawPane(int32 Index, FVector2 Size, bool bSplit);
 
     /** Hands the mouse and keys over the active pane to the viewport; true when they ask for the right-click menu */
@@ -119,7 +122,10 @@ private:
     /** Draws the view modes, the Show menu and the layout button, right-aligned */
     void DrawModeBar();
 
-    /** Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed; Frozen is the pane's frozen culling */
+    /**
+     * Draws the shown world into Picture, as the current pane sees it, making the picture when its size changed; Frozen
+     * is the pane's frozen culling
+     */
     void RenderPane(class MRenderer& Renderer, FPaneRender& Pane);
 
     /** Draws the game as it draws itself, through its camera, into the current picture */
@@ -128,13 +134,19 @@ private:
     /** Draws the edit world as the current pane sees it, with its overlay and sprites, into the current picture */
     void RenderEditView(class MRenderer& Renderer, TOptional<FFrozenCulling>& Frozen);
 
-    /** Starts the current pane's scene in the view Mode and draws its meshes, with the drop preview's, and its debug drawing; Frozen is the pane's frozen culling */
+    /**
+     * Starts the current pane's scene in the view Mode and draws its meshes, with the drop preview's, and its debug
+     * drawing; Frozen is the pane's frozen culling
+     */
     void RenderScene(class MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the sprite quads, textured, or as outlines when bWireframe */
     void DrawSpriteQuads(class MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe);
 
-    /** Makes WorldRenderer's meshes follow the editor's rules with bEdit, what it hides left out and what is off darkened, else the game's; a change sends every mesh again */
+    /**
+     * Makes WorldRenderer's meshes follow the editor's rules with bEdit, what it hides left out and what is off
+     * darkened, else the game's; a change sends every mesh again
+     */
     void UseMeshRules(bool bEdit);
 
     /** Draws a ring around the selection while the game shows through its camera */

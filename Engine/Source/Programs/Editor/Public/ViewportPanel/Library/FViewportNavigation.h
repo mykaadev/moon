@@ -16,16 +16,28 @@ class FViewportNavigation final
 public: // Functions
     FViewportNavigation() = delete;
 
-    /** Moves the view by what the mouse and the keys did in a frame. In perspective the right button looks around and flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with the right or middle button and zoom toward the mouse. World is the world the view shows, whose meshes an orbit turns around */
+    /**
+     * Moves the view by what the mouse and the keys did in a frame. In perspective the right button looks around and
+     * flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button
+     * orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with
+     * the right or middle button and zoom toward the mouse. World is the world the view shows, whose meshes an orbit
+     * turns around
+     */
     static void Navigate(FViewportData& Data, class MEditor& Editor, MWorld& World, const FViewportInput& Input);
 
-    /** The mouse and the keys of a frame over Canvas, a picture of the world. While the mouse is held its cursor stands still, so the motion tells how far it moved */
+    /**
+     * The mouse and the keys of a frame over Canvas, a picture of the world. While the mouse is held its cursor stands
+     * still, so the motion tells how far it moved
+     */
     [[nodiscard]] static FViewportInput ReadInput(const class SUICanvas& Canvas, class MEditor& Editor);
 
     /** Holds the mouse in the next frame while the view's navigation wants it */
     static void HoldMouse(const FViewportData& Data, class MEditor& Editor, const FViewportInput& Input);
 
-    /** True when the view's navigation should hold the mouse, hidden and in place: while flying, orbiting or panning in perspective. Panning a flat view keeps the cursor, which follows the world under it */
+    /**
+     * True when the view's navigation should hold the mouse, hidden and in place: while flying, orbiting or panning in
+     * perspective. Panning a flat view keeps the cursor, which follows the world under it
+     */
     [[nodiscard]] static bool WantsMouseCapture(const FViewportData& Data, const FViewportInput& Input);
 
     /** Ends a flight or an orbit, and keeps a fly speed that the wheel changed in the user's settings */
@@ -37,10 +49,18 @@ public: // Functions
     /** A fly speed brought within its limits */
     [[nodiscard]] static float ClampFlySpeed(float Speed);
 
-    /** How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a thirtieth of a second; the fixed step in an automated run */
+    /**
+     * How long one frame of the view's moves lasts, in seconds: the length of the latest frames, never more than a
+     * thirtieth of a second; the fixed step in an automated run
+     */
     [[nodiscard]] static float GetFrameSeconds(class MEditor& Editor);
 
-    /** Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. A fit waits for the picture to have a size. Commands that move the view call it first, so what they set before the first frame stays */
+    /**
+     * Gives the open document its first look, once: a scene with meshes in perspective, through its game camera or
+     * around its meshes; a prefab of sprites fitted with room around them; anything else its 2D plane. A fit waits for
+     * the picture to have a size. Commands that move the view call it first, so what they set before the first frame
+     * stays
+     */
     static void TakeView(FViewportData& Data, class MEditor& Editor);
 
     /** Runs Look now when the picture has a size, or else keeps it as the waiting look */
@@ -52,7 +72,10 @@ public: // Functions
     /** Looks at the scene's 2D plane: from the top for a top-down scene, from the front for a side view */
     static void SetPlaneView(FViewportData& Data, class MEditor& Editor);
 
-    /** Moves the view so the selected entities fill it: smoothly, or at once when bSmooth is false. Before the picture has a size, or while the selection's meshes load, the focus waits for them */
+    /**
+     * Moves the view so the selected entities fill it: smoothly, or at once when bSmooth is false. Before the picture
+     * has a size, or while the selection's meshes load, the focus waits for them
+     */
     static void FocusSelection(FViewportData& Data, class MEditor& Editor, bool bSmooth = true);
 
     /** Moves the active pane's view to bookmark Slot of the active document, at once */
@@ -68,7 +91,10 @@ public: // Functions
     [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
 
 private: // Functions
-    /** Flies the perspective view while the right button is held: WASD, E and Q move it, Delta in pixels looks around, the wheel's Wheel notches change the speed */
+    /**
+     * Flies the perspective view while the right button is held: WASD, E and Q move it, Delta in pixels looks around,
+     * the wheel's Wheel notches change the speed
+     */
     static void Fly(FViewportData& Data, class MEditor& Editor, FVector2 Delta, float Wheel);
 
     /** The fly speed the user keeps in the settings, within its limits, or Current when there is none */

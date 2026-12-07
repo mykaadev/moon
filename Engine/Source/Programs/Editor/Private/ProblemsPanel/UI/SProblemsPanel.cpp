@@ -5,10 +5,9 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "UI/Widgets/SUI.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
-static constexpr FStringView ProblemsPanelId = "Debug.Problems";
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
     : Editor(InEditor)
@@ -19,26 +18,26 @@ void SProblemsPanel::Start()
 {
     // Its tab counts the problems
     Editor.GetApplication().GetUI().GetPanels().Register({
-        .Id = FString(ProblemsPanelId),
+        .Id = FString(FProblems::PanelId),
         .Title = "Problems",
         .Group = "Scene",
         .Icon = EUIIcon::Warning,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
         .GetCount = [this]()
-        {
-            return FProblems::Count(Editor);
-        },
+    {
+        return FProblems::Count(Editor);
+    },
     });
 }
 
 void SProblemsPanel::Stop()
 {
-    Editor.GetApplication().GetUI().GetPanels().Unregister(ProblemsPanelId);
+    Editor.GetApplication().GetUI().GetPanels().Unregister(FProblems::PanelId);
 }
 
 void SProblemsPanel::Draw()

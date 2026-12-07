@@ -15,8 +15,13 @@ enum class EContentTileSize : uint8
 // A step of the breadcrumb: Content, then each folder down to the shown one
 struct FContentCrumbView final
 {
+    /** The folder's name, or "Content" */
     FString Label{};
+
+    /** The folder's path in Content */
     FString Path{};
+
+    /** True for the shown folder */
     bool bCurrent = false;
 };
 
@@ -41,39 +46,59 @@ struct FContentFolderView final
 {
     /** Its path in Content, such as "Sprites/Ships"; empty for Content itself */
     FString Path{};
+
+    /** Its own name, the last part of its path */
     FString Name{};
+
+    /** How many assets are in it and under it */
     int32 Count = 0;
+
+    /** How many folders it is under, for its indent */
     int32 Depth = 0;
+
+    /** True for the shown folder */
     bool bSelected = false;
 };
 
 // An asset's tile in the Content Browser
 struct FContentTileView final
 {
-    /** The asset, its file's name, and its kind's name */
+    /** The asset */
     FAssetId Id{};
+
+    /** Its file's name */
     FString Name{};
+
+    /** Its kind's name */
     FString TypeName{};
 
     /** The picture of what it is */
     FAssetThumbnailView Thumbnail{};
 
-    /** True when it is the selected asset, and what its tooltip says */
+    /** True when it is the selected asset */
     bool bSelected = false;
+
+    /** Its file and what a double click does */
     FString Tooltip{};
 };
 
 // What points at the selected asset
 struct FContentReferenceView final
 {
+    /** The file or entity that points at it */
     FString Where{};
+
+    /** The field that holds its id */
     FString Field{};
 };
 
 // What the selected asset points at
 struct FContentDependencyView final
 {
+    /** The asset pointed at */
     FAssetId Id{};
+
+    /** Its path in Content */
     FString Path{};
 };
 
@@ -82,9 +107,17 @@ struct FContentDetailsView final
 {
     /** False when no asset is selected */
     bool bHasAsset = false;
+
+    /** Its kind's name in capitals */
     FString TypeTag{};
+
+    /** Its kind's tone */
     EUITone Tone = EUITone::Muted;
+
+    /** Its name without the extension */
     FString Name{};
+
+    /** Its kind and a line about it */
     FString Line{};
 
     /** A second line, empty when there is none */
@@ -93,30 +126,68 @@ struct FContentDetailsView final
     /** The second line's tooltip */
     FString MoreTooltip{};
 
+    /** Its path in Content */
     FString Path{};
+
+    /** The start of its id */
     FString ShortId{};
+
+    /** Its whole id */
     FString FullId{};
+
+    /** The name of the file that keeps its id */
     FString MetaFile{};
+
+    /** The last command's message about it */
     FString Note{};
+
+    /** True when the last command failed */
     bool bNoteFailed = false;
+
+    /** False while the game plays */
     bool bCanEdit = true;
+
+    /** True while its new name is typed */
     bool bRenaming = false;
+
+    /** The name being typed */
     FString Draft{};
+
+    /** True while a delete waits for a yes */
     bool bConfirmingDelete = false;
+
+    /** The delete question's title */
     FString DeleteTitle{};
+
+    /** What the delete does */
     FString DeleteText{};
+
+    /** True when something points at it, so the delete breaks references */
     bool bDeleteBreaks = false;
+
+    /** The delete button's label */
     FString DeleteButton{};
+
+    /** What points at it */
     TArray<FContentReferenceView> References{};
+
+    /** The title over what points at it, with their count */
     FString ReferencesTitle{};
+
+    /** What it points at */
     TArray<FContentDependencyView> Dependencies{};
 };
 
 // A folder that Move… can move the selected asset to
 struct FContentMoveChoiceView final
 {
+    /** The folder's path, starting at Content */
     FString Label{};
+
+    /** The folder's path in Content */
     FString Path{};
+
+    /** True for the folder the asset is in */
     bool bCurrent = false;
 };
 

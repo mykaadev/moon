@@ -40,6 +40,10 @@ constexpr void Swap(ValueType& A, ValueType& B)
     B = MoveTemp(Temporary);
 }
 
+/** ValueType without its reference, const and volatile: the plain type a forwarded argument holds */
+template <typename ValueType>
+using TRemoveCVRef = std::remove_cvref_t<ValueType>;
+
 /**
  * The number of elements in a built-in array, such as a table with one entry for each value of an enum
  *

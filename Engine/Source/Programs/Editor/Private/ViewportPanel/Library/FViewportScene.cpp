@@ -110,13 +110,16 @@ TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetI
 
 FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
-    const TOptional<FMeshHit> Hit = TraceMeshes(Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
+    const TOptional<FMeshHit> Hit = TraceMeshes(
+        Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
 FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Editor, MWorld& World, FVector2 Pixel)
 {
-    if (const TOptional<FMeshHit> Hit = TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {}); Hit.IsSet())
+    if (const TOptional<FMeshHit> Hit =
+            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
+        Hit.IsSet())
     {
         return Hit->Location;
     }
@@ -141,8 +144,11 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
         {
             break;
         }
-        const TSharedPtr<const FMeshData> Triangles = Candidate.bPart ? TSharedPtr<const FMeshData>() : GetPickData(Editor, Candidate.Mesh, true);
-        if (const TOptional<float> Distance = IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, Triangles.Get()); Distance.IsSet() && Distance.GetValue() < BestDistance)
+        const TSharedPtr<const FMeshData> Triangles =
+            Candidate.bPart ? TSharedPtr<const FMeshData>() : GetPickData(Editor, Candidate.Mesh, true);
+        if (const TOptional<float> Distance =
+                IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, Triangles.Get());
+            Distance.IsSet() && Distance.GetValue() < BestDistance)
         {
             BestDistance = Distance.GetValue();
             Best = FMeshHit{.Entity = Candidate.Entity, .Distance = BestDistance, .Location = Ray.Start + Ray.Direction * BestDistance};
@@ -151,12 +157,14 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
     return Best;
 }
 
-TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
+TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(
+    MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TArray<FMeshCandidate> Candidates;
-    const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](MEntity Entity,
+                                  const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
         if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && Editor.IsHiddenInEditor(Entity)) || IsUnderAny(Entity, Ignored))
         {
@@ -170,7 +178,13 @@ TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(MEdi
         }
         if (const TOptional<float> Distance = IntersectMesh(Ray, Transform.World, Min, Max, nullptr))
         {
-            Candidates.Add({.Entity = Entity, .Mesh = Mesh.Mesh, .Transform = Transform.World, .BoundsMin = Min, .BoundsMax = Max, .bPart = !Mesh.Part.IsEmpty(), .BoxDistance = Distance.GetValue()});
+            Candidates.Add({.Entity = Entity,
+                .Mesh = Mesh.Mesh,
+                .Transform = Transform.World,
+                .BoundsMin = Min,
+                .BoundsMax = Max,
+                .bPart = !Mesh.Part.IsEmpty(),
+                .BoxDistance = Distance.GetValue()});
         }
     };
     World.Each<FStaticMeshComponent, FTransformComponent>(AddCandidate);
@@ -362,7 +376,9 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
     AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, FindBounds);
 }
 
-void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
+void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
+    TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent,
+    const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // In the flat views the selection is always seen; in perspective the scene hides it, and the main one shows through faintly
     const bool bPerspective = !Data.View.GetPose().IsOrthographic();
@@ -378,7 +394,8 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
         const int32 First = Lines.Num();
         const FTransform& World = Entity.Get<FTransformComponent>().World;
         const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Data.PictureSize, World.Location) * Data.Density;
-        if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>(); Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
+        if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>();
+            Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
         {
             AddFrustum(Lines, World, *Lens, WorldPerPixel, Data.Density, Style);
         }
@@ -408,7 +425,9 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     }
 }
 
-void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data, TArrayView<const MEntity> Entities, const FDebugShape& Style, const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
+void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data,
+    TArrayView<const MEntity> Entities, const FDebugShape& Style,
+    const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // Each entity's mesh box, or a meter around its place
     FVector Min{FLT_MAX, FLT_MAX, FLT_MAX};
@@ -430,7 +449,8 @@ void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewport
     AddBox(Lines, FTransform::Identity(), Min, Max, Style.Color, Style.Thickness, Style.bOnTop);
 }
 
-void FViewportScene::AddFrustum(TArray<FDebugShape>& Lines, const FTransform& World, const FCameraComponent& Lens, float WorldPerPixel, float Density, const FDebugShape& Style)
+void FViewportScene::AddFrustum(TArray<FDebugShape>& Lines, const FTransform& World, const FCameraComponent& Lens,
+    float WorldPerPixel, float Density, const FDebugShape& Style)
 {
     // Lines from the eye to the corners of what it sees, for a 16:9 picture, with the near frame thin
     const FVector Forward = World.Rotation.RotateVector(FVector::Forward());
@@ -482,7 +502,8 @@ void FViewportScene::AddLine(TArray<FDebugShape>& Lines, const FDebugShape& Styl
     Line.Thickness = Thickness;
 }
 
-void FViewportScene::AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min, const FVector& Max, FColor Color, float Thickness, bool bOnTop)
+void FViewportScene::AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min,
+    const FVector& Max, FColor Color, float Thickness, bool bOnTop)
 {
     const int32 First = Lines.Num();
     const FVector Size{(Max.X - Min.X) * Transform.Scale.X, (Max.Y - Min.Y) * Transform.Scale.Y, (Max.Z - Min.Z) * Transform.Scale.Z};
@@ -499,7 +520,8 @@ FColor FViewportScene::GetSeeThrough(FColor Color)
     return Color.WithAlpha(static_cast<uint8>(static_cast<float>(Color.A) * SeeThroughAlpha));
 }
 
-TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform, const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)
+TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform,
+    const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)
 {
     // The line in the mesh's own space; its length changes with the scale, so distances stay the world's
     const FVector Scale = Transform.Scale;
@@ -510,12 +532,15 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
     const FQuat Inverse = Transform.Rotation.GetNormalized().Inverse();
     const FVector Start = Inverse.RotateVector(Ray.Start - Transform.Location);
     const FVector Direction = Inverse.RotateVector(Ray.Direction);
-    const FViewRay Local{.Start = {Start.X / Scale.X, Start.Y / Scale.Y, Start.Z / Scale.Z}, .Direction = {Direction.X / Scale.X, Direction.Y / Scale.Y, Direction.Z / Scale.Z}};
+    const FViewRay Local{.Start = {Start.X / Scale.X, Start.Y / Scale.Y, Start.Z / Scale.Z},
+        .Direction = {Direction.X / Scale.X, Direction.Y / Scale.Y, Direction.Z / Scale.Z}};
 
     // A small margin keeps flat boxes, such as a plane's, hittable
     static constexpr float Margin = 0.01f;
-    const bool bInside = Local.Start.X >= BoundsMin.X && Local.Start.X <= BoundsMax.X && Local.Start.Y >= BoundsMin.Y && Local.Start.Y <= BoundsMax.Y && Local.Start.Z >= BoundsMin.Z && Local.Start.Z <= BoundsMax.Z;
-    const TOptional<float> BoxHit = FMeshes::IntersectBox(Local.Start, FMeshes::GetInverse(Local.Direction), BoundsMin - FVector::One() * Margin, BoundsMax + FVector::One() * Margin, FLT_MAX);
+    const bool bInside = Local.Start.X >= BoundsMin.X && Local.Start.X <= BoundsMax.X && Local.Start.Y >= BoundsMin.Y
+        && Local.Start.Y <= BoundsMax.Y && Local.Start.Z >= BoundsMin.Z && Local.Start.Z <= BoundsMax.Z;
+    const TOptional<float> BoxHit = FMeshes::IntersectBox(Local.Start, FMeshes::GetInverse(Local.Direction),
+        BoundsMin - FVector::One() * Margin, BoundsMax + FVector::One() * Margin, FLT_MAX);
     const bool bBoxHit = !bInside && BoxHit.IsSet();
     const float BoxDistance = bBoxHit ? BoxHit.GetValue() : 0.0f;
     if (!bBoxHit && !bInside)

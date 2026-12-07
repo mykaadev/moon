@@ -69,7 +69,8 @@ FViewportBadges::FShape FViewportBadges::Box(FVector2 Min, FVector2 Max)
         const FVector2 Half = (Max - Min) * 0.5f;
         const FVector2 Offset = Point - (Min + Max) * 0.5f;
         const FVector2 Outside{FMath::Abs(Offset.X) - Half.X, FMath::Abs(Offset.Y) - Half.Y};
-        return FVector2{FMath::Max(Outside.X, 0.0f), FMath::Max(Outside.Y, 0.0f)}.Length() + FMath::Min(FMath::Max(Outside.X, Outside.Y), 0.0f);
+        return FVector2{FMath::Max(Outside.X, 0.0f), FMath::Max(Outside.Y, 0.0f)}.Length()
+            + FMath::Min(FMath::Max(Outside.X, Outside.Y), 0.0f);
     };
 }
 
@@ -126,7 +127,8 @@ void FViewportBadges::PaintBadge(FImage& Image, FColor Color, const FShape& Dist
     {
         for (int32 X = 0; X < Image.Width; ++X)
         {
-            const FVector2 Point{(static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f, (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f};
+            const FVector2 Point{(static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f,
+                (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f};
             const float Coverage = FMath::Clamp(0.5f - Distance(Point) / UnitsPerPixel, 0.0f, 1.0f);
             if (Coverage <= 0.0f)
             {
@@ -141,7 +143,9 @@ void FViewportBadges::PaintBadge(FImage& Image, FColor Color, const FShape& Dist
             const uint8 Channels[] = {Color.R, Color.G, Color.B};
             for (int32 Channel = 0; Channel < 3; ++Channel)
             {
-                const float Mixed = (static_cast<float>(Channels[Channel]) * Alpha + static_cast<float>(Pixel[Channel]) * Below) / FMath::Max(Total, 1.0e-6f);
+                const float Mixed =
+                    (static_cast<float>(Channels[Channel]) * Alpha + static_cast<float>(Pixel[Channel]) * Below)
+                    / FMath::Max(Total, 1.0e-6f);
                 Pixel[Channel] = static_cast<uint8>(FMath::Clamp(Mixed + 0.5f, 0.0f, 255.0f));
             }
             Pixel[3] = static_cast<uint8>(FMath::Clamp(Total * 255.0f + 0.5f, 0.0f, 255.0f));

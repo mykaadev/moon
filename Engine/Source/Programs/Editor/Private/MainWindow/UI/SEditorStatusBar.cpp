@@ -37,7 +37,9 @@ void SEditorStatusBar::Draw()
     // The scene and its entities, then the editor's build and the branch at the end
     SUI::SameLine(10.0f);
     SUI::TextInFont(Status.Scene, EUIFont::Small, EUITone::Muted);
-    const float EndWidth = SUI::MeasureText(Status.BuildText, EUIFont::Small) + (Status.Branch.IsEmpty() ? 0.0f : SUI::MeasureText(Status.Branch, EUIFont::MonoSmall) + SUI::Scaled(30.0f)) + SUI::Scaled(8.0f);
+    const float EndWidth = SUI::MeasureText(Status.BuildText, EUIFont::Small)
+        + (Status.Branch.IsEmpty() ? 0.0f : SUI::MeasureText(Status.Branch, EUIFont::MonoSmall) + SUI::Scaled(30.0f))
+        + SUI::Scaled(8.0f);
     SUI::SameLine();
     SUI::AlignRight(EndWidth);
     SUI::TextInFont(Status.BuildText, EUIFont::Small, EUITone::Faint);

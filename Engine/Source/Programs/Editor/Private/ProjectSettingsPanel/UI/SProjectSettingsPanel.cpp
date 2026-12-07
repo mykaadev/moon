@@ -1,10 +1,11 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
+#include "Common/UI/SMenuList.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -23,9 +24,9 @@ void SProjectSettingsPanel::Start()
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            Draw();
-        },
+    {
+        Draw();
+    },
     });
     FProjectSettings::RegisterCommands(Data, Editor);
 }
@@ -41,17 +42,34 @@ void SProjectSettingsPanel::Show(FStringView Section)
     FProjectSettings::Show(Data, Editor, Section);
 }
 
-void SProjectSettingsPanel::Notify(const FProjectSettings::FResult& Result)
-{
-    if (!Result.Message.IsEmpty())
-    {
-        SUI::Notify(Result.bFailed ? EUINotify::Warning : EUINotify::Success, Result.Message);
-    }
-}
-
 void SProjectSettingsPanel::Draw()
 {
-    // The bar: the search, Modified, and where project changes go
+    DrawBar();
+
+    // The sections on the left, the rows on the right
+    const FVector2 Room = SUI::GetAvailableSize();
+    DrawSections(Room.Y);
+    SUI::SameLine();
+    SUI::BeginRegion("Rows", {0.0f, Room.Y});
+    SUI::Heading(FProjectSettings::GetHeading(Data));
+    switch (FProjectSettings::GetPage(Data))
+    {
+    case ESettingsPage::Settings:
+        DrawSettings();
+        break;
+    case ESettingsPage::General:
+    case ESettingsPage::MapsStartup:
+        DrawProjectFile(FProjectSettings::GetPage(Data) == ESettingsPage::General);
+        break;
+    case ESettingsPage::Shortcuts:
+        DrawShortcuts();
+        break;
+    }
+    SUI::EndRegion();
+}
+
+void SProjectSettingsPanel::DrawBar()
+{
     SUI::SetNextWidth(SUI::Scaled(260.0f));
     FString Search = FProjectSettings::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search every setting"))
@@ -71,17 +89,23 @@ void SProjectSettingsPanel::Draw()
     const TArray<FString> TargetTips = FProjectSettings::GetTargetTooltips();
     const FStringView Targets[] = {TargetLabels[0], TargetLabels[1], TargetLabels[2]};
     const FStringView Tips[] = {TargetTips[0], TargetTips[1], TargetTips[2]};
-    int32 Target = FProjectSettings::GetTarget(Data);
+    static constexpr ESettingLayer Layers[] = {ESettingLayer::Project, ESettingLayer::Platform, ESettingLayer::User};
+    int32 Target = 0;
+    while (Target < 2 && Layers[Target] != FProjectSettings::GetTarget(Data))
+    {
+        ++Target;
+    }
     if (SUI::Segmented("Target", Targets, Target, Tips))
     {
-        FProjectSettings::SetTarget(Data, Target);
+        FProjectSettings::SetTarget(Data, Layers[Target]);
     }
     SUI::SameLine();
     SUI::TextInFont("Editor Preferences always go to your own file", EUIFont::Small, EUITone::Faint);
+}
 
-    // The sections on the left, the rows on the right
-    const FVector2 Room = SUI::GetAvailableSize();
-    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Room.Y}, true);
+void SProjectSettingsPanel::DrawSections(float Height)
+{
+    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Height}, true);
     FString Group;
     for (const FSettingsSectionView& Section : FProjectSettings::GetSections(Data, Editor))
     {
@@ -95,23 +119,6 @@ void SProjectSettingsPanel::Draw()
         {
             FProjectSettings::ChooseSection(Data, Section.Name);
         }
-    }
-    SUI::EndRegion();
-    SUI::SameLine();
-    SUI::BeginRegion("Rows", {0.0f, Room.Y});
-    SUI::Heading(FProjectSettings::GetHeading(Data));
-    switch (FProjectSettings::GetPage(Data))
-    {
-    case ESettingsPage::Settings:
-        DrawSettings();
-        break;
-    case ESettingsPage::General:
-    case ESettingsPage::MapsStartup:
-        DrawProjectFile(FProjectSettings::GetPage(Data) == ESettingsPage::General);
-        break;
-    case ESettingsPage::Shortcuts:
-        DrawShortcuts();
-        break;
     }
     SUI::EndRegion();
 }
@@ -147,39 +154,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         SUI::SameLine(5.0f);
     }
     SUI::SetNextWidth(Row.bReadOnly ? FieldWidth - SUI::Scaled(20.0f) : FieldWidth);
-    switch (Row.Field)
-    {
-    case ESettingField::Check:
-    {
-        bool bOn = Row.bOn;
-        if (SUI::Checkbox(FString::Format("##{}", Row.Name), bOn))
-        {
-            Notify(FProjectSettings::SetOn(Data, Editor, Row, bOn));
-        }
-        break;
-    }
-    case ESettingField::Choices:
-    {
-        TArray<FStringView> Choices;
-        for (const FString& Choice : Row.Choices)
-        {
-            Choices.Add(Choice);
-        }
-        int32 Chosen = Row.Chosen;
-        if (SUI::Segmented(Row.Name, Choices, Chosen))
-        {
-            Notify(FProjectSettings::SetChoice(Data, Editor, Row, Chosen));
-        }
-        break;
-    }
-    case ESettingField::Text:
-    {
-        FString Text = Row.Text;
-        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
-        Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
-        break;
-    }
-    }
+    DrawSettingField(Row);
 
     // The layer it comes from, then the arrow and the fold
     SUI::SameLine(8.0f);
@@ -195,7 +170,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         const SUIDisabledScope Disabled(!Row.bCanReset);
         if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
         {
-            Notify(FProjectSettings::Reset(Data, Editor, Row.Name));
+            SMenuList::Notify(FProjectSettings::Reset(Data, Editor, Row.Name));
         }
     }
     SUI::SameLine();
@@ -214,6 +189,43 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         SUI::TextInFont(Layer.Value, EUIFont::MonoSmall, Layer.bInUse ? EUITone::Normal : EUITone::Dim);
         SUI::SameLine(10.0f);
         SUI::TextInFont(Layer.Note, EUIFont::Small, EUITone::Faint);
+    }
+}
+
+void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
+{
+    switch (Row.Field)
+    {
+    case ESettingField::Check:
+    {
+        bool bOn = Row.bOn;
+        if (SUI::Checkbox(FString::Format("##{}", Row.Name), bOn))
+        {
+            SMenuList::Notify(FProjectSettings::SetOn(Data, Editor, Row, bOn));
+        }
+        break;
+    }
+    case ESettingField::Choices:
+    {
+        TArray<FStringView> Choices;
+        for (const FString& Choice : Row.Choices)
+        {
+            Choices.Add(Choice);
+        }
+        int32 Chosen = Row.Chosen;
+        if (SUI::Segmented(Row.Name, Choices, Chosen))
+        {
+            SMenuList::Notify(FProjectSettings::SetChoice(Data, Editor, Row, Chosen));
+        }
+        break;
+    }
+    case ESettingField::Text:
+    {
+        FString Text = Row.Text;
+        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
+        SMenuList::Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
+        break;
+    }
     }
 }
 
@@ -268,20 +280,21 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         SUI::Text("The project names no game settings file.", EUITone::Faint);
         for (int32 Index = 0; Index < File.CreatableSettings.Num(); ++Index)
         {
-            if (SUI::Button(FString::Format("Create {}##CreateSettings{}", File.CreatableSettings[Index], Index), EUIButton::Secondary, EUIIcon::Plus))
+            if (SUI::Button(FString::Format("Create {}##CreateSettings{}", File.CreatableSettings[Index], Index),
+                    EUIButton::Secondary, EUIIcon::Plus))
             {
-                Notify(FProjectSettings::CreateGameSettings(Data, Editor, Index));
+                SMenuList::Notify(FProjectSettings::CreateGameSettings(Data, Editor, Index));
             }
         }
         return;
     }
     const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssetRegistry()};
-    const FProjectSettings::FResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
+    const FRunResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
         [&Context](const FStructInfo& Struct, void* Object)
-        {
-            return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
-        });
-    if (Result.bFailed)
+    {
+        return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
+    });
+    if (Result.Kind == EUINotify::Warning)
     {
         SUI::TextWrapped(Result.Message, EUITone::Faint);
     }
@@ -293,10 +306,11 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
     FString Text(Value);
     const EUIFieldEvent Event = SUI::RenameField(Label, Text, false);
-    Notify(FProjectSettings::TypeProjectField(Data, Editor, Field, Text, Event == EUIFieldEvent::Submitted));
+    SMenuList::Notify(FProjectSettings::TypeProjectField(Data, Editor, Field, Text, Event == EUIFieldEvent::Submitted));
 }
 
-void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon)
+void SProjectSettingsPanel::DrawProjectAsset(
+    FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon)
 {
     const FString MenuId = FString::Format("{}.Menu", Id);
     if (SUI::Button(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, Icon))
@@ -309,7 +323,7 @@ void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field
         {
             if (SUI::MenuItem(Choice.Label, "", Choice.bChosen))
             {
-                Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Choice.Id));
+                SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Choice.Id));
             }
         }
         SUI::EndPopupMenu();
@@ -322,11 +336,14 @@ void SProjectSettingsPanel::DrawShortcuts()
     if (FProjectSettings::IsRecording(Data))
     {
         Editor.HoldShortcuts();
-        Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
+        SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
     }
-    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go to your own settings file, as keys.<command> settings.", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
+                    "to your own settings file, as keys.<command> settings.",
+        EUIFont::Small, EUITone::Faint);
 
-    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f}, {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
+    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f},
+        {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
     if (!SUI::BeginTable("Shortcuts", Columns, 0.0f, true))
     {
         return;
@@ -344,7 +361,8 @@ void SProjectSettingsPanel::DrawShortcuts()
         SUI::TableColumn();
 
         // The keys, as a button that records new ones; shared keys show as a warning
-        if (SUI::Button(FString::Format("{}##Keys.{}", Row.KeysLabel, Row.Id), Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
+        if (SUI::Button(FString::Format("{}##Keys.{}", Row.KeysLabel, Row.Id),
+                Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
         {
             FProjectSettings::ToggleRecording(Data, Row.Id);
             Editor.HoldShortcuts();
@@ -356,7 +374,7 @@ void SProjectSettingsPanel::DrawShortcuts()
         SUI::TableColumn();
         if (Row.bCanReset && SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
         {
-            Notify(FProjectSettings::ResetKeys(Editor, Row.Id));
+            SMenuList::Notify(FProjectSettings::ResetKeys(Editor, Row.Id));
         }
     }
     SUI::EndTable();

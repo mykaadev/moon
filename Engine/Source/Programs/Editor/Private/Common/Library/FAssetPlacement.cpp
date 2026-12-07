@@ -1,7 +1,6 @@
 #include "Common/Library/FAssetPlacement.h"
 
 #include "Application/MApplication.h"
-#include "Rendering/MRenderAssets.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -13,11 +12,12 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MStaticMesh.h"
-#include "World/MWorld.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MScopedTransaction.h"
+#include "World/MWorld.h"
 
 bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
 {
@@ -45,7 +45,10 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     }
     // In a prefab, under its root, where it was put: a prefab keeps one root
     const MEntity Parent = FindPrefabRoot(Editor);
-    const FVector Local = Parent.IsValid() ? FTransform{Location, FQuat::Identity(), FVector::One()}.GetRelativeTo(Parent.Get<FTransformComponent>().World).Location : Location;
+    const FVector Local = Parent.IsValid() ? FTransform{Location, FQuat::Identity(), FVector::One()}
+                                                 .GetRelativeTo(Parent.Get<FTransformComponent>().World)
+                                                 .Location
+                                           : Location;
     const FAssetEntry* Texture = nullptr;
     const FAssetEntry* Flipbook = nullptr;
     FVector2 Size;
@@ -62,13 +65,12 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
 
     // A prefab or a scene, as an instance
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Local.X, Local.Y, Local.Z);
-    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
-    MCommandArguments Arguments = MCommandArguments().Set("prefab", Entry.Id.ToString()).Set("location", At);
-    if (Parent.IsValid())
-    {
-        Arguments.Set("parent", FWorldCommands::GetReference(Parent));
-    }
-    return Editor.RunCommand("prefab.place", Arguments).IsSet();
+    const MScopedTransaction Transaction(Editor.GetTransactions(),
+        FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
+    return Editor
+        .RunCommand("prefab.place",
+            WithParent(MCommandArguments().Set("prefab", Entry.Id.ToString()).Set("location", At), Parent))
+        .IsSet();
 }
 
 FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
@@ -96,12 +98,12 @@ MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
     MEntity Root;
     Editor.GetShownWorld().Each<FTransformComponent>(
         [&Root](MEntity Entity, const FTransformComponent&)
+    {
+        if (!Root.IsValid() && !Entity.GetParent().IsValid())
         {
-            if (!Root.IsValid() && !Entity.GetParent().IsValid())
-            {
-                Root = Entity;
-            }
-        });
+            Root = Entity;
+        }
+    });
     return Root;
 }
 
@@ -137,7 +139,8 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     return Instance.IsOk() ? Instance.GetValue() : MEntity();
 }
 
-bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture, FVector2& OutSize, const FAssetEntry*& OutFlipbook)
+bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture,
+    FVector2& OutSize, const FAssetEntry*& OutFlipbook)
 {
     if (Entry.Type == EAssetType::Texture)
     {
@@ -168,7 +171,8 @@ const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Pay
     return Id.IsSet() ? Editor.GetApplication().GetAssetRegistry().Find(Id.GetValue()) : nullptr;
 }
 
-void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, FVector2 Size, const FAssetEntry* Flipbook, MEntity Parent)
+void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, FVector2 Size,
+    const FAssetEntry* Flipbook, MEntity Parent)
 {
     // Named after the asset placed: the flipbook, or the texture
     const FString Name = FPath::GetBaseFileName(Flipbook != nullptr ? Flipbook->SourcePath : Entry.SourcePath);
@@ -185,24 +189,18 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
         return;
     }
     const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Name), EChangeSource::Editor);
-    MCommandArguments Arguments = MCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z));
-    if (Parent.IsValid())
-    {
-        Arguments.Set("parent", FWorldCommands::GetReference(Parent));
-    }
-    const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Arguments);
-    if (!Created.IsSet())
+    const TOptional<FString> Reference = CreateEntity(Editor, Name, Location, Parent);
+    if (!Reference.IsSet())
     {
         return;
     }
-    const FString Reference = FWorldCommands::GetReference(Created->Entity);
-    (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "Sprite"));
-    (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Texture").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
-    (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Sprite.Size").Set("value", FString::Format("[{}, {}]", Size.X, Size.Y)));
+    AddComponent(Editor, *Reference, "Sprite");
+    SetProperty(Editor, *Reference, "Sprite.Texture", FString::Format("\"{}\"", Entry.Id.ToString()));
+    SetProperty(Editor, *Reference, "Sprite.Size", FString::Format("[{}, {}]", Size.X, Size.Y));
     if (Flipbook != nullptr)
     {
-        (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "Flipbook"));
-        (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "Flipbook.Flipbook").Set("value", FString::Format("\"{}\"", Flipbook->Id.ToString())));
+        AddComponent(Editor, *Reference, "Flipbook");
+        SetProperty(Editor, *Reference, "Flipbook.Flipbook", FString::Format("\"{}\"", Flipbook->Id.ToString()));
     }
 }
 
@@ -219,17 +217,38 @@ void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const
         return;
     }
     const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Name), EChangeSource::Editor);
-    MCommandArguments Arguments = MCommandArguments().Set("name", Name).Set("location", FString::Format("[{}, {}, {}]", Place.X, Place.Y, Place.Z));
+    const TOptional<FString> Reference = CreateEntity(Editor, Name, Place, Parent);
+    if (!Reference.IsSet())
+    {
+        return;
+    }
+    AddComponent(Editor, *Reference, "StaticMesh");
+    SetProperty(Editor, *Reference, "StaticMesh.Mesh", FString::Format("\"{}\"", Entry.Id.ToString()));
+}
+
+MCommandArguments FAssetPlacement::WithParent(MCommandArguments Arguments, MEntity Parent)
+{
     if (Parent.IsValid())
     {
         Arguments.Set("parent", FWorldCommands::GetReference(Parent));
     }
-    const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Arguments);
-    if (!Created.IsSet())
-    {
-        return;
-    }
-    const FString Reference = FWorldCommands::GetReference(Created->Entity);
-    (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", "StaticMesh"));
-    (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", "StaticMesh.Mesh").Set("value", FString::Format("\"{}\"", Entry.Id.ToString())));
+    return Arguments;
+}
+
+TOptional<FString> FAssetPlacement::CreateEntity(MEditor& Editor, FStringView Name, const FVector& Location, MEntity Parent)
+{
+    const FString At = FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z);
+    const TOptional<FCommandResult> Created = Editor.RunCommand(
+        "entity.create", WithParent(MCommandArguments().Set("name", Name).Set("location", At), Parent));
+    return Created.IsSet() ? TOptional<FString>(FWorldCommands::GetReference(Created->Entity)) : TOptional<FString>();
+}
+
+void FAssetPlacement::AddComponent(MEditor& Editor, FStringView Reference, FStringView Component)
+{
+    (void)Editor.RunCommand("component.add", MCommandArguments().Set("entity", Reference).Set("component", Component));
+}
+
+void FAssetPlacement::SetProperty(MEditor& Editor, FStringView Reference, FStringView Path, FStringView Value)
+{
+    (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Value));
 }

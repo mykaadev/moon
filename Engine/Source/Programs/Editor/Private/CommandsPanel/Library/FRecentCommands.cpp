@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Common/Library/FEditorText.h"
+#include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
 #include "UI/MUIContext.h"
 
@@ -37,5 +38,5 @@ TArray<FCommandRunView> FRecentCommands::GetRuns(MEditor& Editor)
 
 void FRecentCommands::ShowHistory(MEditor& Editor)
 {
-    Editor.GetApplication().GetUI().FocusPanel("Scene.History");
+    Editor.GetApplication().GetUI().FocusPanel(FHistory::PanelId);
 }

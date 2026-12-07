@@ -112,3 +112,14 @@ TEST_CASE("Text reads as a number only when all of it is one")
     CHECK(FChar::GetHexValue('F') == 15);
     CHECK(FChar::GetHexValue('g') == -1);
 }
+
+TEST_CASE("A count reads with its digits grouped by threes and the word that fits it")
+{
+    CHECK(FString::FormatCount(1, "draw", "draws") == "1 draw");
+    CHECK(FString::FormatCount(0, "draw", "draws") == "0 draws");
+    CHECK(FString::FormatCount(12480, "triangle", "triangles") == "12,480 triangles");
+    CHECK(FString::GroupDigits(999) == "999");
+    CHECK(FString::GroupDigits(1000000) == "1,000,000");
+    CHECK(FString::GroupDigits(-12480) == "-12,480");
+    CHECK(FString::GroupDigits(-100) == "-100");
+}
