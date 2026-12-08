@@ -1,0 +1,11 @@
+[Object]
+Id = "d507b540-8218-4e64-9f7d-b43099dd70e9"
+Name = "OrmCards"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [300.0, -125.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "793b882d-f4b4-42f9-8c35-44bc18808fd1"

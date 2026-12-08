@@ -1,0 +1,11 @@
+[Object]
+Id = "d031f94e-c5ad-4d53-a8ed-d0a02b5ff0f6"
+Name = "Fence"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, 125.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "961dfa97-356d-4616-ad76-aafe747f3ab0"

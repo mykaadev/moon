@@ -3,6 +3,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/FGuid.h"
+#include "Misc/Library/FSystem.h"
 
 #include <doctest/doctest.h>
 
@@ -109,6 +110,15 @@ TEST_CASE("A benchmark waits for the assets before its warm-up")
     CHECK(Report.Frames == 2);
     CHECK(Report.bAssetsLoaded);
     CHECK(MBenchmark::WriteReport(Report).Contains("AssetWaitSeconds = "));
+}
+
+TEST_CASE("A benchmark's wait for the assets counts from its making, so loads before the first frame count")
+{
+    const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f);
+    REQUIRE(Benchmark.IsValid());
+    FSystem::Sleep(0.02);
+    Benchmark->EndFrame(10, 0, false);
+    CHECK(Benchmark->GetReport("Game", "Debug").AssetWaitSeconds >= 0.02);
 }
 
 TEST_CASE("A game clock that stands still takes no fixed steps, so work done in fixed steps waits with it")

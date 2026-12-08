@@ -38,6 +38,7 @@ Tags = 2500
 
 | Scene | Load |
 | --- | --- |
+| `Assets/Loading` | One of every model; the bench also runs it from the sources, and times the cook |
 | `Assets/MeshSwap` | 600 of 6,000 copies change mesh each step |
 | `Audio/SoundSwarm` | 64 loops and 16 short sounds a step |
 | `CullingAndLod/CrateField` | 10,000 crates and pillars and 1,000 sphere meshes in a 400 m grid |

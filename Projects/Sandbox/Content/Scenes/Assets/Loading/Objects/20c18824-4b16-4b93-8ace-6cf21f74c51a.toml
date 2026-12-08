@@ -1,0 +1,9 @@
+[Object]
+Id = "20c18824-4b16-4b93-8ace-6cf21f74c51a"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "One of every model of the Sandbox, to time loading: the benchmark's asset wait is the load from cooked files, and the test bench runs the scene a second time as Assets/Loading (sources), reading every model from its .glb. The run's report also times cooking every model from nothing."

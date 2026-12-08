@@ -92,7 +92,7 @@ private: // Variables
     /** The longest wait for the assets, in nanoseconds of the system's steady clock */
     uint64 MaxAssetWait = 0;
 
-    /** When the wait for the assets began, on the system's steady clock; 0 before the first frame */
+    /** When the wait for the assets began, on the system's steady clock: when the benchmark was made, before the scene opens */
     uint64 AssetWaitStart = 0;
 
     /** How long the run waited for its assets, in seconds */

@@ -69,7 +69,7 @@ While an Insights panel is on screen, it asks the other Debug and Development pr
 MyGame -Benchmark=60 -Offscreen
 ```
 
-Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. First the run waits, up to a minute, until `Application.IsLoading()` says nothing loads any more (textures, meshes, terrain chunks), with the game's clock standing still, so the measured frames draw the whole scene and work that follows game time or fixed steps starts from the same state; then two seconds warm up. Neither is counted. A wait that gives up still measures, but the report says `AssetsLoaded = false` and the program exits with code 1. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
+Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. First the run waits, up to a minute, until `Application.IsLoading()` says nothing loads any more (textures, meshes, terrain chunks), counted from before the scene opens, with the game's clock standing still, so the measured frames draw the whole scene and work that follows game time or fixed steps starts from the same state; then two seconds warm up. Neither is counted. A wait that gives up still measures, but the report says `AssetsLoaded = false` and the program exits with code 1. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
 
 The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, how long the run waited for the assets (`AssetWaitSeconds`) and whether they loaded, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights. `MBenchmark::ReadReport` reads a report back into an `FBenchmarkReport`, the same struct `WriteReport` writes.
 
@@ -80,6 +80,8 @@ Sandbox -Offscreen -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2
 ```
 
 `-Only` keeps the scenes whose path holds its text, and fails when none does; `-Compare` names an earlier run's folder from the project's folder, adds each scene's change in frame time from it and logs it, and fails when the folder holds no reports. A scene fails when its program fails, measured a scene still loading, or runs far past its time, which stops it. Each row also shows the most sounds playing and the seconds the scene waited for its assets.
+
+Before the scenes, the run cooks every model of the project from nothing into a folder of its own, and puts the time, the models and their sizes before and after in the report's heading; then it brings the project's cooked files up to date, so every scene loads as a game does. `Assets/Loading`, one of every model, runs twice: from the cooked files, and again as `Assets/Loading (sources)` with `-NoCooked`, reading each model from its `.glb`. Their asset waits compare the two loads.
 
 Every game's tests include a one-second benchmark. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 

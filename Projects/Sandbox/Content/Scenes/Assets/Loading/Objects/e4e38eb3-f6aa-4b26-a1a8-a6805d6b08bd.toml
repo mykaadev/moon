@@ -1,0 +1,11 @@
+[Object]
+Id = "e4e38eb3-f6aa-4b26-a1a8-a6805d6b08bd"
+Name = "MaterialSample"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, 875.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "aa453307-3212-4983-bf5a-0beb12c7bfff"

@@ -44,7 +44,7 @@ Every scene is measured with no extra work:
 Sandbox -Offscreen -BenchmarkScenes=5 -Only=MovingCasters
 ```
 
-Each scene runs in a program of its own without a window: it waits for the assets, warms up for two seconds, then measures five seconds of game time. The report goes to `Projects/Sandbox/Saved/Benchmarks/<time>/Report.md`. Add `-Compare="Saved/Benchmarks/<an earlier time>"` to see each scene's change in frame time.
+Each scene runs in a program of its own without a window: it waits for the assets, warms up for two seconds, then measures five seconds of game time. The report goes to `Projects/Sandbox/Saved/Benchmarks/<time>/Report.md`. Add `-Compare="Saved/Benchmarks/<an earlier time>"` to see each scene's change in frame time. Every run first times cooking the Sandbox's models, and runs `Assets/Loading` a second time from the models' sources.
 
 ## 4. Keep its picture
 

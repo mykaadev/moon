@@ -1,0 +1,11 @@
+[Object]
+Id = "c5635559-500f-40ef-a278-96aefa0aaaae"
+Name = "Lamp"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, 375.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "c259dea0-c7a3-4ea9-8953-a3a54ff0aa3f"

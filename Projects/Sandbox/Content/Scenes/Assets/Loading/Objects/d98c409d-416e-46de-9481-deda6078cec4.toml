@@ -1,0 +1,11 @@
+[Object]
+Id = "d98c409d-416e-46de-9481-deda6078cec4"
+Name = "LitCard"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, 625.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "379a8fd8-7c66-4394-86e7-ddd38d4c0a36"

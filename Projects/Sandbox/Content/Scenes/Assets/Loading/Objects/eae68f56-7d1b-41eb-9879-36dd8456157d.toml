@@ -1,0 +1,11 @@
+[Object]
+Id = "eae68f56-7d1b-41eb-9879-36dd8456157d"
+Name = "ChartCards"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, -375.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "a3076cca-9779-4c05-ac66-cf525faa8b80"

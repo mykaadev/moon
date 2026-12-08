@@ -8,16 +8,24 @@
 // starts: the same game opening the scene with -Scene and measuring it with -Benchmark, without a
 // window. Each scene writes its report and its trace into the run's folder; at the end the run
 // writes Report.md there, each scene beside its change from an earlier run. A scene's program
-// that runs far longer than its measure is stopped and the scene marked failed
+// that runs far longer than its measure is stopped and the scene marked failed.
 //
-//     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder);
+// First the run times cooking every model of the project from nothing, then brings the project's
+// cooked files up to date, so the scenes load as games do. The loading scene runs twice: once
+// from the cooked files and once from the models' sources, so its asset waits compare the two
+//
+//     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder, Assets, Jobs);
 //     // each frame:
 //     if (Run.Update()) { Application.RequestExit(Run.Finish() ? 0 : 1); }
 class MSceneBenchmarkRun final
 {
 public: // Functions
-    /** A run of Program over Scenes for Seconds of game time each, its reports in Folder, compared with the reports in EarlierFolder unless it is empty */
-    MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> InScenes, float InSeconds, FString InFolder, FString InEarlierFolder);
+    /**
+     * A run of Program over Scenes for Seconds of game time each, its reports in Folder, compared with the
+     * reports in EarlierFolder unless it is empty; it cooks the models of InAssets on InJobs' workers
+     */
+    MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> InScenes, float InSeconds, FString InFolder,
+        FString InEarlierFolder, const class MAssetRegistry& InAssets, class MJobSystem& InJobs);
 
     /** Stops the scene's program that runs, if one does */
     ~MSceneBenchmarkRun();
@@ -25,13 +33,34 @@ public: // Functions
     MSceneBenchmarkRun(const MSceneBenchmarkRun&) = delete;
     MSceneBenchmarkRun& operator=(const MSceneBenchmarkRun&) = delete;
 
-    /** Notes the scene whose program ended and starts the next one's; never waits. True once every scene has run */
+    /** Cooks first, which takes a while; then notes the scene whose program ended and starts the next one's. True once every scene has run */
     bool Update();
 
-    /** Writes the run's report, and logs it and the changes from the earlier run; false when a scene failed or the earlier run has no reports */
+    /** Writes the run's report, and logs it and the changes from the earlier run; false when cooking or a scene failed, or the earlier run has no reports */
     [[nodiscard]] bool Finish() const;
 
-private:
+public: // Variables
+    /** The scene that also runs from the models' sources, written Feature/Name */
+    static constexpr FStringView LoadingScene = "Assets/Loading";
+
+private: // Types
+    /** One program to run: a scene, and whether it reads the models' sources instead of their cooked files */
+    struct FSceneRun final
+    {
+        /** The scene */
+        FSandboxScene Scene{};
+
+        /** True to read every model from its source file */
+        bool bFromSources = false;
+    };
+
+private: // Functions
+    /** Times cooking every model into a folder of the run's own, then brings the project's cooked files up to date */
+    void Cook();
+
+    /** The name Run is reported by: the scene's path, with " (sources)" when it reads the sources */
+    [[nodiscard]] static FString GetName(const FSceneRun& Run);
+
     /** Starts the program of the next scene, or notes it as failed when it cannot start */
     void StartNext();
 
@@ -45,8 +74,8 @@ private: // Variables
     /** The game program each scene runs in */
     FString Program;
 
-    /** The scenes to run, in order */
-    TArray<FSandboxScene> Scenes;
+    /** The programs to run, in order */
+    TArray<FSceneRun> Runs;
 
     /** The game time each scene is measured for, in seconds */
     float Seconds = 5.0f;
@@ -56,6 +85,18 @@ private: // Variables
 
     /** The folder of an earlier run's reports to compare with; empty for none */
     FString EarlierFolder;
+
+    /** The project's assets, whose models are cooked */
+    const class MAssetRegistry& Assets;
+
+    /** The workers that cook */
+    class MJobSystem& Jobs;
+
+    /** What cooking did, for the report; empty before it ran */
+    FString CookSummary;
+
+    /** True when a model could not be cooked */
+    bool bCookFailed = false;
 
     /** The index of the next scene to start */
     int32 Next = 0;

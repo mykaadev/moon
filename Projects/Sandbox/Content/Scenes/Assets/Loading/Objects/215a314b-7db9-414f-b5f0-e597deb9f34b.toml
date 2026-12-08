@@ -1,0 +1,11 @@
+[Object]
+Id = "215a314b-7db9-414f-b5f0-e597deb9f34b"
+Name = "Rock"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [300.0, 375.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "6b1f0c2e-4a8d-4b7e-9a51-0c3d2e1f0a02"

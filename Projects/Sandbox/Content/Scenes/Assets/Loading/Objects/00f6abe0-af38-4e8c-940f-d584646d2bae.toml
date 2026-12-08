@@ -1,0 +1,11 @@
+[Object]
+Id = "00f6abe0-af38-4e8c-940f-d584646d2bae"
+Name = "CellFence"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, -625.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "a494e455-f8e9-4803-af98-a426f891984f"

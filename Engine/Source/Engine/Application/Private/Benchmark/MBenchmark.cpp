@@ -31,7 +31,9 @@ TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRa
     }
     FLog::Info(LogBenchmark, "Measuring {} seconds of game time.", Seconds.GetValue());
     TUniquePtr<MBenchmark> Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
+    // The wait counts from now, before the scene opens, so loads made while it opens count too
     Benchmark->bWaitingForAssets = true;
+    Benchmark->AssetWaitStart = FSystem::GetMonotonicNanoseconds();
     Benchmark->MaxAssetWait = static_cast<uint64>(FMath::Max(MaxAssetWaitSeconds, 0.0) * 1.0e9);
     return Benchmark;
 }
@@ -99,10 +101,6 @@ void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading)
 
 void MBenchmark::UpdateAssetWait(bool bAssetsLoading, uint64 Now)
 {
-    if (AssetWaitStart == 0)
-    {
-        AssetWaitStart = Now;
-    }
     const bool bTimedOut = Now - AssetWaitStart >= MaxAssetWait;
     if (bAssetsLoading && !bTimedOut)
     {

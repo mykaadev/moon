@@ -1,0 +1,11 @@
+[Object]
+Id = "625aa459-9259-4b41-848e-627775d17d9d"
+Name = "Wedge"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [300.0, 625.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "6fb41ad3-34d8-4317-9b67-940f375d22cb"

@@ -1,0 +1,11 @@
+[Object]
+Id = "d7272b21-7d4c-4c52-b3fb-79612dbc5994"
+Name = "NormalCards"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [300.0, -375.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "444ec5fb-19f4-4e61-9785-44d06fe4446b"

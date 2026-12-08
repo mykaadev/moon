@@ -1,0 +1,11 @@
+[Object]
+Id = "df165266-3f8b-406d-9328-d6aa882be0da"
+Name = "MaterialSpheres"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [300.0, -875.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "390ec611-16b8-4696-b89f-7b9aad4795dd"

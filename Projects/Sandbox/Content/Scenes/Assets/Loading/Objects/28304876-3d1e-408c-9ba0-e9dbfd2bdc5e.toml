@@ -1,0 +1,11 @@
+[Object]
+Id = "28304876-3d1e-408c-9ba0-e9dbfd2bdc5e"
+Name = "CellCard"
+Format = 1
+Folder = "Models"
+
+[Components.Transform]
+Local.Location = [0.0, -875.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "e1ccc2c6-183f-4402-a516-5aeaab3dddc9"

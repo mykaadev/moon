@@ -124,7 +124,8 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     }
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
     BenchmarkRun = MakeUnique<MSceneBenchmarkRun>(
-        FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder);
+        FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder,
+        Application.GetAssetRegistry(), Application.GetJobs());
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
@@ -155,7 +156,9 @@ void MSandboxGame::StartScene(MApplication& Application)
     MBenchmark* const Benchmark = Application.GetBenchmark();
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
-        Benchmark->AddNote("Scene", FSandboxSceneList::GetPath(Scenes[CurrentScene]));
+        // A run that reads the models' sources is reported apart from the one that reads their cooked files
+        const FString Path = FSandboxSceneList::GetPath(Scenes[CurrentScene]);
+        Benchmark->AddNote("Scene", Application.GetCommandLine().HasFlag("NoCooked") ? Path + " (sources)" : Path);
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player
