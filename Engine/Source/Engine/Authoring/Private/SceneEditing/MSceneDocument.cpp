@@ -67,10 +67,7 @@ TResult<int32> MSceneDocument::Open(FStringView Reference)
     const EDocumentKind NewKind = FFileSystem::IsFile(PrefabFile) ? EDocumentKind::Prefab : EDocumentKind::Scene;
     const FString File = NewKind == EDocumentKind::Prefab ? PrefabFile : GetSceneFile(ContentDirectory, Reference);
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
-    if (Texts.IsError())
-    {
-        return Texts.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Texts);
 
     // The world empties first; a scene that fails to load leaves it empty and untitled. The scene's own settings come
     // with its objects
@@ -108,28 +105,16 @@ TResult<int32> MSceneDocument::Save()
 
 TResult<int32> MSceneDocument::SaveAs(FStringView Name)
 {
-    if (const TResult<void> Valid = ValidateName(Name); Valid.IsError())
-    {
-        return Valid.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ValidateName(Name));
     const FString Reference = FString::Format("Scenes/{}", Name);
     const FString File = GetSceneFile(ContentDirectory, Reference);
     if (FFileSystem::Exists(FPath::GetDirectory(File)))
     {
         return MakeError("'{}' exists already; choose another name.", Reference);
     }
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()); Written.IsError())
-    {
-        return Written.GetError();
-    }
-    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(ContentDirectory); Imported.IsError())
-    {
-        return Imported.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
+    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
     SceneFile = File;
     Saved = TMap<FString, FString>();
     return WriteChanges();
@@ -325,10 +310,7 @@ TResult<int32> MSceneDocument::WriteChanges()
             continue;
         }
         const FString File = GetObjectFile(Id);
-        if (const TResult<void> Written = FFileSystem::WriteTextFile(File, Text); Written.IsError())
-        {
-            return Written.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
         Saved.Add(Id, Text);
         ++Changed;
     }
@@ -343,10 +325,7 @@ TResult<int32> MSceneDocument::WriteChanges()
     for (const FString& Id : Deleted)
     {
         const FString File = GetObjectFile(Id);
-        if (const TResult<void> Removed = FFileSystem::DeleteFile(File); Removed.IsError())
-        {
-            return Removed.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
         Saved.Remove(Id);
         ++Changed;
     }

@@ -12,6 +12,7 @@ Phase 5 and the Outpost sample were built by separate teams, each one an agent w
 | [Ground](../../../../Projects/Outpost/Art/Reports/Ground.md) | artist | terrain, height map, rocks, boulders, the Earth |
 | [Tech art](../../../../Projects/Outpost/Docs/Reports/TechArt.md) | technical artist and level designer | Outpost's layout, rock scatter and light |
 | [Gameplay](../../../../Projects/Outpost/Docs/Reports/Gameplay.md) | gameplay programmer | Outpost's rover, cameras, delivery job and HUD |
+| [Outpost rebuilt](OutpostRebuild-Report.md) | technical artist | Outpost on the review work: levels of detail, collision, parts and lamps from the art (R.29) |
 
 ## Where they agree
 

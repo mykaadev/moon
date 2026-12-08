@@ -1,0 +1,12 @@
+[Object]
+Id = "83cd90fe-5996-45c4-86a1-9636c4caa764"
+Name = "Wall East"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [0.0, 4150.0, 0.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [8500.0, 200.0]

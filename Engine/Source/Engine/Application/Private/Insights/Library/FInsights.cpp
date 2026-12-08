@@ -94,10 +94,7 @@ TResult<void> FInsights::OpenTrace(FInsightsData& Data, FStringView Path)
         }
     }
     TResult<MTraceRecording> Opened = MTraceRecording::Open(File);
-    if (Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Opened);
     const TResult<FString> LiveFolder = FInsightsLink::GetLiveDirectory();
     const bool bLive = LiveFolder.IsOk() && FPath::Normalize(FPath::GetDirectory(File)) == FPath::Normalize(LiveFolder.GetValue());
     Show(Data, Opened.StealValue(), File, bLive);
@@ -161,10 +158,7 @@ TArray<FInsightsChannel> FInsights::GetChannels()
 TResult<FString> FInsights::GetTracesDirectory()
 {
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
-    if (UserData.IsError())
-    {
-        return UserData.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(UserData);
     return FPath::Combine(UserData.GetValue(), "Traces");
 }
 
@@ -176,14 +170,8 @@ TResult<FString> FInsights::SaveTrace(const FInsightsData& Data)
         return MakeError("There are no frames to save yet.");
     }
     const TResult<FString> Folder = GetTracesDirectory();
-    if (Folder.IsError())
-    {
-        return Folder.GetError();
-    }
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(Folder.GetValue()); Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Folder);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder.GetValue()));
 
     // Named by the frames it holds, such as Frames-1200-1799.mtrace
     const FString Base = FString::Format("Frames-{}-{}", Frames[0].Index, Frames[Frames.Num() - 1].Index);
@@ -192,10 +180,7 @@ TResult<FString> FInsights::SaveTrace(const FInsightsData& Data)
     {
         Path = FPath::Combine(Folder.GetValue(), FString::Format("{} {}.{}", Base, Copy, MTraceRecording::FileExtension));
     }
-    if (const TResult<void> Saved = Data.Shown->Save(Path); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Data.Shown->Save(Path));
     return Path;
 }
 
@@ -207,20 +192,11 @@ TResult<FString> FInsights::ExportTrace(const FInsightsData& Data)
         return MakeError("There are no frames to export yet.");
     }
     const TResult<FString> Folder = GetTracesDirectory();
-    if (Folder.IsError())
-    {
-        return Folder.GetError();
-    }
-    if (const TResult<void> Created = FFileSystem::CreateDirectories(Folder.GetValue()); Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Folder);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder.GetValue()));
     const FString Base = Data.ShownPath.IsEmpty() || Data.bShownLive ? FString::Format("Frames-{}-{}", Frames[0].Index, Frames[Frames.Num() - 1].Index) : FPath::GetBaseFileName(Data.ShownPath);
     const FString Path = FPath::Combine(Folder.GetValue(), FString::Format("{}.json", Base));
-    if (const TResult<void> Exported = Data.Shown->ExportChromeTrace(Path); Exported.IsError())
-    {
-        return Exported.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Data.Shown->ExportChromeTrace(Path));
     return Path;
 }
 

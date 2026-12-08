@@ -53,10 +53,7 @@ void MUIContext::ResetLayout()
 TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
 {
     const FString Trimmed = FString(Name).TrimStartAndEnd();
-    if (const TResult<void> Checked = FUILayouts::CheckName(Trimmed); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FUILayouts::CheckName(Trimmed));
     const FString Directory = GetSavedLayoutDirectory();
     if (Directory.IsEmpty())
     {
@@ -66,10 +63,7 @@ TResult<void> MUIContext::SaveLayoutAs(FStringView Name)
     FUILayout Layout = CaptureLayout();
     Layout.Name = Trimmed;
     Layout.bModified = false;
-    if (const TResult<void> Saved = FUILayouts::Save(Layout, Directory); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FUILayouts::Save(Layout, Directory));
     CurrentLayout.Name = Trimmed;
     CurrentLayout.bModified = false;
     LayoutBaseline = FUILayouts::GetShape(CaptureLayout());

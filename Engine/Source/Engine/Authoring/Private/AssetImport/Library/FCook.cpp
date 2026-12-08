@@ -17,10 +17,7 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     FReport Report{.SourcePath = FString(SourcePath)};
     TArray<uint8> Source;
     const TResult<uint64> Key = FCookedFile::ReadKey(SourcePath, &Source);
-    if (Key.IsError())
-    {
-        return Key.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Key);
     Report.SourceBytes = Source.Num();
     const FString MeshPath = FCookedFile::GetPath(Directory, Key.GetValue(), "mesh");
     const FString ImagesPath = FCookedFile::GetPath(Directory, Key.GetValue(), "images");
@@ -33,32 +30,17 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
 
     // Read exactly as a load from the source does, then compress the images it decoded
     TResult<FMeshData> Data = FGltfFile::Load(SourcePath);
-    if (Data.IsError())
-    {
-        return Data.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Data);
     TArray<FString> Warnings;
     TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Data.GetValue().Images, Warnings);
-    if (Images.IsError())
-    {
-        return Images.GetError();
-    }
-    if (const TResult<void> Compressed = CompressImages(Images.GetValue(), SourcePath, Jobs); Compressed.IsError())
-    {
-        return Compressed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Images);
+    ENGINE_RETURN_IF_ERROR(CompressImages(Images.GetValue(), SourcePath, Jobs));
 
     // Each file goes in whole or not at all, so a load never takes half of one
     const TArray<uint8> MeshBytes = FCookedFile::WriteMesh(Data.GetValue(), Key.GetValue());
     const TArray<uint8> ImageBytes = FCookedFile::WriteImages(Images.GetValue(), Warnings, Key.GetValue());
-    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(MeshPath, MeshBytes); Written.IsError())
-    {
-        return Written.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes); Written.IsError())
-    {
-        return Written.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteBinaryFile(MeshPath, MeshBytes));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteBinaryFile(ImagesPath, ImageBytes));
     Report.CookedBytes = MeshBytes.Num() + ImageBytes.Num();
     Report.Milliseconds = static_cast<double>(FTrace::Now() - Start) / 1.0e6;
     return Report;

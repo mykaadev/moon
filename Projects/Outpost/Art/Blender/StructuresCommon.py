@@ -18,6 +18,8 @@ import sys
 import numpy as np
 from mathutils import Matrix, Vector
 
+import ExportCommon
+
 ART_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PROJECT_DIR = os.path.abspath(os.path.join(ART_DIR, ".."))
 MESH_DIR = os.path.join(PROJECT_DIR, "Content", "Meshes")
@@ -451,6 +453,55 @@ def Mirror(Object, Name, Axis="X"):
     return New
 
 
+# ---------------------------------------------------------------------------------------------
+# Lamps and collision: exported beside the meshes, read by the engine by node type and name
+# ---------------------------------------------------------------------------------------------
+
+Lights = []
+Collisions = []
+
+
+def Lamp(Name, Location, Direction=(0, 0, -1), Candela=100.0, Color=(1.0, 1.0, 1.0), Cone=None, Blend=0.4):
+    """A lamp the engine lights with the asset: a point light, or with Cone (degrees across) a spot
+    light shining along Direction. Candela is its intensity; the exporter writes it as is."""
+    Data = bpy.data.lights.new(Name, "SPOT" if Cone is not None else "POINT")
+    Data.energy = Candela
+    Data.color = Color
+    Data.shadow_soft_size = 0.0
+    if Cone is not None:
+        Data.spot_size = math.radians(Cone)
+        Data.spot_blend = Blend
+    Object = bpy.data.objects.new(Name, Data)
+    Object.location = Vector(Location)
+    Object.rotation_euler = Vector(Direction).normalized().to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.collection.objects.link(Object)
+    Lights.append(Object)
+    return Object
+
+
+def _CollisionObject(Name, Bm, Frame):
+    """Links a collision shape made from Bm at Frame."""
+    Mesh = bpy.data.meshes.new(Name)
+    Bm.to_mesh(Mesh)
+    Bm.free()
+    Object = bpy.data.objects.new(Name, Mesh)
+    Object.matrix_world = Frame
+    Object.hide_render = True
+    bpy.context.scene.collection.objects.link(Object)
+    Collisions.append(Object)
+    return Object
+
+
+def CollisionBox(Name, Size, Location=(0, 0, 0), Rotation=(0, 0, 0)):
+    """A box the engine collides on, Size meters, never drawn (a COL_Box_ node)."""
+    return _CollisionObject("COL_Box_" + Name, BoxBm(Size), _Frame(Location, Rotation))
+
+
+def CollisionHull(Name, Points):
+    """The convex hull of Points (world meters) as a shape the engine collides on, never drawn (a COL_Hull_ node)."""
+    return _CollisionObject("COL_Hull_" + Name, ExportCommon.HullBm(Points), Matrix.Identity(4))
+
+
 def Translate(x, y, z):
     return Matrix.Translation(Vector((x, y, z)))
 
@@ -755,8 +806,10 @@ def _LineMask(G, Coord, Size, Width):
     return G.Math("SUBTRACT", 1.0, G.Smooth(Dist, Width * 0.35, Width * 0.75))
 
 
-def _BakeTree(M, Target):
-    """Replaces the material's nodes with the base color bake for Target."""
+def _BakeTree(M, Target, Channel="Color"):
+    """Replaces the material's nodes with a bake into Target: Channel 'Color' bakes the base color,
+    'Data' the roughness (green) and metalness (blue), 'Normal' the panel lines, crinkles and chips
+    as a tangent-space normal map."""
     Material = M.Material
     Material.use_nodes = True
     Tree = Material.node_tree
@@ -779,6 +832,11 @@ def _BakeTree(M, Target):
 
     Color = M.Color
     Base = Color
+    # What the other channels need from the color's masks, and a height for the normals
+    Lines = None
+    WearMask = None
+    DustMask = None
+    Height = None
 
     # Panels: lines between plates, each plate a slightly different tone
     if M.Pattern in ("panels", "foil", "cells", "grate", "concrete", "stripes", "speckle"):
@@ -795,6 +853,7 @@ def _BakeTree(M, Target):
         if M.Pattern in ("panels", "foil", "cells", "stripes"):
             Lines = G.Math("MAXIMUM", _LineMask(G, U, M.PanelSize[0], M.LineWidth), _LineMask(G, V, M.PanelSize[1], M.LineWidth))
             Base = G.Mix(G.Math("MULTIPLY", Lines, M.LineDark), Base, (0.0, 0.0, 0.0))
+            Height = G.Math("MULTIPLY", Lines, -1.0)
         if M.Pattern == "foil":
             # Crinkled foil: bright and dark wrinkles
             UvW = G.Combine(U, V, G.Math("MULTIPLY", Pz, 0.3))
@@ -803,6 +862,7 @@ def _BakeTree(M, Target):
             Shade = G.Math("ADD", G.Math("MULTIPLY", Crinkle, 0.9), G.Math("MULTIPLY", Crinkle2, 0.5))
             Shade = G.Math("ADD", Shade, 0.25)
             Base = G.Mix(1.0, Base, G.Combine(Shade, Shade, Shade), "MULTIPLY")
+            Height = G.Math("ADD", Height, G.Math("MULTIPLY", Shade, 0.6))
         if M.Pattern == "cells":
             # Solar cells: dark blue cells, thin silver fingers, white gaps between cells
             Gap = G.Math("MAXIMUM", _LineMask(G, U, M.PanelSize[0], 0.006), _LineMask(G, V, M.PanelSize[1], 0.006))
@@ -819,9 +879,11 @@ def _BakeTree(M, Target):
             Fine = G.Noise(G.Combine(U, V, 0.0), 14.0, 3.0, 0.7)
             Shade = G.Math("ADD", 0.72, G.Math("ADD", G.Math("MULTIPLY", Big, 0.45), G.Math("MULTIPLY", Fine, 0.25)))
             Base = G.Mix(1.0, Base, G.Combine(Shade, Shade, Shade), "MULTIPLY")
+            Height = G.Math("MULTIPLY", Fine, 0.5)
             if M.Pattern == "concrete":
                 Lines = G.Math("MAXIMUM", _LineMask(G, U, M.PanelSize[0], M.LineWidth), _LineMask(G, V, M.PanelSize[1], M.LineWidth))
                 Base = G.Mix(G.Math("MULTIPLY", Lines, M.LineDark), Base, (0.0, 0.0, 0.0))
+                Height = G.Math("SUBTRACT", Height, Lines)
     else:
         Base = Color
 
@@ -852,6 +914,9 @@ def _BakeTree(M, Target):
         Scuff = G.Smooth(G.Noise(Pos, 2.5, 6.0, 0.65), 0.66, 0.78)
         WearMask = G.Math("MAXIMUM", G.Math("MULTIPLY", Edge, Chips), G.Math("MULTIPLY", Scuff, 0.18 * M.Wear))
         Base = G.Mix(WearMask, Base, M.WearColor)
+        # A chip sits a little below the paint around it
+        Chip = G.Math("MULTIPLY", Edge, Chips)
+        Height = G.Math("MULTIPLY", Chip, -0.3) if Height is None else G.Math("SUBTRACT", Height, G.Math("MULTIPLY", Chip, 0.3))
 
     # Contact shadow in creases and under things
     if M.Ao > 0.0:
@@ -872,12 +937,42 @@ def _BakeTree(M, Target):
         DustMask = G.Math("MULTIPLY", DustMask, M.Dust, Clamp=True)
         Base = G.Mix(DustMask, Base, DUST)
 
-    G.Wire(Base, Emit.inputs["Color"])
+    def Lerp(Factor, A, B):
+        return G.Math("ADD", A, G.Math("MULTIPLY", Factor, G.Math("SUBTRACT", B, A)))
+
+    if Channel == "Color":
+        G.Wire(Base, Emit.inputs["Color"])
+    elif Channel == "Data":
+        # Panel lines hold grime, chips show the metal under the paint, dust is rough and dull
+        Rough = M.Roughness
+        Metal = M.Metallic
+        if Lines is not None:
+            Rough = G.Math("ADD", Rough, G.Math("MULTIPLY", Lines, 0.2), Clamp=True)
+        if WearMask is not None:
+            Bare = sum(M.WearColor) / 3.0 > 0.3
+            Rough = Lerp(WearMask, Rough, 0.4 if Bare else 0.7)
+            Metal = Lerp(WearMask, Metal, 1.0 if Bare else 0.0)
+        if DustMask is not None:
+            Rough = Lerp(DustMask, Rough, 0.95)
+            Metal = Lerp(DustMask, Metal, 0.0)
+        G.Wire(G.Combine(0.0, Rough, Metal), Emit.inputs["Color"])
+    else:
+        # A shader with the bumped normal: the normal bake reads it
+        Tree.nodes.remove(Emit)
+        Bsdf = G.Node("ShaderNodeBsdfDiffuse")
+        G.Wire(Bsdf.outputs[0], Out.inputs["Surface"])
+        if Height is not None:
+            Bump = G.Node("ShaderNodeBump")
+            Bump.inputs["Strength"].default_value = 0.6
+            Bump.inputs["Distance"].default_value = 0.004
+            G.Wire(Height, Bump.inputs["Height"])
+            G.Wire(Bump.outputs["Normal"], Bsdf.inputs["Normal"])
+        return
     Emit.inputs["Strength"].default_value = 1.0
 
 
 def _FinalTree(M, Atlas):
-    """The export material: Principled BSDF reading the atlas."""
+    """The export material: Principled BSDF reading the atlas's three images."""
     Material = M.Material
     Tree = Material.node_tree
     Tree.nodes.clear()
@@ -886,10 +981,19 @@ def _FinalTree(M, Atlas):
     Bsdf = G.Node("ShaderNodeBsdfPrincipled")
     G.Wire(Bsdf.outputs[0], Out.inputs["Surface"])
     Img = G.Node("ShaderNodeTexImage")
-    Img.image = Atlas
+    Img.image = Atlas["Color"]
     G.Wire(Img.outputs["Color"], Bsdf.inputs["Base Color"])
-    Bsdf.inputs["Metallic"].default_value = M.Metallic
-    Bsdf.inputs["Roughness"].default_value = M.Roughness
+    Data = G.Node("ShaderNodeTexImage")
+    Data.image = Atlas["Data"]
+    Split = G.Node("ShaderNodeSeparateColor")
+    G.Wire(Data.outputs["Color"], Split.inputs[0])
+    G.Wire(Split.outputs["Green"], Bsdf.inputs["Roughness"])
+    G.Wire(Split.outputs["Blue"], Bsdf.inputs["Metallic"])
+    Bumps = G.Node("ShaderNodeTexImage")
+    Bumps.image = Atlas["Normal"]
+    NormalMap = G.Node("ShaderNodeNormalMap")
+    G.Wire(Bumps.outputs["Color"], NormalMap.inputs["Color"])
+    G.Wire(NormalMap.outputs["Normal"], Bsdf.inputs["Normal"])
     if M.Emission is not None:
         Bsdf.inputs["Emission Color"].default_value = list(M.Emission) + [1.0]
         Bsdf.inputs["Emission Strength"].default_value = M.Strength
@@ -988,11 +1092,12 @@ def _ScaleIslands(Objects):
         bmesh.update_edit_mesh(O.data)
 
 
-def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=()):
+def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), Levels=(0.5, 0.25)):
     """Joins, unwraps, bakes and exports the asset; returns the path of the .glb. Pieces are
     groups that move on their own in the game: (Group, NodeName, Pivot, ParentGroup), each
     exported as a node called NodeName (PART_...) with its origin at Pivot, the point it turns
-    about, under the node of ParentGroup (None for the top)."""
+    about, under the node of ParentGroup (None for the top). Levels are the shares of triangles
+    the simpler levels of detail keep, exported as _LOD1, _LOD2... nodes on the same atlas."""
     Scene = bpy.context.scene
     print("[%s] %d parts" % (Name, len(Parts)))
 
@@ -1129,14 +1234,16 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=()):
             Img.file_format = "PNG"
             Img.save()
 
+    # Three images per atlas: base color, roughness and metalness, normals
     Images = {}
     for Id in AtlasIds:
-        Label = "T_%s_BaseColor" % Name if Id == AtlasIds[0] else "T_%s_BaseColor%d" % (Name, Id + 1)
-        Image = bpy.data.images.new(Label, Size, Size, alpha=False, float_buffer=False)
-        Image.colorspace_settings.name = "sRGB"
-        Images[Id] = Image
-    for MName in Used:
-        _BakeTree(Mat.Registry[MName], Images[Mat.Registry[MName].Atlas])
+        Suffix = "" if Id == AtlasIds[0] else "%d" % (Id + 1)
+        Set = {}
+        for Channel, Label, ColorSpace in (("Color", "BaseColor", "sRGB"), ("Data", "MetalRough", "Non-Color"), ("Normal", "Normal", "Non-Color")):
+            Image = bpy.data.images.new("T_%s_%s%s" % (Name, Label, Suffix), Size, Size, alpha=False, float_buffer=False)
+            Image.colorspace_settings.name = ColorSpace
+            Set[Channel] = Image
+        Images[Id] = Set
 
     Ground = None
     if GroundAo:
@@ -1150,24 +1257,30 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=()):
 
     Scene.render.engine = "CYCLES"
     Scene.cycles.device = "CPU"
-    Scene.cycles.samples = Samples
     Scene.cycles.use_denoising = False
     Scene.render.bake.margin = 6
     Scene.render.bake.margin_type = "EXTEND"
     Scene.render.bake.use_clear = True
+    Scene.render.bake.normal_space = "TANGENT"
     _Select(Joined)
-    print("[%s] baking %d atlases of %d px" % (Name, len(Images), Size))
-    bpy.ops.object.bake(type="EMIT", margin=6, use_clear=True)
-    for Image in Images.values():
-        if Debug:
-            Pixels = np.empty(Size * Size * 4, dtype=np.float32)
-            Image.pixels.foreach_get(Pixels)
-            Copy0 = bpy.data.images.new(Image.name + "_Debug", Size, Size)
-            Copy0.pixels.foreach_set(Pixels)
-            Copy0.filepath_raw = os.path.join(Debug, Image.name + ".png")
-            Copy0.file_format = "PNG"
-            Copy0.save()
-        Image.pack()
+    # The data and normals need fewer samples: they hold no contact shadow
+    for Channel, Type, Count in (("Color", "EMIT", Samples), ("Data", "EMIT", max(4, Samples // 3)), ("Normal", "NORMAL", 4)):
+        for MName in Used:
+            _BakeTree(Mat.Registry[MName], Images[Mat.Registry[MName].Atlas][Channel], Channel)
+        Scene.cycles.samples = Count
+        print("[%s] baking %s into %d atlases of %d px" % (Name, Channel, len(Images), Size))
+        bpy.ops.object.bake(type=Type, margin=6, use_clear=True)
+    for Set in Images.values():
+        for Image in Set.values():
+            if Debug:
+                Pixels = np.empty(Size * Size * 4, dtype=np.float32)
+                Image.pixels.foreach_get(Pixels)
+                Copy0 = bpy.data.images.new(Image.name + "_Debug", Size, Size)
+                Copy0.pixels.foreach_set(Pixels)
+                Copy0.filepath_raw = os.path.join(Debug, Image.name + ".png")
+                Copy0.file_format = "PNG"
+                Copy0.save()
+            Image.pack()
 
     if Ground is not None:
         bpy.data.objects.remove(Ground)
@@ -1196,14 +1309,24 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=()):
             Child.matrix_parent_inverse.identity()
             Child.matrix_world = World
 
+    Simpler = ExportCommon.SimplerLevels(Joined, Levels, _ShadeLevel)
+
+    print("[%s] %d lamps, %d collision shapes" % (Name, len(Lights), len(Collisions)))
+
     os.makedirs(MESH_DIR, exist_ok=True)
     Path = os.path.join(MESH_DIR, Name + ".glb")
-    _Select(Joined)
+    _Select(Joined + Simpler + Lights + Collisions)
     bpy.ops.export_scene.gltf(filepath=Path, export_format="GLB", export_apply=True, export_image_format="AUTO",
                               use_selection=True, export_yup=True, export_materials="EXPORT", export_cameras=False,
-                              export_lights=False, export_extras=False)
+                              export_lights=True, export_import_convert_lighting_mode="RAW", export_tangents=True,
+                              export_extras=False)
     print("[%s] exported %s" % (Name, Path))
     return Path
+
+
+def _ShadeLevel(Object):
+    """Smooth shading split at sharp angles, as the full level's bevels shade it."""
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35.0), keep_sharp_edges=True)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1251,13 +1374,30 @@ def _Mannequin(Location):
 
 
 def Check(Name, CameraDirection=(0.62, -0.78, 0.42), SunDirection=(-0.55, -0.62, 0.20), FigureAt=None,
-          Lens=50.0, Extra=None, Distance=0.95, Target=None, Output=None, Ambient=0.03):
-    """Imports the exported asset fresh, prints its numbers and renders its preview."""
+          Lens=50.0, Extra=None, Distance=0.95, Target=None, Output=None, Ambient=0.03, Level=0):
+    """Imports the exported asset fresh, prints its numbers and renders its preview, of the
+    full asset or of the simpler level Level."""
     Path = os.path.join(MESH_DIR, Name + ".glb")
     Reset()
     bpy.ops.import_scene.gltf(filepath=Path)
     Scene = bpy.context.scene
-    Meshes = [O for O in Scene.objects if O.type == "MESH"]
+    # The engine's lamps are in candela, which the preview's lights do not take; levels of detail
+    # and collision shapes are counted apart and left out of the picture
+    Lamps = [O.name for O in Scene.objects if O.type == "LIGHT"]
+    for O in [O for O in Scene.objects if O.type == "LIGHT"]:
+        bpy.data.objects.remove(O)
+    Drawn, Levels, ShapeObjects = ExportCommon.Split(list(Scene.objects))
+    Shapes = sorted(O.name for O in ShapeObjects)
+    LevelTris = {}
+    for Number, Objects in Levels.items():
+        for O in Objects:
+            O.data.calc_loop_triangles()
+            LevelTris[str(Number)] = LevelTris.get(str(Number), 0) + len(O.data.loop_triangles)
+    # Hidden rather than removed, so pieces hung from hidden ones stay in place
+    Meshes = Levels.get(Level, []) if Level > 0 else [O for O in Drawn if O.type == "MESH"]
+    for O in Scene.objects:
+        if O.type == "MESH":
+            O.hide_render = O not in Meshes
     Tris = 0
     Lo = Vector((1e9, 1e9, 1e9))
     Hi = Vector((-1e9, -1e9, -1e9))
@@ -1279,7 +1419,8 @@ def Check(Name, CameraDirection=(0.62, -0.78, 0.42), SunDirection=(-0.55, -0.62,
     Size = Hi - Lo
     Stats = {"name": Name, "triangles": Tris, "size": [round(Size.x, 2), round(Size.y, 2), round(Size.z, 2)],
              "min": [round(Lo.x, 2), round(Lo.y, 2), round(Lo.z, 2)], "materials": sorted(MaterialNames),
-             "images": sorted(Images), "meshes": sorted(O.name for O in Meshes), "bytes": os.path.getsize(Path)}
+             "images": sorted(Images), "meshes": sorted(O.name for O in Meshes), "bytes": os.path.getsize(Path),
+             "lods": LevelTris, "lamps": Lamps, "collision": Shapes}
     print("STATS " + json.dumps(Stats))
     os.makedirs(PREVIEW_DIR, exist_ok=True)
 
@@ -1357,19 +1498,26 @@ def Check(Name, CameraDirection=(0.62, -0.78, 0.42), SunDirection=(-0.55, -0.62,
 
 def Main(Build, Name, Views=(), Pieces=(), **CheckArgs):
     """Runs an asset script: build, finish, check. After '--': '--check' only re-checks, and
-    '--views DIR' also renders the extra Views (dicts of Check arguments) into DIR."""
+    '--views DIR' also renders the extra Views (dicts of Check arguments) into DIR, and
+    '--levels DIR' renders each simpler level of detail into DIR."""
     Args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--check" not in Args:
         Reset()
         Parts.clear()
         Decals.clear()
+        Lights.clear()
+        Collisions.clear()
         Mat.Registry.clear()
         Build()
         Finish(Name, Pieces=Pieces)
-    Check(Name, **CheckArgs)
+    Stats = Check(Name, **CheckArgs)
     if "--views" in Args:
         Dir = Args[Args.index("--views") + 1]
         for i, View in enumerate(Views):
             Merged = dict(CheckArgs)
             Merged.update(View)
             Check(Name, Output=os.path.join(Dir, "%s_View%d.png" % (Name, i)), **Merged)
+    if "--levels" in Args:
+        Dir = Args[Args.index("--levels") + 1]
+        for Level in sorted(int(Number) for Number in Stats["lods"]):
+            Check(Name, Output=os.path.join(Dir, "%s_LOD%d.png" % (Name, Level)), Level=Level, **CheckArgs)

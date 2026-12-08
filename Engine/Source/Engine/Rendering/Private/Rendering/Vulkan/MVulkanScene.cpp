@@ -21,10 +21,7 @@
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, const MVulkanMeshStore& InMeshes)
 {
     TResult<TUniquePtr<MVulkanScenePipelines>> Pipelines = MVulkanScenePipelines::Create(InDevice);
-    if (Pipelines.IsError())
-    {
-        return Pipelines.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Pipelines);
     return TUniquePtr<MVulkanScene>(new MVulkanScene(InDevice, InMeshes, Pipelines.StealValue()));
 }
 
@@ -145,10 +142,7 @@ TOptional<FLightProbe> MVulkanScene::GetLightProbe(uint64 TargetSerial) const
 
 TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {
-    if (const TResult<void> Result = Pipelines->Reload(Name, Spirv); Result.IsError())
-    {
-        return Result;
-    }
+    ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
 
     // A new shadow or culling shader may draw other casters, so every kept map is drawn again whole
     if (Name == "Shadow" || Name == "Cull")

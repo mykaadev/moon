@@ -63,10 +63,7 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
 TResult<FCommandResult> FSceneCommands::New(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
     MSceneDocument& Scene = Context.GetScene();
-    if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
     Scene.New();
     return FCommandResult{.Message = "Started a new scene."};
 }
@@ -74,15 +71,9 @@ TResult<FCommandResult> FSceneCommands::New(const MCommandArguments& Arguments, 
 TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
     MSceneDocument& Scene = Context.GetScene();
-    if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
     const TResult<int32> Opened = Scene.Open(*Arguments.Find("scene"));
-    if (Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Opened);
     return FCommandResult{.Message = FString::Format("Opened {} ({} entities).", Scene.GetName(), *Opened)};
 }
 
@@ -94,10 +85,7 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
         return MakeError("{} is a prefab, which keeps its file: save it with file.saveAll.", Scene.GetName());
     }
     const TResult<int32> Written = Scene.SaveAs(*Arguments.Find("name"));
-    if (Written.IsError())
-    {
-        return Written.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Written);
     if (Context.OnSceneAdded)
     {
         Context.OnSceneAdded();
@@ -120,16 +108,10 @@ TResult<FCommandResult> FSceneCommands::EditPrefab(
     // A tool may open it beside the scene; otherwise it takes the scene document's place
     if (!Context.OpenPrefab)
     {
-        if (const TResult<void> Checked = CheckDiscard(Scene, Arguments); Checked.IsError())
-        {
-            return Checked.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
     }
     const TResult<int32> Opened = Context.OpenPrefab ? Context.OpenPrefab(Reference) : Scene.Open(Reference);
-    if (Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Opened);
     const FString Name = Context.OpenPrefab ? FPath::GetFileName(Reference) : Scene.GetName();
     return FCommandResult{.Message = FString::Format("Editing the prefab {} ({} entities).", Name, *Opened)};
 }
@@ -148,10 +130,7 @@ TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const 
             continue;
         }
         const TResult<int32> Saved = Save(*Document, Scene);
-        if (Saved.IsError())
-        {
-            return Saved.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Saved);
         if (*Saved > 0)
         {
             Names.Add(Document->GetName());

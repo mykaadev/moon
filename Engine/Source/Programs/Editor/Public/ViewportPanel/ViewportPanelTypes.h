@@ -208,7 +208,7 @@ struct FSpriteQuad final
     const class MTexture* Texture = nullptr;
 
     /** The corners on the picture: top-left, top-right, bottom-right, bottom-left */
-    FVector2 Corners[4]{};
+    TStaticArray<FVector2, 4> Corners{};
 
     /** The color the texture is multiplied by */
     FColor Tint = FColor::White();

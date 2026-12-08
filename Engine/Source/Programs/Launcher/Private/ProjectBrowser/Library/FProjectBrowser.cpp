@@ -326,10 +326,7 @@ TResult<void> FProjectBrowser::ValidateNewProject(const FProjectBrowserData& Dat
     {
         return MakeError("Enter a name.");
     }
-    if (const TResult<void> NameCheck = FProjects::ValidateName(Data.NewProjectName); NameCheck.IsError())
-    {
-        return NameCheck;
-    }
+    ENGINE_RETURN_IF_ERROR(FProjects::ValidateName(Data.NewProjectName));
     for (const FProjectEntry& Project : Data.Projects)
     {
         if (Project.Name.ToLower() == Data.NewProjectName.ToLower())

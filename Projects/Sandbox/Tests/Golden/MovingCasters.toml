@@ -1,0 +1,9 @@
+# 2,500 casters, a hundred of them bobbing, over a lit floor: the moving casters' shadows must follow
+# them, and the still ones must keep theirs. The frame is taken 1.5 seconds in, the camera held still
+[Golden]
+Scene = "05909d22-55bb-4a77-9bbd-40bd4df641ca"
+Frames = 90
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 1.0

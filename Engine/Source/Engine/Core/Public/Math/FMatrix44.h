@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Containers/TStaticArray.h"
+#include "Math/FPlane.h"
 #include "Math/FTransform.h"
 #include "Math/FVector.h"
 
@@ -40,7 +42,7 @@ public: // Functions
     [[nodiscard]] FVector TransformPoint(const FVector& Point) const;
 
     /** Point moved by the matrix, before the divide: X, Y, Z and W */
-    void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
+    [[nodiscard]] TStaticArray<float, 4> TransformPointToClip(const FVector& Point) const;
 
     /** The inverse of a matrix that only turns, scales and moves; all zeros but the last for one that flattens space */
     [[nodiscard]] FMatrix44 GetAffineInverse() const;
@@ -57,11 +59,8 @@ public: // Functions
     /** The first three entries of the column Column: an axis, or the location for 3 */
     [[nodiscard]] FVector GetColumn(int32 Column) const { return {M[Column][0], M[Column][1], M[Column][2]}; }
 
-    /**
-     * The six planes of what this view projection sees, facing in, as normal and distance: a point is inside when
-     * Normal · Point + Distance >= 0 for all
-     */
-    void GetViewPlanes(float (&OutPlanes)[6][4]) const;
+    /** The six planes of what this view projection sees, facing in: a point is inside when no plane puts it below 0 */
+    [[nodiscard]] TStaticArray<FPlane, 6> GetViewPlanes() const;
 
 public: // Variables
     /** The entries: M[Column][Row] */

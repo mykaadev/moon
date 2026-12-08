@@ -77,10 +77,7 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     }
 
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Source.Pixels.GetData(), Source.Pixels.Num());
     FlushBuffer(Copied);
@@ -214,10 +211,7 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     }
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Data.Num());
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Data.GetData(), Data.Num());
     FlushBuffer(Copied);

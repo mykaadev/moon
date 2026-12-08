@@ -63,10 +63,7 @@ TResult<void> FWidgetFile::FirstError(const TResult<void> (&Reads)[Count])
 {
     for (const TResult<void>& Read : Reads)
     {
-        if (Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Read);
     }
     return {};
 }
@@ -102,10 +99,7 @@ TResult<void> FWidgetFile::ReadNode(const FTomlNode& Table, const FWidgetTree& T
         ReadPair(Table, "Size", Where, Node.Size),
         FAssetId::Read(Table, "Image", Where, Node.Image),
     };
-    if (const TResult<void> Read = FirstError(Reads); Read.IsError())
-    {
-        return Read;
-    }
+    ENGINE_RETURN_IF_ERROR(FirstError(Reads));
     Node.Style = ReadString(Table, "Style");
     Node.Text = ReadString(Table, "Text");
     Node.Value = ReadString(Table, "Value");
@@ -132,16 +126,10 @@ TResult<void> FWidgetFile::ReadStyle(const FTomlNode& Table, FStringView Where, 
 TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     FWidgetTree Tree;
     const FTomlNode Header = Root.GetValue()["Widget"];
-    if (const TResult<void> Styles = FAssetId::Read(Header, "Styles", FileName, Tree.Styles); Styles.IsError())
-    {
-        return Styles.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetId::Read(Header, "Styles", FileName, Tree.Styles));
     if (const float Height = Header["Height"].GetFloat().Get(0.0f); Height > 0.0f)
     {
         Tree.Height = Height;
@@ -159,10 +147,7 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
             return MakeError("{}: widget {} has no Name.", FileName, Tree.Nodes.Num() + 1);
         }
         const FString Where = FString::Format("{}: the widget '{}'", FileName, Node.Name);
-        if (const TResult<void> Read = ReadNode(Table, Tree, Where, Node); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(ReadNode(Table, Tree, Where, Node));
         Tree.Nodes.Add(MoveTemp(Node));
     }
     return Tree;
@@ -171,10 +156,7 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
 TResult<FWidgetStyleSet> FWidgetFile::ParseStyles(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     FWidgetStyleSet Set;
     for (const FTomlNode& Table : Root.GetValue()["Style"].GetItems())
     {
@@ -189,10 +171,7 @@ TResult<FWidgetStyleSet> FWidgetFile::ParseStyles(FStringView Text, FStringView 
             return MakeError("{}: style {} has no Name.", FileName, Set.Styles.Num() + 1);
         }
         const FString Where = FString::Format("{}: the style '{}'", FileName, Style.Name);
-        if (const TResult<void> Read = ReadStyle(Table, Where, Style); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(ReadStyle(Table, Where, Style));
         Set.Styles.Add(MoveTemp(Style));
     }
     return Set;

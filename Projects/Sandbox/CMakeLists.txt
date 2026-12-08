@@ -7,3 +7,10 @@ endif()
 include("${ENGINE_DIR}/CMake/EngineProject.cmake")
 
 engine_project(Sandbox)
+
+# The scene benchmarks' smoke test: the square's scene measured for a second in a program of its
+# own, and the report written
+add_test(NAME SandboxGame.BenchmarkScenes COMMAND SandboxGame -BenchmarkScenes=1 -Only=Input/Square)
+set_tests_properties(SandboxGame.BenchmarkScenes PROPERTIES
+    ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;MOON_COOKED_DATA="
+    PASS_REGULAR_EXPRESSION "1 scenes measured, 0 failed")

@@ -53,21 +53,12 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
     }
 
     const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SourcePath);
 
     const TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
-    if (Image.IsError())
-    {
-        return Image.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Image);
     TResult<TUniquePtr<MTexture>> Loaded = Renderer.CreateTexture(Image.GetValue(), GetDisplayName(Id));
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MTexture> Texture(Loaded.StealValue());
     Textures.Add(Id, TWeakPtr<MTexture>(Texture));
     return Texture;
@@ -259,10 +250,7 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
         return Loaded;
     }
     const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id, true);
-    if (Data.IsError())
-    {
-        return Data.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Data);
     // The image assets its materials name are decoded on the workers while this waits for those alone
     for (TArray<FAssetId> Waiting = RequestMeshTextures(*Data.GetValue()); !Waiting.IsEmpty();
         Waiting = RequestMeshTextures(*Data.GetValue()))
@@ -280,10 +268,7 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
     const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
     TResult<TUniquePtr<MStaticMesh>> Loaded = MakeMesh(Id, *Data.GetValue(),
         Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>());
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MStaticMesh> Mesh(Loaded.StealValue());
     Meshes.Add(Id, Mesh);
     PendingMeshes.Remove(Id);

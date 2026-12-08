@@ -15,10 +15,7 @@ static constexpr FLogCategory LogGameUI{"GameUI"};
 TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId WidgetId)
 {
     TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Assets, UI, WidgetId));
-    if (const TResult<void> Loaded = Screen->Reload(); Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Screen->Reload());
     return Screen;
 }
 
@@ -32,31 +29,16 @@ TResult<void> MWidgetScreen::Reload()
     // The widgets, then the styles they name, then a font for each style
     const MAssetRegistry& Registry = Assets.GetRegistry();
     const TResult<FString> Path = Registry.FindSourcePath(WidgetId, EAssetType::Widget);
-    if (Path.IsError())
-    {
-        return Path.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Path);
     const TResult<FString> Text = Registry.LoadText(WidgetId, EAssetType::Widget);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(Text.GetValue(), FPath::GetFileName(Path.GetValue()));
-    if (Parsed.IsError())
-    {
-        return Parsed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parsed);
     FWidgetStyleSet NewStyles;
     FString NewStyleFile;
-    if (const TResult<void> Read = ReadStyles(Parsed->Styles, NewStyles, NewStyleFile); Read.IsError())
-    {
-        return Read;
-    }
+    ENGINE_RETURN_IF_ERROR(ReadStyles(Parsed->Styles, NewStyles, NewStyleFile));
     TResult<TMap<FString, FUIFont>> NewFonts = LoadFonts(NewStyles);
-    if (NewFonts.IsError())
-    {
-        return NewFonts.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewFonts);
 
     // The focus stays on the button of the same name
     const FString FocusedName = GetFocusedButton();
@@ -78,17 +60,11 @@ TResult<void> MWidgetScreen::ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutS
     }
     const MAssetRegistry& Registry = Assets.GetRegistry();
     const TResult<FString> StyleText = Registry.LoadText(StylesId, EAssetType::Style);
-    if (StyleText.IsError())
-    {
-        return StyleText.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(StyleText);
     const TResult<FString> StylePath = Registry.FindSourcePath(StylesId, EAssetType::Style);
     OutStyleFile = StylePath.IsOk() ? FPath::Normalize(StylePath.GetValue()) : FString();
     TResult<FWidgetStyleSet> Parsed = FWidgetFile::ParseStyles(StyleText.GetValue(), FPath::GetFileName(OutStyleFile));
-    if (Parsed.IsError())
-    {
-        return Parsed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parsed);
     OutStyles = Parsed.StealValue();
     return {};
 }

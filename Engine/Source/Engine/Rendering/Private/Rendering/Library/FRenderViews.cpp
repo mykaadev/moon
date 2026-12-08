@@ -249,7 +249,7 @@ void FRenderViews::DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, co
         return;
     }
     const FVector Eye = World.FromUniverse(Frozen.GetValue().Eye);
-    const FVector(&Corners)[8] = Frozen.GetValue().Corners;
+    const TStaticArray<FVector, 8>& Corners = Frozen.GetValue().Corners;
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
         const int32 Next = (Corner + 1) % 4;
@@ -306,21 +306,20 @@ void FRenderViews::DrawCircle(
     }
 }
 
-void FRenderViews::GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4])
+TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection)
 {
     if (!View.CullViewProjection.IsSet())
     {
-        ViewProjection.GetViewPlanes(OutPlanes);
-        return;
+        return ViewProjection.GetViewPlanes();
     }
 
     // The frozen planes are relative to the frozen eye; a point relative to this eye is CullEyeOffset more from it
-    View.CullViewProjection.GetValue().GetViewPlanes(OutPlanes);
-    const FVector& Offset = View.CullEyeOffset;
-    for (float (&Plane)[4] : OutPlanes)
+    TStaticArray<FPlane, 6> Planes = View.CullViewProjection.GetValue().GetViewPlanes();
+    for (FPlane& Plane : Planes)
     {
-        Plane[3] += Plane[0] * Offset.X + Plane[1] * Offset.Y + Plane[2] * Offset.Z;
+        Plane.Distance = Plane.GetDistance(View.CullEyeOffset);
     }
+    return Planes;
 }
 
 ESceneViewMode FRenderViews::FindMode(FStringView Mode)

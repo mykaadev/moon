@@ -17,25 +17,16 @@ static_assert(GetArrayCount(TriggerNames) == static_cast<int32>(EInputTrigger::C
 TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
 {
     const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::InputActions);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SourcePath);
     const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     return Parse(Text.GetValue(), SourcePath.GetValue());
 }
 
 TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     const FTomlNode Contexts = (*Root)["Contexts"];
     if (!Contexts.IsTable())
     {
@@ -48,10 +39,7 @@ TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView F
     {
         TResult<FInputContextDesc> Context =
             ReadContext(Contexts[Name], Name, FString::Format("{}: Contexts.{}", FileName, Name), Types);
-        if (Context.IsError())
-        {
-            return Context.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Context);
         Set.Contexts.Add(Context.StealValue());
     }
     return Set;
@@ -94,10 +82,7 @@ TResult<FInputContextDesc> FInputActionFile::ReadContext(
     {
         const FString ActionPath = FString::Format("{}.Actions.{}", Path, ActionName);
         TResult<FInputActionDesc> Action = ReadAction(Actions[ActionName], ActionName, ActionPath);
-        if (Action.IsError())
-        {
-            return Action.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Action);
 
         // An action that two contexts map is one action, so its type must agree
         if (const EInputValueType* const Known = Types.Find(ActionName); Known != nullptr && *Known != Action->Type)
@@ -147,10 +132,7 @@ TResult<FInputActionDesc> FInputActionFile::ReadAction(const FTomlNode& Table, F
             return MakeError("{}: each binding is a table, such as {{ Input = \"Keyboard.W\" }}.", Path);
         }
         TResult<FInputBinding> Read = ReadBinding(Binding, Path, Action.Type);
-        if (Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Read);
         Action.Bindings.Add(Read.StealValue());
     }
     return Action;

@@ -49,6 +49,9 @@ public: // Functions
     /** UnixSeconds in the local time zone */
     [[nodiscard]] static FLocalTime ToLocalTime(int64 UnixSeconds);
 
+    /** The local time now, written to fit in a file name and sort by time: 2026-12-08 14-05-09 */
+    [[nodiscard]] static FString GetLocalFileStamp();
+
     /** Pauses the calling thread for at least Seconds */
     static void Sleep(double Seconds);
 

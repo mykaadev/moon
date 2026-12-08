@@ -156,8 +156,7 @@ void FVulkanShadows::AddCascadeVolumes(
     const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::ShadowCascades);
     for (int32 Index = 0; Index < FMath::Min(SlicedCount, Ramp.Num()); ++Index)
     {
-        FVector Corners[8];
-        FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Cascades, Index, Corners);
+        const TStaticArray<FVector, 8> Corners = FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Cascades, Index);
         const FVector Ray = -Shadows.Sun * (2.0f * Cascades[Index].HalfWidth);
         for (int32 Corner = 0; Corner < 8; ++Corner)
         {

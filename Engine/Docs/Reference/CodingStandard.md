@@ -166,7 +166,7 @@ private: // Variables
 - A class that owns a resource deletes its copy constructor and copy assignment.
 - Use `static_cast`. Do not use a C-style cast. A `(void)` cast that discards a value is permitted.
 - Name each capture of a lambda. Do not use `[&]` or `[=]` in a lambda that is stored.
-- Use a macro only when a function or a template cannot do the job: it needs `__FILE__`, it must compile out, or it declares code.
+- Use a macro only when a function or a template cannot do the job: it needs `__FILE__`, it must compile out, it declares code, or it returns from the caller.
 - Prefer direct, obvious code over defensive clutter. Remove duplicated code when a clear shared helper exists.
 - No mutable global state and no singleton managers. A system gets an explicit context. Accepted globals: logging, and libraries that are global by design (SDL, the ImGui context).
 - Register modules and types explicitly. Do not use static objects that register themselves at startup, because the linker can drop them from static libraries.
@@ -199,6 +199,7 @@ private: // Variables
 
 - A check expression has no side effects. Shipping does not compile it.
 - Ignoring a returned `TResult` is a compiler warning. When you ignore it on purpose, write `(void)Call();`.
+- Pass an error up unchanged with `ENGINE_RETURN_IF_ERROR(Result);` or `ENGINE_RETURN_IF_ERROR(Call());`, never with a hand-written `if (Result.IsError()) { return Result.GetError(); }`. Write the `if` only when you add to the message or recover. The call form drops a successful value on purpose; name the result when its value matters.
 - Declare one `FLogCategory` for each area: `static constexpr FLogCategory LogSandbox{"Sandbox"};` at the top of the `.cpp` file. Use `inline constexpr` in a header when many files share it.
 - A message is written for a person. It says what failed, names the file or item in quotes, and tells the reader what to do: `"Cannot open '{}'. Make sure that the file exists."`
 - Debug tools, cheats, and debug panels are not in Shipping builds. Put them in `#if !ENGINE_BUILD_SHIPPING`.

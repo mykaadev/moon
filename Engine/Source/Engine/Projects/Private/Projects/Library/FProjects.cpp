@@ -37,10 +37,7 @@ FString FProjects::FindSourceBranch(FStringView Directory)
 TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 {
     const TResult<FTomlNode> Root = FTomlNode::ReadFile(FilePath);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
 
     const FTomlNode Project = Root.GetValue()["Project"];
     if (!Project.IsTable())
@@ -71,15 +68,9 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 
     const FString Where = FString::Format("'{}'", FilePath);
     const TResult<void> GameSettings = FAssetId::Read(Project, "GameSettings", Where, Descriptor.GameSettings);
-    if (GameSettings.IsError())
-    {
-        return GameSettings.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(GameSettings);
     const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
-    if (StartupScene.IsError())
-    {
-        return StartupScene.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(StartupScene);
 
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
     {
@@ -98,10 +89,7 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 
 TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FStringView FilePath)
 {
-    if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
-    {
-        return NameCheck.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ValidateName(Descriptor.Name));
 
     FString Text = FTomlWriter::Table("Project", true);
     Text += FTomlWriter::Line("Name", FTomlWriter::String(Descriptor.Name));
@@ -166,10 +154,7 @@ FString FProjects::GetEditorTargetName(FStringView ProjectName)
 TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView TemplatesDirectory)
 {
     const TResult<TArray<FString>> Directories = FFileSystem::ListDirectories(TemplatesDirectory);
-    if (Directories.IsError())
-    {
-        return Directories.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Directories);
 
     TArray<FProjectTemplate> Templates;
     for (const FString& Directory : Directories.GetValue())
@@ -181,10 +166,7 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         }
 
         const TResult<FTomlNode> Root = FTomlNode::ReadFile(DescriptionPath);
-        if (Root.IsError())
-        {
-            return Root.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Root);
 
         const FTomlNode Section = Root.GetValue()["Template"];
         FProjectTemplate Template;
@@ -192,10 +174,7 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
         Template.Description = Section["Description"].GetString().Get(FString());
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
-        if (Files.IsError())
-        {
-            return Files.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Files);
         const FString TemplateRoot = FPath::Normalize(Directory);
         for (const FString& File : Files.GetValue())
         {
@@ -218,10 +197,7 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
 
 TResult<FString> FProjects::CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory)
 {
-    if (const TResult<void> NameCheck = ValidateName(ProjectName); NameCheck.IsError())
-    {
-        return NameCheck.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ValidateName(ProjectName));
     if (ParentDirectory.IsEmpty())
     {
         return MakeError("No folder was chosen. Choose a folder to create the project in.");
@@ -271,20 +247,14 @@ TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FSt
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);
-        if (Contents.IsError())
-        {
-            return Contents.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Contents);
 
         const FString Expanded = Contents.GetValue()
                                      .Replace("{{ProjectName}}", ProjectName)
                                      .Replace("{{ProjectId}}", ProjectId)
                                      .Replace("{{EngineDirectory}}", EngineDirectory);
 
-        if (const TResult<void> Written = FFileSystem::WriteTextFile(TargetFile, Expanded); Written.IsError())
-        {
-            return Written.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(TargetFile, Expanded));
     }
     return {};
 }

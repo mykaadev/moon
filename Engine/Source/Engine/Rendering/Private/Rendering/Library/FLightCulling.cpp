@@ -1,6 +1,6 @@
 #include "Rendering/Library/FLightCulling.h"
 
-void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][4], int32& OutDropped)
+void FLightCulling::Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane, 6>& Planes, int32& OutDropped)
 {
     // A light and its squared distance from the eye
     struct FCandidate final
@@ -14,12 +14,12 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
     TArray<FCandidate> Candidates;
     for (int32 Index = 0; Index < Lights.Num(); ++Index)
     {
-        float Sphere[4];
-        GetBounds(Lights[Index], Sphere);
+        const TStaticArray<float, 4> Sphere = GetBounds(Lights[Index]);
+        const FVector Center{Sphere[0], Sphere[1], Sphere[2]};
         bool bInside = true;
-        for (const float (&Plane)[4] : Planes)
+        for (const FPlane& Plane : Planes)
         {
-            if (Plane[0] * Sphere[0] + Plane[1] * Sphere[1] + Plane[2] * Sphere[2] + Plane[3] < -Sphere[3])
+            if (Plane.GetDistance(Center) < -Sphere[3])
             {
                 bInside = false;
                 break;
@@ -45,7 +45,7 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
     Lights = MoveTemp(Selected);
 }
 
-void FLightCulling::GetBounds(const FDrawLight& Light, float (&OutSphere)[4])
+TStaticArray<float, 4> FLightCulling::GetBounds(const FDrawLight& Light)
 {
     // A point light reaches its whole ball
     const float Range = Light.Range;
@@ -68,9 +68,6 @@ void FLightCulling::GetBounds(const FDrawLight& Light, float (&OutSphere)[4])
             Radius = Offset;
         }
     }
-    for (int32 Axis = 0; Axis < 3; ++Axis)
-    {
-        OutSphere[Axis] = Light.Position[Axis] + Light.Direction[Axis] * Offset;
-    }
-    OutSphere[3] = Radius;
+    const FVector Center = Light.Position + Light.Direction * Offset;
+    return {Center.X, Center.Y, Center.Z, Radius};
 }

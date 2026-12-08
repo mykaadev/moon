@@ -28,10 +28,7 @@ TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
     MVulkanDevice& InDevice, const MVulkanMeshStore& Meshes, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
-    if (const TResult<void> Result = Frames->CreateObjects(Meshes); Result.IsError())
-    {
-        return Result.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Frames->CreateObjects(Meshes));
     return Frames;
 }
 
@@ -411,10 +408,7 @@ TResult<void> MVulkanFrames::CreateObjects(const MVulkanMeshStore& Meshes)
         }
     }
     TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device, Meshes);
-    if (CreatedScene.IsError())
-    {
-        return CreatedScene.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CreatedScene);
     Scene = CreatedScene.StealValue();
     return {};
 }

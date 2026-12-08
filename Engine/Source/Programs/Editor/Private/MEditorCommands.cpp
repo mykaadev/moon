@@ -450,10 +450,7 @@ void MEditor::RegisterWindowCommands()
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssetRegistry());
-        if (Entry.IsError())
-        {
-            return Entry.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel("Assets.ContentBrowser");
         ContentBrowser->BrowseTo(Entry->Id);
         return FCommandResult{};

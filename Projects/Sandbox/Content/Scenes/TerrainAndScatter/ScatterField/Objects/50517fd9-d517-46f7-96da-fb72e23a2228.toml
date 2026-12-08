@@ -1,0 +1,26 @@
+[Object]
+Id = "50517fd9-d517-46f7-96da-fb72e23a2228"
+Name = "Large Rock Scatter"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+
+[Components.Scatter]
+Size = [39000.0, 39000.0]
+Density = 0.004
+Seed = 11
+SizeBias = 1.6
+GroundAlignment = 0.5
+MaxTilt = 10.0
+
+[[Components.Scatter.Rules]]
+Range = [10.0, 60.0]
+Factor = [1.0, 3.0]
+
+[[Components.Scatter.Meshes]]
+Mesh = "6b1f0c2e-4a8d-4b7e-9a51-0c3d2e1f0a02"
+MinScale = 1.5
+MaxScale = 4.0
+Sink = 30.0
+bCollides = true

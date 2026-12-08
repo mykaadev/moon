@@ -26,10 +26,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
-    if (Device.IsError())
-    {
-        return Device.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Device);
     Renderer->Device = Device.StealValue();
     TResult<TUniquePtr<MVulkanMeshStore>> Meshes = MVulkanMeshStore::Create(*Renderer->Device);
     if (Meshes.IsError())
@@ -42,11 +39,9 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
         Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
         Renderer->Swapchain->SetVSync(bVSync);
     }
-    TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(*Renderer->Device, *Renderer->Meshes, Renderer->Swapchain.Get());
-    if (Frames.IsError())
-    {
-        return Frames.GetError();
-    }
+    TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(
+        *Renderer->Device, *Renderer->Meshes, Renderer->Swapchain.Get());
+    ENGINE_RETURN_IF_ERROR(Frames);
     Renderer->Frames = Frames.StealValue();
 
     // The first texture is plain white: the texture of shapes
@@ -55,10 +50,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     WhitePixel.Height = 1;
     WhitePixel.Pixels = {255, 255, 255, 255};
     TResult<TUniquePtr<MTexture>> White = Renderer->CreateTexture(WhitePixel, "White");
-    if (White.IsError())
-    {
-        return White.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(White);
     Renderer->White = White.StealValue();
 
 #if !ENGINE_BUILD_SHIPPING
@@ -288,10 +280,8 @@ void MRenderer::Submit(bool bReadBack)
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows
-            float Planes[6][4];
-            Scene.ViewProjection.GetViewPlanes(Planes);
             int32 Dropped = 0;
-            FLightCulling::Select(Scene.Lights, Planes, Dropped);
+            FLightCulling::Select(Scene.Lights, Scene.ViewProjection.GetViewPlanes(), Dropped);
             Stats.VisibleLights += Scene.Lights.Num();
             Stats.DroppedLights += Dropped;
         }

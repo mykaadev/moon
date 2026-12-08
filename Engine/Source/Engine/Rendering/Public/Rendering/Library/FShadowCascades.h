@@ -19,9 +19,8 @@
 //     uint64 Drawn = 0;
 //     const FShadowMapArea Area = FShadowCascades::GetRegionArea(Changed, Resolution, Drawn);
 //     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascades.Last(), Area, Resolution);
-//     FVector Corners[8];
-//     FShadowCascades::GetCasterSlice(View, Width / Height, Cascades, 0, Corners);
-//     float Planes[12][4];
+//     const TStaticArray<FVector, 8> Corners = FShadowCascades::GetCasterSlice(View, Width / Height, Cascades, 0);
+//     TStaticArray<FPlane, 12> Planes;
 //     const int32 PlaneCount = FShadowCascades::GetCasterPlanes(Corners, -Sun, Margin, Planes);
 class FShadowCascades final
 {
@@ -83,22 +82,23 @@ public: // Functions
      * The eight corners, relative to the eye, of the part of View seen with Aspect from Near to Far centimeters along
      * its axis: bit 0 of the index is right, bit 1 up, bit 2 far. Only for a view with perspective
      */
-    static void GetSliceCorners(const FSceneView& View, float Aspect, float Near, float Far, FVector (&OutCorners)[8]);
+    [[nodiscard]] static TStaticArray<FVector, 8> GetSliceCorners(
+        const FSceneView& View, float Aspect, float Near, float Far);
 
     /**
      * The corners, as GetSliceCorners gives them, of the part of View seen with Aspect that cascade Index of Cascades
      * shades: its own part and the one before it, which blends into it
      */
-    static void GetCasterSlice(const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades,
-        int32 Index, FVector (&OutCorners)[8]);
+    [[nodiscard]] static TStaticArray<FVector, 8> GetCasterSlice(
+        const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index);
 
     /**
      * The planes, facing in, around everything that can shade the slice Corners from a sun lying TowardSun: the slice's
      * faces turned from the sun, and one plane along the light through each edge of its outline, each moved out by
      * Margin centimeters. Returns how many, at most the 12 OutPlanes holds
      */
-    [[nodiscard]] static int32 GetCasterPlanes(
-        const FVector (&Corners)[8], const FVector& TowardSun, float Margin, float (&OutPlanes)[12][4]);
+    [[nodiscard]] static int32 GetCasterPlanes(const TStaticArray<FVector, 8>& Corners, const FVector& TowardSun,
+        float Margin, TStaticArray<FPlane, 12>& OutPlanes);
 
     /**
      * The radius, in centimeters, below which a caster's bounding sphere covers less than a texel of Cascade's map, so
@@ -134,17 +134,18 @@ private: // Functions
     [[nodiscard]] static uint64 GetRectRegions(int32 FirstColumn, int32 LastColumn, int32 FirstRow, int32 LastRow);
 
     /** The normals, facing in, of the six faces of the slice Corners, whose middle is Middle: face Axis * 2 + Side */
-    static void GetFaceNormals(const FVector (&Corners)[8], const FVector& Middle, FVector (&OutNormals)[6]);
+    [[nodiscard]] static TStaticArray<FVector, 6> GetFaceNormals(
+        const TStaticArray<FVector, 8>& Corners, const FVector& Middle);
 
     /**
      * Adds to OutPlanes, while it has room, the plane through Point across Direction, turned to face Middle and moved
      * out by Margin centimeters; Count counts the planes
      */
     static void AddPlane(const FVector& Direction, const FVector& Point, const FVector& Middle, float Margin,
-        float (&OutPlanes)[12][4], int32& Count);
+        TStaticArray<FPlane, 12>& OutPlanes, int32& Count);
 
     /** The sun's yaw and pitch for View, in tenths of a degree */
-    static void GetSunSteps(const FSceneView& View, int32 (&OutSteps)[2]);
+    [[nodiscard]] static TStaticArray<int32, 2> GetSunSteps(const FSceneView& View);
 
     /** The light's axes, which depend on Forward, the sun's direction, alone */
     [[nodiscard]] static FLightAxes GetLightAxes(const FVector& Forward);

@@ -7,10 +7,8 @@
 // its reach meets the view; of those, only the nearest to the eye are kept, so every pixel's
 // cost stays bounded:
 //
-//     float Planes[6][4];
-//     Scene.ViewProjection.GetViewPlanes(Planes);
 //     int32 Dropped = 0;
-//     FLightCulling::Select(Scene.Lights, Planes, Dropped);
+//     FLightCulling::Select(Scene.Lights, Scene.ViewProjection.GetViewPlanes(), Dropped);
 class FLightCulling final
 {
 public: // Functions
@@ -21,13 +19,13 @@ public: // Functions
      * Planes: at most MaxLights, nearest the eye first, and of two as near the one added first. OutDropped counts those
      * that reach into the view but are left out
      */
-    static void Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][4], int32& OutDropped);
+    static void Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane, 6>& Planes, int32& OutDropped);
 
     /**
      * The smallest ball around the space Light reaches: its whole ball for a point light; for a spot light, whose cone
      * is at most a half ball, the ball around its cone and the cap at its range. XYZ is the center, W the radius
      */
-    static void GetBounds(const FDrawLight& Light, float (&OutSphere)[4]);
+    [[nodiscard]] static TStaticArray<float, 4> GetBounds(const FDrawLight& Light);
 
 public: // Variables
     /** The most lights one view draws */

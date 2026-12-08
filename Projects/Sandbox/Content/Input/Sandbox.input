@@ -13,6 +13,13 @@ Bindings = [
     { Input = "Gamepad.Back", Trigger = "Pressed" },
 ]
 
+[Contexts.Game.Actions.SceneMenu]
+Description = "Open or close the scene menu"
+Bindings = [
+    { Input = "Keyboard.Tab", Trigger = "Pressed" },
+    { Input = "Gamepad.Start", Trigger = "Pressed" },
+]
+
 [Contexts.Square]
 Priority = 5
 Description = "While the square shows"

@@ -85,20 +85,23 @@ FMatrix44 FMatrix44::operator*(const FMatrix44& Other) const
     return Result;
 }
 
-void FMatrix44::TransformPoint(const FVector& Point, float (&OutClip)[4]) const
+TStaticArray<float, 4> FMatrix44::TransformPointToClip(const FVector& Point) const
 {
+    TStaticArray<float, 4> Clip;
     for (int32 Row = 0; Row < 4; ++Row)
     {
-        OutClip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
+        Clip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
     }
+    return Clip;
 }
 
-void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
+TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
 {
     // Left, right, top, bottom and near are the last row plus or minus another;
     // far is the depth row alone, as depth is reversed
     static constexpr float Signs[6] = {1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f};
     static constexpr int32 Rows[6] = {0, 0, 1, 1, 2, 2};
+    TStaticArray<FPlane, 6> Planes;
     for (int32 Plane = 0; Plane < 6; ++Plane)
     {
         float Values[4];
@@ -106,19 +109,16 @@ void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
         {
             Values[Column] = Plane == 5 ? M[Column][2] : M[Column][3] + Signs[Plane] * M[Column][Rows[Plane]];
         }
-        const float Squared = Values[0] * Values[0] + Values[1] * Values[1] + Values[2] * Values[2];
-        const float Length = FMath::Max(FMath::Sqrt(Squared), 1e-20f);
-        for (int32 Column = 0; Column < 4; ++Column)
-        {
-            OutPlanes[Plane][Column] = Values[Column] / Length;
-        }
+        const FVector Normal{Values[0], Values[1], Values[2]};
+        const float Length = FMath::Max(Normal.Length(), 1e-20f);
+        Planes[Plane] = {Normal / Length, Values[3] / Length};
     }
+    return Planes;
 }
 
 FVector FMatrix44::TransformPoint(const FVector& Point) const
 {
-    float Out[4];
-    TransformPoint(Point, Out);
+    const TStaticArray<float, 4> Out = TransformPointToClip(Point);
     const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
     return {Out[0] / W, Out[1] / W, Out[2] / W};
 }

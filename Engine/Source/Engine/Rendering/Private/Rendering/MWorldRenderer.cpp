@@ -192,13 +192,14 @@ TSet<uint64> MWorldRenderer::GetDrawnParts(MEntity Body, FAssetId Mesh)
 
 void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color)
 {
-    // Corner N takes X from Max when bit 0 is set, Y when bit 1 is, Z when bit 2 is; each edge joins two corners one
-    // bit apart
-    FVector Corners[8];
+    // Corner N is on the high side in X when bit 0 is set, in Y when bit 1 is, in Z when bit 2 is; each edge joins two
+    // corners one bit apart
+    const FVector Center = (Min + Max) * 0.5f;
+    const FVector HalfSize = (Max - Min) * 0.5f;
+    TStaticArray<FVector, 8> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
-        Corners[Corner] = World.TransformPosition(
-            {(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+        Corners[Corner] = World.TransformPosition(Center + HalfSize.GetBoxCorner(Corner));
     }
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {

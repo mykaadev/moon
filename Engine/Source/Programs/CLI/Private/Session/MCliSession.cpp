@@ -19,15 +19,9 @@ MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFi
 
 TResult<void> MCliSession::Start()
 {
-    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(ContentDirectory); Imported.IsError())
-    {
-        return Imported.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
-    if (Registry.IsError())
-    {
-        return Registry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
     MModule::RegisterAllTypes(MModule::CreateLinked(), Types);
@@ -83,10 +77,7 @@ TResult<void> MCliSession::OpenScene(FStringView Reference, FAssetId StartupScen
         Scene->New();
         return {};
     }
-    if (const TResult<int32> Opened = Scene->Open(Wanted); Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Scene->Open(Wanted));
     return {};
 }
 

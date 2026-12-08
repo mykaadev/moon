@@ -12,23 +12,14 @@
 TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Root = GetEntity(Arguments);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     const FString* const GivenName = Arguments.Find("name");
     const FString Name = GivenName != nullptr ? *GivenName : FString(Root->GetName());
-    if (const TResult<void> Checked = FAssetCommands::CheckName(Name, "a prefab"); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a prefab"));
     const FString* const GivenFolder = Arguments.Find("folder");
     const TResult<FString> CheckedFolder =
         FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"));
-    if (CheckedFolder.IsError())
-    {
-        return CheckedFolder.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckedFolder);
     const FString& Folder = *CheckedFolder;
 
     // The root and everything under it. Instances among them nest in the new prefab; an instance's root as the root
@@ -56,10 +47,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     TMap<FEntityId, FEntityId> InstanceIds;
     const FString File = FPath::Combine(Directory, FString::Format("{}.{}", Name, MPrefabLibrary::FileExtension));
     const TResult<FAssetId> Prefab = WritePrefab(File, Name, Entities, InstanceIds);
-    if (Prefab.IsError())
-    {
-        return Prefab.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Prefab);
 
     // The entities become the first instance
     const FString RootName(Root->GetName());
@@ -89,10 +77,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
     TMap<FEntityId, FEntityId> CopyIds;
     const TResult<TArray<MEntity>> Copies =
         FScene::CopyObjects(Objects, *Scratch, *Context.Types, Context.Prefabs, &CopyIds);
-    if (Copies.IsError())
-    {
-        return Copies.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Copies);
     const MEntity CopiedRoot = (*Copies)[0];
     CopiedRoot.SetName(Name);
     CopiedRoot.SetFolder("");
@@ -102,24 +87,11 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
     }
 
     // The prefab's files, and its .meta with a new id
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText());
-        Written.IsError())
-    {
-        return Written.GetError();
-    }
-    if (const TResult<int32> Saved = SavePrefab(File, *Scratch); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText()));
+    ENGINE_RETURN_IF_ERROR(SavePrefab(File, *Scratch));
     const FAssetMeta Meta{.Id = FAssetId::New(), .Type = EAssetType::Prefab};
-    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
     if (Context.OnChanged)
     {
         Context.OnChanged();
@@ -155,10 +127,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     }
     Root.Destroy();
     const TResult<MEntity> Instance = Context.Prefabs->Instantiate(GetWorld(), Prefab, Parent, RootId);
-    if (Instance.IsError())
-    {
-        return Instance.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Instance);
     FWorldCommands::RecordCreated(GetTransactions(), *Instance);
     Instance->SetName(RootName);
     Instance->SetFolder(RootFolder);
@@ -186,30 +155,18 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
     const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("prefab"), *Context.Assets);
-    if (Entry.IsError())
-    {
-        return Entry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entry);
     if (Entry->Type != EAssetType::Prefab && Entry->Type != EAssetType::Scene)
     {
         return MakeError(
             "{} is neither a prefab nor a scene.", FAssetCommands::GetContentPath(*Entry, *Context.Assets));
     }
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
-    if (Parent.IsError())
-    {
-        return Parent.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parent);
     const TResult<FVector> Location = FWorldCommands::ReadLocation(Arguments, Context.GetNewLocation);
-    if (Location.IsError())
-    {
-        return Location.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Location);
     const TResult<MEntity> Root = Context.Prefabs->Instantiate(GetWorld(), Entry->Id, *Parent);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     FWorldCommands::RecordCreated(GetTransactions(), *Root);
     FWorldCommands::GiveFreeName(*Root);
     if (FTransformComponent* const Transform = Root->FindToEdit<FTransformComponent>())

@@ -30,10 +30,7 @@ TResult<TUniquePtr<MSound>> MSound::LoadOgg(FStringView Path)
 {
     // The whole file decodes at once into 16-bit samples, which SDL's memory then keeps
     const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(Path);
-    if (Bytes.IsError())
-    {
-        return Bytes.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Bytes);
     int Channels = 0;
     int SampleRate = 0;
     short* Decoded = nullptr;

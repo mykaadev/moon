@@ -1,0 +1,9 @@
+[Object]
+Id = "b36531c9-b2c3-4e41-9316-16401d69b59d"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Culling and levels of detail: 10000 crates and pillars and 1000 ten-sphere meshes in a 400 m grid ahead of the camera. Far copies draw their simplest levels; copies outside the view are culled on the GPU."

@@ -41,8 +41,7 @@ TEST_CASE("A point projects to the same pixel through the overlay's camera as th
             * FMatrix44::View(FVector::Zero(), Camera.GetPose().GetRotation());
         for (const FVector& Point : {FVector{0.0f, 0.0f, 0.0f}, FVector{400.0f, 120.0f, 80.0f}, FVector{-150.0f, -600.0f, 10.0f}})
         {
-            float Clip[4];
-            ViewProjection.TransformPoint(Point - Eye, Clip);
+            const TStaticArray<float, 4> Clip = ViewProjection.TransformPointToClip(Point - Eye);
             REQUIRE(Clip[3] > 0.0f);
             const FVector2 Expected{(Clip[0] / Clip[3] * 0.5f + 0.5f) * TestPicture.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * TestPicture.Y};
             const FVector2 Projected = Camera.Project(Point, TestPicture).Screen;

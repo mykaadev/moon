@@ -1,0 +1,9 @@
+# 2,500 name tags over 2,500 copies, 500 of them bobbing: each tag sits over its copy, the far ones
+# drawn first so the near ones cover them, each with its number and its bar
+[Golden]
+Scene = "c8a000d3-ad8e-493f-b21c-aae89e351860"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 1.0

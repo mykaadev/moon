@@ -9,10 +9,7 @@
 TResult<FImage> FImageFile::Load(FStringView FilePath)
 {
     const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FilePath);
-    if (Bytes.IsError())
-    {
-        return Bytes.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Bytes);
     return Decode(Bytes.GetValue(), FilePath);
 }
 
@@ -43,10 +40,7 @@ TResult<FImage> FImageFile::Decode(TArrayView<const uint8> Bytes, FStringView Na
 TResult<FGrayImage> FImageFile::LoadGray(FStringView FilePath)
 {
     const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FilePath);
-    if (Bytes.IsError())
-    {
-        return Bytes.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Bytes);
     int Width = 0;
     int Height = 0;
     int Channels = 0;

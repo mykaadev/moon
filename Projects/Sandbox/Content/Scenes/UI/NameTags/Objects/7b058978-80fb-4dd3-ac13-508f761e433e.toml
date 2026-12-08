@@ -1,0 +1,9 @@
+[Object]
+Id = "7b058978-80fb-4dd3-ac13-508f761e433e"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Game UI under load: 2500 crates and pillars, each with a name tag over it that the game draws every frame: a panel, a line of text whose number changes and a bar. 500 of the copies bob, and their tags follow."

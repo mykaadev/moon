@@ -20,10 +20,7 @@ TResult<TUniquePtr<MVulkanMeshStore>> MVulkanMeshStore::Create(MVulkanDevice& In
     TResult<TUniquePtr<FVulkanBuffer>> Materials =
         InDevice.CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial),
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Materials");
-    if (Materials.IsError())
-    {
-        return Materials.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Materials);
     Store->MaterialBuffer = Materials.StealValue();
     const VmaVirtualBlockCreateInfo MaterialSlots{.size = MaxMaterials};
     if (vmaCreateVirtualBlock(&MaterialSlots, &Store->MaterialSpace) != VK_SUCCESS)
@@ -128,10 +125,7 @@ TResult<void> MVulkanMeshStore::AllocateMeshSpace(FMeshRange& Range, int32 Verte
     }
     TResult<TUniquePtr<FMeshPage>> Created =
         CreateMeshPage(static_cast<uint64>(VertexCount), static_cast<uint64>(IndexCount));
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     MeshPages.Add(Created.StealValue());
     if (!TryPage(MeshPages.Num() - 1))
     {
@@ -150,10 +144,7 @@ TResult<void> MVulkanMeshStore::UploadMesh(const FMeshRange& Range, TArrayView<c
     const VkDeviceSize MaterialBytes = static_cast<VkDeviceSize>(Materials.Num()) * sizeof(FGpuMaterial);
     TResult<TUniquePtr<FVulkanBuffer>> Staging =
         Device.CreateStagingBuffer(PositionBytes + AttributeBytes + IndexBytes + MaterialBytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     uint8* const Bytes = static_cast<uint8*>(Copied.Mapped);
     FVector* const Positions = reinterpret_cast<FVector*>(Bytes);
@@ -281,10 +272,7 @@ uint64 MVulkanMeshStore::GetMaterialBytes() const
 
 TResult<void> MVulkanMeshStore::UploadTexture(FVulkanImage& Image, const FImage& Source, FStringView Name)
 {
-    if (const TResult<void> Uploaded = Device.UploadImage(Image, Source); Uploaded.IsError())
-    {
-        return Uploaded;
-    }
+    ENGINE_RETURN_IF_ERROR(Device.UploadImage(Image, Source));
     ResidentTextures.Add(Image.Serial, FResidentTexture{
                                            .Name = FString(Name),
                                            .Format = Source.Format,

@@ -215,10 +215,7 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     }
     const TResult<MCommandArguments> Arguments =
         MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
-    if (Arguments.IsError())
-    {
-        return Arguments.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Arguments);
     return Run(Words[0], *Arguments, Source);
 }
 

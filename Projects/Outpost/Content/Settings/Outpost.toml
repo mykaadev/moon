@@ -4,4 +4,3 @@ ChaseCamera = "fef13eb9-07d0-48f5-b558-de79aeb193e0"
 Crate = "57fd0259-8760-4e63-be3c-123184a873af"
 InputActions = "daed913d-258d-4c28-8f41-516f19a9d74c"
 Hud = "b4808332-b450-4ff8-8b40-51ba4c75cec0"
-FallbackYaw = 42.0

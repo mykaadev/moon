@@ -1,6 +1,6 @@
 # 8. Making a Prefab
 
-**Guide 8 of 10** · Previous: [7. Making Things Collide](07-MakingThingsCollide.md) · Next: [9. Reading Input](09-ReadingInput.md)
+**Guide 8 of 11** · Previous: [7. Making Things Collide](07-MakingThingsCollide.md) · Next: [9. Reading Input](09-ReadingInput.md)
 
 You will turn the rock into a prefab, place copies of it, change them all at once, nest one prefab in another, and place a prefab from code.
 

@@ -35,6 +35,15 @@ public: // Functions
         }
         return {};
     }
+
+    /** Text as an even positive number doubled, passing the first error up */
+    [[nodiscard]] static TResult<int32> DoubleEven(FStringView Text)
+    {
+        const TResult<int32> Number = ParsePositive(Text);
+        ENGINE_RETURN_IF_ERROR(Number);
+        ENGINE_RETURN_IF_ERROR(RequireEven(*Number));
+        return *Number * 2;
+    }
 };
 
 TEST_CASE("TResult carries a value or an error")
@@ -51,6 +60,13 @@ TEST_CASE("TResult carries a value or an error")
 
     CHECK(FMiscTest::RequireEven(4).IsOk());
     CHECK(FMiscTest::RequireEven(3).GetError().Message == "3 is odd.");
+}
+
+TEST_CASE("ENGINE_RETURN_IF_ERROR passes the first error up")
+{
+    CHECK(FMiscTest::DoubleEven("8").GetValue() == 16);
+    CHECK(FMiscTest::DoubleEven("abc").GetError().Message == "'abc' is not a number.");
+    CHECK(FMiscTest::DoubleEven("7").GetError().Message == "7 is odd.");
 }
 
 TEST_CASE("TResult moves values out and converts derived pointers")
@@ -120,6 +136,11 @@ TEST_CASE("FSystem reads the clocks, the calendar and the environment")
     const FLocalTime Local = FSystem::ToLocalTime(Now);
     CHECK(Local.Month >= 1);
     CHECK(Local.Month <= 12);
+
+    // A file stamp is "YYYY-MM-DD hh-mm-ss"
+    const FString Stamp = FSystem::GetLocalFileStamp();
+    CHECK(Stamp.Len() == 19);
+    CHECK(Stamp[10] == ' ');
 }
 
 TEST_CASE("FMemory copies and compares bytes")

@@ -49,12 +49,12 @@ TArray<MEntity> MPhysics3D::OverlapBox(
     const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers) const
 {
     // The box's eight corners, around its center
-    b3Vec3 Corners[8];
+    TStaticArray<b3Vec3, 8> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
         Corners[Corner] = FBox3D::ToMeters(Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner)));
     }
-    return OverlapProxy(Center, b3ShapeProxy{.points = Corners, .count = 8, .radius = 0.0f}, Layers);
+    return OverlapProxy(Center, b3ShapeProxy{.points = Corners.GetData(), .count = Corners.Num(), .radius = 0.0f}, Layers);
 }
 
 TOptional<FHit3D> MPhysics3D::CastProxy(

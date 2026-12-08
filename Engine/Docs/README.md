@@ -20,6 +20,7 @@ Short tasks, in order, each one or two screens.
 | 8 | [Making a Prefab](Guides/08-MakingAPrefab.md) | build something once, place it many times |
 | 9 | [Reading Input](Guides/09-ReadingInput.md) | map keys and gamepads to actions |
 | 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test a rule, find a slow frame |
+| 11 | [Adding a Test Bench Scene](Guides/11-AddingATestBenchScene.md) | add a Sandbox scene with a load, a benchmark and a golden image |
 
 ## Topics
 
@@ -41,7 +42,7 @@ How each part works. Look things up; no order.
 | saving progress, high scores | [Save Games](Reference/SaveGames.md) |
 | settings, console variables, console commands | [Settings and Console](Reference/SettingsAndConsole.md) |
 | the editor, panels, commands, undo, the command-line tool | [Editor](Reference/Editor.md) |
-| profiling, Insights, slow frames, counters | [Profiling](Reference/Profiling.md) |
+| profiling, Insights, slow frames, counters, benchmarks, the Sandbox test bench | [Profiling](Reference/Profiling.md) |
 | performance, optimization, tricks, quirks, instancing, culling, shadows cost, frames in flight | [Performance](Reference/Performance.md) |
 | `MPROPERTY`, `MSTRUCT`, editable and saved values | [Reflection](Reference/Reflection.md) |
 | debug panels and tool windows | [Tool UI](Reference/ToolUI.md) |

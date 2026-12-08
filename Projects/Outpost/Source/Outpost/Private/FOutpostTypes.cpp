@@ -5,6 +5,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Delivery/Components/FCargoComponent.h"
 #include "Delivery/MDeliveryBay.h"
+#include "Habitat/MAirlockHatch.h"
 #include "Rover/Components/FAutopilotRouteComponent.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
@@ -20,4 +21,5 @@ void FOutpostTypes::Register(MComponentRegistry& Types)
     Types.Register<MChaseCamera>();
     Types.Register<MDeliveryBay>();
     Types.Register<MDishSweep>();
+    Types.Register<MAirlockHatch>();
 }

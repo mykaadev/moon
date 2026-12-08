@@ -8,10 +8,12 @@ Core
 ├─ Strings      FString · FStringView · FString::Format
 ├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
 ├─ Misc         TResult · FGuid · MCommandLine · FTerminal · ENGINE_CHECK · FSystem · FMemory · FBuild
-├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
+├─ Math         FVector · FVector2 · FQuat · FTransform · FPlane · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
 ├─ Toml         FTomlNode · FTomlWriter
+├─ Json         FJsonWriter
+├─ Binary       FBinary
 └─ Jobs         MJobSystem · MMutex · TAtomic
 ```
 
@@ -23,10 +25,7 @@ static constexpr FLogCategory LogRocks{"Rocks"};
 TResult<TArray<FString>> FRockList::Load(FStringView Path)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     TArray<FString> Names;
     for (const FString& Line : Text->Split("\n", true))
     {
@@ -44,7 +43,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TArray<T>` | a growable array | `int32` indices, checked in Debug and Development; `IndexNone` (-1) for "not found" |
 | `TArrayView<T>` | a view of someone else's array | pass it instead of `const TArray&` when any contiguous list will do |
 | `TMap<K, V>`, `TSet<T>` | hash map and set | order is unspecified; keys need `GetTypeHash()` |
-| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero |
+| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero, or one each from braces: `TStaticArray<int32, 2> Steps = {3, 7}` (another number of values does not compile); returned by value in place of `float (&Out)[N]` |
 | `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; `FString::FormatCount(12480, "triangle", "triangles")` is `"12,480 triangles"`; lengths count bytes |
 | `FStringView` | text someone else owns | cheap to pass by value; the text must outlive it |
 | `TOptional<T>` | a value or nothing | `IsSet()`, `GetValue()`, `Get(Fallback)`; return `{}` for nothing |
@@ -53,8 +52,9 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TUniquePtr<T>`, `TSharedPtr<T>` | one owner; shared owners | `MakeUnique<T>(...)`, `MakeShared<T>(...)`; `TWeakPtr` watches without owning |
 | `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)`; `FGuid::FromHash(Hash)` for content named by its hash |
 | `FVector`, `FQuat`, `FTransform` | a position, a rotation, a placement | `A * B`, `GetAbs()`, `GetMin()`, `GetMax()` work per axis; `HalfSize.GetBoxCorner(0..7)`; `FQuat::FromTo(FVector::Up(), Normal)`; `Transform.InverseTransformPosition(Point)` |
+| `FPlane` | a unit normal and a distance, four floats as shaders read them | `Plane.GetDistance(Point)` is above 0 on the side the normal faces; `ViewProjection.GetViewPlanes()` gives a view's six, facing in |
 
-Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
+Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE_RETURN_IF_ERROR(Result)` returns a failed result's error to the caller and goes on when it succeeded; it takes a result or a call that returns one.
 
 ## The utilities
 
@@ -68,10 +68,11 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `MFileWatcher` | reports files added, changed or removed under a folder |
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `GetStrings()` and `GetNumbers()` read a whole array of one kind, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
+| `FBinary` | writes and reads any struct as bytes by reflection: `FBinary::Write(Bytes, Data)`, then `FBinary::FReader Reader{Bytes}; FBinary::Read(Reader, Copy)`, false on bytes cut short or a bool that is not 0 or 1 (numbers and enums are taken as they are, so a file guards its contents with a hash); numbers, enums, bools, `FString`, `TArray`, C arrays, `TStaticArray` and structs without bases. `FBinary::HashLayout<T>()` hashes the names, types and places of every member, so a file can refuse data of an older layout |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
-| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
+| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `GetLocalFileStamp()` (now as `2026-12-08 14-05-09`, for file names), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
 | `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
 | `FBuild` | `GetConfigurationName()`: Debug, Development or Shipping, such as for a report's header |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
@@ -81,7 +82,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
 | `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
 | `MMutex`, `TAtomic<T>` | for the rare data shared between threads |
 
-The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders, and `GetExecutableFileName("MoonEditor")`, which adds `.exe` on Windows) and `FPlatformShell` (opens a file or a web page in the program the user chose).
+The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders, `GetExecutablePath()` to start another copy of the running program, and `GetExecutableFileName("MoonEditor")`, which adds `.exe` on Windows) and `FPlatformShell` (opens a file or a web page in the program the user chose).
 
 ## Rules of thumb
 

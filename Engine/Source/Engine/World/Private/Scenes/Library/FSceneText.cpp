@@ -89,16 +89,10 @@ TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry&
     const MEntity Entity = MakeEntity(World, Header, Id.GetValue(), Prefabs, bInstance);
     Entity.SetFolder(Header.Folder);
     Entity.SetActive(Header.bActive);
-    if (const TResult<void> Read = ReadComponents(Entity, Types, Object, "Components"); Read.IsError())
-    {
-        return Read.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Object, "Components"));
     if (bInstance)
     {
-        if (const TResult<void> Read = ReadOverrides(Entity, Types, Object); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(ReadOverrides(Entity, Types, Object));
     }
     OutParent = Header.Parent;
     return Entity;
@@ -132,10 +126,7 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
 TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix)
 {
     const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, Prefix);
-    if (Keys.IsError())
-    {
-        return Keys.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Keys);
     for (const FString& Key : *Keys)
     {
         const TOptional<FComponentPart> Part = Types.FindOrAddPart(Entity, Key);
@@ -162,10 +153,7 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
 TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& Types, FStringView Object)
 {
     const TResult<TArray<FString>> Paths = FPropertyText::GetTableNames(Object, "Overrides");
-    if (Paths.IsError())
-    {
-        return Paths.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Paths);
     for (const FString& Path : *Paths)
     {
         const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
@@ -183,10 +171,7 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
         }
         Entity.SetName(Header.Name);
         Entity.SetActive(Header.bActive);
-        if (const TResult<void> Read = ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)));
     }
     return {};
 }

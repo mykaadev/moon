@@ -34,10 +34,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     {
         Desc.SaveDirectory = FPath::Combine(UserData.GetValue(), "SaveGames");
     }
-    if (const TResult<void> Applied = FApplicationCommandLine::Apply(Desc, CommandLine); Applied.IsError())
-    {
-        return Applied.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FApplicationCommandLine::Apply(Desc, CommandLine));
     return Desc;
 }
 

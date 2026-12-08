@@ -27,10 +27,7 @@ TUniquePtr<MApplication> FApplicationCommandLine::CreateApplication(FApplication
 TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MCommandLine& CommandLine)
 {
     Desc.CommandLine = CommandLine;
-    if (const TResult<void> Applied = ApplyExitAfterFrames(Desc, CommandLine); Applied.IsError())
-    {
-        return Applied;
-    }
+    ENGINE_RETURN_IF_ERROR(ApplyExitAfterFrames(Desc, CommandLine));
     if (const TOptional<FString> Scene = CommandLine.GetValue("Scene"))
     {
         const TOptional<FAssetId> Id = FAssetId::Parse(Scene.GetValue());
@@ -40,14 +37,8 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
         }
         Desc.StartupScene = Id.GetValue();
     }
-    if (const TResult<void> Applied = ApplyGolden(Desc, CommandLine); Applied.IsError())
-    {
-        return Applied;
-    }
-    if (const TResult<void> Applied = ApplyBenchmark(Desc, CommandLine); Applied.IsError())
-    {
-        return Applied;
-    }
+    ENGINE_RETURN_IF_ERROR(ApplyGolden(Desc, CommandLine));
+    ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
     Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
     Desc.bReadCooked = !CommandLine.HasFlag("NoCooked") && !Desc.Golden.IsSet();
@@ -60,10 +51,7 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
             return MakeError("-Click needs -ExitAfterFrames: it is for automated runs.");
         }
         TResult<TArray<FScriptedClick>> Parsed = FScriptedClicks::Parse(Clicks.GetValue());
-        if (Parsed.IsError())
-        {
-            return Parsed.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Parsed);
         Desc.ScriptedClicks = Parsed.StealValue();
     }
     return {};
@@ -100,10 +88,7 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
         return {};
     }
     TResult<FGoldenImage> Loaded = FGoldenImages::Load(GoldenFile.GetValue());
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     Desc.Golden = Loaded.StealValue();
     Desc.StartupScene = Desc.Golden->Scene;
     Desc.ExitAfterFrames = Desc.Golden->Frames;

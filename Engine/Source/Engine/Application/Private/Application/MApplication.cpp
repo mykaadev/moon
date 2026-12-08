@@ -61,18 +61,9 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     {
         return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
     }
-    if (const TResult<void> Started = Application->StartPlatform(); Started.IsError())
-    {
-        return Started.GetError();
-    }
-    if (const TResult<void> Started = Application->StartProject(); Started.IsError())
-    {
-        return Started.GetError();
-    }
-    if (const TResult<void> Started = Application->StartUI(); Started.IsError())
-    {
-        return Started.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
+    ENGINE_RETURN_IF_ERROR(Application->StartProject());
+    ENGINE_RETURN_IF_ERROR(Application->StartUI());
     FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
     return Application;
 }
@@ -97,17 +88,11 @@ TResult<void> MApplication::StartPlatform()
         .bVulkan = true,
         .bOffscreen = Desc.bOffscreen,
     });
-    if (NewWindow.IsError())
-    {
-        return NewWindow.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, EngineSettings.VSync.Get(), Desc.bValidation);
-    if (NewRenderer.IsError())
-    {
-        return NewRenderer.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
@@ -117,10 +102,7 @@ TResult<void> MApplication::StartPlatform()
 TResult<void> MApplication::StartProject()
 {
     TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory);
-    if (NewRegistry.IsError())
-    {
-        return NewRegistry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
 
@@ -179,10 +161,7 @@ void MApplication::StartModules()
 TResult<void> MApplication::StartUI()
 {
     TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Window->GetPlatformHandle(), Window->GetUIScale());
-    if (NewUIContext.IsError())
-    {
-        return NewUIContext.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();
 
     FApplicationSettings::LoadLayouts(Desc, *UIContext);
@@ -290,7 +269,9 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
     const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
     Input->UpdateActions(DeltaTime);
-    const float GameDeltaTime = DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
+    // While a benchmark waits for its assets the game's clock stands still, so work that follows game time or fixed steps starts every run from the same state
+    const bool bGameClockStill = Benchmark.IsValid() && Benchmark->IsWaitingForAssets();
+    const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
     UIContext->BeginFrame();
     StartBenchmarkPhase(EBenchmarkPhase::FixedSteps);
@@ -430,11 +411,12 @@ void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
 
 void MApplication::EndBenchmarkFrame()
 {
-    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount());
+    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), RenderAssets->IsLoading());
     if (Benchmark->IsDone())
     {
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);
-        RequestExit();
+        // A run that measured a scene still loading is written, but fails
+        RequestExit(Benchmark->HaveAssetsLoaded() ? 0 : 1);
     }
 }
 
@@ -480,10 +462,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     // The mesh data of the scene before is freed, unless something still holds it
     RenderAssets->GetLoader().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
-    if (SceneFile.IsError())
-    {
-        return SceneFile.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SceneFile);
     const TResult<int32> Loaded = FScene::Load(*GameWorld, ComponentTypes, *SceneFile, Prefabs.Get());
     if (Loaded.IsOk())
     {

@@ -86,8 +86,7 @@ TEST_CASE("A perspective frame's view puts points where the renderer's matrices 
         for (const FVector& Point :
             {FVector{900.0f, 400.0f, 0.0f}, FVector{700.0f, -200.0f, 150.0f}, FVector{1500.0f, 300.0f, -80.0f}})
         {
-            float Clip[4];
-            ViewProjection.TransformPoint(Point - Eye, Clip);
+            const TStaticArray<float, 4> Clip = ViewProjection.TransformPointToClip(Point - Eye);
             REQUIRE(Clip[3] > 0.0f);
             const FVector2 Expected{
                 (Clip[0] / Clip[3] * 0.5f + 0.5f) * Picture.X, (Clip[1] / Clip[3] * 0.5f + 0.5f) * Picture.Y};

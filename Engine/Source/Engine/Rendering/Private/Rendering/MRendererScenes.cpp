@@ -124,8 +124,7 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
     {
         return {};
     }
-    float Clip[4];
-    Scene->ViewProjection.TransformPoint(Point - Scene->View.Eye, Clip);
+    const TStaticArray<float, 4> Clip = Scene->ViewProjection.TransformPointToClip(Point - Scene->View.Eye);
     if (Clip[3] <= 0.0f)
     {
         return {};

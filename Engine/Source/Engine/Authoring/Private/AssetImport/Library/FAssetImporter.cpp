@@ -16,10 +16,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
     }
 
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
-    if (Files.IsError())
-    {
-        return Files.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Files);
 
     int32 Created = 0;
     for (const FString& File : Files.GetValue())
@@ -45,10 +42,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory)
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
         Meta.Type = Type.GetValue();
-        if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, MetaPath); Saved.IsError())
-        {
-            return Saved.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, MetaPath));
 
         FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, FAssetTypes::GetName(Meta.Type), Meta.Id);
         ++Created;

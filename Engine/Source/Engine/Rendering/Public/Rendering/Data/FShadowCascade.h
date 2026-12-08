@@ -29,10 +29,10 @@ struct FShadowCascade final
     float DepthRange = 0.0f;
 
     /** For a cached cascade, the cell of the world its box sits in, counted along the light's axes */
-    int32 Cell[3] = {};
+    TStaticArray<int32, 3> Cell;
 
     /** For a cached cascade, the sun's direction it was built for: yaw and pitch in tenths of a degree */
-    int32 LightDirection[2] = {};
+    TStaticArray<int32, 2> LightDirection;
 
     /**
      * True for the cached cascade: its map stays valid while the cell, the half width and the sun's direction stay the

@@ -49,7 +49,7 @@ public: // Functions
      * The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen
      * culling the frozen ones moved by CullEyeOffset
      */
-    static void GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection, float (&OutPlanes)[6][4]);
+    [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
     /** The mode named Mode; an empty name, or one that is no renderer mode, gives the lit scene */
     [[nodiscard]] static ESceneViewMode FindMode(FStringView Mode);

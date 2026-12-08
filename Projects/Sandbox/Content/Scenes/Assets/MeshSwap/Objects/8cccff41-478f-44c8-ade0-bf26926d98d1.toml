@@ -1,0 +1,12 @@
+[Object]
+Id = "8cccff41-478f-44c8-ade0-bf26926d98d1"
+Name = "Sky"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 1000]
+
+[Components.SkyLight]
+Luminance = 5000.0
+GroundColor = "#7C796FFF"

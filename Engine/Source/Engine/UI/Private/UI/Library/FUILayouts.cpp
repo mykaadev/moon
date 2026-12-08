@@ -30,10 +30,7 @@ static constexpr unsigned char InsightsLayoutData[] = {
 TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Parsed = FTomlNode::Parse(Text, FileName);
-    if (Parsed.IsError())
-    {
-        return Parsed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parsed);
     const FTomlNode& Root = Parsed.GetValue();
 
     FUILayout Layout;
@@ -52,24 +49,15 @@ TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
             continue;
         }
         TResult<FUILayoutNode> Node = ReadNode(Table, FileName);
-        if (Node.IsError())
-        {
-            return Node.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Node);
         Layout.Nodes.Add(Node.StealValue());
     }
-    if (const TResult<void> Checked = CheckChildren(Layout, FileName); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckChildren(Layout, FileName));
 
     for (const FTomlNode& Table : Root["Floating"].GetItems())
     {
         TResult<FUILayoutFloating> Window = ReadFloating(Table, FileName);
-        if (Window.IsError())
-        {
-            return Window.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Window);
         Layout.Floating.Add(Window.StealValue());
     }
 
@@ -167,10 +155,7 @@ TResult<void> FUILayouts::Save(const FUILayout& Layout, FStringView Directory)
 TResult<FUILayout> FUILayouts::ReadFile(FStringView Path)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     return Parse(Text.GetValue(), Path);
 }
 

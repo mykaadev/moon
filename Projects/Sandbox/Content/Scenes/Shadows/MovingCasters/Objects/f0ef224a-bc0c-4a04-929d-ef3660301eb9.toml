@@ -1,0 +1,9 @@
+[Object]
+Id = "f0ef224a-bc0c-4a04-929d-ef3660301eb9"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Moving shadow casters: 2500 crates and pillars in a 100 m grid, every one bobbing a meter up and down each step, so each is drawn into the sun's map every frame."

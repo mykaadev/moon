@@ -66,13 +66,12 @@ TEST_CASE("The view planes keep what the camera sees and drop what is behind it 
 {
     // An eye at the origin looking along +X, with a 90 degree view
     const FMatrix44 ViewProjection = FMatrix44::Perspective(90.0f, 1.0f, 10.0f) * FMatrix44::View(FVector::Zero(), FQuat::Identity());
-    float Planes[6][4];
-    ViewProjection.GetViewPlanes(Planes);
+    const TStaticArray<FPlane, 6> Planes = ViewProjection.GetViewPlanes();
     const auto IsInside = [&Planes](const FVector& Point, float Radius)
     {
-        for (const float (&Plane)[4] : Planes)
+        for (const FPlane& Plane : Planes)
         {
-            if (Plane[0] * Point.X + Plane[1] * Point.Y + Plane[2] * Point.Z + Plane[3] < -Radius)
+            if (Plane.GetDistance(Point) < -Radius)
             {
                 return false;
             }
@@ -86,4 +85,12 @@ TEST_CASE("The view planes keep what the camera sees and drop what is behind it 
     CHECK_FALSE(IsInside({1000.0f, 0.0f, -3000.0f}, 1.0f));
     CHECK(IsInside({1000.0f, 1100.0f, 0.0f}, 200.0f));
     CHECK_FALSE(IsInside({5.0f, 0.0f, 0.0f}, 1.0f));
+}
+
+TEST_CASE("A plane's distance is signed by the side its normal faces")
+{
+    const FPlane Plane{FVector::Up(), -100.0f};
+    CHECK(Plane.GetDistance({5.0f, 7.0f, 150.0f}) == doctest::Approx(50.0f));
+    CHECK(Plane.GetDistance({0.0f, 0.0f, 100.0f}) == doctest::Approx(0.0f));
+    CHECK(Plane.GetDistance({0.0f, 0.0f, 40.0f}) == doctest::Approx(-60.0f));
 }

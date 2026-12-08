@@ -85,10 +85,7 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
         }
         if (Element.IsSet())
         {
-            if (const TResult<void> Entered = EnterElement(Target, Name, Element.GetValue()); Entered.IsError())
-            {
-                return Entered.GetError();
-            }
+            ENGINE_RETURN_IF_ERROR(EnterElement(Target, Name, Element.GetValue()));
         }
         if (Index + 1 < Names.Num())
         {
@@ -244,10 +241,7 @@ TResult<FVector> FWorldCommands::ReadLocation(
         FPropertyInfo LocationProperty;
         LocationProperty.Name = "location";
         LocationProperty.Kind = EPropertyKind::Vector;
-        if (const TResult<void> Read = FPropertyText::ReadValue(LocationProperty, &Location, *Text); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FPropertyText::ReadValue(LocationProperty, &Location, *Text));
     }
     return Location;
 }

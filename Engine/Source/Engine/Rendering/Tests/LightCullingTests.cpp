@@ -11,11 +11,11 @@ public: // Functions
     FLightCullingTestLibrary() = delete;
 
     /** The planes of a square view with a 90 degree field of view, looking along +X from the eye */
-    static void GetPlanes(float (&OutPlanes)[6][4])
+    [[nodiscard]] static TStaticArray<FPlane, 6> GetPlanes()
     {
         const FMatrix44 ViewProjection = FMatrix44::Perspective(FMath::DegreesToRadians(90.0f), 1.0f, 10.0f)
             * FMatrix44::View(FVector::Zero(), FQuat::Identity());
-        ViewProjection.GetViewPlanes(OutPlanes);
+        return ViewProjection.GetViewPlanes();
     }
 
     /** A point light at Position, relative to the eye, reaching Range */
@@ -28,8 +28,7 @@ public: // Functions
 TEST_CASE("Of forty lights in view, the 32 nearest the eye are kept, the same ones every time, and the rest are "
           "counted as dropped")
 {
-    float Planes[6][4];
-    FLightCullingTestLibrary::GetPlanes(Planes);
+    const TStaticArray<FPlane, 6> Planes = FLightCullingTestLibrary::GetPlanes();
     TArray<FDrawLight> Lights;
     for (int32 Index = 39; Index >= 0; --Index)
     {
@@ -61,8 +60,7 @@ TEST_CASE("Of forty lights in view, the 32 nearest the eye are kept, the same on
 
 TEST_CASE("A light is kept when its reach meets the view: a spot's cone counts, not its whole ball")
 {
-    float Planes[6][4];
-    FLightCullingTestLibrary::GetPlanes(Planes);
+    const TStaticArray<FPlane, 6> Planes = FLightCullingTestLibrary::GetPlanes();
     const FDrawLight Behind = FLightCullingTestLibrary::MakePoint({-1000.0f, 0.0f, 0.0f}, 500.0f);
     const FDrawLight Around = FLightCullingTestLibrary::MakePoint({-100.0f, 0.0f, 0.0f}, 1000.0f);
     FDrawLight Away = Around;
@@ -87,8 +85,7 @@ TEST_CASE("A spot's ball holds its tip and the rim of its cap, narrow or wide, a
     {
         FDrawLight Spot = FLightCullingTestLibrary::MakePoint(FVector::Zero(), 1000.0f);
         Spot.CosOuter = FMath::Cos(FMath::DegreesToRadians(Angle));
-        float Sphere[4];
-        FLightCulling::GetBounds(Spot, Sphere);
+        const TStaticArray<float, 4> Sphere = FLightCulling::GetBounds(Spot);
         const FVector Center{Sphere[0], Sphere[1], Sphere[2]};
         const float Sine = FMath::Sin(FMath::DegreesToRadians(Angle));
         CAPTURE(Angle);

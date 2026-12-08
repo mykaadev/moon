@@ -19,10 +19,7 @@ TResult<TUniquePtr<SMoonMinerHud>> SMoonMinerHud::Load(MApplication& Application
     {
         TResult<TUniquePtr<MWidgetScreen>> Loaded =
             MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), Ids[Index]);
-        if (Loaded.IsError())
-        {
-            return Loaded.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Loaded);
         *Targets[Index] = Loaded.StealValue();
     }
     Hud->Arrow = MoveTemp(Arrow);

@@ -1,0 +1,9 @@
+[Object]
+Id = "d2483d91-c776-4dcb-ae6b-4be56f9c16b2"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "2D physics under load: 3000 crates in a walled square without gravity, each sent off in its own direction, so they bump into each other and the walls all the time."

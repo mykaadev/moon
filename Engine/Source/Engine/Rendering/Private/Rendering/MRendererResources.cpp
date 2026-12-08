@@ -31,10 +31,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
     TResult<TUniquePtr<FVulkanImage>> Created =
         Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format,
             VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
     if (const TResult<void> Uploaded = Meshes->UploadTexture(*GpuImage, Image, Name); Uploaded.IsError())
     {
@@ -66,10 +63,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     const uint32 Height = static_cast<uint32>(FMath::Max(static_cast<int32>(Size.Y), 1));
     TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat,
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
 
     // Readable from the start, so the UI can show it before anything is drawn into it
@@ -121,11 +115,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     }
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Meshes));
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
-    if (const TResult<void> Filled = FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name);
-        Filled.IsError())
-    {
-        return Filled.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name));
     return Mesh;
 }
 
