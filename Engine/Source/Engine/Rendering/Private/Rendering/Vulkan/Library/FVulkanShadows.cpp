@@ -8,6 +8,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
@@ -292,7 +293,7 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
             .Primitives = Pass.Gpu->Primitives->Address,
             .Sections = Pass.Gpu->Sections->Address,
             .Visible = Pass.GetSlot().Visible->Address,
-            .Materials = Pass.Device->GetMaterialBuffer().Address,
+            .Materials = Pass.Meshes->GetMaterialBuffer().Address,
         };
         Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
 

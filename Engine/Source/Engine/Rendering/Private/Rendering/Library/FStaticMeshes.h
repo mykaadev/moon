@@ -6,7 +6,7 @@
 // Fills a new mesh from mesh data: its drawn levels of detail, its runs of triangles with their materials, its lamps,
 // box and parts, and its place in GPU memory
 //
-//     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(Device));
+//     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(Store));
 //     const TResult<void> Filled = FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name);
 class FStaticMeshes final
 {

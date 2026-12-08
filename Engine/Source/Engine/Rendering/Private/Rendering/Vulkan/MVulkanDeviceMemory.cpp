@@ -53,7 +53,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(
     return Image;
 }
 
-TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source, FStringView TextureName)
+TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source)
 {
     // One region per size, each right after the one before in the buffer; a block format rounds each size up to whole
     // blocks
@@ -85,32 +85,23 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     std::memcpy(Copied.Mapped, Source.Pixels.GetData(), Source.Pixels.Num());
     FlushBuffer(Copied);
     const TResult<void> Result = SubmitNow([this, &Image, &Regions, &Copied](VkCommandBuffer Commands)
-        {
-            const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
-            FVulkanBarriers::Use(Commands, CurrentFrame, Written);
-            vkCmdCopyBufferToImage(Commands, Copied.Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                static_cast<uint32>(Regions.Num()), Regions.GetData());
-            const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-            FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
-    DestroyBuffer(Copied);
-    if (Result.IsError())
     {
-        return Result;
-    }
+        const FGpuAccess Written[] = {{.Image = &Image, .Use = EGpuUse::TransferWrite}};
+        FVulkanBarriers::Use(Commands, CurrentFrame, Written);
+        vkCmdCopyBufferToImage(Commands, Copied.Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            static_cast<uint32>(Regions.Num()), Regions.GetData());
+        const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
+        FVulkanBarriers::Use(Commands, CurrentFrame, Read);
+    });
+    DestroyBuffer(Copied);
+    return Result;
+}
 
-    // The GPU memory the image takes, with the alignment and padding its allocation adds
+uint64 MVulkanDevice::GetImageBytes(const FVulkanImage& Image) const
+{
     VmaAllocationInfo Allocation{};
     vmaGetAllocationInfo(Allocator, Image.Allocation, &Allocation);
-    ResidentTextures.Add(Image.Serial, FResidentTexture{
-                                           .Name = FString(TextureName),
-                                           .Format = Source.Format,
-                                           .bSrgb = Source.bSrgb,
-                                           .Width = Source.Width,
-                                           .Height = Source.Height,
-                                           .MipCount = Source.MipCount,
-                                           .Bytes = static_cast<int64>(Allocation.size),
-                                       });
-    return {};
+    return Allocation.size;
 }
 
 VkFormat MVulkanDevice::GetTextureFormat(EImageFormat Format, bool bSrgb)
@@ -232,11 +223,11 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     FlushBuffer(Copied);
     const TResult<void> Result = SubmitNow(
         [&Buffer, &Copied, Bytes, Offset](VkCommandBuffer Commands)
-        {
-            const VkBufferCopy Region{
-                .dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
-            vkCmdCopyBuffer(Commands, Copied.Buffer, Buffer.Buffer, 1, &Region);
-        });
+    {
+        const VkBufferCopy Region{
+            .dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
+        vkCmdCopyBuffer(Commands, Copied.Buffer, Buffer.Buffer, 1, &Region);
+    });
     DestroyBuffer(Copied);
     return Result;
 }
@@ -299,6 +290,11 @@ void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer)
     }
 }
 
+void MVulkanDevice::ReleaseLater(TFunction<void()> Release)
+{
+    Released.Add(FReleased{.Frame = CurrentFrame, .Release = MoveTemp(Release)});
+}
+
 void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
 {
     for (int32 Index = Released.Num() - 1; Index >= 0; --Index)
@@ -316,7 +312,10 @@ void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
         {
             DestroyBuffer(*Entry.Buffer);
         }
-        FreeMesh(Entry.Mesh);
+        if (Entry.Release.IsSet())
+        {
+            Entry.Release();
+        }
         Released.RemoveAt(Index);
     }
 }
@@ -338,7 +337,6 @@ void MVulkanDevice::DestroyImage(FVulkanImage& Image)
     {
         FreeTextureIndices.Add(Image.TextureIndex);
     }
-    ResidentTextures.Remove(Image.Serial);
     vkDestroyImageView(Device, Image.View, nullptr);
     vmaDestroyImage(Allocator, Image.Image, Image.Allocation);
     Image = FVulkanImage();

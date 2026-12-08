@@ -260,7 +260,7 @@ FVulkanPostProcess::RecordBloom(Pass);
 | `FVulkanPostProcess` | exposure, the light probe, bloom, the tonemap | Exposure False Color view |
 | `FVulkanShapes` | 3D lines, points and billboards | the shapes themselves |
 
-Below the scene, `MVulkanDevice` is split by job: `MVulkanDeviceStartup.cpp` picks the GPU and makes the device, `MVulkanDeviceMemory.cpp` makes buffers, images and the texture array, `MVulkanDeviceMeshes.cpp` places meshes in the shared pages. `MVulkanFrames` records each frame and sends it; `MVulkanFramesSprites.cpp` draws the 2D batches of each pass.
+Below the scene, `MVulkanDevice` holds the GPU: `MVulkanDeviceStartup.cpp` picks it and makes the device, `MVulkanDeviceMemory.cpp` makes buffers, images and the texture array and releases them once their frames finish. `MVulkanMeshStore` holds what was loaded: it places meshes in the shared pages and their materials in the material buffer, and lists the textures in GPU memory; the renderer asks it for placements, and the passes read its pages and material buffer. `MVulkanFrames` records each frame and sends it; `MVulkanFramesSprites.cpp` draws the 2D batches of each pass.
 
 What a view writes in one frame in flight sits in its own `FVulkanViewSlot`, one per frame in flight (`FramesInFlight`). Views, image sets and GPU scenes are released by reflecting over their members, so a new buffer is never left out.
 

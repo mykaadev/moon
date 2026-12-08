@@ -4,7 +4,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
-#include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 static constexpr FLogCategory LogRendering{"Rendering"};
@@ -18,7 +18,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
         ? TArrayView<const FMeshTangent>(Data.Tangents)
         : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Mesh.Device->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
+    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);

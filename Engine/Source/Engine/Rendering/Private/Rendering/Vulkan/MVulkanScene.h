@@ -20,8 +20,9 @@
 class MVulkanScene final
 {
 public: // Functions
-    /** The pipelines for Device */
-    [[nodiscard]] static TResult<TUniquePtr<MVulkanScene>> Create(class MVulkanDevice& InDevice);
+    /** The pipelines for Device, drawing the meshes InMeshes holds */
+    [[nodiscard]] static TResult<TUniquePtr<MVulkanScene>> Create(
+        class MVulkanDevice& InDevice, const class MVulkanMeshStore& InMeshes);
 
     /** Waits for the GPU, then releases everything */
     ~MVulkanScene();
@@ -67,7 +68,8 @@ public: // Functions
 
 private:
     /** Constructor */
-    MVulkanScene(class MVulkanDevice& InDevice, TUniquePtr<class MVulkanScenePipelines> InPipelines);
+    MVulkanScene(class MVulkanDevice& InDevice, const class MVulkanMeshStore& InMeshes,
+        TUniquePtr<class MVulkanScenePipelines> InPipelines);
 
     /** What the passes of the view ViewKey drawing Scene share, when the view and the images of its size exist; nothing
      *  is made */
@@ -138,6 +140,9 @@ private:
 private: // Variables
     /** The device */
     class MVulkanDevice& Device;
+
+    /** The meshes and materials the passes draw */
+    const class MVulkanMeshStore& Meshes;
 
     /** The pipelines every pass draws with */
     TUniquePtr<class MVulkanScenePipelines> Pipelines;

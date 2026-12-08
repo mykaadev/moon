@@ -1,11 +1,12 @@
 #include "Rendering/MTexture.h"
 
 #include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 #include <imgui_impl_vulkan.h>
 
-MTexture::MTexture(MVulkanDevice& InDevice, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
-    : Device(&InDevice),
+MTexture::MTexture(MVulkanMeshStore& InStore, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
+    : Store(&InStore),
       Image(MoveTemp(InImage)),
       Size(InSize)
 {
@@ -13,7 +14,7 @@ MTexture::MTexture(MVulkanDevice& InDevice, TUniquePtr<FVulkanImage> InImage, FV
 
 MTexture::~MTexture()
 {
-    Device->ReleaseLater(MoveTemp(Image));
+    Store->ReleaseTexture(MoveTemp(Image));
 }
 
 void MTexture::SwapImage(MTexture& Other)

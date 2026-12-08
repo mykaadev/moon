@@ -18,18 +18,19 @@
 #include <meta>
 #include <type_traits>
 
-TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice)
+TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, const MVulkanMeshStore& InMeshes)
 {
     TResult<TUniquePtr<MVulkanScenePipelines>> Pipelines = MVulkanScenePipelines::Create(InDevice);
     if (Pipelines.IsError())
     {
         return Pipelines.GetError();
     }
-    return TUniquePtr<MVulkanScene>(new MVulkanScene(InDevice, Pipelines.StealValue()));
+    return TUniquePtr<MVulkanScene>(new MVulkanScene(InDevice, InMeshes, Pipelines.StealValue()));
 }
 
-MVulkanScene::MVulkanScene(MVulkanDevice& InDevice, TUniquePtr<MVulkanScenePipelines> InPipelines)
-    : Device(InDevice), Pipelines(MoveTemp(InPipelines))
+MVulkanScene::MVulkanScene(
+    MVulkanDevice& InDevice, const MVulkanMeshStore& InMeshes, TUniquePtr<MVulkanScenePipelines> InPipelines)
+    : Device(InDevice), Meshes(InMeshes), Pipelines(MoveTemp(InPipelines))
 {
 }
 
@@ -179,6 +180,7 @@ FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames&
         .Commands = Commands,
         .Frames = &Frames,
         .Device = &Device,
+        .Meshes = &Meshes,
         .Pipelines = Pipelines.Get(),
         .Scene = &Scene,
         .State = &State,

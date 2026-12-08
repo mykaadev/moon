@@ -150,8 +150,9 @@ struct FVulkanScenePass final
     /** The frame's recorder, which times and counts the passes; owned by the renderer */
     class MVulkanFrames* Frames = nullptr;
 
-    /** The device and the scene's pipelines; owned by the renderer */
+    /** The device, the meshes and materials drawn, and the scene's pipelines; owned by the renderer */
     class MVulkanDevice* Device = nullptr;
+    const class MVulkanMeshStore* Meshes = nullptr;
     const class MVulkanScenePipelines* Pipelines = nullptr;
 
     /** The scene drawn; owned by the frame's draw list */

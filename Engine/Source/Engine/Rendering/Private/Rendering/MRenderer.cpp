@@ -10,6 +10,7 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
@@ -30,12 +31,18 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
         return Device.GetError();
     }
     Renderer->Device = Device.StealValue();
+    TResult<TUniquePtr<MVulkanMeshStore>> Meshes = MVulkanMeshStore::Create(*Renderer->Device);
+    if (Meshes.IsError())
+    {
+        return Meshes.GetError();
+    }
+    Renderer->Meshes = Meshes.StealValue();
     if (bShows)
     {
         Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
         Renderer->Swapchain->SetVSync(bVSync);
     }
-    TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(*Renderer->Device, Renderer->Swapchain.Get());
+    TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(*Renderer->Device, *Renderer->Meshes, Renderer->Swapchain.Get());
     if (Frames.IsError())
     {
         return Frames.GetError();
@@ -85,6 +92,7 @@ MRenderer::~MRenderer()
     Frames.Reset();
     Swapchain.Reset();
     White.Reset();
+    Meshes.Reset();
     Device.Reset();
 }
 
@@ -178,7 +186,7 @@ void MRenderer::EndFrame()
     Frames->Present();
     ENGINE_TRACE_COUNTER("Render.Meshes", Stats.MeshDraws);
     [[maybe_unused]] int64 TextureBytes = 0;
-    for (const auto& [Serial, Texture] : Device->GetResidentTextures())
+    for (const auto& [Serial, Texture] : Meshes->GetResidentTextures())
     {
         TextureBytes += Texture.Bytes;
     }
@@ -188,7 +196,7 @@ void MRenderer::EndFrame()
     ENGINE_TRACE_COUNTER("Render.MaskedDraws", Stats.MaskedDraws);
     ENGINE_TRACE_COUNTER("Render.Lights.Visible", Stats.VisibleLights);
     ENGINE_TRACE_COUNTER("Render.Lights.Dropped", Stats.DroppedLights);
-    ENGINE_TRACE_COUNTER("Render.Materials", Device->GetMaterialBytes());
+    ENGINE_TRACE_COUNTER("Render.Materials", Meshes->GetMaterialBytes());
 }
 
 TResult<FImage> MRenderer::CaptureFrame()

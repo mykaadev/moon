@@ -4,7 +4,7 @@
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
-#include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 #include <cfloat>
 

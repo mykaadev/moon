@@ -50,18 +50,6 @@ MVulkanDevice::~MVulkanDevice()
     {
         vkDeviceWaitIdle(Device);
         CollectGarbage(UINT64_MAX);
-        for (TUniquePtr<FMeshPage>& Page : MeshPages)
-        {
-            DestroyMeshPage(*Page);
-        }
-        MeshPages.Clear();
-        ReleaseLater(MoveTemp(MaterialBuffer));
-        CollectGarbage(UINT64_MAX);
-        if (MaterialSpace != VK_NULL_HANDLE)
-        {
-            vmaClearVirtualBlock(MaterialSpace);
-            vmaDestroyVirtualBlock(MaterialSpace);
-        }
         vkDestroyCommandPool(Device, ImmediatePool, nullptr);
         vkDestroyDescriptorPool(Device, TexturePool, nullptr);
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);

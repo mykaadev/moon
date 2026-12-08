@@ -3,6 +3,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cstddef>
@@ -122,7 +123,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
             vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
         const bool bPositions = RunPipeline == EScenePipeline::Shadow;
-        const FMeshPage& Page = Pass.Device->GetMeshPage(First.Run.Page);
+        const FMeshPage& Page = Pass.Meshes->GetMeshPage(First.Run.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);

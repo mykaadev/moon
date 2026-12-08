@@ -8,6 +8,7 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -35,25 +36,27 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         return Created.GetError();
     }
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
-    if (const TResult<void> Uploaded = Device->UploadImage(*GpuImage, Image, Name); Uploaded.IsError())
+    if (const TResult<void> Uploaded = Meshes->UploadTexture(*GpuImage, Image, Name); Uploaded.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
-        new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+        new MTexture(*Meshes, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
 {
     TArray<FResidentTexture> Textures;
-    for (const auto& [Serial, Texture] : Device->GetResidentTextures())
+    for (const auto& [Serial, Texture] : Meshes->GetResidentTextures())
     {
         Textures.Add(Texture);
     }
     Textures.Sort([](const FResidentTexture& A, const FResidentTexture& B)
-        { return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name; });
+    {
+        return A.Bytes != B.Bytes ? A.Bytes > B.Bytes : A.Name < B.Name;
+    });
     return Textures;
 }
 
@@ -73,10 +76,10 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     FVulkanImage& Image = *GpuImage;
     if (const TResult<void> Prepared = Device->SubmitNow(
             [&Image](VkCommandBuffer Commands)
-            {
-                const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-                FVulkanBarriers::Use(Commands, 0, Read);
-            });
+    {
+        const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
+        FVulkanBarriers::Use(Commands, 0, Read);
+    });
         Prepared.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
@@ -84,7 +87,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     }
     Device->AddTexture(Image);
     return TUniquePtr<MTexture>(
-        new MTexture(*Device, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+        new MTexture(*Meshes, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
 }
 
 bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)
@@ -109,12 +112,14 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     const int32 VertexCount = Data.Vertices.Num();
     const bool bInRange = !Data.Indices.ContainsByPredicate(
         [VertexCount](uint32 Index)
-        { return Index >= static_cast<uint32>(VertexCount); });
+    {
+        return Index >= static_cast<uint32>(VertexCount);
+    });
     if (VertexCount == 0 || Data.Indices.IsEmpty() || !bInRange)
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
-    TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Device));
+    TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Meshes));
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
     if (const TResult<void> Filled = FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name);
         Filled.IsError())

@@ -13,9 +13,9 @@ inline constexpr int32 FramesInFlight = 2;
 class MVulkanFrames final
 {
 public: // Functions
-    /** The frames for Device; with a swapchain, frames are shown in the window */
+    /** The frames for Device, drawing the meshes Meshes holds; with a swapchain, frames are shown in the window */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanFrames>> Create(
-        class MVulkanDevice& InDevice, class MVulkanSwapchain* InSwapchain);
+        class MVulkanDevice& InDevice, const class MVulkanMeshStore& Meshes, class MVulkanSwapchain* InSwapchain);
 
     /** Waits for the GPU, then releases everything */
     ~MVulkanFrames();
@@ -170,9 +170,8 @@ private:
     /** Constructor */
     MVulkanFrames(class MVulkanDevice& InDevice, class MVulkanSwapchain* InSwapchain);
 
-    /** Creates the slots and the sprite pipeline */
-    TResult<void> CreateObjects();
-
+    /** Creates the slots, the sprite pipeline and the scene renderer, which draws the meshes Meshes holds */
+    TResult<void> CreateObjects(const class MVulkanMeshStore& Meshes);
 
     /** Copies List's vertices and indices into Slot's buffers, which grow to hold them */
     void UploadDrawList(FFrameSlot& Slot, const struct FDrawList& List);
@@ -231,7 +230,6 @@ private: // Variables
 
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;
-
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

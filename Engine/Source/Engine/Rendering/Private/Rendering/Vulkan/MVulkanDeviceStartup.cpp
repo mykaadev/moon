@@ -74,7 +74,9 @@ TResult<TArray<const char*>> MVulkanDevice::GetInstanceExtensions(SDL_Window* Wi
     const TArray<VkExtensionProperties> Available =
         GetList<VkExtensionProperties>(vkEnumerateInstanceExtensionProperties, nullptr);
     bDebugUtils = Available.ContainsByPredicate([](const VkExtensionProperties& Extension)
-        { return FStringView(Extension.extensionName) == VK_EXT_DEBUG_UTILS_EXTENSION_NAME; });
+    {
+        return FStringView(Extension.extensionName) == VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+    });
     if (bDebugUtils)
     {
         Extensions.Add(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
@@ -90,7 +92,9 @@ TArray<const char*> MVulkanDevice::GetValidationLayers(bool bValidation)
     }
     const TArray<VkLayerProperties> Installed = GetList<VkLayerProperties>(vkEnumerateInstanceLayerProperties);
     if (!Installed.ContainsByPredicate([](const VkLayerProperties& Layer)
-            { return FStringView(Layer.layerName) == ValidationLayer; }))
+    {
+        return FStringView(Layer.layerName) == ValidationLayer;
+    }))
     {
         FLog::Info(LogVulkanStartup, "The Vulkan validation layer is not installed, so Vulkan calls are not checked.");
         return {};
@@ -208,7 +212,9 @@ TResult<void> MVulkanDevice::CreateDevice()
     // Matching GPU times to the CPU's needs the GPU clock and the CPU clock read together
     bCalibratedTimestamps = bTimestamps
         && Available.ContainsByPredicate([](const VkExtensionProperties& Candidate)
-            { return FStringView(Candidate.extensionName) == VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME; });
+    {
+        return FStringView(Candidate.extensionName) == VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME;
+    });
     if (bCalibratedTimestamps)
     {
         Extensions.Add(VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
@@ -306,20 +312,6 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
         return MakeError("Cannot create a Vulkan command pool.");
     }
 
-    // One fixed buffer of materials, its slots handed out in runs as meshes are placed
-    TResult<TUniquePtr<FVulkanBuffer>> Materials =
-        CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            false, "Materials");
-    if (Materials.IsError())
-    {
-        return Materials.GetError();
-    }
-    MaterialBuffer = Materials.StealValue();
-    const VmaVirtualBlockCreateInfo MaterialSlots{.size = MaxMaterials};
-    if (vmaCreateVirtualBlock(&MaterialSlots, &MaterialSpace) != VK_SUCCESS)
-    {
-        return MakeError("Cannot create the material buffer's records.");
-    }
     return {};
 }
 

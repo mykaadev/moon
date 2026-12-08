@@ -9,6 +9,7 @@
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cstring>
@@ -141,7 +142,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
             .Primitives = Gpu.Primitives->Address,
             .Sections = Gpu.Sections->Address,
             .Visible = Pass.GetSlot().Visible->Address,
-            .Materials = Pass.Device->GetMaterialBuffer().Address,
+            .Materials = Pass.Meshes->GetMaterialBuffer().Address,
             .Eye = Pass.Scene->View.Eye,
             .Frame = static_cast<uint32>(Pass.Frame),
             .Pass = MeshPass == 0 ? Cull.Pass : 2u,

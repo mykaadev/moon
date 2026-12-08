@@ -11,7 +11,6 @@
 
 #include "Profiling/Library/FTrace.h"
 
-
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
 
@@ -25,10 +24,11 @@ static constexpr uint32 MaxUITextures = 2048;
 // The smallest frame vertex, index and read-back buffer, so the first frames do not regrow them
 static constexpr VkDeviceSize MinFrameBufferBytes = 64 * 1024;
 
-TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
+TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
+    MVulkanDevice& InDevice, const MVulkanMeshStore& Meshes, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
-    if (const TResult<void> Result = Frames->CreateObjects(); Result.IsError())
+    if (const TResult<void> Result = Frames->CreateObjects(Meshes); Result.IsError())
     {
         return Result.GetError();
     }
@@ -380,7 +380,7 @@ void MVulkanFrames::StopUI()
     }
 }
 
-TResult<void> MVulkanFrames::CreateObjects()
+TResult<void> MVulkanFrames::CreateObjects(const MVulkanMeshStore& Meshes)
 {
     const VkDevice Handle = Device.GetDevice();
     for (FFrameSlot& Slot : Slots)
@@ -410,7 +410,7 @@ TResult<void> MVulkanFrames::CreateObjects()
             return MakeError("Cannot allocate a frame's command buffer.");
         }
     }
-    TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device);
+    TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device, Meshes);
     if (CreatedScene.IsError())
     {
         return CreatedScene.GetError();

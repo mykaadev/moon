@@ -337,6 +337,9 @@ private: // Variables
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;
 
+    /** Where meshes, their materials and their textures live on the GPU */
+    TUniquePtr<class MVulkanMeshStore> Meshes;
+
     /** The window's images, or null when nothing is shown, as in tests */
     TUniquePtr<class MVulkanSwapchain> Swapchain;
 
