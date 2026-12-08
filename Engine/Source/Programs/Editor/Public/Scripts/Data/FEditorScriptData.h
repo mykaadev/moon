@@ -1,0 +1,42 @@
+#pragma once
+
+#include "Commands/CommandsTypes.h"
+#include "CoreMinimal.h"
+
+// The command file that the editor runs, one line a frame, and what each line did, written only
+// by its library
+struct FEditorScriptData final
+{
+    /** The file's path */
+    FString Path{};
+
+    /** The lines to run, without comments and blank lines */
+    TArray<FString> Lines{};
+
+    /** The line that runs next */
+    int32 NextLine = 0;
+
+    /** The frames to wait before the next line */
+    int32 WaitFrames = 0;
+
+    /** The frames waited so far for the open documents to load */
+    int32 LoadFrames = 0;
+
+    /** The pictures asked for and not saved yet */
+    int32 PicturesLeft = 0;
+
+    /** The console's print count when the last line started, so its output can be read */
+    uint64 ConsolePrintStart = 0;
+
+    /** True while the last line's output is not read yet */
+    bool bLineOpen = false;
+
+    /** True while the file runs */
+    bool bRunning = false;
+
+    /** True to close the editor once the file ran, with exit code 1 when a line failed */
+    bool bExitWhenDone = false;
+
+    /** What each line that ran did, in order */
+    TArray<FCommandRecord> Records{};
+};

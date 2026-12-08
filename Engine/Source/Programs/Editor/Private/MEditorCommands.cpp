@@ -14,6 +14,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/Library/FEditorScripts.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -26,6 +27,7 @@ void MEditor::RegisterCommands()
     RegisterProjectCommands();
     RegisterRestartCommands();
     RegisterWindowCommands();
+    FEditorScripts::Register(*this);
     RegisterConsoleCommands();
 }
 

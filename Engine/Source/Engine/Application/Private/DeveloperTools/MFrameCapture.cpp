@@ -5,13 +5,19 @@
 #include "Application/MLoadWait.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Images/Data/FImage.h"
 #include "Images/Library/FImageFile.h"
+#include "Images/Library/FImages.h"
 #include "Misc/Library/FSystem.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/MGoldenProbes.h"
 #include "Rendering/MRenderer.h"
+#include "UI/MUIContext.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
+
+/** The frames a picture of a panel waits for the panel to come to the front */
+static constexpr int32 MaxPanelWaitFrames = 3;
 
 MFrameCapture::MFrameCapture(MApplication& InApplication, const FApplicationDesc& InDesc)
     : Application(InApplication), Desc(InDesc)
@@ -23,6 +29,84 @@ MFrameCapture::MFrameCapture(MApplication& InApplication, const FApplicationDesc
 }
 
 MFrameCapture::~MFrameCapture() = default;
+
+void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)
+{
+    if (!PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(PanelId))
+    {
+        Application.GetUI().FocusPanel(PanelId);
+    }
+    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .OnSaved = MoveTemp(OnSaved)});
+}
+
+void MFrameCapture::SavePictures()
+{
+    // A new frame was drawn since the last read
+    FrameRead.Reset();
+    for (int32 Index = 0; Index < Pictures.Num();)
+    {
+        FPicture& Picture = Pictures[Index];
+
+        // A panel brought to the front shows a frame or two later
+        if (!Picture.PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(Picture.PanelId)
+            && Picture.FramesWaited < MaxPanelWaitFrames)
+        {
+            ++Picture.FramesWaited;
+            ++Index;
+            continue;
+        }
+        const TResult<FImage> Frame = ReadFrame();
+        TResult<void> Saved = Frame.IsOk() ? SavePicture(Picture, Frame.GetValue()) : TResult<void>(Frame.GetError());
+        if (Saved.IsOk())
+        {
+            FLog::Info(LogApplication, "Saved a picture to '{}'.", Picture.Path);
+        }
+        else
+        {
+            FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+        }
+        if (Picture.OnSaved)
+        {
+            Picture.OnSaved(MoveTemp(Saved));
+        }
+        Pictures.RemoveAt(Index);
+    }
+}
+
+TResult<FImage> MFrameCapture::ReadFrame()
+{
+    if (FrameRead.IsValid())
+    {
+        return *FrameRead;
+    }
+    TResult<FImage> Captured = Application.GetRenderer().CaptureFrame();
+    ENGINE_RETURN_IF_ERROR(Captured);
+    FrameRead = MakeUnique<FImage>(Captured.StealValue());
+    return *FrameRead;
+}
+
+TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& Frame) const
+{
+    if (const FString Folder = FPath::GetDirectory(Picture.Path); !Folder.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder));
+    }
+    if (Picture.PanelId.IsEmpty())
+    {
+        return FImageFile::SavePng(Picture.Path, Frame);
+    }
+    FVector2 Position;
+    FVector2 Size;
+    if (!Application.GetUI().FindPanelArea(Picture.PanelId, Position, Size))
+    {
+        return MakeError("No picture of the panel '{}' was saved: it is not shown. Check its id in the Window menu.",
+            Picture.PanelId);
+    }
+    const TResult<FImage> Cropped = FImages::Crop(Frame, FMath::RoundToInt(Position.X), FMath::RoundToInt(Position.Y),
+        FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y));
+    ENGINE_RETURN_IF_ERROR(Cropped);
+    return FImageFile::SavePng(Picture.Path, Cropped.GetValue());
+}
 
 void MFrameCapture::ReadProbes()
 {
@@ -100,7 +184,7 @@ bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
 
 void MFrameCapture::Capture()
 {
-    const TResult<FImage> Captured = Application.GetRenderer().CaptureFrame();
+    const TResult<FImage> Captured = ReadFrame();
     if (Captured.IsError())
     {
         Fail(Captured.GetError().Message);

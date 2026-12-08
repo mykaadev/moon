@@ -40,6 +40,10 @@ public: // Functions
     /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
     void RequestExit(int32 InExitCode = 0);
 
+    /** Saves this frame to the PNG file Path once it is drawn, its UI included: the whole window, or only the panel
+     *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved */
+    void SavePicture(FStringView Path, FStringView PanelId = {}, TFunction<void(TResult<void>)> OnSaved = {});
+
     /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] MInput& GetInput() { return *Input; }
 

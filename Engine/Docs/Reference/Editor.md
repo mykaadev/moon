@@ -122,6 +122,24 @@ A transaction keeps each touched entity's saved values before and after; undo pu
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
 | Ctrl B, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
+| F9 | save a picture of the viewport |
+
+### Command files and pictures
+
+A command file is console lines, one a line; `#` starts a comment:
+
+```text
+# Shots.commands
+scene.open --scene=Scenes/Arena
+entity.create --name=Rock --location=[0, 120, 0]
+script.wait --frames=10
+capture.screenshot --file=Saved/Shots/Arena.png
+capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
+```
+
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start and then closes the editor, with exit code 1 when a line failed. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console answers it with an error.
+
+`capture.screenshot` saves the viewport, any panel by its id (it comes to the front first), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
 ## The command-line tool
 

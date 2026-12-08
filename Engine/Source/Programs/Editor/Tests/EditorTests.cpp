@@ -4,6 +4,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
+#include "Scripts/Library/FEditorScripts.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
@@ -178,4 +179,13 @@ TEST_CASE("A mesh part's name picks from the parts of the mesh beside it, Body f
     CHECK(Picker.bMissing);
     CHECK(FProperties::Pick(*Part, Context, 0, {}));
     CHECK(Mesh.Part.IsEmpty());
+}
+
+TEST_CASE("A command file runs its lines trimmed, without blank lines and comments")
+{
+    const TArray<FString> Lines = FEditorScripts::ReadLines("# Shots\n\n  entity.create --name=Rock  \r\n"
+                                                            "   # a note\ncapture.screenshot --file=Rock.png\n");
+    REQUIRE(Lines.Num() == 2);
+    CHECK(Lines[0] == "entity.create --name=Rock");
+    CHECK(Lines[1] == "capture.screenshot --file=Rock.png");
 }

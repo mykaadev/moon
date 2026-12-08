@@ -1,6 +1,7 @@
 #include "Images/Library/FImages.h"
 
 #include "Math/FLinearColor.h"
+#include "Misc/Library/FMemory.h"
 #include "Profiling/MTraceScope.h"
 
 // The tables that turn stored sRGB values into linear light and back
@@ -94,6 +95,33 @@ int64 FImages::GetByteCount(int32 Width, int32 Height, int32 MipCount, EImageFor
 FStringView FImages::GetFormatName(EImageFormat Format)
 {
     return Format == EImageFormat::Bc7 ? FStringView("BC7") : FStringView("RGBA8");
+}
+
+TResult<FImage> FImages::Crop(const FImage& Image, int32 X, int32 Y, int32 Width, int32 Height)
+{
+    if (Image.Format != EImageFormat::Rgba8)
+    {
+        return MakeError("Pixels are cut from RGBA8 images, not from {} blocks.", GetFormatName(Image.Format));
+    }
+    const int32 Left = FMath::Max(X, 0);
+    const int32 Top = FMath::Max(Y, 0);
+    const int32 Right = FMath::Min(X + Width, Image.Width);
+    const int32 Bottom = FMath::Min(Y + Height, Image.Height);
+    if (Right <= Left || Bottom <= Top)
+    {
+        return MakeError("The area {}x{} at {}, {} lies outside the {}x{} image.", Width, Height, X, Y, Image.Width,
+            Image.Height);
+    }
+
+    FImage Cropped{.Width = Right - Left, .Height = Bottom - Top, .bSrgb = Image.bSrgb};
+    const int32 RowBytes = Cropped.Width * 4;
+    Cropped.Pixels.SetNum(RowBytes * Cropped.Height);
+    for (int32 Row = 0; Row < Cropped.Height; ++Row)
+    {
+        const int64 From = (static_cast<int64>(Top + Row) * Image.Width + Left) * 4;
+        FMemory::Copy(&Cropped.Pixels[Row * RowBytes], &Image.Pixels[From], static_cast<size_t>(RowBytes));
+    }
+    return Cropped;
 }
 
 TResult<void> FImages::MakeMips(FImage& Image, float Cutoff)

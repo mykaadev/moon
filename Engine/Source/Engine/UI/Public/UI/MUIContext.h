@@ -67,6 +67,9 @@ public: // Functions
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
     [[nodiscard]] bool IsPanelInFront(FStringView Id) const;
 
+    /** The corner and size of the panel Id as last drawn, in pixels of the frame; false while it is not shown */
+    [[nodiscard]] bool FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const;
+
     /** Moves the panel Id to Dock in the next frame; EUIDock::Floating takes it out of its dock */
     void MovePanel(FStringView Id, EUIDock Dock);
 

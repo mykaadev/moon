@@ -30,6 +30,7 @@
 #include "SceneDialogs/UI/SSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Scripts/Library/FEditorScripts.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
@@ -109,6 +110,16 @@ void MEditor::ReadCommandLine()
     {
         Play();
     }
+
+    // -RunFile runs a command file, then closes the editor with exit code 1 when a line failed
+    if (const TOptional<FString> File = Application->GetCommandLine().GetValue("RunFile"))
+    {
+        if (const TResult<void> Started = FEditorScripts::Start(*this, File.GetValue(), true); Started.IsError())
+        {
+            FLog::Error(LogEditor, "{}", Started.GetError().Message);
+            Application->RequestExit(1);
+        }
+    }
 }
 
 void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
@@ -122,6 +133,7 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    FEditorScripts::Update(*this);
     RunShortcuts();
     FEditorBuilds::Update(*this);
     FollowContentChanges();

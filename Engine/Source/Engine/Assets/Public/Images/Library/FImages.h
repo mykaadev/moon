@@ -36,6 +36,10 @@ public: // Functions
      */
     static TResult<void> MakeMips(FImage& Image, float Cutoff = 0.0f);
 
+    /** The Width by Height pixels of Image's full size from the pixel X, Y, the part outside Image left out. Fails for an
+     *  image that is not Rgba8, and for an area that misses Image */
+    [[nodiscard]] static TResult<FImage> Crop(const FImage& Image, int32 X, int32 Y, int32 Width, int32 Height);
+
 private: // Types
     /** The tables that turn stored sRGB values into linear light and back */
     struct FSrgbTable;

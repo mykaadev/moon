@@ -166,7 +166,7 @@ Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build th
 | 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, paint terrain, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line (painting terrain moved to R.59, with the terrain tool) | 1.3 | ✅ | ✅ | ➖ | ⬜ | ✅ |
 | 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
 ### Phase 6: Atmosphere
@@ -204,7 +204,7 @@ Rows the review teams cut out of their work, each with the reason it waits. None
 | R.47 | Shadows from point and spot lights: a few lights per view, chosen by how much they light the view, draw into tiles of a shadow atlas, a point light as six faces; casters that stand still are kept between frames | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.48 | A light grid per view, shared later with the fog's cells: 64-pixel tiles by 32 slices of depth, each cell a mask of the lights that reach it, spots by the tight ball around their cone; each pixel walks only its cell's lights, so a view can hold more than 32. Ships with a Light Complexity view. Before 6.5 | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.50 | Packed vertex attributes: an octahedral normal and an snorm8 tangent, 48 to 28 bytes a vertex, measured on its own (moved out of R.18) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.59 | Terrain editing in the editor: sculpting heights, painting layer weights and holes, saved back to the images (moved out of R.27) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.59 | Terrain editing in the editor: sculpting heights, painting layer weights and holes, saved back to the images (moved out of R.27); each brush stroke a command with undo, such as `terrain.sculpt` and `terrain.paint`, so command files and agents paint too (moved out of 8.9: the editor has no terrain tool yet) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.60 | Morphing between a terrain chunk's levels of detail, so a level change does not pop (moved out of R.27) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.61 | Scatter as one static instance list per mesh kind, for 100,000 meshes and more, reusing the diff by cell key (moved out of R.28; needs R.21) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.62 | Terrain chunks and scatter cells streamed by distance; planet chunks placed from double coordinates as roots, reaching the renderer only as world components or generated meshes (a Phase 7 prerequisite) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |

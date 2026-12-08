@@ -10,6 +10,7 @@
 #include "MainWindow/Data/FMainWindowData.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
+#include "Scripts/Data/FEditorScriptData.h"
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
 
@@ -195,6 +196,12 @@ public: // Functions
 
     /** The builds, to read: the latest one, its configuration and its errors */
     [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
+
+    /** The command file that runs, written by its library */
+    [[nodiscard]] FEditorScriptData& GetScriptData() { return ScriptData; }
+
+    /** The command file that runs */
+    [[nodiscard]] const FEditorScriptData& GetScriptData() const { return ScriptData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -438,4 +445,7 @@ private: // Variables
 
     /** The builds */
     FEditorBuildData BuildData;
+
+    /** The command file that runs */
+    FEditorScriptData ScriptData;
 };

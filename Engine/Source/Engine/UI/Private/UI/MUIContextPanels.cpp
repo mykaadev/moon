@@ -346,6 +346,19 @@ bool MUIContext::IsPanelShown(FStringView Id) const
     return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
 }
 
+bool MUIContext::FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const
+{
+    if (!IsPanelShown(Id))
+    {
+        return false;
+    }
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(FindPanel(Id)->Desc).GetCStr());
+    const ImVec2 Scale = ImGui::GetIO().DisplayFramebufferScale;
+    OutPosition = {Window->Pos.x * Scale.x, Window->Pos.y * Scale.y};
+    OutSize = {Window->Size.x * Scale.x, Window->Size.y * Scale.y};
+    return true;
+}
+
 uint32 MUIContext::GetDockSpaceId()
 {
     return ImHashStr("MoonDockSpace");

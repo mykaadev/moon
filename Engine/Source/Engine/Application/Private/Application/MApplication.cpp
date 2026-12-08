@@ -290,6 +290,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     UpdateFrame(Client, DeltaTime, GameDeltaTime);
     StartBenchmarkPhase(EBenchmarkPhase::Render);
     RenderFrame(Client, DeltaTime);
+    FrameCapture->SavePictures();
     Clock.EndFrame();
     UpdateLoadWait();
     if (FrameCapture->IsLastFrame(LoadWait))
@@ -519,6 +520,11 @@ TResult<void> MApplication::WriteGameSettings(FAssetId File, const FStructInfo& 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
     return Input->AddActions(*AssetRegistry, Id);
+}
+
+void MApplication::SavePicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)
+{
+    FrameCapture->AddPicture(Path, PanelId, MoveTemp(OnSaved));
 }
 
 void MApplication::RequestExit(int32 InExitCode)
