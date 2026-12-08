@@ -214,7 +214,7 @@ struct FFrozenCulling final
      * The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left,
      * clockwise
      */
-    FVector Corners[8];
+    TStaticArray<FVector, 8> Corners;
 
     /** The serial number of the world it froze in */
     uint64 World = 0;

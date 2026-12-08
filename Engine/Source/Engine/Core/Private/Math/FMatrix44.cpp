@@ -93,12 +93,13 @@ void FMatrix44::TransformPoint(const FVector& Point, float (&OutClip)[4]) const
     }
 }
 
-void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
+TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
 {
     // Left, right, top, bottom and near are the last row plus or minus another;
     // far is the depth row alone, as depth is reversed
     static constexpr float Signs[6] = {1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f};
     static constexpr int32 Rows[6] = {0, 0, 1, 1, 2, 2};
+    TStaticArray<FPlane, 6> Planes;
     for (int32 Plane = 0; Plane < 6; ++Plane)
     {
         float Values[4];
@@ -106,13 +107,11 @@ void FMatrix44::GetViewPlanes(float (&OutPlanes)[6][4]) const
         {
             Values[Column] = Plane == 5 ? M[Column][2] : M[Column][3] + Signs[Plane] * M[Column][Rows[Plane]];
         }
-        const float Squared = Values[0] * Values[0] + Values[1] * Values[1] + Values[2] * Values[2];
-        const float Length = FMath::Max(FMath::Sqrt(Squared), 1e-20f);
-        for (int32 Column = 0; Column < 4; ++Column)
-        {
-            OutPlanes[Plane][Column] = Values[Column] / Length;
-        }
+        const FVector Normal{Values[0], Values[1], Values[2]};
+        const float Length = FMath::Max(Normal.Length(), 1e-20f);
+        Planes[Plane] = {Normal / Length, Values[3] / Length};
     }
+    return Planes;
 }
 
 FVector FMatrix44::TransformPoint(const FVector& Point) const

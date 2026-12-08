@@ -131,3 +131,16 @@ TEST_CASE("TStaticArray starts zeroed and can be filled")
     TStaticArray<bool, 2> Flags;
     CHECK_FALSE(Flags[1]);
 }
+
+TEST_CASE("TStaticArray takes one value per element from braces")
+{
+    const TStaticArray<int32, 3> Values = {4, 5, 6};
+    CHECK(Values[0] == 4);
+    CHECK(Values[2] == 6);
+
+    static constexpr TStaticArray<float, 2> Halves{0.5f, 1.5f};
+    static_assert(Halves[1] == 1.5f);
+
+    const TStaticArray<int32, 3> Copy = Values;
+    CHECK(Copy == Values);
+}

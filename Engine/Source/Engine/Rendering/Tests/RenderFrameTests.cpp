@@ -327,12 +327,10 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
     // Inside the planes, for a place in the world seen from the eye of View
     const auto IsSeen = [](const FSceneView& View, FVector2 ViewportSize, const FVector& Place)
     {
-        float Planes[6][4];
-        FRenderViews::GetCullPlanes(View, View.GetViewProjection(ViewportSize), Planes);
         const FVector Relative = Place - View.Eye;
-        for (const float (&Plane)[4] : Planes)
+        for (const FPlane& Plane : FRenderViews::GetCullPlanes(View, View.GetViewProjection(ViewportSize)))
         {
-            if (Plane[0] * Relative.X + Plane[1] * Relative.Y + Plane[2] * Relative.Z + Plane[3] < 0.0f)
+            if (Plane.GetDistance(Relative) < 0.0f)
             {
                 return false;
             }

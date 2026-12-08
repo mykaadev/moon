@@ -1,6 +1,6 @@
 #include "Rendering/Library/FLightCulling.h"
 
-void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][4], int32& OutDropped)
+void FLightCulling::Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane, 6>& Planes, int32& OutDropped)
 {
     // A light and its squared distance from the eye
     struct FCandidate final
@@ -16,10 +16,11 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const float (&Planes)[6][
     {
         float Sphere[4];
         GetBounds(Lights[Index], Sphere);
+        const FVector Center{Sphere[0], Sphere[1], Sphere[2]};
         bool bInside = true;
-        for (const float (&Plane)[4] : Planes)
+        for (const FPlane& Plane : Planes)
         {
-            if (Plane[0] * Sphere[0] + Plane[1] * Sphere[1] + Plane[2] * Sphere[2] + Plane[3] < -Sphere[3])
+            if (Plane.GetDistance(Center) < -Sphere[3])
             {
                 bInside = false;
                 break;

@@ -7,7 +7,8 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
 // The texture coordinates of a quad that shows a whole texture, corner by corner clockwise from the top left
-static constexpr FVector2 UnitQuadCoordinates[4] = {{0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+static constexpr TStaticArray<FVector2, 4> UnitQuadCoordinates = {
+    {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
 
 void MRenderer::SetCamera(const FCameraView& InCamera)
 {
@@ -21,7 +22,7 @@ void MRenderer::SetViewMode(ESceneViewMode Mode)
 
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
-    const FVector2 Corners[4] = {
+    const TStaticArray<FVector2, 4> Corners = {
         Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
     AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
@@ -90,7 +91,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
         return;
     }
     const FVector2 Side = FVector2{-Along.Y, Along.X} * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
-    const FVector2 Corners[4] = {From + Side, To + Side, To - Side, From - Side};
+    const TStaticArray<FVector2, 4> Corners = {From + Side, To + Side, To - Side, From - Side};
     AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
 
@@ -104,7 +105,7 @@ void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition
     const float Cosine = FMath::Cos(-RotationRadians);
     const float Sine = FMath::Sin(-RotationRadians);
     const FVector2 Offsets[4] = {{-Half.X, -Half.Y}, {Half.X, -Half.Y}, {Half.X, Half.Y}, {-Half.X, Half.Y}};
-    FVector2 Corners[4];
+    TStaticArray<FVector2, 4> Corners;
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
         const FVector2 Offset = Offsets[Corner];
@@ -114,11 +115,12 @@ void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition
     const FVector2 Min{SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y};
     const FVector2 Max{
         (SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
-    const FVector2 Coordinates[4] = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
+    const TStaticArray<FVector2, 4> Coordinates = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
     AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
 }
 
-void MRenderer::AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture)
+void MRenderer::AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
+    FColor Color, uint32 Texture)
 {
     FDrawBatch& Batch = GetBatch();
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());

@@ -33,6 +33,7 @@
 
 #include "Math/FColor.h"
 #include "Math/FDoubleVector.h"
+#include "Math/FPlane.h"
 #include "Math/FQuat.h"
 #include "Math/FRotator.h"
 #include "Math/FTransform.h"

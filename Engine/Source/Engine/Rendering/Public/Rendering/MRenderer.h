@@ -306,7 +306,8 @@ private:
     [[nodiscard]] class MInstanceScene& GetInstanceScene(int32 Scene);
 
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
-    void AddQuad(const FVector2 (&Corners)[4], const FVector2 (&Coordinates)[4], FColor Color, uint32 Texture);
+    void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
+        FColor Color, uint32 Texture);
 
     /**
      * Adds a shape of Kind to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest;

@@ -271,10 +271,8 @@ void MRenderer::Submit(bool bReadBack)
             }
 
             // Each view keeps the lights that reach into it, as many as its budget allows
-            float Planes[6][4];
-            Scene.ViewProjection.GetViewPlanes(Planes);
             int32 Dropped = 0;
-            FLightCulling::Select(Scene.Lights, Planes, Dropped);
+            FLightCulling::Select(Scene.Lights, Scene.ViewProjection.GetViewPlanes(), Dropped);
             Stats.VisibleLights += Scene.Lights.Num();
             Stats.DroppedLights += Dropped;
         }

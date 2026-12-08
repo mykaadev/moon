@@ -150,7 +150,7 @@ struct FShadowConstants final
 struct FCullView final
 {
     /** Its planes, pointing in */
-    float Planes[12][4];
+    TStaticArray<FPlane, 12> Planes;
 
     /** Only primitives whose flags, masked by FlagMask, equal FlagMatch count */
     uint32 FlagMask;

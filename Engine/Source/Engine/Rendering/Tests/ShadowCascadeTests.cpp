@@ -96,14 +96,10 @@ public: // Functions
      */
     static bool PassesCulling(const FMatrix44& ViewProjection, const FVector& EyeRelativeCenter, float Radius)
     {
-        float Planes[6][4];
-        ViewProjection.GetViewPlanes(Planes);
-        for (int32 Plane = 0; Plane < 6; ++Plane)
+        const TStaticArray<FPlane, 6> Planes = ViewProjection.GetViewPlanes();
+        for (int32 Plane = 0; Plane < Planes.Num(); ++Plane)
         {
-            if (Plane != 4
-                && Planes[Plane][0] * EyeRelativeCenter.X + Planes[Plane][1] * EyeRelativeCenter.Y
-                        + Planes[Plane][2] * EyeRelativeCenter.Z + Planes[Plane][3]
-                    < -Radius)
+            if (Plane != 4 && Planes[Plane].GetDistance(EyeRelativeCenter) < -Radius)
             {
                 return false;
             }
@@ -112,13 +108,11 @@ public: // Functions
     }
 
     /** True when a sphere of Radius around Center is inside each of the Count planes in Planes, as culling tests it */
-    static bool PassesPlanes(const float (&Planes)[12][4], int32 Count, const FVector& Center, float Radius)
+    static bool PassesPlanes(const TStaticArray<FPlane, 12>& Planes, int32 Count, const FVector& Center, float Radius)
     {
         for (int32 Plane = 0; Plane < Count; ++Plane)
         {
-            if (Planes[Plane][0] * Center.X + Planes[Plane][1] * Center.Y + Planes[Plane][2] * Center.Z
-                    + Planes[Plane][3]
-                < -Radius)
+            if (Planes[Plane].GetDistance(Center) < -Radius)
             {
                 return false;
             }
@@ -436,10 +430,10 @@ TEST_CASE("A cascade's caster slice starts where the cascade two before it ends,
     const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, 30.0f);
     const TArray<FShadowCascade> Cascades = FShadowCascades::Build(View, 1.5f, false);
     REQUIRE(Cascades.Num() >= 3);
-    FVector Slices[4][8];
+    TStaticArray<TStaticArray<FVector, 8>, 4> Slices;
     for (int32 Index = 0; Index < FMath::Min(Cascades.Num(), 4); ++Index)
     {
-        FShadowCascades::GetCasterSlice(View, 1.5f, Cascades, Index, Slices[Index]);
+        Slices[Index] = FShadowCascades::GetCasterSlice(View, 1.5f, Cascades, Index);
     }
 
     // Bit 2 of a corner's index is far: a slice's near face is the far face of the slice two before it
@@ -580,9 +574,8 @@ TEST_CASE(
 {
     const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, 30.0f);
     const FVector TowardSun = -View.SunDirection;
-    FVector Corners[8];
-    FShadowCascades::GetSliceCorners(View, 16.0f / 9.0f, 1000.0f, 3000.0f, Corners);
-    float Planes[12][4];
+    const TStaticArray<FVector, 8> Corners = FShadowCascades::GetSliceCorners(View, 16.0f / 9.0f, 1000.0f, 3000.0f);
+    TStaticArray<FPlane, 12> Planes;
     const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
     REQUIRE(Count > 0);
     CHECK(Count <= 12);
@@ -611,16 +604,15 @@ TEST_CASE(
     CHECK_FALSE(FShadowCascadeTestLibrary::PassesPlanes(Planes, Count, Forward * 4500.0f, 10.0f));
 
     // A margin moves every plane out
-    float Grown[12][4];
+    TStaticArray<FPlane, 12> Grown;
     REQUIRE(FShadowCascades::GetCasterPlanes(Corners, TowardSun, 50.0f, Grown) == Count);
-    CHECK(Grown[0][3] == doctest::Approx(Planes[0][3] + 50.0f));
+    CHECK(Grown[0].Distance == doctest::Approx(Planes[0].Distance + 50.0f));
 }
 
 TEST_CASE("A cascade's caster planes stay at 12 or fewer and hold the slice from every side the sun can be on")
 {
     const FSceneView View = FShadowCascadeTestLibrary::MakeShadowView({0.0f, 0.0f, 200.0f}, -70.0f);
-    FVector Corners[8];
-    FShadowCascades::GetSliceCorners(View, 1.5f, 10.0f, 800.0f, Corners);
+    const TStaticArray<FVector, 8> Corners = FShadowCascades::GetSliceCorners(View, 1.5f, 10.0f, 800.0f);
     for (int32 Yaw = 0; Yaw < 360; Yaw += 15)
     {
         for (int32 Pitch = -90; Pitch <= 90; Pitch += 15)
@@ -628,7 +620,7 @@ TEST_CASE("A cascade's caster planes stay at 12 or fewer and hold the slice from
             const FVector TowardSun =
                 FRotator{static_cast<float>(Pitch), static_cast<float>(Yaw), 0.0f}.ToQuat().RotateVector(
                     FVector::Forward());
-            float Planes[12][4];
+            TStaticArray<FPlane, 12> Planes;
             const int32 Count = FShadowCascades::GetCasterPlanes(Corners, TowardSun, 0.0f, Planes);
             CHECK(Count >= 5);
             CHECK(Count <= 12);

@@ -112,7 +112,7 @@ void FPhysics3DDebug::AddBox(
 {
     // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
     // an edge joins two corners that differ in one bit
-    FVector Corners[8];
+    TStaticArray<FVector, 8> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {
         Corners[Corner] = Center + Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner));

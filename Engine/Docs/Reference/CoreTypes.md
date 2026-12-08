@@ -8,7 +8,7 @@ Core
 ├─ Strings      FString · FStringView · FString::Format
 ├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
 ├─ Misc         TResult · FGuid · MCommandLine · FTerminal · ENGINE_CHECK · FSystem · FMemory · FBuild
-├─ Math         FVector · FVector2 · FQuat · FTransform · FColor · FCurve · FMath · MRandomStream
+├─ Math         FVector · FVector2 · FQuat · FTransform · FPlane · FColor · FCurve · FMath · MRandomStream
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
 ├─ Toml         FTomlNode · FTomlWriter
@@ -43,7 +43,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TArray<T>` | a growable array | `int32` indices, checked in Debug and Development; `IndexNone` (-1) for "not found" |
 | `TArrayView<T>` | a view of someone else's array | pass it instead of `const TArray&` when any contiguous list will do |
 | `TMap<K, V>`, `TSet<T>` | hash map and set | order is unspecified; keys need `GetTypeHash()` |
-| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero |
+| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero, or one each from braces: `TStaticArray<int32, 2> Steps = {3, 7}`; returned by value in place of `float (&Out)[N]` |
 | `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; `FString::FormatCount(12480, "triangle", "triangles")` is `"12,480 triangles"`; lengths count bytes |
 | `FStringView` | text someone else owns | cheap to pass by value; the text must outlive it |
 | `TOptional<T>` | a value or nothing | `IsSet()`, `GetValue()`, `Get(Fallback)`; return `{}` for nothing |
@@ -52,6 +52,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TUniquePtr<T>`, `TSharedPtr<T>` | one owner; shared owners | `MakeUnique<T>(...)`, `MakeShared<T>(...)`; `TWeakPtr` watches without owning |
 | `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)`; `FGuid::FromHash(Hash)` for content named by its hash |
 | `FVector`, `FQuat`, `FTransform` | a position, a rotation, a placement | `A * B`, `GetAbs()`, `GetMin()`, `GetMax()` work per axis; `HalfSize.GetBoxCorner(0..7)`; `FQuat::FromTo(FVector::Up(), Normal)`; `Transform.InverseTransformPosition(Point)` |
+| `FPlane` | a unit normal and a distance, four floats as shaders read them | `Plane.GetDistance(Point)` is above 0 on the side the normal faces; `ViewProjection.GetViewPlanes()` gives a view's six, facing in |
 
 Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE_RETURN_IF_ERROR(Result)` returns a failed result's error to the caller and goes on when it succeeded; it takes a result or a call that returns one.
 

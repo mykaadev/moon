@@ -245,9 +245,11 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
         .PlaneCount = 6,
         .FlagMatch = 0,
     };
-    float CameraPlanes[6][4];
-    FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection, CameraPlanes);
-    std::memcpy(Camera.Planes, CameraPlanes, sizeof(CameraPlanes));
+    const TStaticArray<FPlane, 6> CameraPlanes = FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection);
+    for (int32 Plane = 0; Plane < CameraPlanes.Num(); ++Plane)
+    {
+        Camera.Planes[Plane] = CameraPlanes[Plane];
+    }
     FVulkanBuffer& Buffer = *Pass.GetSlot().CullViews;
     FCullView* const Views = static_cast<FCullView*>(Buffer.Mapped);
     Views[0] = Camera;
@@ -276,8 +278,8 @@ FCullView FVulkanCulling::MakeShadowView(
         // A cascade drawn each frame, or the kept one's moving casters, shades only its part of the view and the part
         // before it, which blends into it at its edges; its casters lie in those parts swept toward the sun. The planes
         // leave room for the filter and for surfaces moved along their normals
-        FVector Corners[8];
-        FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Shadows.Cascades, Index, Corners);
+        const TStaticArray<FVector, 8> Corners =
+            FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Shadows.Cascades, Index);
         const float Margin =
             (static_cast<float>(FShadowCascades::EdgeTexels) + FMath::Max(View.Shadows.NormalBias, 0.0f))
             * Cascade.TexelSize;
@@ -292,14 +294,11 @@ FCullView FVulkanCulling::MakeShadowView(
         const FMatrix44 ViewProjection = bPart
             ? FShadowCascades::GetAreaViewProjection(Cascade, Shadows.CachedArea, Shadows.Resolution)
             : Cascade.ViewProjection;
-        float Box[6][4];
-        ViewProjection.GetViewPlanes(Box);
-        const float Open[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-        for (int32 Axis = 0; Axis < 4; ++Axis)
+        const TStaticArray<FPlane, 6> Box = ViewProjection.GetViewPlanes();
+        for (int32 Plane = 0; Plane < Box.Num(); ++Plane)
         {
-            Box[4][Axis] = Open[Axis];
+            Culled.Planes[Plane] = Plane == 4 ? FPlane{FVector::Zero(), 1.0f} : Box[Plane];
         }
-        std::memcpy(Culled.Planes, Box, sizeof(Box));
     }
 
     // The kept map outlives the camera's moves, so its still casters allow the same error everywhere in it; the moving
