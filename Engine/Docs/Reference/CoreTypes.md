@@ -43,7 +43,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `TArray<T>` | a growable array | `int32` indices, checked in Debug and Development; `IndexNone` (-1) for "not found" |
 | `TArrayView<T>` | a view of someone else's array | pass it instead of `const TArray&` when any contiguous list will do |
 | `TMap<K, V>`, `TSet<T>` | hash map and set | order is unspecified; keys need `GetTypeHash()` |
-| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero, or one each from braces: `TStaticArray<int32, 2> Steps = {3, 7}`; returned by value in place of `float (&Out)[N]` |
+| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero, or one each from braces: `TStaticArray<int32, 2> Steps = {3, 7}` (another number of values does not compile); returned by value in place of `float (&Out)[N]` |
 | `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; `FString::FormatCount(12480, "triangle", "triangles")` is `"12,480 triangles"`; lengths count bytes |
 | `FStringView` | text someone else owns | cheap to pass by value; the text must outlive it |
 | `TOptional<T>` | a value or nothing | `IsSet()`, `GetValue()`, `Get(Fallback)`; return `{}` for nothing |
@@ -68,7 +68,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE
 | `MFileWatcher` | reports files added, changed or removed under a folder |
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `GetStrings()` and `GetNumbers()` read a whole array of one kind, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
-| `FBinary` | writes and reads any struct as bytes by reflection: `FBinary::Write(Bytes, Data)`, then `FBinary::FReader Reader{Bytes}; FBinary::Read(Reader, Copy)`, false on bytes cut short or damaged; numbers, enums, bools, `FString`, `TArray`, fixed arrays and structs without bases. `FBinary::HashLayout<T>()` hashes the names, types and places of every member, so a file can refuse data of an older layout |
+| `FBinary` | writes and reads any struct as bytes by reflection: `FBinary::Write(Bytes, Data)`, then `FBinary::FReader Reader{Bytes}; FBinary::Read(Reader, Copy)`, false on bytes cut short or a bool that is not 0 or 1 (numbers and enums are taken as they are, so a file guards its contents with a hash); numbers, enums, bools, `FString`, `TArray`, C arrays, `TStaticArray` and structs without bases. `FBinary::HashLayout<T>()` hashes the names, types and places of every member, so a file can refuse data of an older layout |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |

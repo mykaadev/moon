@@ -25,7 +25,7 @@ public: // Functions
      * The smallest ball around the space Light reaches: its whole ball for a point light; for a spot light, whose cone
      * is at most a half ball, the ball around its cone and the cap at its range. XYZ is the center, W the radius
      */
-    static void GetBounds(const FDrawLight& Light, float (&OutSphere)[4]);
+    [[nodiscard]] static TStaticArray<float, 4> GetBounds(const FDrawLight& Light);
 
 public: // Variables
     /** The most lights one view draws */

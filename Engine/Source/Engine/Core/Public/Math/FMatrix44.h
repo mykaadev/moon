@@ -42,7 +42,7 @@ public: // Functions
     [[nodiscard]] FVector TransformPoint(const FVector& Point) const;
 
     /** Point moved by the matrix, before the divide: X, Y, Z and W */
-    void TransformPoint(const FVector& Point, float (&OutClip)[4]) const;
+    [[nodiscard]] TStaticArray<float, 4> TransformPointToClip(const FVector& Point) const;
 
     /** The inverse of a matrix that only turns, scales and moves; all zeros but the last for one that flattens space */
     [[nodiscard]] FMatrix44 GetAffineInverse() const;

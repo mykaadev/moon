@@ -23,10 +23,7 @@ static constexpr float FlatThickness = 0.01f;
 TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
     TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path);
-    if (!Assets.IsOk())
-    {
-        return Assets.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Assets);
     MAssetLoader Loader(*Assets.GetValue(), Jobs);
 
     FString Problems;

@@ -191,8 +191,7 @@ uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector&
 {
     // Across the map, clip space runs from -1 to 1 over twice the half width; the sphere's disc is grown by a texel, as
     // filtering reads one texel past it
-    float Clip[4];
-    Cascade.ViewProjection.TransformPoint(EyeRelativeCenter, Clip);
+    const TStaticArray<float, 4> Clip = Cascade.ViewProjection.TransformPointToClip(EyeRelativeCenter);
     const float Reach = (FMath::Max(Radius, 0.0f) + Cascade.TexelSize) / FMath::Max(Cascade.HalfWidth, 1.0e-6f);
     const float Lowest[2] = {Clip[0] - Reach, Clip[1] - Reach};
     const float Highest[2] = {Clip[0] + Reach, Clip[1] + Reach};

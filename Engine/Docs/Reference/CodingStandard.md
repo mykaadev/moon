@@ -199,7 +199,7 @@ private: // Variables
 
 - A check expression has no side effects. Shipping does not compile it.
 - Ignoring a returned `TResult` is a compiler warning. When you ignore it on purpose, write `(void)Call();`.
-- Pass an error up unchanged with `ENGINE_RETURN_IF_ERROR(Result);` or `ENGINE_RETURN_IF_ERROR(Call());`, never with a hand-written `if (Result.IsError()) { return Result.GetError(); }`. Write the `if` only when you add to the message or recover.
+- Pass an error up unchanged with `ENGINE_RETURN_IF_ERROR(Result);` or `ENGINE_RETURN_IF_ERROR(Call());`, never with a hand-written `if (Result.IsError()) { return Result.GetError(); }`. Write the `if` only when you add to the message or recover. The call form drops a successful value on purpose; name the result when its value matters.
 - Declare one `FLogCategory` for each area: `static constexpr FLogCategory LogSandbox{"Sandbox"};` at the top of the `.cpp` file. Use `inline constexpr` in a header when many files share it.
 - A message is written for a person. It says what failed, names the file or item in quotes, and tells the reader what to do: `"Cannot open '{}'. Make sure that the file exists."`
 - Debug tools, cheats, and debug panels are not in Shipping builds. Put them in `#if !ENGINE_BUILD_SHIPPING`.

@@ -85,12 +85,14 @@ FMatrix44 FMatrix44::operator*(const FMatrix44& Other) const
     return Result;
 }
 
-void FMatrix44::TransformPoint(const FVector& Point, float (&OutClip)[4]) const
+TStaticArray<float, 4> FMatrix44::TransformPointToClip(const FVector& Point) const
 {
+    TStaticArray<float, 4> Clip;
     for (int32 Row = 0; Row < 4; ++Row)
     {
-        OutClip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
+        Clip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
     }
+    return Clip;
 }
 
 TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
@@ -116,8 +118,7 @@ TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
 
 FVector FMatrix44::TransformPoint(const FVector& Point) const
 {
-    float Out[4];
-    TransformPoint(Point, Out);
+    const TStaticArray<float, 4> Out = TransformPointToClip(Point);
     const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
     return {Out[0] / W, Out[1] / W, Out[2] / W};
 }

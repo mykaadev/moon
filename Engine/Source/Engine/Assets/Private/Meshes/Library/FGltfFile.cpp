@@ -166,12 +166,7 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
         }
         for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
         {
-            if (const TResult<void> Added =
-                    AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Lod, Part, Name);
-                Added.IsError())
-            {
-                return Added;
-            }
+            ENGINE_RETURN_IF_ERROR(AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Lod, Part, Name));
         }
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)

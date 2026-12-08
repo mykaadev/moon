@@ -85,8 +85,7 @@ TEST_CASE("A spot's ball holds its tip and the rim of its cap, narrow or wide, a
     {
         FDrawLight Spot = FLightCullingTestLibrary::MakePoint(FVector::Zero(), 1000.0f);
         Spot.CosOuter = FMath::Cos(FMath::DegreesToRadians(Angle));
-        float Sphere[4];
-        FLightCulling::GetBounds(Spot, Sphere);
+        const TStaticArray<float, 4> Sphere = FLightCulling::GetBounds(Spot);
         const FVector Center{Sphere[0], Sphere[1], Sphere[2]};
         const float Sine = FMath::Sin(FMath::DegreesToRadians(Angle));
         CAPTURE(Angle);

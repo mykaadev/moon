@@ -50,7 +50,10 @@ struct FBinaryTestValue final
     EBinaryTestKind Kind = EBinaryTestKind::Rock;
 
     /** A fixed array */
-    float Weights[3] = {};
+    TStaticArray<float, 3> Weights;
+
+    /** A C array */
+    uint8 Flags[2] = {};
 
     /** A list of numbers */
     TArray<uint16> Indices;
@@ -59,12 +62,7 @@ struct FBinaryTestValue final
     TArray<FBinaryTestPart> Parts;
 
     /** True when both values are the same */
-    [[nodiscard]] bool operator==(const FBinaryTestValue& Other) const
-    {
-        return bVisible == Other.bVisible && Count == Other.Count && Kind == Other.Kind
-            && Weights[0] == Other.Weights[0] && Weights[1] == Other.Weights[1] && Weights[2] == Other.Weights[2]
-            && Indices == Other.Indices && Parts == Other.Parts;
-    }
+    [[nodiscard]] bool operator==(const FBinaryTestValue& Other) const = default;
 };
 
 // The same members as FBinaryTestPoint with one name changed
@@ -102,6 +100,7 @@ public: // Functions
         Value.Kind = EBinaryTestKind::Crystal;
         Value.Weights[0] = 0.25f;
         Value.Weights[2] = 4.0f;
+        Value.Flags[1] = 9;
         Value.Indices = {0, 1, 65535};
         Value.Parts = {{"Dish", {{1.0f, 2}, {-3.5f, 4}}}, {"Mast, with ünicode", {}}};
         return Value;
@@ -149,6 +148,15 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
     TArray<uint16> Indices;
     CHECK_FALSE(FBinary::Read(ListReader, Indices));
 
+    // Also when the count fits the bytes left but its elements, several bytes each, do not
+    TArray<uint8> WideList;
+    FBinary::Write(WideList, int32{10});
+    WideList.SetNum(WideList.Num() + 20);
+    FBinary::FReader WideReader{WideList};
+    TArray<FBinaryTestPoint> Points;
+    CHECK_FALSE(FBinary::Read(WideReader, Points));
+    CHECK(Points.Num() == 0);
+
     // A reader that fails to take bytes stays where it was
     FBinary::FReader Short{Bytes};
     uint8 Buffer[4] = {};
@@ -166,4 +174,6 @@ TEST_CASE("A type's layout hash is the same each time and differs between types"
     CHECK(Point != FBinary::HashLayout<FBinaryTestRetypedPoint>());
     CHECK(FBinary::HashLayout<TArray<FBinaryTestPoint>>() != Point);
     CHECK(FBinary::HashLayout<FBinaryTestValue>() != FBinary::HashLayout<FBinaryTestPart>());
+    CHECK(FBinary::HashLayout<TStaticArray<float, 3>>() != FBinary::HashLayout<TStaticArray<float, 4>>());
+    CHECK(FBinary::HashLayout<TStaticArray<float, 3>>() != FBinary::HashLayout<float[3]>());
 }

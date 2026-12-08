@@ -183,7 +183,8 @@ private: // Variables
 };
 
 // Returns the error of a TResult to the caller, and goes on when it succeeded.
-// The caller returns a TResult or an FError
+// The caller returns a TResult or an FError. Given a call, a successful value is
+// dropped on purpose; name the result first when its value matters
 //
 //     TResult<void> Save(FStringView Path)
 //     {

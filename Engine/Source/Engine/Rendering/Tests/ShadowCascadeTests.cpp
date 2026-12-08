@@ -40,8 +40,7 @@ public: // Functions
     /** Where Point, a place in the world, falls on Cascade's map seen from Eye, in texels */
     static FVector2 ToTexels(const FShadowCascade& Cascade, const FVector& Eye, const FVector& Point, int32 Resolution)
     {
-        float Clip[4];
-        Cascade.ViewProjection.TransformPoint(Point - Eye, Clip);
+        const TStaticArray<float, 4> Clip = Cascade.ViewProjection.TransformPointToClip(Point - Eye);
         return {(Clip[0] * 0.5f + 0.5f) * static_cast<float>(Resolution),
             (Clip[1] * 0.5f + 0.5f) * static_cast<float>(Resolution)};
     }
@@ -162,8 +161,7 @@ TEST_CASE("Each shadow cascade's box holds its part of the view, clear of the ma
                 {
                     const FVector Corner = Forward * Depth + Right * (Depth * TanHorizontal * Across)
                         + Up * (Depth * TanVertical * Vertical);
-                    float Clip[4];
-                    Cascade.ViewProjection.TransformPoint(Corner, Clip);
+                    const TStaticArray<float, 4> Clip = Cascade.ViewProjection.TransformPointToClip(Corner);
                     const float Limit = 1.0f
                         - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1)
                             / static_cast<float>(View.Shadows.Resolution);
@@ -294,8 +292,7 @@ TEST_CASE("The cached cascade's box holds the whole view out to the shadow dista
                 {
                     const FVector Corner = Forward * Depth + Across * (Depth * TanVertical * Aspect * Horizontal)
                         + Up * (Depth * TanVertical * Vertical);
-                    float Clip[4];
-                    Cascade.ViewProjection.TransformPoint(Corner, Clip);
+                    const TStaticArray<float, 4> Clip = Cascade.ViewProjection.TransformPointToClip(Corner);
                     const float Limit = 1.0f
                         - 2.0f * static_cast<float>(FShadowCascades::EdgeTexels - 1)
                             / static_cast<float>(View.Shadows.Resolution);
@@ -537,13 +534,12 @@ TEST_CASE("Culling with a part of a map keeps the casters of that part and drops
     const FMatrix44 Culling = FShadowCascades::GetAreaViewProjection(Cascade, Quarter, 1600);
 
     // The quarter's middle lands in the middle of clip space, and the map's middle on its far corner
-    float Clip[4];
-    Culling.TransformPoint({-400.0f, -400.0f, 5000.0f}, Clip);
-    CHECK(Clip[0] == doctest::Approx(0.0f));
-    CHECK(Clip[1] == doctest::Approx(0.0f));
-    Culling.TransformPoint({0.0f, 0.0f, 5000.0f}, Clip);
-    CHECK(Clip[0] == doctest::Approx(1.0f));
-    CHECK(Clip[1] == doctest::Approx(1.0f));
+    const TStaticArray<float, 4> Corner = Culling.TransformPointToClip({-400.0f, -400.0f, 5000.0f});
+    CHECK(Corner[0] == doctest::Approx(0.0f));
+    CHECK(Corner[1] == doctest::Approx(0.0f));
+    const TStaticArray<float, 4> Center = Culling.TransformPointToClip({0.0f, 0.0f, 5000.0f});
+    CHECK(Center[0] == doctest::Approx(1.0f));
+    CHECK(Center[1] == doctest::Approx(1.0f));
 
     // Inside the quarter, or reaching into it: kept. In another quarter: dropped
     CHECK(FShadowCascadeTestLibrary::PassesCulling(Culling, {-400.0f, -400.0f, 5000.0f}, 10.0f));
