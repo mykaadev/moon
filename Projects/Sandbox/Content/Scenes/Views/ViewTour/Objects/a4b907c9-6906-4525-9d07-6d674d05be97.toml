@@ -1,0 +1,13 @@
+[Object]
+Id = "a4b907c9-6906-4525-9d07-6d674d05be97"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Every debug view mode in turn, half a second each, over 2500 crates with 250 sphere meshes among them, 100 of them bobbing: a look at each view and a measure of what each costs."
+
+[Components.ViewTour]
+Commands = ["show lighting", "show complexity", "show draws", "show instances", "show lod", "show mips", "show cascades", "show shadow.regions", "show moved", "show uploaded", "show occlusion", "show exposure", "show unlit", "show wireframe", "show lit"]
+Seconds = 0.5

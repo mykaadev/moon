@@ -1,0 +1,16 @@
+[Object]
+Id = "20376b90-cea8-41df-aba1-86cded0f819d"
+Name = "Far Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [20000.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "6b1f0c2e-4a8d-4b7e-9a51-0c3d2e1f0a02"
+AlternateMesh = "c259dea0-c7a3-4ea9-8953-a3a54ff0aa3f"
+AccentMesh = "56d10ac6-8ac4-4faf-a792-c3e3eb0e5ace"
+Accents = 500
+Count = 2000
+Size = 20000.0
+Swaps = 200

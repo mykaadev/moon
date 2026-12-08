@@ -1,0 +1,16 @@
+[Object]
+Id = "e567b934-14f3-48df-ab91-244dc1433a15"
+Name = "Stress Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Count = 1024
+Size = 6000.0
+Lights = 256
+LightIntensity = 100.0
+LightRange = 600.0
+LightHeight = 150.0

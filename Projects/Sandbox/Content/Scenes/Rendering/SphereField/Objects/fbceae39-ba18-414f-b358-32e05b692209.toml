@@ -1,0 +1,9 @@
+[Object]
+Id = "fbceae39-ba18-414f-b358-32e05b692209"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Many triangles: 2500 ten-sphere meshes in a 100 m grid, each sphere smooth and dense."

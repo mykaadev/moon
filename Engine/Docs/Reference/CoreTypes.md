@@ -72,7 +72,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
-| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
+| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `GetLocalFileStamp()` (now as `2026-12-08 14-05-09`, for file names), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
 | `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
 | `FBuild` | `GetConfigurationName()`: Debug, Development or Shipping, such as for a report's header |
 | `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
@@ -82,7 +82,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE
 | `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
 | `MMutex`, `TAtomic<T>` | for the rare data shared between threads |
 
-The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders, and `GetExecutableFileName("MoonEditor")`, which adds `.exe` on Windows) and `FPlatformShell` (opens a file or a web page in the program the user chose).
+The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders, `GetExecutablePath()` to start another copy of the running program, and `GetExecutableFileName("MoonEditor")`, which adds `.exe` on Windows) and `FPlatformShell` (opens a file or a web page in the program the user chose).
 
 ## Rules of thumb
 

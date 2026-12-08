@@ -45,6 +45,12 @@ FLocalTime FSystem::ToLocalTime(int64 UnixSeconds)
     };
 }
 
+FString FSystem::GetLocalFileStamp()
+{
+    const FLocalTime Now = ToLocalTime(GetUnixSeconds());
+    return FString::Format("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second);
+}
+
 void FSystem::Sleep(double Seconds)
 {
     std::this_thread::sleep_for(std::chrono::duration<double>(Seconds));

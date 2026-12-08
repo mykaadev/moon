@@ -12,6 +12,9 @@ public: // Functions
     /** The directory that contains the running executable */
     [[nodiscard]] static FString GetExecutableDirectory();
 
+    /** The full path of the running executable, to start another copy of it; empty when the system does not tell */
+    [[nodiscard]] static FString GetExecutablePath();
+
     /** A per-user directory for the settings and saved data of ApplicationName. Created when missing */
     [[nodiscard]] static TResult<FString> GetUserDataDirectory(FStringView ApplicationName);
 

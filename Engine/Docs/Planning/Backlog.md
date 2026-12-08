@@ -4,6 +4,8 @@
 
 | Item | Why it waits | Needs |
 | --- | --- | --- |
+| `Rendering/SphereField` takes 28.7 ms a frame, almost all of it in Render, for 2,500 ten-sphere meshes that have smaller levels of detail; `Assets/MeshSwap` spends 8.5 ms in Render when 600 copies change their mesh each frame | found by the test bench on 2026-12-08, once benchmarks waited for the assets (SphereField read 0.04 ms before, measuring a scene still loading) | a look at their traces: GPU time, the levels chosen, the instance moves between mesh pages |
+| The Sandbox figures on the Performance page (levels of detail, the kept far cascade, casters culled per cascade) were measured with command-line loads the test bench removed, before benchmarks waited for their assets | measured before the test bench; the scenes that replace those loads differ in counts | re-measuring each technique on its test bench scene, before and after, and updating its row |
 | Compile-cache sharing between worktrees lives in the machine's ccache settings (base folder above the repo, no folder in the hash, 30 GB), not in the repo | set by hand on 2026-12-05 when fresh worktrees were rebuilding everything (13% cache hits) | the same settings passed from EngineSettings.cmake to the cache through its launcher, so every machine and CI gets them |
 | Test runner panel: suites, smoke runs, screenshot compare | `Build.sh --test` covers it for now | a result format, the panel, screenshot compare |
 | Splash screen while a project loads (approved board) | the Launcher works without it | a borderless window before the main one; loading steps reported as they run |
@@ -37,6 +39,13 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| A Camera Path only flies a straight line at a steady speed | `MCameraPath` | a path of points with turns and its own timing |
+| Stress Grid copies are entities of their own, not children of the grid's entity, so moving the grid does not move them and the outliner lists them flat | `MStressGrid::PlaceCopy` | copies placed as children, or generated components |
+| The View Tour and the name tags are polled by the game each frame, and the Input scene's square lives in the game, because behaviors cannot reach the console or draw the game's UI | `MSandboxGame::RunViewTours`, `SSandboxNameTags::Gather`, the square in `MSandboxGame` | a way for behaviors to run console commands and draw UI; then the square moves into `Input/Square` as a behavior |
+| `Levels` has no effect on 2D bodies: stacked copies fall into the same place in the plane | `MStressGrid::GetCopyLocation` | stacks laid out across the plane for 2D |
+| The Sound Swarm's looping sounds have no place: `MSoundPlayer::SetLooping` starts a loop without a position | `MSoundSwarm` | a looping sound with a place |
+| The test bench's Assets scene swaps loaded meshes but never unloads one: meshes stay until the next scene loads | `Assets/MeshSwap` | a scene that streams meshes in and out once meshes are freed by a budget |
+| Benchmark reports hold frame times, entities, sounds and the asset wait, but not the renderer's counters (draws, triangles, dropped lights); those are only in each run's `.mtrace` | `MBenchmark::GetReport` | the benchmark taking chosen Insights counters as notes |
 | Hiding or showing an entity in the editor, switching the viewport between the playing game and the editor's view of it, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::SetEditRules`, `SViewportPanel::UseMeshRules` | sending only the entities under the hidden one, and those showing the reloaded mesh |
 | Waiting for a mesh to load is not covered by a test, as it needs an asset manager and a GPU | `MWorldRenderer::SendMesh` | a test renderer without a GPU |
 | Levels of detail switch at once, at one rule's sizes for every mesh | `Cull.slang` (ChooseLod) | sizes per mesh in its import settings, and a blend (dithered fade) between two levels |

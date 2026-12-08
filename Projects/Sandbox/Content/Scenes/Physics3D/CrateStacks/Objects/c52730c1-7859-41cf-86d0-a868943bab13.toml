@@ -1,0 +1,9 @@
+[Object]
+Id = "c52730c1-7859-41cf-86d0-a868943bab13"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "3D physics under load: 2000 crates in 200 stacks of ten, each pushed off in its own direction, so the stacks fall over each other and settle on the ground."

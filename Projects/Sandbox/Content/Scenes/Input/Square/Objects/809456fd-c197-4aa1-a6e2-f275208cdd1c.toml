@@ -1,0 +1,9 @@
+[Object]
+Id = "809456fd-c197-4aa1-a6e2-f275208cdd1c"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#181A21FF"
+Notes = "Input without a camera: the arrow keys, WASD or the left stick move a square in fixed steps, drawn between steps, and Space changes its color. The Sandbox debug panel shows the square's state. The square belongs to the game, not to this scene: the game shows it in any scene without a camera, which is all this scene is."

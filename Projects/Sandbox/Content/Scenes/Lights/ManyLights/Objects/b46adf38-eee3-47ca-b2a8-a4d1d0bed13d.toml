@@ -1,0 +1,9 @@
+[Object]
+Id = "b46adf38-eee3-47ca-b2a8-a4d1d0bed13d"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Many point lights: 1024 crates in a 60 m grid at night, with a 100 cd light 1.5 m above every fourth one, 256 in all. The renderer keeps the lights nearest the camera and counts the rest as dropped."

@@ -1,0 +1,16 @@
+[Object]
+Id = "f1641744-dd33-4526-a95e-7517f8f53ad3"
+Name = "Stress Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-2500.0, 0.0, 20.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Count = 2000
+Size = 5000.0
+Levels = 10
+LevelHeight = 102.0
+Bodies = "Body3D"
+BodySpeed = 150.0

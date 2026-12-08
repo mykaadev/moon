@@ -1,0 +1,15 @@
+[Object]
+Id = "21e237c4-faca-4ce0-9d6d-4b987b689e2e"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 10000.0]
+Local.Rotation = [0.0, 0.7071068, 0.0, 0.7071068]
+
+[Components.Camera]
+Projection = "Orthographic"
+ViewSize = 8800.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 15.0
