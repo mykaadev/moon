@@ -52,7 +52,7 @@ TEST_CASE("A background task advances each frame, shows its steps, stops on canc
     CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "0 / 3");
     CHECK(FEditorTasks::GetStepText(Data.Tasks[1]).IsEmpty());
 
-    FEditorTasks::Update(Data);
+    CHECK(FEditorTasks::Advance(Data).IsEmpty());
     CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "1 / 3");
     CHECK(FEditorTasks::GetFraction(Data.Tasks[0]) == doctest::Approx(1.0f / 3.0f));
     CHECK(FEditorTasks::Describe(Data) == FString::Format("{}  Counting  1 / 3\n{}  Waiting  (cannot be stopped)", Counting, Waiting));
@@ -62,9 +62,20 @@ TEST_CASE("A background task advances each frame, shows its steps, stops on canc
     CHECK(!FEditorTasks::Cancel(Data, 99).IsOk());
     REQUIRE(FEditorTasks::Cancel(Data, Counting).IsOk());
     CHECK(bStopped);
-    FEditorTasks::Update(Data);
+    CHECK(FEditorTasks::Advance(Data).IsEmpty());
     REQUIRE(Data.Tasks.Num() == 1);
     CHECK(Data.Tasks[0].Id == Waiting);
+
+    // A task that ends with an error says why
+    FEditorTasks::Start(Data, {.Text = "Failing", .Update = [](FEditorTask& Task)
+    {
+        Task.Error = "no compiler";
+        return false;
+    }});
+    const TArray<FString> Failures = FEditorTasks::Advance(Data);
+    REQUIRE(Failures.Num() == 1);
+    CHECK(Failures[0] == "'Failing' failed: no compiler");
+    CHECK(Data.Tasks.Num() == 1);
 
     FEditorTasks::CancelAll(Data);
     CHECK(Data.Tasks.IsEmpty());

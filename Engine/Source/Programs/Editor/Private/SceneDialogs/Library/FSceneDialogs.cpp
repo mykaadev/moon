@@ -1,9 +1,11 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 
 #include "Application/MApplication.h"
+#include "Console/MConsole.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/Library/FEditorScripts.h"
 #include "UI/Widgets/SUI.h"
 
 void FSceneDialogs::New(MEditor& Editor)
@@ -162,6 +164,15 @@ void FSceneDialogs::AskOrRun(MEditor& Editor)
         {
             Unsaved += Document->GetFile().GetUnsavedCount();
         }
+    }
+    if (Unsaved > 0 && FEditorScripts::IsRunning(Editor))
+    {
+        // A command file is not there to answer the question, so its line fails instead
+        Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::None;
+        Editor.GetApplication().GetConsole().Print(
+            FString::Format("{} not saved: save or revert them first.", FString::FormatCount(Unsaved, "change is", "changes are")),
+            EConsoleTone::Error);
+        return;
     }
     if (Unsaved > 0)
     {

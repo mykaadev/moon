@@ -122,7 +122,7 @@ A transaction keeps each touched entity's saved values before and after; undo pu
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
 | Ctrl B, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
-| F9 | save a picture of the viewport |
+| F9 | save a picture of the viewport, also while the game plays |
 
 ### Command files and pictures
 
@@ -137,7 +137,7 @@ capture.screenshot --file=Saved/Shots/Arena.png
 capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
-`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console answers it with an error.
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
@@ -182,8 +182,10 @@ The status bar shows the newest task as a strip: a dot, its text, its steps as `
 | Command | Does |
 | --- | --- |
 | `task.list` | prints each task: its number, its text, its steps |
-| `task.cancel --id=3` | stops task 3; without `--id`, every task that can be stopped |
-| `task.wait` | holds a command file's next line until every task has ended |
+| `task.cancel --id=3` | stops task 3; without `--id`, every task that can be stopped (none is fine) |
+| `script.wait --tasks` | holds a command file's next line until every task has ended; the line fails when a task failed |
+
+A task that fails prints why in the console. `build.cancel` is the short way to `task.cancel` the build: both stop it the same way.
 
 ## The command-line tool
 

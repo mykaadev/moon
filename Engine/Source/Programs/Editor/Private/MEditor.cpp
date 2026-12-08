@@ -143,9 +143,9 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    FEditorTasks::Update(*this);
     FEditorScripts::Update(*this);
     RunShortcuts();
-    FEditorTasks::Update(TaskData);
     FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
@@ -195,6 +195,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     ConsoleCommands.SetNum(0);
     FEditorTasks::CancelAll(TaskData);
     FEditorBuilds::Unregister(*this);
+    InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {
         InApplication.GetSettings().Unregister(Name);

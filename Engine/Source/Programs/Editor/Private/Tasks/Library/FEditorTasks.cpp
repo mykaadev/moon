@@ -1,8 +1,12 @@
 #include "Tasks/Library/FEditorTasks.h"
 
+#include "Application/MApplication.h"
 #include "Commands/MCommandArguments.h"
 #include "Commands/MCommands.h"
+#include "Console/MConsole.h"
 #include "MEditor.h"
+
+static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
 
 void FEditorTasks::Register(MEditor& Editor)
 {
@@ -24,10 +28,6 @@ void FEditorTasks::Register(MEditor& Editor)
         .Category = "Task",
         .Description = "Stops the background task numbered --id; left out, stops every task that can be stopped.",
         .Inputs = {{.Name = "id", .Type = "int32", .Description = "The task's number, as task.list prints it"}},
-        .CanRun = [&Editor]()
-    {
-        return !Editor.GetTaskData().Tasks.IsEmpty();
-    },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FEditorTaskData& Data = Editor.GetTaskData();
@@ -41,16 +41,8 @@ void FEditorTasks::Register(MEditor& Editor)
             ENGINE_RETURN_IF_ERROR(Cancel(Data, Number.GetValue()));
             return FCommandResult{.Message = FString::Format("Canceled task {}.", Number.GetValue())};
         }
-        int32 Canceled = 0;
-        for (const FEditorTask& Task : Data.Tasks)
-        {
-            if (Task.Cancel)
-            {
-                Task.Cancel();
-                ++Canceled;
-            }
-        }
-        return FCommandResult{.Message = FString::Format("Canceled {}.", FString::FormatCount(Canceled, "task", "tasks"))};
+        return FCommandResult{
+            .Message = FString::Format("Canceled {}.", FString::FormatCount(CancelEach(Data), "task", "tasks"))};
     },
     });
 }
@@ -63,8 +55,18 @@ int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)
     return Id;
 }
 
-void FEditorTasks::Update(FEditorTaskData& Data)
+void FEditorTasks::Update(MEditor& Editor)
 {
+    for (const FString& Failure : Advance(Editor.GetTaskData()))
+    {
+        FLog::Error(LogEditorTasks, "{}", Failure);
+        Editor.GetApplication().GetConsole().Print(Failure, EConsoleTone::Error);
+    }
+}
+
+TArray<FString> FEditorTasks::Advance(FEditorTaskData& Data)
+{
+    TArray<FString> Failures;
     for (int32 Index = 0; Index < Data.Tasks.Num();)
     {
         FEditorTask& Task = Data.Tasks[Index];
@@ -73,8 +75,13 @@ void FEditorTasks::Update(FEditorTaskData& Data)
             ++Index;
             continue;
         }
+        if (!Task.Error.IsEmpty())
+        {
+            Failures.Add(FString::Format("'{}' failed: {}", Task.Text, Task.Error));
+        }
         Data.Tasks.RemoveAt(Index);
     }
+    return Failures;
 }
 
 TResult<void> FEditorTasks::Cancel(FEditorTaskData& Data, int32 Id)
@@ -97,13 +104,7 @@ TResult<void> FEditorTasks::Cancel(FEditorTaskData& Data, int32 Id)
 
 void FEditorTasks::CancelAll(FEditorTaskData& Data)
 {
-    for (const FEditorTask& Task : Data.Tasks)
-    {
-        if (Task.Cancel)
-        {
-            Task.Cancel();
-        }
-    }
+    CancelEach(Data);
     Data.Tasks.SetNum(0);
 }
 
@@ -131,4 +132,18 @@ FString FEditorTasks::Describe(const FEditorTaskData& Data)
             Task.Cancel ? FString() : FString("  (cannot be stopped)")));
     }
     return FString::Join(Lines, "\n");
+}
+
+int32 FEditorTasks::CancelEach(const FEditorTaskData& Data)
+{
+    int32 Canceled = 0;
+    for (const FEditorTask& Task : Data.Tasks)
+    {
+        if (Task.Cancel)
+        {
+            Task.Cancel();
+            ++Canceled;
+        }
+    }
+    return Canceled;
 }

@@ -4,7 +4,7 @@
 
 // Command files: text files of console lines, one command a line, that the editor runs one line
 // a frame, each once the open documents have loaded; and pictures of the window or a panel. A
-// line fails when the console answers it with an error
+// line fails when the console prints an error while it runs or during the waits it asks for
 //
 //     # Shots.commands
 //     scene.open --scene=Scenes/Arena
@@ -17,7 +17,7 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait, task.wait and capture.screenshot */
+    /** Registers script.run, script.wait and capture.screenshot */
     static void Register(class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
@@ -25,8 +25,8 @@ public: // Functions
      *  runs or when Path cannot be read */
     static TResult<void> Start(class MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath);
 
-    /** Runs the next line once the last line's frame was drawn, its pictures saved and the open documents loaded;
-     *  called once a frame */
+    /** Runs the next line once the last line's pictures are saved, its waits over and the open documents loaded;
+     *  called once a frame, after the background tasks advanced */
     static void Update(class MEditor& Editor);
 
     /** True while a command file runs */
@@ -55,7 +55,10 @@ private:
     /** Writes the report to the data's report path, when it has one, logging when it cannot */
     static void WriteReport(const struct FEditorScriptData& Data, FStringView Error);
 
-    /** Where a picture goes when no file is given: the user's Screenshots folder, named after the project and the
-     *  time */
+    /** Where a picture goes when no file is given: the user's Screenshots folder, named after the project, the time
+     *  and the frame */
     [[nodiscard]] static TResult<FString> MakePicturePath(const class MEditor& Editor);
+
+    /** True once the current wait, started on its first call, has lasted Seconds */
+    [[nodiscard]] static bool HasWaited(struct FEditorScriptData& Data, int32 Seconds);
 };

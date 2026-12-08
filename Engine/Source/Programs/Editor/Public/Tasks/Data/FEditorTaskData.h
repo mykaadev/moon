@@ -18,6 +18,9 @@ struct FEditorTask final
     /** The steps in all, or 0 while not known */
     int32 Total = 0;
 
+    /** Why the task failed, set by Update as it ends; empty while it runs or when it ended well */
+    FString Error{};
+
     /** Advances the task by a frame, updating its text and steps; false once it has ended. It must not start or stop
      *  other tasks */
     TFunction<bool(FEditorTask&)> Update{};

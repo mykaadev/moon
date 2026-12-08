@@ -25,8 +25,9 @@ struct FEditorScriptData final
     /** True while the next line waits for every background task to end */
     bool bWaitForTasks = false;
 
-    /** The frames waited so far for the open documents to load */
-    int32 LoadFrames = 0;
+    /** When the current wait for the tasks or for the scene to load began, in monotonic nanoseconds; 0 when not
+     *  waiting */
+    uint64 WaitStart = 0;
 
     /** The pictures asked for and not saved yet */
     int32 PicturesLeft = 0;
@@ -34,8 +35,14 @@ struct FEditorScriptData final
     /** The console's print count when the last line started, so its output can be read */
     uint64 ConsolePrintStart = 0;
 
-    /** True while the last line's output is not read yet */
+    /** True while the last line's output is not read yet, through the waits it asked for */
     bool bLineOpen = false;
+
+    /** True only while the last line's command runs, so pictures it asks for count as the file's */
+    bool bInLine = false;
+
+    /** The number of this run of a file, so a picture saved after its file ended is not credited to the next */
+    int32 RunId = 0;
 
     /** True while the file runs */
     bool bRunning = false;

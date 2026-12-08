@@ -5,10 +5,10 @@
 
 // The editor's one list of background tasks, such as builds: each advances once a frame, shows its
 // progress in the status bar and can be stopped there or with task.cancel. A task leaves the list
-// once it has ended
+// once it has ended; one that failed prints why in the console
 //
 //     FEditorTasks::Start(Data, {.Text = "Building Sandbox", .Update = Advance, .Cancel = Stop});
-//     FEditorTasks::Update(Data);
+//     FEditorTasks::Update(Editor);
 class FEditorTasks final
 {
 public: // Functions
@@ -20,8 +20,12 @@ public: // Functions
     /** Adds Task to the list with the next number, which it returns */
     static int32 Start(FEditorTaskData& Data, FEditorTask Task);
 
-    /** Advances every task by a frame and drops the ones that ended; call it each frame */
-    static void Update(FEditorTaskData& Data);
+    /** Advances every task by a frame and drops the ones that ended, printing in the console why the ones that failed
+     *  did; call it each frame */
+    static void Update(class MEditor& Editor);
+
+    /** Advances every task by a frame, drops the ones that ended, and returns why the ones that failed did */
+    static TArray<FString> Advance(FEditorTaskData& Data);
 
     /** Stops the task numbered Id; fails when no task has that number or it cannot be stopped */
     static TResult<void> Cancel(FEditorTaskData& Data, int32 Id);
@@ -40,4 +44,8 @@ public: // Functions
 
     /** One line per running task: its number, its text, its steps and whether it can be stopped */
     [[nodiscard]] static FString Describe(const FEditorTaskData& Data);
+
+private:
+    /** Stops every task that can be stopped and returns how many it stopped */
+    static int32 CancelEach(const FEditorTaskData& Data);
 };

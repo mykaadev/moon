@@ -44,6 +44,9 @@ public: // Functions
      *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved */
     void SavePicture(FStringView Path, FStringView PanelId = {}, TFunction<void(TResult<void>)> OnSaved = {});
 
+    /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
+    void CancelPictures();
+
     /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] MInput& GetInput() { return *Input; }
 

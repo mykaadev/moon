@@ -527,6 +527,11 @@ void MApplication::SavePicture(FStringView Path, FStringView PanelId, TFunction<
     FrameCapture->AddPicture(Path, PanelId, MoveTemp(OnSaved));
 }
 
+void MApplication::CancelPictures()
+{
+    FrameCapture->CancelPictures();
+}
+
 void MApplication::RequestExit(int32 InExitCode)
 {
     bExitRequested = true;

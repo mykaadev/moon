@@ -4,6 +4,7 @@
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Scripts/Library/FEditorScripts.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
 
@@ -66,19 +67,31 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
     Data.Errors.SetNum(0);
     Data.bRestartAfterBuild = false;
 
-    // The build advances as a background task, which shows its steps and stops it
+    // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
+    // replaces it
+    const MProjectBuildTask* const Build = Data.Task.Get();
     FEditorTasks::Start(Editor.GetTaskData(), {
                                                   .Text = MoveTemp(Text),
-                                                  .Update = [&Editor](FEditorTask& Task)
+                                                  .Update = [&Editor, Build](FEditorTask& Task)
     {
+        if (GetTask(Editor) != Build)
+        {
+            return false;
+        }
         Update(Editor);
-        const MProjectBuildTask* const Build = GetTask(Editor);
         Build->GetSteps(Task.Done, Task.Total);
+        if (Build->GetState() == EBuildState::Failed)
+        {
+            Task.Error = Build->GetStatus();
+        }
         return Build->IsBuilding();
     },
-                                                  .Cancel = [&Editor]()
+                                                  .Cancel = [&Editor, Build]()
     {
-        Cancel(Editor);
+        if (GetTask(Editor) == Build)
+        {
+            Cancel(Editor);
+        }
     },
                                               });
 }
@@ -160,7 +173,11 @@ void FEditorBuilds::Finish(MEditor& Editor)
     switch (Data.Task->GetState())
     {
     case EBuildState::Failed:
-        FMainWindow::ShowBuildFailed(Editor);
+        // A command file is not there to answer the question; its task prints the failure instead
+        if (!FEditorScripts::IsRunning(Editor))
+        {
+            FMainWindow::ShowBuildFailed(Editor);
+        }
         break;
     case EBuildState::Canceled:
         break;

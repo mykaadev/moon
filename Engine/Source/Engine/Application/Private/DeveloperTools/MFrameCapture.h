@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Images/Data/FImage.h"
 
 // Saves drawn frames as pictures, and ends an automated run at its last frame: waits for the assets,
 // saves the frame as a screenshot, compares it with a golden-image test's stored picture, and reads
@@ -26,6 +27,9 @@ public: // Functions
     /** Asks for the next drawn frame to be saved to the PNG file Path: the whole window, or only the panel PanelId,
      *  which is brought to the front first. OnSaved, when set, hears whether it was saved */
     void AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved);
+
+    /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
+    void CancelPictures() { Pictures.SetNum(0); }
 
     /** Saves the pictures asked for from the frame just drawn, the UI included; a panel still on its way to the front
      *  waits for a later frame. Called once a frame, before IsLastFrame */
@@ -95,5 +99,5 @@ private: // Variables
     TArray<FPicture> Pictures;
 
     /** The frame read from the GPU, kept until the next frame is drawn */
-    TUniquePtr<struct FImage> FrameRead;
+    TOptional<FImage> FrameRead;
 };

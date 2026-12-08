@@ -75,14 +75,14 @@ void MFrameCapture::SavePictures()
 
 TResult<FImage> MFrameCapture::ReadFrame()
 {
-    if (FrameRead.IsValid())
+    if (FrameRead.IsSet())
     {
-        return *FrameRead;
+        return FrameRead.GetValue();
     }
     TResult<FImage> Captured = Application.GetRenderer().CaptureFrame();
     ENGINE_RETURN_IF_ERROR(Captured);
-    FrameRead = MakeUnique<FImage>(Captured.StealValue());
-    return *FrameRead;
+    FrameRead = Captured.StealValue();
+    return FrameRead.GetValue();
 }
 
 TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& Frame) const

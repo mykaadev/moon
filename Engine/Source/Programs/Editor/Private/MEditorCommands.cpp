@@ -628,12 +628,13 @@ void MEditor::RunShortcuts()
         return;
     }
 
-    // While the game has the keyboard, only the play controls listen, so Esc still stops it
+    // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
+    // picture of the game can be taken
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
     const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut)
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play" && Command.Category != "Capture") || (bOneHeld && Command.Shortcut == HeldShortcut)
             || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
         {
             continue;

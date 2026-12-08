@@ -23,7 +23,7 @@ capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History
 ```
 
-`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `task.wait` holds the next line until every task has ended, and `task.list` prints them.
+`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `script.wait --tasks` holds the next line until every task has ended, and fails when one failed; `task.list` prints them.
 
 ## 2. Run the editor hidden
 
@@ -32,7 +32,7 @@ SDL_VIDEO_DRIVER=offscreen Projects/Sandbox/Binaries/Development/SandboxEditor \
     -RunFile=Projects/Sandbox/Tests/Editor/EditScene.commands -RunReport=Report.json
 ```
 
-The editor opens the project with no window, runs one line a frame, each once the scene has loaded, and closes. The exit code is 0 when every line succeeded and 1 when one failed or the file could not be read. A line fails when the console answers it with an error. Pictures and the report go where the paths say, from the folder the editor runs in.
+The editor opens the project with no window, runs one line a frame, each once the scene has loaded, and closes. The exit code is 0 when every line succeeded and 1 when one failed or the file could not be read. A line fails when the console prints an error while it runs or during the waits it asks for. Pictures and the report go where the paths say, from the folder the editor runs in.
 
 ## 3. Read the report
 
@@ -41,7 +41,7 @@ The editor opens the project with no window, runs one line a frame, each once th
 ```json
 {"file":"EditScene.commands","ok":false,
  "lines":[{"line":"entity.create --name=Probe","ok":true,"message":"Created 'Probe'."},
-          {"line":"entity.fly","ok":false,"message":"Unknown command: entity.fly.\nType help."}],
+          {"line":"entity.fly","ok":false,"message":"Unknown command: entity.fly. Type help."}],
  "pictures":["EditScene/Viewport.png"],"error":null}
 ```
 

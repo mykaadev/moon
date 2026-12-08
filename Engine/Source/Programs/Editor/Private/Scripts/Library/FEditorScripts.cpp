@@ -14,8 +14,11 @@
 
 static constexpr FLogCategory LogEditorScripts{"EditorScripts"};
 
-/** The frames a line waits for the open documents to load before it runs anyway */
-static constexpr int32 MaxLoadFrames = 1200;
+/** The seconds a line waits for the open documents to load; past them the line fails without running */
+static constexpr int32 MaxLoadSeconds = 60;
+
+/** The seconds a line waits for the background tasks to end; past them the line that asked fails */
+static constexpr int32 MaxTaskSeconds = 1800;
 
 void FEditorScripts::Register(MEditor& Editor)
 {
@@ -35,38 +38,53 @@ void FEditorScripts::Register(MEditor& Editor)
     });
     Commands.Register({
         .Id = "script.wait",
-        .Title = "Wait Frames",
+        .Title = "Wait",
         .Category = "Script",
-        .Description = "Makes a running command file wait a number of frames before its next line, such as for an "
-                       "effect to settle.",
-        .Inputs = {{.Name = "frames", .Type = "int32", .bRequired = true}},
+        .Description = "Makes the running command file wait before its next line: a number of frames, such as for an "
+                       "effect to settle, or with --tasks until every background task, such as a build, has ended. "
+                       "The line fails when a task it waited for failed.",
+        .Inputs =
+            {
+                {.Name = "frames", .Type = "int32", .Description = "The frames to wait"},
+                {.Name = "tasks", .Type = "bool", .Description = "Wait until every background task has ended"},
+            },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TOptional<int32> Frames = Arguments.Find("frames")->ToInt32();
-        if (!Frames.IsSet() || Frames.GetValue() < 0)
+        FEditorScriptData& Data = Editor.GetScriptData();
+        if (!Data.bInLine)
         {
-            return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *Arguments.Find("frames"));
+            return MakeError("script.wait works only as a line of a command file.");
         }
-        Editor.GetScriptData().WaitFrames = Frames.GetValue();
-        return FCommandResult{.Message = FString::Format("Waiting {} frames.", Frames.GetValue())};
-    },
-    });
-    Commands.Register({
-        .Id = "task.wait",
-        .Title = "Wait for Background Tasks",
-        .Category = "Script",
-        .Description = "Makes a running command file wait until every background task, such as a build, has ended.",
-        .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
-    {
-        Editor.GetScriptData().bWaitForTasks = true;
-        return FCommandResult{.Message = FString::Format("Waiting for {}.",
-                                  FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task", "background tasks"))};
+        const bool bTasks = Arguments.IsOn("tasks");
+        const FString* const FramesText = Arguments.Find("frames");
+        if (FramesText == nullptr && !bTasks)
+        {
+            return MakeError("script.wait needs --frames=<n>, --tasks or both.");
+        }
+        TArray<FString> Waits;
+        if (FramesText != nullptr)
+        {
+            const TOptional<int32> Frames = FramesText->ToInt32();
+            if (!Frames.IsSet() || Frames.GetValue() < 0)
+            {
+                return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *FramesText);
+            }
+            Data.WaitFrames = Frames.GetValue();
+            Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
+        }
+        if (bTasks)
+        {
+            Data.bWaitForTasks = true;
+            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task",
+                "background tasks"));
+        }
+        return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
     },
     });
     Commands.Register({
         .Id = "capture.screenshot",
         .Title = "Capture Screenshot",
-        .Category = "Play",
+        .Category = "Capture",
         .Description = "Saves a picture of the viewport, of another panel, or of the whole window with --panel=window, "
                        "to a PNG file; left out, the file goes in the user's Screenshots folder.",
         .Shortcut = "F9",
@@ -101,6 +119,7 @@ TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExi
     Data = FEditorScriptData{
         .Path = FString(Path),
         .ReportPath = FString(ReportPath),
+        .RunId = Data.RunId + 1,
         .bExitWhenDone = bExitWhenDone,
     };
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
@@ -123,14 +142,10 @@ void FEditorScripts::Update(MEditor& Editor)
         return;
     }
 
-    // The last line's pictures are saved at the end of a frame, and its output is read once they are
+    // The last line stays open through its pictures and the waits it asked for, so what fails meanwhile is its error
     if (Data.PicturesLeft > 0)
     {
         return;
-    }
-    if (Data.bLineOpen)
-    {
-        CloseLine(Editor);
     }
     if (Data.WaitFrames > 0)
     {
@@ -139,11 +154,21 @@ void FEditorScripts::Update(MEditor& Editor)
     }
     if (Data.bWaitForTasks)
     {
-        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
         {
             return;
         }
+        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        {
+            Editor.GetApplication().GetConsole().Print(
+                FString::Format("Background tasks still run after {} s.", MaxTaskSeconds), EConsoleTone::Error);
+        }
         Data.bWaitForTasks = false;
+        Data.WaitStart = 0;
+    }
+    if (Data.bLineOpen)
+    {
+        CloseLine(Editor);
     }
     if (Data.NextLine >= Data.Lines.Num())
     {
@@ -152,19 +177,27 @@ void FEditorScripts::Update(MEditor& Editor)
     }
 
     // Each line runs on a scene that is all there, as a person sees it
-    if (Editor.GetApplication().IsLoading() && Data.LoadFrames < MaxLoadFrames)
+    const FString& Line = Data.Lines[Data.NextLine];
+    if (Editor.GetApplication().IsLoading())
     {
-        ++Data.LoadFrames;
+        if (!HasWaited(Data, MaxLoadSeconds))
+        {
+            return;
+        }
+        ++Data.NextLine;
+        Data.WaitStart = 0;
+        Data.Records.Add({
+            .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
+            .Source = EChangeSource::Tool,
+            .Line = Line,
+            .Result = FString::Format("Did not run: the scene still loaded after {} s.", MaxLoadSeconds),
+            .bSucceeded = false,
+        });
+        FLog::Error(LogEditorScripts, "'{}' failed: {}", Line, Data.Records.Last().Result);
         return;
     }
-    if (Data.LoadFrames >= MaxLoadFrames)
-    {
-        FLog::Warning(LogEditorScripts, "Line {} of '{}' runs while the scene still loads, after {} frames.",
-            Data.NextLine + 1, Data.Path, Data.LoadFrames);
-    }
-    Data.LoadFrames = 0;
+    Data.WaitStart = 0;
 
-    const FString& Line = Data.Lines[Data.NextLine];
     ++Data.NextLine;
     MConsole& Console = Editor.GetApplication().GetConsole();
     Data.ConsolePrintStart = Console.GetPrintCount();
@@ -174,7 +207,9 @@ void FEditorScripts::Update(MEditor& Editor)
         .Line = Line,
     });
     Data.bLineOpen = true;
+    Data.bInLine = true;
     Console.Execute(Line);
+    Data.bInLine = false;
 }
 
 bool FEditorScripts::IsRunning(const MEditor& Editor)
@@ -201,13 +236,22 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
     MApplication& Application = Editor.GetApplication();
     FEditorScriptData& Data = Editor.GetScriptData();
     const FString Saved = FString(Path);
-    ++Data.PicturesLeft;
-    Application.SavePicture(Path, PanelId, [&Application, &Data, Saved](TResult<void> Result)
+
+    // Only a picture a file's line asked for holds the file and goes in its report
+    const TOptional<int32> RunId = Data.bInLine ? TOptional<int32>(Data.RunId) : TOptional<int32>();
+    if (RunId.IsSet())
     {
-        Data.PicturesLeft = FMath::Max(Data.PicturesLeft - 1, 0);
-        if (Result.IsOk())
+        ++Data.PicturesLeft;
+    }
+    Application.SavePicture(Path, PanelId, [&Application, &Data, Saved, RunId](TResult<void> Result)
+    {
+        if (RunId.IsSet() && RunId.GetValue() == Data.RunId)
         {
-            Data.Pictures.Add(Saved);
+            Data.PicturesLeft = FMath::Max(Data.PicturesLeft - 1, 0);
+            if (Result.IsOk())
+            {
+                Data.Pictures.Add(Saved);
+            }
         }
         Application.GetConsole().PrintResult(Result, FString::Format("Saved a picture to '{}'.", Saved));
     });
@@ -319,5 +363,15 @@ TResult<FString> FEditorScripts::MakePicturePath(const MEditor& Editor)
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
     ENGINE_RETURN_IF_ERROR(UserData);
     return FPath::Combine(UserData.GetValue(),
-        FString::Format("Screenshots/{} {}.png", Editor.GetProjectName(), FSystem::GetLocalFileStamp()));
+        FString::Format("Screenshots/{} {} {}.png", Editor.GetProjectName(), FSystem::GetLocalFileStamp(),
+            Editor.GetApplication().GetFrameCount()));
+}
+
+bool FEditorScripts::HasWaited(FEditorScriptData& Data, int32 Seconds)
+{
+    if (Data.WaitStart == 0)
+    {
+        Data.WaitStart = FSystem::GetMonotonicNanoseconds();
+    }
+    return FSystem::GetSecondsSince(Data.WaitStart) >= static_cast<double>(Seconds);
 }
