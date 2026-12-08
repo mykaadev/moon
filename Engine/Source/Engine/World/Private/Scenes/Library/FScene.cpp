@@ -95,10 +95,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
     for (const MEntity Source : Sources)
     {
         const TResult<MEntity> Copy = MakeCopy(Source, Into, Prefabs, Ids, Members.Emplace());
-        if (Copy.IsError())
-        {
-            return Copy.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Copy);
         Made.Add(*Copy);
     }
 
@@ -132,10 +129,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
     if (Link != nullptr && Link->Path.IsEmpty() && Prefabs != nullptr)
     {
         const TResult<MEntity> Instance = Prefabs->Instantiate(Into, Link->Prefab, MEntity(), NewId);
-        if (Instance.IsError())
-        {
-            return Instance.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Instance);
         OutMembers = MPrefabLibrary::GetInstanceEntities(Source);
         for (const MEntity Member : OutMembers)
         {
@@ -187,18 +181,12 @@ TResult<TArray<MEntity>> FScene::ReadObjectsAsNew(MWorld& World, const MComponen
     TArray<FString> Parents;
     const TUniquePtr<MWorld> Scratch = MWorld::Create();
     const TResult<TArray<MEntity>> Read = ReadEntities(*Scratch, Types, Objects, Prefabs, Parents);
-    if (Read.IsError())
-    {
-        return Read.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Read);
 
     // Copied in with new ids; a parent among the objects is the copy, any other one already in World
     TMap<FEntityId, FEntityId> Ids;
     const TResult<TArray<MEntity>> Copies = CopyObjects(*Read, World, Types, Prefabs, &Ids);
-    if (Copies.IsError())
-    {
-        return Copies.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Copies);
     for (int32 Index = 0; Index < Copies->Num(); ++Index)
     {
         const TOptional<FEntityId> ParentId = FEntityId::Parse(Parents[Index]);
@@ -222,10 +210,7 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
     // First the entities with their components, then the parents, which may come later
     TArray<FString> Parents;
     const TResult<TArray<MEntity>> Entities = ReadEntities(World, Types, Objects, Prefabs, Parents);
-    if (Entities.IsError())
-    {
-        return Entities.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entities);
     for (int32 Index = 0; Index < Entities->Num(); ++Index)
     {
         if (Parents[Index].IsEmpty())
@@ -251,10 +236,7 @@ TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentReg
     {
         FString Parent;
         const TResult<MEntity> Entity = FSceneText::ReadObject(World, Types, Object, Prefabs, Parent);
-        if (Entity.IsError())
-        {
-            return Entity.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Entity);
         Entities.Add(*Entity);
         OutParents.Add(MoveTemp(Parent));
     }
@@ -274,10 +256,7 @@ TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
         return Texts;
     }
     TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
-    if (Files.IsError())
-    {
-        return Files.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Files);
     Files->Sort();
     for (const FString& File : *Files)
     {
@@ -286,10 +265,7 @@ TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
             continue;
         }
         TResult<FString> Text = FFileSystem::ReadTextFile(File);
-        if (Text.IsError())
-        {
-            return Text.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Text);
         Texts.Add(MoveTemp(*Text));
     }
     return Texts;
@@ -298,10 +274,7 @@ TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
 TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView SceneFile, MPrefabLibrary* Prefabs)
 {
     const TResult<TArray<FString>> Texts = ReadObjectFiles(SceneFile);
-    if (Texts.IsError())
-    {
-        return Texts.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Texts);
     const TResult<TArray<MEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())
     {

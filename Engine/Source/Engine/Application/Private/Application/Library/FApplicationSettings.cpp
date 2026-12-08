@@ -155,10 +155,7 @@ void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext&
 
 TResult<void> FApplicationSettings::SetSetting(MSettings& Settings, FStringView Name, FStringView Value, ESettingLayer Layer)
 {
-    if (const TResult<void> Set = Settings.SetValue(Name, Value, Layer); Set.IsError())
-    {
-        return Set;
-    }
+    ENGINE_RETURN_IF_ERROR(Settings.SetValue(Name, Value, Layer));
 
     // Automated runs have no user file, and keep the change for this run only
     if (Settings.GetFile(Layer).IsEmpty())
@@ -181,10 +178,7 @@ TResult<void> FApplicationSettings::ResetSetting(MSettings& Settings, FStringVie
 TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc, FStringView Folder)
 {
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
-    if (UserData.IsError())
-    {
-        return UserData.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(UserData);
     const FString& Name = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
     return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}.toml", Folder, Name));
 }
@@ -196,15 +190,9 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
         return MakeError("The project names no game settings file.");
     }
     const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
-    if (File.IsError())
-    {
-        return File.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
 
     TArray<FString> Unknown;
     if (const TResult<void> Read = FPropertyText::ReadDocument(Struct, OutValues, Text.GetValue(), MComponentRegistry::GetKey(Struct), &Unknown); Read.IsError())

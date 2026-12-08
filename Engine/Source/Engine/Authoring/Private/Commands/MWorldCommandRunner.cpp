@@ -13,10 +13,7 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
     if (Arguments.Find("entity") != nullptr)
     {
         const TResult<MEntity> One = GetEntity(Arguments);
-        if (One.IsError())
-        {
-            return One.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(One);
         Entities.Add(*One);
         return Entities;
     }
@@ -25,10 +22,7 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
         for (const FString& Reference : List->Split(",", true))
         {
             const TResult<MEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
-            if (Found.IsError())
-            {
-                return Found.GetError();
-            }
+            ENGINE_RETURN_IF_ERROR(Found);
             Entities.AddUnique(*Found);
         }
         return Entities;
@@ -50,10 +44,7 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
         }
     }
     const TResult<MEntity> Selected = GetEntity(Arguments, "entities");
-    if (Selected.IsError())
-    {
-        return Selected.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Selected);
     Entities.Add(*Selected);
     return Entities;
 }
@@ -71,15 +62,9 @@ MEntity MWorldCommandRunner::MakeEntity(FStringView Name, const FTransform& Loca
 TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arguments)
 {
     const TResult<FVector> Location = FWorldCommands::ReadLocation(Arguments, Context.GetNewLocation);
-    if (Location.IsError())
-    {
-        return Location.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Location);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
-    if (Parent.IsError())
-    {
-        return Parent.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parent);
     const FString* const Name = Arguments.Find("name");
     const MEntity Entity = MakeEntity(Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity"),
         {*Location, FQuat::Identity(), FVector::One()}, *Parent);
@@ -91,10 +76,7 @@ TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arg
 TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const FString Old(Entity->GetName());
     GetTransactions().Modify(*Entity);
     Entity->SetName(*Arguments.Find("name"));
@@ -105,10 +87,7 @@ TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arg
 TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arguments)
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
-    if (Entities.IsError())
-    {
-        return Entities.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entities);
     // An instance's entities come from its prefab, so they go only with the whole instance
     for (const MEntity Entity : *Entities)
     {
@@ -142,18 +121,12 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
 {
     // The named entity, or every selected one
     const TResult<TArray<MEntity>> Sources = GetEntities(Arguments);
-    if (Sources.IsError())
-    {
-        return Sources.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Sources);
     TArray<MEntity> Copies;
     for (const MEntity Source : *Sources)
     {
         const TResult<MEntity> Copy = DuplicateOne(Source);
-        if (Copy.IsError())
-        {
-            return Copy.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Copy);
         Copies.Add(*Copy);
     }
     GetWorld().RefreshTransforms();
@@ -182,10 +155,7 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
     const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
     const MEntity Sources[] = {Source};
     const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Sources, GetWorld(), *Context.Types, Context.Prefabs);
-    if (Made.IsError())
-    {
-        return Made.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Made);
     const MEntity Copy = (*Made)[0];
     FWorldCommands::RecordCreated(GetTransactions(), Copy);
     Copy.SetName(Name);
@@ -237,10 +207,7 @@ FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
 TResult<FCommandResult> MWorldCommandRunner::Show(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     return FCommandResult{
         .Message = FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
 }
@@ -248,10 +215,7 @@ TResult<FCommandResult> MWorldCommandRunner::Show(const MCommandArguments& Argum
 TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Target = GetEntity(Arguments);
-    if (Target.IsError())
-    {
-        return Target.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Target);
     if (!Target->GetId().IsValid())
     {
         return FCommandResult{
@@ -286,10 +250,7 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
 TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArguments& Arguments)
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
-    if (Entities.IsError())
-    {
-        return Entities.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entities);
     const FString* const Folder = Arguments.Find("folder");
     const FString Target = Folder != nullptr ? Folder->TrimStartAndEnd() : FString();
     for (const MEntity Entity : *Entities)
@@ -306,10 +267,7 @@ TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArgument
 TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const FString& Value = *Arguments.Find("active");
     if (Value != "true" && Value != "false")
     {

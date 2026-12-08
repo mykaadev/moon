@@ -45,48 +45,27 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
         return MakeError("{} Name the Outpost game settings file in Project Settings.", Read.GetError().Message);
     }
     Settings = Read.StealValue();
-    if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
-    {
-        return InputReady.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SetUpInput(Application));
     TResult<TUniquePtr<SOutpostHud>> Loaded =
         SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     Hud = Loaded.StealValue();
 
     // The scene brings its colliders, gravity, cargo and delivery bay; the game adds the job that counts them
     Delivery = &GameWorld->AddSubsystem<MCargoDelivery>(ETickGroup::PostPhysics);
-    if (const TResult<void> Placed = PlaceRover(Application); Placed.IsError())
-    {
-        return Placed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(PlaceRover(Application));
     const TResult<int32> Dropped = DropCrates(Application);
-    if (Dropped.IsError())
-    {
-        return Dropped.GetError();
-    }
-    if (const TResult<void> Placed = PlaceCamera(Application); Placed.IsError())
-    {
-        return Placed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Dropped);
+    ENGINE_RETURN_IF_ERROR(PlaceCamera(Application));
     SetUpAutopilot(Application, Dropped.GetValue());
     return {};
 }
 
 TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
 {
-    if (const TResult<void> Added = Application.AddInputActions(Settings.InputActions); Added.IsError())
-    {
-        return Added.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Application.AddInputActions(Settings.InputActions));
     MInput& Input = Application.GetInput();
-    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
-    {
-        return Required.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     PhotoModeAction = Input.FindAction("PhotoMode");
     ResetAction = Input.FindAction("Reset");
@@ -111,10 +90,7 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
     }
     TResult<MEntity> Placed =
         FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
-    if (Placed.IsError())
-    {
-        return Placed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Placed);
     Rover = Placed.GetValue();
     Controller = Rover.FindBehavior<MRoverController>();
     if (Controller == nullptr)
@@ -144,10 +120,7 @@ TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
 TResult<void> MOutpostGame::PlaceCamera(MApplication& Application)
 {
     TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.GetPrefabs(), Settings.ChaseCamera);
-    if (Camera.IsError())
-    {
-        return Camera.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Camera);
     Chase = Camera.GetValue().FindBehavior<MChaseCamera>();
     FreeCamera = Camera.GetValue().FindBehavior<MFreeCamera>();
     if (Chase == nullptr || FreeCamera == nullptr)

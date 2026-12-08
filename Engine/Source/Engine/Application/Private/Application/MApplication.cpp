@@ -61,18 +61,9 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     {
         return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
     }
-    if (const TResult<void> Started = Application->StartPlatform(); Started.IsError())
-    {
-        return Started.GetError();
-    }
-    if (const TResult<void> Started = Application->StartProject(); Started.IsError())
-    {
-        return Started.GetError();
-    }
-    if (const TResult<void> Started = Application->StartUI(); Started.IsError())
-    {
-        return Started.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
+    ENGINE_RETURN_IF_ERROR(Application->StartProject());
+    ENGINE_RETURN_IF_ERROR(Application->StartUI());
     FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
     return Application;
 }
@@ -97,17 +88,11 @@ TResult<void> MApplication::StartPlatform()
         .bVulkan = true,
         .bOffscreen = Desc.bOffscreen,
     });
-    if (NewWindow.IsError())
-    {
-        return NewWindow.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, EngineSettings.VSync.Get(), Desc.bValidation);
-    if (NewRenderer.IsError())
-    {
-        return NewRenderer.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
@@ -117,10 +102,7 @@ TResult<void> MApplication::StartPlatform()
 TResult<void> MApplication::StartProject()
 {
     TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory);
-    if (NewRegistry.IsError())
-    {
-        return NewRegistry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
 
@@ -179,10 +161,7 @@ void MApplication::StartModules()
 TResult<void> MApplication::StartUI()
 {
     TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Window->GetPlatformHandle(), Window->GetUIScale());
-    if (NewUIContext.IsError())
-    {
-        return NewUIContext.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();
 
     FApplicationSettings::LoadLayouts(Desc, *UIContext);
@@ -480,10 +459,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     // The mesh data of the scene before is freed, unless something still holds it
     RenderAssets->GetLoader().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
-    if (SceneFile.IsError())
-    {
-        return SceneFile.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SceneFile);
     const TResult<int32> Loaded = FScene::Load(*GameWorld, ComponentTypes, *SceneFile, Prefabs.Get());
     if (Loaded.IsOk())
     {

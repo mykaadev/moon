@@ -83,10 +83,7 @@ TResult<void> MVulkanDevice::AllocateMeshSpace(FMeshRange& Range, int32 VertexCo
     }
     TResult<TUniquePtr<FMeshPage>> Created =
         CreateMeshPage(static_cast<uint64>(VertexCount), static_cast<uint64>(IndexCount));
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     MeshPages.Add(Created.StealValue());
     if (!TryPage(MeshPages.Num() - 1))
     {
@@ -105,10 +102,7 @@ TResult<void> MVulkanDevice::UploadMesh(const FMeshRange& Range, TArrayView<cons
     const VkDeviceSize MaterialBytes = static_cast<VkDeviceSize>(Materials.Num()) * sizeof(FGpuMaterial);
     TResult<TUniquePtr<FVulkanBuffer>> Staging =
         CreateStagingBuffer(PositionBytes + AttributeBytes + IndexBytes + MaterialBytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     uint8* const Bytes = static_cast<uint8*>(Copied.Mapped);
     FVector* const Positions = reinterpret_cast<FVector*>(Bytes);

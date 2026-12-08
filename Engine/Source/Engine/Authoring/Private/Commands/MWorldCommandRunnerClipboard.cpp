@@ -7,10 +7,7 @@
 TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Arguments)
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
-    if (Entities.IsError())
-    {
-        return Entities.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entities);
 
     // Each entity and the entities under it, once each, as object text
     TArray<MEntity> Copied;
@@ -51,19 +48,13 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
         return MakeError("The clipboard holds no entities: copy some with edit.copy first.");
     }
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
-    if (Parent.IsError())
-    {
-        return Parent.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parent);
 
     // New ids for every object and every instance's entities, also where the objects name each other, such as a
     // child's parent
     const TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
     const TResult<TArray<MEntity>> Made = FScene::ReadObjectsAsNew(GetWorld(), *Context.Types, Texts, Context.Prefabs);
-    if (Made.IsError())
-    {
-        return Made.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Made);
 
     // The pasted roots go under --parent, or stay beside the originals, with names of their own
     MEntity First;

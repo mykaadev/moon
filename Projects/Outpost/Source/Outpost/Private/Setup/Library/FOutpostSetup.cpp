@@ -25,10 +25,7 @@ TResult<MEntity> FOutpostSetup::PlaceRover(MWorld& World, MPrefabLibrary& Prefab
     const FTransform& Start, float Lift)
 {
     TResult<MEntity> Placed = Prefabs.Instantiate(World, Rover);
-    if (Placed.IsError())
-    {
-        return Placed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Placed);
     FTransformComponent& Transform = Placed.GetValue().FindOrAdd<FTransformComponent>();
     Transform.Local.Location = Start.Location + FVector::Up() * Lift;
     Transform.Local.Rotation = Start.Rotation;
@@ -40,10 +37,7 @@ TResult<MEntity> FOutpostSetup::PlaceCamera(MWorld& World, MPrefabLibrary& Prefa
     // The scene's camera, found before the new one joins, sets how the picture is exposed
     const MEntity SceneCamera = World.FindViewCamera();
     TResult<MEntity> Placed = Prefabs.Instantiate(World, Camera);
-    if (Placed.IsError())
-    {
-        return Placed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Placed);
     FCameraComponent& Lens = Placed.GetValue().FindOrAdd<FCameraComponent>();
     (void)Placed.GetValue().FindOrAdd<FTransformComponent>();
     if (SceneCamera.IsValid())
@@ -72,10 +66,7 @@ TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs,
     for (int32 Index = 0; Index < Total; ++Index)
     {
         TResult<MEntity> Placed = Prefabs.Instantiate(World, Settings.Crate);
-        if (Placed.IsError())
-        {
-            return Placed.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Placed);
         const int32 Layer = Index / PerLayer;
         const int32 Row = (Index % PerLayer) / PerRow;
         const int32 Column = Index % PerRow;

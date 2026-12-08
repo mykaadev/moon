@@ -12,10 +12,7 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
 {
     ENGINE_TRACE_SCOPE("Gltf.Load");
     MGltfData Data;
-    if (TResult<void> Opened = Data.Open(FilePath); Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Data.Open(FilePath));
     FGltfImport Import{.Data = &Data.Get()};
     FGltfReader::AddMaterials(Import);
     const cgltf_scene* const Scene = Data.Get().scene != nullptr
@@ -48,10 +45,7 @@ TResult<TArray<FImage>> FGltfFile::LoadImages(
 {
     ENGINE_TRACE_SCOPE("Gltf.LoadImages");
     MGltfData File;
-    if (TResult<void> Opened = File.Open(FilePath); Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(File.Open(FilePath));
     const cgltf_data& Data = File.Get();
     const FString Directory = FPath::GetDirectory(FilePath);
     TArray<FImage> Images;
@@ -182,11 +176,7 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)
     {
-        if (const TResult<void> Added = AddNode(Import, *Node.children[Child], Index, Lod, Part, Collision);
-            Added.IsError())
-        {
-            return Added;
-        }
+        ENGINE_RETURN_IF_ERROR(AddNode(Import, *Node.children[Child], Index, Lod, Part, Collision));
     }
     return {};
 }

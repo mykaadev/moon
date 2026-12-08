@@ -10,10 +10,7 @@ static constexpr FLogCategory LogShaders{"Shaders"};
 TResult<TUniquePtr<MShaderReloader>> MShaderReloader::Create(FStringView Directory, FStringView Compiler)
 {
     TResult<TUniquePtr<MFileWatcher>> Watcher = MFileWatcher::Create(Directory);
-    if (Watcher.IsError())
-    {
-        return Watcher.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Watcher);
     return TUniquePtr<MShaderReloader>(new MShaderReloader(Watcher.StealValue(), Compiler));
 }
 

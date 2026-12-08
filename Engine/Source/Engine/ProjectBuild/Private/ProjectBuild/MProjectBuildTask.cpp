@@ -27,10 +27,7 @@ TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
-    if (Descriptor.IsError())
-    {
-        return Descriptor.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Descriptor);
 
     TUniquePtr<MProjectBuildTask> Task(new MProjectBuildTask());
     Task->ProjectName = Descriptor->Name;
@@ -40,20 +37,14 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
 
     // New content files get their .meta files before the game sees the content folder
     const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"));
-    if (Imported.IsError())
-    {
-        return Imported.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Imported);
 
     FProcessDesc Build;
     Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, bOnlyTheGame ? FStringView(Task->ProjectName) : FStringView());
     Build.WorkingDirectory = FString(EngineDirectory);
 
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);
-    if (Process.IsError())
-    {
-        return Process.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Process);
     Task->BuildProcess = Process.StealValue();
     Task->Status = FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration);
     if (Imported.GetValue() > 0)

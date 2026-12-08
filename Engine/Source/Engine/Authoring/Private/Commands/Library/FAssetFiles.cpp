@@ -112,10 +112,7 @@ TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAssetCom
 TResult<FCommandResult> FAssetFiles::Cook(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<TArray<FString>> Models = GetModelsToCook(Arguments, Context);
-    if (Models.IsError())
-    {
-        return Models.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Models);
 
     // A model that cannot be cooked does not stop the others; every failure is reported at the end
     MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
@@ -162,10 +159,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
     {
         const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Asset, *Context.Assets);
-        if (Entry.IsError())
-        {
-            return Entry.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Entry);
         if (Entry->Type != EAssetType::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
         {
             return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
@@ -202,24 +196,12 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
             FPath::GetFileName(File));
     }
     const TResult<FString> Folder = GetFolder(Arguments, Context);
-    if (Folder.IsError())
-    {
-        return Folder.GetError();
-    }
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(*Folder); Made.IsError())
-    {
-        return Made.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Folder);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
     const FString Target = FindFreePath(*Folder, FPath::GetBaseFileName(File), FPath::GetDottedExtension(File));
-    if (const TResult<void> Copied = FFileSystem::CopyFile(File, Target); Copied.IsError())
-    {
-        return Copied.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(File, Target));
     const TResult<FAssetId> Id = SaveNewMeta(Target, Type.GetValue());
-    if (Id.IsError())
-    {
-        return Id.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Id);
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Imported {} as {} {}.", FPath::GetFileName(Target),
                               FAssetTypes::GetName(Type.GetValue()), Id->ToString())};
@@ -228,15 +210,9 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
 TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
-    if (Entry.IsError())
-    {
-        return Entry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entry);
     const FString& Name = *Arguments.Find("name");
-    if (const TResult<void> Checked = FAssetCommands::CheckName(Name, "a file"); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
 
     // A scene's folder takes the new name too
     const FString FileName = FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry->SourcePath));
@@ -249,10 +225,7 @@ TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, 
         return FCommandResult{.Message = "The asset has that name already."};
     }
     const FString OldPath = FAssetCommands::GetContentPath(*Entry, *Context.Assets);
-    if (const TResult<void> Moved = MoveFiles(*Entry, NewSource); Moved.IsError())
-    {
-        return Moved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(MoveFiles(*Entry, NewSource));
     NotifyChanged(Context);
     return FCommandResult{
         .Message = FString::Format("Renamed {} to {}; it keeps its id {}.", OldPath, Name, Entry->Id.ToString())};
@@ -262,22 +235,13 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, false);
-    if (Entry.IsError())
-    {
-        return Entry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<FString> NewSource = CopyBeside(*Entry);
-    if (NewSource.IsError())
-    {
-        return NewSource.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(NewSource);
 
     // The copy is a new asset, with an id of its own
     const TResult<FAssetId> Id = SaveNewMeta(*NewSource, Entry->Type);
-    if (Id.IsError())
-    {
-        return Id.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Id);
     NotifyChanged(Context);
     const FString Message = FString::Format("Duplicated {} as {}, with the new id {}.",
         FAssetCommands::GetContentPath(*Entry, *Context.Assets), FPath::GetFileName(*NewSource), Id->ToString());
@@ -291,46 +255,27 @@ TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry)
     if (!FAssetCommands::IsFolderAsset(Entry.Type))
     {
         const FString NewSource = FindFreePath(FPath::GetDirectory(Entry.SourcePath), Base, Dot);
-        if (const TResult<void> Copied = FFileSystem::CopyFile(Entry.SourcePath, NewSource); Copied.IsError())
-        {
-            return Copied.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(Entry.SourcePath, NewSource));
         return NewSource;
     }
 
     // A copy of the whole folder, whose scene file then takes the new name and loses the old .meta
     const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
     const FString NewFolder = FindFreePath(FPath::GetDirectory(OldFolder), Base, "");
-    if (const TResult<void> Copied = FFileSystem::CopyDirectory(OldFolder, NewFolder); Copied.IsError())
-    {
-        return Copied.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CopyDirectory(OldFolder, NewFolder));
     const FString CopiedSource = FPath::Combine(NewFolder, FPath::GetFileName(Entry.SourcePath));
     const FString NewSource = FPath::Combine(NewFolder, FString::Format("{}{}", FPath::GetFileName(NewFolder), Dot));
-    if (const TResult<void> Renamed = FFileSystem::Move(CopiedSource, NewSource); Renamed.IsError())
-    {
-        return Renamed.GetError();
-    }
-    if (const TResult<void> Removed = FFileSystem::DeleteFile(FAssetMetaFile::GetMetaPath(CopiedSource));
-        Removed.IsError())
-    {
-        return Removed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(CopiedSource, NewSource));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(FAssetMetaFile::GetMetaPath(CopiedSource)));
     return NewSource;
 }
 
 TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
-    if (Entry.IsError())
-    {
-        return Entry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<FString> Target = GetFolder(Arguments, Context);
-    if (Target.IsError())
-    {
-        return Target.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Target);
     const FString FileName = FPath::GetFileName(Entry->SourcePath);
     const FString NewSource = FAssetCommands::IsFolderAsset(Entry->Type)
         ? FPath::Combine(FPath::Combine(*Target, FPath::GetFileName(FPath::GetDirectory(Entry->SourcePath))), FileName)
@@ -340,10 +285,7 @@ TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, co
         return FCommandResult{.Message = "The asset is in that folder already."};
     }
     const FString OldPath = FAssetCommands::GetContentPath(*Entry, *Context.Assets);
-    if (const TResult<void> Moved = MoveFiles(*Entry, NewSource); Moved.IsError())
-    {
-        return Moved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(MoveFiles(*Entry, NewSource));
     NotifyChanged(Context);
     const FString* const Given = Arguments.Find("folder");
     const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
@@ -354,10 +296,7 @@ TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, co
 TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
-    if (Entry.IsError())
-    {
-        return Entry.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entry);
 
     // Something that still points at the asset would break, so it takes --force
     const TArray<FAssetReference> References = FAssetCommands::FindReferences(Entry->Id, Context);
@@ -385,10 +324,7 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
               FPath::GetFileName(Entry->SourcePath))
         : FindFreePath(FPath::Combine(Deleted, Scene), FPath::GetBaseFileName(Entry->SourcePath),
               FPath::GetDottedExtension(Entry->SourcePath));
-    if (const TResult<void> Moved = MoveFiles(*Entry, NewSource); Moved.IsError())
-    {
-        return Moved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(MoveFiles(*Entry, NewSource));
     NotifyChanged(Context);
     const FString Broken = References.IsEmpty()
         ? FString()
@@ -400,10 +336,7 @@ TResult<FString> FAssetFiles::GetFolder(const MCommandArguments& Arguments, cons
 {
     const FString* const Given = Arguments.Find("folder");
     const TResult<FString> Folder = FAssetCommands::CheckFolder(Given != nullptr ? Given->View() : FStringView());
-    if (Folder.IsError())
-    {
-        return Folder.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Folder);
     const FString Content(Context.Assets->GetContentDirectory());
     return Folder->IsEmpty() ? Content : FPath::Combine(Content, *Folder);
 }
@@ -432,18 +365,12 @@ TResult<void> FAssetFiles::MoveFiles(const FAssetEntry& Entry, FStringView NewSo
     }
 
     // The source file, then its .meta
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(NewSource)); Made.IsError())
-    {
-        return Made.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(NewSource)));
     if (FFileSystem::Exists(NewSource) || FFileSystem::Exists(FAssetMetaFile::GetMetaPath(NewSource)))
     {
         return MakeError("'{}' exists already.", NewSource);
     }
-    if (const TResult<void> Moved = FFileSystem::Move(Entry.SourcePath, NewSource); Moved.IsError())
-    {
-        return Moved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(Entry.SourcePath, NewSource));
     return FFileSystem::Move(FAssetMetaFile::GetMetaPath(Entry.SourcePath), FAssetMetaFile::GetMetaPath(NewSource));
 }
 
@@ -452,33 +379,21 @@ TResult<void> FAssetFiles::MoveFolder(const FAssetEntry& Entry, FStringView NewS
     // The folder moves, then the scene file and its .meta take the folder's name
     const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
     const FString NewFolder = FPath::GetDirectory(NewSource);
-    if (const TResult<void> Made = FFileSystem::CreateDirectories(FPath::GetDirectory(NewFolder)); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Moved = FFileSystem::Move(OldFolder, NewFolder); Moved.IsError())
-    {
-        return Moved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(NewFolder)));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(OldFolder, NewFolder));
     const FString MovedSource = FPath::Combine(NewFolder, FPath::GetFileName(Entry.SourcePath));
     if (MovedSource == NewSource)
     {
         return {};
     }
-    if (const TResult<void> Renamed = FFileSystem::Move(MovedSource, NewSource); Renamed.IsError())
-    {
-        return Renamed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(MovedSource, NewSource));
     return FFileSystem::Move(FAssetMetaFile::GetMetaPath(MovedSource), FAssetMetaFile::GetMetaPath(NewSource));
 }
 
 TResult<FAssetId> FAssetFiles::SaveNewMeta(FStringView Source, EAssetType Type)
 {
     const FAssetMeta Meta{.Id = FAssetId::New(), .Type = Type};
-    if (const TResult<void> Saved = FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Source)); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Source)));
     return Meta.Id;
 }
 

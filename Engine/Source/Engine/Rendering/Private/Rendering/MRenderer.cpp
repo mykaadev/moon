@@ -25,10 +25,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
-    if (Device.IsError())
-    {
-        return Device.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Device);
     Renderer->Device = Device.StealValue();
     if (bShows)
     {
@@ -36,10 +33,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
         Renderer->Swapchain->SetVSync(bVSync);
     }
     TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(*Renderer->Device, Renderer->Swapchain.Get());
-    if (Frames.IsError())
-    {
-        return Frames.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Frames);
     Renderer->Frames = Frames.StealValue();
 
     // The first texture is plain white: the texture of shapes
@@ -48,10 +42,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     WhitePixel.Height = 1;
     WhitePixel.Pixels = {255, 255, 255, 255};
     TResult<TUniquePtr<MTexture>> White = Renderer->CreateTexture(WhitePixel, "White");
-    if (White.IsError())
-    {
-        return White.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(White);
     Renderer->White = White.StealValue();
 
 #if !ENGINE_BUILD_SHIPPING

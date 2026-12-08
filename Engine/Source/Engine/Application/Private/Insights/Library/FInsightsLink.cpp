@@ -80,10 +80,7 @@ TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, d
 TResult<FString> FInsightsLink::GetLiveDirectory()
 {
     const TResult<FString> Traces = FInsights::GetTracesDirectory();
-    if (Traces.IsError())
-    {
-        return Traces.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Traces);
     return FPath::Combine(Traces.GetValue(), "Live");
 }
 

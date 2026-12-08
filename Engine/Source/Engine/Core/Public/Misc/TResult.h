@@ -181,3 +181,22 @@ private: // Variables
     /** The error, when the operation failed */
     TOptional<FError> Error;
 };
+
+// Returns the error of a TResult to the caller, and goes on when it succeeded.
+// The caller returns a TResult or an FError
+//
+//     TResult<void> Save(FStringView Path)
+//     {
+//         ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)));
+//         const TResult<FString> Text = MakeText();
+//         ENGINE_RETURN_IF_ERROR(Text);
+//         return FFileSystem::WriteTextFile(Path, *Text);
+//     }
+#define ENGINE_RETURN_IF_ERROR(...)                                                     \
+    do                                                                                  \
+    {                                                                                   \
+        if (const auto& ReturnedIfError = (__VA_ARGS__); ReturnedIfError.IsError())     \
+        {                                                                               \
+            return ReturnedIfError.GetError();                                          \
+        }                                                                               \
+    } while (false)

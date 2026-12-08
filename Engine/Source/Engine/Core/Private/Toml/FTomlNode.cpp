@@ -46,10 +46,7 @@ TResult<FTomlNode> FTomlNode::Parse(FStringView Text, FStringView SourceName)
 TResult<FTomlNode> FTomlNode::ReadFile(FStringView Path)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     return Parse(Text.GetValue(), Path);
 }
 

@@ -301,19 +301,13 @@ uint64 FCookedFile::GetKey(TArrayView<const uint8> Source, TArrayView<const uint
 TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath, TArray<uint8>* OutSource)
 {
     TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath);
-    if (Source.IsError())
-    {
-        return Source.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Source);
     const FString MetaPath = FString::Format("{}.meta", SourcePath);
     TArray<uint8> Meta;
     if (FFileSystem::IsFile(MetaPath))
     {
         TResult<TArray<uint8>> Read = FFileSystem::ReadBinaryFile(MetaPath);
-        if (Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Read);
         Meta = Read.StealValue();
     }
     const uint64 Key = GetKey(Source.GetValue(), Meta);
@@ -361,10 +355,7 @@ TArray<uint8> FCookedFile::WriteMesh(const FMeshData& Data, uint64 Key)
 TResult<FMeshData> FCookedFile::ReadMesh(TArrayView<const uint8> Bytes, uint64 Key)
 {
     FReader Reader{Bytes};
-    if (TResult<void> Header = ReadHeader(Reader, MeshTag, Key, "mesh"); Header.IsError())
-    {
-        return Header.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ReadHeader(Reader, MeshTag, Key, "mesh"));
     FMeshData Data;
     if (!Read(Reader, Data) || Reader.GetLeft() != 0 || !IsWhole(Data))
     {
@@ -386,10 +377,7 @@ TArray<uint8> FCookedFile::WriteImages(const TArray<FImage>& Images, const TArra
 TResult<TArray<FImage>> FCookedFile::ReadImages(TArrayView<const uint8> Bytes, uint64 Key, TArray<FString>& OutWarnings)
 {
     FReader Reader{Bytes};
-    if (TResult<void> Header = ReadHeader(Reader, ImagesTag, Key, "images"); Header.IsError())
-    {
-        return Header.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(ReadHeader(Reader, ImagesTag, Key, "images"));
     TArray<FImage> Images;
     TArray<FString> Warnings;
     if (!Read(Reader, Images) || !Read(Reader, Warnings) || Reader.GetLeft() != 0 || !IsWhole(Images))

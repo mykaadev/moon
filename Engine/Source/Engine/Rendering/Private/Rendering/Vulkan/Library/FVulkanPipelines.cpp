@@ -19,10 +19,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
     const MVulkanDevice& Device, const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout)
 {
     const TResult<VkShaderModule> Module = CreateModule(Device, Spirv, Desc.Label);
-    if (Module.IsError())
-    {
-        return Module.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Module);
     const VkPipelineShaderStageCreateInfo Stages[] = {
         {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
             .stage = VK_SHADER_STAGE_VERTEX_BIT,
@@ -146,10 +143,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateCompute(
     const MVulkanDevice& Device, const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout)
 {
     const TResult<VkShaderModule> Module = CreateModule(Device, Spirv, Desc.Label);
-    if (Module.IsError())
-    {
-        return Module.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Module);
     const VkComputePipelineCreateInfo PipelineInfo{
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
         .stage = {.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,

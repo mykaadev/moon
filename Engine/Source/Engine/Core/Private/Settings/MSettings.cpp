@@ -36,10 +36,7 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
     }
 
     const TResult<FTomlNode> Parsed = FTomlNode::ReadFile(Path);
-    if (Parsed.IsError())
-    {
-        return Parsed.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Parsed);
 
     for (FLayerValue& Value : ReadTable(Parsed.GetValue(), "", Path))
     {

@@ -48,10 +48,7 @@ TResult<void> MInput::AddActions(const FInputActionSet& Set)
 TResult<void> MInput::AddActions(const MAssetRegistry& Assets, FAssetId Id)
 {
     const TResult<FInputActionSet> Set = FInputActionFile::Load(Assets, Id);
-    if (Set.IsError())
-    {
-        return Set.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Set);
     return Actions.AddSet(Set.GetValue());
 }
 

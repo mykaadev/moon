@@ -11,10 +11,7 @@ static constexpr FLogCategory LogAssetRegistry{"Assets"};
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory)
 {
     TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory));
-    if (const TResult<void> Scanned = Registry->Rescan(); Scanned.IsError())
-    {
-        return Scanned.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Registry->Rescan());
     return Registry;
 }
 
@@ -92,10 +89,7 @@ void MAssetRegistry::PollChanges()
 TResult<FString> MAssetRegistry::LoadText(FAssetId Id, EAssetType Expected) const
 {
     const TResult<FString> Path = FindSourcePath(Id, Expected);
-    if (Path.IsError())
-    {
-        return Path.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Path);
     return FFileSystem::ReadTextFile(Path.GetValue());
 }
 
@@ -121,10 +115,7 @@ TResult<void> MAssetRegistry::Rescan()
     }
 
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
-    if (Files.IsError())
-    {
-        return Files.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Files);
 
     TArray<FString> Problems;
     for (const FString& File : Files.GetValue())

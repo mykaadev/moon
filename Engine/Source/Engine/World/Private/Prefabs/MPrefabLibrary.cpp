@@ -66,15 +66,9 @@ FEntityId MPrefabLibrary::GetInstanceId(FEntityId RootId, FStringView Path)
 TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
 {
     const TResult<FString> File = GetFile(Prefab);
-    if (File.IsError())
-    {
-        return File.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(File);
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(*File);
-    if (Texts.IsError())
-    {
-        return Texts.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Texts);
 
     // The objects, with the instances among them made through this library
     Loading.Add(Prefab);
@@ -89,10 +83,7 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
     Into.bScene = IsScene(Prefab);
     const FString Name = FPath::GetBaseFileName(*File);
     const TResult<MEntity> Root = Into.bScene ? TResult<MEntity>(MakeSceneRoot(*Into.World, Name, *Entities)) : FindPrefabRoot(Name, *Entities);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     for (const MEntity Entity : Into.World->GetAuthoredEntities())
     {
         Into.Members.Add({.Path = MakePath(Entity, Root->GetId()), .Entity = Entity});

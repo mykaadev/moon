@@ -10,10 +10,7 @@
 TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Found = GetEntity(Arguments);
-    if (Found.IsError())
-    {
-        return Found.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Found);
     const MEntity Owner = *Found;
     const FStaticMeshComponent* const Body = Owner.Find<FStaticMeshComponent>();
     if (Body == nullptr || !Body->Mesh.IsValid())
@@ -32,10 +29,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     // A copy, since adding components may move the stored one
     const FStaticMeshComponent Template = *Body;
     const TResult<TSharedPtr<const FMeshData>> Loaded = Context.Meshes->LoadMeshData(Template.Mesh);
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     const FMeshData& Data = **Loaded;
     if (Data.Parts.IsEmpty())
     {
@@ -85,18 +79,12 @@ int32 MWorldCommandRunner::AddPartEntities(
 TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments& Arguments, bool bAdd)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     // A behavior can be added again; a part is removed by its key, such as Spinner-2
     const FString& Name = *Arguments.Find("component");
     const TOptional<FComponentPart> Part = Context.Types->FindPart(*Entity, Name);
     const FComponentType* const Type = Part.IsSet() ? Part->Type : Context.Types->FindPartType(Name);
-    if (const TResult<void> Checked = CheckComponentChange(*Entity, Name, Part, Type, bAdd); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckComponentChange(*Entity, Name, Part, Type, bAdd));
     GetTransactions().Modify(*Entity);
     if (bAdd)
     {
@@ -156,10 +144,7 @@ TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringV
 TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStringView Path) const
 {
     const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
-    if (Target.IsError())
-    {
-        return Target.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Target);
     if (!Target->Property->bEditable)
     {
         return MakeError("{} cannot be edited.", Path);
@@ -170,16 +155,10 @@ TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStri
 TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const FString& Path = *Arguments.Find("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
-    if (Target.IsError())
-    {
-        return Target.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Target);
     if (Target->Owner == nullptr)
     {
         return MakeError("{} is an element of a list, which has no default; set it, or reset the whole list.", Path);
@@ -195,16 +174,10 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
 TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const FString& Path = *Arguments.Find("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
-    if (Target.IsError())
-    {
-        return Target.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Target);
     const FPropertyInfo& Property = *Target->Property;
     void* const Value = Property.GetAddress(Target->Object);
     GetTransactions().Modify(*Entity);
@@ -214,10 +187,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     const bool bStruct = Property.Kind == EPropertyKind::Struct;
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
     const TResult<FString> Text = GetValueText(Property, *Arguments.Find("value"));
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
     const TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
     if (Kept.IsError())
@@ -244,10 +214,7 @@ TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property
         return Text;
     }
     const TResult<MEntity> Named = FWorldCommands::FindEntity(GetWorld(), Unquoted);
-    if (Named.IsError())
-    {
-        return Named.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Named);
     if (!Named->GetId().IsValid())
     {
         return MakeError(

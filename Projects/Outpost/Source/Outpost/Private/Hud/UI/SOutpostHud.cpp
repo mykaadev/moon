@@ -8,10 +8,7 @@
 TResult<TUniquePtr<SOutpostHud>> SOutpostHud::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId Hud)
 {
     TResult<TUniquePtr<MWidgetScreen>> Screen = MWidgetScreen::Load(Assets, UI, Hud);
-    if (Screen.IsError())
-    {
-        return Screen.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Screen);
     return TUniquePtr<SOutpostHud>(new SOutpostHud(Screen.StealValue()));
 }
 

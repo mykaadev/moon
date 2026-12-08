@@ -11,10 +11,7 @@
 TResult<FGoldenImage> FGoldenImages::Load(FStringView FilePath)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(FilePath);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     return Parse(Text.GetValue(), FilePath);
 }
 

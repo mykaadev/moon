@@ -132,10 +132,7 @@ public: // Functions
     [[nodiscard]] TResult<SettingsType> ReadGameSettings() const
     {
         SettingsType Values{};
-        if (const TResult<void> Read = ReadGameSettings(FReflection::GetStruct<SettingsType>(), &Values); Read.IsError())
-        {
-            return Read.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(ReadGameSettings(FReflection::GetStruct<SettingsType>(), &Values));
         return Values;
     }
 

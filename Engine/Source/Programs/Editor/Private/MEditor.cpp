@@ -400,10 +400,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView Reference)
     }
     TUniquePtr<MEditorDocument> Document = MakeDocument();
     const TResult<int32> Opened = Document->GetFile().Open(Reference);
-    if (Opened.IsError())
-    {
-        return Opened.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Opened);
     if (!Document->GetFile().IsPrefab())
     {
         return MakeError("'{}' is not a prefab.", Reference);

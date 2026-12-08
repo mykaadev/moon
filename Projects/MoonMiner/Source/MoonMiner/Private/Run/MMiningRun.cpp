@@ -68,23 +68,11 @@ TResult<void> MMiningRun::Reset(uint64 Seed)
 
     // Each size of rock takes its radius and ore from its prefab
     const TResult<FRockSizes> Sizes = ReadRockSizes();
-    if (Sizes.IsError())
-    {
-        return Sizes.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Sizes);
     const FScenePlane Plane = FScenePlane::Of(World);
-    if (const TResult<void> Made = MakeShip(Plane); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Made = MakeRocks(Plane, Sizes.GetValue()); Made.IsError())
-    {
-        return Made.GetError();
-    }
-    if (const TResult<void> Made = MakeDebris(Plane); Made.IsError())
-    {
-        return Made.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(MakeShip(Plane));
+    ENGINE_RETURN_IF_ERROR(MakeRocks(Plane, Sizes.GetValue()));
+    ENGINE_RETURN_IF_ERROR(MakeDebris(Plane));
     MakeWalls(Plane);
     TResult<MEntity> Base = Prefabs.Instantiate(World, Settings.Base);
     if (Base.IsError())
@@ -159,10 +147,7 @@ TResult<void> MMiningRun::MakeRocks(const FScenePlane& Plane, const FRockSizes& 
     {
         TResult<MEntity> Entity =
             MakeMover(GetRockPrefab(Rock.Size), Plane, Rock.Position, Rock.Angle, Rock.Velocity, Rock.SpinRate);
-        if (Entity.IsError())
-        {
-            return Entity.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Entity);
         MRock& Behavior = *Entity->FindBehavior<MRock>();
         Behavior.Ore = Rock.Ore;
         Behavior.StartOre = Rock.StartOre;
@@ -191,10 +176,7 @@ TResult<MEntity> MMiningRun::MakeMover(FAssetId Prefab, const FScenePlane& Plane
     FVector2 Velocity, float SpinRate)
 {
     TResult<MEntity> Entity = Prefabs.Instantiate(World, Prefab);
-    if (Entity.IsError())
-    {
-        return Entity;
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Position, Angle);
     FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
     Body.Velocity = Velocity;

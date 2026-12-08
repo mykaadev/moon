@@ -19,26 +19,14 @@ TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, boo
         return MakeError("Cannot find Vulkan: install a graphics driver with Vulkan 1.3.");
     }
     TUniquePtr<MVulkanDevice> Device(new MVulkanDevice());
-    if (const TResult<void> Result = Device->CreateInstance(Window, bValidation); Result.IsError())
-    {
-        return Result.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Device->CreateInstance(Window, bValidation));
     if (Window != nullptr && !SDL_Vulkan_CreateSurface(Window, Device->Instance, nullptr, &Device->Surface))
     {
         return MakeError("Cannot create the window's Vulkan surface: {}.", SDL_GetError());
     }
-    if (const TResult<void> Result = Device->PickPhysicalDevice(); Result.IsError())
-    {
-        return Result.GetError();
-    }
-    if (const TResult<void> Result = Device->CreateDevice(); Result.IsError())
-    {
-        return Result.GetError();
-    }
-    if (const TResult<void> Result = Device->CreateSharedObjects(); Result.IsError())
-    {
-        return Result.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Device->PickPhysicalDevice());
+    ENGINE_RETURN_IF_ERROR(Device->CreateDevice());
+    ENGINE_RETURN_IF_ERROR(Device->CreateSharedObjects());
     FLog::Info(LogVulkan, "Using {} through Vulkan 1.3{}.", Device->Name,
         Device->Surface == VK_NULL_HANDLE ? ", with no window to show" : "");
     return Device;

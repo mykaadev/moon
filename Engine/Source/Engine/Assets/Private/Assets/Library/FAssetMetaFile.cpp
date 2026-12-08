@@ -9,10 +9,7 @@
 TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
 {
     const TResult<FTomlNode> Root = FTomlNode::ReadFile(MetaPath);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     const FTomlNode Asset = (*Root)["Asset"];
     const TOptional<FString> IdText = Asset["Id"].GetString();
     const TOptional<FString> TypeName = Asset["Type"].GetString();

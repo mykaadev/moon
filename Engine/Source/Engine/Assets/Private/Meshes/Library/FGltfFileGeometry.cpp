@@ -39,10 +39,7 @@ TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primiti
         .FirstVertex = Mesh.Vertices.Num(),
         .VertexCount = static_cast<int32>(Attributes.Positions->count)};
     AddVertices(Import, Attributes, World);
-    if (const TResult<void> Added = AddTriangles(Primitive, World, Run, Name); Added.IsError())
-    {
-        return Added;
-    }
+    ENGINE_RETURN_IF_ERROR(AddTriangles(Primitive, World, Run, Name));
     if (Attributes.Normals == nullptr)
     {
         AverageNormals(Mesh, Run);

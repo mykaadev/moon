@@ -11,11 +11,7 @@ TResult<int32> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& Pre
     for (const MEntity Object : FScene::GetObjectEntities(PrefabWorld))
     {
         const FString Text = FScene::WriteObject(Object, *Context.Types, Context.Prefabs);
-        if (const TResult<void> Saved = FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Object.GetId()), Text);
-            Saved.IsError())
-        {
-            return Saved.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Object.GetId()), Text));
         ++Written;
     }
     return Written;
@@ -24,10 +20,7 @@ TResult<int32> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& Pre
 TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const MEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
     if (!Root.IsValid())
     {
@@ -39,10 +32,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         return MakeError("'{}' is an instance of a scene: open that scene to change it.", Root.GetName());
     }
     const TResult<FString> File = Context.Prefabs->GetFile(Prefab);
-    if (File.IsError())
-    {
-        return File.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(File);
     MWorld* const PrefabWorld = Context.Prefabs->GetWorld(Prefab);
     if (PrefabWorld == nullptr)
     {
@@ -60,17 +50,14 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         {
             ApplyInstance(Root, Prefab);
         }
-        else if (const TResult<void> Applied = ApplyProperty(*Entity, Prefab, *Path); Applied.IsError())
+        else
         {
-            return Applied.GetError();
+            ENGINE_RETURN_IF_ERROR(ApplyProperty(*Entity, Prefab, *Path));
         }
         return SavePrefab(*File, *PrefabWorld);
     },
         Others);
-    if (Written.IsError())
-    {
-        return Written.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Written);
 
     const FStringView OthersNoun = Others == 1 ? "entity" : "entities";
     if (Path != nullptr)
@@ -102,10 +89,7 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
         return {};
     }
     const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
-    if (Own.IsError())
-    {
-        return Own.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Own);
     if (!Target.IsValid())
     {
         return MakeError("The prefab has no {}.", Path);
@@ -144,10 +128,7 @@ void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
 TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>();
     if (Link == nullptr)
     {
@@ -194,10 +175,7 @@ TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEn
         return Reverted;
     }
     const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
-    if (Own.IsError())
-    {
-        return Own.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Own);
     const TResult<FPropertyTarget> Prefab = FWorldCommands::FindProperty(*Context.Types, Base, Path);
     if (Prefab.IsError())
     {
@@ -212,10 +190,7 @@ TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEn
 TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
-    if (Entity.IsError())
-    {
-        return Entity.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Entity);
     const MEntity Root = MPrefabLibrary::FindInstanceRoot(*Entity);
     if (!Root.IsValid())
     {

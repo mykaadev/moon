@@ -77,10 +77,7 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     }
 
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Source.Pixels.GetData(), Source.Pixels.Num());
     FlushBuffer(Copied);
@@ -93,10 +90,7 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
             const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
             FVulkanBarriers::Use(Commands, CurrentFrame, Read); });
     DestroyBuffer(Copied);
-    if (Result.IsError())
-    {
-        return Result;
-    }
+    ENGINE_RETURN_IF_ERROR(Result);
 
     // The GPU memory the image takes, with the alignment and padding its allocation adds
     VmaAllocationInfo Allocation{};
@@ -223,10 +217,7 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
     }
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Data.Num());
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
-    if (Staging.IsError())
-    {
-        return Staging.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Data.GetData(), Data.Num());
     FlushBuffer(Copied);

@@ -61,15 +61,9 @@ void MSandboxGame::OnStart(MApplication& Application)
 TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 {
     const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue());
-    if (Added.IsError())
-    {
-        return Added.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Added);
     MInput& Input = Application.GetInput();
-    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
-    {
-        return Required.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     MoveAction = Input.FindAction("SquareMove");
     ColorAction = Input.FindAction("SquareColor");

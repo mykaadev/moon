@@ -65,10 +65,7 @@ public: // Functions
                 continue;
             }
             const FString Key = Path.IsEmpty() ? Property.Name : FString::Format("{}.{}", Path, Property.Name);
-            if (const TResult<void> Read = ReadValue(Property, Property.GetAddress(Object), Node, Key, OutUnknownKeys); Read.IsError())
-            {
-                return Read;
-            }
+            ENGINE_RETURN_IF_ERROR(ReadValue(Property, Property.GetAddress(Object), Node, Key, OutUnknownKeys));
         }
         if (OutUnknownKeys == nullptr)
         {
@@ -194,10 +191,8 @@ public: // Functions
         for (int32 Index = 0; Index < Items.Num(); ++Index)
         {
             const FString ElementKey = FString::Format("{}[{}]", Key, Index);
-            if (const TResult<void> Read = ReadValue(List.Element, List.GetElement(Value, Index), Items[Index], ElementKey, OutUnknownKeys); Read.IsError())
-            {
-                return Read;
-            }
+            ENGINE_RETURN_IF_ERROR(
+                ReadValue(List.Element, List.GetElement(Value, Index), Items[Index], ElementKey, OutUnknownKeys));
         }
         return {};
     }
@@ -366,10 +361,7 @@ TResult<void> FPropertyText::ReadOverDefaults(const FStructInfo& Struct, void* O
 TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
     const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     return FPropertyTomlReader::ReadTable(Struct, Object, Root.GetValue(), TableName, OutUnknownKeys);
 }
 
@@ -381,10 +373,7 @@ FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Obje
 TResult<void> FPropertyText::ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys)
 {
     const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     const TArray<FString> Tables = FPropertyTomlReader::GetTableNames(Root.GetValue());
     if (Tables.Num() != 1 || Tables[0] != TableName)
     {
@@ -406,10 +395,7 @@ TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Valu
 TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under)
 {
     const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
-    if (Root.IsError())
-    {
-        return Root.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Root);
     return FPropertyTomlReader::GetTableNames(Under.IsEmpty() ? Root.GetValue() : Root->AtPath(Under));
 }
 

@@ -5,20 +5,14 @@
 TResult<TUniquePtr<MProcess>> MProcess::Create(const FProcessDesc& Desc)
 {
     const TResult<SDL_Process*> Created = CreatePlatformProcess(Desc, true);
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     return TUniquePtr<MProcess>(new MProcess(*Created.GetValue()));
 }
 
 TResult<void> MProcess::Launch(const FProcessDesc& Desc)
 {
     const TResult<SDL_Process*> Created = CreatePlatformProcess(Desc, false);
-    if (Created.IsError())
-    {
-        return Created.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Created);
     SDL_DestroyProcess(Created.GetValue());
     return {};
 }

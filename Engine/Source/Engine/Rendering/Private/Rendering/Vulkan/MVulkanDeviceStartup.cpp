@@ -16,10 +16,7 @@ static constexpr float MostAnisotropy = 16.0f;
 TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation)
 {
     TResult<TArray<const char*>> Extensions = GetInstanceExtensions(Window);
-    if (Extensions.IsError())
-    {
-        return Extensions.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Extensions);
     const TArray<const char*> Layers = GetValidationLayers(bValidation);
     const VkApplicationInfo ApplicationInfo{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
@@ -288,14 +285,8 @@ TResult<void> MVulkanDevice::CreateAllocator()
 
 TResult<void> MVulkanDevice::CreateSharedObjects()
 {
-    if (const TResult<void> Result = CreateSamplers(); Result.IsError())
-    {
-        return Result;
-    }
-    if (const TResult<void> Result = CreateTextureArray(); Result.IsError())
-    {
-        return Result;
-    }
+    ENGINE_RETURN_IF_ERROR(CreateSamplers());
+    ENGINE_RETURN_IF_ERROR(CreateTextureArray());
     const VkCommandPoolCreateInfo CommandPoolInfo{
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT,
@@ -310,10 +301,7 @@ TResult<void> MVulkanDevice::CreateSharedObjects()
     TResult<TUniquePtr<FVulkanBuffer>> Materials =
         CreateBuffer(static_cast<VkDeviceSize>(MaxMaterials) * sizeof(FGpuMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
             false, "Materials");
-    if (Materials.IsError())
-    {
-        return Materials.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Materials);
     MaterialBuffer = Materials.StealValue();
     const VmaVirtualBlockCreateInfo MaterialSlots{.size = MaxMaterials};
     if (vmaCreateVirtualBlock(&MaterialSlots, &MaterialSpace) != VK_SUCCESS)

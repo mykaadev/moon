@@ -115,15 +115,9 @@ TResult<void> MMoonMinerGame::LoadView(MApplication& Application)
         return MakeError("The startup scene needs an entity with a Moon Miner View.");
     }
     TResult<FMoonMinerContent> Loaded = FMoonMinerContents::Load(Application, View);
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     TResult<TUniquePtr<SMoonMinerHud>> Screens = SMoonMinerHud::Load(Application, View, Loaded.GetValue().Arrow);
-    if (Screens.IsError())
-    {
-        return Screens.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Screens);
     Content = Loaded.StealValue();
     Hud = Screens.StealValue();
     return SetUpInput(Application);
@@ -131,16 +125,10 @@ TResult<void> MMoonMinerGame::LoadView(MApplication& Application)
 
 TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
-    if (const TResult<void> Added = Application.AddInputActions(View.InputActions); Added.IsError())
-    {
-        return Added.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Application.AddInputActions(View.InputActions));
 
     MInput& Input = Application.GetInput();
-    if (const TResult<void> Required = Input.RequireActions(RequiredActions); Required.IsError())
-    {
-        return Required.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     StartAction = Input.FindAction("Start");
     MenuUpAction = Input.FindAction("MenuUp");

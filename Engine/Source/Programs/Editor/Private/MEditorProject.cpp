@@ -283,10 +283,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("A build is running already.");
     }
-    if (const TResult<void> Saved = FEditorSessions::Save(CaptureSession(), ProjectName); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(CaptureSession(), ProjectName));
 
     // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds
 #if ENGINE_BUILD_DEBUG
@@ -298,10 +295,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         TResult<TUniquePtr<MProjectBuildTask>> Started =
             MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), Configuration, EBuildTarget::Editor);
-        if (Started.IsError())
-        {
-            return Started.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Started);
         TakeBuild(Started.StealValue());
         Build->SetLaunchArguments({"-RestoreSession"});
         bRestartAfterBuild = true;
@@ -314,10 +308,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     FProcessDesc Program;
     Program.Arguments = {Executable, "-RestoreSession"};
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
-    if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
-    {
-        return Launched.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(MProcess::Launch(Program));
     Application->RequestExit(0);
     return FCommandResult{.Message = "Restarting the editor."};
 }
@@ -401,15 +392,9 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     }
     const FString ProjectFile = GetProjectFile();
     TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
-    if (Project.IsError())
-    {
-        return Project.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = *Scene;
-    if (const TResult<void> Saved = FProjects::SaveDescriptor(*Project, ProjectFile); Saved.IsError())
-    {
-        return Saved.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(*Project, ProjectFile));
     StartupScene = *Scene;
     return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
 }

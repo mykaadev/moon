@@ -23,10 +23,7 @@ static constexpr FLogCategory LogRocks{"Rocks"};
 TResult<TArray<FString>> FRockList::Load(FStringView Path)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     TArray<FString> Names;
     for (const FString& Line : Text->Split("\n", true))
     {
@@ -54,7 +51,7 @@ TResult<TArray<FString>> FRockList::Load(FStringView Path)
 | `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)`; `FGuid::FromHash(Hash)` for content named by its hash |
 | `FVector`, `FQuat`, `FTransform` | a position, a rotation, a placement | `A * B`, `GetAbs()`, `GetMin()`, `GetMax()` work per axis; `HalfSize.GetBoxCorner(0..7)`; `FQuat::FromTo(FVector::Up(), Normal)`; `Transform.InverseTransformPosition(Point)` |
 
-Error text is written for a person: `MakeError("'{}' is empty.", Path)`.
+Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE_RETURN_IF_ERROR(Result)` returns a failed result's error to the caller and goes on when it succeeded; it takes a result or a call that returns one.
 
 ## The utilities
 

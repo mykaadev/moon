@@ -28,10 +28,7 @@ static constexpr VkDeviceSize MinFrameBufferBytes = 64 * 1024;
 TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
-    if (const TResult<void> Result = Frames->CreateObjects(); Result.IsError())
-    {
-        return Result.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Frames->CreateObjects());
     return Frames;
 }
 
@@ -411,10 +408,7 @@ TResult<void> MVulkanFrames::CreateObjects()
         }
     }
     TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device);
-    if (CreatedScene.IsError())
-    {
-        return CreatedScene.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CreatedScene);
     Scene = CreatedScene.StealValue();
     return {};
 }

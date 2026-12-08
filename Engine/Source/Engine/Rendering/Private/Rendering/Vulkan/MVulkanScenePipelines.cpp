@@ -62,10 +62,7 @@ static_assert(FShaderLayout::Matches<FShapeConstants>(ShapesLayout, "FShapeConst
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
     TUniquePtr<MVulkanScenePipelines> Pipelines(new MVulkanScenePipelines(InDevice));
-    if (const TResult<void> Result = Pipelines->CreateAll(); Result.IsError())
-    {
-        return Result.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Pipelines->CreateAll());
     return Pipelines;
 }
 
@@ -209,10 +206,7 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
         TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Descs[Index], Descs[Index].Spirv, Layout);
-        if (Made.IsError())
-        {
-            return Made.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Made);
         Handles[Index] = Made.GetValue();
     }
     return {};

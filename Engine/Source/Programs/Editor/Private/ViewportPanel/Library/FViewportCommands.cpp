@@ -311,10 +311,7 @@ void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
         const FString* const Name = Arguments.Find("entity");
         const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name)
                                                        : TResult<MEntity>(Editor.GetSelection());
-        if (Found.IsError())
-        {
-            return Found.GetError();
-        }
+        ENGINE_RETURN_IF_ERROR(Found);
         if (!Found->IsValid() || !Found->Has<FCameraComponent>() || !Found->Has<FTransformComponent>())
         {
             return MakeError("Piloting needs an entity with a Camera and a Transform.");

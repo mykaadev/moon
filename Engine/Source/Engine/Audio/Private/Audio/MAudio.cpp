@@ -62,15 +62,9 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
         }
     }
     const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::Sound);
-    if (SourcePath.IsError())
-    {
-        return SourcePath.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(SourcePath);
     TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
-    if (Loaded.IsError())
-    {
-        return Loaded.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MSound> Sound(Loaded.StealValue());
     Sounds.Add(Id, TWeakPtr<MSound>(Sound));
     return Sound;

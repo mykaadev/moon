@@ -57,10 +57,7 @@ void FAssetViewer::Stop(FAssetViewerData& Data)
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
 {
     const TResult<FAssetEntry> Found = FAssetCommands::FindAsset(Asset, Editor.GetApplication().GetAssetRegistry());
-    if (Found.IsError())
-    {
-        return Found.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Found);
     const FAssetEntry& Entry = Found.GetValue();
     if (Entry.Type != EAssetType::Mesh)
     {

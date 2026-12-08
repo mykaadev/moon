@@ -22,10 +22,7 @@ MSaveGames::MSaveGames(FString InDirectory)
 
 TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct, const void* Object)
 {
-    if (const TResult<void> Checked = CheckSlotName(Slot); Checked.IsError())
-    {
-        return Checked;
-    }
+    ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
     const FSaveGameHeader Header{.Type = Struct.Name, .Format = FileFormat};
     const FString Text = FString::Format("{}\n[Values]\n{}", FPropertyText::WriteDocument(FReflection::GetStruct<FSaveGameHeader>(), &Header, "SaveGame"), FPropertyText::Write(Struct, Object, true, "Values"));
     if (Directory.IsEmpty())
@@ -39,10 +36,7 @@ TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct
 TResult<bool> MSaveGames::LoadStruct(FStringView Slot, const FStructInfo& Struct, void* Object) const
 {
     const TResult<TOptional<FString>> Text = ReadSlot(Slot);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     if (!Text->IsSet())
     {
         return false;
@@ -73,10 +67,7 @@ bool MSaveGames::Exists(FStringView Slot) const
 
 TResult<void> MSaveGames::Delete(FStringView Slot)
 {
-    if (const TResult<void> Checked = CheckSlotName(Slot); Checked.IsError())
-    {
-        return Checked;
-    }
+    ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
     if (Directory.IsEmpty())
     {
         MemorySlots.Remove(FString(Slot));
@@ -88,10 +79,7 @@ TResult<void> MSaveGames::Delete(FStringView Slot)
 
 TResult<TOptional<FString>> MSaveGames::ReadSlot(FStringView Slot) const
 {
-    if (const TResult<void> Checked = CheckSlotName(Slot); Checked.IsError())
-    {
-        return Checked.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
     if (Directory.IsEmpty())
     {
         const FString* const Text = MemorySlots.Find(FString(Slot));
@@ -103,10 +91,7 @@ TResult<TOptional<FString>> MSaveGames::ReadSlot(FStringView Slot) const
         return TOptional<FString>();
     }
     TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
-    {
-        return Text.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Text);
     return TOptional<FString>(Text.StealValue());
 }
 

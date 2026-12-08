@@ -265,10 +265,7 @@ TResult<MTraceRecording> MTraceRecording::Read(TArrayView<const uint8> Bytes)
 TResult<MTraceRecording> MTraceRecording::Open(FStringView Path)
 {
     const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(Path);
-    if (Bytes.IsError())
-    {
-        return Bytes.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(Bytes);
     const TArray<uint8>& Data = Bytes.GetValue();
     TResult<MTraceRecording> Read = MTraceRecording::Read(TArrayView<const uint8>(Data.GetData(), Data.Num()));
     if (Read.IsError())
