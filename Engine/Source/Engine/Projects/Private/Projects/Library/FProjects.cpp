@@ -129,13 +129,8 @@ TResult<void> FProjects::ValidateName(FStringView Name)
         }
     }
 
-    // Build target names that the engine already uses: its modules, its programs and the
-    // libraries it registers, since a project's gameplay module takes the project's name
-    static constexpr FStringView ReservedNames[] = {
-        "Core", "Platform", "Input", "Audio", "Assets", "World", "Physics2D", "Physics3D", "Rendering", "Terrain", "UI", "GameUI", "Application", "Engine", "Projects", "Authoring", "ProjectBuild",
-        "GameProgram", "EditorProgram", "CliProgram", "Launcher", "Insights", "EngineSettings",
-        "SDL3", "ImGui", "EnTT", "Box2D", "Box3D", "stb_vorbis", "stb_image", "doctest", "doctest_main"};
-    for (const FStringView Reserved : ReservedNames)
+    // A project's gameplay module takes the project's name, so it may not repeat an engine target
+    for (const FStringView Reserved : GetReservedNames())
     {
         if (Name.Equals(Reserved, ECaseSensitivity::Insensitive))
         {

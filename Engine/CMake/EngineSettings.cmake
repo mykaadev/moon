@@ -70,6 +70,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/Binaries/$<CONFIG>")
 
 add_library(EngineSettings INTERFACE)
 
+# A project may not take the name of the engine's CMake project or of this target
+set_property(GLOBAL APPEND PROPERTY ENGINE_RESERVED_NAMES Engine EngineSettings)
+
 target_compile_options(EngineSettings INTERFACE
     "$<$<COMPILE_LANGUAGE:CXX>:-freflection>"
     -Wall

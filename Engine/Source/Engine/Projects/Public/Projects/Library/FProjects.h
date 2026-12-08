@@ -48,6 +48,9 @@ private: // Functions
     /** Removes what a failed creation copied into ProjectDirectory, keeping the folder when it existed before */
     static void RemoveCopiedFiles(FStringView ProjectDirectory, bool bDirectoryExisted);
 
+    /** The names of the engine's modules, programs and third-party libraries, which the build writes */
+    [[nodiscard]] static TArrayView<const FStringView> GetReservedNames();
+
 private: // Variables
     /** The longest project name, in characters */
     static constexpr int32 MaxNameLength = 32;

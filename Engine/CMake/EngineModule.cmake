@@ -23,6 +23,11 @@
 #   engine_register_dependency(ShortName Target)
 #       Gives a third-party CMake target a short name for dependency lists
 #
+#   engine_reserved_names(Target)
+#       Gives Target the names a project may not take: the engine's modules and programs and
+#       the short names of the third-party libraries, written once the whole build has been
+#       read as FProjects::GetReservedNames, in Generated/<Target>ReservedNames.cpp
+#
 # Every program and game executable gets ThirdPartyNotices.txt next to it: the license
 # texts of the third-party code inside it, which those licenses require to travel with
 # the program
@@ -74,7 +79,45 @@ endfunction()
 
 function(engine_register_dependency ShortName Target)
     set_property(GLOBAL PROPERTY ENGINE_DEPENDENCY_${ShortName} "${Target}")
+    _engine_reserve_name(${ShortName})
 endfunction()
+
+# Adds Name to the names a project may not take, when the engine itself defines it: a project's
+# gameplay module takes the project's name, so it may not repeat an engine target. A project
+# build's own modules land here too and are left out
+function(_engine_reserve_name Name)
+    cmake_path(IS_PREFIX ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}" NORMALIZE IsEngineName)
+    if(IsEngineName)
+        set_property(GLOBAL APPEND PROPERTY ENGINE_RESERVED_NAMES ${Name})
+    endif()
+endfunction()
+
+function(engine_reserved_names Target)
+    set_property(GLOBAL APPEND PROPERTY ENGINE_RESERVED_NAME_LISTS "${Target}|${CMAKE_CURRENT_BINARY_DIR}/Generated/${Target}ReservedNames.cpp")
+endfunction()
+
+# Writes the reserved names, sorted, into each file engine_reserved_names asked for
+function(_engine_write_reserved_names)
+    get_property(Lists GLOBAL PROPERTY ENGINE_RESERVED_NAME_LISTS)
+    get_property(Names GLOBAL PROPERTY ENGINE_RESERVED_NAMES)
+    list(REMOVE_DUPLICATES Names)
+    list(SORT Names CASE INSENSITIVE)
+    set(Quoted "")
+    foreach(Name IN LISTS Names)
+        string(APPEND Quoted "        \"${Name}\",\n")
+    endforeach()
+    set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Projects/Library/FProjects.h\"\n\nTArrayView<const FStringView> FProjects::GetReservedNames()\n{\n    static constexpr FStringView Names[] = {\n${Quoted}    };\n    return Names;\n}\n")
+    foreach(Entry IN LISTS Lists)
+        string(REPLACE "|" ";" Parts "${Entry}")
+        list(GET Parts 0 Target)
+        list(GET Parts 1 File)
+        file(WRITE "${File}.new" "${Text}")
+        file(COPY_FILE "${File}.new" "${File}" ONLY_IF_DIFFERENT)
+        file(REMOVE "${File}.new")
+        target_sources(${Target} PRIVATE "${File}")
+    endforeach()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_reserved_names)
 
 # Turns short dependency names into CMake targets. Names that are not registered
 # third-party libraries must be modules; that is checked at the end of configuration
@@ -245,6 +288,7 @@ function(engine_module Name)
 
     # The module's startup code, when it has some, is its Private/M<Name>Module.cpp
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
+    _engine_reserve_name(${Name})
     set_property(GLOBAL PROPERTY ENGINE_MODULE_DEPENDENCIES_${Name} ${Arg_PUBLIC_DEPS} ${Arg_PRIVATE_DEPS})
     set(StartupFile "${CMAKE_CURRENT_SOURCE_DIR}/Private/M${Name}Module.cpp")
     if(EXISTS "${StartupFile}")
@@ -311,6 +355,7 @@ function(engine_program Name)
 
     add_executable(${Name} ${Sources})
     target_include_directories(${Name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+    _engine_reserve_name(${Name})
 
     _engine_resolve_dependencies(Targets ${Name} ${Arg_DEPS})
     _engine_platform_dependencies(PlatformTargets ${Name} "${Arg_LINUX_DEPS}" "${Arg_WINDOWS_DEPS}")

@@ -24,6 +24,19 @@ TEST_CASE("Project names must be usable as folders, classes and targets")
     CHECK(FProjects::ValidateName("Box2D").IsError());
 }
 
+TEST_CASE("The engine's targets and libraries come from the build, so new ones are reserved too")
+{
+    CHECK(FProjects::ValidateName("Launcher").IsError());
+    CHECK(FProjects::ValidateName("insights").IsError());
+    CHECK(FProjects::ValidateName("ProjectBuild").IsError());
+    CHECK(FProjects::ValidateName("EngineSettings").IsError());
+    CHECK(FProjects::ValidateName("cgltf").IsError());
+    CHECK(FProjects::ValidateName("mikktspace").IsError());
+    CHECK(FProjects::ValidateName("bc7enc").IsError());
+    CHECK(FProjects::ValidateName("Vulkan").IsError());
+    CHECK(FProjects::ValidateName("MoonMiner").IsOk());
+}
+
 TEST_CASE("A project descriptor survives a save and load")
 {
     const MTemporaryDirectory Temporary;
