@@ -57,9 +57,9 @@ A size that no view drew last frame gives its images back at once, so resizing a
 Every image and buffer remembers how the GPU last used it. A pass lists what it is about to do, and gets exactly the barrier between each last use and its own:
 
 ```cpp
-const FGpuAccess Measured[] = {{.Image = Set.Light.Get(), .Use = EGpuUse::ShaderRead},
-                               {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
-FVulkanBarriers::Use(Commands, Frame, Measured);
+const FGpuAccess Measured[] = {{.Image = Pass.Images->Light.Get(), .Use = EGpuUse::ShaderRead},
+    {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderWrite}};
+FVulkanBarriers::Use(Commands, Pass.Frame, Measured);
 ```
 
 No pass needs to know the one before it, and nothing waits on more than it reads. Passes still run in the order they are recorded.

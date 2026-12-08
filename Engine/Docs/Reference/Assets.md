@@ -247,21 +247,15 @@ TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error f
 
 ### Cooked data keyed by a content hash
 
-A cooked file is the loader's own data, written out: arrays of plain numbers as they are in memory, every other type member by member, by reflection. A read copies them back, so a hit skips parsing, decoding, making the smaller sizes, the tangents and the [tree of boxes](#a-tree-of-boxes-per-mesh). The files are named by a key that hashes what shapes the data:
+A cooked file is the loader's own data, written out by Core's `FBinary`: member by member through reflection, with runs of plain numbers copied as they are in memory. A read copies them back, so a hit skips parsing, decoding, making the smaller sizes, the tangents and the [tree of boxes](#a-tree-of-boxes-per-mesh). The files are named by a key that hashes what shapes the data:
 
 ```
-load Rover.glb ─▶ hash Rover.glb + Rover.glb.meta + type layouts + Bc7Level + ImportVersion = key
+load Rover.glb ─▶ hash Rover.glb + Rover.glb.meta + FBinary::HashLayout + Bc7Level + ImportVersion = key
               ─▶ <key>.mesh and <key>.images there, whole, for this key?  yes ─▶ copy back   (Assets.CookedHits)
                                                                          no  ─▶ read Rover.glb (Assets.CookedMisses)
 ```
 
-A changed model, setting or engine type gives a new key, so a stale file is never found and a folder shared by worktrees never mixes them up; there is no list of what was cooked to keep in step. Only the `.glb` and its `.meta` are hashed: a `.glb` whose images or buffers are outside files keeps its key when those files change, so cook it again or load with `-NoCooked`. A file also holds its key and a hash of the rest; reading checks both, every length, and that every index names something the mesh has, so a damaged file is read from source instead of reaching the renderer. Raise `FCookedFile::ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
-
-```cpp
-const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
-const FString File = FCookedFile::GetPath(FCookedFile::GetDirectory(ContentDirectory), Key, "mesh");
-TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
-```
+A changed model, setting or engine type gives a new key, so a stale file is never found and a folder shared by worktrees never mixes them up; there is no list of what was cooked to keep in step. Only the `.glb` and its `.meta` are hashed: a `.glb` whose images or buffers are outside files keeps its key when those files change, so cook it again or load with `-NoCooked`. A file starts with what it holds, its key and a hash of the rest; reading checks all three, every length, and that every index (vertices, sections, nodes, parts, box tree) names something the mesh has, so a damaged file is read from source instead of reaching the renderer. Raise `FCookedFile::ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
 
 | Gives | Costs |
 | --- | --- |
@@ -271,7 +265,7 @@ TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error f
 
 ## Inside the loader
 
-The asset manager (`MAssetManager`) owns what the game draws and plays: GPU textures, sounds, GPU meshes. Below it, the asset loader (`MAssetLoader`) owns only CPU data (meshes, height maps), so the physics and tools use it without a renderer. Each frame, for a mesh nothing has drawn yet:
+The render assets (`MRenderAssets`, `Application.GetRenderAssets()`) own what the game draws: GPU textures and GPU meshes. Below them, the asset loader (`MAssetLoader`) owns only CPU data (meshes, height maps), so the physics and tools use it without a renderer. Each frame, for a mesh nothing has drawn yet:
 
 ```
 game thread                                         a worker
@@ -283,13 +277,13 @@ world renderer meets a Static Mesh with no GPU mesh
                                                          FMeshes::Finish: box, tree of boxes, LOD errors
                                                          FGltfFile::LoadImages: decode, smaller sizes
                                                     writes only its own result
-MAssetManager::Update, once a frame
+MRenderAssets::Update, once a frame
   Loader.Update()  ◀── takes each finished result into its entry, logs its warnings once
   FinishMeshes()   ─── once the image assets its materials name are decoded:
                        TakeImages + FindMeshData ─▶ Renderer.CreateMesh ─▶ the instance draws
 ```
 
-A job writes only into its own result, and the game thread takes it at one known point, so nothing is locked. Data, once made, never changes (`const`), so the renderer, the physics and the editor read the same copy from any thread; a reload makes a new copy instead of changing the old. The physics asks for the data alone (`RequestMeshData(Id)`), for every new collider side by side, and waits when a step needs them; `MAssetManager::LoadMesh` waits the same way for a mesh a tool needs at once.
+A job writes only into its own result, and the game thread takes it at one known point, so nothing is locked. Data, once made, never changes (`const`), so the renderer, the physics and the editor read the same copy from any thread; a reload makes a new copy instead of changing the old. The physics asks for the data alone (`RequestMeshData(Id)`), for every new collider side by side, and waits when a step needs them; `MRenderAssets::LoadMesh` waits the same way for a mesh a tool needs at once.
 
 ### Loading on workers
 
@@ -299,7 +293,7 @@ A mesh starts loading the first time something asks for it, and one job reads it
 | --- | --- |
 | no hitch when something new appears; one read and one error path per model | it draws a few frames later; the physics waits for a mesh that nothing asked for before |
 
-No view shows the meshes still loading yet; a mesh that loads late simply pops in. Insights shows the work on the workers' rows as the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones, and `MAssetManager::LoadMesh` waiting for the image assets a material names as `Assets.WaitMeshImages`.
+No view shows the meshes still loading yet; a mesh that loads late simply pops in. Insights shows the work on the workers' rows as the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones, and `MRenderAssets::LoadMesh` waiting for the image assets a material names as `Assets.WaitMeshImages`.
 
 ### One CPU copy of each mesh
 

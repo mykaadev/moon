@@ -223,7 +223,7 @@ No view of its own: `show unlit` shows the blended layers without light, and the
 
 ### Material images by asset, shared
 
-A code-made material, such as a terrain's, names image assets instead of carrying images. Before such a mesh draws, the asset manager decodes each image it names once, on a worker, with its smaller sizes, in sRGB for colors and linear for data, and every mesh that names it shares the one texture:
+A code-made material, such as a terrain's, names image assets instead of carrying images. Before such a mesh draws, the render assets (`MRenderAssets`) decode each image it names once, on a worker, with its smaller sizes, in sRGB for colors and linear for data, and every mesh that names it shares the one texture:
 
 ```
 64 chunks ─▶ material: Layer 1 BaseColor = Regolith ─▶ one decode ─▶ one texture, held by every chunk

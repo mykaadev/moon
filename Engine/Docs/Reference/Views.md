@@ -42,11 +42,11 @@ GetBackground                    black in Complexity, the usual clear color othe
 MRenderer::SetViewMode           the game's 2D drawing and sprites in the mode too
                                  (back to Lit for the overlays, so they draw as usual)
 MVulkanScene::Record
-  scene constants                ViewMode, and the mode's ramp: up to 8 colors
-  GetMeshPipeline                lit, debug, wire or complexity                 GPU.Meshes
-  exposure                       only in Lit, Lighting and Exposure             GPU.Exposure
-  bloom                          only in Lit                                    GPU.Bloom
-  GetTonemapMode                 lit, false color, raw or display               GPU.Tonemap
+  FVulkanMeshPass::WriteConstants  ViewMode, and the mode's ramp: up to 8 colors
+  FVulkanMeshPass::GetPipeline     lit, debug, wire or complexity               GPU.Meshes
+  exposure                         only in Lit, Lighting and Exposure           GPU.Exposure
+  bloom                            only in Lit                                  GPU.Bloom
+  FVulkanPostProcess::GetTonemapMode  lit, false color, raw or display          GPU.Tonemap
 SViewOverlay::DrawLegend         the mode's legend in the corner
 ```
 

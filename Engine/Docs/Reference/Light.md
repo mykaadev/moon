@@ -16,9 +16,9 @@ Light is in physical units all the way through: the sun in lux, the sky in nits,
 
 ```text
 game thread
-FRenderFrames::Build     the sun, the brightest sky light, every point and spot light
-MRenderer::Submit        per view, the lights that reach into it, the 32 nearest         Render.Lights.Visible, .Dropped
-MVulkanScene::Record     scene constants: sun, sky and ground, the lights
+FRenderFrames::Build              the sun, the brightest sky light, every point and spot light
+MRenderer::Submit                 per view, the lights that reach into it, the 32 nearest   Render.Lights.Visible, .Dropped
+FVulkanMeshPass::WriteConstants   scene constants: sun, sky and ground, the lights
 
 GPU
 meshes      each pixel: sun (shadowed) + its lights + sky light + its own glow, × last exposure   GPU.Meshes
@@ -114,7 +114,7 @@ A light whose ball lies wholly outside one of the view's six planes is out. The 
 
 - **See it:** `show lights` draws each light's reach, a ball for a point light and the cones of a spot light out to its range. `Render.Lights.Visible` counts the lights the views keep, `Render.Lights.Dropped` those left out past 32. The Sandbox's LocalLights golden-image test checks lamps at 1 m and 2 m, a range that ends and spots inside and outside their cones, in nits.
 
-A light grid per view, each cell listing only the lights that reach it, is planned (R.48).
+A light grid per view, each cell listing only the lights that reach it, is planned.
 
 ## Exposure
 

@@ -156,7 +156,9 @@ The viewport is one panel that draws one to four panes. Its state is plain data;
 | `FViewportNavigation` | what the mouse and keys do to the view: fly, orbit, pan, zoom, the views along the axes, framing the selection, bookmarks | no, only the view |
 | `FViewportEdits` | the gizmo's drag, Snap to Floor, the piloted camera, Camera from View; each opens and closes one undo step | yes, through transactions |
 | `FViewportScene` | the 3D side: the frame for the renderer, picking a mesh, the badges, the selection's lines | no |
-| `FViewport` | the commands, panes, menus, drops, and the marks drawn over the picture | through commands |
+| `FViewportDrawing` | the sprites, the grid, and the marks and words over the picture | no |
+| `FViewportGizmo` | the gizmo's math: its handles on the picture, which one the mouse takes, how far a drag goes | no |
+| `FViewport`, `FViewportCommands`, `FViewportMenus` | the panes, document tabs and drops; the commands and their keys; the menus | through commands |
 
 A bug in navigation can only move the camera, and every world change goes through one place that records it. Each part is a library of static functions over the data, so the tests drive them without a window.
 
@@ -208,7 +210,7 @@ Insights times the shared walk as `Editor.Marks` and each pane as `Editor.Overla
 
 ### Inside the Asset Viewer
 
-The viewer owns a world with one entity, a transform and a static mesh, and asks the asset loader for the mesh and for its CPU data, which holds the nodes, sockets, collision pieces and import report. It draws with a world renderer of its own, so it never disturbs the viewport's GPU copies:
+The viewer owns a world with one entity, a transform and a static mesh, and asks the render assets for the mesh and the asset loader for its CPU data, which holds the nodes, sockets, collision pieces and import report. It draws with a world renderer of its own, so it never disturbs the viewport's GPU copies:
 
 ```
 asset.view ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData

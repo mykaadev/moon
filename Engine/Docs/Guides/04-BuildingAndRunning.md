@@ -82,7 +82,7 @@ public: // Functions
 IMPLEMENT_MODULE(MMyGameUIModule)
 ```
 
-`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries. A module's components and subsystems reach the engine through a call, not by themselves: [Modules that register themselves](../Reference/BuildSystem.md#modules-that-register-themselves).
+`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries. [Startup code](../Reference/BuildSystem.md#startup-code) shows when each hook runs and why the build, not a static object, finds the module.
 
 ## 6. Add a library
 

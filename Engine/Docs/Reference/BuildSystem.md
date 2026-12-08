@@ -162,31 +162,6 @@ Build.sh Development
 
 Each configuration has its own build folder, so switching between Debug and Development rebuilds nothing. ccache's cache is shared by every build folder and worktree on the machine, so a fresh checkout of a branch built elsewhere compiles in seconds; `ccache -s` shows its hits and misses. A new file needs no edit to a build file: the module's file list is checked at each build.
 
-### Modules that register themselves
-
-A module plugs its types into the engine with two functions it offers, which the application calls in a fixed order:
-
-```cpp
-MPhysics3D::RegisterComponents(Types);                                       // its components, for the editor and tools
-MPhysics3D::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);     // its subsystem and its debug drawings
-```
-
-A game does the same in `FApplicationDesc::RegisterComponents`, called before the first world is made. Registration is a call, never a static object that registers itself at startup: the linker leaves out of a program any object file of a static library that nothing names, and such an object would vanish with it.
-
-A registered subsystem is not made yet. The world listens for the first of the components it is used with; that addition makes it, and the world stops listening:
-
-```
-RegisterSubsystem(MPhysics3D, UsedWith = {FBody3DComponent, FCollider3DComponent})
-world made ─▶ waits on both
-first FBody3DComponent added ─▶ MPhysics3D made, starts before its tick group runs ─▶ stop waiting
-```
-
-| Gives | Costs |
-| --- | --- |
-| a 2D scene pays nothing for 3D physics; the run order within a tick group is the order of registration, never the order the linker or loader chose | until its first component, `GetSubsystem` returns null, so code looks it up where it uses it; types registered after a world was made never reach that world |
-
-Insights' Timeline shows a subsystem's zones, such as `Physics3D.Step`, only in a world that made it; [A subsystem](World.md#a-subsystem) has the rules.
-
 ### A fast linker and thin libraries
 
 Linking is the step that runs after every change, however small. Two choices make it short:
@@ -243,7 +218,7 @@ A module that uses the library then lists its name, such as `toml++`, in its dep
 
 `Engine/Binaries/<Configuration>/Launcher` lists your projects, builds and opens them (**Build & Run**, **Open in Editor**), and creates new ones from `Engine/Templates/`. A template is a folder copied with its placeholders filled in: `__ProjectName__` in file names, `{{ProjectName}}`, `{{ProjectId}}` and `{{EngineDirectory}}` in files. Each action shows the same command for a terminal, such as `Launcher -NewProject=MyGame -Location=Projects`.
 
-The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`. The editor reads the output line by line, keeping the compiler's errors:
+The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`; in the editor, `FEditorBuilds` in its `Builds` folder starts it and follows it. The editor reads the output line by line, keeping the compiler's errors:
 
 ```cpp
 Task->Update();                                    // each frame

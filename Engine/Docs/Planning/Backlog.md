@@ -127,7 +127,7 @@
 | Occlusion images would be cooked as BC7, though one channel fits BC4 in half the space | `FCook::CookModel` | BC4, once occlusion images are read and it is measured |
 | A `.gltf` model, with its files beside it, always loads from its source | `FCookedFile::CanCook` | a key over every file the model reads |
 | A cooked `.glb`'s key hashes only the model and its `.meta`: images or buffers it names as outside files can change without a new key, so a stale cooked file is served | `FCookedFile::GetKey` | the referenced images and buffers hashed into the key |
-| No view or counter shows the meshes still loading; a late mesh just pops in | `MAssetManager::FinishMeshes` | an `Assets.MeshesLoading` counter, and a view that marks instances waiting for their mesh |
+| No view or counter shows the meshes still loading; a late mesh just pops in | `MRenderAssets::FinishMeshes` | an `Assets.MeshesLoading` counter, and a view that marks instances waiting for their mesh |
 | No counter shows the memory of the CPU mesh copies the loader holds | `MAssetLoader` | an `Assets.MeshDataMB` counter, under the Assets channel of Insights |
 | Every load of a `.glb` reads and hashes it, and reads it again when it has no cooked files | `MAssetLoader::ReadCooked` | a key kept by size and change time; one read handed to the parser |
 | Cooked files of old keys stay in the cooked data folder until it is deleted | `FCook::CookModel` | a clean of files no model uses, with packaging (R.67) |
