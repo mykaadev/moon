@@ -240,7 +240,6 @@
 | An edit condition reads one sibling property | `FReflection::IsConditionMet` | conditions with and, or and numbers |
 | A prefab instance that changes one element of a list saves the whole list | `FPropertyText::WriteDifferences` | per-element overrides |
 | Data files other than the game settings are edited as text, and asset pickers cannot tell data files apart by their struct | Project Settings, `FProperties` | a typed data-file asset (R.6, Phase 6.8 presets) |
-| Outpost keeps a Fallback Start in its game settings, because its scene has no Player Start | `FOutpostGameSettings` | a Player Start in the scene (R.29) |
 | Camera and light fields have no edit conditions, and most engine numbers no units | `FCameraComponent`, the light components | one pass over the merged tree with R.13 and R.16 |
 | Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MScatter` | one entity with an instance list for large scatters (R.61) |
 | When nearly every transform moves in a step, updating only what changed costs more than the full pass did: 1.41 ms against 0.97 ms for 20,000 transforms | `MWorld::UpdateWorldTransforms` | a full pass when most transforms are listed, once real scenes are measured |

@@ -141,9 +141,8 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         return;
     }
 
-    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops;
-    // a corner whose normal meets no surface either way tells nothing, and a level where none meets counts as off
-    // by the whole mesh
+    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops; a level
+    // with nothing to measure against counts as off by the whole mesh
     const float Reach = FMath::Max((Data.BoundsMax - Data.BoundsMin).Length(), 1.0f);
     Data.LodErrors.Clear();
     Data.LodErrors.SetNum(LevelCount);
@@ -189,20 +188,110 @@ TOptional<float> FMeshes::MeasureCorners(const FMeshData& Data, int32 Level, con
             {
                 continue;
             }
-            const FMeshVertex& Vertex = Data.Vertices[Corner];
-            const FVector Normal =
-                Vertex.Normal.LengthSquared() > 0.0f ? Vertex.Normal.GetSafeNormal() : FVector{0.0f, 0.0f, 1.0f};
-            const TOptional<float> Out = Raycast(Onto, Vertex.Position, Normal, Reach);
-            const TOptional<float> In = Raycast(Onto, Vertex.Position, -Normal, Reach);
-            if (!Out.IsSet() && !In.IsSet())
+            if (const TOptional<float> Distance = GetSurfaceDistance(Onto, Data.Vertices[Corner].Position, Reach);
+                Distance.IsSet())
             {
-                continue;
+                Error = FMath::Max(Error.IsSet() ? Error.GetValue() : 0.0f, Distance.GetValue());
             }
-            const float Distance = FMath::Min(Out.IsSet() ? Out.GetValue() : Reach, In.IsSet() ? In.GetValue() : Reach);
-            Error = FMath::Max(Error.IsSet() ? Error.GetValue() : 0.0f, Distance);
         }
     }
     return Error;
+}
+
+TOptional<float> FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance)
+{
+    if (Data.BvhNodes.IsEmpty())
+    {
+        return {};
+    }
+    float Best = MaxDistance * MaxDistance;
+    bool bFound = false;
+    int32 Pending[MostTreeDepth];
+    int32 PendingCount = 0;
+    Pending[PendingCount++] = 0;
+    while (PendingCount > 0)
+    {
+        // A box farther than the nearest point found so far cannot hold a nearer one
+        const FMeshBvhNode& Node = Data.BvhNodes[Pending[--PendingCount]];
+        const FVector Outside{FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
+            FMath::Max(FMath::Max(Node.Min.Y - Point.Y, Point.Y - Node.Max.Y), 0.0f),
+            FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f)};
+        if (Outside.LengthSquared() > Best)
+        {
+            continue;
+        }
+        if (Node.Count == 0)
+        {
+            Pending[PendingCount++] = Node.FirstOrChild;
+            Pending[PendingCount++] = Node.FirstOrChild + 1;
+            continue;
+        }
+        for (int32 Index = Node.FirstOrChild; Index < Node.FirstOrChild + Node.Count; ++Index)
+        {
+            const int32 Triangle = Data.BvhTriangles[Index];
+            const FVector Closest = GetClosestOnTriangle(
+                Point, GetCorner(Data, Triangle, 0), GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2));
+            if (const float Squared = (Closest - Point).LengthSquared(); Squared <= Best)
+            {
+                Best = Squared;
+                bFound = true;
+            }
+        }
+    }
+    if (!bFound)
+    {
+        return {};
+    }
+    return FMath::Sqrt(Best);
+}
+
+FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, const FVector& B, const FVector& C)
+{
+    // Which of the triangle's corners, edges or face is nearest, from the point's place against each edge
+    const FVector AlongB = B - A;
+    const FVector AlongC = C - A;
+    const FVector FromA = Point - A;
+    const float DotBA = FVector::DotProduct(AlongB, FromA);
+    const float DotCA = FVector::DotProduct(AlongC, FromA);
+    if (DotBA <= 0.0f && DotCA <= 0.0f)
+    {
+        return A;
+    }
+    const FVector FromB = Point - B;
+    const float DotBB = FVector::DotProduct(AlongB, FromB);
+    const float DotCB = FVector::DotProduct(AlongC, FromB);
+    if (DotBB >= 0.0f && DotCB <= DotBB)
+    {
+        return B;
+    }
+    const float EdgeC = DotBA * DotCB - DotBB * DotCA;
+    if (EdgeC <= 0.0f && DotBA >= 0.0f && DotBB <= 0.0f)
+    {
+        return A + AlongB * (DotBA / (DotBA - DotBB));
+    }
+    const FVector FromC = Point - C;
+    const float DotBC = FVector::DotProduct(AlongB, FromC);
+    const float DotCC = FVector::DotProduct(AlongC, FromC);
+    if (DotCC >= 0.0f && DotBC <= DotCC)
+    {
+        return C;
+    }
+    const float EdgeB = DotBC * DotCA - DotBA * DotCC;
+    if (EdgeB <= 0.0f && DotCA >= 0.0f && DotCC <= 0.0f)
+    {
+        return A + AlongC * (DotCA / (DotCA - DotCC));
+    }
+    const float EdgeA = DotBB * DotCC - DotBC * DotCB;
+    if (EdgeA <= 0.0f && DotCB - DotBB >= 0.0f && DotBC - DotCC >= 0.0f)
+    {
+        return B + (C - B) * ((DotCB - DotBB) / ((DotCB - DotBB) + (DotBC - DotCC)));
+    }
+    const float Sum = EdgeA + EdgeB + EdgeC;
+    if (Sum <= 0.0f)
+    {
+        return A;
+    }
+    return A + AlongB * (EdgeB / Sum) + AlongC * (EdgeC / Sum);
 }
 
 TOptional<float> FMeshes::Raycast(

@@ -392,6 +392,47 @@ TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the com
     CHECK(Mount.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 460.0f}));
 }
 
+TEST_CASE("The habitat's hatch swings open while the rover is in the airlock's sensor, and shut once it has left")
+{
+    FOutpostTest Test;
+    Test.LoadOutpostScene();
+    const MEntity Airlock = Test.World->Find("Airlock");
+    const MEntity Hatch = Test.World->Find("Hatch");
+    REQUIRE(Airlock.IsValid());
+    REQUIRE(Hatch.IsValid());
+    const FQuat Shut = Hatch.Get<FTransformComponent>().Local.Rotation;
+    const auto Run = [&Test](float Seconds)
+    {
+        for (int32 Frame = 0; Frame < static_cast<int32>(Seconds * 30.0f); ++Frame)
+        {
+            Test.Step(1.0f / 30.0f);
+            Test.World->Update(1.0f / 30.0f);
+        }
+    };
+
+    // Parked in the sensor, it opens; a turn about the hinge, which stays where it was
+    const FVector Hinge = Hatch.Get<FTransformComponent>().Local.Location;
+    const MEntity Rover = Test.PlaceRover(Airlock.ComputeWorldTransform().Location);
+    Run(2.0f);
+    CHECK_FALSE(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
+    CHECK(Hatch.Get<FTransformComponent>().Local.Location.Equals(Hinge));
+
+    // Driven away, it shuts
+    FOutpostTest::Teleport(Rover, Airlock.ComputeWorldTransform().Location + FVector{0.0f, 0.0f, 5000.0f});
+    Run(3.0f);
+    CHECK(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
+}
+
+TEST_CASE("The rover starts at the Outpost scene's player start, facing the way it faces")
+{
+    FOutpostTest Test;
+    Test.LoadOutpostScene();
+    REQUIRE(Test.World->Find(Test.Settings.PlayerStartName).IsValid());
+    const FTransform Start = FOutpostSetup::FindStart(*Test.World, Test.Settings);
+    CHECK(Start.Location.Equals({-400.0f, 400.0f, 50.0f}));
+    CHECK(Start.Rotation.ToRotator().Yaw == doctest::Approx(28.0f).epsilon(0.001));
+}
+
 TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")
 {
     FOutpostTest Test;

@@ -19,7 +19,7 @@ public: // Functions
     FOutpostSetup() = delete;
 
     /** Where the rover starts: at the entity named Settings' Player Start Name, turned only about up, or at Settings'
-     *  Fallback Start without one */
+     *  the origin facing +X without one */
     [[nodiscard]] static FTransform FindStart(MWorld& World, const FOutpostGameSettings& Settings);
 
     /** Places an instance of the prefab Rover at Start, Lift centimeters higher. Fails when the prefab cannot be

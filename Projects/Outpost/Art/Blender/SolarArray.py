@@ -129,6 +129,12 @@ def Build():
     C.PaintText(Sign, "18 KW PEAK", 192, 40, 34, C.STENCIL_BLACK, 0.18, Center=True)
     C.ImageDecal("Decal_Sign", Sign, (Sx, -1.056, 1.25), (0, -1, 0), (0.6, 0.4), Depth=0.02)
 
+    # ---- Collision: the row as one wedge from the panels down to the ground, and the combiner box
+    Half = Count * Pitch / 2 + 0.05
+    Corners = [OnPanel(X, S, 0.02) for X in (-Half, Half) for S in (-PanelL / 2, PanelL / 2)]
+    C.CollisionHull("Row", [tuple(P) for P in Corners] + [(P.x, P.y, 0.0) for P in Corners])
+    C.CollisionBox("Combiner", (0.7, 0.5, 1.4), (Bx, By, 0.7))
+
 
 if __name__ == "__main__":
     C.Main(Build, Name, FigureAt=(-6.9, -2.2, 0.0), CameraDirection=(0.45, -0.82, 0.38), SunDirection=(-0.6, -0.7, 0.32),

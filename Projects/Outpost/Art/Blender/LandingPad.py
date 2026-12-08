@@ -124,7 +124,7 @@ def Build():
 
     # ---- The pad: a flat top and a sloped edge
     Bm = C.bmesh.new()
-    C.bmesh.ops.create_circle(Bm, cap_ends=True, segments=72, radius=Flat)
+    C.bmesh.ops.create_circle(Bm, cap_ends=True, segments=C.DetailSides(72), radius=Flat)
     C.bmesh.ops.translate(Bm, verts=Bm.verts, vec=(0, 0, Top))
     C.MakeObject("PadTop", Bm, [Surface], "Pad", ("box",), Away=(0, 0, -100), PresetUv=True)
     C.Lathe("PadEdge", [(Flat - 0.05, Top), (Flat + 0.25, Top), (Flat + 0.35, Top - 0.04), (Foot, 0.0), (Foot + 0.15, -0.05)], (0, 0, 0),
@@ -179,6 +179,11 @@ def Build():
     C.PaintText(Sign, "DURING DESCENT", 350, 80, 42, C.STENCIL_BLACK, 0.18, Center=True)
     C.PaintStripes(Sign, 0, 0, 700, 40, C.SAFETY_ORANGE, C.STENCIL_BLACK, 40)
     C.ImageDecal("Decal_Sign", Sign, (Sx, Sy - 0.071, 1.1), (0, -1, 0), (1.4, 0.8), Depth=0.02)
+
+    # ---- Collision: the pad as one low hull with its sloped edge, and the junction box
+    Ring = [math.radians(360.0 * k / 32) for k in range(32)]
+    C.CollisionHull("Pad", [(Rr * math.cos(A), Rr * math.sin(A), Z) for A in Ring for Rr, Z in ((Flat, Top), (Foot, 0.0))])
+    C.CollisionBox("JunctionBox", (0.6, 0.4, 0.75), (Jx, Jy, 0.375))
 
 
 if __name__ == "__main__":

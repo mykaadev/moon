@@ -91,14 +91,23 @@ private:
     /** Name without a level of detail's ending such as _LOD1 */
     [[nodiscard]] static FStringView GetBaseName(FStringView Name);
 
-    /** Sets Data's error of each simpler level of detail: the farthest any of its corners lies from the full mesh, or
-     *  any of the full mesh's corners from it, along the corner's normal both ways. Needs the tree of boxes */
+    /** Sets Data's error of each simpler level of detail: the farthest any of its corners lies from the full mesh's
+     *  surface, or any of the full mesh's corners from its surface. Needs the tree of boxes */
     static void EstimateLodErrors(FMeshData& Data);
 
-    /** The farthest a sampled corner of Data's level of detail Level lies from Onto's surface, along the corner's
-     *  normal both ways, at most Reach; unset when none meets it */
+    /** The farthest a sampled corner of Data's level of detail Level lies from the nearest point of Onto's full mesh,
+     *  at most Reach; unset when Onto has nothing within Reach */
     [[nodiscard]] static TOptional<float> MeasureCorners(
         const FMeshData& Data, int32 Level, const FMeshData& Onto, float Reach);
+
+    /** How far Point is from the nearest point of Data's full mesh, up to MaxDistance; unset when nothing lies within
+     *  it. Needs the tree of boxes */
+    [[nodiscard]] static TOptional<float> GetSurfaceDistance(
+        const FMeshData& Data, const FVector& Point, float MaxDistance);
+
+    /** The point of the triangle A, B, C nearest to Point */
+    [[nodiscard]] static FVector GetClosestOnTriangle(
+        const FVector& Point, const FVector& A, const FVector& B, const FVector& C);
 
     /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction;
      *  unset when it misses or meets it behind Start */

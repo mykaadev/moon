@@ -30,18 +30,9 @@ struct MSTRUCT(DisplayName("Outpost Game Settings")) FOutpostGameSettings final
     MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
     FAssetId Hud{};
 
-    /** The name of the scene entity where the rover starts; without one it starts at Fallback Start */
+    /** The name of the scene entity where the rover starts; without one it starts at the origin facing +X */
     MPROPERTY(EditAnywhere, Category("Scene"))
     FString PlayerStartName = "Player Start";
-
-    /** Where the rover starts when the scene has no player start, in centimeters */
-    MPROPERTY(EditAnywhere, Category("Scene"), Units("cm"),
-        Tooltip("Used only when the scene has no entity named Player Start Name"))
-    FVector FallbackStart{};
-
-    /** Which way the rover faces at Fallback Start, in degrees from +X toward +Y */
-    MPROPERTY(EditAnywhere, Category("Scene"), Units("\xC2\xB0"))
-    float FallbackYaw = 0.0f;
 
     /** How far above the start the rover is placed, so it drops onto its wheels, in centimeters */
     MPROPERTY(EditAnywhere, Category("Scene"), ClampMin(0.0f), Units("cm"))

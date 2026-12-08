@@ -16,6 +16,9 @@ Outpost is the 3D sample of the Moon engine. It is a small working base on the M
 - Real scale, in meters. The origin is at the bottom center, on the ground. The front faces Blender's -Y.
 - Materials: Principled BSDF only. The engine reads the glTF metal-and-roughness material: base color, metallic and roughness (one image: roughness in green, metal in blue), a normal image with its strength, ambient occlusion, and emission (color times strength, with an optional image). Images are PNG or JPEG, up to 1024 px. It does not read vertex colors, a second UV map or texture transforms, and see-through materials draw as cut-outs (use Alpha through a Math Round node for a fence or leaves). Tick Backface Culling on closed shapes: the engine then skips their hidden faces.
 - Glowing parts: an Emission color with a strength between 1 and 20.
+- Every material bakes three images: base color, roughness and metal (green and blue), and a tangent-space normal map of its panel lines, crinkles and chips.
+- Lamps that light the scene are Blender point or spot lights, exported as glTF lights in candela (`export_import_convert_lighting_mode='RAW'`).
+- Collision is `COL_Box_<Name>` and `COL_Hull_<Name>` meshes beside the art, never drawn; a piece that moves on its own is a `PART_<Name>` node whose origin is the point it turns about.
 - Budgets: small props up to 2,000 triangles, vehicles and buildings up to 20,000, terrain up to 150,000. Rocks meant to be scattered by the thousands: 100 to 600 triangles each.
 - Name meshes and materials clearly (`Habitat_Hull`, `M_FoilGold`).
 

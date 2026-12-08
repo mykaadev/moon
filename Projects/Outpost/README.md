@@ -51,7 +51,7 @@ On an RTX 4060, a Development build runs the finished scene, with its 21,000 sca
 
 The level designer owns `Content/Scenes/` and lays out the base; the layout and the light are described in [Docs/Art.md](Docs/Art.md). The scene is the one place where things are and what they collide with: the game adds no colliders to it. The game and the scene agree on this:
 
-- **Player Start:** the rover starts at the entity named `Player Start`, facing where it faces (turned only about up). Without one, it starts at the **Fallback Start** of the game settings, the origin, facing 42° along the survey track, and the game logs a warning.
+- **Player Start:** the rover starts at the entity named `Player Start`, facing where it faces (turned only about up). The Outpost scene's stands at (-4, 4) m, facing 28°. Without one, the rover starts at the origin facing +X, and the game logs a warning.
 - **Collision and gravity:** every structure carries its own colliders, on itself or on entities under it, never both (a sensor under it does not count); the terrain carries its height field; the World Settings carry the Moon's gravity, 1.62 m/s². A test checks the first rule on the shipped scene. The small rocks have no collision: the rover drives through them.
 - **Cargo:** anything with the **Cargo** component. The crates of the `Crate Stack` prefab have it, so every stack the level designer places is cargo. A stack that already stands in a bay when the game starts, such as the hangar's own, is stock: it stops being cargo and does not count.
 - **Delivery bay:** the `Hangar Bay` prefab, placed under the `Hangar` entity at its origin. It holds only the sensor with the **Delivery Bay** behavior; the hangar collides on its own triangles. Without a bay, the game logs a warning, and nothing can be delivered.
@@ -66,6 +66,7 @@ The level designer owns `Content/Scenes/` and lays out the base; the layout and 
 | `Setup/` | the game settings struct, and `FOutpostSetup`, which turns a loaded scene into a place to drive |
 | `Rover/` | `MRoverController`: the six wheel motors, steering and brakes from the controls; `MRoverAutopilot`: drives a route for automated runs and tests |
 | `Delivery/` | the Cargo component, `MDeliveryBay` on the bay's sensor, and `MCargoDelivery`, the job's count, stock and clock |
+| `Habitat/` | `MAirlockHatch`, on a sensor before the airlock: swings the habitat's `PART_Hatch` open as a vehicle comes near |
 | `Camera/` | `MChaseCamera`, which shares the camera with the engine's `MFreeCamera` for photo mode |
 | `Hud/` | `SOutpostHud`: the widget file's HUD, with the marker over the bay, and the compass it draws itself |
 | `Tests/` | the rover on flat ground, delivery and stock, and, on the shipped scene, its colliders, its cargo and bay, and the autopilot's route |

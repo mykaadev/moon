@@ -13,9 +13,6 @@ Mesh = "50ce9cc9-2fbf-4816-ad7e-cfffe636ca79"
 EmissiveScale = 4.0
 
 [Components.Collider3D]
-Shape = "Capsule"
-Radius = 150.0
-Height = 740.0
-Offset = [0.0, 0.0, 370.0]
+Shape = "Mesh"
 
 [Components.DishSweep]

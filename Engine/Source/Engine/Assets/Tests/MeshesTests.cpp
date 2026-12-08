@@ -134,12 +134,11 @@ TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses o
 TEST_CASE(
     "Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
 {
-    // A triangle at X = 10 for the full mesh, and a smaller one at X = 5 facing it for a simpler level
+    // A triangle at X = 10 for the full mesh, and the same one at X = 5 for a simpler level
     FMeshData Mesh;
     Mesh.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}},
-        {.Position = {10.0f, 0.0f, 5.0f}}, {.Position = {5.0f, -1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
-        {.Position = {5.0f, 1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
-        {.Position = {5.0f, 0.0f, 1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+        {.Position = {10.0f, 0.0f, 5.0f}}, {.Position = {5.0f, -5.0f, -5.0f}}, {.Position = {5.0f, 5.0f, -5.0f}},
+        {.Position = {5.0f, 0.0f, 5.0f}}};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
     Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 1}};
     FMeshes::Finish(Mesh);
@@ -150,7 +149,7 @@ TEST_CASE(
     CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
-    // The simpler level lies 5 cm from the full mesh along its normals
+    // The simpler level lies 5 cm from the full mesh
     REQUIRE(Mesh.LodErrors.Num() == 2);
     CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
     CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
@@ -169,6 +168,20 @@ TEST_CASE(
     FMeshes::Finish(Spiked);
     REQUIRE(Spiked.LodErrors.Num() == 2);
     CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
+
+    // A corner past an edge the full mesh cuts off is measured to the nearest point of the full mesh, not to what lies
+    // beyond it: the simpler level's corner at (10, 10, 0) is the square root of 50 cm from the full triangle's long
+    // edge, while the large triangle 500 cm below lies straight along its normal
+    FMeshData Cut;
+    Cut.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}},
+        {.Position = {0.0f, 10.0f, 0.0f}}, {.Position = {-100.0f, -100.0f, -500.0f}},
+        {.Position = {100.0f, -100.0f, -500.0f}}, {.Position = {0.0f, 100.0f, -500.0f}},
+        {.Position = {10.0f, 10.0f, 0.0f}}};
+    Cut.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 6, 3, 4, 5};
+    Cut.Sections = {{.FirstIndex = 0, .IndexCount = 6}, {.FirstIndex = 6, .IndexCount = 6, .Lod = 1}};
+    FMeshes::Finish(Cut);
+    REQUIRE(Cut.LodErrors.Num() == 2);
+    CHECK(Cut.LodErrors[1] == doctest::Approx(FMath::Sqrt(50.0f)));
 
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
