@@ -21,6 +21,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ExportCommon  # noqa: E402
 import GroundCommon as G  # noqa: E402
 
 WIDTH = 1024
@@ -202,7 +203,7 @@ def main():
     G.assign_material(earth, G.principled_material("M_Earth", image=image, roughness=0.9))
     print(f"GROUND EARTH triangles {G.triangle_count(earth)}")
     glb = os.path.join(G.MESHES_DIR, "Earth.glb")
-    G.export_glb(glb, [earth])
+    ExportCommon.ExportGlb(glb, [earth])
     G.check_asset(glb, os.path.join(G.PREVIEWS_DIR, "Earth.png"), view="sphere")
     G.cleanup()
 

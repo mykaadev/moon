@@ -24,6 +24,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ExportCommon  # noqa: E402
 import GroundCommon as G  # noqa: E402
 
 # Size of the square in meters, and the number of height samples along each side
@@ -308,7 +309,7 @@ def main():
     material = G.principled_material("M_Regolith", image=regolith, roughness=REGOLITH_ROUGHNESS)
     G.assign_material(terrain, material)
     glb = os.path.join(G.work_dir(), "Terrain.glb")
-    G.export_glb(glb, [terrain])
+    ExportCommon.ExportGlb(glb, [terrain])
 
     previews = G.PREVIEWS_DIR
     G.check_asset(glb, os.path.join(previews, "Terrain.png"), view="terrain", extra_views=(

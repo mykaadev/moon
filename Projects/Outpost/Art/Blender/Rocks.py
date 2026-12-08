@@ -2,9 +2,9 @@
 
 Each asset is sculpted as a detailed mesh (a sphere pushed by noise, cut by fracture planes,
 stepped into layers or split in two), then copied and collapsed to a game budget. The detailed
-mesh's color (rock tones, clasts, pits, grain, chipped edges, dust settled on top) and its
-ambient occlusion are baked onto the simple mesh's UVs with Cycles, so the low mesh carries the
-detail of the high one in its one base color image.
+mesh's color (rock tones, clasts, pits, grain, chipped edges, dust settled on top), its ambient
+occlusion and its normals are baked onto the simple mesh's UVs with Cycles, so the low mesh carries
+the detail of the high one in a base color and a normal image, with one roughness for all of it.
 
 Outputs Content/Meshes/<Name>.glb and Art/Previews/<Name>.png for each.
 
@@ -26,6 +26,8 @@ import GroundCommon as G  # noqa: E402
 
 # Lunar soil, the dust that settles on rock tops
 DUST = (0.160, 0.152, 0.143)
+# Roughness of the rock and the dust on it, too even to need an image
+ROUGHNESS = 0.92
 
 # One entry per asset. size: largest dimension in meters; shape: proportions before cutting;
 # kind: angular, rounded, layered, split, blocky, slab; dark/light: rock tones (linear);
@@ -397,16 +399,20 @@ def build(name, variant):
         G.decimate_to(low, variant["triangles"] // len(highs))
         lows.append(low)
     if len(lows) > 1:
-        G.select_only(lows, active=lows[0])
+        ExportCommon.Select(lows)
         bpy.ops.object.join()
     low = lows[0]
     low.name = name
     low.data.name = name
     G.triangulate(low)
     G.shade_smooth(low)
-    G.smart_unwrap(low, margin=0.012 if variant["image"] >= 1024 else 0.02, angle=60.0)
+    # The game mesh's own shading first: the normal image is baked against it. Its hard edges
+    # are also seams, so no island holds a jump in the normals
+    angle = 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0
+    G.smart_unwrap(low, margin=0.012 if variant["image"] >= 1024 else 0.02, angle=angle)
+    G.shade_by_angle(low, angle)
 
-    # Bake the detailed mesh's color and occlusion onto the game mesh
+    # Bake the detailed mesh's color, occlusion and normals onto the game mesh
     source = bake_source_material(f"MBakeSource_{name}", variant, size, height)
     for high in highs:
         G.assign_material(high, source)
@@ -414,15 +420,16 @@ def build(name, variant):
     world.light_settings.distance = size * 0.35
     scene.world = world
     extrusion = size * 0.03
-    albedo = G.bake_high_to_low(highs, low, "EMIT", variant["image"], 16, extrusion, extrusion * 2.5)
-    occlusion = G.bake_high_to_low(highs, low, "AO", variant["image"], 96, extrusion, extrusion * 2.5)
+    pixels = variant["image"]
+    albedo = G.bake_high_to_low(highs, low, "EMIT", pixels, 16, extrusion, extrusion * 2.5)
+    occlusion = G.bake_high_to_low(highs, low, "AO", pixels, 96, extrusion, extrusion * 2.5)
     occlusion = G.periodic_blur(occlusion[..., 0], 0.6)[..., None]
     color = albedo * (0.5 + 0.5 * np.clip(occlusion, 0.0, 1.0))
+    normals = G.bake_high_to_low(highs, low, "NORMAL", pixels, 8, extrusion, extrusion * 2.5)
 
     image = G.image_from_linear(f"T_{name}", color)
-    material = G.principled_material(f"M_{name}", image=image, roughness=0.92)
+    material = G.principled_material(f"M_{name}", image, ROUGHNESS, G.image_from_data(f"T_{name}_Normal", normals))
     G.assign_material(low, material)
-    G.shade_by_angle(low, 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0)
     dimensions = G.place_on_ground([low])
 
     for high in highs:
@@ -432,10 +439,9 @@ def build(name, variant):
 
     # Simpler levels of detail: the game mesh collapsed again to a half and a quarter of its
     # triangles; the collapse keeps the UVs, so they share its image
-    angle = 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0
     levels = ExportCommon.SimplerLevels([low], (0.5, 0.25), lambda simpler: G.shade_by_angle(simpler, angle))
     glb = os.path.join(G.MESHES_DIR, f"{name}.glb")
-    G.export_glb(glb, [low] + levels)
+    ExportCommon.ExportGlb(glb, [low] + levels)
     G.check_asset(glb, os.path.join(G.PREVIEWS_DIR, f"{name}.png"), view="object")
 
 

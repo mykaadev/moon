@@ -9,6 +9,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
+#include "Meshes/Data/FMeshData.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
@@ -354,6 +355,52 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
 
     // The meshes
     CHECK(Checked.GetValue() > 1);
+}
+
+TEST_CASE("Every Outpost model has its full material, tangents and simpler levels within their share")
+{
+    FOutpostTest Test;
+    int32 Models = 0;
+    for (const FAssetEntry& Entry : Test.Assets->GetEntries())
+    {
+        // The Earth is one sphere with one image, seen only from far away
+        const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
+        if (Entry.Type != EAssetType::Mesh || Name == "Earth")
+        {
+            continue;
+        }
+        INFO(Name);
+        const TResult<TSharedPtr<const FMeshData>> Data = Test.Loader->LoadMeshData(Entry.Id);
+        REQUIRE(Data.IsOk());
+        const FMeshData& Mesh = **Data;
+        CHECK_FALSE(Mesh.Tangents.IsEmpty());
+
+        // Rocks keep one roughness and no metal; everything else reads both from an image
+        const bool bRock = Name.StartsWith("Rock") || Name.StartsWith("Boulder");
+        int32 Triangles[3] = {};
+        for (const FMeshSection& Section : Mesh.Sections)
+        {
+            const FMeshMaterial& Material = Mesh.Materials[Section.Material];
+            CHECK(Material.NormalImage != -1);
+            CHECK((Material.MetalRoughImage != -1) != bRock);
+            REQUIRE(Section.Lod < 3);
+            Triangles[Section.Lod] += static_cast<int32>(Section.IndexCount / 3);
+        }
+        CHECK(Triangles[1] > 0);
+        CHECK(Triangles[1] <= Triangles[0] * 52 / 100);
+        CHECK(Triangles[2] > 0);
+        CHECK(Triangles[2] <= Triangles[0] * 27 / 100);
+        ++Models;
+
+        // The hangar's thin frames keep their shape, so its levels stray little and show near
+        if (Name == "Hangar")
+        {
+            REQUIRE(Mesh.LodErrors.Num() == 3);
+            CHECK(Mesh.LodErrors[1] < 5.0f);
+            CHECK(Mesh.LodErrors[2] < 10.0f);
+        }
+    }
+    CHECK(Models == 19);
 }
 
 TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the comms dish sweeps its parts")

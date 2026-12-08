@@ -293,6 +293,19 @@ def image_from_linear(name, rgb_linear):
     return image
 
 
+def image_from_data(name, values):
+    """A packed Blender image from data (H, W, 3) in 0..1, top row first, stored as they are: for
+    normal images, which no color space applies to."""
+    encoded = np.round(np.clip(values, 0.0, 1.0) * 255.0).astype(np.uint8)
+    path = os.path.join(work_dir(), name + ".png")
+    write_png(path, encoded)
+    image = bpy.data.images.load(path)
+    image.name = name
+    image.colorspace_settings.name = "Non-Color"
+    image.pack()
+    return image
+
+
 def image_to_linear(image):
     """A float Blender image's pixels as (H, W, 3) linear colors, top row first."""
     width, height = image.size
@@ -358,19 +371,9 @@ def triangle_count(obj):
     return len(mesh.loop_triangles)
 
 
-def select_only(objects, active=None):
-    """Selects exactly these objects and makes one active."""
-    for obj in bpy.context.scene.objects:
-        if obj is not None:
-            obj.select_set(False)
-    for obj in objects:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = active if active is not None else objects[0]
-
-
 def apply_modifiers(obj):
     """Applies an object's modifiers."""
-    select_only([obj])
+    ExportCommon.Select([obj])
     for modifier in list(obj.modifiers):
         bpy.ops.object.modifier_apply(modifier=modifier.name)
 
@@ -402,19 +405,19 @@ def triangulate(obj):
 
 def shade_by_angle(obj, degrees):
     """Smooth shading, with hard edges where faces meet at more than the given angle."""
-    select_only([obj])
+    ExportCommon.Select([obj])
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(degrees), keep_sharp_edges=False)
 
 
 def shade_smooth(obj):
     """Smooth shading everywhere."""
-    select_only([obj])
+    ExportCommon.Select([obj])
     bpy.ops.object.shade_smooth()
 
 
 def smart_unwrap(obj, margin=0.02, angle=66.0):
     """Unwraps an object's UVs into islands by face angle."""
-    select_only([obj])
+    ExportCommon.Select([obj])
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=margin, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
@@ -454,21 +457,12 @@ def _material_nodes(name):
     return material, bsdf
 
 
-def principled_material(name, color=(0.8, 0.8, 0.8), image=None, roughness=0.9, metallic=0.0):
-    """A Principled BSDF material the engine reads: a base color (or an image), roughness and metallic."""
-    material, bsdf = _material_nodes(name)
+def principled_material(name, image, roughness=0.9, normal_image=None):
+    """A new material the engine reads, drawn from its front only: base color from image, a
+    constant roughness, no metal, and a tangent-space normal_image."""
+    material = bpy.data.materials.new(name)
     material.use_backface_culling = True
-    bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
-    bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Metallic"].default_value = metallic
-    if image is not None:
-        texture = material.node_tree.nodes.new("ShaderNodeTexImage")
-        texture.image = image
-        texture.interpolation = "Linear"
-        texture.extension = "REPEAT"
-        material.node_tree.links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
-        material.node_tree.nodes.active = texture
-    return material
+    return ExportCommon.FullMaterial(material, image, Normal=normal_image, Roughness=roughness)
 
 
 def assign_material(obj, material):
@@ -495,7 +489,8 @@ def setup_cycles_bake(samples):
 def bake_high_to_low(high_objects, low, kind, size, samples, extrusion, ray_distance, margin=6):
     """Bakes from detailed objects onto a simple one's UVs; returns linear (H, W, 3), top row first.
 
-    kind is 'EMIT' (the detailed material's emitted color) or 'AO' (ambient occlusion).
+    kind is 'EMIT' (the detailed material's emitted color), 'AO' (ambient occlusion) or 'NORMAL' (the
+    detailed surface's normals in the simple one's tangent space).
     """
     setup_cycles_bake(samples)
     target = bpy.data.images.new(f"Bake_{low.name}_{kind}", size, size, alpha=False, float_buffer=True)
@@ -513,39 +508,14 @@ def bake_high_to_low(high_objects, low, kind, size, samples, extrusion, ray_dist
     bake.margin = margin
     bake.margin_type = "EXTEND"
     bake.target = "IMAGE_TEXTURES"
-    select_only(list(high_objects) + [low], active=low)
+    bake.normal_space = "TANGENT"
+    ExportCommon.Select(list(high_objects) + [low], low)
     bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=extrusion, max_ray_distance=ray_distance, margin=margin)
     result = image_to_linear(target)
     bpy.data.images.remove(target)
     low.data.materials.clear()
     bpy.data.materials.remove(bake_material)
     return result
-
-
-# ---------------------------------------------------------------------------------------------
-# Export
-# ---------------------------------------------------------------------------------------------
-
-
-def export_glb(path, objects):
-    """Exports the given objects as one binary glTF with its images inside, Y up."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    select_only(objects)
-    bpy.ops.export_scene.gltf(
-        filepath=path,
-        export_format="GLB",
-        export_apply=True,
-        export_image_format="AUTO",
-        use_selection=True,
-        export_yup=True,
-        export_texcoords=True,
-        export_normals=True,
-        export_materials="EXPORT",
-        export_cameras=False,
-        export_lights=False,
-        export_animations=False,
-    )
-    print(f"GROUND EXPORT {path} {os.path.getsize(path)} bytes")
 
 
 # ---------------------------------------------------------------------------------------------
