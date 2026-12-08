@@ -16,7 +16,7 @@ A model with moving pieces named `PART_…` draws its body on that entity; anoth
 
 The mesh loads on a worker the first time it is seen and draws once it is ready. Every mesh of the model's default scene comes in as one, placed as its nodes place it, turned into the engine's axes (glTF's front, +Z, becomes +X) and from meters into centimeters. A changed file loads again while the game runs.
 
-Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
+Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](Renderer.md#levels-of-detail). Code that loads a mesh itself uses `Assets.LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
 ## Materials
 
@@ -58,6 +58,8 @@ Places in GPU memory are stored relative to the world's origin, and the shaders 
 
 A model with `Rock_LOD1` and `Rock_LOD2` nodes draws them as it shrinks on screen. Each level's error is measured once when the model loads: the farthest any of its corners lies from the full mesh's surface, or any full corner from its surface, taken for the body and for each part (`PART_Dish_LOD1` against `PART_Dish`), whichever is largest. A part missing from a level counts as off by its whole size, since it vanishes there. The GPU then keeps, for each placed mesh, the simplest level whose error stays within `r.LodError` pixels (1) at the nearest point of its bounds. `show lod` colors each mesh by the level it draws.
 
+How the pages, the kept meshes, culling, occlusion and levels of detail work inside is on [Inside the Renderer](Renderer.md).
+
 ### Light in physical units
 
 | Component | Its light | Typical values |
@@ -81,7 +83,7 @@ A scene has one **Sky Light**. It lights every surface from all around: its **Lu
 
 On the Moon the sky is black, so shadows on the ground are nearly black, while walls and the undersides of things are lit by the sunlit regolith: a 128000 lux sun 10° up over 12% regolith gives the ground about 850 nits. Smooth surfaces reflect the sky above the horizon and the ground below it; rough ones blur the two.
 
-The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves.
+The ground color is one value for the whole scene, and nothing shadows the sky light: a room lit only by it is as bright inside as out. A second active sky light is ignored with a warning. The editor's **Unlit** view lights everything with an even 1.2 nits from both halves. [The sky light](Light.md#the-sky-light) in Inside Light and Exposure shows how a pixel reads it.
 
 ## Point and spot lights
 
@@ -92,7 +94,7 @@ A **Point Light** shines all around; a **Spot Light** along the entity's forward
 | 0 | where it falls to 1 lux: √cd meters, 10 m for 100 cd |
 | set | at that many cm; it fades out over the last part, as (1 − (d/r)⁴)² |
 
-A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
+A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet. [Point and spot lights](Light.md#point-and-spot-lights) in Inside Light and Exposure shows how they are picked and faded.
 
 Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh at its own candela; an **Emissive Scale** of 0 turns it off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
@@ -100,13 +102,13 @@ Lamps can come with a mesh: a glTF point or spot light in the file is placed wit
 
 The camera's **Exposure** settings (`Camera.Exposure`, an `FExposureSettings`) turn scene light into a picture, as a real camera does. **Automatic** follows the scene's brightness at the **Adaptation Speed**, putting its average at middle gray (18%), between the **Minimum** and **Maximum Exposure Value**; without it the camera keeps the **Exposure Value** (EV at ISO 100: 15 for a sunny day, 7 for a lit room, -2 for moonlight). **Compensation** makes either brighter or darker by whole stops.
 
-The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR.
+The **Tonemapper** turns light into display colors: **AgX** fades bright colors to white as film does; **PBR Neutral** keeps colors true up to the highlights, for products and materials. Output is SDR. [Exposure](Light.md#exposure) and [Tonemapping](Light.md#tonemapping) in Inside Light and Exposure show how the GPU measures and applies them.
 
 A camera with **Projection** `Perspective` sees meshes in perspective from its location along its forward axis, with its **Field Of View** and **Near Clip**; `Orthographic` keeps its **View Size**.
 
 ## Large worlds
 
-Floats keep a location to the millimeter only within about 100 km of the origin. Two things keep far places sharp:
+Floats keep a location to the millimeter only within about 10 km of the origin; at 100 km a step is 1 cm. Two things keep far places sharp ([how they work](Renderer.md#large-worlds)):
 
 - Drawing is relative to the camera: the GPU only sees small distances, so what is near the camera never shakes, wherever it is.
 - The world's origin can move. Set **Origin Shift Distance** in the **World Settings** (in centimeters): when the view camera goes farther than that, the origin moves to it, every entity moves the other way, and nothing changes on screen.
@@ -128,21 +130,17 @@ A mesh with **Cast Shadows** off on its **Static Mesh** still receives shadows b
 
 A mesh narrower than about one texel of a cascade casts nothing into it, so a pebble shadows the ground near the camera but not a kilometer away.
 
-With perspective, a pixel reads a cascade only up to that cascade's split distance along the view. So a cascade drawn each frame takes only the casters that can shade its slice of the view, and the slice before it that blends into it: the slice swept toward the sun. A tree behind the camera with the sun ahead casts into no cascade. Each run of draws is cut after its last draw that has a copy, so a cascade that sees nothing of a mesh page issues no draws for it. The kept far cascade's moving casters are culled the same way; its still casters, and views without perspective, keep every caster in the cascade's box.
+Each cascade drawn every frame takes only the casters that can shade its slice of the view, so a tree behind the camera with the sun ahead casts into none.
 
 ### The far cascade is kept
 
-With perspective and two or more cascades, the farthest cascade is not drawn every frame. Its still casters are kept in a map from frame to frame, placed around the camera in steps of 1/16 of its width, and the camera's turning does not move it. The map is split into 8 by 8 regions; a region is drawn again only when a still mesh that casts into it comes, goes or changes, where it was and where it is, and then only the rectangle around the changed regions is drawn. The whole map is drawn again when the camera steps into the next cell, when the world's origin moves, or when the sun turns.
+With perspective and two or more cascades, the farthest cascade is kept from frame to frame and drawn again only under the still meshes that came, went or changed. Meshes moving lately are drawn over it every frame, so a rover driving through a still forest costs the forest nothing. While it is kept, the sun's direction is rounded to a tenth of a degree; a sun that turns in steps more often than once a second is not kept.
 
-A mesh placed somewhere else (or showing another cell) within 8 frames of its last move is moving lately. It leaves the kept map, which draws again where it was, and is drawn every frame over a copy of that map instead. Once it stays put for 8 frames it joins the kept map where it stopped. A rover driving through a still forest costs the forest nothing.
-
-While the map is kept, every cascade uses the sun's direction rounded to a tenth of a degree (and to straight up or down when it is within half a degree of either), so the near and far shadows always agree. A sun that turns in steps more often than once a second (a fast day-night cycle) is not rounded: the far cascade is then drawn every frame, as the others are.
-
-The console's `r.ShadowCache false` draws every cascade every frame, to compare. The `Render.ShadowRegionsDrawn` counter shows how much of the kept maps each frame draws again, and `Render.ShadowMovingCasters` how many casters are drawn over them. A kept map unused for about two seconds gives its memory back.
+`show shadow.regions` shows which parts were drawn again, and `r.ShadowCache false` draws every cascade every frame, to compare. How the cascades, the kept cascade and its regions work inside is on [Inside the Shadows](Shadows.md).
 
 ## Bloom
 
-Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night.
+Bright light spreads into its surroundings, as it does in a real lens. The camera's **Bloom Intensity** is the share of light that spreads (0.04 by default, 0 for none). Light is only moved, never added, so an ordinary lit scene shows no glow: only light many stops brighter than its surroundings does, such as a lamp's bulb or the sun on polished metal. Bloom follows the exposure, so it looks the same at noon and at night ([how it works](Light.md#bloom)).
 
 ## Lines, points and icons in 3D
 
@@ -191,7 +189,7 @@ ProbeTolerance = 2.0       # how far a probe may be off, in percent
 
 ## Views
 
-A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner.
+A view is a debug category. An overlay draws shapes over the picture, and any number can be on. A mode replaces the picture: choosing one leaves the last, `show lit` goes back, and one mode is on for the whole program, game and editor alike. Modes are never saved, so every run starts Lit. The console's `show` lists both; the editor's **Show** menu has a **View Mode** section and a group per overlay, and a mode with colors shows its legend in the corner. [Inside the Views](Views.md) shows how a mode replaces the picture and lists every mode's colors.
 
 The renderer's modes besides Lit, Unlit, Wireframe, Lighting, Complexity and Exposure show what it does:
 
@@ -282,4 +280,4 @@ FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Pass.Size}, Images.Light->Vi
 
 ## Next
 
-[Rendering](Rendering.md) covers sprites, cameras and debug drawing.
+[Rendering](Rendering.md) covers sprites, cameras and debug drawing. [Inside the Renderer](Renderer.md) shows how a frame is drawn, [Inside Light and Exposure](Light.md) how light becomes a picture.
