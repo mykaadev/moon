@@ -28,8 +28,7 @@ int32 FSandboxSceneList::FindByPath(TArrayView<const FSandboxScene> Scenes, FStr
 {
     for (int32 Index = 0; Index < Scenes.Num(); ++Index)
     {
-        const FSandboxScene& Scene = Scenes[Index];
-        if (Path.Equals(GetPath(Scene), ECaseSensitivity::Insensitive) || Path.Equals(Scene.Name, ECaseSensitivity::Insensitive))
+        if (Path.Equals(GetPath(Scenes[Index]), ECaseSensitivity::Insensitive))
         {
             return Index;
         }

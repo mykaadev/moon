@@ -16,7 +16,7 @@ public: // Functions
     /** Every scene asset of Assets, sorted by feature, then by name */
     [[nodiscard]] static TArray<FSandboxScene> Find(const class MAssetRegistry& Assets);
 
-    /** The index in Scenes of the scene at Path, written Feature/Name or Name alone, in any case; IndexNone when none matches */
+    /** The index in Scenes of the scene at Path, written Feature/Name in any case; IndexNone when none matches */
     [[nodiscard]] static int32 FindByPath(TArrayView<const FSandboxScene> Scenes, FStringView Path);
 
     /** The scene's path, written Feature/Name */

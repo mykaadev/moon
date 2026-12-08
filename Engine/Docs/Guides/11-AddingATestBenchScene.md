@@ -41,10 +41,10 @@ A **Camera Path** on the camera flies it in a straight line while a benchmark me
 Every scene is measured with no extra work:
 
 ```sh
-Sandbox -BenchmarkScenes=5 -Only=MovingCasters
+Sandbox -Offscreen -BenchmarkScenes=5 -Only=MovingCasters
 ```
 
-Each scene runs in a program of its own without a window: it waits for the assets, warms up for two seconds, then measures five seconds of game time. The report goes to `Projects/Sandbox/Saved/Benchmarks/<time>/Report.md` and `Report.json`. Add `-Compare=<an earlier folder>` to see each scene's change in frame time.
+Each scene runs in a program of its own without a window: it waits for the assets, warms up for two seconds, then measures five seconds of game time. The report goes to `Projects/Sandbox/Saved/Benchmarks/<time>/Report.md`. Add `-Compare="Saved/Benchmarks/<an earlier time>"` to see each scene's change in frame time.
 
 ## 4. Keep its picture
 

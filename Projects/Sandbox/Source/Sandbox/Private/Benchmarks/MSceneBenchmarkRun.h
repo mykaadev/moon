@@ -7,7 +7,8 @@
 // Runs every scene's benchmark, one after the other, each in a program of its own that this one
 // starts: the same game opening the scene with -Scene and measuring it with -Benchmark, without a
 // window. Each scene writes its report and its trace into the run's folder; at the end the run
-// writes Report.md and Report.json there, each scene beside its change from an earlier run
+// writes Report.md there, each scene beside its change from an earlier run. A scene's program
+// that runs far longer than its measure is stopped and the scene marked failed
 //
 //     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder);
 //     // each frame:
@@ -27,7 +28,7 @@ public: // Functions
     /** Notes the scene whose program ended and starts the next one's; never waits. True once every scene has run */
     bool Update();
 
-    /** Writes the run's report, and logs it and the changes from the earlier run; false when a scene failed */
+    /** Writes the run's report, and logs it and the changes from the earlier run; false when a scene failed or the earlier run has no reports */
     [[nodiscard]] bool Finish() const;
 
 private:
@@ -36,6 +37,9 @@ private:
 
     /** Notes the end of the running scene's program, which ended with ExitCode */
     void EndRunning(int32 ExitCode);
+
+    /** Notes the running scene as failed for Reason, with what its program printed */
+    void FailRunning(FStringView Reason);
 
 private: // Variables
     /** The game program each scene runs in */
@@ -61,6 +65,9 @@ private: // Variables
 
     /** What the running scene's program printed, shown when it fails */
     FString RunningOutput;
+
+    /** When the running scene's program started, on the system's steady clock */
+    uint64 RunningStart = 0;
 
     /** What each scene that ran measured, in order */
     TArray<FSceneBenchmark> Results;

@@ -56,6 +56,14 @@ void MSandboxGame::OnStart(MApplication& Application)
 void MSandboxGame::SetUpScenes(MApplication& Application)
 {
     Scenes = FSandboxSceneList::Find(Application.GetAssetRegistry());
+
+    // A run of the scene benchmarks opens no scene: it only waits on the scenes' own programs
+    if (Application.GetCommandLine().HasFlag("BenchmarkScenes"))
+    {
+        Application.ResetWorld();
+        StartSceneBenchmarks(Application);
+        return;
+    }
     CurrentScene = Scenes.IndexOfByPredicate(
         [StartupScene = Application.GetStartupScene()](const FSandboxScene& Scene)
     {
@@ -79,10 +87,6 @@ void MSandboxGame::SetUpScenes(MApplication& Application)
     {
         StartScene(Application);
     }
-    if (Application.GetCommandLine().HasFlag("BenchmarkScenes"))
-    {
-        StartSceneBenchmarks(Application);
-    }
     if (Application.GetCommandLine().HasFlag("SceneMenu"))
     {
         SceneMenu->Toggle(CurrentScene);
@@ -104,27 +108,28 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
         }
     }
 
-    // The reports go beside the project's content, in a folder named after the time
-    const FLocalTime Now = FSystem::ToLocalTime(FSystem::GetUnixSeconds());
-    const FString Stamp = FString::Format(
-        "{:04}-{:02}-{:02} {:02}-{:02}-{:02}", Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second);
-    const FString Folder = FPath::Normalize(
-        FPath::Combine(Application.GetAssetRegistry().GetContentDirectory(), FString::Format("../Saved/Benchmarks/{}", Stamp)));
+    if (Measured.IsEmpty())
+    {
+        FLog::Error(LogSandbox, "-Only names no scene: '{}'.", Only);
+        Application.RequestExit(1);
+        return;
+    }
+
+    // The reports go in the project's Saved folder, in a folder named after the time; an earlier
+    // run to compare with is found from the project's folder too
+    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetAssetRegistry().GetContentDirectory(), ".."));
+    const FString Folder = FPath::Combine(ProjectFolder, FString::Format("Saved/Benchmarks/{}", FSystem::GetLocalFileStamp()));
+    const TOptional<FString> Compare = CommandLine.GetValue("Compare");
+    const FString EarlierFolder = Compare.IsSet() ? FPath::Normalize(FPath::Combine(ProjectFolder, Compare.GetValue())) : FString();
     if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
     {
         FLog::Error(LogSandbox, "The benchmark folder cannot be made: {}", Made.GetError().Message);
         Application.RequestExit(1);
         return;
     }
-    const FString Program =
-        FPath::Combine(FPlatformPaths::GetExecutableDirectory(), FPlatformPaths::GetExecutableFileName(Application.GetTitle()));
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
     BenchmarkRun = MakeUnique<MSceneBenchmarkRun>(
-        Program, MoveTemp(Measured), static_cast<float>(Seconds), Folder, CommandLine.GetValue("Compare").Get(FString()));
-
-    // This program only waits on the scenes' programs: an empty world leaves the machine to them
-    Application.ResetWorld();
-    bSceneMode = true;
+        FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder);
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
@@ -141,7 +146,10 @@ void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
         FLog::Error(LogSandbox, "The scene {} cannot load: {}", FSandboxSceneList::GetPath(Scenes[Index]),
             Loaded.GetError().Message);
     }
-    CurrentScene = Index;
+    else
+    {
+        CurrentScene = Index;
+    }
     StartScene(Application);
 }
 
@@ -167,6 +175,10 @@ void MSandboxGame::StartScene(MApplication& Application)
         });
     }
     MInput& Input = Application.GetInput();
+#if !ENGINE_BUILD_SHIPPING
+    // The developer overlay shows at once with the square's panel, and hides for the scenes
+    Application.GetUI().SetPanelsVisible(!bSceneMode);
+#endif
     if (bSceneMode)
     {
         Input.DeactivateContext(SquareContext);
@@ -179,11 +191,6 @@ void MSandboxGame::StartScene(MApplication& Application)
     Renderer.SetClearColor(BackgroundColor);
     Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
     PreviousPosition = Position;
-
-#if !ENGINE_BUILD_SHIPPING
-    // The developer overlay shows at once, with the square's panel
-    Application.GetUI().SetPanelsVisible(true);
-#endif
 
     FLog::Info(LogSandbox,
         "Arrow keys or WASD move, Space changes color, F1 shows or hides the developer overlay, and Escape quits.");
@@ -214,7 +221,7 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
 {
-    if (!bSceneMode)
+    if (!bSceneMode && !BenchmarkRun.IsValid())
     {
         MoveSquare(Application, FixedDeltaTime);
     }
@@ -283,7 +290,7 @@ void MSandboxGame::RunViewTours(MApplication& Application)
 
 void MSandboxGame::OnRender(MRenderer& Renderer)
 {
-    if (bSceneMode)
+    if (bSceneMode || BenchmarkRun.IsValid())
     {
         return;
     }

@@ -1,22 +1,13 @@
 #pragma once
 
+#include "Benchmark/BenchmarkTypes.h"
 #include "CoreMinimal.h"
-
-// What a benchmark frame's time goes to
-enum class EBenchmarkPhase : uint8
-{
-    Frame,      // the whole frame
-    FixedSteps, // the fixed steps: the game's rules, the world's tick groups and the physics
-    Update,     // the update once per frame: the game, the world and the sounds
-    Render,     // making the world's frame and drawing it, the game's UI and the tools
-    Present,    // handing the picture to the display, which waits for the GPU
-    Count,
-};
 
 // Measures a scripted run: frames after a warm-up, each one moving the game on by the same time,
 // so every machine plays the same run, and then the times of each part of a frame as a report.
 // The run first waits for the scene's assets with the game's clock standing still, so the
-// measured frames draw the whole scene and every run starts from the same state.
+// measured frames draw the whole scene and work that follows game time or fixed steps starts
+// from the same state; a wait that gives up is marked in the report.
 // The application makes one for -Benchmark; a game reads it to play its scripted run and adds
 // notes about what it played
 //
@@ -30,8 +21,8 @@ public: // Functions
     /** A benchmark that measures MeasuredFrames frames after WarmUpFrames that it does not */
     MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames);
 
-    /** The benchmark of a run that waits for the assets, then measures Seconds of game time at StepRate fixed steps a second after two seconds of warm-up; null without Seconds */
-    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
+    /** The benchmark of a run that waits up to MaxAssetWaitSeconds for the assets, then measures Seconds of game time at StepRate fixed steps a second after two seconds of warm-up; null without Seconds */
+    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate, double MaxAssetWaitSeconds = 60.0);
 
     /** Starts Phase now and ends the part that ran before it; Frame starts a new frame, with no part running yet */
     void StartPhase(EBenchmarkPhase Phase);
@@ -63,8 +54,17 @@ public: // Functions
     /** The milliseconds of Phase that Fraction of the measured frames stay within, such as 0.99 for all but the slowest one in a hundred */
     [[nodiscard]] double GetPercentile(EBenchmarkPhase Phase, double Fraction) const;
 
-    /** The report as TOML text, for Program built as Build */
-    [[nodiscard]] FString WriteReport(FStringView Program, FStringView Build) const;
+    /** False when the wait for the assets gave up, so the run measured a scene still loading */
+    [[nodiscard]] bool HaveAssetsLoaded() const { return bAssetsLoaded; }
+
+    /** What the run measured, for Program built as Build */
+    [[nodiscard]] FBenchmarkReport GetReport(FStringView Program, FStringView Build) const;
+
+    /** Report as TOML text */
+    [[nodiscard]] static FString WriteReport(const FBenchmarkReport& Report);
+
+    /** The report in the TOML file at Path; fails when the file is not one, or a value is missing */
+    [[nodiscard]] static TResult<FBenchmarkReport> ReadReport(FStringView Path);
 
     /** One line for the log: frames per second and frame times */
     [[nodiscard]] FString GetSummary() const;
@@ -73,19 +73,8 @@ public: // Functions
     void Finish(FStringView Program, FStringView ReportPath) const;
 
 private: // Functions
-    /** Ends the wait for the assets once they have loaded, or after a time limit, at the system's steady time Now */
+    /** Ends the wait for the assets once they have loaded, or once it has lasted MaxAssetWait, at the system's steady time Now */
     void UpdateAssetWait(bool bAssetsLoading, uint64 Now);
-
-private: // Types
-    /** A line of the report that the game adds */
-    struct FNote
-    {
-        /** Its name */
-        FString Name;
-
-        /** Its value */
-        FString Value;
-    };
 
 private: // Variables
     /** The frames to measure */
@@ -96,6 +85,12 @@ private: // Variables
 
     /** True while the run waits for its assets, before the warm-up */
     bool bWaitingForAssets = false;
+
+    /** False when the wait for the assets gave up */
+    bool bAssetsLoaded = true;
+
+    /** The longest wait for the assets, in nanoseconds of the system's steady clock */
+    uint64 MaxAssetWait = 0;
 
     /** When the wait for the assets began, on the system's steady clock; 0 before the first frame */
     uint64 AssetWaitStart = 0;
@@ -134,5 +129,5 @@ private: // Variables
     int32 MostSounds = 0;
 
     /** The game's lines, in the order added */
-    TArray<FNote> Notes;
+    TArray<FBenchmarkNote> Notes;
 };

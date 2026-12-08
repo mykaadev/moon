@@ -7,14 +7,12 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/MTraceRecording.h"
 #include "Reflection/Library/FReflection.h"
+#include "Toml/FTomlNode.h"
 
 static constexpr FLogCategory LogBenchmark{"Benchmark"};
 
 // Seconds of game time before the measured frames, while the caches fill
 static constexpr float WarmUpSeconds = 2.0f;
-
-// The longest wait for the assets before the warm-up starts without them
-static constexpr uint64 MaxAssetWaitNanoseconds = 60'000'000'000;
 
 MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     : MeasuredFrames(FMath::Max(InMeasuredFrames, 1)), WarmUpFrames(FMath::Max(InWarmUpFrames, 0))
@@ -25,7 +23,7 @@ MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     }
 }
 
-TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRate)
+TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRate, double MaxAssetWaitSeconds)
 {
     if (!Seconds.IsSet())
     {
@@ -34,6 +32,7 @@ TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRa
     FLog::Info(LogBenchmark, "Measuring {} seconds of game time.", Seconds.GetValue());
     TUniquePtr<MBenchmark> Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
     Benchmark->bWaitingForAssets = true;
+    Benchmark->MaxAssetWait = static_cast<uint64>(FMath::Max(MaxAssetWaitSeconds, 0.0) * 1.0e9);
     return Benchmark;
 }
 
@@ -104,16 +103,17 @@ void MBenchmark::UpdateAssetWait(bool bAssetsLoading, uint64 Now)
     {
         AssetWaitStart = Now;
     }
-    const bool bTimedOut = Now - AssetWaitStart >= MaxAssetWaitNanoseconds;
+    const bool bTimedOut = Now - AssetWaitStart >= MaxAssetWait;
     if (bAssetsLoading && !bTimedOut)
     {
         return;
     }
     bWaitingForAssets = false;
     AssetWaitSeconds = static_cast<double>(Now - AssetWaitStart) / 1.0e9;
-    if (bTimedOut)
+    if (bTimedOut && bAssetsLoading)
     {
-        FLog::Warning(LogBenchmark, "The assets still load after {} seconds; the run starts without them.", MaxAssetWaitNanoseconds / 1'000'000'000);
+        bAssetsLoaded = false;
+        FLog::Error(LogBenchmark, "The assets still load after {:.0f} seconds; the run measures a scene still loading.", AssetWaitSeconds);
         return;
     }
     FLog::Info(LogBenchmark, "Waited {:.2f} seconds for the assets to load.", AssetWaitSeconds);
@@ -121,7 +121,7 @@ void MBenchmark::UpdateAssetWait(bool bAssetsLoading, uint64 Now)
 
 void MBenchmark::AddNote(FStringView Name, FStringView Value)
 {
-    for (FNote& Note : Notes)
+    for (FBenchmarkNote& Note : Notes)
     {
         if (Note.Name == Name)
         {
@@ -156,19 +156,49 @@ double MBenchmark::GetPercentile(EBenchmarkPhase Phase, double Fraction) const
     return Sorted[FMath::Clamp(Rank - 1, 0, Sorted.Num() - 1)];
 }
 
-FString MBenchmark::WriteReport(FStringView Program, FStringView Build) const
+FBenchmarkReport MBenchmark::GetReport(FStringView Program, FStringView Build) const
 {
     const double AverageFrame = GetAverage(EBenchmarkPhase::Frame);
     const double SlowestHundredth = GetPercentile(EBenchmarkPhase::Frame, 0.99);
+    FBenchmarkReport Report{
+        .Program = FString(Program),
+        .Build = FString(Build),
+        .Frames = Measured,
+        .WarmUpFrames = WarmUpFrames,
+        .AverageFps = AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0,
+        .OnePercentLowFps = SlowestHundredth > 0.0 ? 1000.0 / SlowestHundredth : 0.0,
+        .AverageEntities = Measured > 0 ? EntitySum / Measured : 0,
+        .MostEntities = MostEntities,
+        .MostSounds = MostSounds,
+        .AssetWaitSeconds = AssetWaitSeconds,
+        .bAssetsLoaded = bAssetsLoaded,
+        .Notes = Notes,
+    };
+    for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
+    {
+        const EBenchmarkPhase Kind = static_cast<EBenchmarkPhase>(Phase);
+        Report.Times[Phase] = {
+            .Average = GetAverage(Kind),
+            .Median = GetPercentile(Kind, 0.5),
+            .P95 = GetPercentile(Kind, 0.95),
+            .P99 = GetPercentile(Kind, 0.99),
+            .Most = GetPercentile(Kind, 1.0),
+        };
+    }
+    return Report;
+}
+
+FString MBenchmark::WriteReport(const FBenchmarkReport& Report)
+{
     FString Text = "[Benchmark]\n";
-    Text += FString::Format("Program = \"{}\"\nBuild = \"{}\"\nFrames = {}\nWarmUpFrames = {}\n", Program, Build, Measured, WarmUpFrames);
-    Text += FString::Format("AverageFps = {:.1f}\nOnePercentLowFps = {:.1f}\n", AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0, SlowestHundredth > 0.0 ? 1000.0 / SlowestHundredth : 0.0);
-    Text += FString::Format("AverageEntities = {}\nMostEntities = {}\nMostSounds = {}\n", Measured > 0 ? EntitySum / Measured : 0, MostEntities, MostSounds);
-    Text += FString::Format("AssetWaitSeconds = {:.3f}\n", AssetWaitSeconds);
-    if (!Notes.IsEmpty())
+    Text += FString::Format("Program = \"{}\"\nBuild = \"{}\"\nFrames = {}\nWarmUpFrames = {}\n", Report.Program, Report.Build, Report.Frames, Report.WarmUpFrames);
+    Text += FString::Format("AverageFps = {:.1f}\nOnePercentLowFps = {:.1f}\n", Report.AverageFps, Report.OnePercentLowFps);
+    Text += FString::Format("AverageEntities = {}\nMostEntities = {}\nMostSounds = {}\n", Report.AverageEntities, Report.MostEntities, Report.MostSounds);
+    Text += FString::Format("AssetWaitSeconds = {:.3f}\nAssetsLoaded = {}\n", Report.AssetWaitSeconds, Report.bAssetsLoaded);
+    if (!Report.Notes.IsEmpty())
     {
         Text += "\n[Notes]\n";
-        for (const FNote& Note : Notes)
+        for (const FBenchmarkNote& Note : Report.Notes)
         {
             Text += FString::Format("{} = \"{}\"\n", Note.Name, Note.Value);
         }
@@ -176,10 +206,67 @@ FString MBenchmark::WriteReport(FStringView Program, FStringView Build) const
     const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
-        const EBenchmarkPhase Kind = static_cast<EBenchmarkPhase>(Phase);
-        Text += FString::Format("\n[Milliseconds.{}]\nAverage = {:.3f}\nMedian = {:.3f}\nP95 = {:.3f}\nP99 = {:.3f}\nMost = {:.3f}\n", PhaseNames.Names[PhaseNames.Find(Phase)], GetAverage(Kind), GetPercentile(Kind, 0.5), GetPercentile(Kind, 0.95), GetPercentile(Kind, 0.99), GetPercentile(Kind, 1.0));
+        const FBenchmarkTimes& Times = Report.Times[Phase];
+        Text += FString::Format("\n[Milliseconds.{}]\nAverage = {:.3f}\nMedian = {:.3f}\nP95 = {:.3f}\nP99 = {:.3f}\nMost = {:.3f}\n", PhaseNames.Names[PhaseNames.Find(Phase)], Times.Average, Times.Median, Times.P95, Times.P99, Times.Most);
     }
     return Text;
+}
+
+TResult<FBenchmarkReport> MBenchmark::ReadReport(FStringView Path)
+{
+    const TResult<FTomlNode> File = FTomlNode::ReadFile(Path);
+    if (File.IsError())
+    {
+        return File.GetError();
+    }
+    const FTomlNode& Root = File.GetValue();
+
+    // Every value must be there, so a key renamed on one side fails loudly instead of reading 0
+    FString Missing;
+    const auto Value = [&Root, &Missing](FStringView Key) -> FTomlNode
+    {
+        const FTomlNode Node = Root.AtPath(Key);
+        if (!Node.IsValid() && Missing.IsEmpty())
+        {
+            Missing = FString(Key);
+        }
+        return Node;
+    };
+    FBenchmarkReport Report{
+        .Program = Value("Benchmark.Program").GetString().Get(FString()),
+        .Build = Value("Benchmark.Build").GetString().Get(FString()),
+        .Frames = Value("Benchmark.Frames").GetInt32().Get(0),
+        .WarmUpFrames = Value("Benchmark.WarmUpFrames").GetInt32().Get(0),
+        .AverageFps = Value("Benchmark.AverageFps").GetNumber().Get(0.0),
+        .OnePercentLowFps = Value("Benchmark.OnePercentLowFps").GetNumber().Get(0.0),
+        .AverageEntities = Value("Benchmark.AverageEntities").GetInteger().Get(0),
+        .MostEntities = Value("Benchmark.MostEntities").GetInteger().Get(0),
+        .MostSounds = Value("Benchmark.MostSounds").GetInteger().Get(0),
+        .AssetWaitSeconds = Value("Benchmark.AssetWaitSeconds").GetNumber().Get(0.0),
+        .bAssetsLoaded = Value("Benchmark.AssetsLoaded").GetBool().Get(false),
+    };
+    const FTomlNode Notes = Root["Notes"];
+    for (const FString& Name : Notes.GetKeys())
+    {
+        Report.Notes.Add({.Name = Name, .Value = Notes[Name].GetString().Get(FString())});
+    }
+    const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
+    for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
+    {
+        const FString Table = FString::Format("Milliseconds.{}.", PhaseNames.Names[PhaseNames.Find(Phase)]);
+        Report.Times[Phase] = {
+            .Average = Value(Table + "Average").GetNumber().Get(0.0),
+            .Median = Value(Table + "Median").GetNumber().Get(0.0),
+            .P95 = Value(Table + "P95").GetNumber().Get(0.0),
+            .P99 = Value(Table + "P99").GetNumber().Get(0.0),
+            .Most = Value(Table + "Most").GetNumber().Get(0.0),
+        };
+    }
+    if (!Missing.IsEmpty())
+    {
+        return MakeError("The benchmark report '{}' has no {}.", Path, Missing);
+    }
+    return Report;
 }
 
 FString MBenchmark::GetSummary() const
@@ -203,11 +290,9 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
             FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", UserData.GetError().Message);
             return;
         }
-        const FLocalTime Now = FSystem::ToLocalTime(FSystem::GetUnixSeconds());
-        const FString Stamp = FString::Format("{:04}-{:02}-{:02} {:02}-{:02}-{:02}", Now.Year, Now.Month, Now.Day, Now.Hour, Now.Minute, Now.Second);
-        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, Stamp));
+        Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, FSystem::GetLocalFileStamp()));
     }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Program, FBuild::GetConfigurationName())); Written.IsError())
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(GetReport(Program, FBuild::GetConfigurationName()))); Written.IsError())
     {
         FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Written.GetError().Message);
         return;

@@ -120,6 +120,11 @@ TEST_CASE("FSystem reads the clocks, the calendar and the environment")
     const FLocalTime Local = FSystem::ToLocalTime(Now);
     CHECK(Local.Month >= 1);
     CHECK(Local.Month <= 12);
+
+    // A file stamp is "YYYY-MM-DD hh-mm-ss"
+    const FString Stamp = FSystem::GetLocalFileStamp();
+    CHECK(Stamp.Len() == 19);
+    CHECK(Stamp[10] == ' ');
 }
 
 TEST_CASE("FMemory copies and compares bytes")
