@@ -7,7 +7,7 @@
 // tags from its world, then draws the ones its camera sees
 //
 //     NameTags.Gather(Application.GetWorld());
-//     NameTags.Draw(Painter, View);
+//     NameTags.Draw(Canvas, View);
 class SSandboxNameTags final
 {
 public: // Functions
@@ -18,7 +18,7 @@ public: // Functions
     void Gather(class MWorld& World);
 
     /** Draws the tags that View sees, nearer than MaxDistance */
-    void Draw(class SUIPainter& Painter, const struct FCameraView& View) const;
+    void Draw(const class SUICanvas& Canvas, const struct FCameraView& View) const;
 
 private: // Types
     /** A tag, as gathered */

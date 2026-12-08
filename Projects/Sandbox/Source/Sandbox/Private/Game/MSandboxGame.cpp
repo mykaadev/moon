@@ -292,11 +292,11 @@ void MSandboxGame::OnRender(MRenderer& Renderer)
     Renderer.FillRect(DrawPosition, SquareSize, bUseAlternateColor ? AlternateColor : SquareColor);
 }
 
-void MSandboxGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
+void MSandboxGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     if (View.IsSet())
     {
-        NameTags->Draw(Painter, View.GetValue());
+        NameTags->Draw(Canvas, View.GetValue());
     }
     DrawSceneMenu();
 }

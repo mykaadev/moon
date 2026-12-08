@@ -6,7 +6,7 @@
 #include "Rendering/FCameraView.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/MUIContext.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "World/MWorld.h"
 
 SSandboxNameTags::SSandboxNameTags(const MUIContext& InUI)
@@ -43,12 +43,12 @@ void SSandboxNameTags::Gather(MWorld& World)
     });
 }
 
-void SSandboxNameTags::Draw(SUIPainter& Painter, const FCameraView& View) const
+void SSandboxNameTags::Draw(const SUICanvas& Canvas, const FCameraView& View) const
 {
     ENGINE_TRACE_SCOPE("Sandbox.NameTags");
     const FUIColors& Colors = UI.GetStyle().Colors;
     const FUIFont Font = UI.GetToolFont(EUIFont::Small);
-    const FVector2 Picture = Painter.GetSize();
+    const FVector2 Picture = Canvas.GetSize();
     // The grids' rows run away from the camera, so the tags are drawn from the last, and the near ones cover the far
     for (int32 Index = Tags.Num() - 1; Index >= 0; --Index)
     {
@@ -61,12 +61,12 @@ void SSandboxNameTags::Draw(SUIPainter& Painter, const FCameraView& View) const
         {
             continue;
         }
-        Painter.FillRect(Corner, TagSize, Colors.Panel);
+        Canvas.FillRect(Corner, Corner + TagSize, Colors.Panel);
         const FString Text = FString::Format("Copy {} {}%", Tag.Number, static_cast<int32>(Tag.Fill * 100.0f));
-        Painter.Text(Font, TextSize, Corner + FVector2{Padding, Padding}, Text, Colors.Text);
+        Canvas.Text(Font, TextSize, Corner + FVector2{Padding, Padding}, Text, Colors.Text);
         const FVector2 BarCorner = Corner + FVector2{Padding, TagSize.Y - Padding - BarHeight};
         const float BarWidth = TagSize.X - Padding * 2.0f;
-        Painter.FillRect(BarCorner, {BarWidth, BarHeight}, Colors.Field);
-        Painter.FillRect(BarCorner, {BarWidth * Tag.Fill, BarHeight}, Colors.Accent);
+        Canvas.FillRect(BarCorner, BarCorner + FVector2{BarWidth, BarHeight}, Colors.Field);
+        Canvas.FillRect(BarCorner, BarCorner + FVector2{BarWidth * Tag.Fill, BarHeight}, Colors.Accent);
     }
 }

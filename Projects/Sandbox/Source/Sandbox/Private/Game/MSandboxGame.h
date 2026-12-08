@@ -26,7 +26,7 @@ public: // Functions
     void OnFixedUpdate(MApplication& Application, float FixedDeltaTime) override;
     void OnUpdate(MApplication& Application, float DeltaTime) override;
     void OnRender(class MRenderer& Renderer) override;
-    void OnDrawUI(class SUIPainter& Painter, const TOptional<struct FCameraView>& View) override;
+    void OnDrawUI(const class SUICanvas& Canvas, const TOptional<struct FCameraView>& View) override;
     void OnShutdown(MApplication& Application) override;
     //~ End MApplicationClient
 
