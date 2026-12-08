@@ -78,28 +78,30 @@ void MEditor::RegisterBuildConfiguration()
 void MEditor::CreatePanels()
 {
     Toolbar = MakeUnique<SEditorToolbar>(*this);
-    Viewport = MakeUnique<SViewportPanel>(*this);
-    Outliner = MakeUnique<SOutlinerPanel>(*this);
-    Details = MakeUnique<SDetailsPanel>(*this);
-    ContentBrowser = MakeUnique<SContentBrowserPanel>(*this);
-    AssetViewer = MakeUnique<SAssetViewerPanel>(*this);
-    History = MakeUnique<SHistoryPanel>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
-    CommandsPanel = MakeUnique<SCommandsPanel>(*this);
-    ProblemsPanel = MakeUnique<SProblemsPanel>(*this);
-    PrefabInstancesPanel = MakeUnique<SPrefabInstancesPanel>(*this);
-    ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
-    Viewport->Start();
-    Outliner->Start();
-    Details->Start();
-    ContentBrowser->Start();
-    AssetViewer->Start();
-    History->Start();
-    CommandsPanel->Start();
-    ProblemsPanel->Start();
-    PrefabInstancesPanel->Start();
-    ProjectSettings->Start();
+    Viewport = AddPanel(MakeUnique<SViewportPanel>(*this));
+    AddPanel(MakeUnique<SOutlinerPanel>(*this));
+    AddPanel(MakeUnique<SDetailsPanel>(*this));
+    ContentBrowser = AddPanel(MakeUnique<SContentBrowserPanel>(*this));
+    AssetViewer = AddPanel(MakeUnique<SAssetViewerPanel>(*this));
+    AddPanel(MakeUnique<SHistoryPanel>(*this));
+    AddPanel(MakeUnique<SCommandsPanel>(*this));
+    AddPanel(MakeUnique<SProblemsPanel>(*this));
+    AddPanel(MakeUnique<SPrefabInstancesPanel>(*this));
+    AddPanel(MakeUnique<SProjectSettingsPanel>(*this));
+    for (const TUniquePtr<SEditorPanel>& Panel : Panels)
+    {
+        Panel->Start();
+    }
+}
+
+template <typename PanelType>
+PanelType* MEditor::AddPanel(TUniquePtr<PanelType> Panel)
+{
+    PanelType* Added = Panel.Get();
+    Panels.Add(MoveTemp(Panel));
+    return Added;
 }
 
 void MEditor::ReadCommandLine()
@@ -200,28 +202,18 @@ void MEditor::OnShutdown(MApplication& InApplication)
 
 void MEditor::DestroyPanels()
 {
-    ProjectSettings->Stop();
-    PrefabInstancesPanel->Stop();
-    ProblemsPanel->Stop();
-    CommandsPanel->Stop();
-    History->Stop();
-    ContentBrowser->Stop();
-    AssetViewer->Stop();
-    Details->Stop();
-    Outliner->Stop();
-    Viewport->Stop();
+    // The panels stop in the reverse of the order they started
+    for (int32 Index = Panels.Num() - 1; Index >= 0; --Index)
+    {
+        Panels[Index]->Stop();
+    }
     SceneDialogs.Reset();
-    PrefabInstancesPanel.Reset();
-    ProblemsPanel.Reset();
-    CommandsPanel.Reset();
+    Viewport = nullptr;
+    ContentBrowser = nullptr;
+    AssetViewer = nullptr;
+    Panels.Clear();
     StatusBar.Reset();
     Palette.Reset();
-    History.Reset();
-    ContentBrowser.Reset();
-    AssetViewer.Reset();
-    Details.Reset();
-    Outliner.Reset();
-    Viewport.Reset();
     Toolbar.Reset();
 }
 

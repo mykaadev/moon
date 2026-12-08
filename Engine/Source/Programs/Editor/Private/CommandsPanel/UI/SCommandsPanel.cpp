@@ -11,14 +11,14 @@
 
 
 SCommandsPanel::SCommandsPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SCommandsPanel::Start()
+TArray<FUIPanelDesc> SCommandsPanel::MakeTabs()
 {
     // Its tab counts the runs since it last showed
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    return {FUIPanelDesc{
         .Id = FString(FRecentCommands::PanelId),
         .Title = "Commands",
         .Group = "Scene",
@@ -33,12 +33,7 @@ void SCommandsPanel::Start()
     {
         return FRecentCommands::CountNew(Data, Editor);
     },
-    });
-}
-
-void SCommandsPanel::Stop()
-{
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FRecentCommands::PanelId);
+    }};
 }
 
 void SCommandsPanel::Draw()

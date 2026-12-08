@@ -33,6 +33,15 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 A blue dot at a row's left edge marks an unsaved entity or a changed value. **Window** reopens closed panels and switches layouts. Files changed by other programs reload by themselves.
 
+In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
+
+```cpp
+TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
+{
+    return {FUIPanelDesc{.Id = "Scene.History", .Title = "History", .Draw = [this]() { Draw(); }}};
+}
+```
+
 Prefabs open in tabs of their own above the viewport, each with its own world and undo history; **Simulate** in the tab's strip runs the prefab alone. See [Scenes and Prefabs](ScenesAndPrefabs.md).
 
 ## The viewport in 3D

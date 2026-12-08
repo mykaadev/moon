@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common/Library/FMenus.h"
+#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
 
@@ -11,19 +12,17 @@
 // button that removes it. Several selected entities show the components they share, and a
 // selected Outliner folder its name. Beside it, World Settings (Scene.WorldSettings) edits the
 // open scene's settings. It only draws
-class SDetailsPanel final
+class SDetailsPanel final : public SEditorPanel
 {
 public: // Functions
     /** The details of InEditor */
     explicit SDetailsPanel(class MEditor& InEditor);
 
-    /** Registers the panel and World Settings */
-    void Start();
-
-    /** Removes them */
-    void Stop();
-
 private:
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    //~ End SEditorPanel
+
     /** Draws Details */
     void Draw();
 
@@ -57,11 +56,7 @@ private:
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<FMenuItem>& Items);
 
-
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** Details' state */
     FDetailsData Data;
 };

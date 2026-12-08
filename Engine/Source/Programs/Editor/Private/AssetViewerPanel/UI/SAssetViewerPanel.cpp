@@ -19,18 +19,29 @@
 #include "World/FScenePlane.h"
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
 SAssetViewerPanel::~SAssetViewerPanel() = default;
 
-void SAssetViewerPanel::Start()
+void SAssetViewerPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
     FAssetViewer::Start(Data, Editor);
-    Application.GetUI().GetPanels().Register({
+}
+
+void SAssetViewerPanel::OnStop()
+{
+    FAssetViewer::Stop(Data);
+    Picture.Reset();
+    WorldRenderer.Reset();
+}
+
+TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
+{
+    return {FUIPanelDesc{
         .Id = FString(FAssetViewer::PanelId),
         .Title = "Asset Viewer",
         .Group = "Assets",
@@ -40,15 +51,7 @@ void SAssetViewerPanel::Start()
     {
         Draw();
     },
-    });
-}
-
-void SAssetViewerPanel::Stop()
-{
-    FAssetViewer::Stop(Data);
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FAssetViewer::PanelId);
-    Picture.Reset();
-    WorldRenderer.Reset();
+    }};
 }
 
 void SAssetViewerPanel::Draw()

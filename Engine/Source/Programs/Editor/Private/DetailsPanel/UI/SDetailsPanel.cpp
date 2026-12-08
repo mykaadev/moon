@@ -9,14 +9,14 @@
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SDetailsPanel::Start()
+TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
 {
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
-    Panels.Register({
+    TArray<FUIPanelDesc> Tabs;
+    Tabs.Add({
         .Id = FString(FDetails::DetailsPanelId),
         .OldIds = {"Level.Details"},
         .Title = "Details",
@@ -29,7 +29,7 @@ void SDetailsPanel::Start()
         Draw();
     },
     });
-    Panels.Register({
+    Tabs.Add({
         .Id = FString(FDetails::WorldSettingsPanelId),
         .OldIds = {"Level.WorldSettings"},
         .Title = "World Settings",
@@ -42,13 +42,7 @@ void SDetailsPanel::Start()
         DrawWorldSettings();
     },
     });
-}
-
-void SDetailsPanel::Stop()
-{
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
-    Panels.Unregister(FDetails::DetailsPanelId);
-    Panels.Unregister(FDetails::WorldSettingsPanelId);
+    return Tabs;
 }
 
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)

@@ -183,9 +183,6 @@ public: // Functions
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
 
-    /** The Content Browser panel */
-    [[nodiscard]] class SContentBrowserPanel& GetContentBrowser() const { return *ContentBrowser; }
-
     /** The problems of the edit world, found again after each change and once a second */
     [[nodiscard]] const TArray<FSceneProblem>& GetProblems();
 
@@ -252,9 +249,6 @@ public: // Functions
     /** What the asset commands use: the registry, the open scene, the components and the project file */
     [[nodiscard]] struct FAssetCommandContext GetAssetContext();
 
-    /** The Project Settings window */
-    [[nodiscard]] class SProjectSettingsPanel& GetProjectSettings() const { return *ProjectSettings; }
-
 private: // Functions
     /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
     [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
@@ -265,8 +259,12 @@ private: // Functions
     /** Makes the editor.BuildConfiguration setting, offering every build configuration */
     void RegisterBuildConfiguration();
 
-    /** Makes and starts the panels, bars and dialogs */
+    /** Makes the bars and the palette, then makes and starts the panels */
     void CreatePanels();
+
+    /** Adds Panel to the panels, and returns it */
+    template <typename PanelType>
+    PanelType* AddPanel(TUniquePtr<PanelType> Panel);
 
     /** Stops and destroys the panels, bars and dialogs */
     void DestroyPanels();
@@ -425,23 +423,17 @@ private: // Variables
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;
 
-    /** The Viewport panel */
-    TUniquePtr<class SViewportPanel> Viewport;
+    /** The panels, in the order they start and the Window menu lists them */
+    TArray<TUniquePtr<class SEditorPanel>> Panels;
 
-    /** The Outliner panel */
-    TUniquePtr<class SOutlinerPanel> Outliner;
+    /** The Viewport panel, one of the panels */
+    class SViewportPanel* Viewport = nullptr;
 
-    /** The Details panel */
-    TUniquePtr<class SDetailsPanel> Details;
+    /** The Content Browser panel, one of the panels */
+    class SContentBrowserPanel* ContentBrowser = nullptr;
 
-    /** The Content Browser panel */
-    TUniquePtr<class SContentBrowserPanel> ContentBrowser;
-
-    /** The Asset Viewer panel */
-    TUniquePtr<class SAssetViewerPanel> AssetViewer;
-
-    /** The History panel */
-    TUniquePtr<class SHistoryPanel> History;
+    /** The Asset Viewer panel, one of the panels */
+    class SAssetViewerPanel* AssetViewer = nullptr;
 
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
@@ -461,15 +453,6 @@ private: // Variables
     /** The status bar */
     TUniquePtr<class SEditorStatusBar> StatusBar;
 
-    /** The Commands panel */
-    TUniquePtr<class SCommandsPanel> CommandsPanel;
-
-    /** The Problems panel */
-    TUniquePtr<class SProblemsPanel> ProblemsPanel;
-
-    /** The Instances panel */
-    TUniquePtr<class SPrefabInstancesPanel> PrefabInstancesPanel;
-
     /** The problems found last */
     TArray<FSceneProblem> Problems;
 
@@ -478,9 +461,6 @@ private: // Variables
 
     /** The frame when the problems were found */
     uint64 ProblemsFrame = 0;
-
-    /** The Project Settings window */
-    TUniquePtr<class SProjectSettingsPanel> ProjectSettings;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;

@@ -14,14 +14,24 @@ static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SOutlinerPanel::Start()
+void SOutlinerPanel::OnStart()
 {
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
-    Panels.Register({
+    FOutliner::RegisterCommands(Data, Editor);
+}
+
+void SOutlinerPanel::OnStop()
+{
+    FOutliner::UnregisterCommands(Editor);
+}
+
+TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
+{
+    TArray<FUIPanelDesc> Tabs;
+    Tabs.Add({
         .Id = FString(FOutliner::PanelId),
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
@@ -35,7 +45,7 @@ void SOutlinerPanel::Start()
         Draw();
     },
     });
-    Panels.Register({
+    Tabs.Add({
         .Id = FString(FOutliner::ScenesPanelId),
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
@@ -48,15 +58,7 @@ void SOutlinerPanel::Start()
         DrawScenes();
     },
     });
-    FOutliner::RegisterCommands(Data, Editor);
-}
-
-void SOutlinerPanel::Stop()
-{
-    FOutliner::UnregisterCommands(Editor);
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
-    Panels.Unregister(FOutliner::PanelId);
-    Panels.Unregister(FOutliner::ScenesPanelId);
+    return Tabs;
 }
 
 void SOutlinerPanel::Draw()

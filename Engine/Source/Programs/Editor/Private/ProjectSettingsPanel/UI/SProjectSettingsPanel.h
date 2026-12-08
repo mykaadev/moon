@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
@@ -7,22 +8,19 @@
 // The Project Settings window (Editor.ProjectSettings): the sections on the left, and on the
 // right each setting with its value, the layer it comes from, a reset arrow and, unfolded,
 // what each layer holds. Along the top: the search, Modified, and the layer changes go to
-class SProjectSettingsPanel final
+class SProjectSettingsPanel final : public SEditorPanel
 {
 public: // Functions
     /** The settings window of InEditor */
     explicit SProjectSettingsPanel(class MEditor& InEditor);
 
-    /** Registers the window and settings.open */
-    void Start();
-
-    /** Removes them */
-    void Stop();
-
-    /** Opens the window on the section named Section, such as "Rendering" or "Keyboard Shortcuts" */
-    void Show(FStringView Section);
-
 private:
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    void OnStart() override;
+    void OnStop() override;
+    //~ End SEditorPanel
+
     /** Draws the window */
     void Draw();
 
@@ -56,11 +54,7 @@ private:
     /** Draws the commands with their keys */
     void DrawShortcuts();
 
-
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** The window's state */
     FProjectSettingsData Data;
 };
