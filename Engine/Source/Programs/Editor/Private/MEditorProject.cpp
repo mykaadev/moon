@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
@@ -10,11 +11,9 @@
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "MainWindow/Library/FMainWindow.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
 #include "Restart/Data/FEditorSession.h"
 #include "Restart/Library/FEditorSessions.h"
@@ -132,49 +131,6 @@ void MEditor::OnSceneFilesAdded()
     }
 }
 
-void MEditor::StartBuild(bool bRun)
-{
-    if (IsBuilding())
-    {
-        SUI::Notify(EUINotify::Info, "A build is running already.");
-        return;
-    }
-    TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(),
-        BuildConfiguration.Get(), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
-    if (Started.IsError())
-    {
-        FLog::Error(LogBuild, "{}", Started.GetError().Message);
-        SUI::Notify(EUINotify::Error, Started.GetError().Message);
-        return;
-    }
-    TakeBuild(Started.StealValue());
-}
-
-void MEditor::TakeBuild(TUniquePtr<MProjectBuildTask> Started)
-{
-    Build = MoveTemp(Started);
-    BuildErrors.SetNum(0);
-    BuildLinePart.Clear();
-}
-
-bool MEditor::IsBuilding() const
-{
-    return Build.IsValid() && Build->IsBuilding();
-}
-
-void MEditor::CancelBuild()
-{
-    if (IsBuilding())
-    {
-        Build->Cancel();
-    }
-}
-
-void MEditor::SetBuildConfiguration(FStringView Configuration)
-{
-    Application->SetUserSetting("editor.BuildConfiguration", Configuration);
-}
-
 FAssetCommandContext MEditor::GetAssetContext()
 {
     const auto CanEdit = [this]()
@@ -202,73 +158,6 @@ FString MEditor::GetProjectFile() const
     return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 }
 
-void MEditor::UpdateBuild()
-{
-    if (!Build.IsValid())
-    {
-        return;
-    }
-    const bool bWasBuilding = Build->IsBuilding();
-    Build->Update();
-    LogBuildOutput();
-    if (bWasBuilding && !Build->IsBuilding())
-    {
-        FinishBuild();
-    }
-}
-
-void MEditor::LogBuildOutput()
-{
-    // Errors and warnings of the compiler go to the log, line by line
-    BuildLinePart.Append(Build->TakeNewOutput());
-    TArray<FString> Lines = BuildLinePart.Split("\n");
-    BuildLinePart = Lines.IsEmpty() ? FString() : Lines.Last();
-    if (!Lines.IsEmpty())
-    {
-        Lines.RemoveAt(Lines.Num() - 1);
-    }
-    for (const FString& Line : Lines)
-    {
-        if (Line.Contains("error:") || Line.Contains("Error ") || Line.StartsWith("FAILED"))
-        {
-            FLog::Error(LogBuild, "{}", Line);
-            if (BuildErrors.Num() < 20 && Line.Contains("error:"))
-            {
-                BuildErrors.Add(Line);
-            }
-        }
-        else if (Line.Contains("warning:"))
-        {
-            FLog::Warning(LogBuild, "{}", Line);
-        }
-    }
-}
-
-void MEditor::FinishBuild()
-{
-    // A notice, the question about a failed build, or the end of this editor when the new one has started
-    switch (Build->GetState())
-    {
-    case EBuildState::Failed:
-        FMainWindow::ShowBuildFailed(*this);
-        break;
-    case EBuildState::Canceled:
-        break;
-    case EBuildState::Launched:
-        if (bRestartAfterBuild)
-        {
-            Application->RequestExit(0);
-            break;
-        }
-        SUI::Notify(EUINotify::Success, Build->GetStatus());
-        break;
-    default:
-        SUI::Notify(EUINotify::Success, Build->GetStatus());
-        break;
-    }
-    bRestartAfterBuild = false;
-}
-
 TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 {
     if (IsPlaying())
@@ -279,7 +168,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
     }
-    if (IsBuilding())
+    if (FEditorBuilds::IsBuilding(*this))
     {
         return MakeError("A build is running already.");
     }
@@ -293,12 +182,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 #endif
     if (bRebuild)
     {
-        TResult<TUniquePtr<MProjectBuildTask>> Started =
-            MProjectBuildTask::Create(ENGINE_DIRECTORY, GetProjectFile(), Configuration, EBuildTarget::Editor);
-        ENGINE_RETURN_IF_ERROR(Started);
-        TakeBuild(Started.StealValue());
-        Build->SetLaunchArguments({"-RestoreSession"});
-        bRestartAfterBuild = true;
+        ENGINE_RETURN_IF_ERROR(FEditorBuilds::StartEditor(*this, Configuration));
         return FCommandResult{.Message = "Building the editor; it restarts with this scene and selection when the build succeeds."};
     }
 

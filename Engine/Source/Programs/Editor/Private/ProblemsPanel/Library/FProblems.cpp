@@ -1,15 +1,33 @@
 #include "ProblemsPanel/Library/FProblems.h"
 
+#include "Application/MApplication.h"
 #include "MEditor.h"
+#include "Transactions/MTransactions.h"
+
+const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
+{
+    FProblemsData& Data = Editor.GetProblemsData();
+    const MTransactions& Transactions = Editor.GetTransactions();
+    MApplication& Application = Editor.GetApplication();
+    const uint64 Frame = Application.GetFrameCount();
+    if (Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
+    {
+        Data.Problems =
+            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetAssetRegistry());
+        Data.ChangeCount = Transactions.GetChangeCount();
+        Data.Frame = Frame;
+    }
+    return Data.Problems;
+}
 
 int32 FProblems::Count(MEditor& Editor)
 {
-    return Editor.GetProblems().Num();
+    return Get(Editor).Num();
 }
 
 TArray<FProblemView> FProblems::GetViews(MEditor& Editor)
 {
-    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    const TArray<FSceneProblem>& Problems = Get(Editor);
     TArray<FProblemView> Views;
     for (int32 Index = 0; Index < Problems.Num(); ++Index)
     {
@@ -24,7 +42,7 @@ TArray<FProblemView> FProblems::GetViews(MEditor& Editor)
 
 void FProblems::Select(MEditor& Editor, int32 Index)
 {
-    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    const TArray<FSceneProblem>& Problems = Get(Editor);
     if (Index >= 0 && Index < Problems.Num())
     {
         Editor.Select(Problems[Index].Entity);
@@ -33,7 +51,7 @@ void FProblems::Select(MEditor& Editor, int32 Index)
 
 TOptional<FString> FProblems::Fix(MEditor& Editor, int32 Index)
 {
-    const TArray<FSceneProblem>& Problems = Editor.GetProblems();
+    const TArray<FSceneProblem>& Problems = Get(Editor);
     if (Index < 0 || Index >= Problems.Num())
     {
         return FString("The problem is gone.");

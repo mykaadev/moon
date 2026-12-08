@@ -46,8 +46,8 @@ public: // Functions
     /** Everything that the build printed, then a final line about the outcome */
     [[nodiscard]] const FString& GetLog() const { return Log; }
 
-    /** What was added to the log since the last call, for programs that show the output as it comes */
-    [[nodiscard]] FString TakeNewOutput();
+    /** The whole lines added to the log since the last call, for programs that read the output as it comes; a line still being written waits for its end */
+    [[nodiscard]] TArray<FString> TakeNewLines();
 
     /** How far the build got, from 0 to 1, from the build tool's newest "[step/steps]" line */
     [[nodiscard]] float GetProgress() const;
@@ -105,7 +105,7 @@ private: // Variables
     /** The build output */
     FString Log;
 
-    /** How much of Log TakeNewOutput has given */
+    /** How much of Log TakeNewLines has given */
     int32 TakenLength = 0;
 
     /** One line that describes the current state */

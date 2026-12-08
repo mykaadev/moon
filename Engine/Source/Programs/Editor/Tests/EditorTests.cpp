@@ -1,3 +1,4 @@
+#include "Builds/Library/FEditorBuilds.h"
 #include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -8,6 +9,20 @@
 #include "World/TBehaviorRef.h"
 
 #include <doctest/doctest.h>
+
+TEST_CASE("A build keeps its first compiler errors, and not its warnings or other lines")
+{
+    TArray<FString> Errors;
+    const TArray<FString> Lines = {
+        "[3/40] Building CXX object Ship.cpp.o",
+        "Ship.cpp:12:5: error: 'Speed' was not declared in this scope",
+        "Ship.cpp:20:1: warning: unused variable 'Fuel'",
+        "FAILED: Ship.cpp.o",
+    };
+    FEditorBuilds::ReadLines(Errors, Lines);
+    REQUIRE(Errors.Num() == 1);
+    CHECK(Errors[0].Contains("'Speed' was not declared"));
+}
 
 TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one replaces it")
 {

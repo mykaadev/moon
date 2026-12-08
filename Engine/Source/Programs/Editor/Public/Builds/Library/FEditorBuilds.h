@@ -1,0 +1,60 @@
+#pragma once
+
+#include "Builds/Data/FEditorBuildData.h"
+#include "CoreMinimal.h"
+
+// The editor's builds of its project: Build & Run builds the game and starts it, a restart
+// with a build builds the editor itself. Update follows the running build each frame, logging
+// the compiler's errors and warnings line by line
+//
+//     FEditorBuilds::Start(Editor, true);
+//     FEditorBuilds::Update(Editor);
+class FEditorBuilds final
+{
+public: // Functions
+    FEditorBuilds() = delete;
+
+    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
+    static void Register(class MEditor& Editor);
+
+    /** Stops the running build, lets go of it and removes the setting */
+    static void Unregister(class MEditor& Editor);
+
+    /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
+    static void Start(class MEditor& Editor, bool bRun);
+
+    /** Builds the editor in Configuration; when the build succeeds, the new editor starts with -RestoreSession and this one ends */
+    static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
+
+    /** Stops the running build */
+    static void Cancel(class MEditor& Editor);
+
+    /** True while a build runs */
+    [[nodiscard]] static bool IsBuilding(class MEditor& Editor);
+
+    /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
+    [[nodiscard]] static FString GetConfiguration(class MEditor& Editor);
+
+    /** Sets the configuration that Build and Build & Run use, for this run and the next */
+    static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
+
+    /** Follows the running build: its lines go to the log, and its end to a notice; call it each frame */
+    static void Update(class MEditor& Editor);
+
+    /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
+    static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
+
+private:
+    /** Makes Started the latest build, with no errors yet */
+    static void Take(FEditorBuildData& Data, TUniquePtr<class MProjectBuildTask> Started);
+
+    /** Tells how the build that just ended went, or ends this editor when the new one has started */
+    static void Finish(class MEditor& Editor);
+
+private: // Variables
+    /** The log category of the builds */
+    static constexpr FLogCategory LogBuild{"Build"};
+
+    /** How many error lines of a build are kept */
+    static constexpr int32 MaxErrors = 20;
+};

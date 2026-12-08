@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "Commands/MCommandArguments.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -50,7 +51,7 @@ TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
     for (const FStringView Configuration : MProjectBuildTask::Configurations)
     {
         Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true,
-            Editor.GetBuildConfiguration() == Configuration));
+            FEditorBuilds::GetConfiguration(Editor) == Configuration));
     }
     return Items;
 }
@@ -105,7 +106,7 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
         Editor.GetApplication().GetUI().FocusPanel(Item.Value);
         break;
     case EMainWindowAction::SetConfiguration:
-        Editor.SetBuildConfiguration(Item.Value);
+        FEditorBuilds::SetConfiguration(Editor, Item.Value);
         break;
     case EMainWindowAction::OpenDocument:
         if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)); Opened.IsError())
@@ -146,25 +147,25 @@ void FMainWindow::PressPlay(MEditor& Editor)
 FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
     const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
-    const bool bBuilding = Editor.IsBuilding();
+    const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     return {
         .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
         .bCanSave = Unsaved > 0,
         .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(),
                                          FString::FormatCount(Unsaved, "object", "objects"))
                                    : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
-        .Configuration = FString::Format("{}  {}", Editor.GetBuildConfiguration(), SUI::IconText(EUIIcon::ChevronDown)),
+        .Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
         .BuildTooltip = bBuilding ? FString("Stop the running build")
                                   : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)",
-                                        Editor.GetBuildConfiguration()),
+                                        FEditorBuilds::GetConfiguration(Editor)),
     };
 }
 
 void FMainWindow::PressBuild(MEditor& Editor)
 {
-    const bool bBuilding = Editor.IsBuilding();
+    const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     Editor.RunCommand(bBuilding ? "build.cancel" : "build.run");
 }
 
@@ -172,7 +173,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
 {
     // What the editor does now, in a chip of its color
     FStatusBarView View{.State = FString("Ready"), .StateTone = EUITone::Accent};
-    if (const MProjectBuildTask* const Build = Editor.GetBuild(); Build != nullptr && Build->IsBuilding())
+    if (const MProjectBuildTask* const Build = Editor.GetBuildData().Task.Get(); Build != nullptr && Build->IsBuilding())
     {
         View.State = FString::Format("Building {:.0f}%", Build->GetProgress() * 100.0f);
     }
@@ -245,11 +246,11 @@ FStringView FMainWindow::TakeDialogToOpen(MEditor& Editor)
 
 FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 {
-    const TArray<FString>& Errors = Editor.GetBuildErrors();
+    const TArray<FString>& Errors = Editor.GetBuildData().Errors;
     FBuildFailedView View;
     View.Summary = FString::Format(
         "Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.",
-        FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(), Editor.GetBuildConfiguration());
+        FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(), FEditorBuilds::GetConfiguration(Editor));
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
     {
         View.Errors.Add(Errors[Index]);

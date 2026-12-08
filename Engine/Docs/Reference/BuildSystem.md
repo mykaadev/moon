@@ -182,6 +182,16 @@ A module that uses the library then lists its name, such as `toml++`, in its dep
 
 `Engine/Binaries/<Configuration>/Launcher` lists your projects, builds and opens them (**Build & Run**, **Open in Editor**), and creates new ones from `Engine/Templates/`. A template is a folder copied with its placeholders filled in: `__ProjectName__` in file names, `{{ProjectName}}`, `{{ProjectId}}` and `{{EngineDirectory}}` in files. Each action shows the same command for a terminal, such as `Launcher -NewProject=MyGame -Location=Projects`.
 
+The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`:
+
+```cpp
+Task->Update();                                    // each frame
+for (const FString& Line : Task->TakeNewLines())   // whole lines only; a half-written one waits
+{
+    // keep the compiler's errors, show the rest
+}
+```
+
 ## Next
 
 [Guide 2](../Guides/02-CreatingAProject.md) creates a project; [Guide 4](../Guides/04-BuildingAndRunning.md) builds and runs it.

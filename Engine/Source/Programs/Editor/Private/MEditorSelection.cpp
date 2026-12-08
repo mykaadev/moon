@@ -106,19 +106,6 @@ void MEditor::SelectMany(TArrayView<const MEntity> Entities)
     SelectedFolder.Clear();
 }
 
-const TArray<FSceneProblem>& MEditor::GetProblems()
-{
-    // Found again after each change, and once a second for changes made outside commands
-    const uint64 Frame = Application->GetFrameCount();
-    if (ProblemsAt != GetTransactions().GetChangeCount() || Frame >= ProblemsFrame + 60)
-    {
-        Problems = FSceneProblems::Find(GetTransactions().GetWorld(), Application->GetComponentTypes(), Application->GetAssetRegistry());
-        ProblemsAt = GetTransactions().GetChangeCount();
-        ProblemsFrame = Frame;
-    }
-    return Problems;
-}
-
 void MEditor::DestroySelection()
 {
     // Every selected entity; in the edit world through the command, which can be undone

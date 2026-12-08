@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -9,7 +10,6 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "ProjectBuild/MProjectBuildTask.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/Library/FSceneCommands.h"
@@ -321,11 +321,11 @@ void MEditor::RegisterProjectCommands()
     };
     const auto CanBuild = [this]()
     {
-        return !IsBuilding();
+        return !FEditorBuilds::IsBuilding(*this);
     };
     const auto IsBuildRunning = [this]()
     {
-        return IsBuilding();
+        return FEditorBuilds::IsBuilding(*this);
     };
 
     Commands->Register({
@@ -348,8 +348,8 @@ void MEditor::RegisterProjectCommands()
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        StartBuild(true);
-        return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
+        FEditorBuilds::Start(*this, true);
+        return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, FEditorBuilds::GetConfiguration(*this))};
     },
     });
     Commands->Register({
@@ -361,8 +361,8 @@ void MEditor::RegisterProjectCommands()
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        StartBuild(false);
-        return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, BuildConfiguration.Get())};
+        FEditorBuilds::Start(*this, false);
+        return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, FEditorBuilds::GetConfiguration(*this))};
     },
     });
     Commands->Register({
@@ -373,7 +373,7 @@ void MEditor::RegisterProjectCommands()
         .CanRun = IsBuildRunning,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        CancelBuild();
+        FEditorBuilds::Cancel(*this);
         return FCommandResult{.Message = "Canceled the build."};
     },
     });
@@ -387,7 +387,7 @@ void MEditor::RegisterRestartCommands()
     };
     const auto CanRestart = [this]()
     {
-        return !IsPlaying() && !IsBuilding();
+        return !IsPlaying() && !FEditorBuilds::IsBuilding(*this);
     };
 
     Commands->Register({

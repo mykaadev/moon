@@ -5,6 +5,7 @@
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "ProblemsPanel/Library/FProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 
 void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNames, bool bDescending)
@@ -35,7 +36,7 @@ void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNa
 TMap<uint32, FString> FOutlinerSteps::GetProblems(MEditor& Editor)
 {
     TMap<uint32, FString> Problems;
-    for (const FSceneProblem& Problem : Editor.GetProblems())
+    for (const FSceneProblem& Problem : FProblems::Get(Editor))
     {
         if (Problem.Entity.IsValid() && Problems.Find(Problem.Entity.GetNumber()) == nullptr)
         {

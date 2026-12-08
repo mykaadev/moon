@@ -90,11 +90,17 @@ void MProjectBuildTask::Update()
     }
 }
 
-FString MProjectBuildTask::TakeNewOutput()
+TArray<FString> MProjectBuildTask::TakeNewLines()
 {
-    FString Output = Log.Mid(TakenLength);
-    TakenLength = Log.Len();
-    return Output;
+    // Up to the last line break; the rest is a line the build is still writing
+    const int32 End = Log.FindLast("\n");
+    if (End < TakenLength)
+    {
+        return {};
+    }
+    TArray<FString> Lines = Log.Mid(TakenLength, End - TakenLength).Split("\n");
+    TakenLength = End + 1;
+    return Lines;
 }
 
 float MProjectBuildTask::GetProgress() const

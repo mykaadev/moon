@@ -4,6 +4,7 @@
 #include "Application/MGame.h"
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "CommandsPanel/UI/SCommandsPanel.h"
@@ -50,29 +51,13 @@ void MEditor::OnStart(MApplication& InApplication)
     Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
-    RegisterBuildConfiguration();
+    FEditorBuilds::Register(*this);
     CreatePanels();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
     RegisterShortcutSettings();
     OpenFirstScene();
     ReadCommandLine();
-}
-
-void MEditor::RegisterBuildConfiguration()
-{
-    TArray<FString> Configurations;
-    for (const FStringView Configuration : MProjectBuildTask::Configurations)
-    {
-        Configurations.Add(FString(Configuration));
-    }
-    BuildConfiguration = Application->GetSettings().Register<FString>(
-        {
-            .Name = "editor.BuildConfiguration",
-            .Description = "The configuration that the editor's Build and Build & Run use",
-            .Options = MoveTemp(Configurations),
-        },
-        FString("Development"));
 }
 
 void MEditor::CreatePanels()
@@ -138,7 +123,7 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
     RunShortcuts();
-    UpdateBuild();
+    FEditorBuilds::Update(*this);
     FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
@@ -186,15 +171,13 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
-    CancelBuild();
-    InApplication.GetSettings().Unregister("editor.BuildConfiguration");
+    FEditorBuilds::Unregister(*this);
     for (const FString& Name : ShortcutSettings)
     {
         InApplication.GetSettings().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
     DestroyPanels();
-    Build.Reset();
     Commands.Reset();
     Documents.Clear();
     Application = nullptr;
