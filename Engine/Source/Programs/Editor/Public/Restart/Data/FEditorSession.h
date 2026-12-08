@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ViewportPanel/Data/FViewportViews.h"
+#include "World/FEntityRef.h"
 
 // What the editor was showing, written before it restarts and read when it starts again with
 // -RestoreSession: the open documents, the selection and the viewport's views
@@ -10,19 +12,19 @@ struct FEditorSession final
     MPROPERTY()
     FString Scene{};
 
-    /** The prefabs open in tabs, such as "Prefabs/Ship", separated by ";" */
+    /** The prefabs open in tabs, such as "Prefabs/Ship" */
     MPROPERTY()
-    FString Prefabs{};
+    TArray<FString> Prefabs{};
 
     /** The index of the active tab: 0 for the scene, then the prefabs in order */
     MPROPERTY()
     int32 ActiveDocument = 0;
 
-    /** The ids of the selected entities of the active tab, separated by ";", the primary last */
+    /** The selected entities of the active tab, the primary last */
     MPROPERTY()
-    FString Selection{};
+    TArray<FEntityRef> Selection{};
 
     /** The viewport's panes and their cameras */
     MPROPERTY()
-    FString Views{};
+    FViewportViews Views{};
 };

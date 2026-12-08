@@ -46,11 +46,23 @@ public: // Functions
     /** Everything that the build printed, then a final line about the outcome */
     [[nodiscard]] const FString& GetLog() const { return Log; }
 
-    /** What was added to the log since the last call, for programs that show the output as it comes */
-    [[nodiscard]] FString TakeNewOutput();
+    /** The whole lines added to the log since the last call, for programs that read the output as it comes; a line still being written waits for its end */
+    [[nodiscard]] TArray<FString> TakeNewLines();
 
     /** How far the build got, from 0 to 1, from the build tool's newest "[step/steps]" line */
     [[nodiscard]] float GetProgress() const;
+
+    /**
+     * The whole lines of Log after its first Taken characters, moving Taken past them; a last line with no line break yet
+     * stays for a later call
+     */
+    [[nodiscard]] static TArray<FString> TakeWholeLines(const FString& Log, int32& Taken);
+
+    /**
+     * Drops the oldest text of Log beyond MaxLength, moving Taken with it; when untaken text is dropped, Taken moves past
+     * the cut line, so the next lines taken are whole
+     */
+    static void TrimLog(FString& Log, int32& Taken, int32 MaxLength);
 
     /** One line that describes the current state */
     [[nodiscard]] const FString& GetStatus() const { return Status; }
@@ -105,7 +117,7 @@ private: // Variables
     /** The build output */
     FString Log;
 
-    /** How much of Log TakeNewOutput has given */
+    /** How much of Log TakeNewLines has given */
     int32 TakenLength = 0;
 
     /** One line that describes the current state */

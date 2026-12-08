@@ -19,18 +19,29 @@
 #include "World/FScenePlane.h"
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
 SAssetViewerPanel::~SAssetViewerPanel() = default;
 
-void SAssetViewerPanel::Start()
+void SAssetViewerPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
     FAssetViewer::Start(Data, Editor);
-    Application.GetUI().GetPanels().Register({
+}
+
+void SAssetViewerPanel::OnStop()
+{
+    FAssetViewer::Stop(Data);
+    Picture.Reset();
+    WorldRenderer.Reset();
+}
+
+TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
+{
+    return {FUIPanelDesc{
         .Id = FString(FAssetViewer::PanelId),
         .Title = "Asset Viewer",
         .Group = "Assets",
@@ -40,15 +51,7 @@ void SAssetViewerPanel::Start()
     {
         Draw();
     },
-    });
-}
-
-void SAssetViewerPanel::Stop()
-{
-    FAssetViewer::Stop(Data);
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FAssetViewer::PanelId);
-    Picture.Reset();
-    WorldRenderer.Reset();
+    }};
 }
 
 void SAssetViewerPanel::Draw()
@@ -76,7 +79,7 @@ void SAssetViewerPanel::Draw()
     // The words over it: the sockets' names, then the report
     if (Mesh.IsValid())
     {
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Canvas,
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.GetPane().View.GetCameraView()), Canvas,
             Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }
@@ -173,7 +176,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
         return;
     }
     bDrawn = false;
-    const FVector2 PictureSize{FMath::Floor(Data.View.PictureSize.X), FMath::Floor(Data.View.PictureSize.Y)};
+    const FVector2 PictureSize{FMath::Floor(Data.View.GetPane().PictureSize.X), FMath::Floor(Data.View.GetPane().PictureSize.Y)};
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f || !Data.Preview.IsValid())
     {
         return;

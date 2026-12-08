@@ -66,6 +66,16 @@ const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.G
 
 To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
 
+The game window and the editor's play view draw a game the same way, with one call: the meshes, then `OnRenderBackground`, the sprites, `OnRender`, then the debug shapes. A tool that shows a game in a picture of its own calls it too:
+
+```cpp
+FGameDrawOptions Options;
+Options.Alpha = Application.GetFixedStepAlpha();   // blend between fixed steps
+Options.PictureSize = Pixels;
+Options.bEmptyCamera = true;                       // the picture is shared with other views
+const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Debug, Renderer, WorldRenderer, Options, Frozen);
+```
+
 The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the canvas's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera:
 
 ```cpp

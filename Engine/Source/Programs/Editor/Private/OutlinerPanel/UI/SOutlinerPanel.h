@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
 
@@ -11,19 +12,19 @@
 // problem. The foot counts what shows, what is unsaved and what is selected. A right-click
 // opens a menu of commands for an entity, a folder or the empty space; F2 renames the selected
 // entity in place. Beside it, the Scenes panel lists the project's scenes
-class SOutlinerPanel final
+class SOutlinerPanel final : public SEditorPanel
 {
 public: // Functions
     /** The Outliner of InEditor */
     explicit SOutlinerPanel(class MEditor& InEditor);
 
-    /** Registers the panel, the Scenes panel and the rename command */
-    void Start();
-
-    /** Removes the panels and the rename command */
-    void Stop();
-
 private:
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    void OnStart() override;
+    void OnStop() override;
+    //~ End SEditorPanel
+
     /** Draws the panel */
     void Draw();
 
@@ -64,9 +65,6 @@ private:
     void DrawRenameField(MEntity Entity);
 
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** The Outliner's state */
     FOutlinerData Data;
 

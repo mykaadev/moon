@@ -4,62 +4,9 @@
 #include "Debug/DebugTypes.h"
 #include "Rendering/RenderingTypes.h"
 #include "UI/UITypes.h"
+#include "ViewportPanel/Data/FViewBookmarkList.h"
+#include "ViewportPanel/Data/FViewportViews.h"
 #include "World/MEntity.h"
-
-// A direction the editor's viewport looks from
-enum class EEditorView : uint8
-{
-    Perspective,
-    Top,
-    Bottom,
-    Front,
-    Back,
-    Right,
-    Left,
-};
-
-// Where the editor's view looks from: its direction, the point it looks at, and how near it is
-struct FEditorViewPose final
-{
-    /** The direction it looks from */
-    EEditorView View = EEditorView::Top;
-
-    /** The point the view centers on, in centimeters */
-    FVector Target{};
-
-    /** In the orthographic views, the pixels of the picture per centimeter */
-    float PixelsPerCentimeter = 0.1f;
-
-    /** In perspective, the turn around the world's Z axis, in degrees */
-    float Yaw = -35.0f;
-
-    /** In perspective, how far it looks down, in degrees */
-    float Pitch = 30.0f;
-
-    /** In perspective, how far the eye is from Target, in centimeters */
-    float Distance = 3000.0f;
-
-    /** True when every value is the same */
-    [[nodiscard]] bool operator==(const FEditorViewPose& Other) const = default;
-
-    /** True for the six views along the axes */
-    [[nodiscard]] bool IsOrthographic() const { return View != EEditorView::Perspective; }
-
-    /** The direction it looks */
-    [[nodiscard]] FVector GetForward() const;
-
-    /** The direction of the picture's right, level with the ground in perspective so the view never rolls */
-    [[nodiscard]] FVector GetRight() const;
-
-    /** The direction of the picture's top */
-    [[nodiscard]] FVector GetUp() const;
-
-    /** Where the eye is: Distance behind Target in perspective, Target itself in the orthographic views */
-    [[nodiscard]] FVector GetEye() const;
-
-    /** The turn whose forward, right and up axes are the view's, as a 3D scene is seen through it */
-    [[nodiscard]] FQuat GetRotation() const;
-};
 
 // What a drag in the viewport does to the selection
 enum class EViewportTool : uint8
@@ -414,14 +361,6 @@ struct FViewportToolView final
 
     /** What it does */
     FString Tooltip{};
-};
-
-// How many panes the viewport shows
-enum class EViewportLayout : uint8
-{
-    One,  // One view
-    Two,  // Two views side by side
-    Four, // Four views in a grid
 };
 
 // The viewport's own menu actions

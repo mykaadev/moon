@@ -3,18 +3,21 @@
 #include "CoreMinimal.h"
 #include "Restart/Data/FEditorSession.h"
 
-// The file that carries an editor session across a restart, in the user's data folder:
-// Engine/Sessions/<Project>Editor.toml
+// An editor session across a restart: what the editor shows, kept in a file in the user's data
+// folder, Engine/Sessions/<Project>Editor.toml, and shown again when the new editor starts
 //
-//     FEditorSessions::Save(Session, "MoonMiner");
-//     const TResult<FEditorSession> Loaded = FEditorSessions::Load("MoonMiner");
+//     FEditorSessions::Save(FEditorSessions::Capture(Editor), "MoonMiner");
+//     if (const TResult<FEditorSession> Loaded = FEditorSessions::Load("MoonMiner"); Loaded.IsOk()) { FEditorSessions::Restore(Editor, *Loaded); }
 class FEditorSessions final
 {
 public: // Functions
     FEditorSessions() = delete;
 
-    /** The session file of ProjectName's editor */
-    [[nodiscard]] static TResult<FString> GetFile(FStringView ProjectName);
+    /** What Editor shows now: the documents, the selection and the views */
+    [[nodiscard]] static FEditorSession Capture(class MEditor& Editor);
+
+    /** Reopens in Editor what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
+    static void Restore(class MEditor& Editor, const FEditorSession& Session);
 
     /** Writes Session as the session of ProjectName's editor */
     static TResult<void> Save(const FEditorSession& Session, FStringView ProjectName);
@@ -27,4 +30,8 @@ public: // Functions
 
     /** A session from the text of a file */
     [[nodiscard]] static TResult<FEditorSession> Read(FStringView Text);
+
+private: // Variables
+    /** The folder of the user's data that holds the session files */
+    static constexpr FStringView Folder = "Sessions";
 };

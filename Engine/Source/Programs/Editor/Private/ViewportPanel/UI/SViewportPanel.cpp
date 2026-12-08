@@ -29,18 +29,34 @@ static constexpr float NavigationRadius = 45.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
 SViewportPanel::~SViewportPanel() = default;
 
-void SViewportPanel::Start()
+void SViewportPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
     FViewport::Start(Data, Editor);
-    Application.GetUI().GetPanels().Register({
+}
+
+void SViewportPanel::OnStop()
+{
+    FViewport::Stop(Editor);
+    PaneRenders.Clear();
+    for (TUniquePtr<MTexture>& Texture : BadgeTextures)
+    {
+        Texture.Reset();
+    }
+    BadgeTextureSize = 0;
+    WorldRenderer.Reset();
+}
+
+TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
+{
+    return {FUIPanelDesc{
         .Id = FString(FViewport::PanelId),
         .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
@@ -54,20 +70,7 @@ void SViewportPanel::Start()
     {
         Draw();
     },
-    });
-}
-
-void SViewportPanel::Stop()
-{
-    FViewport::Stop(Editor);
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FViewport::PanelId);
-    PaneRenders.Clear();
-    for (TUniquePtr<MTexture>& Texture : BadgeTextures)
-    {
-        Texture.Reset();
-    }
-    BadgeTextureSize = 0;
-    WorldRenderer.Reset();
+    }};
 }
 
 FVector SViewportPanel::GetViewCenter() const
@@ -82,7 +85,7 @@ void SViewportPanel::SetTool(EViewportTool Tool)
 
 void SViewportPanel::SetView(EEditorView View)
 {
-    Data.View.SwitchView(View, Data.PictureSize);
+    Data.GetPane().View.SwitchView(View, Data.GetPane().PictureSize);
 }
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -401,7 +404,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         }
         if (bHovered && Canvas.WasClicked())
         {
-            Data.View.SwitchView(Ball.View, Data.PictureSize);
+            Data.GetPane().View.SwitchView(Ball.View, Data.GetPane().PictureSize);
         }
     }
     const bool bOverLabel = DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});

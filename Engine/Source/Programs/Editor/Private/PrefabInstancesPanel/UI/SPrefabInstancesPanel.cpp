@@ -9,13 +9,13 @@
 
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SPrefabInstancesPanel::Start()
+TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
 {
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    return {FUIPanelDesc{
         .Id = FString(FPrefabInstances::PanelId),
         .Title = "Instances",
         .Group = "Scene",
@@ -26,12 +26,7 @@ void SPrefabInstancesPanel::Start()
     {
         Draw();
     },
-    });
-}
-
-void SPrefabInstancesPanel::Stop()
-{
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FPrefabInstances::PanelId);
+    }};
 }
 
 void SPrefabInstancesPanel::Draw()

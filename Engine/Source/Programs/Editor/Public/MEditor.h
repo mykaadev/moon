@@ -2,13 +2,14 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
+#include "Builds/Data/FEditorBuildData.h"
 #include "Commands/MCommands.h"
 #include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
 #include "GameProgram.h"
 #include "MainWindow/Data/FMainWindowData.h"
+#include "ProblemsPanel/Data/FProblemsData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
-#include "SceneEditing/Library/FSceneProblems.h"
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
 
@@ -186,32 +187,14 @@ public: // Functions
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
 
-    /** The Content Browser panel */
-    [[nodiscard]] class SContentBrowserPanel& GetContentBrowser() const { return *ContentBrowser; }
+    /** The problems of the edit world as found last */
+    [[nodiscard]] FProblemsData& GetProblemsData() { return ProblemsData; }
 
-    /** The problems of the edit world, found again after each change and once a second */
-    [[nodiscard]] const TArray<FSceneProblem>& GetProblems();
+    /** The builds: the latest one, its configuration and its errors */
+    [[nodiscard]] FEditorBuildData& GetBuildData() { return BuildData; }
 
-    /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
-    void StartBuild(bool bRun);
-
-    /** Stops the running build */
-    void CancelBuild();
-
-    /** The latest build, running or finished, or null */
-    [[nodiscard]] const class MProjectBuildTask* GetBuild() const { return Build.Get(); }
-
-    /** True while a build runs */
-    [[nodiscard]] bool IsBuilding() const;
-
-    /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
-    [[nodiscard]] FString GetBuildConfiguration() const { return BuildConfiguration.Get(); }
-
-    /** Sets the configuration that Build and Build & Run use, for this run and the next */
-    void SetBuildConfiguration(FStringView Configuration);
-
-    /** The first lines of the latest build that report errors */
-    [[nodiscard]] const TArray<FString>& GetBuildErrors() const { return BuildErrors; }
+    /** The builds, to read: the latest one, its configuration and its errors */
+    [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -243,6 +226,9 @@ public: // Functions
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
+    /** The Viewport panel */
+    [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
+
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
@@ -255,9 +241,6 @@ public: // Functions
     /** What the asset commands use: the registry, the open scene, the components and the project file */
     [[nodiscard]] struct FAssetCommandContext GetAssetContext();
 
-    /** The Project Settings window */
-    [[nodiscard]] class SProjectSettingsPanel& GetProjectSettings() const { return *ProjectSettings; }
-
 private: // Functions
     /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
     [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
@@ -265,11 +248,12 @@ private: // Functions
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
-    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
-    void RegisterBuildConfiguration();
-
-    /** Makes and starts the panels, bars and dialogs */
+    /** Makes the bars and the palette, then makes and starts the panels */
     void CreatePanels();
+
+    /** Adds Panel to the panels, and returns it */
+    template <typename PanelType>
+    PanelType* AddPanel(TUniquePtr<PanelType> Panel);
 
     /** Stops and destroys the panels, bars and dialogs */
     void DestroyPanels();
@@ -334,24 +318,6 @@ private: // Functions
      */
     TResult<FCommandResult> Restart(bool bRebuild);
 
-    /** What the editor shows now: the documents, the selection and the views */
-    [[nodiscard]] struct FEditorSession CaptureSession();
-
-    /** Reopens what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
-    void RestoreSession(const struct FEditorSession& Session);
-
-    /** Follows the running build: its errors go to the log, and its end to a notice */
-    void UpdateBuild();
-
-    /** Makes Started the latest build, with no errors or output yet */
-    void TakeBuild(TUniquePtr<class MProjectBuildTask> Started);
-
-    /** Logs the build's new whole lines of errors and warnings, keeping the first errors */
-    void LogBuildOutput();
-
-    /** Tells how the build that just ended went, or ends this editor when the new one has started */
-    void FinishBuild();
-
     /**
      * Reopens the document Index when Changes touch its files and it has no unsaved changes, keeping the selection;
      * true when it reopened
@@ -370,9 +336,6 @@ private: // Functions
 private: // Variables
     /** The log category of the editor */
     static constexpr FLogCategory LogEditor{"Editor"};
-
-    /** The log category of the builds */
-    static constexpr FLogCategory LogBuild{"Build"};
 
     /** The name of the project */
     FString ProjectName;
@@ -428,23 +391,17 @@ private: // Variables
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;
 
-    /** The Viewport panel */
-    TUniquePtr<class SViewportPanel> Viewport;
+    /** The panels, in the order they start and the Window menu lists them */
+    TArray<TUniquePtr<class SEditorPanel>> Panels;
 
-    /** The Outliner panel */
-    TUniquePtr<class SOutlinerPanel> Outliner;
+    /** The Viewport panel, one of the panels */
+    class SViewportPanel* Viewport = nullptr;
 
-    /** The Details panel */
-    TUniquePtr<class SDetailsPanel> Details;
+    /** The Content Browser panel, one of the panels */
+    class SContentBrowserPanel* ContentBrowser = nullptr;
 
-    /** The Content Browser panel */
-    TUniquePtr<class SContentBrowserPanel> ContentBrowser;
-
-    /** The Asset Viewer panel */
-    TUniquePtr<class SAssetViewerPanel> AssetViewer;
-
-    /** The History panel */
-    TUniquePtr<class SHistoryPanel> History;
+    /** The Asset Viewer panel, one of the panels */
+    class SAssetViewerPanel* AssetViewer = nullptr;
 
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;
@@ -464,26 +421,8 @@ private: // Variables
     /** The status bar */
     TUniquePtr<class SEditorStatusBar> StatusBar;
 
-    /** The Commands panel */
-    TUniquePtr<class SCommandsPanel> CommandsPanel;
-
-    /** The Problems panel */
-    TUniquePtr<class SProblemsPanel> ProblemsPanel;
-
-    /** The Instances panel */
-    TUniquePtr<class SPrefabInstancesPanel> PrefabInstancesPanel;
-
-    /** The problems found last */
-    TArray<FSceneProblem> Problems;
-
-    /** The history's change count when the problems were found */
-    uint64 ProblemsAt = UINT64_MAX;
-
-    /** The frame when the problems were found */
-    uint64 ProblemsFrame = 0;
-
-    /** The Project Settings window */
-    TUniquePtr<class SProjectSettingsPanel> ProjectSettings;
+    /** The problems of the edit world as found last */
+    FProblemsData ProblemsData;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;
@@ -497,18 +436,6 @@ private: // Variables
     /** The last frame that held back the command of HeldShortcut; unset when none has */
     TOptional<uint64> ShortcutHeldFrame;
 
-    /** The latest build */
-    TUniquePtr<class MProjectBuildTask> Build;
-
-    /** True while a build runs that restarts the editor once it is done */
-    bool bRestartAfterBuild = false;
-
-    /** The configuration of Build and Build & Run */
-    TSetting<FString> BuildConfiguration;
-
-    /** The first lines of the latest build that report errors */
-    TArray<FString> BuildErrors;
-
-    /** The part of the latest build's output that is not a whole line yet */
-    FString BuildLinePart;
+    /** The builds */
+    FEditorBuildData BuildData;
 };

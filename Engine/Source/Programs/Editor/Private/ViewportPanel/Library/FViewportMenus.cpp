@@ -325,7 +325,7 @@ void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData&
         Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
     }
     Items.Add(FMenus::SubmenuEnd());
-    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.BookmarkSetting.Get(), Editor.GetActiveFile().GetReference());
+    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.Bookmarks, Editor.GetActiveFile().GetReference());
     Items.Add(FMenus::SubmenuBegin("Go to Bookmark", !Slots.IsEmpty()));
     for (const int32 Slot : Slots)
     {
@@ -343,7 +343,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
             ? FString("Perspective")
             : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
         FMenuItem Item = FMenus::Command(Editor, FViewportCommands::GetViewCommandId(Choice), {}, Name);
-        Item.bChecked = Data.View.GetPose().View == Choice;
+        Item.bChecked = Data.GetPane().View.GetPose().View == Choice;
         Items.Add(MoveTemp(Item));
     }
     Items.Add(FMenus::Separator());

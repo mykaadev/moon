@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common/Library/FMenus.h"
+#include "Common/UI/SEditorPanel.h"
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
 
@@ -8,7 +9,7 @@
 // the search, the view options, Import… and a chip for each kind of asset. Then three columns,
 // which bars between them resize: the folders of Content as a striped tree; the assets of the
 // folder as tiles; and the selected asset's details, actions and references
-class SContentBrowserPanel final
+class SContentBrowserPanel final : public SEditorPanel
 {
 public: // Functions
     /** The content browser of InEditor */
@@ -17,19 +18,16 @@ public: // Functions
     /** Releases the pictures */
     ~SContentBrowserPanel();
 
-    SContentBrowserPanel(const SContentBrowserPanel&) = delete;
-    SContentBrowserPanel& operator=(const SContentBrowserPanel&) = delete;
-
-    /** Registers the panel */
-    void Start();
-
-    /** Removes the panel and lets the pictures go */
-    void Stop();
-
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 
 private:
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    void OnStart() override;
+    void OnStop() override;
+    //~ End SEditorPanel
+
     /** Draws the panel */
     void Draw();
 
@@ -78,11 +76,7 @@ private:
     /** Draws the question before a delete, with the references that will break */
     void DrawDeleteConfirm(const FContentDetailsView& Details);
 
-
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** The browser's state */
     FContentBrowserData Data;
 

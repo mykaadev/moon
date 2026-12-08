@@ -2,11 +2,12 @@
 
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
 #include "Common/Library/FMenus.h"
+#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 
 // The Asset Viewer panel: one mesh on its own in perspective, lit as the open scene, with its
 // collision, sockets, box and file report, under a bar with its name, warnings and Show menu
-class SAssetViewerPanel final
+class SAssetViewerPanel final : public SEditorPanel
 {
 public: // Functions
     /** The viewer of InEditor */
@@ -15,19 +16,16 @@ public: // Functions
     /** Releases the picture and the world renderer */
     ~SAssetViewerPanel();
 
-    SAssetViewerPanel(const SAssetViewerPanel&) = delete;
-    SAssetViewerPanel& operator=(const SAssetViewerPanel&) = delete;
-
-    /** Registers the panel and asset.view */
-    void Start();
-
-    /** Removes them */
-    void Stop();
-
     /** Draws the mesh into the picture when the panel was drawn this frame; call it after the panels */
     void Render(class MRenderer& Renderer);
 
 private: // Functions
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    void OnStart() override;
+    void OnStop() override;
+    //~ End SEditorPanel
+
     /** Draws the panel: the bar, the picture, the words over it, and the mouse's work */
     void Draw();
 
@@ -41,9 +39,6 @@ private: // Functions
     void DrawReport(const class SUICanvas& Canvas, const struct FMeshData& Mesh);
 
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** The viewer's state, which its library writes and this panel reads */
     FAssetViewerData Data;
 

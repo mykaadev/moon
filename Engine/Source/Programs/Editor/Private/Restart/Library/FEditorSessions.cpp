@@ -1,44 +1,102 @@
 #include "Restart/Library/FEditorSessions.h"
 
+#include "Common/Library/FEditorUserFiles.h"
+#include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Platform/Library/FPlatformPaths.h"
+#include "MEditor.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
+#include "SceneEditing/MSceneDocument.h"
+#include "ViewportPanel/UI/SViewportPanel.h"
 
-TResult<FString> FEditorSessions::GetFile(FStringView ProjectName)
+// The log category of the session's messages
+static constexpr FLogCategory LogEditorSessions{"EditorSessions"};
+
+FEditorSession FEditorSessions::Capture(MEditor& Editor)
 {
-    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
-    ENGINE_RETURN_IF_ERROR(UserData);
-    return FPath::Combine(UserData.GetValue(), FString::Format("Sessions/{}Editor.toml", ProjectName));
+    FEditorSession Session;
+    Session.Scene = Editor.GetSceneDocument().IsUntitled() ? FString() : Editor.GetSceneDocument().GetReference();
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    for (int32 Index = 1; Index < Documents.Num(); ++Index)
+    {
+        Session.Prefabs.Add(Documents[Index]->GetFile().GetReference());
+    }
+    Session.ActiveDocument = Editor.GetActiveDocument();
+    for (const MEntity Entity : Editor.GetSelectedEntities())
+    {
+        if (Entity.GetId().IsValid())
+        {
+            Session.Selection.Add(FEntityRef::To(Entity));
+        }
+    }
+    Session.Views = Editor.GetViewport().WriteViews();
+    return Session;
+}
+
+void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
+{
+    // The scene, unless it is the one open already, then the prefab tabs
+    if (!Session.Scene.IsEmpty() && Session.Scene != Editor.GetSceneDocument().GetReference())
+    {
+        if (const TResult<int32> Opened = Editor.GetSceneDocument().Open(Session.Scene); Opened.IsError())
+        {
+            FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
+        }
+    }
+    for (const FString& Prefab : Session.Prefabs)
+    {
+        if (const TResult<int32> Opened = Editor.OpenPrefabDocument(Prefab); Opened.IsError())
+        {
+            FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
+        }
+    }
+    const int32 DocumentCount = Editor.GetDocuments().Num();
+    Editor.ActivateDocument(FMath::Clamp(Session.ActiveDocument, 0, DocumentCount - 1));
+
+    // The selection, skipping the entities that are gone
+    TArray<MEntity> Entities;
+    for (const FEntityRef& Reference : Session.Selection)
+    {
+        if (const MEntity Entity = Reference.Resolve(Editor.GetShownWorld()); Entity.IsValid())
+        {
+            Entities.Add(Entity);
+        }
+    }
+    Editor.SelectMany(Entities);
+    Editor.GetViewport().ReadViews(Session.Views);
+    FLog::Info(LogEditorSessions, "Restored the session: {}, {} open, {} selected.",
+        Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene,
+        FString::FormatCount(DocumentCount, "tab", "tabs"), Entities.Num());
 }
 
 TResult<void> FEditorSessions::Save(const FEditorSession& Session, FStringView ProjectName)
 {
-    const TResult<FString> File = GetFile(ProjectName);
-    ENGINE_RETURN_IF_ERROR(File);
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(File.GetValue())));
-    return FFileSystem::WriteTextFile(File.GetValue(), Write(Session));
+    return FEditorUserFiles::Save(Folder, ProjectName, Write(Session));
 }
 
 TResult<FEditorSession> FEditorSessions::Load(FStringView ProjectName)
 {
-    const TResult<FString> File = GetFile(ProjectName);
-    ENGINE_RETURN_IF_ERROR(File);
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    const TResult<TOptional<FString>> Text = FEditorUserFiles::Load(Folder, ProjectName);
     ENGINE_RETURN_IF_ERROR(Text);
-    (void)FFileSystem::DeleteFile(File.GetValue());
-    return Read(Text.GetValue());
+    if (!Text.GetValue().IsSet())
+    {
+        return MakeError("There is no saved session.");
+    }
+    if (const TResult<FString> File = FEditorUserFiles::GetFile(Folder, ProjectName); File.IsOk())
+    {
+        (void)FFileSystem::DeleteFile(File.GetValue());
+    }
+    return Read(Text.GetValue().GetValue());
 }
 
 FString FEditorSessions::Write(const FEditorSession& Session)
 {
-    return FString::Format("[Session]\n{}", FPropertyText::Write(FReflection::GetStruct<FEditorSession>(), &Session, false, "Session"));
+    return FPropertyText::WriteDocument(FReflection::GetStruct<FEditorSession>(), &Session, "Session");
 }
 
 TResult<FEditorSession> FEditorSessions::Read(FStringView Text)
 {
     FEditorSession Session;
-    ENGINE_RETURN_IF_ERROR(FPropertyText::Read(FReflection::GetStruct<FEditorSession>(), &Session, Text, "Session"));
+    ENGINE_RETURN_IF_ERROR(FPropertyText::ReadDocument(FReflection::GetStruct<FEditorSession>(), &Session, Text, "Session"));
     return Session;
 }

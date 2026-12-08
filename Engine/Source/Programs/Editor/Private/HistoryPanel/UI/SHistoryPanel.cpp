@@ -12,13 +12,13 @@
 // The id of the History panel
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SHistoryPanel::Start()
+TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
 {
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    return {FUIPanelDesc{
         .Id = FString(FHistory::PanelId),
         .OldIds = {"Level.History"},
         .Title = "History",
@@ -29,12 +29,7 @@ void SHistoryPanel::Start()
     {
         Draw();
     },
-    });
-}
-
-void SHistoryPanel::Stop()
-{
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FHistory::PanelId);
+    }};
 }
 
 void SHistoryPanel::Draw()

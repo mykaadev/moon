@@ -81,8 +81,13 @@ TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEdi
     {
         return MakeError("Save the scene first: bookmarks are kept by its name.");
     }
-    Editor.GetApplication().SetUserSetting("editor.ViewBookmarks",
-        FViewBookmarks::Set(Data.BookmarkSetting.Get(), Document.GetReference(), Slot, Data.View.GetFinalPose()));
+    FViewBookmarkList Bookmarks = Data.Bookmarks;
+    FViewBookmarks::Set(Bookmarks, Document.GetReference(), Slot, Data.GetPane().View.GetFinalPose());
+    if (Data.bKeepBookmarks)
+    {
+        ENGINE_RETURN_IF_ERROR(FViewBookmarks::Save(Bookmarks, Editor.GetProjectName()));
+    }
+    Data.Bookmarks = MoveTemp(Bookmarks);
     return FCommandResult{.Message = FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName())};
 }
 
@@ -173,7 +178,7 @@ void FViewportCommands::RegisterViews(FViewportData& Data, MEditor& Editor)
                 .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
                 .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
         {
-            Data.View.SwitchView(ViewToSet, Data.PictureSize);
+            Data.GetPane().View.SwitchView(ViewToSet, Data.GetPane().PictureSize);
             return FCommandResult{};
         },
             });

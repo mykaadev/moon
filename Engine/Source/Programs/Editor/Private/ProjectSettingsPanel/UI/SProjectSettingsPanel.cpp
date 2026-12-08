@@ -10,13 +10,23 @@
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SProjectSettingsPanel::Start()
+void SProjectSettingsPanel::OnStart()
 {
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    FProjectSettings::RegisterCommands(Data, Editor);
+}
+
+void SProjectSettingsPanel::OnStop()
+{
+    FProjectSettings::UnregisterCommands(Editor);
+}
+
+TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
+{
+    return {FUIPanelDesc{
         .Id = FString(FProjectSettings::PanelId),
         .Title = "Project Settings",
         .Group = "Editor",
@@ -27,19 +37,7 @@ void SProjectSettingsPanel::Start()
     {
         Draw();
     },
-    });
-    FProjectSettings::RegisterCommands(Data, Editor);
-}
-
-void SProjectSettingsPanel::Stop()
-{
-    FProjectSettings::UnregisterCommands(Editor);
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FProjectSettings::PanelId);
-}
-
-void SProjectSettingsPanel::Show(FStringView Section)
-{
-    FProjectSettings::Show(Data, Editor, Section);
+    }};
 }
 
 void SProjectSettingsPanel::Draw()

@@ -114,7 +114,7 @@ TEST_CASE("Only a speed the wheel changed is marked for saving, and a speed read
 TEST_CASE("The viewport holds the mouse only while flying, orbiting or panning in perspective")
 {
     FViewportData Data;
-    Data.View.SwitchView(EEditorView::Perspective, TestPicture);
+    Data.GetPane().View.SwitchView(EEditorView::Perspective, TestPicture);
     CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingLeft = true}));
     CHECK(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingMiddle = true}));
     Data.bFlying = true;
@@ -125,7 +125,7 @@ TEST_CASE("The viewport holds the mouse only while flying, orbiting or panning i
     Data.bOrbiting = false;
 
     // A flat view pans with the cursor in sight, so the world stays under it
-    Data.View.SwitchView(EEditorView::Top, TestPicture);
+    Data.GetPane().View.SwitchView(EEditorView::Top, TestPicture);
     CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingMiddle = true}));
     CHECK_FALSE(FViewportNavigation::WantsMouseCapture(Data, {.bDraggingRight = true}));
 }
@@ -134,14 +134,12 @@ TEST_CASE("Piloting stopped from another pane gives the pane that piloted its ow
 {
     FViewportData Data;
     Data.Panes.Add({});
-    Data.Panes.Add({});
-    FViewport::SelectPane(Data, 0);
     Data.PilotPane = 0;
-    Data.View.SetFieldOfView(30.0f);
+    Data.GetPane().View.SetFieldOfView(30.0f);
     FViewport::SelectPane(Data, 1);
     FViewportEdits::StopPiloting(Data);
     FViewport::SelectPane(Data, 0);
-    CHECK(Data.View.GetFieldOfView() == doctest::Approx(MEditorViewCamera::DefaultFieldOfView));
+    CHECK(Data.GetPane().View.GetFieldOfView() == doctest::Approx(MEditorViewCamera::DefaultFieldOfView));
 }
 
 TEST_CASE("Framing a box puts all its corners inside the picture, in perspective and without")

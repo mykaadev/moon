@@ -10,14 +10,14 @@
 
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : Editor(InEditor)
+    : SEditorPanel(InEditor)
 {
 }
 
-void SProblemsPanel::Start()
+TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
 {
     // Its tab counts the problems
-    Editor.GetApplication().GetUI().GetPanels().Register({
+    return {FUIPanelDesc{
         .Id = FString(FProblems::PanelId),
         .Title = "Problems",
         .Group = "Scene",
@@ -32,12 +32,7 @@ void SProblemsPanel::Start()
     {
         return FProblems::Count(Editor);
     },
-    });
-}
-
-void SProblemsPanel::Stop()
-{
-    Editor.GetApplication().GetUI().GetPanels().Unregister(FProblems::PanelId);
+    }};
 }
 
 void SProblemsPanel::Draw()

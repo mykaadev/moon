@@ -4,6 +4,7 @@
 #include "Application/MGame.h"
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "CommandsPanel/UI/SCommandsPanel.h"
@@ -50,7 +51,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
-    RegisterBuildConfiguration();
+    FEditorBuilds::Register(*this);
     CreatePanels();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
@@ -59,47 +60,33 @@ void MEditor::OnStart(MApplication& InApplication)
     ReadCommandLine();
 }
 
-void MEditor::RegisterBuildConfiguration()
-{
-    TArray<FString> Configurations;
-    for (const FStringView Configuration : MProjectBuildTask::Configurations)
-    {
-        Configurations.Add(FString(Configuration));
-    }
-    BuildConfiguration = Application->GetSettings().Register<FString>(
-        {
-            .Name = "editor.BuildConfiguration",
-            .Description = "The configuration that the editor's Build and Build & Run use",
-            .Options = MoveTemp(Configurations),
-        },
-        FString("Development"));
-}
-
 void MEditor::CreatePanels()
 {
     Toolbar = MakeUnique<SEditorToolbar>(*this);
-    Viewport = MakeUnique<SViewportPanel>(*this);
-    Outliner = MakeUnique<SOutlinerPanel>(*this);
-    Details = MakeUnique<SDetailsPanel>(*this);
-    ContentBrowser = MakeUnique<SContentBrowserPanel>(*this);
-    AssetViewer = MakeUnique<SAssetViewerPanel>(*this);
-    History = MakeUnique<SHistoryPanel>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
-    CommandsPanel = MakeUnique<SCommandsPanel>(*this);
-    ProblemsPanel = MakeUnique<SProblemsPanel>(*this);
-    PrefabInstancesPanel = MakeUnique<SPrefabInstancesPanel>(*this);
-    ProjectSettings = MakeUnique<SProjectSettingsPanel>(*this);
-    Viewport->Start();
-    Outliner->Start();
-    Details->Start();
-    ContentBrowser->Start();
-    AssetViewer->Start();
-    History->Start();
-    CommandsPanel->Start();
-    ProblemsPanel->Start();
-    PrefabInstancesPanel->Start();
-    ProjectSettings->Start();
+    Viewport = AddPanel(MakeUnique<SViewportPanel>(*this));
+    AddPanel(MakeUnique<SOutlinerPanel>(*this));
+    AddPanel(MakeUnique<SDetailsPanel>(*this));
+    ContentBrowser = AddPanel(MakeUnique<SContentBrowserPanel>(*this));
+    AssetViewer = AddPanel(MakeUnique<SAssetViewerPanel>(*this));
+    AddPanel(MakeUnique<SHistoryPanel>(*this));
+    AddPanel(MakeUnique<SCommandsPanel>(*this));
+    AddPanel(MakeUnique<SProblemsPanel>(*this));
+    AddPanel(MakeUnique<SPrefabInstancesPanel>(*this));
+    AddPanel(MakeUnique<SProjectSettingsPanel>(*this));
+    for (const TUniquePtr<SEditorPanel>& Panel : Panels)
+    {
+        Panel->Start();
+    }
+}
+
+template <typename PanelType>
+PanelType* MEditor::AddPanel(TUniquePtr<PanelType> Panel)
+{
+    PanelType* Added = Panel.Get();
+    Panels.Add(MoveTemp(Panel));
+    return Added;
 }
 
 void MEditor::ReadCommandLine()
@@ -109,7 +96,7 @@ void MEditor::ReadCommandLine()
     {
         if (const TResult<FEditorSession> Session = FEditorSessions::Load(ProjectName); Session.IsOk())
         {
-            RestoreSession(Session.GetValue());
+            FEditorSessions::Restore(*this, Session.GetValue());
         }
         else
         {
@@ -136,7 +123,7 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
     RunShortcuts();
-    UpdateBuild();
+    FEditorBuilds::Update(*this);
     FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
@@ -184,15 +171,13 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
-    CancelBuild();
-    InApplication.GetSettings().Unregister("editor.BuildConfiguration");
+    FEditorBuilds::Unregister(*this);
     for (const FString& Name : ShortcutSettings)
     {
         InApplication.GetSettings().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
     DestroyPanels();
-    Build.Reset();
     Commands.Reset();
     Documents.Clear();
     Application = nullptr;
@@ -213,28 +198,21 @@ bool MEditor::IsLoading() const
 
 void MEditor::DestroyPanels()
 {
-    ProjectSettings->Stop();
-    PrefabInstancesPanel->Stop();
-    ProblemsPanel->Stop();
-    CommandsPanel->Stop();
-    History->Stop();
-    ContentBrowser->Stop();
-    AssetViewer->Stop();
-    Details->Stop();
-    Outliner->Stop();
-    Viewport->Stop();
+    // The panels stop, then go, in the reverse of the order they started
+    for (int32 Index = Panels.Num() - 1; Index >= 0; --Index)
+    {
+        Panels[Index]->Stop();
+    }
     SceneDialogs.Reset();
-    PrefabInstancesPanel.Reset();
-    ProblemsPanel.Reset();
-    CommandsPanel.Reset();
+    Viewport = nullptr;
+    ContentBrowser = nullptr;
+    AssetViewer = nullptr;
+    while (!Panels.IsEmpty())
+    {
+        Panels.RemoveAt(Panels.Num() - 1);
+    }
     StatusBar.Reset();
     Palette.Reset();
-    History.Reset();
-    ContentBrowser.Reset();
-    AssetViewer.Reset();
-    Details.Reset();
-    Outliner.Reset();
-    Viewport.Reset();
     Toolbar.Reset();
 }
 

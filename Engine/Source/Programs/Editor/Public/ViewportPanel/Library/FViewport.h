@@ -56,7 +56,7 @@ public: // Functions
     /** Shows one, two or four panes; new panes look from Front, Right and in perspective, at what the first pane looks at */
     static void SetLayout(FViewportData& Data, class MEditor& Editor, EViewportLayout Layout);
 
-    /** Makes pane Index the current one, whose camera and picture size View and PictureSize then hold */
+    /** Makes pane Index the current one, which GetPane gives */
     static void SelectPane(FViewportData& Data, int32 Index);
 
     /** Keeps what the game's Frame drew into a picture PictureSize pixels large: its sprite count and its camera's view */
@@ -80,11 +80,11 @@ public: // Functions
     /** Stops showing the drop preview once no drag is over the view */
     static void EndDropPreview(FViewportData& Data);
 
-    /** The panes and their cameras as text, the active pane first after the count: "Count;Active;View;View..." */
-    [[nodiscard]] static FString WriteViews(FViewportData& Data);
+    /** The layout, the active pane and every shown pane's camera */
+    [[nodiscard]] static FViewportViews WriteViews(const FViewportData& Data);
 
-    /** Takes the panes and their cameras back from WriteViews's text, keeping them through the next document check */
-    static void ReadViews(FViewportData& Data, class MEditor& Editor, FStringView Text);
+    /** Takes back the panes and cameras that WriteViews gave, keeping them through the next document check */
+    static void ReadViews(FViewportData& Data, class MEditor& Editor, const FViewportViews& Views);
 
     /** Shows the active prefab in the Content Browser, through content.browse */
     static void BrowseToPrefab(class MEditor& Editor);

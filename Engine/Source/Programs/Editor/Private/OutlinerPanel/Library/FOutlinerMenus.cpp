@@ -5,6 +5,7 @@
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
 {
@@ -12,7 +13,7 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
     Items.Add(FMenus::Section("Show only"));
     Items.Add(FMenus::Action(
         FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
-    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", Editor.GetProblems().Num()),
+    Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", FProblems::Get(Editor).Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
     Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));

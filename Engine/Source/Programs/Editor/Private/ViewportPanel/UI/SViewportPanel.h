@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common/Library/FMenus.h"
+#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "ViewportPanel/Data/FViewportData.h"
@@ -9,7 +10,7 @@
 // The Viewport panel: a strip of the open documents, a tool bar, and one, two or four panes, each
 // showing the scene through its own camera with the grid, badges, gizmo and navigation disc, or the
 // game through its camera while it plays
-class SViewportPanel final
+class SViewportPanel final : public SEditorPanel
 {
 public: // Functions
     /** The viewport of InEditor */
@@ -18,26 +19,17 @@ public: // Functions
     /** Releases the pictures, the badges and the world renderer */
     ~SViewportPanel();
 
-    SViewportPanel(const SViewportPanel&) = delete;
-    SViewportPanel& operator=(const SViewportPanel&) = delete;
-
-    /** Registers the panel, its commands and its setting */
-    void Start();
-
-    /** Removes them, and releases the pictures, the badges and the world renderer while the renderer still runs */
-    void Stop();
-
     /** Draws the shown world into the picture, once per frame after the panels were laid out */
     void Render(class MRenderer& Renderer);
 
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] FVector GetViewCenter() const;
 
-    /** The panes and their cameras as text, to restore after a restart */
-    [[nodiscard]] FString WriteViews() { return FViewport::WriteViews(Data); }
+    /** The panes and their cameras, to restore after a restart */
+    [[nodiscard]] FViewportViews WriteViews() const { return FViewport::WriteViews(Data); }
 
-    /** Takes back the panes and cameras that WriteViews wrote */
-    void ReadViews(FStringView Text) { FViewport::ReadViews(Data, Editor, Text); }
+    /** Takes back the panes and cameras that WriteViews gave */
+    void ReadViews(const FViewportViews& Views) { FViewport::ReadViews(Data, Editor, Views); }
 
     /** Chooses the tool */
     void SetTool(EViewportTool Tool);
@@ -46,6 +38,12 @@ public: // Functions
     void SetView(EEditorView View);
 
 private:
+    //~ Begin SEditorPanel
+    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+    void OnStart() override;
+    void OnStop() override;
+    //~ End SEditorPanel
+
     /** What a pane keeps to draw: its picture, the view it culls by while culling is frozen, and its overlay */
     struct FPaneRender final
     {
@@ -162,9 +160,6 @@ private:
     int32 MakeBadgeTextures(class MRenderer& Renderer);
 
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
     /** The viewport's state */
     FViewportData Data;
 

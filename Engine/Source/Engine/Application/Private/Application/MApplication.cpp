@@ -1,7 +1,7 @@
 #include "Application/MApplication.h"
 
 #include "Application/Library/FApplicationSettings.h"
-#include "Application/Library/FPhysicsShapes.h"
+#include "Application/Library/FGameDrawing.h"
 #include "Application/MApplicationClient.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
@@ -379,24 +379,13 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     const FVector2 GamePixels = GameSize * PixelScale;
     Renderer->SetViewport(GamePosition * PixelScale, GamePixels);
 
-    // The world's frame as plain data, then drawing reads only that
+    // The world as the game sees it, into the central area
     const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
-    FRenderFrame Frame = FRenderFrames::Build(*GameWorld, GetFixedStepAlpha(), Debug);
-    FPhysicsShapes::AddToFrame(Debug, *GameWorld, GetFixedStepAlpha(), Frame);
-    FRenderViews::FreezeCulling(Debug, *GameWorld, GamePixels, Frame.Scene, FrozenCulling);
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
-    Renderer->Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer->GetClearColor()));
-    WorldRenderer->ApplyCamera(Frame);
-    WorldRenderer->DrawMeshes(*GameWorld, Frame);
-    FRenderViews::DrawFrozenCulling(FrozenCulling, *GameWorld, *Renderer);
-
-    // The game's own 2D drawing shows in the view mode too; the debug overlays draw over it as usual
-    Renderer->SetViewMode(Frame.Scene.ViewMode);
-    Client.OnRenderBackground(*Renderer);
-    WorldRenderer->DrawSprites(Frame);
-    Client.OnRender(*Renderer);
-    Renderer->SetViewMode(ESceneViewMode::Lit);
-    WorldRenderer->DrawDebug(Frame);
+    FGameDrawOptions Options;
+    Options.Alpha = GetFixedStepAlpha();
+    Options.PictureSize = GamePixels;
+    const FRenderFrame Frame = FGameDrawing::Draw(Client, *GameWorld, Debug, *Renderer, *WorldRenderer, Options, FrozenCulling);
     Renderer->ResetViewport();
     SUICanvas Canvas(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
     const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);

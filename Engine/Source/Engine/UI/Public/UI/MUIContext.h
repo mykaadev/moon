@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
+#include "UI/Data/FUIDockTree.h"
 #include "UI/Data/FUILayout.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
@@ -221,35 +222,8 @@ private: // Functions
     /** Builds the dock tree of Layout, and opens and places its panels */
     void BuildLayout(const FUILayout& Layout, uint32 DockSpaceId);
 
-    /** Builds the node NodeId of Layout into the dock node DockNode. Adds the front tabs to ActiveTabs */
-    void BuildLayoutNode(const FUILayout& Layout, int32 NodeId, uint32 DockNode, TArray<FString>& ActiveTabs);
-
-    /** Splits DockNode in two as the split node Node of Layout asks, and builds both sides. A side with nothing to show gives its space to the other */
-    void BuildLayoutSplit(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
-
-    /** The share of DockNode that the first side of the split node Node of Layout takes, keeping a side next to the central area readable */
-    [[nodiscard]] float GetSplitRatio(const FUILayout& Layout, const FUILayoutNode& Node, uint32 DockNode) const;
-
-    /** Docks the tabs of the leaf node Node into DockNode and records its dock positions. Adds its front tab to ActiveTabs */
-    void BuildLayoutLeaf(const FUILayoutNode& Node, uint32 DockNode, TArray<FString>& ActiveTabs);
-
-    /** Keeps the tab ids below the node NodeId of Layout with DockNode, for a part of the tree that is not built */
-    void KeepLayoutTabs(const FUILayout& Layout, int32 NodeId, uint32 DockNode);
-
-    /** True when the node NodeId of Layout holds something to show: the central area, a registered panel, or a dock that a registered panel wants */
-    [[nodiscard]] bool IsLayoutNodeUsed(const FUILayout& Layout, int32 NodeId) const;
-
-    /** The dock node for Dock, made by splitting the central area when the layout has none */
-    [[nodiscard]] uint32 EnsureDockNode(uint32 DockSpaceId, EUIDock Dock);
-
     /** The layout as the user sees it now, from the dock tree, or the last known layout when the tree does not exist */
     [[nodiscard]] FUILayout CaptureLayout() const;
-
-    /** Adds the dock node NodeId and the nodes below it to Layout, and returns its id in Layout. Maps dock node ids to node indices in Leaves */
-    int32 CaptureLayoutNode(uint32 NodeId, FUILayout& Layout, TMap<uint32, int32>& Leaves) const;
-
-    /** Fills Leaf from the dock node NodeId that holds tabs: the central flag, the panels' tabs, the front tab and the dock positions */
-    void CaptureLayoutLeaf(uint32 NodeId, FUILayoutNode& Leaf) const;
 
     /** The dock position that the panel is in now, Floating when it floats, or empty when it is elsewhere */
     [[nodiscard]] TOptional<EUIDock> GetPanelDock(const FUIPanelDesc& Desc) const;
@@ -262,12 +236,6 @@ private: // Functions
 
     /** The ImGui id of the dock space that holds the panels */
     [[nodiscard]] static uint32 GetDockSpaceId();
-
-    /** The ImGui window name of a panel: its title, and its id after "###" so that renaming keeps its place */
-    [[nodiscard]] static FString GetWindowName(const FUIPanelDesc& Desc);
-
-    /** The panel id in an ImGui window name, or empty when the window is not a panel */
-    [[nodiscard]] static FStringView GetPanelId(FStringView WindowName);
 
 private: // Variables
     /** The ImGui context, which the UI context creates and destroys */
@@ -302,15 +270,6 @@ private: // Variables
 
     /** Seconds to wait after a change before the layout file is written */
     static constexpr float SaveDelaySeconds = 1.0f;
-
-    /** The narrowest a column beside the central area gets when a layout is built, in design pixels */
-    static constexpr float MinSideWidth = 280.0f;
-
-    /** The lowest a row above or below the central area gets when a layout is built, in design pixels */
-    static constexpr float MinSideHeight = 160.0f;
-
-    /** The number of dock positions, Floating being the last */
-    static constexpr int32 DockCount = static_cast<int32>(EUIDock::Floating) + 1;
 
     /** The look in use */
     FUIStyle Style;
@@ -366,11 +325,8 @@ private: // Variables
     /** The panel revision that the layout file has */
     uint64 SavedPanelRevision = 0;
 
-    /** The dock node of each dock position in the current layout, or 0 */
-    TStaticArray<uint32, DockCount> DockNodes;
-
-    /** Panel ids that the current layout names but no panel has, by the dock node they belong to, kept for saving */
-    TMap<uint32, TArray<FString>> UnknownTabs;
+    /** The dock nodes of the current layout */
+    FUIDockTree Docks;
 
     /** Floating panels that the current layout names but no panel has, kept for saving */
     TArray<FUILayoutFloating> UnknownFloating;

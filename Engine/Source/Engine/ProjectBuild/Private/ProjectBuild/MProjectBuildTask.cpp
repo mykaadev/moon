@@ -90,11 +90,41 @@ void MProjectBuildTask::Update()
     }
 }
 
-FString MProjectBuildTask::TakeNewOutput()
+TArray<FString> MProjectBuildTask::TakeNewLines()
 {
-    FString Output = Log.Mid(TakenLength);
-    TakenLength = Log.Len();
-    return Output;
+    return TakeWholeLines(Log, TakenLength);
+}
+
+TArray<FString> MProjectBuildTask::TakeWholeLines(const FString& Log, int32& Taken)
+{
+    // Up to the last line break; the rest is a line the build is still writing
+    const int32 End = Log.FindLast("\n");
+    if (End < Taken)
+    {
+        return {};
+    }
+    TArray<FString> Lines = Log.Mid(Taken, End - Taken).Split("\n");
+    Taken = End + 1;
+    return Lines;
+}
+
+void MProjectBuildTask::TrimLog(FString& Log, int32& Taken, int32 MaxLength)
+{
+    if (Log.Len() <= MaxLength)
+    {
+        return;
+    }
+    const int32 Dropped = Log.Len() - MaxLength;
+    const bool bCutAtLineStart = Log[Dropped - 1] == '\n';
+    Log = Log.Right(MaxLength);
+    if (Dropped <= Taken || bCutAtLineStart)
+    {
+        Taken = FMath::Max(0, Taken - Dropped);
+        return;
+    }
+    // Untaken text was cut inside a line: the rest of that line is a fragment, so reading starts after it
+    const int32 LineEnd = Log.Find("\n");
+    Taken = LineEnd < 0 ? Log.Len() : LineEnd + 1;
 }
 
 float MProjectBuildTask::GetProgress() const
@@ -186,10 +216,5 @@ void MProjectBuildTask::AppendLog(FStringView Text)
         return;
     }
     Log.Append(Text);
-    if (Log.Len() > MaxLogLength)
-    {
-        const int32 Dropped = Log.Len() - MaxLogLength;
-        Log = Log.Right(MaxLogLength);
-        TakenLength = FMath::Max(0, TakenLength - Dropped);
-    }
+    TrimLog(Log, TakenLength, MaxLogLength);
 }

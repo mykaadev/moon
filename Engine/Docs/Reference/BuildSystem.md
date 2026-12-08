@@ -56,7 +56,7 @@ Games and programs link `Application`. A public folder name belongs to one modul
 | `PRIVATE_DEPS` | what only its own sources use |
 | `TEST_DEPS` | what only its `Tests/` use, such as `Authoring` for `FPhysics3DContentCheck` |
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
-| `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build |
+| `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build. The tests also see the module's `Private/` headers, so private libraries get tests too; in tests, a private header wins over a dependency's public header of the same path |
 
 Files are found by themselves: a new `.cpp` is built on the next build. So are modules: every folder `Engine/Source/<Group>/<Module>/` and every `<Project>/Source/<Module>/` that holds a `CMakeLists.txt` is added, so a new module is a new folder. A dependency name that matches nothing is reported with the module that asked for it.
 
@@ -183,6 +183,18 @@ A module that uses the library then lists its name, such as `toml++`, in its dep
 ## The Launcher
 
 `Engine/Binaries/<Configuration>/Launcher` lists your projects, builds and opens them (**Build & Run**, **Open in Editor**), and creates new ones from `Engine/Templates/`. A template is a folder copied with its placeholders filled in: `__ProjectName__` in file names, `{{ProjectName}}`, `{{ProjectId}}` and `{{EngineDirectory}}` in files. Each action shows the same command for a terminal, such as `Launcher -NewProject=MyGame -Location=Projects`.
+
+The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`. The editor reads the output line by line, keeping the compiler's errors:
+
+```cpp
+Task->Update();                                    // each frame
+for (const FString& Line : Task->TakeNewLines())   // whole lines only; a half-written one waits
+{
+    // keep the compiler's errors, show the rest
+}
+```
+
+The Launcher shows the whole log, `Task->GetLog()`, as it grows.
 
 ## Next
 

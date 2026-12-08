@@ -33,6 +33,15 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 
 A blue dot at a row's left edge marks an unsaved entity or a changed value. **Window** reopens closed panels and switches layouts. Files changed by other programs reload by themselves.
 
+In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
+
+```cpp
+TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
+{
+    return {FUIPanelDesc{.Id = "Scene.History", .Title = "History", .Draw = [this]() { Draw(); }}};
+}
+```
+
 Prefabs open in tabs of their own above the viewport, each with its own world and undo history; **Simulate** in the tab's strip runs the prefab alone. See [Scenes and Prefabs](ScenesAndPrefabs.md).
 
 ## The viewport in 3D
@@ -68,6 +77,19 @@ The gizmo has a handle along each axis, a square for each pair of axes, and the 
 **Place in Scene**, in a mesh's menu in the Content Browser, puts it on the ground at the middle of the view; or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).
 
 **Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
+
+**Ctrl Shift 1** to **9** bookmarks the view of a saved scene; **Shift 1** to **9** goes back to it. Every scene's bookmarks live in `Engine/Bookmarks/<Project>Editor.toml` in the user's data folder, one table each, written only where they differ from the defaults:
+
+```toml
+[ViewBookmarks]
+[[ViewBookmarks.Bookmarks]]
+Scene = "Scenes/Moon"
+Slot = 3
+Pose.Target = [120.0, -40.0, 5.0]
+Pose.PixelsPerCentimeter = 0.25
+```
+
+**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene, the prefab tabs, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks, and when the bookmarks file cannot be read the editor warns and leaves it as it is: new bookmarks then last until it closes.
 
 ## Commands and undo
 
