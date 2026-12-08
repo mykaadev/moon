@@ -203,8 +203,9 @@ function(_engine_add_module_tests Name TestDependencies)
         return()
     endif()
 
+    # A module's tests also see its Private/ headers, so private libraries can be tested
     add_executable(${Name}Tests ${TestSources})
-    target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}")
+    target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}" "${CMAKE_CURRENT_SOURCE_DIR}/Private")
     _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main ${TestDependencies})
     target_link_libraries(${Name}Tests PRIVATE EngineSettings ${Name} ${TestTargets})
     _engine_add_module_list(${Name}Tests)

@@ -1,5 +1,6 @@
 #include "UI/MUIContext.h"
 
+#include "UI/Library/FUIDockTrees.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUILayouts.h"
 #include "UI/Widgets/SUI.h"
@@ -29,7 +30,7 @@ void MUIContext::FocusPanel(FStringView Id)
     // A closed panel opens where it was; when that place is gone, at its default dock
     if (!Panel->bOpen && bDockTreeBuilt)
     {
-        const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
+        const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
         if (Window != nullptr && Window->DockId != 0 && ImGui::DockBuilderGetNode(Window->DockId) == nullptr)
         {
             MovePanel(Id, Panel->Desc.DefaultDock);
@@ -46,7 +47,7 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
     {
         return false;
     }
-    const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
     if (Window == nullptr)
     {
         return false;
@@ -127,7 +128,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
     }
-    const bool bVisible = ImGui::Begin(GetWindowName(Desc).GetCStr(), nullptr, Flags);
+    const bool bVisible = ImGui::Begin(FUIDockTrees::GetWindowName(Desc).GetCStr(), nullptr, Flags);
     if (Desc.bEdgeToEdge)
     {
         ImGui::PopStyleVar();
@@ -187,7 +188,8 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         }
         else
         {
-            ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), EnsureDockNode(DockSpaceId, Dock));
+            const uint32 Node = FUIDockTrees::EnsureNode(Docks, DockSpaceId, Dock, GetScale());
+            ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr(), Node);
         }
     }
     PendingMoves.Clear();
@@ -205,18 +207,19 @@ void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
         PlacedPanels.Add(Panel.Desc.Id);
         if (const uint32 KeptNode = TakeKeptNode(Panel.Desc); KeptNode != 0)
         {
-            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), KeptNode);
+            ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), KeptNode);
         }
         else if (Panel.Desc.DefaultDock != EUIDock::Floating)
         {
-            ImGui::DockBuilderDockWindow(GetWindowName(Panel.Desc).GetCStr(), EnsureDockNode(DockSpaceId, Panel.Desc.DefaultDock));
+            const uint32 Node = FUIDockTrees::EnsureNode(Docks, DockSpaceId, Panel.Desc.DefaultDock, GetScale());
+            ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), Node);
         }
     }
 }
 
 uint32 MUIContext::TakeKeptNode(const FUIPanelDesc& Desc)
 {
-    for (auto& [Node, Tabs] : UnknownTabs)
+    for (auto& [Node, Tabs] : Docks.UnknownTabs)
     {
         const int32 Index = Tabs.IndexOfByPredicate([&Desc](const FString& Tab)
         {
@@ -235,7 +238,7 @@ FVector2 MUIContext::GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) c
 {
     // A little below where the panel was, or in the middle of the window
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    if (const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Desc).GetCStr()))
+    if (const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Desc).GetCStr()))
     {
         return FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
     }
@@ -303,7 +306,7 @@ void MUIContext::CloseOtherTabs(FStringView Id, uint32 DockId)
 {
     for (const FUIPanel& Other : Panels.GetPanels())
     {
-        const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Other.Desc).GetCStr());
+        const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Other.Desc).GetCStr());
         if (Other.Desc.Id != Id && Other.bOpen && Other.Desc.bCanClose && Window != nullptr && Window->DockId == DockId)
         {
             Panels.SetOpen(Other.Desc.Id, false);
@@ -313,7 +316,7 @@ void MUIContext::CloseOtherTabs(FStringView Id, uint32 DockId)
 
 TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
 {
-    const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Desc).GetCStr());
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Desc).GetCStr());
     if (Window == nullptr)
     {
         return {};
@@ -322,9 +325,9 @@ TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
     {
         return EUIDock::Floating;
     }
-    for (int32 Slot = 0; Slot < DockNodes.Num(); ++Slot)
+    for (int32 Slot = 0; Slot < Docks.Nodes.Num(); ++Slot)
     {
-        if (DockNodes[Slot] != 0 && DockNodes[Slot] == Window->DockId)
+        if (Docks.Nodes[Slot] != 0 && Docks.Nodes[Slot] == Window->DockId)
         {
             return static_cast<EUIDock>(Slot);
         }
@@ -339,21 +342,8 @@ bool MUIContext::IsPanelShown(FStringView Id) const
     {
         return false;
     }
-    const ImGuiWindow* const Window = ImGui::FindWindowByName(GetWindowName(Panel->Desc).GetCStr());
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
     return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
-}
-
-FString MUIContext::GetWindowName(const FUIPanelDesc& Desc)
-{
-    // The part after ### is the window's identity, so the title before it may change, as a count does
-    const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
-    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id) : FString::Format("{}###{}", Desc.Title, Desc.Id);
-}
-
-FStringView MUIContext::GetPanelId(FStringView WindowName)
-{
-    const int32 Separator = WindowName.Find("###");
-    return Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
 }
 
 uint32 MUIContext::GetDockSpaceId()

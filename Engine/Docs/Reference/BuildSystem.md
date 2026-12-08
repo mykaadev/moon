@@ -56,7 +56,7 @@ Games and programs link `Application`. A public folder name belongs to one modul
 | `PRIVATE_DEPS` | what only its own sources use |
 | `TEST_DEPS` | what only its `Tests/` use, such as `Authoring` for `FPhysics3DContentCheck` |
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
-| `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build |
+| `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build. The tests also see the module's `Private/` headers, so private libraries get tests too |
 
 Files are found by themselves: a new `.cpp` is built on the next build. So are modules: every folder `Engine/Source/<Group>/<Module>/` and every `<Project>/Source/<Module>/` that holds a `CMakeLists.txt` is added, so a new module is a new folder. A dependency name that matches nothing is reported with the module that asked for it.
 
