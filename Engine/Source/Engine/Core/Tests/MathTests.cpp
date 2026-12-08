@@ -61,5 +61,10 @@ TEST_CASE("FMath powers of two: exact powers stay, others go down or up to the n
     CHECK(FMath::CeilToPowerOfTwo(0.75f) == 1.0f);
     CHECK(FMath::FloorToPowerOfTwo(1.5f) == 1.0f);
     CHECK(FMath::CeilToPowerOfTwo(1.5f) == 2.0f);
-    CHECK(FMath::Cbrt(27.0) == 3.0);
+}
+
+TEST_CASE("FMath cube root: close to the exact root, which the C library does not always round exactly")
+{
+    CHECK(FMath::Cbrt(27.0) == doctest::Approx(3.0));
+    CHECK(FMath::Cbrt(-8.0) == doctest::Approx(-2.0));
 }
