@@ -2,6 +2,7 @@
 
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/MApplication.h"
+#include "Application/MLoadWait.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
@@ -31,61 +32,52 @@ void MFrameCapture::ReadProbes()
     }
 }
 
-bool MFrameCapture::UpdateStartWait()
+bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
 {
-    if (!Desc.Golden.IsSet() || StartFrame.IsSet())
+    if (!Desc.ExitAfterFrames.IsSet())
     {
         return false;
     }
-    const uint64 Now = FSystem::GetMonotonicNanoseconds();
-    if (Application.IsLoading() && (HoldStartNanoseconds == 0 || Now - HoldStartNanoseconds < MaxWaitNanoseconds))
-    {
-        HoldStartNanoseconds = HoldStartNanoseconds == 0 ? Now : HoldStartNanoseconds;
-        bHoldingGameClock = true;
-        return true;
-    }
 
-    // The game ran its first frame, then stood still until now
-    bHoldingGameClock = false;
-    StartFrame = Application.GetFrameCount() - 1;
-    if (HoldStartNanoseconds != 0)
+    // The frames count from when the game's clock ran on after the first assets
+    if (!LastFrame.IsSet())
     {
-        FLog::Info(LogApplication, "The game's clock stood still for {} frames, {:.2f} seconds, for the first assets.",
-            StartFrame.GetValue(), FSystem::GetSecondsSince(HoldStartNanoseconds));
-    }
-    return false;
-}
-
-bool MFrameCapture::IsLastFrame()
-{
-    if (UpdateStartWait())
-    {
-        return false;
-    }
-    const uint64 LastFrame = Desc.ExitAfterFrames.Get(0) + StartFrame.Get(0);
-    const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && Application.GetFrameCount() >= LastFrame;
-    if (!bLastFrame || !Desc.CapturesLastFrame())
-    {
-        return bLastFrame;
-    }
-
-    // A saved frame waits for the assets, up to some frames more, so it is the same on every run
-    if (Application.IsLoading())
-    {
-        const uint64 Now = FSystem::GetMonotonicNanoseconds();
-        if (WaitStartNanoseconds == 0)
-        {
-            WaitStartNanoseconds = Now;
-        }
-        if (Now - WaitStartNanoseconds < MaxWaitNanoseconds)
+        if (LoadWait.IsSet() && !LoadWait->IsOver())
         {
             return false;
         }
-        FLog::Warning(LogApplication, "The assets still load after {} seconds; the frame is saved without them.", MaxWaitNanoseconds / 1'000'000'000);
+        if (LoadWait.IsSet() && LoadWait->HasTimedOut() && Desc.Golden.IsSet())
+        {
+            Fail(FString::Format("Golden image {}: the first assets still load after {:.0f} seconds.", Desc.Golden->Name, LoadWait->GetSeconds()));
+        }
+        LastFrame = Desc.ExitAfterFrames.GetValue() + (LoadWait.IsSet() ? LoadWait->GetHeldFrames() : 0);
     }
-    if (WaitStartNanoseconds != 0)
+    if (Application.GetFrameCount() < LastFrame.GetValue())
     {
-        FLog::Info(LogApplication, "The saved frame waited {:.2f} seconds for the assets to load.", FSystem::GetSecondsSince(WaitStartNanoseconds));
+        return false;
+    }
+    if (!Desc.CapturesLastFrame())
+    {
+        return true;
+    }
+
+    // A saved frame waits for the assets with the game's clock held, so it shows the same moment on every run
+    if (!bWaitedForSavedFrame)
+    {
+        bWaitedForSavedFrame = true;
+        LoadWait.Emplace(FSystem::GetMonotonicNanoseconds());
+        if (LoadWait->Update(Application.IsLoading(), FSystem::GetMonotonicNanoseconds()))
+        {
+            return false;
+        }
+    }
+    if (!LoadWait->IsOver())
+    {
+        return false;
+    }
+    if (LoadWait->HasTimedOut() && Desc.Golden.IsSet())
+    {
+        Fail(FString::Format("Golden image {}: the assets of the saved frame still load after {:.0f} seconds.", Desc.Golden->Name, LoadWait->GetSeconds()));
     }
     if (!Probes.IsValid())
     {

@@ -23,11 +23,6 @@
 #   engine_register_dependency(ShortName Target)
 #       Gives a third-party CMake target a short name for dependency lists
 #
-#   engine_reserved_names(Target)
-#       Gives Target the names a project may not take: the engine's modules and programs and
-#       the short names of the third-party libraries, written once the whole build has been
-#       read as FProjects::GetReservedNames, in Generated/<Target>ReservedNames.cpp
-#
 # Every program and game executable gets ThirdPartyNotices.txt next to it: the license
 # texts of the third-party code inside it, which those licenses require to travel with
 # the program
@@ -80,6 +75,9 @@ endfunction()
 function(engine_register_dependency ShortName Target)
     set_property(GLOBAL PROPERTY ENGINE_DEPENDENCY_${ShortName} "${Target}")
     _engine_reserve_name(${ShortName})
+    if(NOT Target MATCHES "::")
+        _engine_reserve_name(${Target})
+    endif()
 endfunction()
 
 # Adds Name to the names a project may not take, when the engine itself defines it: a project's
@@ -92,14 +90,14 @@ function(_engine_reserve_name Name)
     endif()
 endfunction()
 
-function(engine_reserved_names Target)
-    set_property(GLOBAL APPEND PROPERTY ENGINE_RESERVED_NAME_LISTS "${Target}|${CMAKE_CURRENT_BINARY_DIR}/Generated/${Target}ReservedNames.cpp")
-endfunction()
-
-# Writes the reserved names, sorted, into each file engine_reserved_names asked for
+# Once the whole build has been read, writes the reserved names, sorted, as the Projects module's
+# FProjects::GetReservedNames. The engine's CMake project and its flags target are reserved too
 function(_engine_write_reserved_names)
-    get_property(Lists GLOBAL PROPERTY ENGINE_RESERVED_NAME_LISTS)
+    if(NOT TARGET Projects)
+        return()
+    endif()
     get_property(Names GLOBAL PROPERTY ENGINE_RESERVED_NAMES)
+    list(APPEND Names Engine EngineSettings)
     list(REMOVE_DUPLICATES Names)
     list(SORT Names CASE INSENSITIVE)
     set(Quoted "")
@@ -107,15 +105,12 @@ function(_engine_write_reserved_names)
         string(APPEND Quoted "        \"${Name}\",\n")
     endforeach()
     set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Projects/Library/FProjects.h\"\n\nTArrayView<const FStringView> FProjects::GetReservedNames()\n{\n    static constexpr FStringView Names[] = {\n${Quoted}    };\n    return Names;\n}\n")
-    foreach(Entry IN LISTS Lists)
-        string(REPLACE "|" ";" Parts "${Entry}")
-        list(GET Parts 0 Target)
-        list(GET Parts 1 File)
-        file(WRITE "${File}.new" "${Text}")
-        file(COPY_FILE "${File}.new" "${File}" ONLY_IF_DIFFERENT)
-        file(REMOVE "${File}.new")
-        target_sources(${Target} PRIVATE "${File}")
-    endforeach()
+    get_target_property(Directory Projects BINARY_DIR)
+    set(File "${Directory}/Generated/ProjectsReservedNames.cpp")
+    file(WRITE "${File}.new" "${Text}")
+    file(COPY_FILE "${File}.new" "${File}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${File}.new")
+    target_sources(Projects PRIVATE "${File}")
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_reserved_names)
 

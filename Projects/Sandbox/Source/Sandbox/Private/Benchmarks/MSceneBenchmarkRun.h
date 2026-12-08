@@ -10,9 +10,10 @@
 // writes Report.md there, each scene beside its change from an earlier run. A scene's program
 // that runs far longer than its measure is stopped and the scene marked failed.
 //
-// First the run times cooking every model of the project from nothing, then brings the project's
-// cooked files up to date, so the scenes load as games do. The loading scene runs twice: once
-// from the cooked files and once from the models' sources, so its asset waits compare the two
+// When the loading scene is among its scenes, the run first times cooking every model of the
+// project from nothing, then brings the project's cooked files up to date, so the scenes load as
+// games do. The loading scene runs twice: once from the cooked files and once from the models'
+// sources, so its asset waits compare the two
 //
 //     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder, Assets, Jobs);
 //     // each frame:
@@ -33,15 +34,14 @@ public: // Functions
     MSceneBenchmarkRun(const MSceneBenchmarkRun&) = delete;
     MSceneBenchmarkRun& operator=(const MSceneBenchmarkRun&) = delete;
 
-    /** Cooks first, which takes a while; then notes the scene whose program ended and starts the next one's. True once every scene has run */
+    /** Cooks first when the run needs it, which takes a while; then notes the scene whose program ended and starts the next one's. True once every scene has run */
     bool Update();
+
+    /** The name a scene's report goes by: Scene's path, with " (sources)" when it reads the models' sources instead of their cooked files */
+    [[nodiscard]] static FString GetReportName(const FSandboxScene& Scene, bool bFromSources);
 
     /** Writes the run's report, and logs it and the changes from the earlier run; false when cooking or a scene failed, or the earlier run has no reports */
     [[nodiscard]] bool Finish() const;
-
-public: // Variables
-    /** The scene that also runs from the models' sources, written Feature/Name */
-    static constexpr FStringView LoadingScene = "Assets/Loading";
 
 private: // Types
     /** One program to run: a scene, and whether it reads the models' sources instead of their cooked files */
@@ -58,9 +58,6 @@ private: // Functions
     /** Times cooking every model into a folder of the run's own, then brings the project's cooked files up to date */
     void Cook();
 
-    /** The name Run is reported by: the scene's path, with " (sources)" when it reads the sources */
-    [[nodiscard]] static FString GetName(const FSceneRun& Run);
-
     /** Starts the program of the next scene, or notes it as failed when it cannot start */
     void StartNext();
 
@@ -71,6 +68,9 @@ private: // Functions
     void FailRunning(FStringView Reason);
 
 private: // Variables
+    /** The scene that also runs from the models' sources, written Feature/Name */
+    static constexpr FStringView LoadingScene = "Assets/Loading";
+
     /** The game program each scene runs in */
     FString Program;
 
@@ -92,8 +92,11 @@ private: // Variables
     /** The workers that cook */
     class MJobSystem& Jobs;
 
-    /** What cooking did, for the report; empty before it ran */
+    /** What cooking did, for the report; empty when the run does not cook */
     FString CookSummary;
+
+    /** True until the cook runs, when the loading scene is among the scenes */
+    bool bCookPending = false;
 
     /** True when a model could not be cooked */
     bool bCookFailed = false;

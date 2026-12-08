@@ -97,7 +97,7 @@ A project's `CMakeLists.txt` calls `engine_project(MoonMiner)`. Each folder of `
 | `MoonMinerEditor` | its [editor](Editor.md) (not in Shipping) |
 | `MoonMinerCLI` | its command-line tool (not in Shipping) |
 
-A project's gameplay module takes the project's name, so a project may not be called after an engine target. The build writes the reserved names itself, so a new module or library is reserved the moment it is added: every engine module and program, every short name given to `engine_register_dependency`, `Engine` and `EngineSettings`. A project build's own modules are left out. `FProjects::ValidateName("Rendering")` fails with *The engine already uses the name 'Rendering'*.
+A project's gameplay module takes the project's name, so a project may not be called after an engine target. The build writes the reserved names itself, so a new module or library is reserved the moment it is added: every engine module and program, every short name given to `engine_register_dependency` and the CMake target behind it when it has no `::` (such as `ThirdPartyImGui`), `Engine` and `EngineSettings`. A project build's own modules are left out. `FProjects::ValidateName("Rendering")` fails with *The engine already uses the name 'Rendering'*.
 
 The `.project` file names the project and its startup scene:
 

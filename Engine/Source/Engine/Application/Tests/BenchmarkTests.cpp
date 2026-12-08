@@ -1,9 +1,9 @@
 #include "Application/MFrameClock.h"
+#include "Application/MLoadWait.h"
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/FGuid.h"
-#include "Misc/Library/FSystem.h"
 
 #include <doctest/doctest.h>
 
@@ -79,46 +79,68 @@ TEST_CASE("A benchmark report with a value missing does not read")
     CHECK(Read.GetError().Message.Contains("Benchmark.Build"));
 }
 
-TEST_CASE("A benchmark waits for the assets before its warm-up")
+TEST_CASE("A benchmark counts neither warm-up nor measured frames while the run waits for its assets")
 {
     const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f);
     REQUIRE(Benchmark.IsValid());
-    CHECK(Benchmark->IsWaitingForAssets());
-
-    // Frames while the assets load are neither warm-up nor measured
     for (int32 Frame = 0; Frame < 10; ++Frame)
     {
         Benchmark->EndFrame(10, 0, true);
     }
-    CHECK(Benchmark->IsWaitingForAssets());
 
-    // The first frame with every asset loaded ends the wait; four warm-up frames follow
-    Benchmark->EndFrame(10, 0, false);
-    CHECK_FALSE(Benchmark->IsWaitingForAssets());
+    // Four warm-up frames follow the wait, then the measured ones
     for (int32 Frame = 0; Frame < 4; ++Frame)
     {
         CHECK_FALSE(Benchmark->IsMeasuring());
-        Benchmark->EndFrame(10, 0, true);
+        Benchmark->EndFrame(10, 0, false);
     }
     CHECK(Benchmark->IsMeasuring());
-
-    // Only frames after the warm-up count, and the report tells how long the wait was
+    Benchmark->SetAssetWait(1.5, true);
     Benchmark->EndFrame(10, 0, false);
     Benchmark->EndFrame(10, 0, false);
     CHECK(Benchmark->IsDone());
     const FBenchmarkReport Report = Benchmark->GetReport("Game", "Debug");
     CHECK(Report.Frames == 2);
     CHECK(Report.bAssetsLoaded);
-    CHECK(MBenchmark::WriteReport(Report).Contains("AssetWaitSeconds = "));
+    CHECK(Report.AssetWaitSeconds == doctest::Approx(1.5));
 }
 
-TEST_CASE("A benchmark's wait for the assets counts from its making, so loads before the first frame count")
+TEST_CASE("A wait for the assets lets the frame that asks for them run, then holds the clock until they load")
 {
-    const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f);
-    REQUIRE(Benchmark.IsValid());
-    FSystem::Sleep(0.02);
-    Benchmark->EndFrame(10, 0, false);
-    CHECK(Benchmark->GetReport("Game", "Debug").AssetWaitSeconds >= 0.02);
+    constexpr uint64 Second = 1'000'000'000;
+    MLoadWait Wait(0, 60 * Second);
+    CHECK_FALSE(Wait.IsHolding());
+
+    // Three frames end with assets loading: the clock stands still from the second frame on
+    CHECK(Wait.Update(true, Second));
+    CHECK(Wait.IsHolding());
+    CHECK(Wait.Update(true, 2 * Second));
+    CHECK(Wait.Update(true, 3 * Second));
+    CHECK_FALSE(Wait.Update(false, 4 * Second));
+    CHECK(Wait.IsOver());
+    CHECK_FALSE(Wait.IsHolding());
+    CHECK_FALSE(Wait.HasTimedOut());
+    CHECK(Wait.GetHeldFrames() == 3);
+    CHECK(Wait.GetSeconds() == doctest::Approx(4.0));
+
+    // A wait that is over stays over
+    CHECK_FALSE(Wait.Update(true, 5 * Second));
+    CHECK(Wait.GetHeldFrames() == 3);
+}
+
+TEST_CASE("A wait with nothing to load holds no frame, and one past its time limit gives up")
+{
+    constexpr uint64 Second = 1'000'000'000;
+    MLoadWait Quick(0, 60 * Second);
+    CHECK_FALSE(Quick.Update(false, Second));
+    CHECK(Quick.IsOver());
+    CHECK(Quick.GetHeldFrames() == 0);
+
+    MLoadWait Slow(0, 60 * Second);
+    CHECK(Slow.Update(true, Second));
+    CHECK_FALSE(Slow.Update(true, 61 * Second));
+    CHECK(Slow.HasTimedOut());
+    CHECK(Slow.GetHeldFrames() == 1);
 }
 
 TEST_CASE("A game clock that stands still takes no fixed steps, so work done in fixed steps waits with it")
@@ -138,11 +160,9 @@ TEST_CASE("A game clock that stands still takes no fixed steps, so work done in 
 
 TEST_CASE("A benchmark whose assets do not load in time measures, and says so")
 {
-    const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f, 0.0);
+    const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f);
     REQUIRE(Benchmark.IsValid());
-    Benchmark->EndFrame(10, 0, true);
-    Benchmark->EndFrame(10, 0, true);
-    CHECK_FALSE(Benchmark->IsWaitingForAssets());
+    Benchmark->SetAssetWait(60.0, false);
     CHECK_FALSE(Benchmark->HaveAssetsLoaded());
     CHECK_FALSE(Benchmark->GetReport("Game", "Debug").bAssetsLoaded);
     CHECK(MBenchmark::WriteReport(Benchmark->GetReport("Game", "Debug")).Contains("AssetsLoaded = false"));

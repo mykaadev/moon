@@ -4,6 +4,7 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Data/FEngineSettings.h"
 #include "Application/MFrameClock.h"
+#include "Application/MLoadWait.h"
 #include "Assets/FAssetId.h"
 #include "Benchmark/MBenchmark.h"
 #include "Components/MComponentRegistry.h"
@@ -139,17 +140,21 @@ public: // Functions
     [[nodiscard]] TResult<SettingsType> ReadGameSettings() const
     {
         SettingsType Values{};
-        ENGINE_RETURN_IF_ERROR(ReadGameSettings(FReflection::GetStruct<SettingsType>(), &Values));
+        ENGINE_RETURN_IF_ERROR(ReadGameSettings(GameSettings, FReflection::GetStruct<SettingsType>(), &Values));
         return Values;
     }
 
-    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does; for a tool that
-     *  knows the struct only while it runs */
-    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
+    /** The struct the game registered whose table the game settings data file File holds; fails with the file's read
+     *  error, or when its one table is not named after such a struct */
+    [[nodiscard]] TResult<const struct FStructInfo*> FindGameSettingsStruct(FAssetId File) const;
 
-    /** Writes Values, an instance of Struct, into the game settings file the project names, as one table named after
-     *  Struct holding the values that differ from its defaults. Fails when the project names no file */
-    [[nodiscard]] TResult<void> WriteGameSettings(const struct FStructInfo& Struct, const void* Values) const;
+    /** Reads the game settings data file File into OutValues, an instance of Struct, as the template does; for a tool
+     *  that knows the struct only while it runs */
+    [[nodiscard]] TResult<void> ReadGameSettings(FAssetId File, const struct FStructInfo& Struct, void* OutValues) const;
+
+    /** Writes Values, an instance of Struct, into the game settings data file File, as one table named after Struct
+     *  holding the values that differ from its defaults. Fails when File is not a data asset */
+    [[nodiscard]] TResult<void> WriteGameSettings(FAssetId File, const struct FStructInfo& Struct, const void* Values) const;
 
     /** Names the data file of the game's settings, for an editor whose project names another one */
     void SetGameSettings(FAssetId Id) { GameSettings = Id; }
@@ -238,8 +243,11 @@ private:
     /** Starts timing Phase of the frame in the benchmark, when there is one */
     void StartBenchmarkPhase(EBenchmarkPhase Phase);
 
-    /** Ends the benchmark's frame, and ends the run when the benchmark is done */
-    void EndBenchmarkFrame();
+    /** Ends the benchmark's frame, one spent bWaiting for the assets or not, and ends the run when the benchmark is done */
+    void EndBenchmarkFrame(bool bWaiting);
+
+    /** Ends a frame of the wait for the assets, and notes in the log and the benchmark how it went once it is over */
+    void UpdateLoadWait();
 
 private: // Variables
     /** The settings the application started with */
@@ -339,4 +347,7 @@ private: // Variables
 
     /** Ends an automated run at its last frame, and saves and compares that frame */
     TUniquePtr<class MFrameCapture> FrameCapture;
+
+    /** Holds the game's clock while the assets load: from the start of a benchmark or a golden-image test, and before a saved frame; unset otherwise */
+    TOptional<MLoadWait> LoadWait;
 };

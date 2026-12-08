@@ -227,8 +227,13 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
     const FString Target = FindFreePath(*Folder, Name, ".toml");
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Target, Contents));
+    // A file without its meta would be an asset with no id, so it goes when the meta cannot be saved
     const TResult<FAssetId> Id = SaveNewMeta(Target, EAssetType::Data);
-    ENGINE_RETURN_IF_ERROR(Id);
+    if (Id.IsError())
+    {
+        (void)FFileSystem::DeleteFile(Target);
+        return Id.GetError();
+    }
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Created {} as data {}.", FPath::GetFileName(Target), Id->ToString()),
         .Asset = Id.GetValue()};

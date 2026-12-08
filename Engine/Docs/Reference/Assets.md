@@ -230,7 +230,7 @@ Ship = "73e5724b-5d18-4e20-877f-1f3a3f102a64"
 TopSpeed = 1200.0
 ```
 
-The file has one table, named after the struct without its `F`. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have. `WriteGameSettings(Struct, Values)` writes the table back with the values that differ from the defaults.
+The file has one table, named after the struct without its `F`. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have. A tool that knows the struct only while it runs names the file: `FindGameSettingsStruct(File)` says which registered struct it holds (or why it cannot read), `ReadGameSettings(File, Struct, Values)` reads it, and `WriteGameSettings(File, Struct, Values)` writes the table back with the values that differ from the defaults.
 
 **Project Settings → Maps & Startup** picks the file and edits its values through those two calls; with none picked, a **Create** button runs `asset.create`, which makes a data asset from text:
 

@@ -7,9 +7,9 @@
 #include "Benchmarks/MSceneBenchmarkRun.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
-#include "Game/UI/SSandboxNameTags.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Game/UI/SSandboxNameTags.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -157,8 +157,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
         // A run that reads the models' sources is reported apart from the one that reads their cooked files
-        const FString Path = FSandboxSceneList::GetPath(Scenes[CurrentScene]);
-        Benchmark->AddNote("Scene", Application.GetCommandLine().HasFlag("NoCooked") ? Path + " (sources)" : Path);
+        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], Application.GetCommandLine().HasFlag("NoCooked")));
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player

@@ -200,7 +200,15 @@ void MEditor::OnShutdown(MApplication& InApplication)
 
 bool MEditor::IsLoading() const
 {
-    return Documents.ContainsByPredicate([](const TUniquePtr<MEditorDocument>& Document) { return Document->GetWorld().IsLoading(); });
+    // Edit worlds stand still during Play, so only their builds between plays count
+    if (IsPlaying())
+    {
+        return false;
+    }
+    return Documents.ContainsByPredicate([](const TUniquePtr<MEditorDocument>& Document)
+    {
+        return Document->GetWorld().IsLoading();
+    });
 }
 
 void MEditor::DestroyPanels()

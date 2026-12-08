@@ -183,6 +183,30 @@ TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc,
     return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}.toml", Folder, Name));
 }
 
+TResult<const FStructInfo*> FApplicationSettings::FindGameSettingsStruct(const MAssetRegistry& Registry, const MComponentRegistry& Types, FAssetId GameSettings)
+{
+    if (!GameSettings.IsValid())
+    {
+        return MakeError("The project names no game settings file.");
+    }
+    const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
+    ENGINE_RETURN_IF_ERROR(File);
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    ENGINE_RETURN_IF_ERROR(Text);
+    const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Text.GetValue());
+    if (Tables.IsError())
+    {
+        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Tables.GetError().Message);
+    }
+    const FStructInfo* const Struct = Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
+    if (Struct == nullptr)
+    {
+        return MakeError("The game settings '{}' are not ones the game registered: they need one table, named after such a struct, such as [{}].", File.GetValue(),
+            Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0]));
+    }
+    return Struct;
+}
+
 TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Registry, FAssetId GameSettings, const FStructInfo& Struct, void* OutValues)
 {
     if (!GameSettings.IsValid())

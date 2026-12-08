@@ -30,6 +30,7 @@ TEST_CASE("The engine's targets and libraries come from the build, so new ones a
     CHECK(FProjects::ValidateName("insights").IsError());
     CHECK(FProjects::ValidateName("ProjectBuild").IsError());
     CHECK(FProjects::ValidateName("EngineSettings").IsError());
+    CHECK(FProjects::ValidateName("ThirdPartyImGui").IsError());
     CHECK(FProjects::ValidateName("cgltf").IsError());
     CHECK(FProjects::ValidateName("mikktspace").IsError());
     CHECK(FProjects::ValidateName("bc7enc").IsError());

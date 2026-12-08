@@ -23,8 +23,7 @@ static constexpr double BytesPerMegabyte = 1024.0 * 1024.0;
 
 MSceneBenchmarkRun::MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> InScenes, float InSeconds, FString InFolder,
     FString InEarlierFolder, const MAssetRegistry& InAssets, MJobSystem& InJobs)
-    : Program(MoveTemp(InProgram)), Seconds(InSeconds), Folder(MoveTemp(InFolder)), EarlierFolder(MoveTemp(InEarlierFolder)),
-      Assets(InAssets), Jobs(InJobs)
+    : Program(MoveTemp(InProgram)), Seconds(InSeconds), Folder(MoveTemp(InFolder)), EarlierFolder(MoveTemp(InEarlierFolder)), Assets(InAssets), Jobs(InJobs)
 {
     // The loading scene runs again after the others, reading the sources
     for (const FSandboxScene& Scene : InScenes)
@@ -36,6 +35,7 @@ MSceneBenchmarkRun::MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> 
         if (FSandboxSceneList::GetPath(Scene).View().Equals(LoadingScene, ECaseSensitivity::Insensitive))
         {
             Runs.Add({.Scene = Scene, .bFromSources = true});
+            bCookPending = true;
         }
     }
 }
@@ -50,8 +50,9 @@ MSceneBenchmarkRun::~MSceneBenchmarkRun()
 
 bool MSceneBenchmarkRun::Update()
 {
-    if (CookSummary.IsEmpty())
+    if (bCookPending)
     {
+        bCookPending = false;
         Cook();
     }
     if (Running.IsValid())
@@ -84,7 +85,7 @@ void MSceneBenchmarkRun::StartNext()
 {
     const FSceneRun& Run = Runs[Next];
     ++Next;
-    const FString Path = GetName(Run);
+    const FString Path = GetReportName(Run.Scene, Run.bFromSources);
     const FString Report = FPath::Combine(Folder, FSceneBenchmarkReport::GetFileName(Path));
     FLog::Info(LogSceneBenchmarks, "{} of {}: {}", Next, Runs.Num(), Path);
 
@@ -115,7 +116,7 @@ void MSceneBenchmarkRun::StartNext()
 
 void MSceneBenchmarkRun::EndRunning(int32 ExitCode)
 {
-    const FString Path = GetName(Runs[Next - 1]);
+    const FString Path = GetReportName(Runs[Next - 1].Scene, Runs[Next - 1].bFromSources);
     TResult<FSceneBenchmark> Result = FSceneBenchmarkReport::Read(FPath::Combine(Folder, FSceneBenchmarkReport::GetFileName(Path)));
     if (Result.IsError())
     {
@@ -140,7 +141,7 @@ void MSceneBenchmarkRun::FailRunning(FStringView Reason)
 {
     RunningOutput += Running->ReadOutput();
     Running.Reset();
-    const FString Path = GetName(Runs[Next - 1]);
+    const FString Path = GetReportName(Runs[Next - 1].Scene, Runs[Next - 1].bFromSources);
     FLog::Error(LogSceneBenchmarks, "{} failed: {}\n{}", Path, Reason, RunningOutput);
     Results.Add({.Scene = Path, .Failure = FString(Reason)});
 }
@@ -228,8 +229,8 @@ void MSceneBenchmarkRun::Cook()
     FLog::Info(LogSceneBenchmarks, "{}", CookSummary);
 }
 
-FString MSceneBenchmarkRun::GetName(const FSceneRun& Run)
+FString MSceneBenchmarkRun::GetReportName(const FSandboxScene& Scene, bool bFromSources)
 {
-    const FString Path = FSandboxSceneList::GetPath(Run.Scene);
-    return Run.bFromSources ? Path + " (sources)" : Path;
+    const FString Path = FSandboxSceneList::GetPath(Scene);
+    return bFromSources ? Path + " (sources)" : Path;
 }

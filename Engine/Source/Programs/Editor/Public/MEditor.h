@@ -37,7 +37,7 @@ public: // Functions
     bool OnCloseRequested(class MApplication& InApplication) override;
     void OnShutdown(class MApplication& InApplication) override;
 
-    /** True while the open documents' worlds still make something the viewport will show, such as terrain chunks */
+    /** True while the open documents' worlds still make something the viewport will show, such as terrain chunks; false during Play, when they stand still */
     [[nodiscard]] bool IsLoading() const override;
     //~ End MApplicationClient
 

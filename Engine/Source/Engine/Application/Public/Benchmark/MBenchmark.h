@@ -21,8 +21,8 @@ public: // Functions
     /** A benchmark that measures MeasuredFrames frames after WarmUpFrames that it does not */
     MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames);
 
-    /** The benchmark of a run that waits up to MaxAssetWaitSeconds for the assets, then measures Seconds of game time at StepRate fixed steps a second after two seconds of warm-up; null without Seconds */
-    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate, double MaxAssetWaitSeconds = 60.0);
+    /** The benchmark of a run that measures Seconds of game time at StepRate fixed steps a second after two seconds of warm-up; null without Seconds */
+    [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
 
     /** Starts Phase now and ends the part that ran before it; Frame starts a new frame, with no part running yet */
     void StartPhase(EBenchmarkPhase Phase);
@@ -30,17 +30,17 @@ public: // Functions
     /** Adds Nanoseconds to Phase in the frame that runs now */
     void AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds);
 
-    /** Ends the frame that runs now and the part running in it, with Entities in the world, Sounds playing and the assets still loading or not */
-    void EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading);
+    /** Ends the frame that runs now and the part running in it, with Entities in the world and Sounds playing; a frame spent bWaiting for the assets is neither warm-up nor measured */
+    void EndFrame(int32 Entities, int32 Sounds, bool bWaiting);
+
+    /** Notes how long the run waited for its assets, in Seconds from its start, and whether they loaded or the wait gave up */
+    void SetAssetWait(double Seconds, bool bLoaded);
 
     /** Adds a line to the report, such as how many rocks the game made; a second note of the same name replaces the first */
     void AddNote(FStringView Name, FStringView Value);
 
     /** True once every measured frame has ended */
     [[nodiscard]] bool IsDone() const { return Measured >= MeasuredFrames; }
-
-    /** True while the run waits for its assets before the warm-up; the game's clock stands still meanwhile */
-    [[nodiscard]] bool IsWaitingForAssets() const { return bWaitingForAssets; }
 
     /** True while the frame that runs now is measured, after the warm-up */
     [[nodiscard]] bool IsMeasuring() const { return Seen >= WarmUpFrames && !IsDone(); }
@@ -72,10 +72,6 @@ public: // Functions
     /** Logs the summary, writes the report of Program to ReportPath, or among the user's benchmarks when it is empty, and the trace of the last frames beside it */
     void Finish(FStringView Program, FStringView ReportPath) const;
 
-private: // Functions
-    /** Ends the wait for the assets once they have loaded, or once it has lasted MaxAssetWait, at the system's steady time Now */
-    void UpdateAssetWait(bool bAssetsLoading, uint64 Now);
-
 private: // Variables
     /** The frames to measure */
     int32 MeasuredFrames = 0;
@@ -83,17 +79,8 @@ private: // Variables
     /** The frames to let pass first, while the caches fill */
     int32 WarmUpFrames = 0;
 
-    /** True while the run waits for its assets, before the warm-up */
-    bool bWaitingForAssets = false;
-
     /** False when the wait for the assets gave up */
     bool bAssetsLoaded = true;
-
-    /** The longest wait for the assets, in nanoseconds of the system's steady clock */
-    uint64 MaxAssetWait = 0;
-
-    /** When the wait for the assets began, on the system's steady clock: when the benchmark was made, before the scene opens */
-    uint64 AssetWaitStart = 0;
 
     /** How long the run waited for its assets, in seconds */
     double AssetWaitSeconds = 0.0;

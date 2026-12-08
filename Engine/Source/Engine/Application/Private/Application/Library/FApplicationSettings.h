@@ -43,6 +43,9 @@ public: // Functions
     /** Takes Name's value out of Layer of Settings and saves the layer's file, when the run has one */
     [[nodiscard]] static TResult<void> ResetSetting(class MSettings& Settings, FStringView Name, ESettingLayer Layer);
 
+    /** The struct of Types whose table the game settings file GameSettings of Registry holds; fails with the file's read error, or when its one table is not named after such a struct */
+    [[nodiscard]] static TResult<const struct FStructInfo*> FindGameSettingsStruct(const class MAssetRegistry& Registry, const class MComponentRegistry& Types, FAssetId GameSettings);
+
     /** Reads the game settings file GameSettings of Registry into OutValues, an instance of Struct; a key that Struct does not have is a warning */
     [[nodiscard]] static TResult<void> ReadGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, void* OutValues);
 

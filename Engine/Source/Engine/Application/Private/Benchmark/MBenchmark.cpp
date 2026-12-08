@@ -23,19 +23,14 @@ MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     }
 }
 
-TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRate, double MaxAssetWaitSeconds)
+TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRate)
 {
     if (!Seconds.IsSet())
     {
         return nullptr;
     }
     FLog::Info(LogBenchmark, "Measuring {} seconds of game time.", Seconds.GetValue());
-    TUniquePtr<MBenchmark> Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
-    // The wait counts from now, before the scene opens, so loads made while it opens count too
-    Benchmark->bWaitingForAssets = true;
-    Benchmark->AssetWaitStart = FSystem::GetMonotonicNanoseconds();
-    Benchmark->MaxAssetWait = static_cast<uint64>(FMath::Max(MaxAssetWaitSeconds, 0.0) * 1.0e9);
-    return Benchmark;
+    return MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
 }
 
 void MBenchmark::StartPhase(EBenchmarkPhase Phase)
@@ -60,7 +55,7 @@ void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)
     Current[static_cast<int32>(Phase)] += Nanoseconds;
 }
 
-void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading)
+void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bWaiting)
 {
     const uint64 Now = FSystem::GetMonotonicNanoseconds();
     if (Running != EBenchmarkPhase::Count)
@@ -74,11 +69,7 @@ void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading)
     Running = EBenchmarkPhase::Count;
     FrameStart = 0;
     // A frame spent waiting for the assets is neither warm-up nor measured
-    if (bWaitingForAssets)
-    {
-        UpdateAssetWait(bAssetsLoading, Now);
-    }
-    else
+    if (!bWaiting)
     {
         if (IsMeasuring())
         {
@@ -99,22 +90,10 @@ void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading)
     }
 }
 
-void MBenchmark::UpdateAssetWait(bool bAssetsLoading, uint64 Now)
+void MBenchmark::SetAssetWait(double Seconds, bool bLoaded)
 {
-    const bool bTimedOut = Now - AssetWaitStart >= MaxAssetWait;
-    if (bAssetsLoading && !bTimedOut)
-    {
-        return;
-    }
-    bWaitingForAssets = false;
-    AssetWaitSeconds = static_cast<double>(Now - AssetWaitStart) / 1.0e9;
-    if (bTimedOut && bAssetsLoading)
-    {
-        bAssetsLoaded = false;
-        FLog::Error(LogBenchmark, "The assets still load after {:.0f} seconds; the run measures a scene still loading.", AssetWaitSeconds);
-        return;
-    }
-    FLog::Info(LogBenchmark, "Waited {:.2f} seconds for the assets to load.", AssetWaitSeconds);
+    AssetWaitSeconds = Seconds;
+    bAssetsLoaded = bLoaded;
 }
 
 void MBenchmark::AddNote(FStringView Name, FStringView Value)

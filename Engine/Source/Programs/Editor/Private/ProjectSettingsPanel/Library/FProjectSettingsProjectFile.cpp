@@ -87,34 +87,37 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
 
-    // The file the project names becomes the draft, read again when that changes: it reads as the one registered struct
-    // whose table it holds
+    // The file the project names becomes the draft, read again when that changes or until it reads: it reads as the
+    // one registered struct whose table it holds
     if (Data.GameSettingsId != Project->GameSettings)
     {
-        Data.GameSettingsId = Project->GameSettings;
         Data.GameSettingsText.Clear();
         Data.bGameSettingsChanged = false;
-        for (const FStructInfo* const Struct : Types.GetStructs())
+        const TResult<const FStructInfo*> Found = Application.FindGameSettingsStruct(Project->GameSettings);
+        if (Found.IsError())
         {
-            Struct->WithNew([&Data, &Application, Struct](void* Object)
-            {
-                if (Data.GameSettingsText.IsEmpty() && Application.ReadGameSettings(*Struct, Object).IsOk())
-                {
-                    Data.GameSettingsText =
-                        FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
-                }
-            });
+            return {.Message = Found.GetError().Message, .Kind = EUINotify::Warning};
         }
+        TResult<void> Read;
+        Found.GetValue()->WithNew([&Data, &Application, &Read, &Project, Struct = Found.GetValue()](void* Object)
+        {
+            Read = Application.ReadGameSettings(Project->GameSettings, *Struct, Object);
+            if (Read.IsOk())
+            {
+                Data.GameSettingsText = FPropertyText::WriteDocument(*Struct, Object, MComponentRegistry::GetKey(*Struct));
+            }
+        });
+        if (Read.IsError())
+        {
+            return {.Message = Read.GetError().Message, .Kind = EUINotify::Warning};
+        }
+        Data.GameSettingsId = Project->GameSettings;
     }
     const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Data.GameSettingsText);
     const FStructInfo* const Struct = Tables.IsOk() && Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
     if (Struct == nullptr)
     {
-        return {.Message = FString::Format("The game settings file is not one that the game registered: it needs one "
-                                           "table, named as such a struct, such as [{}].",
-                    Types.GetStructs().IsEmpty() ? FString("ShipGameSettings")
-                                                 : MComponentRegistry::GetKey(*Types.GetStructs()[0])),
-            .Kind = EUINotify::Warning};
+        return {};
     }
 
     // Saved once the field lets go, so a drag writes the file once
@@ -136,7 +139,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
         if (Data.bGameSettingsChanged && !bEditing)
         {
             Data.bGameSettingsChanged = false;
-            if (const TResult<void> Saved = Application.WriteGameSettings(*Struct, Object); Saved.IsError())
+            if (const TResult<void> Saved = Application.WriteGameSettings(Data.GameSettingsId, *Struct, Object); Saved.IsError())
             {
                 Result = FRunResult{.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
             }
@@ -169,5 +172,7 @@ FRunResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEdi
     {
         return {};
     }
-    return SetProjectAsset(Data, Editor, EProjectField::GameSettings, Created->Asset);
+    // The command's message names the file, which has _2 after it when one of that name was there already
+    const FRunResult Set = SetProjectAsset(Data, Editor, EProjectField::GameSettings, Created->Asset);
+    return Set.Message.IsEmpty() ? FRunResult{.Message = Created->Message} : Set;
 }

@@ -221,6 +221,12 @@ void MApplication::StartRun(MApplicationClient& Client)
     Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, EngineSettings.FixedStepRate.Get());
     FrameCapture = MakeUnique<MFrameCapture>(*this, Desc);
 
+    // The wait counts from now, before the scene opens, so loads made while it opens count too
+    if (Benchmark.IsValid() || Desc.Golden.IsSet())
+    {
+        LoadWait.Emplace(FSystem::GetMonotonicNanoseconds());
+    }
+
     // The startup scene's entities are there when the game starts
     if (Desc.StartupScene.IsValid())
     {
@@ -273,8 +279,8 @@ void MApplication::RunFrame(MApplicationClient& Client)
     Input->UpdateActions(DeltaTime);
     // While a benchmark or a golden-image test waits for its assets the game's clock stands still,
     // so work that follows game time or fixed steps starts every run from the same state
-    const bool bGameClockStill =
-        (Benchmark.IsValid() && Benchmark->IsWaitingForAssets()) || FrameCapture->HoldsGameClock();
+    const bool bWaiting = LoadWait.IsSet() && !LoadWait->IsOver();
+    const bool bGameClockStill = LoadWait.IsSet() && LoadWait->IsHolding();
     const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
     UIContext->BeginFrame();
@@ -285,7 +291,8 @@ void MApplication::RunFrame(MApplicationClient& Client)
     StartBenchmarkPhase(EBenchmarkPhase::Render);
     RenderFrame(Client, DeltaTime);
     Clock.EndFrame();
-    if (FrameCapture->IsLastFrame())
+    UpdateLoadWait();
+    if (FrameCapture->IsLastFrame(LoadWait))
     {
         RequestExit();
     }
@@ -296,7 +303,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     }
     if (Benchmark.IsValid())
     {
-        EndBenchmarkFrame();
+        EndBenchmarkFrame(bWaiting);
     }
 }
 
@@ -418,9 +425,29 @@ void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
     }
 }
 
-void MApplication::EndBenchmarkFrame()
+void MApplication::UpdateLoadWait()
 {
-    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), IsLoading());
+    if (!LoadWait.IsSet() || LoadWait->IsOver() || LoadWait->Update(IsLoading(), FSystem::GetMonotonicNanoseconds()))
+    {
+        return;
+    }
+    if (LoadWait->HasTimedOut())
+    {
+        FLog::Error(LogApplication, "The assets still load after {:.0f} seconds; the run goes on without them.", LoadWait->GetSeconds());
+    }
+    else
+    {
+        FLog::Info(LogApplication, "Waited {:.2f} seconds for the assets to load; the game's clock stood still for {} frames.", LoadWait->GetSeconds(), LoadWait->GetHeldFrames());
+    }
+    if (Benchmark.IsValid())
+    {
+        Benchmark->SetAssetWait(LoadWait->GetSeconds(), !LoadWait->HasTimedOut());
+    }
+}
+
+void MApplication::EndBenchmarkFrame(bool bWaiting)
+{
+    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), bWaiting);
     if (Benchmark->IsDone())
     {
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);
@@ -485,14 +512,19 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     return Loaded;
 }
 
-TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* OutValues) const
+TResult<const FStructInfo*> MApplication::FindGameSettingsStruct(FAssetId File) const
 {
-    return FApplicationSettings::ReadGameSettings(*AssetRegistry, GameSettings, Struct, OutValues);
+    return FApplicationSettings::FindGameSettingsStruct(*AssetRegistry, ComponentTypes, File);
 }
 
-TResult<void> MApplication::WriteGameSettings(const FStructInfo& Struct, const void* Values) const
+TResult<void> MApplication::ReadGameSettings(FAssetId File, const FStructInfo& Struct, void* OutValues) const
 {
-    return FApplicationSettings::WriteGameSettings(*AssetRegistry, GameSettings, Struct, Values);
+    return FApplicationSettings::ReadGameSettings(*AssetRegistry, File, Struct, OutValues);
+}
+
+TResult<void> MApplication::WriteGameSettings(FAssetId File, const FStructInfo& Struct, const void* Values) const
+{
+    return FApplicationSettings::WriteGameSettings(*AssetRegistry, File, Struct, Values);
 }
 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
