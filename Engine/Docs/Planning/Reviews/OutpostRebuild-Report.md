@@ -10,7 +10,7 @@ Roadmap row R.29 rebuilt Outpost on the reviews' work: full materials, levels of
 | Levels of detail | every mesh but the Earth has `_LOD1` (structures) or `_LOD1` and `_LOD2` (the landing pad, vehicles, props, rocks) |
 | Collision | every structure, vehicle and prop collides on `COL_Box_` and `COL_Hull_` shapes from its art; the only hand-made shapes left are the rover's wheel balls, which roll, and gameplay sensors |
 | Moving parts | the dish's `PART_Mount` and `PART_Dish`, the habitat's `PART_Hatch` (opens for a vehicle in the airlock) |
-| Lamps | the light masts' floods and the hangar's downlights are glTF spot and point lights in candela |
+| Lamps | the light masts' floods and the hangar's downlights are glTF spot lights in candela |
 | Workarounds gone | the habitat's hand-made box, the dish's capsule, the solar rows' boxes, the lander's and parked rover's boxes, the Fallback Start settings |
 
 ## What worked

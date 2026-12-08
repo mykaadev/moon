@@ -22,7 +22,7 @@ private:
     /** Counts a collider of the Opens For Layer that came into the sensor */
     void OnTouchBegin(const struct FTouch3D& Touch);
 
-    /** Counts a collider of the Opens For Layer that left the sensor */
+    /** Stops counting a collider that left the sensor */
     void OnTouchEnd(MEntity Other);
 
     /** True when Other's Collider 3D is on the Opens For Layer */
@@ -47,9 +47,9 @@ private: // Variables
     /** The hatch's turn when shut, as the scene places it */
     FQuat HatchRest = FQuat::Identity();
 
-    /** How far open the hatch stands, in degrees from shut toward Open Angle */
+    /** How far the hatch stands turned from shut, in degrees, between 0 and Open Angle */
     float Angle = 0.0f;
 
-    /** How many colliders of the Opens For Layer are inside the sensor */
-    int32 Inside = 0;
+    /** The colliders of the Opens For Layer inside the sensor */
+    TArray<MEntity> Inside{};
 };

@@ -15,6 +15,9 @@ static constexpr int32 MostErrorSamples = 4096;
 // holds at most one box more than the depth
 static constexpr int32 MostTreeDepth = 64;
 
+// The squared sine of the angle at a triangle's first corner below which it counts as a line
+static constexpr float FlatTriangle = 1.0e-6f;
+
 void FMeshes::Finish(FMeshData& Data)
 {
     ENGINE_TRACE_SCOPE("Meshes.Finish");
@@ -141,71 +144,77 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         return;
     }
 
-    // Both ways, so a simpler level whose corners lie on the full surface still counts the detail it drops; a level
-    // with nothing to measure against counts as off by the whole mesh
-    const float Reach = FMath::Max((Data.BoundsMax - Data.BoundsMin).Length(), 1.0f);
+    // The body and each part are measured on their own, as a part's levels lie in its own space; a level takes the
+    // largest error of them, both ways, so a level whose corners lie on the full surface still counts the detail it
+    // drops, and a piece missing from a level counts as off by its whole size
     Data.LodErrors.Clear();
     Data.LodErrors.SetNum(LevelCount);
-    for (int32 Level = 1; Level < LevelCount; ++Level)
+    for (int32 Part = -1; Part < Data.Parts.Num() && LevelCount > 1; ++Part)
     {
-        // The level alone, as the full mesh of a copy, so its own tree of boxes can be hit
-        FMeshData Simpler;
-        Simpler.Vertices = Data.Vertices;
-        Simpler.Indices = Data.Indices;
-        for (const FMeshSection& Section : Data.Sections)
+        const FMeshData Full = CopyPiece(Data, 0, Part);
+        if (Full.BvhNodes.IsEmpty())
         {
-            if (Section.Lod == Level && Section.Part < 0)
-            {
-                FMeshSection& Added = Simpler.Sections[Simpler.Sections.Add(Section)];
-                Added.Lod = 0;
-            }
+            continue;
         }
-        Finish(Simpler);
-        const TOptional<float> Out = MeasureCorners(Data, Level, Data, Reach);
-        const TOptional<float> In = MeasureCorners(Data, 0, Simpler, Reach);
-        Data.LodErrors[Level] = Out.IsSet() || In.IsSet()
-            ? FMath::Max(Out.IsSet() ? Out.GetValue() : 0.0f, In.IsSet() ? In.GetValue() : 0.0f)
-            : Reach;
+        const float Reach = FMath::Max((Full.BoundsMax - Full.BoundsMin).Length(), 1.0f);
+        for (int32 Level = 1; Level < LevelCount; ++Level)
+        {
+            const FMeshData Simpler = CopyPiece(Data, Level, Part);
+            const float Error = FMath::Max(MeasureCorners(Simpler, Full, Reach), MeasureCorners(Full, Simpler, Reach));
+            Data.LodErrors[Level] = FMath::Max(Data.LodErrors[Level], Error);
+        }
     }
 }
 
-TOptional<float> FMeshes::MeasureCorners(const FMeshData& Data, int32 Level, const FMeshData& Onto, float Reach)
+FMeshData FMeshes::CopyPiece(const FMeshData& Data, int32 Level, int32 Part)
 {
-    TOptional<float> Error;
+    FMeshData Piece;
+    Piece.Vertices = Data.Vertices;
+    Piece.Indices = Data.Indices;
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (Section.Lod != Level || Section.Part >= 0)
+        if (Section.Lod == Level && Section.Part == Part)
+        {
+            FMeshSection& Added = Piece.Sections[Piece.Sections.Add(Section)];
+            Added.Lod = 0;
+            Added.Part = -1;
+        }
+    }
+    Finish(Piece);
+    return Piece;
+}
+
+float FMeshes::MeasureCorners(const FMeshData& From, const FMeshData& Onto, float Reach)
+{
+    float Error = 0.0f;
+    for (const FMeshSection& Section : From.Sections)
+    {
+        if (Section.Lod != 0 || Section.Part >= 0)
         {
             continue;
         }
         const int32 Stride = FMath::Max(static_cast<int32>(Section.IndexCount) / MostErrorSamples, 1);
         for (uint32 Index = Section.FirstIndex;
-            Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(Data.Indices.Num());
+            Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(From.Indices.Num());
             Index += static_cast<uint32>(Stride))
         {
-            const int32 Corner = static_cast<int32>(Data.Indices[Index]);
-            if (!Data.Vertices.IsValidIndex(Corner))
+            const int32 Corner = static_cast<int32>(From.Indices[Index]);
+            if (From.Vertices.IsValidIndex(Corner))
             {
-                continue;
-            }
-            if (const TOptional<float> Distance = GetSurfaceDistance(Onto, Data.Vertices[Corner].Position, Reach);
-                Distance.IsSet())
-            {
-                Error = FMath::Max(Error.IsSet() ? Error.GetValue() : 0.0f, Distance.GetValue());
+                Error = FMath::Max(Error, GetSurfaceDistance(Onto, From.Vertices[Corner].Position, Reach));
             }
         }
     }
     return Error;
 }
 
-TOptional<float> FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance)
+float FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance)
 {
     if (Data.BvhNodes.IsEmpty())
     {
-        return {};
+        return MaxDistance;
     }
     float Best = MaxDistance * MaxDistance;
-    bool bFound = false;
     int32 Pending[MostTreeDepth];
     int32 PendingCount = 0;
     Pending[PendingCount++] = 0;
@@ -213,17 +222,18 @@ TOptional<float> FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVecto
     {
         // A box farther than the nearest point found so far cannot hold a nearer one
         const FMeshBvhNode& Node = Data.BvhNodes[Pending[--PendingCount]];
-        const FVector Outside{FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
-            FMath::Max(FMath::Max(Node.Min.Y - Point.Y, Point.Y - Node.Max.Y), 0.0f),
-            FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f)};
-        if (Outside.LengthSquared() > Best)
+        if (GetBoxDistanceSquared(Node, Point) > Best)
         {
             continue;
         }
         if (Node.Count == 0)
         {
-            Pending[PendingCount++] = Node.FirstOrChild;
-            Pending[PendingCount++] = Node.FirstOrChild + 1;
+            // The nearer child is opened first, so the nearest point found early rules out most other boxes
+            const int32 Near = Node.FirstOrChild;
+            const bool bSecondNearer = GetBoxDistanceSquared(Data.BvhNodes[Near + 1], Point)
+                < GetBoxDistanceSquared(Data.BvhNodes[Near], Point);
+            Pending[PendingCount++] = bSecondNearer ? Near : Near + 1;
+            Pending[PendingCount++] = bSecondNearer ? Near + 1 : Near;
             continue;
         }
         for (int32 Index = Node.FirstOrChild; Index < Node.FirstOrChild + Node.Count; ++Index)
@@ -231,25 +241,39 @@ TOptional<float> FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVecto
             const int32 Triangle = Data.BvhTriangles[Index];
             const FVector Closest = GetClosestOnTriangle(
                 Point, GetCorner(Data, Triangle, 0), GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2));
-            if (const float Squared = (Closest - Point).LengthSquared(); Squared <= Best)
-            {
-                Best = Squared;
-                bFound = true;
-            }
+            Best = FMath::Min(Best, (Closest - Point).LengthSquared());
         }
-    }
-    if (!bFound)
-    {
-        return {};
     }
     return FMath::Sqrt(Best);
 }
 
+float FMeshes::GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Point)
+{
+    const FVector Outside{FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
+        FMath::Max(FMath::Max(Node.Min.Y - Point.Y, Point.Y - Node.Max.Y), 0.0f),
+        FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f)};
+    return Outside.LengthSquared();
+}
+
 FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, const FVector& B, const FVector& C)
 {
-    // Which of the triangle's corners, edges or face is nearest, from the point's place against each edge
+    // A triangle with almost no area is a line, whose nearest point lies on whichever of its edges is nearest: the
+    // regions below cannot tell its sides apart
     const FVector AlongB = B - A;
     const FVector AlongC = C - A;
+    if (FVector::CrossProduct(AlongB, AlongC).LengthSquared()
+        <= FlatTriangle * AlongB.LengthSquared() * AlongC.LengthSquared())
+    {
+        const FVector OnAB = GetClosestOnSegment(Point, A, B);
+        const FVector OnAC = GetClosestOnSegment(Point, A, C);
+        const FVector OnBC = GetClosestOnSegment(Point, B, C);
+        const float ToAB = (OnAB - Point).LengthSquared();
+        const float ToAC = (OnAC - Point).LengthSquared();
+        const float ToBC = (OnBC - Point).LengthSquared();
+        return ToAB <= ToAC && ToAB <= ToBC ? OnAB : (ToAC <= ToBC ? OnAC : OnBC);
+    }
+
+    // Which of the triangle's corners, edges or face is nearest, from the point's place against each edge
     const FVector FromA = Point - A;
     const float DotBA = FVector::DotProduct(AlongB, FromA);
     const float DotCA = FVector::DotProduct(AlongC, FromA);
@@ -287,11 +311,18 @@ FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, co
         return B + (C - B) * ((DotCB - DotBB) / ((DotCB - DotBB) + (DotBC - DotCC)));
     }
     const float Sum = EdgeA + EdgeB + EdgeC;
-    if (Sum <= 0.0f)
+    return A + AlongB * (EdgeB / Sum) + AlongC * (EdgeC / Sum);
+}
+
+FVector FMeshes::GetClosestOnSegment(const FVector& Point, const FVector& A, const FVector& B)
+{
+    const FVector Along = B - A;
+    const float LengthSquared = Along.LengthSquared();
+    if (LengthSquared <= 0.0f)
     {
         return A;
     }
-    return A + AlongB * (EdgeB / Sum) + AlongC * (EdgeC / Sum);
+    return A + Along * FMath::Clamp(FVector::DotProduct(Point - A, Along) / LengthSquared, 0.0f, 1.0f);
 }
 
 TOptional<float> FMeshes::Raycast(

@@ -26,8 +26,11 @@ void MAirlockHatch::OnUpdate(float DeltaTime)
     {
         return;
     }
+    // A vehicle destroyed inside the sensor never leaves it, so it stops counting once gone
+    Inside.RemoveAll([](const MEntity& Other) { return !Other.IsValid(); });
+
     // Toward open or shut at the swing speed, touching the hatch only while it moves
-    const float Target = Inside > 0 ? FMath::Abs(OpenAngle) : 0.0f;
+    const float Target = Inside.IsEmpty() ? 0.0f : OpenAngle;
     const float Step = SwingSpeed * DeltaTime;
     const float Next = Angle < Target ? FMath::Min(Angle + Step, Target) : FMath::Max(Angle - Step, Target);
     if (Next == Angle)
@@ -35,24 +38,21 @@ void MAirlockHatch::OnUpdate(float DeltaTime)
         return;
     }
     Angle = Next;
-    const float Turn = FMath::DegreesToRadians(OpenAngle < 0.0f ? -Angle : Angle);
-    Hatch.Edit<FTransformComponent>().Local.Rotation = HatchRest * FQuat::FromAxisAngle(FVector::Up(), Turn);
+    Hatch.Edit<FTransformComponent>().Local.Rotation =
+        HatchRest * FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(Angle));
 }
 
 void MAirlockHatch::OnTouchBegin(const FTouch3D& Touch)
 {
-    if (OpensFor(Touch.Other))
+    if (OpensFor(Touch.Other) && !Inside.Contains(Touch.Other))
     {
-        ++Inside;
+        Inside.Add(Touch.Other);
     }
 }
 
 void MAirlockHatch::OnTouchEnd(MEntity Other)
 {
-    if (OpensFor(Other))
-    {
-        Inside = FMath::Max(Inside - 1, 0);
-    }
+    Inside.Remove(Other);
 }
 
 bool MAirlockHatch::OpensFor(MEntity Other) const

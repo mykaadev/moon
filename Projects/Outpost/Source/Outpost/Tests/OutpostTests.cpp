@@ -392,7 +392,8 @@ TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the com
     CHECK(Mount.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 460.0f}));
 }
 
-TEST_CASE("The habitat's hatch swings open while the rover is in the airlock's sensor, and shut once it has left")
+TEST_CASE("The habitat's hatch hangs on its art's hinge, swings out for the rover in the airlock's sensor, not for a "
+          "crate, and shuts once the rover has left")
 {
     FOutpostTest Test;
     Test.LoadOutpostScene();
@@ -400,7 +401,6 @@ TEST_CASE("The habitat's hatch swings open while the rover is in the airlock's s
     const MEntity Hatch = Test.World->Find("Hatch");
     REQUIRE(Airlock.IsValid());
     REQUIRE(Hatch.IsValid());
-    const FQuat Shut = Hatch.Get<FTransformComponent>().Local.Rotation;
     const auto Run = [&Test](float Seconds)
     {
         for (int32 Frame = 0; Frame < static_cast<int32>(Seconds * 30.0f); ++Frame)
@@ -410,15 +410,32 @@ TEST_CASE("The habitat's hatch swings open while the rover is in the airlock's s
         }
     };
 
-    // Parked in the sensor, it opens; a turn about the hinge, which stays where it was
-    const FVector Hinge = Hatch.Get<FTransformComponent>().Local.Location;
-    const MEntity Rover = Test.PlaceRover(Airlock.ComputeWorldTransform().Location);
-    Run(2.0f);
-    CHECK_FALSE(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
-    CHECK(Hatch.Get<FTransformComponent>().Local.Location.Equals(Hinge));
+    // The scene places the hatch where the habitat's art puts its PART_Hatch node, so the hatch turns about the hinge
+    const FStaticMeshComponent& Mesh = Hatch.Get<FStaticMeshComponent>();
+    const TResult<TSharedPtr<const FMeshData>> Data = Test.Loader->LoadMeshData(Mesh.Mesh);
+    REQUIRE(Data.IsOk());
+    const int32 Part = FMeshes::FindPart(**Data, Mesh.Part);
+    REQUIRE(Part != -1);
+    const FTransform Hinge = FMeshes::GetNodeTransform(**Data, (*Data)->Parts[Part].Node);
+    CHECK(Hatch.Get<FTransformComponent>().Local.Location.Equals(Hinge.Location, 0.5f));
 
-    // Driven away, it shuts
-    FOutpostTest::Teleport(Rover, Airlock.ComputeWorldTransform().Location + FVector{0.0f, 0.0f, 5000.0f});
+    // A crate in the sensor keeps it shut
+    const FQuat Shut = Hatch.Get<FTransformComponent>().Local.Rotation;
+    const FVector Sensor = Airlock.ComputeWorldTransform().Location;
+    Test.PlaceCrate(Sensor + FVector{0.0f, 0.0f, 50.0f});
+    Run(2.0f);
+    CHECK(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
+
+    // The rover opens it the whole way, its free edge swinging out of the habitat, along the habitat's +X
+    const MEntity Rover = Test.PlaceRover(Sensor);
+    Run(3.0f);
+    const FQuat Open = Hatch.Get<FTransformComponent>().Local.Rotation;
+    CHECK(Open.Equals(Shut * FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(100.0f)), 1.0e-3f));
+    const FVector Middle = ((*Data)->Parts[Part].BoundsMin + (*Data)->Parts[Part].BoundsMax) * 0.5f;
+    CHECK(Open.RotateVector(Middle).X > Shut.RotateVector(Middle).X + 10.0f);
+
+    // Driven away, it shuts, though the crate is still inside
+    FOutpostTest::Teleport(Rover, Sensor + FVector{0.0f, 0.0f, 5000.0f});
     Run(3.0f);
     CHECK(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
 }
