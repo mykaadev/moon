@@ -20,6 +20,7 @@ R = 3.2          # hull radius
 Zc = 4.6         # hull axis height
 HalfLength = 5.0 # straight part, each side of the center
 Dome = 1.4       # dome depth at each end
+HatchHinge = (1.5 - 0.52, -4.3, 3.32)  # the hatch's hinge line, upright, at its middle
 
 
 def HullPoint(X, Phi, Offset=0.0):
@@ -118,11 +119,12 @@ def Build():
               0.22, (0, -2.6, 0), (90, 0, 0), Trim, "Hull", Bevel=0.03)
     Dx, Dz = 1.5, 3.32
     C.Frame("HatchFrame", 1.30, 2.10, 0.14, 0.16, (Dx, Vy, Dz), (0, 0, 0), Orange, "Hull", Bevel=0.015, Corner=0.22)
-    C.Box("Hatch", (1.04, 0.10, 1.84), (Dx, Vy + 0.01, Dz), (0, 0, 0), Trim, "Hull", Bevel=0.03, Segments=2)
-    C.Frame("HatchPortFrame", 0.34, 0.34, 0.06, 0.06, (Dx, Vy - 0.05, Dz + 0.45), (0, 0, 0), Rubber, "Hull", Corner=0.08)
-    C.Box("HatchPort", (0.24, 0.02, 0.24), (Dx, Vy - 0.04, Dz + 0.45), (0, 0, 0), Window, "Windows", Bevel=0.0)
+    # The hatch swings open on its hinges in the game: its own group, turned about the hinge line
+    C.Box("Hatch", (1.04, 0.10, 1.84), (Dx, Vy + 0.01, Dz), (0, 0, 0), Trim, "Hatch", Bevel=0.03, Segments=2)
+    C.Frame("HatchPortFrame", 0.34, 0.34, 0.06, 0.06, (Dx, Vy - 0.05, Dz + 0.45), (0, 0, 0), Rubber, "Hatch", Corner=0.08)
+    C.Box("HatchPort", (0.24, 0.02, 0.24), (Dx, Vy - 0.04, Dz + 0.45), (0, 0, 0), Window, "Hatch", Bevel=0.0)
     C.Tube("HatchHandle", [(Dx + 0.32, Vy - 0.04, Dz - 0.25), (Dx + 0.32, Vy - 0.12, Dz - 0.2),
-                            (Dx + 0.32, Vy - 0.12, Dz + 0.15), (Dx + 0.32, Vy - 0.04, Dz + 0.2)], 0.022, Bare, "Hull", 6)
+                            (Dx + 0.32, Vy - 0.12, Dz + 0.15), (Dx + 0.32, Vy - 0.04, Dz + 0.2)], 0.022, Bare, "Hatch", 6)
     for k, Z in enumerate((Dz - 0.65, Dz + 0.65)):
         C.Box("HatchHinge%d" % k, (0.10, 0.12, 0.22), (Dx - 0.55, Vy - 0.04, Z), (0, 0, 0), Structure, "Hull", Bevel=0.012)
     C.Box("HatchLampHousing", (0.56, 0.24, 0.14), (Dx, Vy - 0.12, 4.56), (0, 0, 0), Structure, "Hull", Bevel=0.015)
@@ -287,6 +289,20 @@ def Build():
     C.TextDecal("Decal_Deck", "DECK 1  O2  PWR", C.STENCIL_BLACK, (Vx1, -3.45, 2.55), (1, 0, 0), 0.08, Depth=0.1)
 
 
+    # ---- Collision: the hull, the vestibule, the landing and stairs, the legs and what hangs under the hull
+    Ring = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in range(0, 360, 30)]
+    C.CollisionHull("Hull", [(X, Rr * Cy, Zc + Rr * Sz) for Rr, X in Profile for Cy, Sz in Ring])
+    C.CollisionBox("Vestibule", (Vx1 - Vx0, -1.5 - Vy + 0.2, Vz1 - Vz0), ((Vx0 + Vx1) / 2, (Vy - 0.2 - 1.5) / 2, (Vz0 + Vz1) / 2))
+    C.CollisionBox("Landing", (Px1 - Px0, Py0 - Py1, Pz), ((Px0 + Px1) / 2, (Py0 + Py1) / 2, Pz / 2))
+    C.CollisionHull("Stairs", [(X, Y, Z) for X, Z in ((Bottom, 0.0), (Px0, 0.0), (Px0, Pz)) for Y in (Sy0, Sy1)])
+    C.CollisionBox("Under", (6.2, 3.0, 1.5), (0.0, 0.0, 1.2))
+    for s, Sx in enumerate((-2.95, 2.95)):
+        for Side in (-1, 1):
+            Top = Vector((Sx, Side * 2.6, 2.1))
+            Foot = Vector((Sx + (0.25 if Sx > 0 else -0.25), Side * 3.55, 0.0))
+            C.CollisionHull("Leg%d%d" % (s, Side + 1), [tuple(P + Vector((Dx0, Dy0, 0.0))) for P in (Top, Foot) for Dx0 in (-0.2, 0.2) for Dy0 in (-0.2, 0.2)])
+
+
 def _Aim(Direction):
     """XYZ Euler degrees that turn +Z to Direction."""
     D = Vector(Direction).normalized()
@@ -295,7 +311,7 @@ def _Aim(Direction):
 
 
 if __name__ == "__main__":
-    C.Main(Build, Name, FigureAt=(-3.4, -6.3, 0.0),
+    C.Main(Build, Name, FigureAt=(-3.4, -6.3, 0.0), Pieces=(("Hatch", "PART_Hatch", HatchHinge, None),),
            Views=({"CameraDirection": (0.25, -0.95, 0.2), "Target": (1.2, -4.3, 3.2), "Distance": 0.3},
                   {"CameraDirection": (-0.6, 0.72, 0.35)},
                   {"CameraDirection": (-0.75, -0.5, 0.15), "Target": (-5.5, -1.0, 3.5), "Distance": 0.45}))

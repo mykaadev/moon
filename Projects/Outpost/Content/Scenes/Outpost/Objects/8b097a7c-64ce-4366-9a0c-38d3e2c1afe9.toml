@@ -1,0 +1,12 @@
+[Object]
+Id = "8b097a7c-64ce-4366-9a0c-38d3e2c1afe9"
+Name = "Hatch"
+Format = 1
+Parent = "cee23f2b-ca50-4da6-a473-df5bd7e35002"
+
+[Components.Transform]
+Local.Location = [430.0, -98.0, 332.0]
+
+[Components.StaticMesh]
+Mesh = "5eb5ed0d-03c8-4153-9279-f1db925548ab"
+Part = "PART_Hatch"

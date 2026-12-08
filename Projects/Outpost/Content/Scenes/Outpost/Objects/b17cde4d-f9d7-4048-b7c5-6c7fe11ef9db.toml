@@ -13,5 +13,5 @@ Mesh = "206162ce-062b-4005-8a98-9da2f86e068a"
 
 [Components.Collider3D]
 Shape = "Box"
-Size = [450.0, 300.0, 180.0]
-Offset = [0.0, 0.0, 100.0]
+Size = [300.0, 450.0, 200.0]
+Offset = [0.0, 0.0, 110.0]
