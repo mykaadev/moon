@@ -4,6 +4,7 @@
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
 
 void FEditorBuilds::Register(MEditor& Editor)
@@ -38,26 +39,48 @@ TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
     TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY,
         Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     ENGINE_RETURN_IF_ERROR(Started);
-    Take(Editor.GetBuildData(), Started.StealValue());
+    Take(Editor, Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectName(), GetConfiguration(Editor)));
     return {};
 }
 
 TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configuration)
 {
+    if (IsBuilding(Editor))
+    {
+        return MakeError("A build is running already.");
+    }
     TResult<TUniquePtr<MProjectBuildTask>> Started =
         MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), Configuration, EBuildTarget::Editor);
     ENGINE_RETURN_IF_ERROR(Started);
+    Take(Editor, Started.StealValue(), FString::Format("Building the editor ({}) to restart", Configuration));
     FEditorBuildData& Data = Editor.GetBuildData();
-    Take(Data, Started.StealValue());
     Data.Task->SetLaunchArguments({"-RestoreSession"});
     Data.bRestartAfterBuild = true;
     return {};
 }
 
-void FEditorBuilds::Take(FEditorBuildData& Data, TUniquePtr<MProjectBuildTask> Started)
+void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started, FString Text)
 {
+    FEditorBuildData& Data = Editor.GetBuildData();
     Data.Task = MoveTemp(Started);
     Data.Errors.SetNum(0);
+    Data.bRestartAfterBuild = false;
+
+    // The build advances as a background task, which shows its steps and stops it
+    FEditorTasks::Start(Editor.GetTaskData(), {
+                                                  .Text = MoveTemp(Text),
+                                                  .Update = [&Editor](FEditorTask& Task)
+    {
+        Update(Editor);
+        const MProjectBuildTask* const Build = GetTask(Editor);
+        Build->GetSteps(Task.Done, Task.Total);
+        return Build->IsBuilding();
+    },
+                                                  .Cancel = [&Editor]()
+    {
+        Cancel(Editor);
+    },
+                                              });
 }
 
 void FEditorBuilds::Cancel(MEditor& Editor)

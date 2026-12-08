@@ -32,6 +32,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
@@ -144,7 +145,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
     FEditorScripts::Update(*this);
     RunShortcuts();
-    FEditorBuilds::Update(*this);
+    FEditorTasks::Update(TaskData);
     FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
@@ -192,6 +193,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
+    FEditorTasks::CancelAll(TaskData);
     FEditorBuilds::Unregister(*this);
     for (const FString& Name : ShortcutSettings)
     {

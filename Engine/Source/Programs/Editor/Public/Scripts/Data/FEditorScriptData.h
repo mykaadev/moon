@@ -22,6 +22,9 @@ struct FEditorScriptData final
     /** The frames to wait before the next line */
     int32 WaitFrames = 0;
 
+    /** True while the next line waits for every background task to end */
+    bool bWaitForTasks = false;
+
     /** The frames waited so far for the open documents to load */
     int32 LoadFrames = 0;
 

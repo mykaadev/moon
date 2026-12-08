@@ -17,7 +17,7 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait and capture.screenshot */
+    /** Registers script.run, script.wait, task.wait and capture.screenshot */
     static void Register(class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when

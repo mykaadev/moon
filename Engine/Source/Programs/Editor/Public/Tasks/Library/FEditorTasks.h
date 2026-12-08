@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Tasks/Data/FEditorTaskData.h"
+
+// The editor's one list of background tasks, such as builds: each advances once a frame, shows its
+// progress in the status bar and can be stopped there or with task.cancel. A task leaves the list
+// once it has ended
+//
+//     FEditorTasks::Start(Data, {.Text = "Building Sandbox", .Update = Advance, .Cancel = Stop});
+//     FEditorTasks::Update(Data);
+class FEditorTasks final
+{
+public: // Functions
+    FEditorTasks() = delete;
+
+    /** Registers task.list and task.cancel */
+    static void Register(class MEditor& Editor);
+
+    /** Adds Task to the list with the next number, which it returns */
+    static int32 Start(FEditorTaskData& Data, FEditorTask Task);
+
+    /** Advances every task by a frame and drops the ones that ended; call it each frame */
+    static void Update(FEditorTaskData& Data);
+
+    /** Stops the task numbered Id; fails when no task has that number or it cannot be stopped */
+    static TResult<void> Cancel(FEditorTaskData& Data, int32 Id);
+
+    /** Stops every task that can be stopped and empties the list, as when the editor closes */
+    static void CancelAll(FEditorTaskData& Data);
+
+    /** The running tasks, oldest first */
+    [[nodiscard]] static const TArray<FEditorTask>& GetTasks(const FEditorTaskData& Data) { return Data.Tasks; }
+
+    /** How far Task got, from 0 to 1, or 0 while its steps are not known */
+    [[nodiscard]] static float GetFraction(const FEditorTask& Task);
+
+    /** The steps of Task as "12 / 340", or empty while they are not known */
+    [[nodiscard]] static FString GetStepText(const FEditorTask& Task);
+
+    /** One line per running task: its number, its text, its steps and whether it can be stopped */
+    [[nodiscard]] static FString Describe(const FEditorTaskData& Data);
+};

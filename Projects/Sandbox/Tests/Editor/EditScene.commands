@@ -9,6 +9,8 @@ entity.rename --entity=Marker --name=Crate
 edit.undo
 sandbox.describe --entity=Probe
 sandbox.count
+task.list
+task.wait
 script.wait --frames=5
 capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History

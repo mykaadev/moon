@@ -6,6 +6,7 @@
 #include "Restart/Library/FEditorSessions.h"
 #include "Scripts/Data/FEditorScriptData.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
@@ -24,6 +25,50 @@ TEST_CASE("A build keeps its first compiler errors, and not its warnings or othe
     FEditorBuilds::ReadLines(Errors, Lines);
     REQUIRE(Errors.Num() == 1);
     CHECK(Errors[0].Contains("'Speed' was not declared"));
+}
+
+TEST_CASE("A background task advances each frame, shows its steps, stops on cancel and leaves the list when it ends")
+{
+    FEditorTaskData Data;
+    bool bStopped = false;
+    const int32 Counting = FEditorTasks::Start(Data, {
+                                                         .Text = "Counting",
+                                                         .Total = 3,
+                                                         .Update = [&bStopped](FEditorTask& Task)
+    {
+        ++Task.Done;
+        return !bStopped && Task.Done < Task.Total;
+    },
+                                                         .Cancel = [&bStopped]()
+    {
+        bStopped = true;
+    },
+                                                     });
+    const int32 Waiting = FEditorTasks::Start(Data, {.Text = "Waiting", .Update = [](FEditorTask&)
+    {
+        return true;
+    }});
+    CHECK(Waiting == Counting + 1);
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "0 / 3");
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[1]).IsEmpty());
+
+    FEditorTasks::Update(Data);
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "1 / 3");
+    CHECK(FEditorTasks::GetFraction(Data.Tasks[0]) == doctest::Approx(1.0f / 3.0f));
+    CHECK(FEditorTasks::Describe(Data) == FString::Format("{}  Counting  1 / 3\n{}  Waiting  (cannot be stopped)", Counting, Waiting));
+
+    // Only a task that has a Cancel can be stopped; it leaves the list at its next update
+    CHECK(!FEditorTasks::Cancel(Data, Waiting).IsOk());
+    CHECK(!FEditorTasks::Cancel(Data, 99).IsOk());
+    REQUIRE(FEditorTasks::Cancel(Data, Counting).IsOk());
+    CHECK(bStopped);
+    FEditorTasks::Update(Data);
+    REQUIRE(Data.Tasks.Num() == 1);
+    CHECK(Data.Tasks[0].Id == Waiting);
+
+    FEditorTasks::CancelAll(Data);
+    CHECK(Data.Tasks.IsEmpty());
+    CHECK(FEditorTasks::Describe(Data) == "No background tasks.");
 }
 
 TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one replaces it")

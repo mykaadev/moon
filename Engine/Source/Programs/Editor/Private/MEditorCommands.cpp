@@ -16,6 +16,7 @@
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -29,6 +30,7 @@ void MEditor::RegisterCommands()
     RegisterRestartCommands();
     RegisterWindowCommands();
     FEditorScripts::Register(*this);
+    FEditorTasks::Register(*this);
 
     // The commands of the modules linked into the editor, such as the project's own
     for (const TUniquePtr<MModule>& Module : Application->GetModules())

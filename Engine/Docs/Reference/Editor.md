@@ -165,6 +165,26 @@ void RegisterCommands(MCommands& Commands) override
 
 The menu passes only the inputs the command declares. The items go after the menu's own, before a destructive one such as Delete, each with a purple `plugin` badge; one whose required input the menu cannot give now stays visible, disabled, and says why.
 
+### Background tasks
+
+Work that takes many frames, such as a build, runs as a background task in the editor's one task list. Each task advances once a frame and says how far it got:
+
+```cpp
+FEditorTasks::Start(Editor.GetTaskData(), {
+    .Text = "Building Sandbox (Development)",
+    .Update = [&](FEditorTask& Task) { Build.Update(); Build.GetSteps(Task.Done, Task.Total); return Build.IsBuilding(); },
+    .Cancel = [&]() { Build.Cancel(); },
+});
+```
+
+The status bar shows the newest task as a strip: a dot, its text, its steps as `12 / 340`, a thin bar and Cancel, with `+2` when more run. A click on the strip lists every task, each with its own bar and Cancel. A task leaves the list once it has ended.
+
+| Command | Does |
+| --- | --- |
+| `task.list` | prints each task: its number, its text, its steps |
+| `task.cancel --id=3` | stops task 3; without `--id`, every task that can be stopped |
+| `task.wait` | holds a command file's next line until every task has ended |
+
 ## The command-line tool
 
 `<Project>CLI`, such as `MoonMinerCLI`, runs the same commands without a window, for scripts and agents:

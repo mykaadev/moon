@@ -8,6 +8,7 @@
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "Json/Library/FJsonWriter.h"
 
@@ -48,6 +49,18 @@ void FEditorScripts::Register(MEditor& Editor)
         }
         Editor.GetScriptData().WaitFrames = Frames.GetValue();
         return FCommandResult{.Message = FString::Format("Waiting {} frames.", Frames.GetValue())};
+    },
+    });
+    Commands.Register({
+        .Id = "task.wait",
+        .Title = "Wait for Background Tasks",
+        .Category = "Script",
+        .Description = "Makes a running command file wait until every background task, such as a build, has ended.",
+        .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        Editor.GetScriptData().bWaitForTasks = true;
+        return FCommandResult{.Message = FString::Format("Waiting for {}.",
+                                  FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task", "background tasks"))};
     },
     });
     Commands.Register({
@@ -123,6 +136,14 @@ void FEditorScripts::Update(MEditor& Editor)
     {
         --Data.WaitFrames;
         return;
+    }
+    if (Data.bWaitForTasks)
+    {
+        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        {
+            return;
+        }
+        Data.bWaitForTasks = false;
     }
     if (Data.NextLine >= Data.Lines.Num())
     {

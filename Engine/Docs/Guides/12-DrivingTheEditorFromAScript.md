@@ -23,7 +23,7 @@ capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History
 ```
 
-`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was.
+`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `task.wait` holds the next line until every task has ended, and `task.list` prints them.
 
 ## 2. Run the editor hidden
 

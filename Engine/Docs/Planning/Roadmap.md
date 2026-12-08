@@ -165,7 +165,7 @@ Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build th
 | 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.8 | Menu extension points, background tasks with progress | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line (painting terrain moved to R.59, with the terrain tool) | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ✅ | ✅ | ➖ | ✅ | ✅ |
 
