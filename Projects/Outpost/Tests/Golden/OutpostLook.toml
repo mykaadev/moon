@@ -11,7 +11,7 @@ Exec = "slomo 0; camera Hangar Camera; exposure 14"
 Tolerance = 6
 MaxDifferentPercent = 0.5
 Probes = [
-    {Pixel = [270, 140], Nits = 12090},   # the sunlit side of the fuel tank
+    {Pixel = [270, 140], Nits = 12521},   # the sunlit side of the fuel tank
     {Pixel = [200, 180], Nits = 1595.9},  # sunlit ground outside
     {Pixel = [250, 250], Nits = 31.385},  # the shaded hangar floor, under the lamps and a light mast's floods
 ]

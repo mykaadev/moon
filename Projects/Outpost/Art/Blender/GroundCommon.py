@@ -293,6 +293,19 @@ def image_from_linear(name, rgb_linear):
     return image
 
 
+def image_from_data(name, values):
+    """A packed Blender image from data (H, W, 3) in 0..1, top row first, stored as they are: for
+    roughness, metalness and normal images, which no color space applies to."""
+    encoded = np.round(np.clip(values, 0.0, 1.0) * 255.0).astype(np.uint8)
+    path = os.path.join(work_dir(), name + ".png")
+    write_png(path, encoded)
+    image = bpy.data.images.load(path)
+    image.name = name
+    image.colorspace_settings.name = "Non-Color"
+    image.pack()
+    return image
+
+
 def image_to_linear(image):
     """A float Blender image's pixels as (H, W, 3) linear colors, top row first."""
     width, height = image.size
@@ -454,8 +467,10 @@ def _material_nodes(name):
     return material, bsdf
 
 
-def principled_material(name, color=(0.8, 0.8, 0.8), image=None, roughness=0.9, metallic=0.0):
-    """A Principled BSDF material the engine reads: a base color (or an image), roughness and metallic."""
+def principled_material(name, color=(0.8, 0.8, 0.8), image=None, roughness=0.9, metallic=0.0, data_image=None,
+                        normal_image=None):
+    """A Principled BSDF material the engine reads: a base color (or an image), roughness and metallic (or
+    data_image, roughness in green and metalness in blue), and a tangent-space normal_image."""
     material, bsdf = _material_nodes(name)
     material.use_backface_culling = True
     bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
@@ -468,6 +483,19 @@ def principled_material(name, color=(0.8, 0.8, 0.8), image=None, roughness=0.9, 
         texture.extension = "REPEAT"
         material.node_tree.links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
         material.node_tree.nodes.active = texture
+    if data_image is not None:
+        data = material.node_tree.nodes.new("ShaderNodeTexImage")
+        data.image = data_image
+        split = material.node_tree.nodes.new("ShaderNodeSeparateColor")
+        material.node_tree.links.new(data.outputs["Color"], split.inputs[0])
+        material.node_tree.links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+        material.node_tree.links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+    if normal_image is not None:
+        bumps = material.node_tree.nodes.new("ShaderNodeTexImage")
+        bumps.image = normal_image
+        normal_map = material.node_tree.nodes.new("ShaderNodeNormalMap")
+        material.node_tree.links.new(bumps.outputs["Color"], normal_map.inputs["Color"])
+        material.node_tree.links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
     return material
 
 
@@ -495,7 +523,8 @@ def setup_cycles_bake(samples):
 def bake_high_to_low(high_objects, low, kind, size, samples, extrusion, ray_distance, margin=6):
     """Bakes from detailed objects onto a simple one's UVs; returns linear (H, W, 3), top row first.
 
-    kind is 'EMIT' (the detailed material's emitted color) or 'AO' (ambient occlusion).
+    kind is 'EMIT' (the detailed material's emitted color), 'AO' (ambient occlusion) or 'NORMAL' (the
+    detailed surface's normals in the simple one's tangent space).
     """
     setup_cycles_bake(samples)
     target = bpy.data.images.new(f"Bake_{low.name}_{kind}", size, size, alpha=False, float_buffer=True)
@@ -513,6 +542,7 @@ def bake_high_to_low(high_objects, low, kind, size, samples, extrusion, ray_dist
     bake.margin = margin
     bake.margin_type = "EXTEND"
     bake.target = "IMAGE_TEXTURES"
+    bake.normal_space = "TANGENT"
     select_only(list(high_objects) + [low], active=low)
     bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=extrusion, max_ray_distance=ray_distance, margin=margin)
     result = image_to_linear(target)
@@ -540,6 +570,7 @@ def export_glb(path, objects):
         export_yup=True,
         export_texcoords=True,
         export_normals=True,
+        export_tangents=True,
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,

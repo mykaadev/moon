@@ -896,7 +896,10 @@ class Graph:
         return n.outputs[out]
 
 
-def _bake_material(mat, spec, atlas, seed):
+def _bake_material(mat, spec, atlas, seed, channel="color"):
+    """Replaces the material's nodes with a bake into `atlas`: channel 'color' bakes the base color,
+    'data' the roughness (green) and metalness (blue), 'normal' the crinkles, weave, cell lines and
+    chips as a tangent-space normal map."""
     g = Graph(mat)
     tex = g.node("ShaderNodeTexCoord")
     geo = g.node("ShaderNodeNewGeometry")
@@ -910,6 +913,16 @@ def _bake_material(mat, spec, atlas, seed):
 
     base = g.rgb(spec["color"])
     color = base
+    # What the data and normal channels need from the color's masks: a height and the masks
+    height = None
+    rough = spec["roughness"]
+    metal = spec["metallic"]
+
+    def lerp(f, a, b):
+        return g.math("ADD", a, g.math("MULTIPLY", f, g.math("SUBTRACT", b, a)))
+
+    def add_height(h):
+        return h if height is None else g.math("ADD", height, h)
 
     # large and small tone variation, as paint and anodizing never are even
     if spec["vary"] > 0:
@@ -940,6 +953,8 @@ def _bake_material(mat, spec, atlas, seed):
         ridge = g.math("SUBTRACT", 1.0, g.math("MULTIPLY", g.math("ABSOLUTE", g.math("SUBTRACT", crest, 0.5)), 2.0))
         ridge = g.maprange(ridge, 0.86, 0.98, 0.0, 0.55)
         color = g.mix(ridge, color, pa.get("tint", (0.95, 0.95, 0.95)))
+        height = add_height(g.math("ADD", g.math("MULTIPLY", wr, 1.2), g.math("MULTIPLY", crest, 0.5)))
+        rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", ridge, 0.2))
     elif pat == "solar":
         # solar cells: a grid of dark cells with silver gaps and bus lines
         cs = pa.get("cell", 0.12)
@@ -955,6 +970,7 @@ def _bake_material(mat, spec, atlas, seed):
         bus = g.math("FRACT", g.math("DIVIDE", sepp.outputs[ax[0]], cs / 4.0))
         busm = g.maprange(g.math("ABSOLUTE", g.math("SUBTRACT", bus, 0.5)), 0.0, 0.04, 0.6, 0.0)
         color = g.mix(g.math("MAXIMUM", grid, busm), color, pa.get("line", (0.55, 0.57, 0.6)))
+        height = add_height(g.math("MULTIPLY", grid, -0.4))
     elif pat == "weave":
         # woven wire mesh: dark gaps between strands
         sc = pa.get("scale", 60.0)
@@ -971,6 +987,7 @@ def _bake_material(mat, spec, atlas, seed):
         m = g.math("MULTIPLY", w.outputs["Fac"], w2.outputs["Fac"])
         holes = g.maprange(m, 0.0, 0.25, 1.0, 0.0)
         color = g.mix(g.math("MULTIPLY", holes, pa.get("depth", 0.85)), color, pa.get("gap", (0.03, 0.03, 0.03)))
+        height = add_height(g.math("MULTIPLY", holes, -0.5))
 
     # decals
     for i, d in enumerate(DECALS):
@@ -1007,6 +1024,7 @@ def _bake_material(mat, spec, atlas, seed):
             gm = g.math("MULTIPLY", g.maprange(ao.outputs["AO"], 0.35, 0.85, 1.0, 0.0),
                         g.maprange(g.noise(p, 6.0, 4.0, 0.6), 0.35, 0.65, 0.3, 1.0))
             color = g.mix(g.math("MULTIPLY", gm, spec["grime"]), color, (0.12, 0.11, 0.10))
+            rough = lerp(g.math("MULTIPLY", gm, spec["grime"]), rough, 0.85)
 
     # convex edges: chipped paint showing metal, or darker rubbed edges
     if spec["wear"] > 0 or spec["edge_dark"] > 0:
@@ -1018,6 +1036,11 @@ def _bake_material(mat, spec, atlas, seed):
             cut = g.maprange(nz, 0.25, 0.75, 0.0, 1.0)
             wm = g.maprange(g.math("SUBTRACT", g.math("MULTIPLY", edge, 1.2), g.math("MULTIPLY", cut, 1.0 - spec["wear"] * 0.6)), 0.0, 0.08)
             color = g.mix(wm, color, spec["wear_color"])
+            bare = sum(spec["wear_color"]) / 3.0 > 0.4
+            rough = lerp(wm, rough, 0.38 if bare else 0.7)
+            if bare:
+                metal = lerp(wm, metal, 1.0)
+            height = add_height(g.math("MULTIPLY", wm, -0.3))
         if spec["edge_dark"] > 0:
             color = g.mix(g.math("MULTIPLY", edge, spec["edge_dark"]), color, (0.05, 0.05, 0.05))
 
@@ -1035,11 +1058,32 @@ def _bake_material(mat, spec, atlas, seed):
             # parts that turn get dust all around instead of on top
             dm = g.math("ADD", dm, g.math("MULTIPLY", g.maprange(dn, 0.3, 0.7, 0.25, 1.0), spec["dust_all"]))
         color = g.mix(g.math("MINIMUM", dm, 0.85), color, DUST)
+        rough = lerp(g.math("MINIMUM", dm, 0.85), rough, 0.95)
+        metal = lerp(g.math("MINIMUM", dm, 0.85), metal, 0.0)
 
-    em = g.node("ShaderNodeEmission")
-    g.link(color, em.inputs["Color"])
     out = g.node("ShaderNodeOutputMaterial")
-    g.link(em.outputs[0], out.inputs["Surface"])
+    if channel == "normal":
+        # A shader with the bumped normal: the normal bake reads it
+        bsdf = g.node("ShaderNodeBsdfDiffuse")
+        g.link(bsdf.outputs[0], out.inputs["Surface"])
+        if height is not None:
+            bump = g.node("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 0.6
+            bump.inputs["Distance"].default_value = 0.003
+            g.link(height, bump.inputs["Height"])
+            g.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    else:
+        if channel == "data":
+            color = g.node("ShaderNodeCombineColor")
+            for i, v in enumerate((0.0, rough, metal)):
+                if isinstance(v, (int, float)):
+                    color.inputs[i].default_value = v
+                else:
+                    g.link(v, color.inputs[i])
+            color = color.outputs[0]
+        em = g.node("ShaderNodeEmission")
+        g.link(color, em.inputs["Color"])
+        g.link(em.outputs[0], out.inputs["Surface"])
     target = g.node("ShaderNodeTexImage", image=atlas)
     g.nt.nodes.active = target
     target.select = True
@@ -1053,20 +1097,28 @@ def _gray(g, f):
 
 
 def _export_material(mat, spec, atlas):
+    """The export material: a Principled BSDF reading the atlas's base color, roughness and
+    metalness, and normal images."""
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
-    if atlas is not None:
-        im = nt.nodes.new("ShaderNodeTexImage")
-        im.image = atlas
-        nt.links.new(im.outputs["Color"], bsdf.inputs["Base Color"])
-    else:
-        bsdf.inputs["Base Color"].default_value = lin(spec["color"])
-    bsdf.inputs["Metallic"].default_value = spec["metallic"]
-    bsdf.inputs["Roughness"].default_value = spec["roughness"]
+    im = nt.nodes.new("ShaderNodeTexImage")
+    im.image = atlas["color"]
+    nt.links.new(im.outputs["Color"], bsdf.inputs["Base Color"])
+    data = nt.nodes.new("ShaderNodeTexImage")
+    data.image = atlas["data"]
+    split = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(data.outputs["Color"], split.inputs[0])
+    nt.links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+    bumps = nt.nodes.new("ShaderNodeTexImage")
+    bumps.image = atlas["normal"]
+    normal_map = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(bumps.outputs["Color"], normal_map.inputs["Color"])
+    nt.links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
     if spec["emission"] is not None:
         col, strength = spec["emission"]
         bsdf.inputs["Emission Color"].default_value = lin(col)
@@ -1115,40 +1167,45 @@ def unwrap(objs, angle=60):
 
 
 def bake_atlas(objs, kinds, atlas_name, size, samples=32, prefix=""):
-    """Bakes every procedural material of `objs` into one color image they share."""
+    """Bakes every procedural material of `objs` into three images they share, named after
+    `atlas_name`: _BaseColor, _MetalRough (roughness in green, metalness in blue) and _Normal."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = samples
     scene.cycles.use_denoising = False
     scene.render.bake.margin = 4
     scene.render.bake.use_clear = True
-    atlas = bpy.data.images.new(atlas_name, size, size, alpha=False)
-    atlas.generated_color = (0.5, 0.5, 0.5, 1.0)
+    scene.render.bake.normal_space = "TANGENT"
+    mats = {}
     for o in objs:
         for slot in o.material_slots:
-            m = slot.material
-            key = [k for k, s in kinds.items() if "M_" + prefix + s.get("label", k) == m.name][0]
+            key = [k for k, s in kinds.items() if "M_" + prefix + s.get("label", k) == slot.material.name][0]
+            mats[slot.material.name] = (slot.material, key)
+    atlas = {}
+    # The data and normals hold no contact shadow, so they need fewer samples; the chips still need a few
+    for channel, label, space, bake_type, count in (("color", "BaseColor", "sRGB", "EMIT", samples),
+                                                ("data", "MetalRough", "Non-Color", "EMIT", max(8, samples // 2)),
+                                                ("normal", "Normal", "Non-Color", "NORMAL", max(8, samples // 2))):
+        image = bpy.data.images.new("%s_%s" % (atlas_name, label), size, size, alpha=False)
+        image.colorspace_settings.name = space
+        image.generated_color = (0.5, 0.5, 1.0, 1.0) if channel == "normal" else (0.5, 0.5, 0.5, 1.0)
+        for m, key in mats.values():
             spec = dict(kinds[key])
             spec["_name"] = key
-            if not m.get("baked_" + atlas_name):
-                _bake_material(m, spec, atlas, seed=sum(ord(ch) for ch in key) % 97)
-                m["baked_" + atlas_name] = True
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.bake(type="EMIT", margin=4, use_clear=True)
-    path = os.path.join(SCRATCH, atlas_name + ".png")
-    atlas.filepath_raw = path
-    atlas.file_format = "PNG"
-    atlas.save()
-    atlas.pack()
-    for o in objs:
-        for slot in o.material_slots:
-            m = slot.material
-            key = [k for k, s in kinds.items() if "M_" + prefix + s.get("label", k) == m.name][0]
-            _export_material(m, kinds[key], atlas)
+            _bake_material(m, spec, image, seed=sum(ord(ch) for ch in key) % 97, channel=channel)
+        scene.cycles.samples = count
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.bake(type=bake_type, margin=4, use_clear=True)
+        image.filepath_raw = os.path.join(SCRATCH, image.name + ".png")
+        image.file_format = "PNG"
+        image.save()
+        image.pack()
+        atlas[channel] = image
+    for m, key in mats.values():
+        _export_material(m, kinds[key], atlas)
     return atlas
 
 
@@ -1183,7 +1240,8 @@ def export_glb(objs, name):
     path = os.path.join(MESHES, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_image_format="AUTO",
                               use_selection=True, export_materials="EXPORT", export_texcoords=True, export_normals=True,
-                              export_vertex_color="NONE", export_animations=False, export_cameras=False, export_lights=False,
+                              export_tangents=True, export_vertex_color="NONE", export_animations=False,
+                              export_cameras=False, export_lights=False,
                               export_extras=False, export_yup=True)
     return path
 
@@ -1200,7 +1258,7 @@ def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, p
     if ground:
         bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -0.001))
         temp.append(bpy.context.active_object)
-    bake_atlas(objs, kinds, "T_" + name + "_BaseColor", atlas_size, samples, prefix)
+    bake_atlas(objs, kinds, "T_" + name, atlas_size, samples, prefix)
     for t in temp:
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
@@ -1212,7 +1270,7 @@ def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, p
 
 def finish_groups(objs, kinds, name, groups, atlas_size=1024, samples=32, ground=False, export=True, collision=(),
                   levels=(0.5, 0.25)):
-    """Like finish_asset, with one color image for each group of material kinds."""
+    """Like finish_asset, with one set of images for each group of material kinds."""
     prepare(objs)
     assign_materials(objs, kinds)
     temp = []
