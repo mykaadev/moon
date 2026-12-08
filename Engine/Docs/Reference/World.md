@@ -115,6 +115,12 @@ void MSpawner::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out)
 }
 ```
 
+`FDebugLines` builds 3D shapes out of lines into such a list, as the physics' colliders and the editor's bounds boxes do:
+
+```cpp
+FDebugLines::AddBox(Out, FColor::White(), Center, Size, Rotation); // also AddLine, AddCircle, AddSphere, AddCapsule
+```
+
 A tool that draws shapes outside a frame, such as the editor's viewport, uses `FDebugShapes`:
 
 ```cpp

@@ -46,10 +46,6 @@ public: // Functions
     static void AddMeshDataCollision(
         const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
-    /** Adds the twelve edges of a box of Size around Center, turned by Rotation */
-    static void AddBox(
-        TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation);
-
     /** Draws in Debug, for a short while, a small cross where Contact's bodies touched, with a line along the way from A to B */
     static void DrawContact(class MDebugDraw& Debug, const struct FContact3D& Contact);
 
@@ -67,21 +63,6 @@ private: // Functions
 
     /** The color of a collider on the layer Layer whose category's color is Base: Base on Default, mixed with the layer's own hue on any other */
     [[nodiscard]] static FColor GetLayerColor(const class MPhysics3D* Physics, FStringView Layer, FColor Base);
-
-    /** Adds a circle of Radius around Center, across the axes A and B, as lines */
-    static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A,
-        const FVector& B, float Radius);
-
-    /** Adds three circles of Radius around Center, across the axes of Rotation */
-    static void AddSphere(
-        TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius);
-
-    /** Adds a capsule of Radius whose ends' centers are Start and End, as a sphere at each end and four lines between; one sphere when they meet */
-    static void AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End,
-        const FQuat& Rotation, float Radius);
-
-    /** Adds the line from From to To */
-    static void AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To);
 
     /** Adds the lines of the physics shape ShapeId, a stored id, as it lies on its body placed at Where */
     static void AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 ShapeId, const FTransform& Where);

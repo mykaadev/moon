@@ -1,7 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Physics3D/Components/Physics3DComponents.h"
+#include "Assets/FAssetId.h"
+#include "World/MEntity.h"
 
 // Checks a project's content against the 3D physics, so a mesh or a height map that would
 // break the physics is found by a test, not in a game
@@ -68,7 +69,7 @@ private: // Functions
         class MAssetLoader& Loader, FString& Problems);
 
     /** Checks the height field Placed at Place, named Name in Problems, with a ball dropped on its middle */
-    static void CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place, FStringView Name,
+    static void CheckHeightField(const struct FCollider3DComponent& Placed, const FTransform& Place, FStringView Name,
         class MAssetLoader& Loader, FString& Problems);
 
     /** Takes Steps fixed steps of World */

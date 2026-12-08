@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-08 | The physics content check moved to Authoring, which project tests link through `TEST_DEPS`; the line builders for boxes, spheres, capsules, circles and lines moved to the World as `FDebugLines` | games no longer ship a test-only library, and the editor's bounds boxes no longer need Physics3D |
 | 2026-12-08 | One drawing class, `SUICanvas`, for tools and games: given an id it takes room at the cursor as one widget; given a place and a layer (`EUICanvasLayer`) it covers an area of the window without taking room, as a game's HUD does. Every box is given by its `Min` and `Max` corners; `Image` takes a tint and a turn | two classes drew the same boxes, images and text with boxes given two ways |
 | 2026-12-08 | Loaded meshes, their materials and the list of textures in GPU memory live in `MVulkanMeshStore`, beside the device; the device keeps the instance, memory, the texture array and deferred release, which now also runs a function given to it (the store gives a mesh's space back that way) | the device no longer knows what a mesh or a material is; one release queue for everything the GPU may still read |
 | 2026-12-07 | Editor libraries share steps one way: a helper only one source file uses is a private static member of the library; steps that several source files of a tool share live in `Library/F<Tool>Steps.h` + `.cpp`, never as a class declared inside a `.cpp` | one place to look, and headers stay small |

@@ -1,9 +1,10 @@
 # The build vocabulary for engine and game code
 #
-#   engine_module(Name PUBLIC_DEPS ... PRIVATE_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
+#   engine_module(Name PUBLIC_DEPS ... PRIVATE_DEPS ... TEST_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
 #       A static library made of every file under the module's Public/ and Private/
 #       folders. Public/ headers are visible to modules that depend on it; Private/ ones
-#       are not. A Tests/ folder, when present, becomes a <Name>Tests executable
+#       are not. A Tests/ folder, when present, becomes a <Name>Tests executable, which
+#       also links TEST_DEPS, such as Authoring's content checks
 #
 #   engine_program(Name DEPS ... LINUX_DEPS ... WINDOWS_DEPS ... SMOKE_TEST_ARGUMENTS ...)
 #       An executable made of every file under the program's Private/ folder. With
@@ -190,7 +191,7 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_module_l
 # Builds <Name>Tests from the module's Tests/ folder. Engine module tests are built only
 # when ENGINE_BUILD_TESTS is on; project module tests are always built. The folder is looked
 # for at every build, so a Tests/ folder made later is found without configuring again
-function(_engine_add_module_tests Name)
+function(_engine_add_module_tests Name TestDependencies)
     set(TestsDirectory "${CMAKE_CURRENT_SOURCE_DIR}/Tests")
     cmake_path(IS_PREFIX ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE IsEngineModule)
     if(IsEngineModule AND NOT ENGINE_BUILD_TESTS)
@@ -204,18 +205,18 @@ function(_engine_add_module_tests Name)
 
     add_executable(${Name}Tests ${TestSources})
     target_include_directories(${Name}Tests PRIVATE "${TestsDirectory}")
-    _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main)
+    _engine_resolve_dependencies(TestTargets ${Name}Tests doctest_main ${TestDependencies})
     target_link_libraries(${Name}Tests PRIVATE EngineSettings ${Name} ${TestTargets})
     _engine_add_module_list(${Name}Tests)
     _engine_add_test(${Name}Tests COMMAND ${Name}Tests)
 endfunction()
 
 function(engine_module Name)
-    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "PUBLIC_DEPS;PRIVATE_DEPS;LINUX_DEPS;WINDOWS_DEPS")
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "PUBLIC_DEPS;PRIVATE_DEPS;TEST_DEPS;LINUX_DEPS;WINDOWS_DEPS")
     if(Arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "engine_module(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. "
-            "Expected PUBLIC_DEPS, PRIVATE_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
+            "Expected PUBLIC_DEPS, PRIVATE_DEPS, TEST_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
     endif()
 
     file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
@@ -251,7 +252,7 @@ function(engine_module Name)
         set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES ${Name})
     endif()
 
-    _engine_add_module_tests(${Name})
+    _engine_add_module_tests(${Name} "${Arg_TEST_DEPS}")
 endfunction()
 
 # Writes ThirdPartyNotices.txt into the build folder at configure time, from the license

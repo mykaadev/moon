@@ -6,6 +6,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
+#include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
@@ -176,7 +177,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
     // The box around the full mesh
     if (bBounds)
     {
-        FPhysics3DDebug::AddBox(Shapes, BoundsColor, (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
+        FDebugLines::AddBox(Shapes, BoundsColor, (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f,
             Mesh.BoundsMax - Mesh.BoundsMin, FQuat::Identity());
     }
     return Shapes;

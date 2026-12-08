@@ -54,6 +54,7 @@ Games and programs link `Application`. A public folder name belongs to one modul
 | --- | --- |
 | `PUBLIC_DEPS` | modules and libraries its public headers need; whoever depends on it gets them too |
 | `PRIVATE_DEPS` | what only its own sources use |
+| `TEST_DEPS` | what only its `Tests/` use, such as `Authoring` for `FPhysics3DContentCheck` |
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
 | `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build |
 

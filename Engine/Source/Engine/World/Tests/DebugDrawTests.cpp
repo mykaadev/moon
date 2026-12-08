@@ -1,3 +1,4 @@
+#include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "World/MWorld.h"
 
@@ -96,4 +97,27 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
     REQUIRE(Debug.GetShapes().Num() == 1);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
+}
+
+TEST_CASE("Line builders make a box of twelve edges around its center and a capsule of two spheres and four sides")
+{
+    TArray<FDebugShape> Lines;
+    FDebugLines::AddBox(Lines, FColor::White(), {100.0f, 0.0f, 0.0f}, {20.0f, 40.0f, 60.0f}, FQuat::Identity());
+    REQUIRE(Lines.Num() == 12);
+    for (const FDebugShape& Line : Lines)
+    {
+        CHECK(Line.Kind == EDebugShape::Line3D);
+        CHECK(FMath::Abs(Line.From.X - 100.0f) == doctest::Approx(10.0f));
+        CHECK(FMath::Abs(Line.To.Z) == doctest::Approx(30.0f));
+    }
+
+    TArray<FDebugShape> Sphere;
+    FDebugLines::AddSphere(Sphere, FColor::White(), FVector::Zero(), FQuat::Identity(), 50.0f);
+    TArray<FDebugShape> Capsule;
+    FDebugLines::AddCapsule(Capsule, FColor::White(), FVector::Zero(), {0.0f, 0.0f, 100.0f}, FQuat::Identity(), 50.0f);
+    CHECK(Capsule.Num() == Sphere.Num() * 2 + 4);
+    for (const FDebugShape& Line : Sphere)
+    {
+        CHECK(Line.From.Length() == doctest::Approx(50.0f).epsilon(0.001));
+    }
 }

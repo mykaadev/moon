@@ -1,0 +1,84 @@
+#include "Debug/Library/FDebugLines.h"
+
+/** The straight pieces a circle is drawn with */
+static constexpr int32 CircleSegments = 24;
+
+void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
+{
+    FDebugShape Shape;
+    Shape.Kind = EDebugShape::Line3D;
+    Shape.From = From;
+    Shape.To = To;
+    Shape.Color = Color;
+    Out.Add(Shape);
+}
+
+void FDebugLines::AddCircle(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+{
+    FVector Last = Center + A * Radius;
+    for (int32 Segment = 1; Segment <= CircleSegments; ++Segment)
+    {
+        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Segment) / static_cast<float>(CircleSegments);
+        const FVector Next = Center + (A * FMath::Cos(Angle) + B * FMath::Sin(Angle)) * Radius;
+        AddLine(Out, Color, Last, Next);
+        Last = Next;
+    }
+}
+
+void FDebugLines::AddBox(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
+{
+    // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
+    // an edge joins two corners that differ in one bit
+    TStaticArray<FVector, 8> Corners;
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        Corners[Corner] = Center + Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner));
+    }
+    for (int32 Corner = 0; Corner < 8; ++Corner)
+    {
+        for (const int32 Bit : {1, 2, 4})
+        {
+            if ((Corner & Bit) == 0)
+            {
+                AddLine(Out, Color, Corners[Corner], Corners[Corner | Bit]);
+            }
+        }
+    }
+}
+
+void FDebugLines::AddSphere(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
+{
+    const FVector Forward = Rotation.RotateVector(FVector::Forward());
+    const FVector Right = Rotation.RotateVector(FVector::Right());
+    const FVector Up = Rotation.RotateVector(FVector::Up());
+    AddCircle(Out, Color, Center, Forward, Right, Radius);
+    AddCircle(Out, Color, Center, Forward, Up, Radius);
+    AddCircle(Out, Color, Center, Right, Up, Radius);
+}
+
+void FDebugLines::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End,
+    const FQuat& Rotation, float Radius)
+{
+    AddSphere(Out, Color, Start, Rotation, Radius);
+    if (Start == End)
+    {
+        return;
+    }
+    AddSphere(Out, Color, End, Rotation, Radius);
+
+    // Four lines along the sides, square to the capsule's axis
+    const FVector Along = (End - Start).GetSafeNormal();
+    const FVector Up = Rotation.RotateVector(FVector::Up());
+    const FVector Forward = Rotation.RotateVector(FVector::Forward());
+    const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f
+        ? FVector::CrossProduct(Along, Up).GetSafeNormal()
+        : FVector::CrossProduct(Along, Forward).GetSafeNormal();
+    const FVector Other = FVector::CrossProduct(Along, Side);
+    for (const FVector Offset : {Side, -Side, Other, -Other})
+    {
+        AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
+    }
+}

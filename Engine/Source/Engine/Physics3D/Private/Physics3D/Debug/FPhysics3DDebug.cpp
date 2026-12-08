@@ -1,6 +1,7 @@
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 
 #include "Components/Data/Components.h"
+#include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "Images/Data/FGrayImage.h"
 #include "Meshes/Data/FMeshData.h"
@@ -11,9 +12,6 @@
 #include "World/MWorld.h"
 
 #include <box3d/box3d.h>
-
-/** The straight pieces a circle is drawn with */
-static constexpr int32 CircleSegments = 24;
 
 /** The most lines a height field's grid draws across it each way */
 static constexpr int32 MaxFieldLines = 32;
@@ -47,86 +45,6 @@ void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
         {.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
     Debug.AddCategory(
         {.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
-}
-
-void FPhysics3DDebug::AddSphere(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FQuat& Rotation, float Radius)
-{
-    const FVector Forward = Rotation.RotateVector(FVector::Forward());
-    const FVector Right = Rotation.RotateVector(FVector::Right());
-    const FVector Up = Rotation.RotateVector(FVector::Up());
-    AddCircle(Out, Color, Center, Forward, Right, Radius);
-    AddCircle(Out, Color, Center, Forward, Up, Radius);
-    AddCircle(Out, Color, Center, Right, Up, Radius);
-}
-
-void FPhysics3DDebug::AddCapsule(TArray<FDebugShape>& Out, FColor Color, const FVector& Start, const FVector& End,
-    const FQuat& Rotation, float Radius)
-{
-    AddSphere(Out, Color, Start, Rotation, Radius);
-    if (Start == End)
-    {
-        return;
-    }
-    AddSphere(Out, Color, End, Rotation, Radius);
-
-    // Four lines along the sides, square to the capsule's axis
-    const FVector Along = (End - Start).GetSafeNormal();
-    const FVector Up = Rotation.RotateVector(FVector::Up());
-    const FVector Forward = Rotation.RotateVector(FVector::Forward());
-    const FVector Side = FMath::Abs(FVector::DotProduct(Along, Up)) < 0.9f
-        ? FVector::CrossProduct(Along, Up).GetSafeNormal()
-        : FVector::CrossProduct(Along, Forward).GetSafeNormal();
-    const FVector Other = FVector::CrossProduct(Along, Side);
-    for (const FVector Offset : {Side, -Side, Other, -Other})
-    {
-        AddLine(Out, Color, Start + Offset * Radius, End + Offset * Radius);
-    }
-}
-
-void FPhysics3DDebug::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
-{
-    FDebugShape Shape;
-    Shape.Kind = EDebugShape::Line3D;
-    Shape.From = From;
-    Shape.To = To;
-    Shape.Color = Color;
-    Out.Add(Shape);
-}
-
-void FPhysics3DDebug::AddCircle(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A, const FVector& B, float Radius)
-{
-    FVector Last = Center + A * Radius;
-    for (int32 Segment = 1; Segment <= CircleSegments; ++Segment)
-    {
-        const float Angle = 2.0f * FMath::Pi * static_cast<float>(Segment) / static_cast<float>(CircleSegments);
-        const FVector Next = Center + (A * FMath::Cos(Angle) + B * FMath::Sin(Angle)) * Radius;
-        AddLine(Out, Color, Last, Next);
-        Last = Next;
-    }
-}
-
-void FPhysics3DDebug::AddBox(
-    TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
-{
-    // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
-    // an edge joins two corners that differ in one bit
-    FVector Corners[8];
-    for (int32 Corner = 0; Corner < 8; ++Corner)
-    {
-        Corners[Corner] = Center + Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner));
-    }
-    for (int32 Corner = 0; Corner < 8; ++Corner)
-    {
-        for (const int32 Bit : {1, 2, 4})
-        {
-            if ((Corner & Bit) == 0)
-            {
-                AddLine(Out, Color, Corners[Corner], Corners[Corner | Bit]);
-            }
-        }
-    }
 }
 
 void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& Out)
@@ -182,13 +100,13 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
     const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
     switch (Collider.Shape)
     {
-    case ECollider3DShape::Sphere: AddSphere(Out, Color, Center, Rotation, Scaled.Radius); return;
-    case ECollider3DShape::Box:    AddBox(Out, Color, Center, Scaled.Size, Rotation); return;
+    case ECollider3DShape::Sphere: FDebugLines::AddSphere(Out, Color, Center, Rotation, Scaled.Radius); return;
+    case ECollider3DShape::Box:    FDebugLines::AddBox(Out, Color, Center, Scaled.Size, Rotation); return;
     case ECollider3DShape::Capsule:
     {
         const FVector Reach =
             Rotation.RotateVector(FVector::Up()) * FMath::Max(Scaled.Height * 0.5f - Scaled.Radius, 0.0f);
-        AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
+        FDebugLines::AddCapsule(Out, Color, Center - Reach, Center + Reach, Rotation, Scaled.Radius);
         return;
     }
     case ECollider3DShape::Mesh:
@@ -208,7 +126,7 @@ void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComp
     const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
     if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
     {
-        AddLine(Out, Color, Blended.Location,
+        FDebugLines::AddLine(Out, Color, Blended.Location,
             FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);
     }
     if (Joint.Type != EJoint3DType::Hinge)
@@ -222,8 +140,8 @@ void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComp
     const FVector Side =
         FVector::CrossProduct(Direction, FMath::Abs(Direction.Z) > 0.9f ? FVector::Forward() : FVector::Up())
             .GetSafeNormal();
-    AddLine(Out, Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
-    AddCircle(Out, Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
+    FDebugLines::AddLine(Out, Color, Blended.Location - Direction * JointAxisLength, Blended.Location + Direction * JointAxisLength);
+    FDebugLines::AddCircle(Out, Color, Blended.Location, Side, FVector::CrossProduct(Direction, Side), JointAxisLength * 0.25f);
 }
 
 FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Layer, FColor Base)
@@ -248,7 +166,7 @@ void FPhysics3DDebug::AddHull(TArray<FDebugShape>& Out, FColor Color, const b3Hu
     {
         if (Edge < Edges[Edge].twin)
         {
-            AddLine(Out, Color, Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edge].origin])),
+            FDebugLines::AddLine(Out, Color, Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edge].origin])),
                 Where.TransformPosition(FBox3D::FromMeters(Points[Edges[Edges[Edge].twin].origin])));
         }
     }
@@ -280,7 +198,7 @@ void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 Sh
     {
         const b3Sphere Sphere = b3Shape_GetSphere(Shape);
         const FVector Center = Where.TransformPosition(FBox3D::FromMeters(Sphere.center));
-        AddSphere(Out, Color, Center, Where.Rotation, FBox3D::FromMeters(Sphere.radius));
+        FDebugLines::AddSphere(Out, Color, Center, Where.Rotation, FBox3D::FromMeters(Sphere.radius));
         return;
     }
     case b3_capsuleShape:
@@ -288,7 +206,7 @@ void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 Sh
         const b3Capsule Capsule = b3Shape_GetCapsule(Shape);
         const FVector Start = Where.TransformPosition(FBox3D::FromMeters(Capsule.center1));
         const FVector End = Where.TransformPosition(FBox3D::FromMeters(Capsule.center2));
-        AddCapsule(Out, Color, Start, End, Where.Rotation, FBox3D::FromMeters(Capsule.radius));
+        FDebugLines::AddCapsule(Out, Color, Start, End, Where.Rotation, FBox3D::FromMeters(Capsule.radius));
         return;
     }
     case b3_hullShape:
@@ -313,9 +231,9 @@ void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 Sh
             const FVector A = Corner(Triangles[Index].index1);
             const FVector B = Corner(Triangles[Index].index2);
             const FVector C = Corner(Triangles[Index].index3);
-            AddLine(Out, Color, A, B);
-            AddLine(Out, Color, B, C);
-            AddLine(Out, Color, C, A);
+            FDebugLines::AddLine(Out, Color, A, B);
+            FDebugLines::AddLine(Out, Color, B, C);
+            FDebugLines::AddLine(Out, Color, C, A);
         }
         return;
     }
@@ -341,9 +259,9 @@ void FPhysics3DDebug::AddMeshDataCollision(
             const FVector A = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index]));
             const FVector B = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 1]));
             const FVector C = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 2]));
-            AddLine(Out, Color, A, B);
-            AddLine(Out, Color, B, C);
-            AddLine(Out, Color, C, A);
+            FDebugLines::AddLine(Out, Color, A, B);
+            FDebugLines::AddLine(Out, Color, B, C);
+            FDebugLines::AddLine(Out, Color, C, A);
         }
     }
 
@@ -376,9 +294,9 @@ void FPhysics3DDebug::AddMeshDataCollision(
                 Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position));
             const FVector C = Where.TransformPosition(
                 Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position));
-            AddLine(Out, Made, A, B);
-            AddLine(Out, Made, B, C);
-            AddLine(Out, Made, C, A);
+            FDebugLines::AddLine(Out, Made, A, B);
+            FDebugLines::AddLine(Out, Made, B, C);
+            FDebugLines::AddLine(Out, Made, C, A);
         }
     }
 }
@@ -393,7 +311,7 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
     if (Map == nullptr || Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
     {
         const FVector Size{Collider.Size.X, Collider.Size.Y, FMath::Max(Highest - Lowest, 0.0f)};
-        AddBox(Out, Color,
+        FDebugLines::AddBox(Out, Color,
             Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector::Up() * ((Lowest + Highest) * 0.5f)),
             Size, Where.Rotation);
         return;
@@ -421,7 +339,7 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
         {
             if (!IsHole(Row, Column))
             {
-                AddLine(Out, Color, PointAt(Row, Column), PointAt(Row, Column + ColumnStep));
+                FDebugLines::AddLine(Out, Color, PointAt(Row, Column), PointAt(Row, Column + ColumnStep));
             }
         }
     }
@@ -431,7 +349,7 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
         {
             if (!IsHole(Row, Column))
             {
-                AddLine(Out, Color, PointAt(Row, Column), PointAt(Row + RowStep, Column));
+                FDebugLines::AddLine(Out, Color, PointAt(Row, Column), PointAt(Row + RowStep, Column));
             }
         }
     }

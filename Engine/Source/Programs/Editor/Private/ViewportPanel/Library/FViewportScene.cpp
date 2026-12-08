@@ -3,9 +3,9 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
 #include "Components/Data/Components.h"
+#include "Debug/Library/FDebugLines.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -507,7 +507,7 @@ void FViewportScene::AddBox(TArray<FDebugShape>& Lines, const FTransform& Transf
 {
     const int32 First = Lines.Num();
     const FVector Size{(Max.X - Min.X) * Transform.Scale.X, (Max.Y - Min.Y) * Transform.Scale.Y, (Max.Z - Min.Z) * Transform.Scale.Z};
-    FPhysics3DDebug::AddBox(Lines, Color, Transform.TransformPosition((Min + Max) * 0.5f), Size, Transform.Rotation);
+    FDebugLines::AddBox(Lines, Color, Transform.TransformPosition((Min + Max) * 0.5f), Size, Transform.Rotation);
     for (int32 Index = First; Index < Lines.Num(); ++Index)
     {
         Lines[Index].Thickness = Thickness;

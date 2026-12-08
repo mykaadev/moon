@@ -1,9 +1,9 @@
-#include "Physics3D/Library/FPhysics3DContentCheck.h"
+#include "ContentChecks/Library/FPhysics3DContentCheck.h"
 
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
-#include "Physics3D/Library/FBox3D.h"
+#include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -217,8 +217,10 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
 void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place,
     FStringView Name, MAssetLoader& Loader, FString& Problems)
 {
-    // The field is made as placed; its heights are measured in its frame, with the place's scale in the collider's numbers
-    const FCollider3DComponent Collider = FBox3D::GetScaledCollider(Placed, Place.Scale);
+    // The field is made as placed; its heights are measured in its frame, with the place's scale in its offset and heights
+    FCollider3DComponent Collider = Placed;
+    Collider.Offset = Placed.Offset * Place.Scale;
+    Collider.HeightRange = Placed.HeightRange * FMath::Abs(Place.Scale.Z);
     FTransform Frame = Place;
     Frame.Scale = FVector::One();
     const FVector Up = Frame.Rotation.RotateVector(FVector::Up());

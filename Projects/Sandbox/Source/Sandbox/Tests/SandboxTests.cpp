@@ -1,7 +1,7 @@
 #include "Components/MComponentRegistry.h"
+#include "ContentChecks/Library/FPhysics3DContentCheck.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics3D/Library/FPhysics3DContentCheck.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 
