@@ -1,5 +1,6 @@
 #include "Game/UI/SSandboxNameTags.h"
 
+#include "Behaviors/MNameTagLoad.h"
 #include "Behaviors/MStressGrid.h"
 #include "Components/Data/Components.h"
 #include "Rendering/FCameraView.h"
@@ -15,24 +16,27 @@ SSandboxNameTags::SSandboxNameTags(const MUIContext& InUI)
 
 void SSandboxNameTags::Gather(MWorld& World)
 {
+    // The copies move in fixed steps, which have run by now, and have no parent, so their own
+    // place is where they stand this frame; only the copies that carry a tag are visited
     Tags.Clear();
     World.Each<FBehaviorListComponent>([this](MEntity Entity, const FBehaviorListComponent&)
     {
-        const MStressGrid* const Grid = Entity.FindBehavior<MStressGrid>();
+        const MNameTagLoad* const Load = Entity.FindBehavior<MNameTagLoad>();
+        const MStressGrid* const Grid = Load ? Entity.FindBehavior<MStressGrid>() : nullptr;
         if (Grid == nullptr)
         {
             return;
         }
         const TArrayView<const MEntity> Copies = Grid->GetCopies();
-        for (int32 Index = 0; Index < Copies.Num(); ++Index)
+        for (const int32 Index : Load->GetTagged())
         {
-            const FTransformComponent* const Transform = Grid->IsTagged(Index) ? Copies[Index].Find<FTransformComponent>() : nullptr;
+            const FTransformComponent* const Transform = Copies.IsValidIndex(Index) ? Copies[Index].Find<FTransformComponent>() : nullptr;
             if (Transform != nullptr)
             {
                 Tags.Add({
-                    .Location = Transform->World.Location + FVector{0.0f, 0.0f, Height},
+                    .Location = Transform->Local.Location + FVector{0.0f, 0.0f, Height},
                     .Number = Index,
-                    .Fill = Grid->GetTagFill(Index),
+                    .Fill = Load->GetTagFill(Index),
                 });
             }
         }

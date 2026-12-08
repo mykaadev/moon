@@ -1,37 +1,32 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Audio/AudioTypes.h"
-#include "Audio/FSoundCue.h"
 #include "Behaviors/BehaviorsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
 // Fills a square grid ahead of its entity with copies of a mesh when its scene starts, as a load
 // for the renderer, the shadows and the world. Rows run along X from the entity, centered on it
-// across Y; copies can stand in stacks. Some copies can bob up and down each fixed step, some can
-// be taken out and placed again as new entities each frame, some can change their mesh each frame,
-// and point lights can hover over some of them. With bodies, the copies fall, stack and bump into
-// each other. Sounds can play in loops and from copies in turn, and copies can carry name tags
-// that the game's UI draws over them
+// across Y; copies can stand in stacks. Each fixed step, some copies can bob up and down, some can
+// be taken out and placed again as new entities, and some can change their mesh; point lights can
+// hover over some of them. With bodies, the copies fall, stack and bump into each other. All the
+// changes follow fixed steps, so a paused game clock pauses them too
 class MStressGrid final : public MBehavior
 {
 public: // Functions
     //~ Begin MBehavior
     void OnStart() override;
     void OnFixedUpdate(float FixedDeltaTime) override;
-    void OnUpdate(float DeltaTime) override;
-    void OnDisable() override;
     //~ End MBehavior
 
-    /** The placed copies, in grid order */
+    /** The placed copies, in grid order; empty until the grid starts */
     [[nodiscard]] TArrayView<const MEntity> GetCopies() const { return Copies; }
 
-    /** True when copy Index carries a name tag */
-    [[nodiscard]] bool IsTagged(int32 Index) const { return IsSpread(Index, Tags); }
+    /** The next copy of Count copies in a fixed order that jumps across the grid; moves Cursor on */
+    [[nodiscard]] static int32 NextCopy(int64& Cursor, int32 Count);
 
-    /** How full copy Index's tag bar is, from 0 to 1; it rises and falls with game time */
-    [[nodiscard]] float GetTagFill(int32 Index) const;
+    /** True when Index is one of Chosen copies spread evenly over Total copies */
+    [[nodiscard]] static bool IsSpread(int32 Index, int32 Chosen, int32 Total);
 
 private:
     /** Places copy Index of the grid */
@@ -40,20 +35,17 @@ private:
     /** Gives Copy, copy Index, the body that Bodies asks for */
     void AddBody(MEntity Copy, int32 Index) const;
 
-    /** Gives the next SwapsPerFrame copies the next of the grid's meshes */
+    /** Gives the next Swaps copies the next of the grid's meshes */
     void SwapMeshes();
 
-    /** Starts the looping sounds and this frame's short sounds */
-    void PlaySounds();
+    /** Takes out the next Churn copies and places them again as new entities */
+    void ChurnCopies();
 
     /** Places the point light over copy Index, the Number-th light */
     void PlaceLight(int32 Index, int32 Number) const;
 
     /** Where copy Index stands, in the world */
     [[nodiscard]] FVector GetCopyLocation(int32 Index) const;
-
-    /** True when Index is one of Chosen copies spread evenly over the grid */
-    [[nodiscard]] bool IsSpread(int32 Index, int32 Chosen) const;
 
 private: // Variables
     /** The mesh of each copy */
@@ -104,37 +96,13 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
     int32 Moving = 0;
 
-    /** How many copies each frame are taken out and placed again as new entities */
+    /** How many copies each fixed step are taken out and placed again as new entities */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
     int32 Churn = 0;
 
-    /** For how many frames the copies churn, so the end matches a grid that never churned */
-    MPROPERTY(EditAnywhere, ClampMin(0))
-    int32 ChurnFrames = 240;
-
-    /** How many copies each frame change to the next of the grid's meshes */
+    /** How many copies each fixed step change to the next of the grid's meshes */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
     int32 Swaps = 0;
-
-    /** How many copies, spread over the grid, carry a name tag with a bar */
-    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
-    int32 Tags = 0;
-
-    /** The sound that plays in loops, Loops of them at once */
-    MPROPERTY(EditAnywhere)
-    FSoundCue LoopSound{};
-
-    /** How many loops of LoopSound play at once */
-    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
-    int32 Loops = 0;
-
-    /** The short sound that copies play in turn, each at its copy's place */
-    MPROPERTY(EditAnywhere)
-    FSoundCue ShotSound{};
-
-    /** How many copies each frame start ShotSound */
-    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(10000))
-    int32 Shots = 0;
 
     /** How many copies, spread over the grid, have a point light above them */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
@@ -155,17 +123,11 @@ private: // Variables
     /** The colors the lights take in turn */
     static constexpr FColor LightColors[] = {{255, 196, 140}, {140, 196, 255}, {255, 140, 196}, {196, 255, 140}};
 
-    /** How many colors the lights take in turn */
-    static constexpr int32 LightColorCount = 4;
-
     /** The placed copies, in grid order */
     TArray<MEntity> Copies;
 
     /** Where the grid starts: its entity's place when the scene started */
     FVector Origin;
-
-    /** The frames left to churn */
-    int32 ChurnFramesLeft = 0;
 
     /** Counts the churned copies, to pick the next one */
     int64 ChurnCursor = 0;
@@ -175,10 +137,4 @@ private: // Variables
 
     /** Counts the copies that changed their mesh, to pick the next one */
     int64 SwapCursor = 0;
-
-    /** Counts the short sounds started, to pick the next copy */
-    int64 ShotCursor = 0;
-
-    /** The looping sounds playing */
-    TArray<FSoundHandle> LoopHandles;
 };

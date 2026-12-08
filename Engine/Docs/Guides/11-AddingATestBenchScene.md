@@ -24,7 +24,7 @@ A scene shows one feature alone. Write what it shows in its World Settings' `Not
 
 ## 2. Give it a load
 
-The load lives in the scene, on entities, as behaviors. A **Stress Grid** places copies of a mesh; its settings add movement, churn, mesh swaps, lights, bodies, sounds and name tags:
+The load lives in the scene, on entities, as behaviors. A **Stress Grid** places copies of a mesh; its settings add movement, churn, mesh swaps, lights and bodies:
 
 ```toml
 [Components.StressGrid]
@@ -34,7 +34,7 @@ Size = 10000.0
 Moving = 500
 ```
 
-A **Camera Path** on the camera flies it in a straight line while a benchmark measures. A **View Tour** runs console commands in turn, such as `show lod`. Push the feature hard: thousands of entities where the count matters.
+A **Sound Swarm** or a **Name Tag Load** beside the grid adds sounds or name tags over its copies. A **Camera Path** on the camera flies it in a straight line while a benchmark measures. A **View Tour** runs console commands in turn, such as `show lod`. `Projects/Sandbox/README.md` lists every setting. Push the feature hard: thousands of entities where the count matters.
 
 ## 3. Measure it
 

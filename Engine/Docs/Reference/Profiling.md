@@ -81,16 +81,9 @@ Sandbox -Offscreen -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2
 
 `-Only` keeps the scenes whose path holds its text, and fails when none does; `-Compare` names an earlier run's folder from the project's folder, adds each scene's change in frame time from it and logs it, and fails when the folder holds no reports. A scene fails when its program fails, measured a scene still loading, or runs far past its time, which stops it. Each row also shows the most sounds playing and the seconds the scene waited for its assets.
 
-Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame, change the mesh of `Swaps` of them each frame (to the next of `Mesh`, `AlternateMesh` and `AccentMesh`) and hang `Lights` point lights over them. `Loops` copies of `LoopSound` play at once, `Shots` copies each frame play `ShotSound` at their place, and `Tags` copies carry a name tag that the game draws every frame. `Levels` stacks copies on top of each other, and `Bodies` gives each a dynamic `Body2D` square or a `Body3D` shaped by its mesh, sent off at `BodySpeed` in a direction that turns from copy to copy. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames. A **View Tour** runs its `Commands` in turn, `Seconds` of game time apart, and starts again after the last; `Views/ViewTour` shows every debug view mode this way:
+Every game's tests include a one-second benchmark. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 
-```toml
-[Components.StressGrid]
-Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
-Count = 10000
-Size = 40000.0
-```
-
-`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. `Physics3D/CrateStacks` topples 200 stacks of ten crates, `Physics2D/BouncingCrates` keeps 3,000 crates bumping in a walled square, `TerrainAndScatter/ScatterField` is a 400 m terrain with about 12,000 scattered rocks, `Assets/MeshSwap` changes the meshes of 600 of 6,000 copies each frame, `Audio/SoundSwarm` plays a few hundred sounds at once, `UI/NameTags` draws 2,500 name tags, and `Input/Square`, a scene without a camera, moves the square. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
+The Sandbox's scenes carry their load with them as behaviors; `Projects/Sandbox/README.md` lists the behaviors and the scenes.
 
 ## Reading a frame
 

@@ -1,5 +1,4 @@
 # The Sandbox's controls. Game is always on, the game turns Square on while it shows the square,
-# SceneMenu while the scene menu shows,
 # and a camera with a Free Camera turns FreeCamera on while it flies. Gamepad inputs are named by
 # position: South is A on an Xbox pad
 
@@ -19,36 +18,6 @@ Description = "Open or close the scene menu"
 Bindings = [
     { Input = "Keyboard.Tab", Trigger = "Pressed" },
     { Input = "Gamepad.Start", Trigger = "Pressed" },
-]
-
-[Contexts.SceneMenu]
-Priority = 10
-Description = "While the scene menu shows"
-
-[Contexts.SceneMenu.Actions.SceneMenuOpen]
-Description = "Open the focused scene"
-Consume = true
-Bindings = [
-    { Input = "Keyboard.Enter", Trigger = "Pressed" },
-    { Input = "Gamepad.South", Trigger = "Pressed" },
-]
-
-[Contexts.SceneMenu.Actions.SceneMenuUp]
-Description = "Focus the scene above"
-Consume = true
-Bindings = [
-    { Input = "Keyboard.Up", Trigger = "Pressed" },
-    { Input = "Keyboard.W", Trigger = "Pressed" },
-    { Input = "Gamepad.DPadUp", Trigger = "Pressed" },
-]
-
-[Contexts.SceneMenu.Actions.SceneMenuDown]
-Description = "Focus the scene below"
-Consume = true
-Bindings = [
-    { Input = "Keyboard.Down", Trigger = "Pressed" },
-    { Input = "Keyboard.S", Trigger = "Pressed" },
-    { Input = "Gamepad.DPadDown", Trigger = "Pressed" },
 ]
 
 [Contexts.Square]

@@ -1,3 +1,4 @@
+#include "Application/MFrameClock.h"
 #include "Benchmark/MBenchmark.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -108,6 +109,21 @@ TEST_CASE("A benchmark waits for the assets before its warm-up")
     CHECK(Report.Frames == 2);
     CHECK(Report.bAssetsLoaded);
     CHECK(MBenchmark::WriteReport(Report).Contains("AssetWaitSeconds = "));
+}
+
+TEST_CASE("A game clock that stands still takes no fixed steps, so work done in fixed steps waits with it")
+{
+    // While a benchmark waits for its assets, the game's frames last no time at all
+    constexpr float FixedDeltaTime = 1.0f / 60.0f;
+    MFrameClock Clock;
+    for (int32 Frame = 0; Frame < 100; ++Frame)
+    {
+        CHECK(Clock.TakeFixedSteps(0.0f, FixedDeltaTime, 4) == 0);
+    }
+
+    // Once it runs again, each locked frame takes exactly one step
+    CHECK(Clock.TakeFixedSteps(FixedDeltaTime, FixedDeltaTime, 4) == 1);
+    CHECK(Clock.TakeFixedSteps(FixedDeltaTime, FixedDeltaTime, 4) == 1);
 }
 
 TEST_CASE("A benchmark whose assets do not load in time measures, and says so")

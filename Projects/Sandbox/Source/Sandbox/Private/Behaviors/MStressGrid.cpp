@@ -1,6 +1,5 @@
 #include "Behaviors/MStressGrid.h"
 
-#include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics3D/Components/Physics3DComponents.h"
@@ -10,13 +9,12 @@ void MStressGrid::OnStart()
 {
     const FTransformComponent* const Transform = GetEntity().Find<FTransformComponent>();
     Origin = Transform ? Transform->Local.Location : FVector{};
-    ChurnFramesLeft = ChurnFrames;
     Copies.Reserve(Count);
     int32 LightNumber = 0;
     for (int32 Index = 0; Index < Count; ++Index)
     {
         Copies.Add(PlaceCopy(Index));
-        if (IsSpread(Index, Lights))
+        if (IsSpread(Index, Lights, Count))
         {
             PlaceLight(Index, LightNumber++);
         }
@@ -34,58 +32,51 @@ void MStressGrid::OnFixedUpdate(float FixedDeltaTime)
         const float Height = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
         Copies[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = Origin.Z + Height;
     }
+    SwapMeshes();
+    ChurnCopies();
 }
 
-void MStressGrid::OnUpdate(float)
+int32 MStressGrid::NextCopy(int64& Cursor, int32 Count)
 {
-    SwapMeshes();
-    PlaySounds();
+    // Stepping by a large prime visits the copies in an order that jumps across the grid
+    const int32 Index = static_cast<int32>((Cursor * 7919) % FMath::Max(Count, 1));
+    ++Cursor;
+    return Index;
+}
 
+bool MStressGrid::IsSpread(int32 Index, int32 Chosen, int32 Total)
+{
+    // Index is chosen when the count of chosen copies before it grows across it
+    const int64 Copies = FMath::Max(1, Total);
+    return (int64{Index} * Chosen) / Copies != (int64{Index + 1} * Chosen) / Copies;
+}
+
+void MStressGrid::ChurnCopies()
+{
     // Churned copies leave and come back as new entities, which take other slots in the renderer
-    if (Churn <= 0 || ChurnFramesLeft <= 0 || Copies.IsEmpty())
+    if (Copies.IsEmpty())
     {
         return;
     }
-    --ChurnFramesLeft;
     for (int32 Churned = 0; Churned < Churn; ++Churned)
     {
-        const int32 Index = static_cast<int32>((ChurnCursor * 7919) % Copies.Num());
-        ++ChurnCursor;
+        const int32 Index = NextCopy(ChurnCursor, Copies.Num());
         Copies[Index].Destroy();
         Copies[Index] = PlaceCopy(Index);
     }
-}
-
-void MStressGrid::OnDisable()
-{
-    if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
-    {
-        for (FSoundHandle& Handle : LoopHandles)
-        {
-            Sounds->SetLooping(Handle, LoopSound, false);
-        }
-    }
-    LoopHandles.Clear();
-}
-
-float MStressGrid::GetTagFill(int32 Index) const
-{
-    return 0.5f + 0.5f * FMath::Sin(MovingSeconds * 1.5f + static_cast<float>(Index) * 0.7f);
 }
 
 void MStressGrid::SwapMeshes()
 {
     // Each swapped copy moves on to the next of the grid's meshes, so the renderer finds a new mesh for it
     const FAssetId Meshes[] = {Mesh, AlternateMesh, AccentMesh};
-    if (Swaps <= 0 || Copies.IsEmpty())
+    if (Copies.IsEmpty())
     {
         return;
     }
     for (int32 Swapped = 0; Swapped < Swaps; ++Swapped)
     {
-        const int32 Index = static_cast<int32>((SwapCursor * 7919) % Copies.Num());
-        ++SwapCursor;
-        FStaticMeshComponent& Shown = Copies[Index].Edit<FStaticMeshComponent>();
+        FStaticMeshComponent& Shown = Copies[NextCopy(SwapCursor, Copies.Num())].Edit<FStaticMeshComponent>();
         for (int32 Step = 1; Step <= 3; ++Step)
         {
             const FAssetId Next = Meshes[(static_cast<int32>(SwapCursor) + Step) % 3];
@@ -98,39 +89,10 @@ void MStressGrid::SwapMeshes()
     }
 }
 
-void MStressGrid::PlaySounds()
-{
-    MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
-    if (Sounds == nullptr || Copies.IsEmpty())
-    {
-        return;
-    }
-
-    // The loops start once, on the first frame; the short sounds start at copies in turn, each at its copy's place
-    if (LoopHandles.IsEmpty() && Loops > 0 && LoopSound.Sound.IsSet())
-    {
-        for (int32 Loop = 0; Loop < FMath::Min(Loops, Copies.Num()); ++Loop)
-        {
-            Sounds->SetLooping(LoopHandles.Emplace(), LoopSound, true);
-        }
-    }
-    if (!ShotSound.Sound.IsSet())
-    {
-        return;
-    }
-    for (int32 Shot = 0; Shot < Shots; ++Shot)
-    {
-        const int32 Index = static_cast<int32>((ShotCursor * 7919) % Copies.Num());
-        ++ShotCursor;
-        const FVector Location = GetCopyLocation(Index);
-        Sounds->Play(ShotSound, FVector2{Location.X, Location.Y});
-    }
-}
-
 MEntity MStressGrid::PlaceCopy(int32 Index) const
 {
     FAssetId CopyMesh = Mesh;
-    if (IsSpread(Index, Accents) && AccentMesh.IsValid())
+    if (IsSpread(Index, Accents, Count) && AccentMesh.IsValid())
     {
         CopyMesh = AccentMesh;
     }
@@ -168,7 +130,7 @@ void MStressGrid::PlaceLight(int32 Index, int32 Number) const
     Light.Add<FTransformComponent>().Local.Location = GetCopyLocation(Index) + FVector{0.0f, 0.0f, LightHeight};
     Light.Add<FPointLightComponent>({
         .Intensity = LightIntensity,
-        .Color = LightColors[Number % LightColorCount],
+        .Color = LightColors[Number % GetArrayCount(LightColors)],
         .Range = LightRange,
     });
 }
@@ -184,11 +146,4 @@ FVector MStressGrid::GetCopyLocation(int32 Index) const
     const float Column = static_cast<float>(Spot % Side) - static_cast<float>(Side) * 0.5f;
     const float Level = static_cast<float>(Index % Levels);
     return Origin + FVector{Row * Spacing, Column * Spacing, Level * LevelHeight};
-}
-
-bool MStressGrid::IsSpread(int32 Index, int32 Chosen) const
-{
-    // Index is chosen when the count of chosen copies before it grows across it
-    const int64 Total = FMath::Max(1, Count);
-    return (int64{Index} * Chosen) / Total != (int64{Index + 1} * Chosen) / Total;
 }

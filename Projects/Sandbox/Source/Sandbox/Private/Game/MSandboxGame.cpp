@@ -16,7 +16,6 @@
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
-#include "SceneMenu/UI/SSandboxSceneMenu.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
@@ -25,7 +24,6 @@ static constexpr FLogCategory LogSandbox{"Sandbox"};
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
-    SceneMenu = MakeUnique<SSandboxSceneMenu>(Application.GetUI());
     NameTags = MakeUnique<SSandboxNameTags>(Application.GetUI());
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
@@ -87,10 +85,7 @@ void MSandboxGame::SetUpScenes(MApplication& Application)
     {
         StartScene(Application);
     }
-    if (Application.GetCommandLine().HasFlag("SceneMenu"))
-    {
-        SceneMenu->Toggle(CurrentScene);
-    }
+    bSceneMenuOpen = Application.GetCommandLine().HasFlag("SceneMenu");
     FLog::Info(LogSandbox, "Tab opens the scene menu: {} scenes.", Scenes.Num());
 }
 
@@ -212,9 +207,6 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
     MoveAction = Input.FindAction("SquareMove");
     ColorAction = Input.FindAction("SquareColor");
     SceneMenuAction = Input.FindAction("SceneMenu");
-    SceneMenuOpenAction = Input.FindAction("SceneMenuOpen");
-    SceneMenuUpAction = Input.FindAction("SceneMenuUp");
-    SceneMenuDownAction = Input.FindAction("SceneMenuDown");
     Input.ActivateContext(GameContext);
     return {};
 }
@@ -259,7 +251,15 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
         FSystem::Sleep(BenchmarkWaitSeconds);
         return;
     }
-    UpdateSceneMenu(Application);
+    if (Input.WasActionPressed(SceneMenuAction))
+    {
+        bSceneMenuOpen = !bSceneMenuOpen;
+    }
+    if (PickedScene != IndexNone)
+    {
+        OpenScene(Application, PickedScene);
+        PickedScene = IndexNone;
+    }
     RunViewTours(Application);
     NameTags->Gather(Application.GetWorld());
     if (bSceneMode)
@@ -298,49 +298,43 @@ void MSandboxGame::OnRender(MRenderer& Renderer)
     Renderer.FillRect(DrawPosition, SquareSize, bUseAlternateColor ? AlternateColor : SquareColor);
 }
 
-void MSandboxGame::UpdateSceneMenu(MApplication& Application)
-{
-    MInput& Input = Application.GetInput();
-    if (Input.WasActionPressed(SceneMenuAction))
-    {
-        SceneMenu->Toggle(CurrentScene);
-    }
-    if (Input.WasActionPressed(SceneMenuUpAction))
-    {
-        SceneMenu->MoveFocus(-1, Scenes.Num());
-    }
-    if (Input.WasActionPressed(SceneMenuDownAction))
-    {
-        SceneMenu->MoveFocus(1, Scenes.Num());
-    }
-    if (Input.WasActionPressed(SceneMenuOpenAction))
-    {
-        SceneMenu->PickFocused();
-    }
-
-    if (const int32 Picked = SceneMenu->TakePicked(); Picked != IndexNone)
-    {
-        OpenScene(Application, Picked);
-    }
-
-    // The menu's keys hide the camera's and the square's while it shows
-    if (SceneMenu->IsOpen() && !Input.IsContextActive(SceneMenuContext))
-    {
-        Input.ActivateContext(SceneMenuContext);
-    }
-    else if (!SceneMenu->IsOpen() && Input.IsContextActive(SceneMenuContext))
-    {
-        Input.DeactivateContext(SceneMenuContext);
-    }
-}
-
 void MSandboxGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 {
     if (View.IsSet())
     {
         NameTags->Draw(Painter, View.GetValue());
     }
-    SceneMenu->Draw(Painter, Scenes, CurrentScene);
+    DrawSceneMenu();
+}
+
+void MSandboxGame::DrawSceneMenu()
+{
+    if (!bSceneMenuOpen)
+    {
+        return;
+    }
+    if (SUI::BeginWindow("Scenes", &bSceneMenuOpen))
+    {
+        // A row for each scene, under its feature; the open one is selected
+        static constexpr FUIColumn Columns[] = {{"Feature", 130.0f}, {"Scene"}};
+        if (SUI::BeginTable("SceneMenu", Columns))
+        {
+            for (int32 Index = 0; Index < Scenes.Num(); ++Index)
+            {
+                SUI::TableRow();
+                SUI::TableColumn();
+                if (SUI::SelectableRow(FString::Format("Scene{}", Index), Index == CurrentScene))
+                {
+                    PickedScene = Index;
+                }
+                SUI::Text(Scenes[Index].Feature, EUITone::Muted);
+                SUI::TableColumn();
+                SUI::Text(Scenes[Index].Name);
+            }
+            SUI::EndTable();
+        }
+    }
+    SUI::EndWindow();
 }
 
 void MSandboxGame::OnShutdown(MApplication& Application)

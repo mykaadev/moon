@@ -6,4 +6,4 @@ Folder = "Setup"
 
 [Components.SceneSettings]
 Background = "#9DB8D9FF"
-Notes = "Many sounds at once: 64 engine loops play all the time, and 16 copies of a 1000-crate grid start a short hit each frame, each at its copy's place, so a few hundred sounds play together."
+Notes = "Many sounds at once: 64 engine loops play all the time, and 16 copies of a 1000-crate grid start a short hit each fixed step, each at its copy's place, so a few hundred sounds play together."

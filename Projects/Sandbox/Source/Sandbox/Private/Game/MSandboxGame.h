@@ -46,8 +46,8 @@ private:
     /** Starts measuring every scene for -BenchmarkScenes, each in a program of its own */
     void StartSceneBenchmarks(MApplication& Application);
 
-    /** Opens and closes the scene menu, moves its focus, and opens the scene it picked */
-    void UpdateSceneMenu(MApplication& Application);
+    /** Draws the scene menu while it is open: a window with a row for each scene; a click on a row picks it */
+    void DrawSceneMenu();
 
     /** Runs the commands whose turn came in the world's View Tours */
     void RunViewTours(MApplication& Application);
@@ -88,12 +88,8 @@ private: // Variables
     /** The input context while the square shows: SquareMove, SquareColor */
     static constexpr FStringView SquareContext = "Square";
 
-    /** The input context while the scene menu shows: SceneMenuOpen, SceneMenuUp, SceneMenuDown */
-    static constexpr FStringView SceneMenuContext = "SceneMenu";
-
     /** The actions the game's .input file must have */
-    static constexpr FStringView RequiredActions[] = {
-        "Quit", "SquareMove", "SquareColor", "SceneMenu", "SceneMenuOpen", "SceneMenuUp", "SceneMenuDown"};
+    static constexpr FStringView RequiredActions[] = {"Quit", "SquareMove", "SquareColor", "SceneMenu"};
 
     /** Leaves the game */
     FInputActionId QuitAction;
@@ -107,23 +103,17 @@ private: // Variables
     /** Opens and closes the scene menu */
     FInputActionId SceneMenuAction;
 
-    /** Opens the scene menu's focused scene */
-    FInputActionId SceneMenuOpenAction;
-
-    /** Focuses the scene above in the menu */
-    FInputActionId SceneMenuUpAction;
-
-    /** Focuses the scene below in the menu */
-    FInputActionId SceneMenuDownAction;
-
     /** The test bench's scenes, by feature */
     TArray<FSandboxScene> Scenes;
 
     /** The open scene's index in Scenes; IndexNone when the open scene is not among them */
     int32 CurrentScene = IndexNone;
 
-    /** The scene menu */
-    TUniquePtr<class SSandboxSceneMenu> SceneMenu;
+    /** True while the scene menu shows */
+    bool bSceneMenuOpen = false;
+
+    /** The scene the menu picked, opened on the next update; IndexNone when none waits */
+    int32 PickedScene = IndexNone;
 
     /** The name tags over the copies of the scene's stress grids */
     TUniquePtr<class SSandboxNameTags> NameTags;

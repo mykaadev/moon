@@ -2,9 +2,9 @@
 
 #include "CoreMinimal.h"
 
-// Name tags over the copies of the scene's stress grids, as a load for the game's UI: each one a
-// name, a number that changes every frame and a bar. Each frame the game gathers the tags from
-// its world, then draws the ones its camera sees
+// Name tags over the copies that the scene's Name Tag Loads choose, as a load for the game's UI:
+// each one a name, a number that changes every frame and a bar. Each frame the game gathers the
+// tags from its world, then draws the ones its camera sees
 //
 //     NameTags.Gather(Application.GetWorld());
 //     NameTags.Draw(Painter, View);
@@ -14,7 +14,7 @@ public: // Functions
     /** Tags drawn in the style and the fonts of UI */
     explicit SSandboxNameTags(const class MUIContext& InUI);
 
-    /** Takes the tags of World's stress grids, where their copies stand now */
+    /** Takes the tags of World's Name Tag Loads, where their copies stand after this frame's fixed steps */
     void Gather(class MWorld& World);
 
     /** Draws the tags that View sees, nearer than MaxDistance */

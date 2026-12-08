@@ -39,6 +39,30 @@ TEST_CASE("A test bench scene is found by its path, in any case")
     CHECK(FSandboxSceneList::GetPath(Scenes[0]) == "Lights/LocalLights");
 }
 
+TEST_CASE("Every test bench scene sits at Scenes/<Feature>/<Name>/<Name>.scene, and no two share a path")
+{
+    const FString ScenesDirectory = FPath::Normalize(FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content/Scenes"));
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ScenesDirectory, true);
+    REQUIRE(Files.IsOk());
+    TArray<FString> Paths;
+    for (const FString& File : Files.GetValue())
+    {
+        if (FPath::GetDottedExtension(File) != ".scene")
+        {
+            continue;
+        }
+        const FString SceneFolder = FPath::GetDirectory(File);
+        const FString FeatureFolder = FPath::GetDirectory(SceneFolder);
+        INFO(doctest::String(File.GetCStr()));
+        CHECK(FPath::GetBaseFileName(File) == FPath::GetFileName(SceneFolder));
+        CHECK(FPath::Normalize(FPath::GetDirectory(FeatureFolder)) == ScenesDirectory);
+        const FString Path = FString::Format("{}/{}", FPath::GetFileName(FeatureFolder), FPath::GetFileName(SceneFolder)).ToLower();
+        CHECK_FALSE(Paths.Contains(Path));
+        Paths.Add(Path);
+    }
+    CHECK(Paths.Num() > 20);
+}
+
 TEST_CASE("The scene benchmarks' report shows each scene's change from an earlier run")
 {
     const auto MakeResult = [](FStringView Scene, double FrameMs, FStringView Failure = "")

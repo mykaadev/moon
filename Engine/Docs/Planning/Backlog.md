@@ -41,9 +41,9 @@
 | --- | --- | --- |
 | A Camera Path only flies a straight line at a steady speed | `MCameraPath` | a path of points with turns and its own timing |
 | Stress Grid copies are entities of their own, not children of the grid's entity, so moving the grid does not move them and the outliner lists them flat | `MStressGrid::PlaceCopy` | copies placed as children, or generated components |
-| The View Tour and the name tags are polled by the game each frame, because behaviors cannot reach the console or draw the game's UI | `MSandboxGame::RunViewTours`, `SSandboxNameTags::Gather` | a way for behaviors to run console commands and draw UI |
+| The View Tour and the name tags are polled by the game each frame, and the Input scene's square lives in the game, because behaviors cannot reach the console or draw the game's UI | `MSandboxGame::RunViewTours`, `SSandboxNameTags::Gather`, the square in `MSandboxGame` | a way for behaviors to run console commands and draw UI; then the square moves into `Input/Square` as a behavior |
 | `Levels` has no effect on 2D bodies: stacked copies fall into the same place in the plane | `MStressGrid::GetCopyLocation` | stacks laid out across the plane for 2D |
-| The Stress Grid's looping sounds have no place: `MSoundPlayer::SetLooping` starts a loop without a position | `MStressGrid::PlaySounds` | a looping sound with a place |
+| The Sound Swarm's looping sounds have no place: `MSoundPlayer::SetLooping` starts a loop without a position | `MSoundSwarm` | a looping sound with a place |
 | The test bench's Assets scene swaps loaded meshes but never unloads one: meshes stay until the next scene loads | `Assets/MeshSwap` | a scene that streams meshes in and out once meshes are freed by a budget |
 | Benchmark reports hold frame times, entities, sounds and the asset wait, but not the renderer's counters (draws, triangles, dropped lights); those are only in each run's `.mtrace` | `MBenchmark::GetReport` | the benchmark taking chosen Insights counters as notes |
 | Hiding or showing an entity in the editor, switching the viewport between the playing game and the editor's view of it, or a mesh read again from its changed file, sends every mesh of the world again | `MWorldRenderer::SetEditRules`, `SViewportPanel::UseMeshRules` | sending only the entities under the hidden one, and those showing the reloaded mesh |

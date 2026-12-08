@@ -12,4 +12,3 @@ AlternateMesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"
 Count = 10000
 Size = 40000.0
 Churn = 500
-ChurnFrames = 1000000

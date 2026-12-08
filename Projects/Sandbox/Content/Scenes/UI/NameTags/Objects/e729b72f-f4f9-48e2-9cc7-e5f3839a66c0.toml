@@ -12,4 +12,6 @@ AlternateMesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"
 Count = 2500
 Size = 10000.0
 Moving = 500
+
+[Components.NameTagLoad]
 Tags = 2500
