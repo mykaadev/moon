@@ -28,11 +28,11 @@ public: // Functions
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] FVector GetViewCenter() const;
 
-    /** The panes and their cameras as text, to restore after a restart */
-    [[nodiscard]] FString WriteViews() { return FViewport::WriteViews(Data); }
+    /** The panes and their cameras, to restore after a restart */
+    [[nodiscard]] FViewportViews WriteViews() { return FViewport::WriteViews(Data); }
 
-    /** Takes back the panes and cameras that WriteViews wrote */
-    void ReadViews(FStringView Text) { FViewport::ReadViews(Data, Editor, Text); }
+    /** Takes back the panes and cameras that WriteViews gave */
+    void ReadViews(const FViewportViews& Views) { FViewport::ReadViews(Data, Editor, Views); }
 
     /** Chooses the tool */
     void SetTool(EViewportTool Tool);

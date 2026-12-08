@@ -220,6 +220,9 @@ public: // Functions
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
+    /** The Viewport panel */
+    [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
+
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const;
 
@@ -308,12 +311,6 @@ private: // Functions
      * bRebuild, builds the editor first. Fails while playing or with unsaved changes
      */
     TResult<FCommandResult> Restart(bool bRebuild);
-
-    /** What the editor shows now: the documents, the selection and the views */
-    [[nodiscard]] struct FEditorSession CaptureSession();
-
-    /** Reopens what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
-    void RestoreSession(const struct FEditorSession& Session);
 
     /**
      * Reopens the document Index when Changes touch its files and it has no unsaved changes, keeping the selection;

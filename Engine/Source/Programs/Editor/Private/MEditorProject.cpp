@@ -15,11 +15,9 @@
 #include "Platform/MProcess.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Projects/Library/FProjects.h"
-#include "Restart/Data/FEditorSession.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
-#include "ViewportPanel/UI/SViewportPanel.h"
 
 void MEditor::FollowContentChanges()
 {
@@ -172,7 +170,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("A build is running already.");
     }
-    ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(CaptureSession(), ProjectName));
+    ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(FEditorSessions::Capture(*this), ProjectName));
 
     // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds
 #if ENGINE_BUILD_DEBUG
@@ -195,66 +193,6 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     ENGINE_RETURN_IF_ERROR(MProcess::Launch(Program));
     Application->RequestExit(0);
     return FCommandResult{.Message = "Restarting the editor."};
-}
-
-FEditorSession MEditor::CaptureSession()
-{
-    FEditorSession Session;
-    Session.Scene = GetSceneDocument().IsUntitled() ? FString() : GetSceneDocument().GetReference();
-    TArray<FString> Prefabs;
-    for (int32 Index = 1; Index < Documents.Num(); ++Index)
-    {
-        Prefabs.Add(Documents[Index]->GetFile().GetReference());
-    }
-    Session.Prefabs = FString::Join(Prefabs, ";");
-    Session.ActiveDocument = ActiveDocument;
-    TArray<FString> Ids;
-    for (const MEntity Entity : GetSelectedEntities())
-    {
-        if (Entity.GetId().IsValid())
-        {
-            Ids.Add(Entity.GetId().ToString());
-        }
-    }
-    Session.Selection = FString::Join(Ids, ";");
-    Session.Views = Viewport->WriteViews();
-    return Session;
-}
-
-void MEditor::RestoreSession(const FEditorSession& Session)
-{
-    // The scene, unless it is the one open already, then the prefab tabs
-    if (!Session.Scene.IsEmpty() && Session.Scene != GetSceneDocument().GetReference())
-    {
-        if (const TResult<int32> Opened = GetSceneDocument().Open(Session.Scene); Opened.IsError())
-        {
-            FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
-        }
-    }
-    for (const FString& Prefab : Session.Prefabs.Split(";", true))
-    {
-        if (const TResult<int32> Opened = OpenPrefabDocument(Prefab); Opened.IsError())
-        {
-            FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
-        }
-    }
-    ActivateDocument(FMath::Clamp(Session.ActiveDocument, 0, Documents.Num() - 1));
-
-    // The selection, by the entities' lasting ids
-    TArray<FEntityId> Ids;
-    for (const FString& Id : Session.Selection.Split(";", true))
-    {
-        if (const TOptional<FEntityId> Parsed = FEntityId::Parse(Id))
-        {
-            Ids.Add(Parsed.GetValue());
-        }
-    }
-    const TArray<MEntity> Entities = FindByIds(GetShownWorld(), Ids);
-    SelectMany(Entities);
-    Viewport->ReadViews(Session.Views);
-    FLog::Info(LogEditor, "Restored the session: {}, {} open, {} selected.",
-        Session.Scene.IsEmpty() ? FString("an untitled scene") : Session.Scene,
-        FString::FormatCount(Documents.Num(), "tab", "tabs"), Entities.Num());
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()

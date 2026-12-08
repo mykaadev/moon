@@ -36,8 +36,11 @@ struct FViewportData final
     /** The pane whose camera View and PictureSize hold now */
     int32 CurrentPane = 0;
 
-    /** The saved view bookmarks of every scene, as the setting editor.ViewBookmarks holds them */
-    TSetting<FString> BookmarkSetting{};
+    /** The saved view bookmarks of every scene */
+    FViewBookmarkList Bookmarks{};
+
+    /** True when the bookmarks are kept in the user's file, which automated runs leave alone */
+    bool bKeepBookmarks = false;
 
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
     FEntityId Piloted{};

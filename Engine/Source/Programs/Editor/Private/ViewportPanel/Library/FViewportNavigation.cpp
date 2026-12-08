@@ -295,7 +295,7 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
 TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
 {
     const MSceneDocument& Document = Editor.GetActiveFile();
-    const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(Data.BookmarkSetting.Get(), Document.GetReference(), Slot);
+    const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(Data.Bookmarks, Document.GetReference(), Slot);
     if (!Saved.IsSet())
     {
         return MakeError("{} has no bookmark {}: Ctrl Shift {} keeps one.", Document.GetName(), Slot, Slot);

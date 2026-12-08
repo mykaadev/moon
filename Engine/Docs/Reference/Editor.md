@@ -78,6 +78,19 @@ The gizmo has a handle along each axis, a square for each pair of axes, and the 
 
 **Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
+**Ctrl Shift 1** to **9** bookmarks the view of a saved scene; **Shift 1** to **9** goes back to it. Every scene's bookmarks live in `Engine/Bookmarks/<Project>Editor.toml` in the user's data folder, one table each, written only where they differ from the defaults:
+
+```toml
+[ViewBookmarks]
+[[ViewBookmarks.Bookmarks]]
+Scene = "Scenes/Moon"
+Slot = 3
+Pose.Target = [120.0, -40.0, 5.0]
+Pose.PixelsPerCentimeter = 0.25
+```
+
+**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene, the prefab tabs, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks.
+
 ## Commands and undo
 
 Every change goes through one path:

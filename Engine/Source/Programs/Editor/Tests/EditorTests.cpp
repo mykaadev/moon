@@ -31,8 +31,9 @@ TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one 
     View.Target = {120.0f, -40.0f, 5.0f};
     View.PixelsPerCentimeter = 0.25f;
 
-    FString Text = FViewBookmarks::Set("", "Scenes/Moon", 3, View);
-    const TOptional<FEditorViewPose> Found = FViewBookmarks::Find(Text, "Scenes/Moon", 3);
+    FViewBookmarkList List;
+    FViewBookmarks::Set(List, "Scenes/Moon", 3, View);
+    const TOptional<FEditorViewPose> Found = FViewBookmarks::Find(List, "Scenes/Moon", 3);
     REQUIRE(Found.IsSet());
     CHECK(Found->View == EEditorView::Front);
     CHECK(Found->Target.X == 120.0f);
@@ -40,17 +41,23 @@ TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one 
     CHECK(Found->PixelsPerCentimeter == 0.25f);
 
     // Other slots and scenes stay empty; setting the slot again replaces it
-    CHECK_FALSE(FViewBookmarks::Find(Text, "Scenes/Moon", 4).IsSet());
-    CHECK_FALSE(FViewBookmarks::Find(Text, "Scenes/Arena", 3).IsSet());
+    CHECK_FALSE(FViewBookmarks::Find(List, "Scenes/Moon", 4).IsSet());
+    CHECK_FALSE(FViewBookmarks::Find(List, "Scenes/Arena", 3).IsSet());
     View.View = EEditorView::Top;
-    Text = FViewBookmarks::Set(Text, "Scenes/Moon", 3, View);
-    Text = FViewBookmarks::Set(Text, "Scenes/Arena", 1, View);
-    CHECK(FViewBookmarks::Find(Text, "Scenes/Moon", 3)->View == EEditorView::Top);
-    CHECK(FViewBookmarks::GetSlots(Text, "Scenes/Moon") == TArray<int32>{3});
-    CHECK(FViewBookmarks::GetSlots(Text, "Scenes/Arena") == TArray<int32>{1});
+    FViewBookmarks::Set(List, "Scenes/Moon", 3, View);
+    FViewBookmarks::Set(List, "Scenes/Arena", 1, View);
+    CHECK(List.Bookmarks.Num() == 2);
+    CHECK(FViewBookmarks::Find(List, "Scenes/Moon", 3)->View == EEditorView::Top);
+    CHECK(FViewBookmarks::GetSlots(List, "Scenes/Moon") == TArray<int32>{3});
+    CHECK(FViewBookmarks::GetSlots(List, "Scenes/Arena") == TArray<int32>{1});
 
-    // A damaged entry is no bookmark
-    CHECK_FALSE(FViewBookmarks::Find("Scenes/Moon|2|1|x|0|0|1|0|0|0", "Scenes/Moon", 2).IsSet());
+    // The file gives them back; a bookmark out of range is left out, and a damaged value fails
+    const TResult<FViewBookmarkList> Read = FViewBookmarks::Read(FViewBookmarks::Write(List));
+    REQUIRE(Read.IsOk());
+    CHECK(FViewBookmarks::Find(Read.GetValue(), "Scenes/Moon", 3) == FViewBookmarks::Find(List, "Scenes/Moon", 3));
+    CHECK(FViewBookmarks::GetSlots(Read.GetValue(), "Scenes/Arena") == TArray<int32>{1});
+    CHECK(FViewBookmarks::Read("[ViewBookmarks]\n[[ViewBookmarks.Bookmarks]]\nScene = \"Scenes/Moon\"\nSlot = 12\n")->Bookmarks.IsEmpty());
+    CHECK(FViewBookmarks::Read("[ViewBookmarks]\n[[ViewBookmarks.Bookmarks]]\nScene = \"Scenes/Moon\"\nSlot = \"x\"\n").IsError());
 }
 
 TEST_CASE("An editor session survives its file: documents, selection and views")
@@ -60,22 +67,21 @@ TEST_CASE("An editor session survives its file: documents, selection and views")
     View.Target = {10.0f, 20.0f, 30.0f};
     const FEditorSession Session{
         .Scene = "Scenes/Moon",
-        .Prefabs = "Prefabs/Ship;Prefabs/Rock",
+        .Prefabs = {"Prefabs/Ship", "Prefabs/Rock"},
         .ActiveDocument = 2,
-        .Selection = "4a6bb735-2429-4601-bfd7-f4d40dcae323",
-        .Views = FString::Format("1;0;{}", FViewBookmarks::WriteView(View)),
+        .Selection = {FEntityRef{FEntityId::Parse("4a6bb735-2429-4601-bfd7-f4d40dcae323").GetValue()}},
+        .Views = {.Layout = EViewportLayout::Two, .ActivePane = 1, .Poses = {FEditorViewPose{}, View}},
     };
     const TResult<FEditorSession> Read = FEditorSessions::Read(FEditorSessions::Write(Session));
     REQUIRE(Read.IsOk());
     CHECK(Read->Scene == "Scenes/Moon");
-    CHECK(Read->Prefabs == "Prefabs/Ship;Prefabs/Rock");
+    CHECK(Read->Prefabs == Session.Prefabs);
     CHECK(Read->ActiveDocument == 2);
     CHECK(Read->Selection == Session.Selection);
-    CHECK(Read->Views == Session.Views);
-    const TOptional<FEditorViewPose> Back = FViewBookmarks::ReadView(FViewBookmarks::WriteView(View));
-    REQUIRE(Back.IsSet());
-    CHECK(Back->View == EEditorView::Right);
-    CHECK(Back->Target.Z == 30.0f);
+    CHECK(Read->Views.Layout == EViewportLayout::Two);
+    CHECK(Read->Views.ActivePane == 1);
+    REQUIRE(Read->Views.Poses.Num() == 2);
+    CHECK(Read->Views.Poses[1] == View);
 }
 
 // A behavior with one value of its own, for the property grid

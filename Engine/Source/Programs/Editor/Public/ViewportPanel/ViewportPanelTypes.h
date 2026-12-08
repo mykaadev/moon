@@ -22,21 +22,27 @@ enum class EEditorView : uint8
 struct FEditorViewPose final
 {
     /** The direction it looks from */
+    MPROPERTY()
     EEditorView View = EEditorView::Top;
 
     /** The point the view centers on, in centimeters */
+    MPROPERTY()
     FVector Target{};
 
     /** In the orthographic views, the pixels of the picture per centimeter */
+    MPROPERTY()
     float PixelsPerCentimeter = 0.1f;
 
     /** In perspective, the turn around the world's Z axis, in degrees */
+    MPROPERTY()
     float Yaw = -35.0f;
 
     /** In perspective, how far it looks down, in degrees */
+    MPROPERTY()
     float Pitch = 30.0f;
 
     /** In perspective, how far the eye is from Target, in centimeters */
+    MPROPERTY()
     float Distance = 3000.0f;
 
     /** True when every value is the same */
@@ -422,6 +428,46 @@ enum class EViewportLayout : uint8
     One,  // One view
     Two,  // Two views side by side
     Four, // Four views in a grid
+};
+
+// The viewport's panes as a restart keeps them
+struct FViewportViews final
+{
+    /** How many panes it shows */
+    MPROPERTY()
+    EViewportLayout Layout = EViewportLayout::One;
+
+    /** The pane the commands and keys act on */
+    MPROPERTY()
+    int32 ActivePane = 0;
+
+    /** Each pane's view, in order */
+    MPROPERTY()
+    TArray<FEditorViewPose> Poses{};
+};
+
+// A view of a scene kept in one of the nine bookmark slots, to come back to
+struct FViewBookmark final
+{
+    /** The scene, such as "Scenes/Moon" */
+    MPROPERTY()
+    FString Scene{};
+
+    /** The slot, from 1 to 9 */
+    MPROPERTY()
+    int32 Slot = 1;
+
+    /** The view */
+    MPROPERTY()
+    FEditorViewPose Pose{};
+};
+
+// The view bookmarks of every scene, as their file holds them
+struct FViewBookmarkList final
+{
+    /** The bookmarks, one per scene and slot */
+    MPROPERTY()
+    TArray<FViewBookmark> Bookmarks{};
 };
 
 // The viewport's own menu actions

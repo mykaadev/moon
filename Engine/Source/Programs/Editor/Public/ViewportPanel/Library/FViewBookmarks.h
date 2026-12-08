@@ -4,35 +4,40 @@
 #include "ViewportPanel/ViewportPanelTypes.h"
 
 // View bookmarks: a view of a scene kept in one of nine slots, to come back to. Every scene's
-// bookmarks live in one text, one entry per bookmark separated by ";", each entry
-// "Scene|Slot|View|X|Y|Z|PixelsPerCentimeter|Yaw|Pitch|Distance"
+// bookmarks live in one list, kept in a file in the user's data folder,
+// Engine/Bookmarks/<Project>Editor.toml
 //
-//     Text = FViewBookmarks::Set(Text, "Scenes/Moon", 2, View.GetPose());
-//     if (const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(Text, "Scenes/Moon", 2)) { View.MoveTo(*Saved); }
+//     FViewBookmarks::Set(List, "Scenes/Moon", 2, View.GetPose());
+//     if (const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(List, "Scenes/Moon", 2)) { View.MoveTo(*Saved); }
 class FViewBookmarks final
 {
 public: // Functions
     FViewBookmarks() = delete;
 
-    /** Text with the bookmark Slot of Scene set to Pose, replacing the one there was */
-    [[nodiscard]] static FString Set(FStringView Text, FStringView Scene, int32 Slot, const FEditorViewPose& Pose);
+    /** Sets the bookmark Slot of Scene in List to Pose, replacing the one there was */
+    static void Set(FViewBookmarkList& List, FStringView Scene, int32 Slot, const FEditorViewPose& Pose);
 
     /** The view kept in the bookmark Slot of Scene, or nothing when the slot is empty */
-    [[nodiscard]] static TOptional<FEditorViewPose> Find(FStringView Text, FStringView Scene, int32 Slot);
+    [[nodiscard]] static TOptional<FEditorViewPose> Find(const FViewBookmarkList& List, FStringView Scene, int32 Slot);
 
     /** The slots of Scene that hold a bookmark, in order */
-    [[nodiscard]] static TArray<int32> GetSlots(FStringView Text, FStringView Scene);
+    [[nodiscard]] static TArray<int32> GetSlots(const FViewBookmarkList& List, FStringView Scene);
 
-    /** One pose as text: "View|X|Y|Z|PixelsPerCentimeter|Yaw|Pitch|Distance" */
-    [[nodiscard]] static FString WriteView(const FEditorViewPose& Pose);
+    /** The bookmarks file of ProjectName's editor */
+    [[nodiscard]] static TResult<FString> GetFile(FStringView ProjectName);
 
-    /** The view that WriteView wrote, or nothing when the text is not one */
-    [[nodiscard]] static TOptional<FEditorViewPose> ReadView(FStringView Text);
+    /** Writes List as the bookmarks of ProjectName's editor */
+    static TResult<void> Save(const FViewBookmarkList& List, FStringView ProjectName);
+
+    /** The bookmarks of ProjectName's editor; none when it has no file yet */
+    [[nodiscard]] static TResult<FViewBookmarkList> Load(FStringView ProjectName);
+
+    /** The bookmarks as the file holds them */
+    [[nodiscard]] static FString Write(const FViewBookmarkList& List);
+
+    /** Bookmarks from the text of a file, leaving out those with a slot or view out of range */
+    [[nodiscard]] static TResult<FViewBookmarkList> Read(FStringView Text);
 
     /** The number of slots, numbered from 1 */
     static constexpr int32 SlotCount = 9;
-
-private: // Functions
-    /** True when Entry is the bookmark Slot of Scene */
-    [[nodiscard]] static bool IsEntryOf(const FString& Entry, FStringView Scene, int32 Slot);
 };

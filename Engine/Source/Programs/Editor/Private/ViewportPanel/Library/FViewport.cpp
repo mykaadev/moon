@@ -13,6 +13,7 @@
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportDrawing.h"
@@ -29,15 +30,25 @@ static constexpr bool FViewportData::* SnapFlags[] = {
 
 // The settings the viewport keeps between runs
 static constexpr FStringView ViewportSettings[] = {
-    "editor.ViewportShow", "editor.ViewBookmarks", "editor.ViewportPanes", "editor.FlySpeed"};
+    "editor.ViewportShow", "editor.ViewportPanes", "editor.FlySpeed"};
 
 void FViewport::Start(FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
     MSettings& Settings = Editor.GetApplication().GetSettings();
     FViewportMenus::LoadShown(Data, Editor);
-    Data.BookmarkSetting = Settings.Register<FString>(
-        {.Name = "editor.ViewBookmarks", .Description = "The viewport's bookmarks of every scene"}, FString());
+    Data.bKeepBookmarks = !Settings.GetFile(ESettingLayer::User).IsEmpty();
+    if (Data.bKeepBookmarks)
+    {
+        if (const TResult<FViewBookmarkList> Bookmarks = FViewBookmarks::Load(Editor.GetProjectName()); Bookmarks.IsOk())
+        {
+            Data.Bookmarks = Bookmarks.GetValue();
+        }
+        else
+        {
+            SUI::Notify(EUINotify::Warning, Bookmarks.GetError().Message);
+        }
+    }
     const TSetting<int32> PaneSetting = Settings.Register<int32>(
         {.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
     Data.Layout = GetLayout(PaneSetting.Get());
@@ -261,34 +272,32 @@ void FViewport::SelectPane(FViewportData& Data, int32 Index)
     Data.PictureSize = Data.Panes[Index].PictureSize;
 }
 
-FString FViewport::WriteViews(FViewportData& Data)
+FViewportViews FViewport::WriteViews(FViewportData& Data)
 {
     SelectPane(Data, Data.ActivePane);
-    TArray<FString> Parts{FString::Format("{}", GetPaneCount(Data)), FString::Format("{}", Data.ActivePane)};
+    FViewportViews Views{.Layout = Data.Layout, .ActivePane = Data.ActivePane};
     for (int32 Index = 0; Index < GetPaneCount(Data) && Index < Data.Panes.Num(); ++Index)
     {
-        Parts.Add(FViewBookmarks::WriteView((Index == Data.CurrentPane ? Data.View : Data.Panes[Index].View).GetFinalPose()));
+        Views.Poses.Add((Index == Data.CurrentPane ? Data.View : Data.Panes[Index].View).GetFinalPose());
     }
-    return FString::Join(Parts, ";");
+    return Views;
 }
 
-void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, FStringView Text)
+void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, const FViewportViews& Views)
 {
-    const TArray<FString> Parts = FString(Text).Split(";", false);
-    if (Parts.Num() < 3)
+    if (Views.Poses.IsEmpty())
     {
         return;
     }
-    const TOptional<int64> Active = Parts[1].ToInt64();
-    SetLayout(Data, Editor, ReadLayout(Parts[0]));
-    for (int32 Index = 0; Index + 2 < Parts.Num() && Index < Data.Panes.Num(); ++Index)
+    SetLayout(Data, Editor, Views.Layout);
+    for (int32 Index = 0; Index < Views.Poses.Num() && Index < Data.Panes.Num(); ++Index)
     {
-        if (const TOptional<FEditorViewPose> Pose = FViewBookmarks::ReadView(Parts[Index + 2]))
+        if (Views.Poses[Index].PixelsPerCentimeter > 0.0f)
         {
-            Data.Panes[Index].View.MoveTo(Pose.GetValue());
+            Data.Panes[Index].View.MoveTo(Views.Poses[Index]);
         }
     }
-    Data.CurrentPane = Active.IsSet() ? FMath::Clamp(static_cast<int32>(Active.GetValue()), 0, Data.Panes.Num() - 1) : 0;
+    Data.CurrentPane = FMath::Clamp(Views.ActivePane, 0, Data.Panes.Num() - 1);
     Data.ActivePane = Data.CurrentPane;
     Data.View = Data.Panes[Data.CurrentPane].View;
 

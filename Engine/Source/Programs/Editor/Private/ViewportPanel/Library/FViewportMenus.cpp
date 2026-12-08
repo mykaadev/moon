@@ -325,7 +325,7 @@ void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData&
         Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
     }
     Items.Add(FMenus::SubmenuEnd());
-    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.BookmarkSetting.Get(), Editor.GetActiveFile().GetReference());
+    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.Bookmarks, Editor.GetActiveFile().GetReference());
     Items.Add(FMenus::SubmenuBegin("Go to Bookmark", !Slots.IsEmpty()));
     for (const int32 Slot : Slots)
     {

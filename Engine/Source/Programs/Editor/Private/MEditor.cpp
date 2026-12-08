@@ -96,7 +96,7 @@ void MEditor::ReadCommandLine()
     {
         if (const TResult<FEditorSession> Session = FEditorSessions::Load(ProjectName); Session.IsOk())
         {
-            RestoreSession(Session.GetValue());
+            FEditorSessions::Restore(*this, Session.GetValue());
         }
         else
         {
