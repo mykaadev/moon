@@ -1,0 +1,9 @@
+[Object]
+Id = "6deb0ba6-034b-4a88-87b5-a38fea5f4060"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Occlusion culling: the crate field of CrateField behind a 20 m wall just ahead of the camera. Nearly every copy is hidden, so the second pass of culling skips it."

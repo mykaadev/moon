@@ -1,6 +1,7 @@
 #include "Game/MSandboxGame.h"
 
 #include "Assets/MAssetRegistry.h"
+#include "Behaviors/MCameraPath.h"
 #include "Benchmark/MBenchmark.h"
 #include "Benchmarks/MSceneBenchmarkRun.h"
 #include "Components/Data/Components.h"
@@ -21,9 +22,6 @@ static constexpr FLogCategory LogSandbox{"Sandbox"};
 void MSandboxGame::OnStart(MApplication& Application)
 {
     SceneMenu = MakeUnique<SSandboxSceneMenu>(Application.GetUI());
-    CrateMesh = FAssetId::Parse(CrateMeshId).GetValue();
-    PillarMesh = FAssetId::Parse(PillarMeshId).GetValue();
-    SpheresMesh = FAssetId::Parse(SpheresMeshId).GetValue();
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
         FLog::Error(LogSandbox, "{}", InputReady.GetError().Message);
@@ -120,18 +118,12 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
         Program, MoveTemp(Measured), static_cast<float>(Seconds), Folder, CommandLine.GetValue("Compare").Get(FString()));
 
     // This program only waits on the scenes' programs: an empty world leaves the machine to them
-    StressMeshes.Clear();
     Application.ResetWorld();
     bSceneMode = true;
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
 {
-    // The stress meshes go with the world they were placed in
-    StressMeshes.Clear();
-    ChurnFrames = 240;
-    ChurnCursor = 0;
-    MovingSeconds = 0.0f;
     Application.ResetWorld();
     if (const TResult<int32> Loaded = Application.LoadScene(Scenes[Index].Id); Loaded.IsError())
     {
@@ -146,15 +138,27 @@ void MSandboxGame::StartScene(MApplication& Application)
 {
     // A scene with a camera is flown through by the camera's Free Camera; otherwise the square shows
     bSceneMode = Application.GetWorld().FindViewCamera().IsValid();
-    if (MBenchmark* const Benchmark = Application.GetBenchmark(); Benchmark && Scenes.IsValidIndex(CurrentScene))
+    MBenchmark* const Benchmark = Application.GetBenchmark();
+    if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
         Benchmark->AddNote("Scene", FSandboxSceneList::GetPath(Scenes[CurrentScene]));
+    }
+
+    // A camera path flies only while a benchmark measures; otherwise the camera stays for the player
+    if (!Benchmark)
+    {
+        Application.GetWorld().Each<FBehaviorListComponent>([](MEntity Entity, const FBehaviorListComponent&)
+        {
+            if (MCameraPath* const Path = Entity.FindBehavior<MCameraPath>())
+            {
+                Path->SetEnabled(false);
+            }
+        });
     }
     MInput& Input = Application.GetInput();
     if (bSceneMode)
     {
         Input.DeactivateContext(SquareContext);
-        PlaceStressMeshes(Application);
         FLog::Info(LogSandbox, "The camera's Free Camera flies it, and Escape quits.");
         return;
     }
@@ -199,12 +203,10 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
 {
-    if (bSceneMode)
+    if (!bSceneMode)
     {
-        MoveStressMeshes(FixedDeltaTime);
-        return;
+        MoveSquare(Application, FixedDeltaTime);
     }
-    MoveSquare(Application, FixedDeltaTime);
 }
 
 void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
@@ -242,7 +244,6 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
     UpdateSceneMenu(Application);
     if (bSceneMode)
     {
-        ChurnStressMeshes(Application.GetWorld());
         return;
     }
     if (Input.WasActionPressed(ColorAction))
@@ -311,83 +312,6 @@ void MSandboxGame::OnShutdown(MApplication& Application)
 #else
     (void)Application;
 #endif
-}
-
-void MSandboxGame::PlaceStressMeshes(MApplication& Application)
-{
-    const MCommandLine& CommandLine = Application.GetCommandLine();
-    const int64 Crates = FMath::Clamp<int64>(CommandLine.GetInt("Crates").Get(0), 0, MaxStressCount);
-    StressSpheres = FMath::Clamp<int64>(CommandLine.GetInt("Spheres").Get(0), 0, MaxStressCount);
-    MovingMeshes = FMath::Clamp<int64>(CommandLine.GetInt("Moving").Get(0), 0, MaxStressCount);
-    ChurnedMeshes = FMath::Clamp<int64>(CommandLine.GetInt("Churn").Get(0), 0, MaxStressCount);
-    const int64 Total = Crates + StressSpheres;
-    MWorld& World = Application.GetWorld();
-    for (int64 Index = 0; Index < Total; ++Index)
-    {
-        StressMeshes.Add(PlaceStressMesh(World, Index, Total, StressSpheres));
-    }
-    // A crate stretched into a wall between the camera and the field
-    if (CommandLine.HasFlag("Wall"))
-    {
-        MEntity Wall = World.CreateEntity("Wall");
-        Wall.Add<FTransformComponent>().Local = {
-            .Location = {-400.0f, 0.0f, 0.0f},
-            .Rotation = FQuat::Identity(),
-            .Scale = {0.2f, 20.0f, 12.0f},
-        };
-        Wall.Add<FStaticMeshComponent>({.Mesh = CrateMesh});
-    }
-    if (Total > 0)
-    {
-        FLog::Info(LogSandbox, "Placed {} crates and pillars and {} spheres; {} move, {} churn.", Crates, StressSpheres,
-            FMath::Min(MovingMeshes, Total), FMath::Min(ChurnedMeshes, Total));
-    }
-}
-
-void MSandboxGame::MoveStressMeshes(float FixedDeltaTime)
-{
-    // Each moving mesh bobs a meter up and down, out of step with its neighbors; they are spread
-    // evenly over the field
-    MovingSeconds += FixedDeltaTime;
-    const int64 Moving = FMath::Min<int64>(MovingMeshes, StressMeshes.Num());
-    const int64 Stride = Moving > 0 ? StressMeshes.Num() / Moving : 1;
-    for (int64 Index = 0; Index < Moving; ++Index)
-    {
-        const float Height = 100.0f * FMath::Sin(MovingSeconds * 2.0f + static_cast<float>(Index));
-        StressMeshes[Index * Stride].Edit<FTransformComponent>().Local.Location.Z = Height;
-    }
-}
-
-void MSandboxGame::ChurnStressMeshes(MWorld& World)
-{
-    // Churned meshes leave and come back as new entities, which take other slots in the renderer
-    if (ChurnedMeshes <= 0 || ChurnFrames <= 0 || StressMeshes.IsEmpty())
-    {
-        return;
-    }
-    --ChurnFrames;
-    for (int64 Churned = 0; Churned < ChurnedMeshes; ++Churned)
-    {
-        const int64 Index = (ChurnCursor * 7919) % StressMeshes.Num();
-        ++ChurnCursor;
-        StressMeshes[Index].Destroy();
-        StressMeshes[Index] = PlaceStressMesh(World, Index, StressMeshes.Num(), StressSpheres);
-    }
-}
-
-MEntity MSandboxGame::PlaceStressMesh(MWorld& World, int64 Index, int64 Total, int64 Spheres) const
-{
-    // A square grid ahead of the camera, the spheres spread evenly through it
-    const int64 Side = static_cast<int64>(FMath::Ceil(FMath::Sqrt(static_cast<float>(Total))));
-    const float Spacing = StressArea / static_cast<float>(Side);
-    const bool bSphere = (Index * Spheres) / Total != ((Index + 1) * Spheres) / Total;
-    const FAssetId Mesh = bSphere ? SpheresMesh : (Index % 2 == 0 ? CrateMesh : PillarMesh);
-    MEntity Placed = World.CreateEntity("Stress");
-    const float Row = static_cast<float>(Index / Side);
-    const float Column = static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f;
-    Placed.Add<FTransformComponent>().Local.Location = {Row * Spacing, Column * Spacing, 0.0f};
-    Placed.Add<FStaticMeshComponent>({.Mesh = Mesh});
-    return Placed;
 }
 
 #if !ENGINE_BUILD_SHIPPING

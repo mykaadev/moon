@@ -1,4 +1,6 @@
+#include "Behaviors/MCameraPath.h"
 #include "Behaviors/MCellSwitch.h"
+#include "Behaviors/MStressGrid.h"
 #include "Components/MComponentRegistry.h"
 #include "Modules/MModule.h"
 
@@ -8,7 +10,9 @@ class MSandboxModule final : public MModule
 public: // Functions
     void RegisterTypes(MComponentRegistry& Types) override
     {
+        Types.Register<MCameraPath>();
         Types.Register<MCellSwitch>();
+        Types.Register<MStressGrid>();
     }
 };
 

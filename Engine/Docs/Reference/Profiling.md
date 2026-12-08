@@ -81,7 +81,16 @@ Sandbox -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2026-12-08 0
 
 `-Only` keeps the scenes whose path holds its text; `-Compare` adds each scene's change in frame time from the earlier run and logs it.
 
-Every game's tests include a one-second benchmark. The Sandbox fills its light reference scene for renderer measurements: `-Crates=N` places N crates and pillars in a 400 m grid ahead of the camera, `-Spheres=N` N copies of the ten-sphere mesh among them. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
+Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame and hang `Lights` point lights over them. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames:
+
+```toml
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Count = 10000
+Size = 40000.0
+```
+
+`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 
 ## Reading a frame
 

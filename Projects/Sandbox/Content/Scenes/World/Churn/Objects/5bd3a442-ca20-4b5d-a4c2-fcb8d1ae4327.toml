@@ -1,0 +1,9 @@
+[Object]
+Id = "5bd3a442-ca20-4b5d-a4c2-fcb8d1ae4327"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Change tracking under churn: 10000 crates and pillars in a 400 m grid; each frame 500 of them are destroyed and placed again as new entities, so the world's change lists and the renderer's instance slots turn over all the time."
