@@ -18,6 +18,8 @@ import sys
 import numpy as np
 from mathutils import Matrix, Vector
 
+import ExportCommon
+
 ART_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PROJECT_DIR = os.path.abspath(os.path.join(ART_DIR, ".."))
 MESH_DIR = os.path.join(PROJECT_DIR, "Content", "Meshes")
@@ -90,8 +92,7 @@ class Mat:
         self.Strength = Strength
         self.Ao = Ao
         self.Accent = Accent if Accent is not None else Color
-        # A simpler level is built again with the same names, so it shares the full level's material
-        self.Material = Mat.Registry[Name].Material if Name in Mat.Registry else bpy.data.materials.new(Name)
+        self.Material = bpy.data.materials.new(Name)
         Mat.Registry[Name] = self
 
 
@@ -100,15 +101,6 @@ class Mat:
 # ---------------------------------------------------------------------------------------------
 
 Parts = []
-
-# The level of detail being built: 0 is the full asset; a simpler level drops the bevels, and each
-# level halves the sides of round shapes again
-Detail = 0
-
-
-def DetailSides(Count, Least=4):
-    """The number of sides a round shape of Count sides gets at the level being built."""
-    return max(Least, Count >> Detail) if Count >= Least else Count
 
 
 class Part:
@@ -132,8 +124,6 @@ def MakeObject(Name, Bm, Materials, Group="Body", Mapping=("box",), Bevel=0.0, S
     """Turns a bmesh into an object part. Materials: list of Mat; faces use material_index.
     PresetUv lays the part into its atlas with its meter-based mapping instead of a projection.
     Away: a world point the faces should face away from, for open surfaces."""
-    if Detail > 0:
-        Bevel = 0.0
     if Frame is not None:
         bmesh.ops.transform(Bm, matrix=Frame, verts=Bm.verts)
     if Away is not None:
@@ -226,7 +216,7 @@ def CylinderBm(Radius, Depth, Sides=24, Radius2=None, Caps=True):
 def Cylinder(Name, Radius, Depth, Location=(0, 0, 0), Rotation=(0, 0, 0), Material=None, Group="Body",
              Sides=24, Radius2=None, Bevel=0.0, Segments=1, Caps=True, Mapping=None):
     """A cylinder whose base center is at Location, its axis along the turned Z."""
-    Bm = CylinderBm(Radius, Depth, DetailSides(Sides), Radius2, Caps)
+    Bm = CylinderBm(Radius, Depth, Sides, Radius2, Caps)
     Frame = _Frame(Location, Rotation)
     Axis = (Frame.to_3x3() @ Vector((0, 0, 1))).normalized()
     if Mapping is None:
@@ -271,7 +261,6 @@ def Lathe(Name, Profile, Location=(0, 0, 0), Rotation=(0, 0, 0), Material=None, 
           Bevel=0.0, Segments=1, Mapping=None, BevelAngle=35.0, Arc=360.0, Start=0.0, CapEnds=False, Pieces=1, Away=None):
     """A turned shape: Profile is (radius, z) from bottom to top, around the turned Z. Pieces
     splits a full turn into separate arcs, so large flat rings pack tightly in the atlas."""
-    Sides = DetailSides(Sides, max(4, Pieces))
     if Pieces > 1:
         Bm = bmesh.new()
         for k in range(Pieces):
@@ -292,7 +281,6 @@ def Lathe(Name, Profile, Location=(0, 0, 0), Rotation=(0, 0, 0), Material=None, 
 
 def Tube(Name, Points, Radius, Material=None, Group="Body", Sides=8, Caps=True):
     """A round tube along a polyline of world points, for pipes, rails and cables."""
-    Sides = DetailSides(Sides)
     Bm = bmesh.new()
     P = [Vector(p) for p in Points]
     Rings = []
@@ -476,8 +464,6 @@ Collisions = []
 def Lamp(Name, Location, Direction=(0, 0, -1), Candela=100.0, Color=(1.0, 1.0, 1.0), Cone=None, Blend=0.4):
     """A lamp the engine lights with the asset: a point light, or with Cone (degrees across) a spot
     light shining along Direction. Candela is its intensity; the exporter writes it as is."""
-    if Detail > 0:
-        return None
     Data = bpy.data.lights.new(Name, "SPOT" if Cone is not None else "POINT")
     Data.energy = Candela
     Data.color = Color
@@ -494,10 +480,7 @@ def Lamp(Name, Location, Direction=(0, 0, -1), Candela=100.0, Color=(1.0, 1.0, 1
 
 
 def _CollisionObject(Name, Bm, Frame):
-    """Links a collision shape made from Bm at Frame; simpler levels share the full level's shapes."""
-    if Detail > 0:
-        Bm.free()
-        return None
+    """Links a collision shape made from Bm at Frame."""
     Mesh = bpy.data.meshes.new(Name)
     Bm.to_mesh(Mesh)
     Bm.free()
@@ -516,12 +499,7 @@ def CollisionBox(Name, Size, Location=(0, 0, 0), Rotation=(0, 0, 0)):
 
 def CollisionHull(Name, Points):
     """The convex hull of Points (world meters) as a shape the engine collides on, never drawn (a COL_Hull_ node)."""
-    Bm = bmesh.new()
-    for P in Points:
-        Bm.verts.new(P)
-    Hull = bmesh.ops.convex_hull(Bm, input=Bm.verts)
-    bmesh.ops.delete(Bm, geom=[V for V in Hull["geom_interior"] if isinstance(V, bmesh.types.BMVert)], context="VERTS")
-    return _CollisionObject("COL_Hull_" + Name, Bm, Matrix.Identity(4))
+    return _CollisionObject("COL_Hull_" + Name, ExportCommon.HullBm(Points), Matrix.Identity(4))
 
 
 def Translate(x, y, z):
@@ -554,10 +532,6 @@ class Decal:
     """An image projected along -Normal onto painted surfaces within Depth of Location."""
 
     def __init__(self, Image, Location, Normal, Size, Up=(0, 0, 1), Depth=0.15):
-        # Decals are baked into the atlas once, at the full level
-        self.Empty = None
-        if Detail > 0:
-            return
         N = Vector(Normal).normalized()
         U = Vector(Up)
         U = (U - N * U.dot(N)).normalized()
@@ -1118,12 +1092,12 @@ def _ScaleIslands(Objects):
         bmesh.update_edit_mesh(O.data)
 
 
-def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), Build=None, Levels=1):
+def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), Levels=(0.5, 0.25)):
     """Joins, unwraps, bakes and exports the asset; returns the path of the .glb. Pieces are
     groups that move on their own in the game: (Group, NodeName, Pivot, ParentGroup), each
     exported as a node called NodeName (PART_...) with its origin at Pivot, the point it turns
-    about, under the node of ParentGroup (None for the top). With Build, it is run again for
-    each of Levels simpler levels of detail, exported as _LOD1, _LOD2... nodes on the same atlas."""
+    about, under the node of ParentGroup (None for the top). Levels are the shares of triangles
+    the simpler levels of detail keep, exported as _LOD1, _LOD2... nodes on the same atlas."""
     Scene = bpy.context.scene
     print("[%s] %d parts" % (Name, len(Parts)))
 
@@ -1335,13 +1309,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
             Child.matrix_parent_inverse.identity()
             Child.matrix_world = World
 
-    Simpler = []
-    if Build is not None:
-        global Detail
-        for Level in range(1, Levels + 1):
-            Detail = Level
-            Simpler += _BuildLevel(Name, Level, Build, ByGroup, Pieces)
-        Detail = 0
+    Simpler = ExportCommon.SimplerLevels(Joined, Levels, _ShadeLevel)
 
     print("[%s] %d lamps, %d collision shapes" % (Name, len(Lights), len(Collisions)))
 
@@ -1356,91 +1324,9 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
     return Path
 
 
-def _CopyAtlasUv(Target, Source):
-    """Gives Target, at the origin, the atlas UVs of Source. Each face takes them from the one
-    triangle of Source nearest its middle that faces its way, carried on past that triangle to
-    the face's corners, so a face never spans two islands of the atlas."""
-    from mathutils.bvhtree import BVHTree
-    from mathutils.geometry import barycentric_transform
-    Full = bmesh.new()
-    Full.from_mesh(Source.data)
-    Full.transform(Source.matrix_world)
-    bmesh.ops.triangulate(Full, faces=Full.faces)
-    Full.faces.ensure_lookup_table()
-    FullUv = Full.loops.layers.uv["UVMap"]
-    Tree = BVHTree.FromBMesh(Full)
-    Bm = bmesh.new()
-    Bm.from_mesh(Target.data)
-    Uv = Bm.loops.layers.uv.new("UVMap")
-    for F in Bm.faces:
-        Middle = F.calc_center_median()
-        Nearest = Tree.find_nearest(Middle)
-        Index = Nearest[2]
-        Best = None
-        for Hit in Tree.find_nearest_range(Middle, Nearest[3] * 1.5 + 0.03):
-            if Hit[1].dot(F.normal) > 0.5 and (Best is None or Hit[3] < Best):
-                Best, Index = Hit[3], Hit[2]
-        Triangle = Full.faces[Index]
-        Corners = [L.vert.co for L in Triangle.loops]
-        Uvs = [Vector((L[FullUv].uv.x, L[FullUv].uv.y, 0.0)) for L in Triangle.loops]
-        for L in F.loops:
-            At = barycentric_transform(L.vert.co, Corners[0], Corners[1], Corners[2], Uvs[0], Uvs[1], Uvs[2])
-            L[Uv].uv = (At.x, At.y)
-    Bm.to_mesh(Target.data)
-    Bm.free()
-    Full.free()
-
-
-def _BuildLevel(Name, Level, Build, Full, Pieces):
-    """Builds the asset again at a simpler level and joins it by group into objects named after
-    the full ones with a _LOD ending. Each takes its atlas UVs from the full group's object, so
-    the level needs no bake of its own. Full maps groups to the full level's finished objects."""
-    Parts.clear()
-    Build()
-    for P in Parts:
-        bpy.context.view_layer.objects.active = P.Object
-        for Mod in list(P.Object.modifiers):
-            bpy.ops.object.modifier_apply(modifier=Mod.name)
-    Groups = {}
-    for P in Parts:
-        Groups.setdefault(P.Group, []).append(P.Object)
-    PieceOf = {Group: (NodeName, Pivot, ParentGroup) for Group, NodeName, Pivot, ParentGroup in Pieces}
-    Made = []
-    for Group, Objects in Groups.items():
-        _Select(Objects)
-        if len(Objects) > 1:
-            bpy.ops.object.join()
-        O = bpy.context.view_layer.objects.active
-        Source = Full[Group]
-        O.name = "%s_LOD%d" % (PieceOf[Group][0] if Group in PieceOf else "%s_%s" % (Name, Group), Level)
-        O.data.name = O.name
-        Bm = bmesh.new()
-        Bm.from_mesh(O.data)
-        bmesh.ops.dissolve_degenerate(Bm, dist=1e-5, edges=Bm.edges)
-        Bm.to_mesh(O.data)
-        Bm.free()
-        _Select([O])
-        bpy.ops.object.material_slot_remove_unused()
-        if "PresetUv" in O.data.attributes:
-            O.data.attributes.remove(O.data.attributes["PresetUv"])
-        while O.data.uv_layers:
-            O.data.uv_layers.remove(O.data.uv_layers[0])
-        _CopyAtlasUv(O, Source)
-        Made.append(O)
-        if Group in PieceOf:
-            bpy.context.scene.cursor.location = Vector(PieceOf[Group][1])
-            bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
-            bpy.context.scene.cursor.location = Vector((0.0, 0.0, 0.0))
-            if PieceOf[Group][2] is not None:
-                World = O.matrix_world.copy()
-                O.parent = Full[PieceOf[Group][2]]
-                O.matrix_parent_inverse.identity()
-                O.matrix_world = World
-    Missing = sorted(set(Full) - set(Groups))
-    if Missing:
-        raise RuntimeError("[%s] level %d has no %s" % (Name, Level, ", ".join(Missing)))
-    print("[%s] level %d: %d objects" % (Name, Level, len(Made)))
-    return Made
+def _ShadeLevel(Object):
+    """Smooth shading split at sharp angles, as the full level's bevels shade it."""
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35.0), keep_sharp_edges=True)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1500,23 +1386,18 @@ def Check(Name, CameraDirection=(0.62, -0.78, 0.42), SunDirection=(-0.55, -0.62,
     Lamps = [O.name for O in Scene.objects if O.type == "LIGHT"]
     for O in [O for O in Scene.objects if O.type == "LIGHT"]:
         bpy.data.objects.remove(O)
-    Shapes = sorted(O.name for O in Scene.objects if O.type == "MESH" and O.name.upper().startswith("COL_"))
+    Drawn, Levels, ShapeObjects = ExportCommon.Split(list(Scene.objects))
+    Shapes = sorted(O.name for O in ShapeObjects)
     LevelTris = {}
-    for O in Scene.objects:
-        if O.type == "MESH" and "_LOD" in O.name.upper() and not O.name.upper().startswith("COL_"):
+    for Number, Objects in Levels.items():
+        for O in Objects:
             O.data.calc_loop_triangles()
-            Number = O.name.upper().rsplit("_LOD", 1)[1][:1]
-            LevelTris[Number] = LevelTris.get(Number, 0) + len(O.data.loop_triangles)
+            LevelTris[str(Number)] = LevelTris.get(str(Number), 0) + len(O.data.loop_triangles)
     # Hidden rather than removed, so pieces hung from hidden ones stay in place
-    Meshes = []
+    Meshes = Levels.get(Level, []) if Level > 0 else [O for O in Drawn if O.type == "MESH"]
     for O in Scene.objects:
-        if O.type != "MESH":
-            continue
-        Name0 = O.name.upper()
-        Shown = not Name0.startswith("COL_") and (Name0.endswith("_LOD%d" % Level) if Level > 0 else "_LOD" not in Name0)
-        O.hide_render = not Shown
-        if Shown:
-            Meshes.append(O)
+        if O.type == "MESH":
+            O.hide_render = O not in Meshes
     Tris = 0
     Lo = Vector((1e9, 1e9, 1e9))
     Hi = Vector((-1e9, -1e9, -1e9))
@@ -1628,7 +1509,7 @@ def Main(Build, Name, Views=(), Pieces=(), **CheckArgs):
         Collisions.clear()
         Mat.Registry.clear()
         Build()
-        Finish(Name, Pieces=Pieces, Build=Build)
+        Finish(Name, Pieces=Pieces)
     Stats = Check(Name, **CheckArgs)
     if "--views" in Args:
         Dir = Args[Args.index("--views") + 1]

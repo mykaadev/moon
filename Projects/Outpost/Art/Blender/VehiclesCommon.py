@@ -15,6 +15,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+import ExportCommon
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPOST = os.path.dirname(os.path.dirname(HERE))
 MESHES = os.path.join(OUTPOST, "Content", "Meshes")
@@ -92,11 +94,7 @@ def collision_box(name, size, loc=(0, 0, 0)):
 def collision_hull(name, points):
     """The convex hull of points (meters) as a shape the game collides with, named COL_Hull_<name>: exported with
     the asset, never drawn."""
-    bm = bmesh.new()
-    for p in points:
-        bm.verts.new(p)
-    hull = bmesh.ops.convex_hull(bm, input=bm.verts)
-    bmesh.ops.delete(bm, geom=[v for v in hull["geom_interior"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+    bm = ExportCommon.HullBm(points)
     mesh = bpy.data.meshes.new("COL_Hull_" + name)
     bm.to_mesh(mesh)
     bm.free()
@@ -1176,32 +1174,6 @@ def merge_by_material(objs, name):
     return out
 
 
-def simpler_levels(objs, ratios):
-    """Copies of the finished parts collapsed to each ratio of their triangles, named <part>_LOD1, _LOD2...
-    The collapse keeps the UVs, so a level shares its part's material and image and needs no bake."""
-    out = []
-    for level, ratio in enumerate(ratios, 1):
-        for o in objs:
-            c = o.copy()
-            c.data = o.data.copy()
-            c.name = c.data.name = "%s_LOD%d" % (o.name, level)
-            bpy.context.collection.objects.link(c)
-            mod = c.modifiers.new("Decimate", "DECIMATE")
-            mod.decimate_type = "COLLAPSE"
-            mod.ratio = ratio
-            mod.use_collapse_triangulate = True
-            apply_all(c)
-            # the collapse leaves the old normals behind: shade the level again
-            bpy.ops.object.select_all(action="DESELECT")
-            c.select_set(True)
-            bpy.context.view_layer.objects.active = c
-            if c.data.has_custom_normals:
-                bpy.ops.mesh.customdata_custom_splitnormals_clear()
-            shade(c)
-            out.append(c)
-    return out
-
-
 def export_glb(objs, name):
     os.makedirs(MESHES, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
@@ -1233,7 +1205,7 @@ def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, p
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
         merged = merge_by_material(objs, name)
-        export_glb(merged + simpler_levels(merged, levels) + list(collision), name)
+        export_glb(merged + ExportCommon.SimplerLevels(merged, levels, shade) + list(collision), name)
         return merged
     return objs
 
@@ -1257,7 +1229,7 @@ def finish_groups(objs, kinds, name, groups, atlas_size=1024, samples=32, ground
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
         merged = merge_by_material(objs, name)
-        export_glb(merged + simpler_levels(merged, levels) + list(collision), name)
+        export_glb(merged + ExportCommon.SimplerLevels(merged, levels, shade) + list(collision), name)
         return merged
     return objs
 
@@ -1275,16 +1247,13 @@ def clear_decals():
 def import_glb(path, loc=(0, 0, 0), rot_z=0.0):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
-    # collision pieces are listed, then left out of the numbers and the preview
-    for o in [o for o in new if o.name.startswith("COL_")]:
+    new, levels, shapes = ExportCommon.Split([o for o in bpy.data.objects if o not in before])
+    # collision pieces and simpler levels are listed, then left out of the numbers and the preview
+    for o in shapes:
         print("CHECK collision %s size=%.3f x %.3f x %.3f" % (o.name, *o.dimensions))
-        new.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
-    # simpler levels of detail likewise
-    for o in [o for o in new if "_LOD" in o.name]:
+    for o in [o for level in levels.values() for o in level]:
         print("CHECK level %s triangles=%d" % (o.name, sum(len(p.vertices) - 2 for p in o.data.polygons)))
-        new.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
     roots = [o for o in new if o.parent is None]
     from mathutils import Euler

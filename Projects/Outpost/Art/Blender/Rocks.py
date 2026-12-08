@@ -21,6 +21,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ExportCommon  # noqa: E402
 import GroundCommon as G  # noqa: E402
 
 # Lunar soil, the dust that settles on rock tops
@@ -431,15 +432,8 @@ def build(name, variant):
 
     # Simpler levels of detail: the game mesh collapsed again to a half and a quarter of its
     # triangles; the collapse keeps the UVs, so they share its image
-    levels = []
-    for level, share in ((1, 0.5), (2, 0.25)):
-        simpler = low.copy()
-        simpler.data = low.data.copy()
-        scene.collection.objects.link(simpler)
-        simpler.name = simpler.data.name = f"{name}_LOD{level}"
-        G.decimate_to(simpler, max(12, int(triangles * share)))
-        G.shade_by_angle(simpler, 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0)
-        levels.append(simpler)
+    angle = 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0
+    levels = ExportCommon.SimplerLevels([low], (0.5, 0.25), lambda simpler: G.shade_by_angle(simpler, angle))
     glb = os.path.join(G.MESHES_DIR, f"{name}.glb")
     G.export_glb(glb, [low] + levels)
     G.check_asset(glb, os.path.join(G.PREVIEWS_DIR, f"{name}.png"), view="object")

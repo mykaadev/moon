@@ -19,7 +19,7 @@ Outpost is the 3D sample of the Moon engine. It is a small working base on the M
 - Every material bakes three images: base color, roughness and metal (green and blue), and a tangent-space normal map of its panel lines, crinkles and chips.
 - Lamps that light the scene are Blender point or spot lights, exported as glTF lights in candela (`export_import_convert_lighting_mode='RAW'`).
 - Collision is `COL_Box_<Name>` and `COL_Hull_<Name>` meshes beside the art, never drawn; a piece that moves on its own is a `PART_<Name>` node whose origin is the point it turns about.
-- Simpler levels of detail are `<Node>_LOD1` and `_LOD2` nodes on the same images: structures are built again with fewer sides and no bevels; vehicles, props and rocks are collapsed to a half and a quarter of their triangles.
+- Simpler levels of detail are `<Node>_LOD1` and `_LOD2` nodes on the same images: every asset's finished mesh is collapsed to a half and a quarter of its triangles, in `ExportCommon.py`.
 - Budgets: small props up to 2,000 triangles, vehicles and buildings up to 20,000, terrain up to 150,000. Rocks meant to be scattered by the thousands: 100 to 600 triangles each.
 - Name meshes and materials clearly (`Habitat_Hull`, `M_FoilGold`).
 

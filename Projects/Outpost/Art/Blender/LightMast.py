@@ -119,9 +119,9 @@ def Build():
             for j in range(4):
                 C.Box("LampFin%s%d" % (Tag, j), (0.012, 0.07, 0.26), At((-0.12 + j * 0.08, 0.155, 0)), Rot, Dark, "Lamps", Bevel=0.0)
             C.Box("LampYoke" + Tag, (0.04, 0.12, 0.08), At((0, 0.12, -0.16)), Rot, Steel, "Lamps", Bevel=0.005)
-    # One spot for the six floods, aimed as they are; the scene's Emissive Scale brightens it with the lenses
+    # One spot for the six floods, aimed as they are, at their own full strength
     Aim = Turn @ Vector((0.0, -1.0, 0.0))
-    C.Lamp("Floods", (Hx, Hy - 0.2, Hz), tuple(Aim), Candela=6000.0, Color=(1.0, 0.97, 0.92), Cone=80.0, Blend=0.5)
+    C.Lamp("Floods", (Hx, Hy - 0.2, Hz), tuple(Aim), Candela=120000.0, Color=(1.0, 0.97, 0.92), Cone=80.0, Blend=0.5)
 
     # Collision: the skid with its cabinet, the four jacks, the mast and the lamp head
     C.CollisionBox("Cabinet", (1.9, 1.2, 1.0), (0.0, 0.0, 0.5))

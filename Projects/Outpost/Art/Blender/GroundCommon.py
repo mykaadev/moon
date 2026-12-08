@@ -19,6 +19,8 @@ import bmesh
 import bpy
 import numpy as np
 
+import ExportCommon
+
 # ---------------------------------------------------------------------------------------------
 # Folders
 # ---------------------------------------------------------------------------------------------
@@ -559,11 +561,11 @@ def check_asset(glb_path, preview_path, view="object", extra_views=()):
     """
     reset_scene()
     bpy.ops.import_scene.gltf(filepath=glb_path)
-    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
-    # Simpler levels of detail are counted on their own and left out of the preview
-    for obj in [obj for obj in meshes if "_LOD" in obj.name]:
-        print(f"GROUND CHECK level {obj.name} triangles={triangle_count(obj)}")
-        meshes.remove(obj)
+    drawn, levels, shapes = ExportCommon.Split(list(bpy.context.scene.objects))
+    meshes = [obj for obj in drawn if obj.type == "MESH"]
+    # Simpler levels of detail and collision shapes are counted on their own and left out of the preview
+    for obj in [obj for level in levels.values() for obj in level] + shapes:
+        print(f"GROUND CHECK apart {obj.name} triangles={triangle_count(obj)}")
         bpy.data.objects.remove(obj)
     triangles = 0
     points = []
