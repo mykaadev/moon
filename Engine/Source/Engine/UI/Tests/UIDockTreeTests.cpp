@@ -17,6 +17,7 @@ public: // Functions
         ImGuiIO& Io = ImGui::GetIO();
         Io.DisplaySize = {1280.0f, 720.0f};
         Io.DeltaTime = 1.0f / 60.0f;
+        Io.IniFilename = nullptr;
         Io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         Io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
         ImGui::NewFrame();
