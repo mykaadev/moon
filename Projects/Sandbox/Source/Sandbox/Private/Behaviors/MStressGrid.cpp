@@ -1,5 +1,6 @@
 #include "Behaviors/MStressGrid.h"
 
+#include "Audio/MSoundPlayer.h"
 #include "Components/Data/Components.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics3D/Components/Physics3DComponents.h"
@@ -37,6 +38,9 @@ void MStressGrid::OnFixedUpdate(float FixedDeltaTime)
 
 void MStressGrid::OnUpdate(float)
 {
+    SwapMeshes();
+    PlaySounds();
+
     // Churned copies leave and come back as new entities, which take other slots in the renderer
     if (Churn <= 0 || ChurnFramesLeft <= 0 || Copies.IsEmpty())
     {
@@ -49,6 +53,77 @@ void MStressGrid::OnUpdate(float)
         ++ChurnCursor;
         Copies[Index].Destroy();
         Copies[Index] = PlaceCopy(Index);
+    }
+}
+
+void MStressGrid::OnDisable()
+{
+    if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
+    {
+        for (FSoundHandle& Handle : LoopHandles)
+        {
+            Sounds->SetLooping(Handle, LoopSound, false);
+        }
+    }
+    LoopHandles.Clear();
+}
+
+float MStressGrid::GetTagFill(int32 Index) const
+{
+    return 0.5f + 0.5f * FMath::Sin(MovingSeconds * 1.5f + static_cast<float>(Index) * 0.7f);
+}
+
+void MStressGrid::SwapMeshes()
+{
+    // Each swapped copy moves on to the next of the grid's meshes, so the renderer finds a new mesh for it
+    const FAssetId Meshes[] = {Mesh, AlternateMesh, AccentMesh};
+    if (Swaps <= 0 || Copies.IsEmpty())
+    {
+        return;
+    }
+    for (int32 Swapped = 0; Swapped < Swaps; ++Swapped)
+    {
+        const int32 Index = static_cast<int32>((SwapCursor * 7919) % Copies.Num());
+        ++SwapCursor;
+        FStaticMeshComponent& Shown = Copies[Index].Edit<FStaticMeshComponent>();
+        for (int32 Step = 1; Step <= 3; ++Step)
+        {
+            const FAssetId Next = Meshes[(static_cast<int32>(SwapCursor) + Step) % 3];
+            if (Next.IsValid() && Next != Shown.Mesh)
+            {
+                Shown.Mesh = Next;
+                break;
+            }
+        }
+    }
+}
+
+void MStressGrid::PlaySounds()
+{
+    MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    if (Sounds == nullptr || Copies.IsEmpty())
+    {
+        return;
+    }
+
+    // The loops start once, on the first frame; the short sounds start at copies in turn, each at its copy's place
+    if (LoopHandles.IsEmpty() && Loops > 0 && LoopSound.Sound.IsSet())
+    {
+        for (int32 Loop = 0; Loop < FMath::Min(Loops, Copies.Num()); ++Loop)
+        {
+            Sounds->SetLooping(LoopHandles.Emplace(), LoopSound, true);
+        }
+    }
+    if (!ShotSound.Sound.IsSet())
+    {
+        return;
+    }
+    for (int32 Shot = 0; Shot < Shots; ++Shot)
+    {
+        const int32 Index = static_cast<int32>((ShotCursor * 7919) % Copies.Num());
+        ++ShotCursor;
+        const FVector Location = GetCopyLocation(Index);
+        Sounds->Play(ShotSound, FVector2{Location.X, Location.Y});
     }
 }
 

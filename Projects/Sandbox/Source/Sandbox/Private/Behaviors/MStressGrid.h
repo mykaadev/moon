@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Audio/AudioTypes.h"
+#include "Audio/FSoundCue.h"
 #include "Behaviors/BehaviorsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
@@ -8,8 +10,10 @@
 // Fills a square grid ahead of its entity with copies of a mesh when its scene starts, as a load
 // for the renderer, the shadows and the world. Rows run along X from the entity, centered on it
 // across Y; copies can stand in stacks. Some copies can bob up and down each fixed step, some can
-// be taken out and placed again as new entities each frame, and point lights can hover over some
-// of them. With bodies, the copies fall, stack and bump into each other
+// be taken out and placed again as new entities each frame, some can change their mesh each frame,
+// and point lights can hover over some of them. With bodies, the copies fall, stack and bump into
+// each other. Sounds can play in loops and from copies in turn, and copies can carry name tags
+// that the game's UI draws over them
 class MStressGrid final : public MBehavior
 {
 public: // Functions
@@ -17,7 +21,17 @@ public: // Functions
     void OnStart() override;
     void OnFixedUpdate(float FixedDeltaTime) override;
     void OnUpdate(float DeltaTime) override;
+    void OnDisable() override;
     //~ End MBehavior
+
+    /** The placed copies, in grid order */
+    [[nodiscard]] TArrayView<const MEntity> GetCopies() const { return Copies; }
+
+    /** True when copy Index carries a name tag */
+    [[nodiscard]] bool IsTagged(int32 Index) const { return IsSpread(Index, Tags); }
+
+    /** How full copy Index's tag bar is, from 0 to 1; it rises and falls with game time */
+    [[nodiscard]] float GetTagFill(int32 Index) const;
 
 private:
     /** Places copy Index of the grid */
@@ -25,6 +39,12 @@ private:
 
     /** Gives Copy, copy Index, the body that Bodies asks for */
     void AddBody(MEntity Copy, int32 Index) const;
+
+    /** Gives the next SwapsPerFrame copies the next of the grid's meshes */
+    void SwapMeshes();
+
+    /** Starts the looping sounds and this frame's short sounds */
+    void PlaySounds();
 
     /** Places the point light over copy Index, the Number-th light */
     void PlaceLight(int32 Index, int32 Number) const;
@@ -92,6 +112,30 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(0))
     int32 ChurnFrames = 240;
 
+    /** How many copies each frame change to the next of the grid's meshes */
+    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
+    int32 Swaps = 0;
+
+    /** How many copies, spread over the grid, carry a name tag with a bar */
+    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
+    int32 Tags = 0;
+
+    /** The sound that plays in loops, Loops of them at once */
+    MPROPERTY(EditAnywhere)
+    FSoundCue LoopSound{};
+
+    /** How many loops of LoopSound play at once */
+    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
+    int32 Loops = 0;
+
+    /** The short sound that copies play in turn, each at its copy's place */
+    MPROPERTY(EditAnywhere)
+    FSoundCue ShotSound{};
+
+    /** How many copies each frame start ShotSound */
+    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(10000))
+    int32 Shots = 0;
+
     /** How many copies, spread over the grid, have a point light above them */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
     int32 Lights = 0;
@@ -128,4 +172,13 @@ private: // Variables
 
     /** The seconds the moving copies have moved */
     float MovingSeconds = 0.0f;
+
+    /** Counts the copies that changed their mesh, to pick the next one */
+    int64 SwapCursor = 0;
+
+    /** Counts the short sounds started, to pick the next copy */
+    int64 ShotCursor = 0;
+
+    /** The looping sounds playing */
+    TArray<FSoundHandle> LoopHandles;
 };

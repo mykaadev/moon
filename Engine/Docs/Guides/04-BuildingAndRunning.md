@@ -1,6 +1,6 @@
 # 4. Building and Running
 
-**Guide 4 of 10** · Previous: [3. Adding Content](03-AddingContent.md) · Next: [5. Using the Editor](05-UsingTheEditor.md)
+**Guide 4 of 11** · Previous: [3. Adding Content](03-AddingContent.md) · Next: [5. Using the Editor](05-UsingTheEditor.md)
 
 You will build in each configuration, run programs from the terminal, and add a module.
 

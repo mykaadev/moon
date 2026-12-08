@@ -1,0 +1,18 @@
+[Object]
+Id = "a60080a3-9661-4eed-96b8-2d30c4fde0ce"
+Name = "Stress Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Count = 1000
+Size = 10000.0
+LoopSound.Sound = "837804c9-710e-49e7-b7f6-1b9ae31376d1"
+LoopSound.Volume = 0.02
+Loops = 64
+ShotSound.Sound = "020f4d25-6d3c-4937-844a-89f4e698a942"
+ShotSound.Volume = 0.05
+Shots = 16

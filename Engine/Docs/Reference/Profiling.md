@@ -69,9 +69,9 @@ While an Insights panel is on screen, it asks the other Debug and Development pr
 MyGame -Benchmark=60 -Offscreen
 ```
 
-Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. The first two seconds warm up and are not counted. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
+Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. First the run waits for the scene's assets, up to a minute, with the game's clock standing still, so every run starts from the same state and the measured frames draw the whole scene; then two seconds warm up. Neither is counted. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
 
-The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
+The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, how long the assets took to load (`AssetWaitSeconds`), the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
 
 The Sandbox measures every one of its scenes, each in a program of its own without a window, and writes one report, `Report.md` and `Report.json`, with each scene's report and trace beside it under `Projects/Sandbox/Saved/Benchmarks/<time>/`:
 
@@ -79,9 +79,9 @@ The Sandbox measures every one of its scenes, each in a program of its own witho
 Sandbox -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2026-12-08 02-38-02"
 ```
 
-`-Only` keeps the scenes whose path holds its text; `-Compare` adds each scene's change in frame time from the earlier run and logs it.
+`-Only` keeps the scenes whose path holds its text; `-Compare` adds each scene's change in frame time from the earlier run and logs it. Each row also shows the most sounds playing and the seconds the scene's assets took to load.
 
-Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame and hang `Lights` point lights over them. `Levels` stacks copies on top of each other, and `Bodies` gives each a dynamic `Body2D` square or a `Body3D` shaped by its mesh, sent off at `BodySpeed` in a direction that turns from copy to copy. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames. A **View Tour** runs its `Commands` in turn, `Seconds` of game time apart, and starts again after the last; `Views/ViewTour` shows every debug view mode this way:
+Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame, change the mesh of `Swaps` of them each frame (to the next of `Mesh`, `AlternateMesh` and `AccentMesh`) and hang `Lights` point lights over them. `Loops` copies of `LoopSound` play at once, `Shots` copies each frame play `ShotSound` at their place, and `Tags` copies carry a name tag that the game draws every frame. `Levels` stacks copies on top of each other, and `Bodies` gives each a dynamic `Body2D` square or a `Body3D` shaped by its mesh, sent off at `BodySpeed` in a direction that turns from copy to copy. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames. A **View Tour** runs its `Commands` in turn, `Seconds` of game time apart, and starts again after the last; `Views/ViewTour` shows every debug view mode this way:
 
 ```toml
 [Components.StressGrid]
@@ -90,7 +90,7 @@ Count = 10000
 Size = 40000.0
 ```
 
-`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. `Physics3D/CrateStacks` topples 200 stacks of ten crates, `Physics2D/BouncingCrates` keeps 3,000 crates bumping in a walled square, `TerrainAndScatter/ScatterField` is a 400 m terrain with about 12,000 scattered rocks, and `Input/Square`, a scene without a camera, moves the square. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
+`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. `Physics3D/CrateStacks` topples 200 stacks of ten crates, `Physics2D/BouncingCrates` keeps 3,000 crates bumping in a walled square, `TerrainAndScatter/ScatterField` is a 400 m terrain with about 12,000 scattered rocks, `Assets/MeshSwap` changes the meshes of 600 of 6,000 copies each frame, `Audio/SoundSwarm` plays a few hundred sounds at once, `UI/NameTags` draws 2,500 name tags, and `Input/Square`, a scene without a camera, moves the square. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 
 ## Reading a frame
 

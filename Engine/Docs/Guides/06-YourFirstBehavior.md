@@ -1,6 +1,6 @@
 # 6. Your First Behavior
 
-**Guide 6 of 10** · Previous: [5. Using the Editor](05-UsingTheEditor.md) · Next: [7. Making Things Collide](07-MakingThingsCollide.md)
+**Guide 6 of 11** · Previous: [5. Using the Editor](05-UsingTheEditor.md) · Next: [7. Making Things Collide](07-MakingThingsCollide.md)
 
 You will write a behavior that makes a rock drift, put it on a rock in the editor, and test it without a window.
 

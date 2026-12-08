@@ -1,0 +1,9 @@
+[Object]
+Id = "3e735479-d2c6-46e8-935a-b310854fd82c"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Meshes in and out: 6000 copies of six meshes in two grids; each frame 600 of them change to another mesh, so the renderer finds new meshes and moves instances between mesh pages all the time. The benchmark also reports how long the six meshes took to load."

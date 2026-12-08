@@ -10,8 +10,11 @@
 
 static constexpr FLogCategory LogBenchmark{"Benchmark"};
 
-// Seconds of game time before the measured frames, while the assets load
+// Seconds of game time before the measured frames, while the caches fill
 static constexpr float WarmUpSeconds = 2.0f;
+
+// The longest wait for the assets before the warm-up starts without them
+static constexpr uint64 MaxAssetWaitNanoseconds = 60'000'000'000;
 
 MBenchmark::MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames)
     : MeasuredFrames(FMath::Max(InMeasuredFrames, 1)), WarmUpFrames(FMath::Max(InWarmUpFrames, 0))
@@ -29,7 +32,9 @@ TUniquePtr<MBenchmark> MBenchmark::Create(TOptional<float> Seconds, float StepRa
         return nullptr;
     }
     FLog::Info(LogBenchmark, "Measuring {} seconds of game time.", Seconds.GetValue());
-    return MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
+    TUniquePtr<MBenchmark> Benchmark = MakeUnique<MBenchmark>(static_cast<int32>(FMath::Ceil(Seconds.GetValue() * StepRate)), static_cast<int32>(WarmUpSeconds * StepRate));
+    Benchmark->bWaitingForAssets = true;
+    return Benchmark;
 }
 
 void MBenchmark::StartPhase(EBenchmarkPhase Phase)
@@ -54,7 +59,7 @@ void MBenchmark::AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds)
     Current[static_cast<int32>(Phase)] += Nanoseconds;
 }
 
-void MBenchmark::EndFrame(int32 Entities, int32 Sounds)
+void MBenchmark::EndFrame(int32 Entities, int32 Sounds, bool bAssetsLoading)
 {
     const uint64 Now = FSystem::GetMonotonicNanoseconds();
     if (Running != EBenchmarkPhase::Count)
@@ -67,22 +72,51 @@ void MBenchmark::EndFrame(int32 Entities, int32 Sounds)
     }
     Running = EBenchmarkPhase::Count;
     FrameStart = 0;
-    if (IsMeasuring())
+    // A frame spent waiting for the assets is neither warm-up nor measured
+    if (bWaitingForAssets)
     {
-        for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
-        {
-            Milliseconds[Phase].Add(static_cast<double>(Current[Phase]) / 1.0e6);
-        }
-        EntitySum += Entities;
-        MostEntities = FMath::Max(MostEntities, Entities);
-        MostSounds = FMath::Max(MostSounds, Sounds);
-        ++Measured;
+        UpdateAssetWait(bAssetsLoading, Now);
     }
-    ++Seen;
+    else
+    {
+        if (IsMeasuring())
+        {
+            for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
+            {
+                Milliseconds[Phase].Add(static_cast<double>(Current[Phase]) / 1.0e6);
+            }
+            EntitySum += Entities;
+            MostEntities = FMath::Max(MostEntities, Entities);
+            MostSounds = FMath::Max(MostSounds, Sounds);
+            ++Measured;
+        }
+        ++Seen;
+    }
     for (uint64& Nanoseconds : Current)
     {
         Nanoseconds = 0;
     }
+}
+
+void MBenchmark::UpdateAssetWait(bool bAssetsLoading, uint64 Now)
+{
+    if (AssetWaitStart == 0)
+    {
+        AssetWaitStart = Now;
+    }
+    const bool bTimedOut = Now - AssetWaitStart >= MaxAssetWaitNanoseconds;
+    if (bAssetsLoading && !bTimedOut)
+    {
+        return;
+    }
+    bWaitingForAssets = false;
+    AssetWaitSeconds = static_cast<double>(Now - AssetWaitStart) / 1.0e9;
+    if (bTimedOut)
+    {
+        FLog::Warning(LogBenchmark, "The assets still load after {} seconds; the run starts without them.", MaxAssetWaitNanoseconds / 1'000'000'000);
+        return;
+    }
+    FLog::Info(LogBenchmark, "Waited {:.2f} seconds for the assets to load.", AssetWaitSeconds);
 }
 
 void MBenchmark::AddNote(FStringView Name, FStringView Value)
@@ -130,6 +164,7 @@ FString MBenchmark::WriteReport(FStringView Program, FStringView Build) const
     Text += FString::Format("Program = \"{}\"\nBuild = \"{}\"\nFrames = {}\nWarmUpFrames = {}\n", Program, Build, Measured, WarmUpFrames);
     Text += FString::Format("AverageFps = {:.1f}\nOnePercentLowFps = {:.1f}\n", AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0, SlowestHundredth > 0.0 ? 1000.0 / SlowestHundredth : 0.0);
     Text += FString::Format("AverageEntities = {}\nMostEntities = {}\nMostSounds = {}\n", Measured > 0 ? EntitySum / Measured : 0, MostEntities, MostSounds);
+    Text += FString::Format("AssetWaitSeconds = {:.3f}\n", AssetWaitSeconds);
     if (!Notes.IsEmpty())
     {
         Text += "\n[Notes]\n";

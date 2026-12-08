@@ -125,6 +125,9 @@ private: // Variables
     /** The scene menu */
     TUniquePtr<class SSandboxSceneMenu> SceneMenu;
 
+    /** The name tags over the copies of the scene's stress grids */
+    TUniquePtr<class SSandboxNameTags> NameTags;
+
     /** The run of every scene's benchmark for -BenchmarkScenes; null otherwise */
     TUniquePtr<class MSceneBenchmarkRun> BenchmarkRun;
 

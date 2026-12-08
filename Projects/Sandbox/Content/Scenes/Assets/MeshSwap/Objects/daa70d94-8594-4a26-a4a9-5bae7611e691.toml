@@ -1,0 +1,16 @@
+[Object]
+Id = "daa70d94-8594-4a26-a4a9-5bae7611e691"
+Name = "Near Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+AlternateMesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"
+AccentMesh = "390ec611-16b8-4696-b89f-7b9aad4795dd"
+Accents = 200
+Count = 4000
+Size = 20000.0
+Swaps = 400

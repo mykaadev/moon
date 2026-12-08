@@ -7,11 +7,13 @@
 #include "Benchmarks/MSceneBenchmarkRun.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
+#include "Game/UI/SSandboxNameTags.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
 #include "SceneMenu/UI/SSandboxSceneMenu.h"
@@ -24,6 +26,7 @@ static constexpr FLogCategory LogSandbox{"Sandbox"};
 void MSandboxGame::OnStart(MApplication& Application)
 {
     SceneMenu = MakeUnique<SSandboxSceneMenu>(Application.GetUI());
+    NameTags = MakeUnique<SSandboxNameTags>(Application.GetUI());
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
         FLog::Error(LogSandbox, "{}", InputReady.GetError().Message);
@@ -251,6 +254,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
     }
     UpdateSceneMenu(Application);
     RunViewTours(Application);
+    NameTags->Gather(Application.GetWorld());
     if (bSceneMode)
     {
         return;
@@ -323,8 +327,12 @@ void MSandboxGame::UpdateSceneMenu(MApplication& Application)
     }
 }
 
-void MSandboxGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>&)
+void MSandboxGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 {
+    if (View.IsSet())
+    {
+        NameTags->Draw(Painter, View.GetValue());
+    }
     SceneMenu->Draw(Painter, Scenes, CurrentScene);
 }
 

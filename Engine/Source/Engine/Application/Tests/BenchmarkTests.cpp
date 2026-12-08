@@ -11,7 +11,7 @@ TEST_CASE("A benchmark measures the frames after its warm-up, and reports them")
     for (int32 Frame = 0; Frame < 2; ++Frame)
     {
         Benchmark.AddPhase(EBenchmarkPhase::Frame, 100'000'000);
-        Benchmark.EndFrame(10, 0);
+        Benchmark.EndFrame(10, 0, false);
     }
     CHECK(Benchmark.IsMeasuring());
 
@@ -21,7 +21,7 @@ TEST_CASE("A benchmark measures the frames after its warm-up, and reports them")
         Benchmark.AddPhase(EBenchmarkPhase::Frame, Milliseconds * 500'000);
         Benchmark.AddPhase(EBenchmarkPhase::Frame, Milliseconds * 500'000);
         Benchmark.AddPhase(EBenchmarkPhase::Render, 1'000'000);
-        Benchmark.EndFrame(20, 3);
+        Benchmark.EndFrame(20, 3, false);
     }
     CHECK(Benchmark.IsDone());
     CHECK_FALSE(Benchmark.IsMeasuring());
@@ -41,4 +41,28 @@ TEST_CASE("A benchmark measures the frames after its warm-up, and reports them")
     CHECK(Report.Contains("Rocks = \"200\""));
     CHECK_FALSE(Report.Contains("Rocks = \"100\""));
     CHECK(Report.Contains("[Milliseconds.Render]"));
+}
+
+TEST_CASE("A benchmark waits for the assets before its warm-up")
+{
+    const TUniquePtr<MBenchmark> Benchmark = MBenchmark::Create(1.0f, 2.0f);
+    REQUIRE(Benchmark.IsValid());
+    CHECK(Benchmark->IsWaitingForAssets());
+
+    // Frames while the assets load are neither warm-up nor measured
+    for (int32 Frame = 0; Frame < 10; ++Frame)
+    {
+        Benchmark->EndFrame(10, 0, true);
+    }
+    CHECK(Benchmark->IsWaitingForAssets());
+
+    // The first frame with every asset loaded ends the wait; four warm-up frames follow
+    Benchmark->EndFrame(10, 0, false);
+    CHECK_FALSE(Benchmark->IsWaitingForAssets());
+    for (int32 Frame = 0; Frame < 4; ++Frame)
+    {
+        CHECK_FALSE(Benchmark->IsMeasuring());
+        Benchmark->EndFrame(10, 0, true);
+    }
+    CHECK(Benchmark->IsMeasuring());
 }

@@ -37,4 +37,10 @@ struct FSceneBenchmark final
 
     /** The most entities in a measured frame */
     int64 MostEntities = 0;
+
+    /** The most sounds playing in a measured frame */
+    int64 MostSounds = 0;
+
+    /** How long the scene's assets took to load before the run, in seconds */
+    double LoadSeconds = 0.0;
 };

@@ -1,6 +1,6 @@
 # 1. Getting Started
 
-**Guide 1 of 10** · Next: [2. Creating a Project](02-CreatingAProject.md)
+**Guide 1 of 11** · Next: [2. Creating a Project](02-CreatingAProject.md)
 
 You will build the engine, open the Launcher, and play Moon Miner, the example game.
 
