@@ -31,8 +31,8 @@ public: // Functions
         return ReadProperties(Struct, Object, Table, "", OutUnknownKeys);
     }
 
-    /** The names of the tables directly inside Table, sorted */
-    [[nodiscard]] static TArray<FString> GetTableNames(const FTomlNode& Table)
+    /** The names of the tables directly inside Table, sorted. With OutOtherKeys, adds there the keys whose values are not tables */
+    [[nodiscard]] static TArray<FString> GetTableNames(const FTomlNode& Table, TArray<FString>* OutOtherKeys = nullptr)
     {
         TArray<FString> Names;
         for (const FString& Key : Table.GetKeys())
@@ -40,6 +40,10 @@ public: // Functions
             if (Table[Key].IsTable())
             {
                 Names.Add(Key);
+            }
+            else if (OutOtherKeys != nullptr)
+            {
+                OutOtherKeys->Add(Key);
             }
         }
         Names.Sort();
@@ -161,14 +165,14 @@ public: // Functions
         case EPropertyKind::Enum:
             if (const TOptional<FString> Read = Node.GetString())
             {
-                const int32 Found = Property.Enum->FindName(*Read);
+                const int32 Found = Property.Enum->FindName(*Read, ECaseSensitivity::Insensitive);
                 if (Found != IndexNone)
                 {
                     Property.Enum->SetValue(Value, Property.Enum->Values[Found]);
                     return {};
                 }
             }
-            else if (const TOptional<int64> Number = Node.GetInteger())
+            else if (const TOptional<int64> Number = Node.GetInteger(); Number.IsSet() && Property.Enum->Find(*Number) != IndexNone)
             {
                 Property.Enum->SetValue(Value, *Number);
                 return {};
@@ -403,11 +407,16 @@ TResult<void> FPropertyText::ReadValue(const FPropertyInfo& Property, void* Valu
     return FPropertyTomlReader::ReadValue(Property, Value, Node, Property.Name, nullptr);
 }
 
-TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under)
+TResult<TArray<FString>> FPropertyText::GetTableNames(FStringView Document, FStringView Under, TArray<FString>* OutOtherKeys)
 {
     const TResult<FTomlNode> Root = FPropertyTomlReader::Parse(Document);
     ENGINE_RETURN_IF_ERROR(Root);
-    return FPropertyTomlReader::GetTableNames(Under.IsEmpty() ? Root.GetValue() : Root->AtPath(Under));
+    const FTomlNode Table = Under.IsEmpty() ? Root.GetValue() : Root->AtPath(Under);
+    if (Table.IsValid() && !Table.IsTable())
+    {
+        return MakeError("{} must be a table.", Under);
+    }
+    return FPropertyTomlReader::GetTableNames(Table, OutOtherKeys);
 }
 
 FString FPropertyText::FormatFloat(float Value)

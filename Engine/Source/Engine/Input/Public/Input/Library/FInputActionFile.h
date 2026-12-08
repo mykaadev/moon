@@ -26,11 +26,18 @@ public: // Functions
     [[nodiscard]] static FStringView GetTriggerName(EInputTrigger Trigger);
 
 private:
+    /** The name of Value in Enum, or "Unknown" for a value it does not have */
+    [[nodiscard]] static FStringView GetEnumName(const struct FEnumInfo& Enum, int64 Value);
+
+    /** The names of the tables inside the table Under of the .input text Text; FileName names the file in errors.
+     *  Fails when the text does not parse or a key there is not a table */
+    [[nodiscard]] static TResult<TArray<FString>> ReadTableNames(FStringView Text, FStringView FileName, FStringView Under);
+
     /** Reads the table TableName of the .input text Text into Desc, a context or an action; FileName names the file in
-     *  errors. Fails on a key Desc does not have, but the table SubTable inside */
+     *  errors. Fails on a key Desc does not have, but the table SubTable inside when it is set */
     template <typename DescType>
     [[nodiscard]] static TResult<void> ReadTable(DescType& Desc, FStringView Text, FStringView FileName,
-        FStringView TableName, FStringView SubTable);
+        FStringView TableName, TOptional<FStringView> SubTable);
 
     /** Checks what the file's form cannot: each binding of Action has an input that fits the action's type, a Hold
      *  trigger has a time, and a dead zone is in range. Path names the action in errors */

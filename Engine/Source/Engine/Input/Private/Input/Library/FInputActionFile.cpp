@@ -16,8 +16,9 @@ TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FA
 
 TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView FileName)
 {
-    const TResult<TArray<FString>> ContextNames = FPropertyText::GetTableNames(Text, "Contexts");
-    if (!ContextNames.IsOk() || ContextNames->IsEmpty())
+    const TResult<TArray<FString>> ContextNames = ReadTableNames(Text, FileName, "Contexts");
+    ENGINE_RETURN_IF_ERROR(ContextNames);
+    if (ContextNames->IsEmpty())
     {
         return MakeError("'{}' has no contexts. Add one, such as [Contexts.Gameplay].", FileName);
     }
@@ -29,16 +30,17 @@ TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView F
         FInputContextDesc& Context = Set.Contexts.Emplace();
         Context.Name = ContextName;
         const FString ContextTable = FString::Format("Contexts.{}", ContextName);
-        ENGINE_RETURN_IF_ERROR(ReadTable(Context, Text, FileName, ContextTable, "Actions"));
+        ENGINE_RETURN_IF_ERROR(ReadTable(Context, Text, FileName, ContextTable, FStringView("Actions")));
 
         const TResult<TArray<FString>> ActionNames =
-            FPropertyText::GetTableNames(Text, FString::Format("{}.Actions", ContextTable));
-        for (const FString& ActionName : ActionNames.IsOk() ? ActionNames.GetValue() : TArray<FString>())
+            ReadTableNames(Text, FileName, FString::Format("{}.Actions", ContextTable));
+        ENGINE_RETURN_IF_ERROR(ActionNames);
+        for (const FString& ActionName : ActionNames.GetValue())
         {
             FInputActionDesc& Action = Context.Actions.Emplace();
             Action.Name = ActionName;
             const FString ActionTable = FString::Format("{}.Actions.{}", ContextTable, ActionName);
-            ENGINE_RETURN_IF_ERROR(ReadTable(Action, Text, FileName, ActionTable, ""));
+            ENGINE_RETURN_IF_ERROR(ReadTable(Action, Text, FileName, ActionTable, TOptional<FStringView>()));
             ENGINE_RETURN_IF_ERROR(CheckAction(Action, FString::Format("{}: {}", FileName, ActionTable)));
 
             // An action that two contexts map is one action, so its type must agree
@@ -55,19 +57,38 @@ TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView F
 
 FStringView FInputActionFile::GetTypeName(EInputValueType Type)
 {
-    const FEnumInfo& Enum = FReflection::GetEnum<EInputValueType>();
-    return Enum.Names[Enum.Find(static_cast<int64>(Type))];
+    return GetEnumName(FReflection::GetEnum<EInputValueType>(), static_cast<int64>(Type));
 }
 
 FStringView FInputActionFile::GetTriggerName(EInputTrigger Trigger)
 {
-    const FEnumInfo& Enum = FReflection::GetEnum<EInputTrigger>();
-    return Enum.Names[Enum.Find(static_cast<int64>(Trigger))];
+    return GetEnumName(FReflection::GetEnum<EInputTrigger>(), static_cast<int64>(Trigger));
+}
+
+FStringView FInputActionFile::GetEnumName(const FEnumInfo& Enum, int64 Value)
+{
+    const int32 Index = Enum.Find(Value);
+    return Index != IndexNone ? Enum.Names[Index] : FStringView("Unknown");
+}
+
+TResult<TArray<FString>> FInputActionFile::ReadTableNames(FStringView Text, FStringView FileName, FStringView Under)
+{
+    TArray<FString> OtherKeys;
+    const TResult<TArray<FString>> Names = FPropertyText::GetTableNames(Text, Under, &OtherKeys);
+    if (!Names.IsOk())
+    {
+        return MakeError("{}: {}", FileName, Names.GetError().Message);
+    }
+    if (!OtherKeys.IsEmpty())
+    {
+        return MakeError("{}: {}.{} must be a table, such as [{}.{}].", FileName, Under, OtherKeys[0], Under, OtherKeys[0]);
+    }
+    return Names;
 }
 
 template <typename DescType>
 TResult<void> FInputActionFile::ReadTable(
-    DescType& Desc, FStringView Text, FStringView FileName, FStringView TableName, FStringView SubTable)
+    DescType& Desc, FStringView Text, FStringView FileName, FStringView TableName, TOptional<FStringView> SubTable)
 {
     TArray<FString> UnknownKeys;
     const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<DescType>(), &Desc, Text, TableName, &UnknownKeys);
@@ -75,7 +96,10 @@ TResult<void> FInputActionFile::ReadTable(
     {
         return MakeError("{}: {}: {}", FileName, TableName, Read.GetError().Message);
     }
-    UnknownKeys.Remove(FString(SubTable));
+    if (SubTable.IsSet())
+    {
+        UnknownKeys.Remove(FString(*SubTable));
+    }
     if (!UnknownKeys.IsEmpty())
     {
         return MakeError("{}: {} has the unknown key '{}'.", FileName, TableName, UnknownKeys[0]);

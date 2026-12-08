@@ -101,6 +101,25 @@ TEST_CASE("Mistakes in an .input file are refused with where they are")
     CHECK(FInputActionFile::Parse(NumberNegate, "Bad.input").GetError().Message.Contains("true or false"));
     CHECK(FInputActionFile::Parse("[Contexts.A]\nPriorty = 1\n", "Bad.input").GetError().Message.Contains("Priorty"));
     CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Axis = \"Y\" }]\n", "Bad.input").GetError().Message.Contains("no Input"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = 9 }]\n", "Bad.input").GetError().Message.Contains("Trigger"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = 7\n", "Bad.input").GetError().Message.Contains("Type"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B\nType = \"Bool\"\n", "Broken.input").GetError().Message.Contains("line"));
+    CHECK(FInputActionFile::Parse("[Contexts]\nGameplay = 5\n", "Bad.input").GetError().Message.Contains("Contexts.Gameplay must be a table"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions]\nJump = \"x\"\n", "Bad.input").GetError().Message.Contains("Jump must be a table"));
+    CHECK(FInputActionFile::Parse("[Contexts.A]\nActions = 5\n", "Bad.input").GetError().Message.Contains("Actions must be a table"));
+    CHECK(FInputActionFile::GetTriggerName(static_cast<EInputTrigger>(99)) == "Unknown");
+}
+
+TEST_CASE("An .input file of older key names and other letter case still reads")
+{
+    const FStringView Old = "[Contexts.A.Actions.B]\nType = \"axis1d\"\nConsume = true\nBindings = [{ Input = \"Keyboard.Q\", Negate = true, Trigger = \"pressed\" }]\n";
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(Old, "Old.input");
+    REQUIRE(Set.IsOk());
+    const FInputActionDesc& Action = Set->Contexts[0].Actions[0];
+    CHECK(Action.Type == EInputValueType::Axis1D);
+    CHECK(Action.bConsume);
+    CHECK(Action.Bindings[0].bNegate);
+    CHECK(Action.Bindings[0].Trigger == EInputTrigger::Pressed);
 }
 
 TEST_CASE("A binding writes back as the file holds it")

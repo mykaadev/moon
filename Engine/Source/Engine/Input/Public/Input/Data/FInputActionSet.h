@@ -20,7 +20,7 @@ struct FInputBinding final
     float HoldSeconds = 0.0f;
 
     /** True to flip the value, such as for the key that turns the other way */
-    MPROPERTY()
+    MPROPERTY(Redirect("Negate"))
     bool bNegate = false;
 
     /** For a one-axis input in a 2D action: the axis it drives */
@@ -43,7 +43,7 @@ struct FInputActionDesc final
     EInputValueType Type = EInputValueType::Bool;
 
     /** True to hide this action's inputs from contexts of lower priority while this context is active */
-    MPROPERTY()
+    MPROPERTY(Redirect("Consume"))
     bool bConsume = false;
 
     /** One line about what it does */

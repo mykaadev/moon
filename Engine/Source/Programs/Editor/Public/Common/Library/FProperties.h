@@ -55,9 +55,6 @@ public: // Functions
         *static_cast<TRemoveCVRef<ValueType>*>(Row.Value) = Forward<ValueType>(Edited);
     }
 
-    /** Writes a Name row from its text after OnBeforeEdit hears of it; false, with nothing written, when the text is not one of its names */
-    static bool WriteText(const FPropertyRowView& Row, FStringView Text, const FPropertyEditFunction& OnBeforeEdit);
-
     /** A rotation row's roll, pitch and yaw in degrees, as X, Y and Z */
     [[nodiscard]] static FVector GetAngles(const FPropertyRowView& Row);
 

@@ -58,8 +58,8 @@ struct TPropertyKind<FInputSource>
 {
     static constexpr EPropertyKind Kind = EPropertyKind::Name;
 
-    /** The name, such as "Keyboard.W" */
-    [[nodiscard]] static FString ToText(const FInputSource& Value) { return Value.GetName(); }
+    /** The name, such as "Keyboard.W", or empty for no input */
+    [[nodiscard]] static FString ToText(const FInputSource& Value) { return Value.IsValid() ? Value.GetName() : FString(); }
 
     /** The input named Text, compared without regard to case, or nothing */
     [[nodiscard]] static TOptional<FInputSource> FromText(FStringView Text) { return FInputSource::FromName(Text); }

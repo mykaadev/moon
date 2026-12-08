@@ -41,7 +41,7 @@ Bindings = [
 | `bNegate`, `DeadZone` | flip the value; ignore small stick and trigger movement |
 | context `Priority` | higher contexts read inputs first; an action with `bConsume = true` hides its inputs from lower ones |
 
-Contexts, actions and bindings are reflected structs, so the keys are their fields and a table's name is the context's or action's name. A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0` or `bNegate = 1` stops the file with its place.
+Contexts, actions and bindings are reflected structs, so the keys are their fields and a table's name is the context's or action's name. A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0`, `bNegate = 1`, `Trigger = 9` or `[Contexts] Gameplay = 5` stops the file with its place. Names of types, triggers and inputs are read in any letter case, and the old keys `Negate` and `Consume` still read.
 
 Gamepad inputs are named by position, so `Gamepad.South` is A on an Xbox pad and Cross on a PlayStation pad. The sticks are `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, or `LeftStick` and `RightStick` for both axes; the triggers are `LeftTrigger` and `RightTrigger`.
 
@@ -152,7 +152,7 @@ While the tool UI holds the keyboard or the mouse, presses go to it and not to t
 After an action with `bConsume = true`, every input it binds is consumed for the actions after it, so a lower context reads those inputs as released:
 
 ```
-Menu   (10)  MenuUp   Keyboard.W, Consume    W fires MenuUp, then W is consumed
+Menu   (10)  MenuUp   Keyboard.W, bConsume   W fires MenuUp, then W is consumed
 Flight  (5)  Thrust   Keyboard.W             W reads as released: Thrust stays off
                                              the Input panel logs "Keyboard.W → Thrust (blocked: Menu consumes it)"
 ```

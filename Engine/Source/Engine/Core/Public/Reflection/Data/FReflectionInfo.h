@@ -111,7 +111,7 @@ public: // Variables
     /** The value as text, for a type whose kind says how, such as an asset id; null otherwise */
     FString (*ToText)(const void* Value) = nullptr;
 
-    /** Reads the value from text, for a type whose kind says how; false when the text is not one. With a null Value, only checks the text. Null otherwise */
+    /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
     bool (*FromText)(void* Value, FStringView Text) = nullptr;
 };
 

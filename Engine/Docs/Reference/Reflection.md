@@ -62,7 +62,7 @@ Names for people come from the code: `FSpriteComponent` shows as "Sprite", `bIsD
 | `FEntityRef`, `TBehaviorRef<T>` | a picker of the world's entities (for a behavior, only those that have one) |
 | any `enum class` | a menu of its values; a last value named `Count` is left out |
 | `FCurve` | a small graph that opens the curve editor |
-| `FInputSource` | a text field of the input's name, such as `Keyboard.W`; a name that is not one is not taken |
+| `FInputSource` | the input's name, such as `Keyboard.W`, read-only |
 | a struct with properties of its own | its properties, indented |
 | `TArray` of any of these | "N items", a **+** that adds one, then each element as `[0]`, `[1]`; right-click an element to remove or move it |
 

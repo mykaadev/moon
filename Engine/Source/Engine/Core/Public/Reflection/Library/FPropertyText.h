@@ -56,8 +56,8 @@ public: // Functions
     /** Reads Document, a document of one table, TableName, into Object, as Read reads that table. Fails when the document holds any other table, and names them */
     [[nodiscard]] static TResult<void> ReadDocument(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName, TArray<FString>* OutUnknownKeys = nullptr);
 
-    /** The names of the tables inside the table Under of the TOML text Document, or at its top when Under is empty, sorted, such as the components of an entity's file. None when there is no table Under */
-    [[nodiscard]] static TResult<TArray<FString>> GetTableNames(FStringView Document, FStringView Under = "");
+    /** The names of the tables inside the table Under of the TOML text Document, or at its top when Under is empty, sorted, such as the components of an entity's file. None when there is no Under; fails when Under is not a table. With OutOtherKeys, adds there the keys whose values are not tables */
+    [[nodiscard]] static TResult<TArray<FString>> GetTableNames(FStringView Document, FStringView Under = "", TArray<FString>* OutOtherKeys = nullptr);
 
     /** One value of Property as TOML, such as 1.5, [0.0, 2.0], "#FFFFFFFF" or { Weight = 2.0 }: a struct is an inline table of the values that differ from its type's defaults, and a list an array */
     [[nodiscard]] static FString WriteValue(const FPropertyInfo& Property, const void* Value);

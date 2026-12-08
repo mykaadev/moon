@@ -31,7 +31,7 @@
 | Particles, 2D lights, tilemaps, skeletal animation, navigation, localization, plugins, networking | no game needs them yet | a game that does |
 | Counts are grouped ("12,480") and given singular or plural words by hand, in about 35 places | one helper for all of them is an engine-wide pass | a Core helper that formats a count with its noun |
 | Three test folders keep their own copy of the temporary folder and the string printer for failed checks | test targets have no shared include folder | one test-support header that every test target can include |
-| Three files outside Core read TOML through toml++ directly instead of `FTomlNode` (FAssetMetaFile, FInputActionFile, FGoldenImages) | the Core cleanup made `FTomlNode`; moving each reader belongs to its module's cleanup | each file read through `FTomlNode`, then toml++ leaves every module's dependencies but Core's |
+| One file outside Core reads TOML through toml++ directly instead of `FTomlNode` (FGoldenImages) | the Core cleanup made `FTomlNode`; moving each reader belongs to its module's cleanup | each file read through `FTomlNode`, then toml++ leaves every module's dependencies but Core's |
 | Modules outside Core still call the standard library where `FSystem`, `FMemory` and `FMath` now exist: clocks, sleeps and environment values in FCookedFile, FImageFile, FGltfFile, MAudio, MSound, FCook and MVulkanDevice; `std::memcpy` in FCookedFile and FImageFile; a few math calls (SInsights' `std::ceil`, MVulkanScene, FScatterRules' `frexp`/`ldexp`) | the Core cleanup moved only Core and the files it touched | each module's cleanup moves its calls onto the Core libraries |
 | The packed-bytes reader and writer of `.mtrace` files (`Put`, `Take`, `PutText`, `TakeText`, with bounds checks) is private to the trace recording, while FCookedFile and FImageFile copy values in and out by hand | one user so far | a shared Core library of packed values that all three use, made when the cooked and image files move over |
 | Six files outside Core still end a lambda with `} });` from an older formatter setting (MScatter, MTerrain, FAreas, MFlipbooks, FProjectSettings, FViewportScene) | the formatter no longer makes it, but formatting again does not undo it | each module's cleanup puts the closing braces on their own lines by hand |
@@ -40,6 +40,7 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| A `Name` value, such as an `FInputSource`, shows read-only in Details: no component, behavior or data struct the editor shows holds one yet | `SPropertyGrid::DrawValue` | a text field that commits on Enter or lost focus and shows the error tone while the text is not a name |
 | An `.input` file is parsed again for each context and action it holds, since `FPropertyText::Read` takes text, not a parsed table; small files only | `FInputActionFile::Parse` | a `Read` that takes a parsed TOML table |
 | A Camera Path only flies a straight line at a steady speed | `MCameraPath` | a path of points with turns and its own timing |
 | Stress Grid copies are entities of their own, not children of the grid's entity, so moving the grid does not move them and the outliner lists them flat | `MStressGrid::PlaceCopy` | copies placed as children, or generated components |

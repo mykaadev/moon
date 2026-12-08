@@ -293,12 +293,12 @@ private:
         return TPropertyKind<ValueType>::ToText(*static_cast<const ValueType*>(Value));
     }
 
-    /** Reads ValueType from text, by its kind's FromText; with a null Value, only checks the text */
+    /** Reads ValueType from text, by its kind's FromText */
     template <typename ValueType>
     [[nodiscard]] static bool FromTextAs(void* Value, FStringView Text)
     {
         const TOptional<ValueType> Read = TPropertyKind<ValueType>::FromText(Text);
-        if (Read.IsSet() && Value != nullptr)
+        if (Read.IsSet())
         {
             *static_cast<ValueType*>(Value) = Read.GetValue();
         }
