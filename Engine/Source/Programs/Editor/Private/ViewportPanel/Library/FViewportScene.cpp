@@ -111,19 +111,19 @@ TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetI
 FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const TOptional<FMeshHit> Hit = TraceMeshes(
-        Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
+        Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, Pixel), {});
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
 FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Editor, MWorld& World, FVector2 Pixel)
 {
     if (const TOptional<FMeshHit> Hit =
-            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.View.GetCameraView(), Data.PictureSize, Pixel), {});
+            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, Pixel), {});
         Hit.IsSet())
     {
         return Hit->Location;
     }
-    return Data.View.UnprojectToGround(Pixel, Data.PictureSize);
+    return Data.GetPane().View.UnprojectToGround(Pixel, Data.GetPane().PictureSize);
 }
 
 TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
@@ -238,7 +238,7 @@ bool FViewportScene::NeedsDot(MEntity Entity)
 
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     MEntity Best;
     float BestDistance = BadgeReach * Data.Density;
     const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
@@ -247,7 +247,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
         {
             return;
         }
-        const FCameraPoint Point = Camera.Project(Transform.World.Location, Data.PictureSize);
+        const FCameraPoint Point = Camera.Project(Transform.World.Location, Data.GetPane().PictureSize);
         const float Distance = (Point.Screen - Pixel).Length();
         if (Point.Depth > 1.0f && Distance <= BestDistance)
         {
@@ -381,19 +381,19 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // In the flat views the selection is always seen; in perspective the scene hides it, and the main one shows through faintly
-    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
+    const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
     const FDebugShape Style{.Kind = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
     if (Entities.Num() > MaxSelectionShapes)
     {
         AddSelectionBox(Lines, Data, Entities, Style, FindMeshBounds);
         return;
     }
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     for (const MEntity Entity : Entities)
     {
         const int32 First = Lines.Num();
         const FTransform& World = Entity.Get<FTransformComponent>().World;
-        const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Data.PictureSize, World.Location) * Data.Density;
+        const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Data.GetPane().PictureSize, World.Location) * Data.Density;
         if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>();
             Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
         {

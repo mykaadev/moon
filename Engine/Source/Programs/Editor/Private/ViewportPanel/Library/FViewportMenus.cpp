@@ -343,7 +343,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
             ? FString("Perspective")
             : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
         FMenuItem Item = FMenus::Command(Editor, FViewportCommands::GetViewCommandId(Choice), {}, Name);
-        Item.bChecked = Data.View.GetPose().View == Choice;
+        Item.bChecked = Data.GetPane().View.GetPose().View == Choice;
         Items.Add(MoveTemp(Item));
     }
     Items.Add(FMenus::Separator());

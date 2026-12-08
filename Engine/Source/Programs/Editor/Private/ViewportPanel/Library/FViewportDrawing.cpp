@@ -91,8 +91,8 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         }
         for (int32 Index = 0; Index < 4; ++Index)
         {
-            const FCameraPoint Point = Data.View.Project(
-                Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Data.PictureSize);
+            const FCameraPoint Point = Data.GetPane().View.Project(
+                Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Data.GetPane().PictureSize);
             Quad.Corners[Index] = Point.Screen;
             Quad.bBehind = Quad.bBehind || Point.Depth <= 1.0f;
             Quad.Depth += Point.Depth * 0.25f;
@@ -102,7 +102,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
     World.Each<FSpriteComponent, FTransformComponent>(AddSprite);
 
     // Seen from above or below, the draw order decides; from the side, the farthest goes first
-    const bool bFromAbove = Data.View.GetPose().View == EEditorView::Top || Data.View.GetPose().View == EEditorView::Bottom;
+    const bool bFromAbove = Data.GetPane().View.GetPose().View == EEditorView::Top || Data.GetPane().View.GetPose().View == EEditorView::Bottom;
     Quads.Sort(
         [bFromAbove](const FSpriteQuad& Left, const FSpriteQuad& Right)
     {
@@ -135,7 +135,7 @@ TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(
 TArray<FDebugShape> FViewportDrawing::GetGridLines(const FViewportData& Data, const FScenePlane& Plane, FColor LineColor)
 {
     TArray<FDebugShape> Lines;
-    const FEditorViewPose& Pose = Data.View.GetPose();
+    const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
     float Fade = 0.0f;
     if (Pose.IsOrthographic())
     {
@@ -144,7 +144,7 @@ TArray<FDebugShape> FViewportDrawing::GetGridLines(const FViewportData& Data, co
         const FVector Right = Pose.GetRight();
         const FVector Up = Pose.GetUp();
         const float PerCentimeter = FMath::Max(Pose.PixelsPerCentimeter, 1.0e-6f);
-        const FVector2 Half{Data.PictureSize.X * 0.5f / PerCentimeter, Data.PictureSize.Y * 0.5f / PerCentimeter};
+        const FVector2 Half{Data.GetPane().PictureSize.X * 0.5f / PerCentimeter, Data.GetPane().PictureSize.Y * 0.5f / PerCentimeter};
         const FVector2 Center{FVector::DotProduct(Pose.Target, Right), FVector::DotProduct(Pose.Target, Up)};
         const FVector Origin = Pose.GetEye() + Pose.GetForward() * (FCameraView::OrthographicDepth * 0.99f)
             - Right * Center.X - Up * Center.Y;
@@ -354,10 +354,10 @@ FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEd
     const FTransformComponent* const Transform = Selection.IsValid() ? Selection.Find<FTransformComponent>() : nullptr;
     if (Transform != nullptr && Data.Tool != EViewportTool::Select)
     {
-        const FCameraView Camera = Data.View.GetCameraView();
-        const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.PictureSize, Transform->World, Data.Space,
+        const FCameraView Camera = Data.GetPane().View.GetCameraView();
+        const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Data.GetPane().PictureSize, Transform->World, Data.Space,
             Data.Tool, FViewportGizmo::HandleLength * Data.Density);
-        Overlay.GizmoShapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density,
+        Overlay.GizmoShapes = FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.GetPane().PictureSize, Data.Density,
             Data.Drag.Part != EGizmoPart::None ? Data.Drag.Part : Data.Hovered);
     }
     return Overlay;
@@ -408,7 +408,7 @@ void FViewportDrawing::AddCameraFrames(
     // In the flat views the frames are always seen; in perspective the scene hides them
     MWorld& World = Editor.GetShownWorld();
     const FScenePlane Plane = FScenePlane::Of(World);
-    const bool bOnTop = Data.View.GetPose().IsOrthographic();
+    const bool bOnTop = Data.GetPane().View.GetPose().IsOrthographic();
     const auto AddFrame = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](
                               MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
@@ -445,7 +445,7 @@ void FViewportDrawing::AddCameraFrames(
 
 FCameraPoint FViewportDrawing::ToCanvas(const FViewportData& Data, const FVector& Location)
 {
-    FCameraPoint Point = Data.View.Project(Location, Data.PictureSize);
+    FCameraPoint Point = Data.GetPane().View.Project(Location, Data.GetPane().PictureSize);
     Point.Screen = Point.Screen / Data.Density;
     return Point;
 }

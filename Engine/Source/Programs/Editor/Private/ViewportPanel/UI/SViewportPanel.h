@@ -29,7 +29,7 @@ public: // Functions
     [[nodiscard]] FVector GetViewCenter() const;
 
     /** The panes and their cameras, to restore after a restart */
-    [[nodiscard]] FViewportViews WriteViews() { return FViewport::WriteViews(Data); }
+    [[nodiscard]] FViewportViews WriteViews() const { return FViewport::WriteViews(Data); }
 
     /** Takes back the panes and cameras that WriteViews gave */
     void ReadViews(const FViewportViews& Views) { FViewport::ReadViews(Data, Editor, Views); }

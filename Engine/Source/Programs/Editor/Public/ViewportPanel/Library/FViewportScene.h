@@ -12,7 +12,7 @@
 // selection, and the badges of lights and cameras with the selected camera's frustum, as lines and
 // markers in the world. Positions on the picture are in its pixels unless they say UI pixels
 //
-//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, ESceneViewMode::Lit);
+//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, ESceneViewMode::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
 //     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, World, MousePixel);
 class FViewportScene final

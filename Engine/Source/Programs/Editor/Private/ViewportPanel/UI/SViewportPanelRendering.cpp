@@ -43,7 +43,7 @@ void SViewportPanel::Render(MRenderer& Renderer)
 void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 {
     // The picture follows the pane's size
-    const FVector2 PictureSize{FMath::Floor(Data.PictureSize.X), FMath::Floor(Data.PictureSize.Y)};
+    const FVector2 PictureSize{FMath::Floor(Data.GetPane().PictureSize.X), FMath::Floor(Data.GetPane().PictureSize.Y)};
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {
         return;
@@ -152,8 +152,8 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.View, Data.PictureSize, Mode);
-    FRenderViews::FreezeCulling(Debug, World, Data.PictureSize, Frame.Scene, Frozen);
+    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, Mode);
+    FRenderViews::FreezeCulling(Debug, World, Data.GetPane().PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity)
@@ -236,7 +236,7 @@ void SViewportPanel::DrawMarkers(MRenderer& Renderer)
     // In perspective the scene hides the markers, and the main selection's badge shows through faintly; in the flat
     // views they are always seen
     const int32 BadgeSize = MakeBadgeTextures(Renderer);
-    const bool bPerspective = !Data.View.GetPose().IsOrthographic();
+    const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
     for (const FOverlayMarker& Marker : Marks.Markers)
     {
         const EDepthTest Depth = Marker.bOnTop || !bPerspective ? EDepthTest::OnTop : EDepthTest::Tested;

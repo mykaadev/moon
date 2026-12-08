@@ -71,7 +71,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
     Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
     Data.bFramed = false;
-    Data.View.View.SwitchView(EEditorView::Perspective, Data.View.PictureSize);
+    Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
     return FCommandResult{.Message = FString::Format("Viewing {}.", FPath::GetFileName(Entry.SourcePath))};
 }
@@ -88,9 +88,9 @@ TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
 
 void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 Size, float Density)
 {
-    Data.View.PictureSize = Size * Density;
+    Data.View.GetPane().PictureSize = Size * Density;
     Data.View.Density = Density;
-    Data.View.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
+    Data.View.GetPane().View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
     if (!Data.bFramed)
     {
         Data.bFramed = FrameMesh(Data, Editor, false);
@@ -116,12 +116,12 @@ void FAssetViewer::HandleInput(FAssetViewerData& Data, MEditor& Editor, const FV
 bool FAssetViewer::FrameMesh(FAssetViewerData& Data, MEditor& Editor, bool bSmooth)
 {
     const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
-    const FVector2 PictureSize = Data.View.PictureSize;
+    const FVector2 PictureSize = Data.View.GetPane().PictureSize;
     if (!Mesh.IsValid() || PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {
         return false;
     }
-    Data.View.View.Frame(Mesh->BoundsMin, Mesh->BoundsMax, PictureSize, bSmooth);
+    Data.View.GetPane().View.Frame(Mesh->BoundsMin, Mesh->BoundsMax, PictureSize, bSmooth);
     return true;
 }
 
@@ -183,7 +183,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
 {
     // The edit world's light, so the mesh looks as it will in the scene
-    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetActiveFile().GetWorld(), Data.View.View, Data.View.PictureSize, Mode);
+    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetActiveFile().GetWorld(), Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {

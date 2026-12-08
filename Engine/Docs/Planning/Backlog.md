@@ -211,7 +211,6 @@
 | A piloted camera loses its roll | `FViewportEdits::WriteCamera` | a view camera that can roll |
 | The cursor is not hidden or held in place while flying or orbiting, and the mouse's motion stops at the window's edge | `FViewportNavigation::Navigate` | relative mouse motion and a cursor lock in the engine's input, shared with the game's free camera |
 | A double-click in the Content Browser places the asset at the view's target on the ground plane, not on the surface there | `FContentBrowser`, `MEditor::GetViewCenter` | the place point under the middle of the view |
-| The viewport panel swaps the current pane's camera in and out of its data | `FViewport::SelectPane` | viewport functions that take the pane they work on |
 | The gizmo's drag writes transforms directly each frame, and brings every transform of the world up to date | `FViewportEdits::UpdateDrag` | change tracking in the world |
 | The viewport's overlay (badges, frames, the gizmo) is drawn as 2D lines by the UI | `FViewportDrawing::GetOverlay` | depth-tested lines and shapes in the renderer |
 | The same parsing and text in several places | `--location`, the clipboard header, build progress | one parser and one constant each |

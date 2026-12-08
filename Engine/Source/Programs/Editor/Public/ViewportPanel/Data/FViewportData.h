@@ -15,6 +15,12 @@
 // The viewport's state: the one source of truth for the tool, which only its library reads and writes
 struct FViewportData final
 {
+    /** The current pane: its camera and its picture size */
+    [[nodiscard]] FViewportPane& GetPane() { return Panes[CurrentPane]; }
+
+    /** The current pane: its camera and its picture size */
+    [[nodiscard]] const FViewportPane& GetPane() const { return Panes[CurrentPane]; }
+
     /** True once the game's camera has shown in this play, so ejecting can start from it */
     bool bPlayCameraShown = false;
 
@@ -27,13 +33,13 @@ struct FViewportData final
     /** How many panes the panel shows */
     EViewportLayout Layout = EViewportLayout::One;
 
-    /** Each pane's camera and picture size. View and PictureSize below are the current pane's, which outside drawing is the active pane */
-    TArray<FViewportPane> Panes{};
+    /** Each pane's camera and picture size; there is always one */
+    TArray<FViewportPane> Panes{FViewportPane{}};
 
     /** The pane the mouse last pressed in, which the commands and keys act on */
     int32 ActivePane = 0;
 
-    /** The pane whose camera View and PictureSize hold now */
+    /** The pane being drawn or acted on now: while drawing, each in turn; otherwise the active pane */
     int32 CurrentPane = 0;
 
     /** The saved view bookmarks of every scene */
@@ -63,14 +69,10 @@ struct FViewportData final
     /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
     int32 PendingClose = -1;
 
-    /** The editor's camera */
-    MEditorViewCamera View{};
-
     /** How the played game's last picture was seen, in the pane's points; unset without a camera */
     TOptional<FCameraView> PlayView{};
 
-    /** The picture's size in pixels, and the pixels per UI pixel, from the last time the panel was drawn */
-    FVector2 PictureSize{};
+    /** The pixels per UI pixel, from the last time the panel was drawn */
     float Density = 1.0f;
 
     /** The tool, the gizmo's axes, and the snaps */

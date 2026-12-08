@@ -85,7 +85,7 @@ void SViewportPanel::SetTool(EViewportTool Tool)
 
 void SViewportPanel::SetView(EEditorView View)
 {
-    Data.View.SwitchView(View, Data.PictureSize);
+    Data.GetPane().View.SwitchView(View, Data.GetPane().PictureSize);
 }
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -404,7 +404,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         }
         if (bHovered && Canvas.WasClicked())
         {
-            Data.View.SwitchView(Ball.View, Data.PictureSize);
+            Data.GetPane().View.SwitchView(Ball.View, Data.GetPane().PictureSize);
         }
     }
     const bool bOverLabel = DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});

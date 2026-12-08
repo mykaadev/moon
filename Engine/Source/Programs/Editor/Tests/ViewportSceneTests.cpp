@@ -52,13 +52,13 @@ TEST_CASE("A mesh is hit through its place, turn and scale, at the world's dista
 TEST_CASE("The viewport grid lies on the scene's plane, steps by the eye's height, and fades the finer step out as the eye rises")
 {
     FViewportData Data;
-    Data.PictureSize = TestPicture;
+    Data.GetPane().PictureSize = TestPicture;
     const FColor LineColor{100, 100, 100, 200};
 
     // The alpha of the line where X is Value, running along Y; -1 when there is none
     const auto Grid = [&Data, LineColor](float Height)
     {
-        Data.View.MoveTo({.View = EEditorView::Perspective,
+        Data.GetPane().View.MoveTo({.View = EEditorView::Perspective,
             .Pitch = 60.0f,
             .Distance = Height / FMath::Sin(FMath::DegreesToRadians(60.0f))});
         return FViewportDrawing::GetGridLines(Data, FScenePlane{}, LineColor);
@@ -147,8 +147,8 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     }
     World->RefreshTransforms();
     FViewportData Data;
-    Data.PictureSize = TestPicture;
-    Data.View.MoveTo({.View = EEditorView::Perspective});
+    Data.GetPane().PictureSize = TestPicture;
+    Data.GetPane().View.MoveTo({.View = EEditorView::Perspective});
     const auto FindBounds = [](MEntity, FVector& OutMin, FVector& OutMax)
     {
         OutMin = FVector::One() * -10.0f;
@@ -183,7 +183,7 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
 
     // From above, all of them on top, once
     Lines.Clear();
-    Data.View.MoveTo({.View = EEditorView::Top});
+    Data.GetPane().View.MoveTo({.View = EEditorView::Top});
     FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
     REQUIRE(Lines.Num() == 36);
     for (const FDebugShape& Line : Lines)
@@ -249,14 +249,14 @@ TEST_CASE("A camera made from the view under a moved, turned and evenly scaled p
 
     // In perspective: at the eye, looking along the view, with its field of view
     FViewportData Data;
-    Data.PictureSize = TestPicture;
-    Data.View.MoveTo({.View = EEditorView::Perspective,
+    Data.GetPane().PictureSize = TestPicture;
+    Data.GetPane().View.MoveTo({.View = EEditorView::Perspective,
         .Target = {300.0f, -900.0f, 80.0f},
         .Yaw = 140.0f,
         .Pitch = -20.0f,
         .Distance = 1200.0f});
-    Data.View.SetFieldOfView(50.0f);
-    const FEditorViewPose Pose = Data.View.GetFinalPose();
+    Data.GetPane().View.SetFieldOfView(50.0f);
+    const FEditorViewPose Pose = Data.GetPane().View.GetFinalPose();
     Transactions.Begin("Camera from View", EChangeSource::Editor);
     Transactions.Modify(Camera);
     FViewportEdits::WriteCamera(Data, Transactions, Camera);
@@ -273,8 +273,8 @@ TEST_CASE("A camera made from the view under a moved, turned and evenly scaled p
     CHECK(Lines[0].Contains("--path=Camera.FieldOfView --value=50"));
 
     // In a flat view: at the point it centers on, its size the picture's shorter side, now flat itself
-    Data.View.SwitchView(EEditorView::Top, TestPicture);
-    Data.View.MoveTo({.View = EEditorView::Top, .Target = {200.0f, 300.0f, 0.0f}, .PixelsPerCentimeter = 0.5f});
+    Data.GetPane().View.SwitchView(EEditorView::Top, TestPicture);
+    Data.GetPane().View.MoveTo({.View = EEditorView::Top, .Target = {200.0f, 300.0f, 0.0f}, .PixelsPerCentimeter = 0.5f});
     Transactions.Begin("Pilot Camera", EChangeSource::Editor);
     Transactions.Modify(Camera);
     FViewportEdits::WriteCamera(Data, Transactions, Camera);

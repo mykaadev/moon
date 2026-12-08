@@ -90,14 +90,14 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
     const FTransformComponent& Transform)
 {
     // The handle under the mouse lights up, and a press on it starts a drag; Alt and a press orbit in perspective
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     const FVector2 Mouse = Input.Mouse * Data.Density;
     const FGizmoFrame Frame = FViewportGizmo::MakeFrame(
-        Camera, Data.PictureSize, Transform.World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
+        Camera, Data.GetPane().PictureSize, Transform.World, Data.Space, Data.Tool, FViewportGizmo::HandleLength * Data.Density);
     const TArray<FGizmoShape> Shapes =
-        FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.PictureSize, Data.Density, EGizmoPart::None);
-    const bool bOrbitClick = Input.bAlt && !Data.View.GetPose().IsOrthographic();
-    const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.PictureSize.X && Mouse.Y <= Data.PictureSize.Y;
+        FViewportGizmo::BuildShapes(Frame, Data.Tool, Camera, Data.GetPane().PictureSize, Data.Density, EGizmoPart::None);
+    const bool bOrbitClick = Input.bAlt && !Data.GetPane().View.GetPose().IsOrthographic();
+    const bool bOverPicture = Mouse.X >= 0.0f && Mouse.Y >= 0.0f && Mouse.X <= Data.GetPane().PictureSize.X && Mouse.Y <= Data.GetPane().PictureSize.Y;
     Data.Hovered = bOrbitClick || !bOverPicture || Input.bDraggingRight || Input.bDraggingMiddle
         ? EGizmoPart::None
         : FViewportGizmo::HitTest(Shapes, Input.Mouse, FViewportGizmo::HandleReach);
@@ -139,7 +139,7 @@ FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse
 {
     // Along the handle as it was when the drag started; a square moves across its plane, the middle across the plane that faces the eye
     const FGizmoDrag& Drag = Data.Drag;
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     const FVector Start = Drag.Entities[0].StartWorld.Location;
     const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
     const bool bAxis = FViewportGizmo::IsAxis(Drag.Part);
@@ -149,8 +149,8 @@ FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse
     {
         const FVector& Axis = Drag.Frame.Axes[AxisIndex];
         Offset = Axis
-            * (FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse)
-                - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start));
+            * (FViewportGizmo::GetAxisDistance(Camera, Data.GetPane().PictureSize, Start, Axis, Mouse)
+                - FViewportGizmo::GetAxisDistance(Camera, Data.GetPane().PictureSize, Start, Axis, Drag.Start));
     }
     else if (const TOptional<FVector> Moved = GetPlaneMove(Data, Across, Mouse))
     {
@@ -195,7 +195,7 @@ FTransform FViewportEdits::GetDragRotation(FViewportData& Data, FVector2 Mouse)
     const FVector& Axis = Drag.Frame.Axes[FViewportGizmo::GetAxisIndex(Drag.Part)];
     Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees,
         FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(
-            Data.View.GetCameraView(), Data.PictureSize, World.Location, Axis, Drag.Start, Mouse)));
+            Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, World.Location, Axis, Drag.Start, Mouse)));
     const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
     World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * World.Rotation).GetNormalized();
     return World;
@@ -205,7 +205,7 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
 {
     // Along the selection's own axes: a handle stretches one, a square the two along it, the middle all three
     const FGizmoDrag& Drag = Data.Drag;
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     const FVector Start = Drag.Entities[0].StartWorld.Location;
     const FVector& StartScale = Drag.StartLocal.Scale;
     const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
@@ -218,8 +218,8 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
     else if (FViewportGizmo::IsAxis(Drag.Part))
     {
         const FVector& Axis = Drag.Frame.Axes[AxisIndex];
-        const float Stretch = FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Mouse)
-            - FViewportGizmo::GetAxisDistance(Camera, Data.PictureSize, Start, Axis, Drag.Start);
+        const float Stretch = FViewportGizmo::GetAxisDistance(Camera, Data.GetPane().PictureSize, Start, Axis, Mouse)
+            - FViewportGizmo::GetAxisDistance(Camera, Data.GetPane().PictureSize, Start, Axis, Drag.Start);
         Scale[AxisIndex] = StartScale[AxisIndex] * FMath::Max(1.0f + Stretch / Length, 0.01f);
     }
     else if (FViewportGizmo::IsPlane(Drag.Part))
@@ -246,10 +246,10 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
 
 TOptional<FVector> FViewportEdits::GetPlaneMove(const FViewportData& Data, const FVector& Across, FVector2 Mouse)
 {
-    const FCameraView Camera = Data.View.GetCameraView();
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
     const FVector Start = Data.Drag.Entities[0].StartWorld.Location;
-    const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Data.Drag.Start);
-    const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.PictureSize, Start, Across, Mouse);
+    const TOptional<FVector> From = FViewportGizmo::GetPlanePoint(Camera, Data.GetPane().PictureSize, Start, Across, Data.Drag.Start);
+    const TOptional<FVector> To = FViewportGizmo::GetPlanePoint(Camera, Data.GetPane().PictureSize, Start, Across, Mouse);
     if (!From.IsSet() || !To.IsSet())
     {
         return {};
@@ -318,21 +318,21 @@ void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
     const FTransform& Placed = Transform->World;
     if (Lens->Projection == ECameraProjection::Perspective)
     {
-        Data.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
-        Data.View.SetFieldOfView(Lens->FieldOfView);
-        Data.PilotPose = Data.View.GetPose();
+        Data.GetPane().View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+        Data.GetPane().View.SetFieldOfView(Lens->FieldOfView);
+        Data.PilotPose = Data.GetPane().View.GetPose();
         return;
     }
 
     // A camera of the 2D plane looks down it: the view looks at the plane, with the camera's size on the picture's
     // shorter side once the picture has a size
-    if (!Data.View.GetPose().IsOrthographic())
+    if (!Data.GetPane().View.GetPose().IsOrthographic())
     {
         FViewportNavigation::SetPlaneView(Data, Editor);
     }
-    FEditorViewPose Pose = Data.View.GetPose();
+    FEditorViewPose Pose = Data.GetPane().View.GetPose();
     Pose.Target = Placed.Location;
-    const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
+    const float Shorter = FMath::Min(Data.GetPane().PictureSize.X, Data.GetPane().PictureSize.Y);
     if (Shorter >= 1.0f)
     {
         Pose.PixelsPerCentimeter = Shorter / FMath::Max(Lens->ViewSize, 1.0f);
@@ -348,16 +348,14 @@ void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
             }
         };
     }
-    Data.View.MoveTo(Pose);
-    Data.PilotPose = Data.View.GetPose();
+    Data.GetPane().View.MoveTo(Pose);
+    Data.PilotPose = Data.GetPane().View.GetPose();
 }
 
 void FViewportEdits::StopPiloting(FViewportData& Data)
 {
     Data.Piloted = FEntityId();
-    MEditorViewCamera& PilotView = Data.PilotPane != Data.CurrentPane && Data.Panes.IsValidIndex(Data.PilotPane)
-        ? Data.Panes[Data.PilotPane].View
-        : Data.View;
+    MEditorViewCamera& PilotView = Data.Panes.IsValidIndex(Data.PilotPane) ? Data.Panes[Data.PilotPane].View : Data.GetPane().View;
     PilotView.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
 }
 
@@ -373,12 +371,12 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
     const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
     const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
     if (Lens == nullptr || !Camera.Has<FTransformComponent>() || Data.CurrentPane != Data.PilotPane
-        || (Lens->Projection == ECameraProjection::Perspective) == Data.View.GetPose().IsOrthographic())
+        || (Lens->Projection == ECameraProjection::Perspective) == Data.GetPane().View.GetPose().IsOrthographic())
     {
         StopPiloting(Data);
         return;
     }
-    if (bMouseMoving || Data.WaitingLook.IsSet() || Data.View.IsMoving())
+    if (bMouseMoving || Data.WaitingLook.IsSet() || Data.GetPane().View.IsMoving())
     {
         Data.PilotStillFrames = 0;
         return;
@@ -391,16 +389,16 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
 
     // A pose that shows what the camera already sees, such as after an orbit that only moved the target along the line
     // of sight, writes nothing
-    if (IsSameShot(Data.View.GetPose(), Data.PilotPose))
+    if (IsSameShot(Data.GetPane().View.GetPose(), Data.PilotPose))
     {
-        Data.PilotPose = Data.View.GetPose();
+        Data.PilotPose = Data.GetPane().View.GetPose();
         return;
     }
     const MEntity Piloted[] = {Camera};
     BeginEdit(Editor, FString::Format("Pilot {}", Camera.GetName()), Piloted);
     WriteCamera(Data, Editor.GetTransactions(), Camera);
     EndEdit(Editor, Piloted);
-    Data.PilotPose = Data.View.GetPose();
+    Data.PilotPose = Data.GetPane().View.GetPose();
 }
 
 TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data, MEditor& Editor)
@@ -485,7 +483,7 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
 {
     // Where the view ends up, with its lens
     ENGINE_CHECK(Transactions.IsOpen());
-    const FEditorViewPose& Final = Data.View.GetFinalPose();
+    const FEditorViewPose& Final = Data.GetPane().View.GetFinalPose();
     FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
     const FString Reference = FWorldCommands::GetReference(Camera);
     const ECameraProjection Projection = Final.IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
@@ -500,9 +498,9 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
     if (!Final.IsOrthographic())
     {
         SetWorldPlace(Camera, Final.GetEye(), Final.GetRotation());
-        if (Lens.FieldOfView != Data.View.GetFieldOfView())
+        if (Lens.FieldOfView != Data.GetPane().View.GetFieldOfView())
         {
-            Lens.FieldOfView = Data.View.GetFieldOfView();
+            Lens.FieldOfView = Data.GetPane().View.GetFieldOfView();
             Transactions.AddCommand(FString::Format(
                 "property.set --entity={} --path=Camera.FieldOfView --value={}", Reference, Lens.FieldOfView));
         }
@@ -511,7 +509,7 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
 
     // Flat: at the point the view centers on, facing as the view does, showing as much on the picture's shorter side
     SetWorldPlace(Camera, Final.Target, Final.GetRotation());
-    if (const float Shorter = FMath::Min(Data.PictureSize.X, Data.PictureSize.Y);
+    if (const float Shorter = FMath::Min(Data.GetPane().PictureSize.X, Data.GetPane().PictureSize.Y);
         Shorter > 0.0f && Lens.ViewSize != Shorter / Final.PixelsPerCentimeter)
     {
         Lens.ViewSize = Shorter / Final.PixelsPerCentimeter;

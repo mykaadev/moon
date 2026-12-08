@@ -79,7 +79,7 @@ void SAssetViewerPanel::Draw()
     // The words over it: the sockets' names, then the report
     if (Mesh.IsValid())
     {
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Canvas,
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.GetPane().View.GetCameraView()), Canvas,
             Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }
@@ -176,7 +176,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
         return;
     }
     bDrawn = false;
-    const FVector2 PictureSize{FMath::Floor(Data.View.PictureSize.X), FMath::Floor(Data.View.PictureSize.Y)};
+    const FVector2 PictureSize{FMath::Floor(Data.View.GetPane().PictureSize.X), FMath::Floor(Data.View.GetPane().PictureSize.Y)};
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f || !Data.Preview.IsValid())
     {
         return;
