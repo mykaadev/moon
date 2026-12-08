@@ -198,6 +198,11 @@ void MEditor::OnShutdown(MApplication& InApplication)
     Application = nullptr;
 }
 
+bool MEditor::IsLoading() const
+{
+    return Documents.ContainsByPredicate([](const TUniquePtr<MEditorDocument>& Document) { return Document->GetWorld().IsLoading(); });
+}
+
 void MEditor::DestroyPanels()
 {
     ProjectSettings->Stop();

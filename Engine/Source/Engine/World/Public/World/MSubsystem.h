@@ -35,6 +35,9 @@ public: // Functions
 
     /** Adds to Out the shapes of its overlays that Debug shows, such as outlines drawn on the ground */
     virtual void AddDebugShapes([[maybe_unused]] const class MDebugDraw& Debug, [[maybe_unused]] TArray<struct FDebugShape>& Out) const {}
+
+    /** True while it still makes, on the workers, something the picture will show, such as ground built in chunks */
+    [[nodiscard]] virtual bool IsLoading() const { return false; }
 };
 
 // A key unique to each subsystem type: the address of a constant that each type has its own of

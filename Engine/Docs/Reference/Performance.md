@@ -10,7 +10,7 @@ Measured on an RTX 4060 at 1280x720, Development build, before the shared mesh p
 | 10,000 crates and pillars over 400 m | 4.76 ms, 2.65 of it shadows | 1.3 ms |
 | 5,000 meshes, a quarter of them 23,000 triangles each | 17.8 ms, 12.7 of it shadows | 1.5 ms |
 
-Benchmarks now wait for the scene's assets before the warm-up, with the game's clock standing still, so a scene still loading is never measured as a fast one. The catch: work a game or behavior does per frame rather than per fixed step still runs during the wait. The Sandbox figures on this page were measured before that wait, with the Sandbox's old command-line loads; the nearest scenes today are `CullingAndLod/CrateField` (10,000 crates), `Rendering/SphereField` (meshes of many triangles) and `Shadows/MovingCasters` (bobbing casters).
+Benchmarks now wait until nothing the picture shows still loads (textures, meshes, terrain chunks building on the workers) before the warm-up, with the game's clock standing still, so a scene still loading is never measured as a fast one. The catch: work a game or behavior does per frame rather than per fixed step still runs during the wait. The Sandbox figures on this page were measured before that wait, with the Sandbox's old command-line loads; the nearest scenes today are `CullingAndLod/CrateField` (10,000 crates), `Rendering/SphereField` (meshes of many triangles) and `Shadows/MovingCasters` (bobbing casters).
 
 ## Drawing
 

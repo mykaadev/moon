@@ -88,6 +88,9 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
+    /** True while a subsystem of the world or the session still makes something the picture will show */
+    [[nodiscard]] bool IsLoading() const;
+
     /** True when an entity has a ComponentType */
     template <typename ComponentType>
     [[nodiscard]] bool HasAny() const

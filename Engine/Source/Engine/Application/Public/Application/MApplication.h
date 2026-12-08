@@ -54,6 +54,13 @@ public: // Functions
     /** Loads the textures and meshes of the project by id */
     [[nodiscard]] class MRenderAssets& GetRenderAssets() { return *RenderAssets; }
 
+    /**
+     * True while something the picture will show still loads: the renderer's textures and meshes,
+     * work the worlds' subsystems run on the workers, such as terrain chunks, and the running
+     * client's own worlds. Sounds and prefabs load at once, so they are never still loading
+     */
+    [[nodiscard]] bool IsLoading() const;
+
     /** The audio, which plays sounds; the setting audio.Volume is its master volume */
     [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
 
@@ -297,6 +304,9 @@ private: // Variables
 
     /** The game's world, the one world context of a game */
     TUniquePtr<MWorld> GameWorld;
+
+    /** The client Run drives, while it runs */
+    class MApplicationClient* RunningClient = nullptr;
 
     /** The component types that tools know */
     MComponentRegistry ComponentTypes;

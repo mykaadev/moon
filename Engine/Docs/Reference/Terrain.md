@@ -19,7 +19,7 @@ Ground.Add<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.
 | `LayerWeights` | an image stretched over the whole terrain whose red, green, blue and alpha weigh layers 1 to 4; empty weighs them equally |
 | `ColorMap` | a color image stretched over the whole terrain that tints it, for color that changes over large distances |
 
-The ground is made as **generated children**, never saved or copied: one per chunk, each a Static Mesh, and one `Collision` child with a height field collider. A game makes it as it starts, the collider at once so bodies stand on it from the first step, the chunks on the workers (`Terrain.Build` in Insights), so the first frames may draw no ground. An editor makes it again when the terrain or one of its holes changes; the old chunks draw until the new ones are built.
+The ground is made as **generated children**, never saved or copied: one per chunk, each a Static Mesh, and one `Collision` child with a height field collider. A game makes it as it starts, the collider at once so bodies stand on it from the first step, the chunks on the workers (`Terrain.Build` in Insights), so the first frames may draw no ground; while they build, `Application.IsLoading()` is true, so benchmarks and saved frames wait for them. An editor makes it again when the terrain or one of its holes changes; the old chunks draw until the new ones are built.
 
 ## Chunks and levels of detail
 

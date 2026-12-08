@@ -197,6 +197,7 @@ MApplication::~MApplication()
 
 int32 MApplication::Run(MApplicationClient& Client)
 {
+    RunningClient = &Client;
     StartRun(Client);
     Clock.Start();
     while (!bExitRequested)
@@ -209,6 +210,7 @@ int32 MApplication::Run(MApplicationClient& Client)
     // which the program destroys before the application. An empty world takes its place until
     // the application goes
     ResetWorld();
+    RunningClient = nullptr;
     FLog::Info(LogApplication, "Exiting after {} frames.", Clock.GetFrameCount());
     return ExitCode;
 }
@@ -401,6 +403,11 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     FrameCapture->ReadProbes();
 }
 
+bool MApplication::IsLoading() const
+{
+    return RenderAssets->IsLoading() || GameWorld->IsLoading() || (RunningClient != nullptr && RunningClient->IsLoading());
+}
+
 void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
 {
     if (Benchmark.IsValid())
@@ -411,7 +418,7 @@ void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
 
 void MApplication::EndBenchmarkFrame()
 {
-    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), RenderAssets->IsLoading());
+    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), IsLoading());
     if (Benchmark->IsDone())
     {
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);

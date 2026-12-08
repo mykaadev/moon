@@ -89,6 +89,12 @@ MScoreKeeper* Score = GetWorld().GetSubsystem<MScoreKeeper>();
 
 One added to `Application.GetSession()` instead survives when the world is replaced, such as when Play stops in the editor. `GetSubsystem` looks in the world first, then in the session. The session has `MInput`.
 
+A subsystem that builds something on the workers, as the terrain builds its chunks, overrides `IsLoading` to say so while it runs. `World.IsLoading()` asks every subsystem, and `Application.IsLoading()` asks the renderer's textures and meshes, the game's world and the client's own worlds, such as the editor's open scenes. Benchmarks and saved frames wait on that one question:
+
+```cpp
+bool IsLoading() const override { return Build.IsValid(); }   // the picture is not finished yet
+```
+
 A module registers its subsystems with its components, and a world runs only the ones its entities use:
 
 ```cpp

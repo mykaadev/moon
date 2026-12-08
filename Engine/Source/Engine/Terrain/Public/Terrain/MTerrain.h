@@ -45,6 +45,9 @@ public: // Functions
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const override;
 
+    /** True while the workers still build the chunks of a terrain */
+    [[nodiscard]] bool IsLoading() const override;
+
     /**
      * The heights Terrain's ground was last made from, with its holes, or null before it is made; a new
      * image whenever they change, so one kept can be compared by address

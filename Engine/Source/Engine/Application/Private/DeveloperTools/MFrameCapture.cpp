@@ -8,7 +8,6 @@
 #include "Misc/Library/FSystem.h"
 #include "Rendering/Library/FGoldenImages.h"
 #include "Rendering/MGoldenProbes.h"
-#include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
@@ -41,7 +40,7 @@ bool MFrameCapture::IsLastFrame()
     }
 
     // A saved frame waits for the assets, up to some frames more, so it is the same on every run
-    if (Application.GetRenderAssets().IsLoading())
+    if (Application.IsLoading())
     {
         const uint64 Now = FSystem::GetMonotonicNanoseconds();
         if (WaitStartNanoseconds == 0)

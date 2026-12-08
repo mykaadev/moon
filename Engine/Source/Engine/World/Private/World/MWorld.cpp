@@ -182,6 +182,14 @@ int32 MWorld::GetEntityCount() const
     return static_cast<int32>(Registry.view<FNameComponent>().size());
 }
 
+bool MWorld::IsLoading() const
+{
+    // One not started yet starts its work at the next step, so it counts as still loading
+    bool bLoading = !NewSubsystems.IsEmpty();
+    ForEachSubsystem([&bLoading](const MSubsystem& Subsystem) { bLoading = bLoading || Subsystem.IsLoading(); });
+    return bLoading;
+}
+
 TArray<FString> MWorld::GetComponentNames(MEntity Entity) const
 {
     TArray<FString> Names;

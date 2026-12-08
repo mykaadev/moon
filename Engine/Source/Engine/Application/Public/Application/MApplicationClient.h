@@ -44,4 +44,7 @@ public: // Functions
 
     /** Called once, after the last frame */
     virtual void OnShutdown(class MApplication& /*Application*/) {}
+
+    /** True while a world of its own, such as a tool's, still makes something its picture will show */
+    [[nodiscard]] virtual bool IsLoading() const { return false; }
 };

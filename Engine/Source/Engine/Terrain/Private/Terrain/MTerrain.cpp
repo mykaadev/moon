@@ -101,6 +101,11 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
     FinishBuilds();
 }
 
+bool MTerrain::IsLoading() const
+{
+    return Terrains.ContainsByPredicate([](const FMade& Made) { return Made.Build.IsValid(); });
+}
+
 void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
     if (!Debug.IsShown(AreasCategory))

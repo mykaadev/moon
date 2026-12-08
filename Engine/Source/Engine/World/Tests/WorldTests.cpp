@@ -339,6 +339,29 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     CHECK(Alone->GetSubsystem<MScoreKeeper>() == nullptr);
 }
 
+// A subsystem that says it still builds something while bBuilding is set
+class MBuilder final : public MSubsystem
+{
+public: // Functions
+    bool IsLoading() const override { return bBuilding; }
+
+public: // Variables
+    bool bBuilding = true;
+};
+
+TEST_CASE("A world is still loading while a subsystem builds or has not started yet")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    CHECK_FALSE(World->IsLoading());
+    MBuilder& Builder = World->AddSubsystem<MBuilder>(ETickGroup::PrePhysics);
+    Builder.bBuilding = false;
+    CHECK(World->IsLoading());
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK_FALSE(World->IsLoading());
+    Builder.bBuilding = true;
+    CHECK(World->IsLoading());
+}
+
 TEST_CASE("Destroying inside a step waits for its end, and takes the children along")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
