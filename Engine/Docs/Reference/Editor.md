@@ -114,7 +114,7 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ## The Asset Viewer
 
 ```
-asset.view --asset=LightReference/Meshes/Lamp.glb
+asset.view --asset=Meshes/Lamp.glb
 show colliders
 ```
 

@@ -145,6 +145,9 @@ public: // Functions
     /** The command line that the application started with */
     [[nodiscard]] const MCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
+    /** The scene the run started with: the project's, or the one -Scene or -Golden named; invalid for none */
+    [[nodiscard]] FAssetId GetStartupScene() const { return Desc.StartupScene; }
+
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 

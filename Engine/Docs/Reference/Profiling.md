@@ -73,6 +73,14 @@ Every frame moves the game and the drawing (exposure, the kept shadow cascade) o
 
 The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights.
 
+The Sandbox measures every one of its scenes, each in a program of its own without a window, and writes one report, `Report.md` and `Report.json`, with each scene's report and trace beside it under `Projects/Sandbox/Saved/Benchmarks/<time>/`:
+
+```sh
+Sandbox -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2026-12-08 02-38-02"
+```
+
+`-Only` keeps the scenes whose path holds its text; `-Compare` adds each scene's change in frame time from the earlier run and logs it.
+
 Every game's tests include a one-second benchmark. The Sandbox fills its light reference scene for renderer measurements: `-Crates=N` places N crates and pillars in a 400 m grid ahead of the camera, `-Spheres=N` N copies of the ten-sphere mesh among them. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 
 ## Reading a frame

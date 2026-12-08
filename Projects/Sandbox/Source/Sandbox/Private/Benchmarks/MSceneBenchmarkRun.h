@@ -1,0 +1,67 @@
+#pragma once
+
+#include "Benchmarks/BenchmarksTypes.h"
+#include "CoreMinimal.h"
+#include "SceneMenu/SceneMenuTypes.h"
+
+// Runs every scene's benchmark, one after the other, each in a program of its own that this one
+// starts: the same game opening the scene with -Scene and measuring it with -Benchmark, without a
+// window. Each scene writes its report and its trace into the run's folder; at the end the run
+// writes Report.md and Report.json there, each scene beside its change from an earlier run
+//
+//     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder);
+//     // each frame:
+//     if (Run.Update()) { Application.RequestExit(Run.Finish() ? 0 : 1); }
+class MSceneBenchmarkRun final
+{
+public: // Functions
+    /** A run of Program over Scenes for Seconds of game time each, its reports in Folder, compared with the reports in EarlierFolder unless it is empty */
+    MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> InScenes, float InSeconds, FString InFolder, FString InEarlierFolder);
+
+    /** Stops the scene's program that runs, if one does */
+    ~MSceneBenchmarkRun();
+
+    MSceneBenchmarkRun(const MSceneBenchmarkRun&) = delete;
+    MSceneBenchmarkRun& operator=(const MSceneBenchmarkRun&) = delete;
+
+    /** Notes the scene whose program ended and starts the next one's; never waits. True once every scene has run */
+    bool Update();
+
+    /** Writes the run's report, and logs it and the changes from the earlier run; false when a scene failed */
+    [[nodiscard]] bool Finish() const;
+
+private:
+    /** Starts the program of the next scene, or notes it as failed when it cannot start */
+    void StartNext();
+
+    /** Notes the end of the running scene's program, which ended with ExitCode */
+    void EndRunning(int32 ExitCode);
+
+private: // Variables
+    /** The game program each scene runs in */
+    FString Program;
+
+    /** The scenes to run, in order */
+    TArray<FSandboxScene> Scenes;
+
+    /** The game time each scene is measured for, in seconds */
+    float Seconds = 5.0f;
+
+    /** The folder of the run's reports */
+    FString Folder;
+
+    /** The folder of an earlier run's reports to compare with; empty for none */
+    FString EarlierFolder;
+
+    /** The index of the next scene to start */
+    int32 Next = 0;
+
+    /** The running scene's program; null between scenes */
+    TUniquePtr<class MProcess> Running;
+
+    /** What the running scene's program printed, shown when it fails */
+    FString RunningOutput;
+
+    /** What each scene that ran measured, in order */
+    TArray<FSceneBenchmark> Results;
+};

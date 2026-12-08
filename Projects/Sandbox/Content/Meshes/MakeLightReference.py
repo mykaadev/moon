@@ -1,4 +1,4 @@
-# Makes the meshes of the light reference scene, each a .glb file beside this script.
+# Makes the meshes of the Sandbox scenes, each a .glb file beside this script.
 # Run headless: blender -b --factory-startup --python MakeLightReference.py
 # Names after "--" make only those meshes: blender -b --factory-startup --python MakeLightReference.py -- Wedge
 #
