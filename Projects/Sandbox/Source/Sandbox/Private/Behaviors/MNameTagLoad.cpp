@@ -3,9 +3,9 @@
 #include "Behaviors/MStressGrid.h"
 #include "World/MWorld.h"
 
-void MNameTagLoad::OnUpdate(float DeltaTime)
+void MNameTagLoad::OnFixedUpdate(float FixedDeltaTime)
 {
-    Seconds += DeltaTime;
+    Seconds += FixedDeltaTime;
 
     // The tagged copies are chosen once, as soon as the grid has placed its copies
     const MStressGrid* const Grid = FindBehavior<MStressGrid>();

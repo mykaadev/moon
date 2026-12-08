@@ -4,13 +4,13 @@
 #include "World/MBehavior.h"
 
 // Name tags over copies of the Stress Grid on the same entity, as a load for the game's UI: the
-// chosen copies are spread evenly over the grid, and each tag's bar rises and falls with game
-// time. The game draws the tags; this keeps which copies carry one
+// chosen copies are spread evenly over the grid, and each tag's bar rises and falls with the
+// fixed steps. The game draws the tags; this keeps which copies carry one
 class MNameTagLoad final : public MBehavior
 {
 public: // Functions
     //~ Begin MBehavior
-    void OnUpdate(float DeltaTime) override;
+    void OnFixedUpdate(float FixedDeltaTime) override;
     //~ End MBehavior
 
     /** The grid's indices of the copies that carry a tag; empty until the grid has placed its copies */
@@ -27,6 +27,6 @@ private: // Variables
     /** The grid's indices of the copies that carry a tag */
     TArray<int32> Tagged;
 
-    /** The game seconds the bars have moved */
+    /** The seconds of fixed steps the bars have moved */
     float Seconds = 0.0f;
 };
