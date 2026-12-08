@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Reflection to inspector to saved file</title>
+<title>Details</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,321 +17,986 @@ a{color:#86A9F4}a:hover{color:#A9C2F8}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
 .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:1px}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
 input{font:inherit;color:inherit}
-.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 6px;outline:none;font-size:12px}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
 .fld:focus{border-color:#86A9F4}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 9px;border-radius:3px;background:#252932;border:1px solid #333944;font-size:12px;white-space:nowrap}
-.btn:hover{background:#2D323C}
+.fld:disabled{color:#6B7280}
 .scroll{overflow:auto}
-.scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:5px;border:2px solid #15181D}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.menu button:hover{background:#262A33}
+.tile:hover{background:#1F232B !important}
 </style>
 </helmet>
-<div class="ui" style="width: 100%; min-height: 840px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div class="ui" tabindex="-1" onKeyDown="{{ onKey }}" style="width: 100%; min-height: 840px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; outline: none">
 
   <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
     <div style="flex: 1 1 420px">
-      <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">One schema, three views</h1>
-      <p style="margin: 0; color: #A0A7B4; max-width: 760px">The C++ struct is the only source of truth. Reflection turns its markers into Inspector widgets, and the saver writes only what differs from the defaults. Hover a property in the Inspector to trace it across all three.</p>
+      <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Details</h1>
+      <p style="margin: 0; color: #A0A7B4; max-width: 780px">One panel edits properties everywhere: entities, prefab instances, several entities at once, the document itself and every asset. Pick what is selected and Details follows. Esc steps back one thing per press and clears the selection last; Ctrl Alt Z brings it back.</p>
     </div>
-    <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #C5CAD3">
-      <input type="checkbox" checked="{{ showHidden }}" onChange="{{ toggleHidden }}" style="width: 15px; height: 15px; accent-color: {{ accent }}">
-      Show properties hidden from the Inspector
-    </label>
-  </div>
-
-  <div style="display: flex; flex-wrap: wrap; gap: 14px">
-
-    <section aria-label="C++ source" style="flex: 1.2 1 380px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #15181D; border: 1px solid #23272F; overflow: hidden">
-      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
-        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">1 · C++</span>
-        <span class="mono" style="color: #E4E7EC">Public/HealthComponent.h</span>
-      </div>
-      <div class="scroll mono" style="flex: 1; min-height: 0; padding: 6px 0; font-size: 11.5px; line-height: 1.65">
-        <sc-for list="{{ src }}" as="l" hint-placeholder-count="14">
-          <div style="display: flex; white-space: pre; background: {{ l.bg }}; box-shadow: inset 2px 0 0 {{ l.bar }}">
-            <span style="width: 34px; flex: none; text-align: right; padding-right: 12px; color: #4A505C">{{ l.n }}</span>
-            <span><sc-for list="{{ l.segs }}" as="g" hint-placeholder-count="1"><span style="color: {{ g.c }}">{{ g.t }}</span></sc-for></span>
-          </div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="color: #858D9B">Selection</span>
+      <div role="radiogroup" aria-label="Selection" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
+        <sc-for list="{{ modes }}" as="o" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 24px; padding: 0 10px; border-radius: 2px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
         </sc-for>
       </div>
-    </section>
+    </div>
+  </div>
 
-    <section aria-label="Inspector" style="flex: 1 1 340px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
-        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">2 · INSPECTOR</span>
-        <span style="color: #E4E7EC">Player</span>
+  <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+
+    <section aria-label="Scene side column" style="flex: 0 1 420px; min-width: 340px; height: 740px; display: flex; flex-direction: column; background: #181B21; border: 1px solid #23272F; border-radius: 5px; overflow: hidden">
+
+      <nav aria-label="Open documents" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
+        <span aria-current="page" style="position: relative; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 14px; background: #181B21; box-shadow: inset 0 2px 0 {{ accent }}; color: #E4E7EC; white-space: nowrap">
+          <sc-if value="{{ dirty }}" hint-placeholder-val="{{ true }}"><span title="Unsaved changes" style="position: absolute; left: 4px; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #86A9F4"><path d="{{ sceneIcon }}"></path></svg>Outpost
+        </span>
+        <span style="display: flex; align-items: center; gap: 6px; padding: 0 12px; color: #A0A7B4; white-space: nowrap; border-left: 1px solid #1A1D23">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #86A9F4"><path d="{{ sceneIcon }}"></path></svg>HangarBay
+        </span>
         <div style="flex: 1"></div>
-        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #858D9B"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>= differs from default</span>
+        <span style="align-self: center; padding-right: 10px; font-size: 11px; color: #858D9B">side column of Outpost</span>
+      </nav>
+
+      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 5px; padding-right: 4px; background: #15181D; border-bottom: 1px solid #23272F; position: relative">
+        <span title="Details (Alt 2)" style="align-self: stretch; display: flex; align-items: center; padding: 0 10px; font-weight: 600; background: #181B21; box-shadow: inset 0 -2px 0 {{ accent }}">Details</span>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: {{ head.iconFg }}"><path d="{{ head.icon }}"></path></svg>
+        <sc-if value="{{ head.single }}" hint-placeholder-val="{{ true }}">
+          <input class="fld" aria-label="Name" title="Rename (F2)" value="{{ head.name }}" onChange="{{ head.rename }}" style="flex: 1; height: 22px; font-size: 12px; font-weight: 600">
+        </sc-if>
+        <sc-if value="{{ head.multi }}" hint-placeholder-val="{{ false }}">
+          <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden">
+            <sc-for list="{{ chips }}" as="c" hint-placeholder-count="3">
+              <button class="hov" onClick="{{ c.narrow }}" title="Narrow the selection to {{ c.name }}" style="height: 20px; flex: none; padding: 0 8px; border-radius: 10px; background: #252932; border: 1px solid #333944; font-size: 11.5px; white-space: nowrap">{{ c.name }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ head.doc }}" hint-placeholder-val="{{ false }}">
+          <span style="flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px"><span style="font-weight: 600">{{ head.name }}</span><span style="font-size: 11px; color: #858D9B">Scene</span></span>
+        </sc-if>
+        <sc-if value="{{ head.hasActive }}" hint-placeholder-val="{{ true }}">
+          <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; white-space: nowrap"><input type="checkbox" checked="{{ head.active }}" onChange="{{ head.toggleActive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Active</label>
+        </sc-if>
+        <button class="tb" aria-label="Details actions" aria-expanded="{{ detOpen }}" onClick="{{ toggleDet }}" title="{{ detTip }}" style="height: 22px; min-width: 22px; padding: 0">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01 M12 12h.01 M19 12h.01" style="stroke-width: 3"></path></svg>
+        </button>
+        <sc-if value="{{ detOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="menu" role="menu" aria-label="Details actions" style="position: absolute; right: 6px; top: 28px; z-index: 40; width: 200px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.45)">
+            <sc-for list="{{ detItems }}" as="m" hint-placeholder-count="5">
+              <button role="menuitem" onClick="{{ m.run }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; color: {{ m.fg }}">
+                <span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ m.key }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
       </div>
-      <div class="scroll" style="flex: 1; min-height: 0">
-        <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #20242C; font-weight: 600; font-size: 12px; border-bottom: 1px solid #15181D">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; transform: rotate(90deg)"><path d="M9 6l6 6-6 6"></path></svg>
-          Transform
-          <span style="font-weight: 400; color: #858D9B; font-size: 11px">engine type</span>
-        </div>
-        <div style="display: flex; flex-direction: column">
-          <sc-for list="{{ tfRows }}" as="r" hint-placeholder-count="3">
-            <div onMouseEnter="{{ r.enter }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 70px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ r.bg }}">
-              <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ r.dot }}"></span>
-              <span style="font-size: 12px; color: #A0A7B4">{{ r.label }}</span>
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
-                <sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="3">
-                  <label style="position: relative; display: block">
-                    <span class="mono" style="position: absolute; left: 6px; top: 6px; font-size: 10.5px; font-weight: 600; color: {{ p.c }}">{{ p.a }}</span>
-                    <input class="fld mono" aria-label="{{ r.label }} {{ p.name }}" value="{{ p.v }}" onChange="{{ p.set }}" style="padding-left: 18px">
-                  </label>
-                </sc-for>
-              </div>
-              <sc-if value="{{ r.mod }}" hint-placeholder-val="{{ false }}">
-                <button aria-label="Reset {{ r.label }}" title="Reset to default" onClick="{{ r.reset }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+
+      <div style="height: 30px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-bottom: 1px solid #23272F; position: relative">
+        <label style="flex: 1; display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+          <input aria-label="Search properties" placeholder="Search properties" title="Search properties (Ctrl F)" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px; color: #E4E7EC">
+        </label>
+        <sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}">
+          <button class="tb" aria-expanded="{{ addOpen }}" onClick="{{ toggleAdd }}" title="Add Component" style="height: 22px; border: 1px solid #2B303A">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M12 5v14 M5 12h14"></path></svg>Add
+          </button>
+        </sc-if>
+        <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="Add Component" style="position: absolute; right: 6px; top: 28px; z-index: 40; width: 260px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.45)">
+            <div style="padding: 6px">
+              <label style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #86A9F4; color: #858D9B">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+                <input aria-label="Search components" placeholder="Search components" value="{{ addQ }}" onChange="{{ onAddQ }}" onKeyDown="{{ addKey }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px; color: #E4E7EC">
+              </label>
+            </div>
+            <div class="scroll" style="max-height: 280px; padding-bottom: 4px">
+              <sc-for list="{{ addGroups }}" as="g" hint-placeholder-count="3">
+                <div>
+                  <div style="padding: 5px 10px 2px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">{{ g.title }}</div>
+                  <sc-for list="{{ g.items }}" as="o" hint-placeholder-count="2">
+                    <button class="hov" onClick="{{ o.add }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; background: {{ o.bg }}">
+                      <span style="flex: 1">{{ o.name }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ o.hint }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-for>
+              <sc-if value="{{ addEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="padding: 8px 10px; color: #858D9B">No component matches.</div>
               </sc-if>
             </div>
-          </sc-for>
-        </div>
-
-        <div style="height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #20242C; font-weight: 600; font-size: 12px; border-bottom: 1px solid #15181D">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; transform: rotate(90deg)"><path d="M9 6l6 6-6 6"></path></svg>
-          Health
-          <span style="font-weight: 400; color: #858D9B; font-size: 11px">MSTRUCT("Health")</span>
-        </div>
-        <div style="padding: 4px 10px 3px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">CATEGORY · HEALTH</div>
-        <div style="padding: 0 0 8px; display: flex; flex-direction: column">
-
-          <div onMouseEnter="{{ enterHealth }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ healthBg }}">
-            <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ healthDot }}"></span>
-            <label for="hp" title="EditAnywhere · ClampMin(0)" style="font-size: 12px; color: #A0A7B4">Health</label>
-            <div style="display: flex; gap: 8px; align-items: center">
-              <input type="range" aria-label="Health slider" min="0" max="200" step="1" value="{{ health }}" onChange="{{ onHealth }}" style="flex: 1; min-width: 0; accent-color: {{ accent }}">
-              <input id="hp" class="fld mono" value="{{ health }}" onChange="{{ onHealth }}" style="width: 64px">
-            </div>
-            <sc-if value="{{ healthMod }}" hint-placeholder-val="{{ true }}">
-              <button aria-label="Reset Health" title="Reset to 100" onClick="{{ resetHealth }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
-            </sc-if>
+            <div style="padding: 5px 10px; border-top: 1px solid #2B303A; font-size: 11px; color: #858D9B">Enter adds the top match · Esc closes</div>
           </div>
+        </sc-if>
+      </div>
 
-          <div onMouseEnter="{{ enterMax }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ maxBg }}">
-            <span style="width: 6px; height: 6px; border-radius: 3px; background: {{ maxDot }}"></span>
-            <label for="mhp" title="EditAnywhere · ClampMin(1) · Redirect(&quot;MaxHP&quot;)" style="font-size: 12px; color: #A0A7B4">Max Health</label>
-            <input id="mhp" class="fld mono" value="{{ maxHealth }}" onChange="{{ onMax }}">
-            <sc-if value="{{ maxMod }}" hint-placeholder-val="{{ false }}">
-              <button aria-label="Reset Max Health" title="Reset to 100" onClick="{{ resetMax }}" style="color: {{ accent }}; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
-            </sc-if>
+      <sc-if value="{{ isInst }}" hint-placeholder-val="{{ false }}">
+        <div style="flex: none; border-bottom: 1px solid #23272F; background: #141F24">
+          <div style="height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #8FD3E0"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>
+            <a href="PrefabEditor3D.dc.html" title="Open {{ inst.prefab }} (Ctrl E)" style="color: #8FD3E0; text-decoration: none; font-weight: 600">{{ inst.prefab }} ›</a>
+            <div style="flex: 1"></div>
+            <button class="tb" aria-expanded="{{ inst.open }}" onClick="{{ inst.toggle }}" disabled="{{ inst.none }}" title="Values this instance changes from {{ inst.prefab }}" style="height: 22px; color: #8FD3E0">
+              {{ inst.label }}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
           </div>
-
-          <div onMouseEnter="{{ enterTime }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 8px 108px minmax(0, 1fr) 20px; gap: 6px; align-items: center; padding: 1px 10px; min-height: 22px; background: {{ timeBg }}">
-            <span></span>
-            <span title="VisibleAnywhere · Transient" style="font-size: 12px; color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Time Since Last Hit</span>
-            <div class="mono" style="height: 20px; display: flex; align-items: center; gap: 6px; padding: 0 6px; border-radius: 2px; background: #15181D; color: #858D9B; font-size: 12px">
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-              0.00
-              <span style="margin-left: auto; font-family: Inter, sans-serif; font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #2A2F39; color: #C5CAD3">not saved</span>
-            </div>
-            <span></span>
-          </div>
-
-          <sc-if value="{{ notice }}" hint-placeholder-val="{{ false }}">
-            <div role="status" style="margin: 6px 10px 0; display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; background: #241F14; border: 1px solid #4A3A1C; color: #F2CC8F; font-size: 12px">
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M12 3l10 18H2z M12 10v5 M12 18v.01"></path></svg>
-              {{ notice }}
-            </div>
-          </sc-if>
-
-          <sc-if value="{{ showHidden }}" hint-placeholder-val="{{ false }}">
-            <div style="margin: 6px 10px 0; padding: 6px 8px; border-radius: 4px; border: 1px dashed #353B47; display: flex; flex-direction: column; gap: 6px">
-              <div style="font-size: 10.5px; font-weight: 600; letter-spacing: .5px; color: #858D9B">HIDDEN FROM THE INSPECTOR</div>
-              <div onMouseEnter="{{ enterDied }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; background: {{ diedBg }}">
-                <span style="font-size: 12px; color: #858D9B">Times Died</span>
-                <span style="font-size: 11.5px; color: #A0A7B4"><span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #2E2540; color: #C2B0F4">save game only</span> 0 · written to save games, never to levels</span>
-              </div>
-              <div onMouseEnter="{{ enterCached }}" onMouseLeave="{{ leave }}" style="display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; background: {{ cachedBg }}">
-                <span class="mono" style="font-size: 11.5px; color: #6B7280; text-decoration: line-through">CachedRatio</span>
-                <span style="font-size: 11.5px; color: #858D9B">No marker, so reflection never sees it. Listed here only to explain.</span>
+          <sc-if value="{{ inst.open }}" hint-placeholder-val="{{ false }}">
+            <div style="padding-bottom: 6px">
+              <sc-for list="{{ inst.rows }}" as="o" hint-placeholder-count="2">
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 3px 6px 3px 10px; background: {{ o.bg }}">
+                  <div style="min-width: 0">
+                    <div class="mono" style="font-size: 11px; color: #C5CAD3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ o.path }}</div>
+                    <div class="mono" style="font-size: 11px; color: #858D9B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ o.from }} → <span style="color: #8FD3E0">{{ o.to }}</span></div>
+                  </div>
+                  <div style="display: flex; gap: 4px">
+                    <button class="tb" onClick="{{ o.revert }}" title="Put back the value from {{ inst.prefab }}" style="height: 20px; padding: 0 7px; border: 1px solid #2B303A">Revert</button>
+                    <button class="tb" onClick="{{ o.apply }}" title="Write this value into {{ inst.prefab }}" style="height: 20px; padding: 0 7px; border: 1px solid #2B303A">Apply</button>
+                  </div>
+                </div>
+              </sc-for>
+              <div style="display: flex; justify-content: flex-end; gap: 6px; padding: 6px 6px 0">
+                <button class="tb" onClick="{{ inst.revertAll }}" style="height: 22px; border: 1px solid #2B303A">Revert All</button>
+                <button class="tb" onClick="{{ inst.applyAll }}" style="height: 22px; border: 1px solid #2B4A52; color: #8FD3E0">Apply All</button>
               </div>
             </div>
           </sc-if>
         </div>
-      </div>
-    </section>
+      </sc-if>
 
-    <section aria-label="Saved file" style="flex: 1 1 340px; min-width: 0; height: 520px; display: flex; flex-direction: column; border-radius: 5px; background: #15181D; border: 1px solid #23272F; overflow: hidden">
-      <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F; font-size: 12px">
-        <span style="font-weight: 600; color: #A0A7B4; letter-spacing: .4px; font-size: 11px">3 · FILE</span>
-        <span class="mono" style="color: #E4E7EC; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Objects/ea3b9f24….toml</span>
-        <div style="flex: 1"></div>
-        <span style="font-size: 11.5px; color: {{ saveStateFg }}">{{ saveState }}</span>
-        <button class="btn" onClick="{{ onSave }}" disabled="{{ clean }}" style="height: 24px; opacity: {{ saveOpacity }}">Save</button>
-      </div>
-      <div class="scroll mono" style="flex: 1; min-height: 0; padding: 6px 0; font-size: 11.5px; line-height: 1.65">
-        <sc-for list="{{ toml }}" as="l" hint-placeholder-count="12">
-          <div style="display: flex; white-space: pre; background: {{ l.bg }}; box-shadow: inset 2px 0 0 {{ l.bar }}">
-            <span style="width: 22px; flex: none; text-align: center; color: {{ l.markFg }}; font-weight: 600">{{ l.mark }}</span>
-            <span style="color: {{ l.fg }}">{{ l.t }}</span>
+      <sc-if value="{{ partial }}" hint-placeholder-val="{{ false }}">
+        <div style="min-height: 24px; flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-bottom: 1px solid #23272F; font-size: 11.5px; color: #A0A7B4">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="12" cy="12" r="8"></circle><path d="M12 11v5 M12 8h.01"></path></svg>{{ partial }}
+        </div>
+      </sc-if>
+
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <sc-for list="{{ sections }}" as="c" hint-placeholder-count="3">
+          <div>
+            <div style="position: relative">
+              <div style="height: 24px; display: flex; align-items: center; background: #20242C; border-bottom: 1px solid #15181D">
+                <button class="hov" onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-weight: 600; text-align: left">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; color: #858D9B; transform: rotate({{ c.rot }}deg)"><path d="M9 6l6 6-6 6"></path></svg>
+                  <span>{{ c.name }}</span>
+                </button>
+                <sc-if value="{{ c.hasMenu }}" hint-placeholder-val="{{ true }}">
+                  <button class="tb" aria-label="{{ c.name }} actions" aria-expanded="{{ c.menuOpen }}" onClick="{{ c.toggleMenu }}" title="Reset · Copy · Paste Values · Move Up · Move Down · Remove" style="height: 20px; min-width: 20px; padding: 0; margin-right: 4px">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="M5 12h.01 M12 12h.01 M19 12h.01" style="stroke-width: 3"></path></svg>
+                  </button>
+                </sc-if>
+              </div>
+              <sc-if value="{{ c.menuOpen }}" hint-placeholder-val="{{ false }}">
+                <div class="menu" role="menu" aria-label="{{ c.name }} actions" style="position: absolute; right: 6px; top: 24px; z-index: 40; width: 180px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.45)">
+                  <sc-for list="{{ c.items }}" as="m" hint-placeholder-count="5">
+                    <button role="menuitem" onClick="{{ m.run }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 10px; text-align: left; color: {{ m.fg }}">{{ m.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+            <sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}">
+              <sc-for list="{{ c.rows }}" as="r" hint-placeholder-count="3">
+                <div style="position: relative">
+                  <div onMouseEnter="{{ r.enter }}" title="{{ r.why }}" style="display: grid; grid-template-columns: 38% minmax(0, 1fr) 22px; align-items: center; min-height: 22px; background: {{ r.bg }}; opacity: {{ r.op }}">
+                    <span onContextMenu="{{ r.ctx }}" title="{{ r.label }}" style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 22px; border-right: 1px solid #23272F; font-size: 11.5px; color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.label }}</span>
+                    <div style="padding: 1px 4px 1px 6px; min-width: 0; display: flex; align-items: center; gap: 3px">
+                      <sc-if value="{{ r.isNums }}" hint-placeholder-val="{{ true }}">
+                        <sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="3">
+                          <label style="flex: 1; min-width: 0; position: relative; display: block">
+                            <input class="fld mono" aria-label="{{ p.aria }}" title="{{ p.tip }}" value="{{ p.v }}" disabled="{{ r.off }}" onChange="{{ p.change }}" onKeyDown="{{ p.key }}" onBlur="{{ p.blur }}" style="border-left: 2px solid {{ p.ax }}; padding-right: {{ p.pr }}px; color: {{ p.fg }}">
+                            <span class="mono" aria-hidden="true" style="position: absolute; right: 4px; top: 4px; font-size: 9.5px; color: #858D9B; pointer-events: none">{{ r.unit }}</span>
+                          </label>
+                        </sc-for>
+                        <sc-if value="{{ r.link }}" hint-placeholder-val="{{ false }}">
+                          <button aria-label="Uniform scale" aria-pressed="{{ r.linkOn }}" title="{{ r.linkTip }}" onClick="{{ r.toggleLink }}" style="width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; color: {{ r.linkFg }}">
+                            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+                          </button>
+                        </sc-if>
+                      </sc-if>
+                      <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}">
+                        <input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.checked }}" disabled="{{ r.off }}" onChange="{{ r.toggle }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}">
+                        <sc-if value="{{ r.mixed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size: 11px; color: #858D9B">— mixed</span></sc-if>
+                      </sc-if>
+                      <sc-if value="{{ r.isAsset }}" hint-placeholder-val="{{ false }}">
+                        <button onClick="{{ r.openPick }}" aria-expanded="{{ r.pickOpen }}" aria-label="{{ r.label }}: {{ r.aname }}" title="{{ r.atip }}" style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid {{ r.aborder }}; text-align: left">
+                          <span style="width: 14px; height: 14px; flex: none; border-radius: 2px; display: flex; align-items: center; justify-content: center; background: {{ r.abg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; color: {{ r.aic }}"><path d="{{ r.aicon }}"></path></svg></span>
+                          <span style="flex: 1; min-width: 0; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ r.afg }}">{{ r.aname }}</span>
+                          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #858D9B"><path d="M6 9l6 6 6-6"></path></svg>
+                        </button>
+                        <button class="tb" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B)" onClick="{{ r.browse }}" style="height: 20px; min-width: 20px; padding: 0">
+                          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+                        </button>
+                        <button class="tb" aria-label="Use Selected" title="{{ r.useTip }}" onClick="{{ r.use }}" disabled="{{ r.useOff }}" style="height: 20px; min-width: 20px; padding: 0; opacity: {{ r.useOp }}">
+                          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M20 12H8 M13 7l-5 5 5 5 M4 5v14"></path></svg>
+                        </button>
+                      </sc-if>
+                      <sc-if value="{{ r.isFact }}" hint-placeholder-val="{{ false }}">
+                        <span style="font-size: 11.5px; color: #C5CAD3">{{ r.val }}</span>
+                      </sc-if>
+                    </div>
+                    <div style="display: flex; justify-content: center">
+                      <sc-if value="{{ r.mark }}" hint-placeholder-val="{{ false }}">
+                        <button aria-label="{{ r.markAria }}" title="{{ r.markTip }}" onClick="{{ r.reset }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ r.markFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+                      </sc-if>
+                    </div>
+                  </div>
+                  <sc-if value="{{ r.menuOpen }}" hint-placeholder-val="{{ false }}">
+                    <div class="menu" role="menu" aria-label="{{ r.label }} actions" style="position: absolute; left: 22px; top: 22px; z-index: 40; width: 190px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.45)">
+                      <sc-for list="{{ r.items }}" as="m" hint-placeholder-count="3">
+                        <button role="menuitem" onClick="{{ m.run }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left">
+                          <span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ m.key }}</span>
+                        </button>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ r.pickOpen }}" hint-placeholder-val="{{ false }}">
+                    <div role="dialog" aria-label="Pick a {{ r.kind }}" onKeyDown="{{ pickKey }}" style="margin: 2px 6px 6px 22px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.45)">
+                      <div style="padding: 6px">
+                        <label style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #86A9F4; color: #858D9B">
+                          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+                          <input aria-label="Search {{ r.kind }} assets" placeholder="Search {{ r.plural }}" value="{{ pickQ }}" onChange="{{ onPickQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11.5px; color: #E4E7EC">
+                        </label>
+                      </div>
+                      <div class="scroll" role="listbox" aria-label="{{ r.plural }}" style="max-height: 214px; padding-bottom: 4px">
+                        <sc-for list="{{ pickGroups }}" as="g" hint-placeholder-count="3">
+                          <div>
+                            <sc-if value="{{ g.title }}" hint-placeholder-val="{{ true }}"><div style="padding: 5px 10px 2px; font-size: 10px; font-weight: 600; letter-spacing: .5px; color: #858D9B">{{ g.title }}</div></sc-if>
+                            <sc-for list="{{ g.items }}" as="o" hint-placeholder-count="3">
+                              <button class="hov" role="option" aria-selected="{{ o.cur }}" onClick="{{ o.pick }}" style="width: 100%; height: 26px; display: flex; align-items: center; gap: 7px; padding: 0 10px; text-align: left; background: {{ o.bg }}">
+                                <span style="width: 18px; height: 18px; flex: none; border-radius: 2px; display: flex; align-items: center; justify-content: center; background: {{ o.tbg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ o.tfg }}"><path d="{{ o.icon }}"></path></svg></span>
+                                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ o.fg }}">{{ o.name }}</span>
+                                <span style="font-size: 10.5px; color: #858D9B">{{ o.folder }}</span>
+                              </button>
+                            </sc-for>
+                          </div>
+                        </sc-for>
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-top: 1px solid #2B303A">
+                        <span style="flex: 1; font-size: 11px; color: #858D9B">Enter picks the top row · Esc closes</span>
+                        <button class="tb" onClick="{{ r.use }}" disabled="{{ r.useOff }}" title="{{ r.useTip }}" style="height: 22px; border: 1px solid #2B303A; opacity: {{ r.useOp }}">
+                          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M20 12H8 M13 7l-5 5 5 5 M4 5v14"></path></svg>Use Selected
+                        </button>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </sc-if>
           </div>
         </sc-for>
+        <sc-if value="{{ noHits }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 14px 10px; color: #A0A7B4; line-height: 1.5">No property matches “{{ q }}”. The search stays while the selection changes; Esc clears it.</div>
+        </sc-if>
       </div>
-      <div style="padding: 6px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">Only non-default values are written, in registration order, so diffs stay small. <span style="color: #7DCB9A">+</span> / <span style="color: #E6B061">~</span> = changed since last save.</div>
-    </section>
-  </div>
 
-  <section aria-label="Specifier legend" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px">
-    <sc-for list="{{ legend }}" as="g" hint-placeholder-count="8">
-      <div style="padding: 7px 10px; border-radius: 4px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 2px">
-        <span class="mono" style="font-size: 12px; color: #8FD3E0">{{ g.spec }}</span>
-        <span style="font-size: 12px; color: #C5CAD3">{{ g.ui }}</span>
-      </div>
-    </sc-for>
-  </section>
+      <div role="status" style="flex: none; min-height: 30px; padding: 6px 10px; border-top: 1px solid #23272F; background: #15181D; color: {{ msgFg }}; font-size: 11.5px; line-height: 1.45">{{ status }}</div>
+    </section>
+
+    <div style="flex: 1 1 360px; min-width: 300px; display: flex; flex-direction: column; gap: 12px">
+
+      <section aria-label="Pinned copy of Details" style="border-radius: 5px; background: #181B21; border: 1px solid #353B47; box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow: hidden">
+        <sc-if value="{{ pinOn }}" hint-placeholder-val="{{ true }}">
+          <div style="height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ accent }}"><path d="M9 4h6l-1 6 4 4H6l4-4z M12 14v7"></path></svg>
+            <span style="font-weight: 600">Details</span>
+            <span style="color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">· {{ pin.name }}</span>
+            <div style="flex: 1"></div>
+            <span style="font-size: 11px; color: #858D9B">pinned</span>
+            <button class="tb" aria-label="Close pinned copy" title="Close" onClick="{{ closePin }}" style="height: 20px; min-width: 20px; padding: 0">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M6 6l12 12 M18 6L6 18"></path></svg>
+            </button>
+          </div>
+          <div class="scroll" style="max-height: 250px">
+            <sc-for list="{{ pin.sections }}" as="c" hint-placeholder-count="2">
+              <div>
+                <button class="hov" onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #20242C; border-bottom: 1px solid #15181D; font-weight: 600; text-align: left">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; color: #858D9B; transform: rotate({{ c.rot }}deg)"><path d="M9 6l6 6-6 6"></path></svg>{{ c.name }}
+                </button>
+                <sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}">
+                  <sc-for list="{{ c.rows }}" as="r" hint-placeholder-count="3">
+                    <div onMouseEnter="{{ r.enter }}" title="{{ r.why }}" style="display: grid; grid-template-columns: 38% minmax(0, 1fr) 22px; align-items: center; min-height: 22px; background: {{ r.bg }}; opacity: {{ r.op }}">
+                      <span style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 22px; border-right: 1px solid #23272F; font-size: 11.5px; color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.label }}</span>
+                      <div style="padding: 1px 4px 1px 6px; min-width: 0; display: flex; align-items: center; gap: 3px">
+                        <sc-if value="{{ r.isNums }}" hint-placeholder-val="{{ true }}">
+                          <sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="3">
+                            <label style="flex: 1; min-width: 0; position: relative; display: block">
+                              <input class="fld mono" aria-label="Pinned {{ p.aria }}" title="{{ p.tip }}" value="{{ p.v }}" disabled="{{ r.off }}" onChange="{{ p.change }}" onKeyDown="{{ p.key }}" onBlur="{{ p.blur }}" style="border-left: 2px solid {{ p.ax }}; padding-right: {{ p.pr }}px; color: {{ p.fg }}">
+                              <span class="mono" aria-hidden="true" style="position: absolute; right: 4px; top: 4px; font-size: 9.5px; color: #858D9B; pointer-events: none">{{ r.unit }}</span>
+                            </label>
+                          </sc-for>
+                        </sc-if>
+                        <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}">
+                          <input type="checkbox" aria-label="Pinned {{ r.label }}" checked="{{ r.checked }}" disabled="{{ r.off }}" onChange="{{ r.toggle }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}">
+                        </sc-if>
+                        <sc-if value="{{ r.isAsset }}" hint-placeholder-val="{{ false }}">
+                          <span style="font-size: 11.5px; color: {{ r.afg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.aname }}</span>
+                        </sc-if>
+                        <sc-if value="{{ r.isFact }}" hint-placeholder-val="{{ false }}">
+                          <span style="font-size: 11.5px; color: #C5CAD3">{{ r.val }}</span>
+                        </sc-if>
+                      </div>
+                      <div style="display: flex; justify-content: center">
+                        <sc-if value="{{ r.mark }}" hint-placeholder-val="{{ false }}">
+                          <button aria-label="Pinned {{ r.markAria }}" title="{{ r.markTip }}" onClick="{{ r.reset }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ r.markFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </sc-for>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding: 6px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B; line-height: 1.45">Stays on {{ pin.name }} while the selection changes. Saved with the layout and the session; closes with Outpost.</div>
+        </sc-if>
+        <sc-if value="{{ pinOff }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 12px 10px; display: flex; align-items: center; gap: 10px">
+            <span style="flex: 1; color: #A0A7B4; line-height: 1.45">No pinned copy. Details ⋯ › New Pinned Copy keeps a copy on what is selected now.</span>
+            <button class="tb" onClick="{{ newPin }}" style="border: 1px solid #2B303A">New Pinned Copy</button>
+          </div>
+        </sc-if>
+      </section>
+
+      <section aria-label="Content Browser selection" style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+        <div style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+          <span style="font-weight: 600">Content Browser</span>
+          <span style="font-size: 11px; color: #858D9B">its own asset selection, read by Use Selected</span>
+        </div>
+        <div role="listbox" aria-label="Assets" style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px">
+          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="6">
+            <button class="tile" role="option" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" title="{{ t.tip }}" style="width: 78px; padding: 5px 4px 6px; border-radius: 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: {{ t.bg }}; box-shadow: inset 0 0 0 1px {{ t.ring }}">
+              <span style="width: 44px; height: 44px; border-radius: 3px; display: flex; align-items: center; justify-content: center; background: {{ t.tbg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: {{ t.tfg }}"><path d="{{ t.icon }}"></path></svg></span>
+              <span style="max-width: 100%; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span>
+              <span style="font-size: 10px; color: {{ t.tfg }}">{{ t.kind }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="padding: 0 10px 8px; font-size: 11px; color: #858D9B">Selecting an asset never changes Details.</div>
+      </section>
+
+      <section aria-label="Details keys" style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+        <div style="height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+          <span style="font-weight: 600">Keys</span>
+          <div style="flex: 1"></div>
+          <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #A0A7B4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ accent }}"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg>differs from default</span>
+          <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #A0A7B4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FD3E0"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg>from the prefab</span>
+        </div>
+        <sc-for list="{{ keys }}" as="k" hint-placeholder-count="12">
+          <div style="display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 2px 10px; background: {{ k.bg }}">
+            <span style="flex: 1; color: #C5CAD3">{{ k.job }}</span>
+            <span class="mono" style="font-size: 10.5px; color: #A0A7B4">{{ k.key }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":840}}'>
 class Component extends DCLogic {
-  state = { pos: ['0', '0', '100'], rot: ['0', '0', '90'], scale: ['1', '1', '1'], health: 80, maxHealth: 100, hover: '', showHidden: true, notice: '', saved: null };
+  DEF = {
+    'Transform': [
+      { id: 'tf.loc', label: 'Location', t: 'vec', unit: 'cm', def: [0, 0, 0], step: 1 },
+      { id: 'tf.rot', label: 'Rotation', t: 'vec', unit: '°', def: [0, 0, 0], step: 1 },
+      { id: 'tf.scl', label: 'Scale', t: 'vec', unit: '', def: [1, 1, 1], step: 0.1, link: true }
+    ],
+    'Static Mesh': [
+      { id: 'sm.mesh', label: 'Mesh', t: 'asset', kind: 'Mesh', def: '' },
+      { id: 'sm.shadow', label: 'Cast Shadows', t: 'bool', def: true }
+    ],
+    'Rigid Body': [
+      { id: 'rb.sim', label: 'Simulate Physics', t: 'bool', def: true },
+      { id: 'rb.mass', label: 'Mass', t: 'num', unit: 'kg', def: 100, step: 1, min: 0, cond: 'rb.sim', why: 'Mass is used only while Simulate Physics is on' }
+    ],
+    'Box Collider': [{ id: 'bc.ext', label: 'Extent', t: 'vec', unit: 'cm', def: [50, 50, 50], step: 1 }],
+    'Sphere Collider': [{ id: 'sc.r', label: 'Radius', t: 'num', unit: 'cm', def: 50, step: 1, min: 0 }],
+    'Point Light': [
+      { id: 'pl.int', label: 'Intensity', t: 'num', unit: 'cd', def: 800, step: 10, min: 0 },
+      { id: 'pl.rad', label: 'Radius', t: 'num', unit: 'cm', def: 1000, step: 10, min: 0 }
+    ],
+    'Spot Light': [
+      { id: 'sp.int', label: 'Intensity', t: 'num', unit: 'cd', def: 1200, step: 10, min: 0 },
+      { id: 'sp.cone', label: 'Cone Angle', t: 'num', unit: '°', def: 30, step: 1, min: 0 }
+    ],
+    'Directional Light': [
+      { id: 'dl.lux', label: 'Intensity', t: 'num', unit: 'lux', def: 100000, step: 1000, min: 0 },
+      { id: 'dl.angle', label: 'Source Angle', t: 'num', unit: '°', def: 0.5, step: 0.1, min: 0 },
+      { id: 'dl.shadow', label: 'Cast Shadows', t: 'bool', def: true }
+    ],
+    'Sound Source': [
+      { id: 'ss.sound', label: 'Sound', t: 'asset', kind: 'Sound', def: '' },
+      { id: 'ss.vol', label: 'Volume', t: 'num', unit: '', def: 1, step: 0.1, min: 0 }
+    ],
+    'Rover Drive': [
+      { id: 'rd.speed', label: 'Top Speed', t: 'num', unit: 'cm/s', def: 600, step: 10, min: 0 },
+      { id: 'rd.grip', label: 'Grip', t: 'num', unit: '', def: 0.8, step: 0.1, min: 0 }
+    ],
+    'Door Opener': [{ id: 'do.time', label: 'Open Time', t: 'num', unit: 's', def: 1.2, step: 0.1, min: 0 }],
+    'Scene': [
+      { id: 'sc.path', label: 'Path', t: 'fact', val: 'Scenes/Outpost' },
+      { id: 'sc.ents', label: 'Entities', t: 'fact', val: '65 (21,394 generated)' },
+      { id: 'sc.inst', label: 'Prefab Instances', t: 'fact', val: '12, of 6 prefabs' }
+    ],
+    'World Settings': [
+      { id: 'ws.sky', label: 'Sky', t: 'asset', kind: 'Sky', def: 'DaySky' },
+      { id: 'ws.amb', label: 'Ambient', t: 'num', unit: 'lux', def: 1500, step: 100, min: 0 },
+      { id: 'ws.kill', label: 'Kill Height', t: 'num', unit: 'cm', def: -100000, step: 100 }
+    ],
+    'Physics 2D': [
+      { id: 'p2.g', label: 'Gravity', t: 'num', unit: 'cm/s²', def: -980, step: 10 },
+      { id: 'p2.it', label: 'Iterations', t: 'num', unit: '', def: 8, step: 1, min: 1 }
+    ],
+    'Physics 3D': [
+      { id: 'p3.g', label: 'Gravity', t: 'num', unit: 'cm/s²', def: -980, step: 10 },
+      { id: 'p3.sub', label: 'Substeps', t: 'num', unit: '', def: 1, step: 1, min: 1 }
+    ]
+  };
 
-  componentWillUnmount() { clearTimeout(this.nt); }
+  ADD = [
+    ['RENDERING', ['Static Mesh', 'Point Light', 'Spot Light']],
+    ['PHYSICS', ['Rigid Body', 'Box Collider', 'Sphere Collider']],
+    ['AUDIO', ['Sound Source']],
+    ['BEHAVIORS', ['Rover Drive', 'Door Opener']]
+  ];
 
-  fnum(v) { const n = Number(v); if (!isFinite(n)) return '0.0'; return Number.isInteger(n) ? n + '.0' : String(n); }
+  CAT = {
+    Mesh: [['Boulder01', 'Meshes/Rocks'], ['Boulder02', 'Meshes/Rocks'], ['CommsDish', 'Meshes'], ['Crate', 'Meshes/Props'], ['CrateWorn', 'Meshes/Props'], ['FuelTank', 'Meshes/Props'], ['Habitat', 'Meshes'], ['Hangar', 'Meshes'], ['Lander', 'Meshes'], ['Rock01', 'Meshes/Rocks'], ['Rock02', 'Meshes/Rocks'], ['Rock03', 'Meshes/Rocks'], ['Rover', 'Meshes/Vehicles'], ['RoverWheel', 'Meshes/Vehicles'], ['SolarArray', 'Meshes']],
+    Sky: [['DaySky', 'Sky'], ['DuskSky', 'Sky'], ['StarField', 'Sky']],
+    Sound: [['Airlock', 'Sounds'], ['RoverHum', 'Sounds'], ['Wind', 'Sounds']]
+  };
 
-  tomlLines() {
-    const s = this.state;
-    const L = [];
-    const isDef = (arr, d) => arr.every((v, i) => Number(v) === d[i]);
-    L.push(['[Object]', 'h', '']);
-    L.push(['Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"', 'k', '']);
-    L.push(['Name = "Player"', 'k', '']);
-    L.push(['Format = 1', 'k', '']);
-    L.push(['Schemas = { Transform = 1, Health = 1 }', 'k', '']);
-    L.push(['', 'k', '']);
-    L.push(['[Components.Transform]', 'h', '']);
-    if (!isDef(s.pos, [0, 0, 0])) L.push(['Position = [' + s.pos.map((v) => this.fnum(v)).join(', ') + ']', 'k', 'Position']);
-    if (!isDef(s.rot, [0, 0, 0])) L.push(['Rotation = { Pitch = ' + this.fnum(s.rot[1]) + ', Yaw = ' + this.fnum(s.rot[2]) + ', Roll = ' + this.fnum(s.rot[0]) + ' }', 'k', 'Rotation']);
-    if (!isDef(s.scale, [1, 1, 1])) L.push(['Scale = [' + s.scale.map((v) => this.fnum(v)).join(', ') + ']', 'k', 'Scale']);
-    L.push(['', 'k', '']);
-    L.push(['[Components.Health]', 'h', '']);
-    if (Number(s.health) !== 100) L.push(['Health = ' + this.fnum(s.health), 'k', 'Health']);
-    if (Number(s.maxHealth) !== 100) L.push(['MaxHealth = ' + this.fnum(s.maxHealth), 'k', 'MaxHealth']);
-    return L;
+  RECENT = { Mesh: ['Rover', 'Crate', 'Rock01'], Sky: ['DuskSky'], Sound: ['Wind'] };
+
+  PLURAL = { Mesh: 'Meshes', Sky: 'Skies', Sound: 'Sounds' };
+
+  KIND = {
+    Mesh: { fg: '#F2CC8F', bg: '#2A241C', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9' },
+    Sky: { fg: '#9FC6E8', bg: '#18222C', icon: 'M4 16a8 8 0 0 1 16 0 M2 20h20 M12 4v2 M5 7l1.5 1.5 M19 7l-1.5 1.5' },
+    Sound: { fg: '#C2A6F4', bg: '#211C30', icon: 'M4 10v4h4l5 4V6L8 10z M16 9a4 4 0 0 1 0 6 M18.5 6.5a7.5 7.5 0 0 1 0 11' },
+    Texture: { fg: '#A9D18E', bg: '#1C2618', icon: 'M4 5h16v14H4z M4 15l4-4 4 4 3-3 5 5 M15.5 8.5h.01' }
+  };
+
+  CB = [['Rover', 'Mesh', 'Meshes/Vehicles'], ['RoverWheel', 'Mesh', 'Meshes/Vehicles'], ['CrateWorn', 'Mesh', 'Meshes/Props'], ['DuskSky', 'Sky', 'Sky'], ['Wind', 'Sound', 'Sounds'], ['Metal', 'Texture', 'Textures']];
+
+  ICON = {
+    entity: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+    prefab: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
+    scene: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+    multi: 'M8 8h12v12H8z M4 16V4h12'
+  };
+
+  state = {
+    target: 'rover', prevTarget: '', q: '', menu: '', addQ: '', pickQ: '', pickFor: '', ovrOpen: true,
+    folds: {}, drafts: {}, link: true, cbSel: 'RoverWheel', hover: '', clip: null, clipComp: null,
+    msg: '', dirty: false, pin: 'sun', pinOpen: true, ents: this.initEnts()
+  };
+
+  initEnts() {
+    return {
+      rover: { name: 'Parked Rover', active: true, comps: ['Transform', 'Static Mesh', 'Rigid Body', 'Rover Drive'],
+        v: { 'tf.loc': [-791.6, 3113.8, 0], 'tf.rot': [0, 0, 75], 'tf.scl': [1, 1, 1], 'sm.mesh': 'Rover', 'sm.shadow': true, 'rb.sim': false, 'rb.mass': 1200, 'rd.speed': 450, 'rd.grip': 0.8 } },
+      crate: { name: 'CrateStack 2', prefab: 'CrateStack', active: true, comps: ['Transform', 'Static Mesh', 'Rigid Body'],
+        v: { 'tf.loc': [420, 2980, 0], 'tf.rot': [0, 0, 15], 'tf.scl': [1, 1, 1], 'sm.mesh': 'CrateWorn', 'sm.shadow': true, 'rb.sim': true, 'rb.mass': 80 },
+        base: { 'sm.mesh': 'Crate', 'sm.shadow': true, 'rb.sim': true, 'rb.mass': 50 } },
+      rocks: { names: ['Rock 1', 'Rock 2', 'Boulder'], active: true,
+        compsOf: [['Transform', 'Static Mesh'], ['Transform', 'Static Mesh'], ['Transform', 'Static Mesh', 'Box Collider']],
+        vs: [
+          { 'tf.loc': [-1200, 2400, 0], 'tf.rot': [0, 0, 30], 'tf.scl': [1, 1, 1], 'sm.mesh': 'Rock01', 'sm.shadow': true },
+          { 'tf.loc': [-1350, 2620, 0], 'tf.rot': [0, 0, 110], 'tf.scl': [1, 1, 1], 'sm.mesh': 'Rock02', 'sm.shadow': true },
+          { 'tf.loc': [-980, 2510, 0], 'tf.rot': [0, 0, 0], 'tf.scl': [1.5, 1.5, 1.5], 'sm.mesh': 'Boulder01', 'sm.shadow': true, 'bc.ext': [80, 80, 60] }
+        ] },
+      doc: { name: 'Outpost', comps: ['Scene', 'World Settings', 'Physics 2D', 'Physics 3D'],
+        v: { 'ws.sky': 'NightSky', 'ws.amb': 1500, 'ws.kill': -20000, 'p2.g': -980, 'p2.it': 8, 'p3.g': -980, 'p3.sub': 2 } },
+      sun: { name: 'Sun', active: true, comps: ['Transform', 'Directional Light'],
+        v: { 'tf.loc': [0, 0, 5000], 'tf.rot': [0, -35, 120], 'tf.scl': [1, 1, 1], 'dl.lux': 120000, 'dl.angle': 0.5, 'dl.shadow': true } }
+    };
   }
 
-  tokenize(line) {
-    const kw = ['struct', 'float', 'int32'];
-    const mac = ['MSTRUCT', 'MPROPERTY'];
-    const spec = ['EditAnywhere', 'VisibleAnywhere', 'Transient', 'SaveGame', 'Category', 'ClampMin', 'ClampMax', 'Redirect', 'DisplayName', 'Tooltip'];
-    const out = [];
-    const re = /(\/\/.*$)|("[^"]*")|(\b\d+(?:\.\d+)?f?\b)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|([^\sA-Za-z0-9_"]+)/g;
-    let m;
-    while ((m = re.exec(line))) {
-      let c = '#C5CAD3';
-      if (m[1]) c = '#6B7385';
-      else if (m[2]) c = '#A9D18E';
-      else if (m[3]) c = '#F2A27E';
-      else if (m[4]) c = kw.includes(m[4]) ? '#C2A6F4' : mac.includes(m[4]) ? '#E6B061' : spec.includes(m[4]) ? '#8FD3E0' : '#E4E7EC';
-      else if (m[6]) c = '#7F8796';
-      out.push({ t: m[0], c });
+  stop(ev) { if (ev && ev.preventDefault) ev.preventDefault(); if (ev && ev.stopPropagation) ev.stopPropagation(); }
+
+  clone(x) { return x === undefined ? x : JSON.parse(JSON.stringify(x)); }
+
+  same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  fmt(n) { let r = Math.round(Number(n) * 100) / 100; if (Object.is(r, -0)) r = 0; return r.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+
+  findDef(id) {
+    for (const comp of Object.keys(this.DEF)) { const d = this.DEF[comp].find((x) => x.id === id); if (d) return { comp, d }; }
+    return null;
+  }
+
+  show(val, d) {
+    if (d.t === 'bool') return val ? 'on' : 'off';
+    if (d.t === 'asset') return val || 'None';
+    if (d.t === 'vec') return val.map((x) => this.fmt(x)).join(', ') + (d.unit ? ' ' + d.unit : '');
+    return this.fmt(val) + (d.unit ? ' ' + d.unit : '');
+  }
+
+  sel(ents, key) {
+    if (key === 'rocks') return { e: { name: '3 selected', active: ents.rocks.active }, vs: ents.rocks.vs, multi: true };
+    if (key.indexOf('rock:') === 0) { const i = Number(key.slice(5)); return { e: { name: ents.rocks.names[i], active: ents.rocks.active }, vs: [ents.rocks.vs[i]], multi: false }; }
+    return { e: ents[key], vs: [ents[key].v], multi: false };
+  }
+
+  compsRef(ents, key) {
+    if (key === 'rocks') return ents.rocks.compsOf;
+    if (key.indexOf('rock:') === 0) return [ents.rocks.compsOf[Number(key.slice(5))]];
+    return [ents[key].comps];
+  }
+
+  compsOf(key) {
+    const lists = this.compsRef(this.state.ents, key);
+    return lists[0].filter((c) => lists.every((l) => l.indexOf(c) >= 0));
+  }
+
+  nameOf(key) { return this.sel(this.state.ents, key).e.name; }
+
+  baseOf(key, d) {
+    const c = this.state.ents.crate;
+    if (key === 'crate' && c.base[d.id] !== undefined) return c.base[d.id];
+    return d.def;
+  }
+
+  edit(key, fn, msg, extra) {
+    const ents = this.clone(this.state.ents);
+    const r = this.sel(ents, key);
+    fn(r.vs, ents, r.e);
+    this.setState(Object.assign({ ents, dirty: true, msg: msg || '', drafts: {}, menu: '', pickFor: '' }, extra || {}));
+  }
+
+  dropDraft(dk, msg) {
+    const dr = Object.assign({}, this.state.drafts);
+    delete dr[dk];
+    this.setState({ drafts: dr, msg: msg || this.state.msg });
+  }
+
+  commit(key, d, a, raw) {
+    const dk = key + '|' + d.id + '|' + a;
+    const t = String(raw).replace(/,/g, '').trim().replace(/\s*(cm\/s²|cm\/s|cm|°|kg|lux|cd|s)$/, '').trim();
+    const m = t.match(/^([+\-*/])\s*(\d*\.?\d+)$/);
+    const n = Number(m ? m[2] : t);
+    if (t === '' || t === '—' || !isFinite(n)) { this.dropDraft(dk, t && t !== '—' ? '“' + raw + '” is not a number. The value is unchanged.' : ''); return; }
+    const count = this.sel(this.state.ents, key).vs.length;
+    const label = d.label + (a < 0 ? '' : ' ' + 'XYZ'[a]);
+    const msg = (m ? 'Applied ' + m[1] + this.fmt(n) + ' to ' : 'Set ') + label + (count > 1 ? ' on ' + count + ' entities' + (m ? ', each from its own value' : '') : '') + ' · one undo step.';
+    const link = this.state.link;
+    this.edit(key, (vs) => {
+      vs.forEach((v) => {
+        const cur = a < 0 ? v[d.id] : v[d.id][a];
+        let next = n;
+        if (m) next = m[1] === '+' ? cur + n : m[1] === '-' ? cur - n : m[1] === '*' ? cur * n : (n === 0 ? cur : cur / n);
+        if (d.min !== undefined) next = Math.max(d.min, next);
+        next = Math.round(next * 1000) / 1000;
+        if (a < 0) v[d.id] = next;
+        else if (d.link && link) { const f = cur !== 0 ? next / cur : null; v[d.id] = v[d.id].map((x) => (f === null ? next : Math.round(x * f * 1000) / 1000)); }
+        else v[d.id][a] = next;
+      });
+    }, msg);
+  }
+
+  numKey(ev, key, d, a, dk) {
+    const k = ev.key;
+    if (k === 'Enter') { this.stop(ev); this.commit(key, d, a, ev.target.value); }
+    else if (k === 'Escape') { if (this.state.drafts[dk] !== undefined) { this.stop(ev); this.dropDraft(dk, 'Typing cancelled; the value is unchanged.'); } }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { this.stop(ev); const st = (d.step || 1) * (ev.shiftKey ? 10 : 1); this.commit(key, d, a, (k === 'ArrowUp' ? '+' : '-') + st); }
+  }
+
+  setAsset(key, d, name) {
+    const count = this.sel(this.state.ents, key).vs.length;
+    this.edit(key, (vs) => { vs.forEach((v) => { v[d.id] = name; }); }, d.label + ' set to ' + (name || 'None') + (count > 1 ? ' on ' + count + ' entities' : '') + ' · one undo step.', { pickQ: '' });
+  }
+
+  resetRow(key, d) {
+    const b = this.baseOf(key, d);
+    const toPrefab = key === 'crate' && this.state.ents.crate.base[d.id] !== undefined;
+    this.edit(key, (vs) => { vs.forEach((v) => { v[d.id] = this.clone(b); }); }, d.label + (toPrefab ? ' reverted to ' + this.state.ents.crate.prefab : ' reset to its default') + ' · one undo step.');
+  }
+
+  copyVal(key, d) {
+    const vals = this.sel(this.state.ents, key).vs.map((v) => v[d.id]);
+    if (vals.some((x) => !this.same(x, vals[0]))) { this.setState({ menu: '', msg: d.label + ' has different values here; select one entity to copy it.' }); return; }
+    this.setState({ menu: '', clip: { t: d.t, kind: d.kind || '', unit: d.unit || '', val: this.clone(vals[0]) }, msg: 'Copied ' + d.label + ': ' + this.show(vals[0], d) + '.' });
+  }
+
+  pasteVal(key, d) {
+    const c = this.state.clip;
+    if (!c || c.t !== d.t || (c.kind || '') !== (d.kind || '')) { this.setState({ menu: '', msg: c ? 'The copied value does not fit ' + d.label + '.' : 'Nothing copied yet. Hover a row and press Ctrl C.' }); return; }
+    this.edit(key, (vs) => { vs.forEach((v) => { v[d.id] = this.clone(c.val); }); }, 'Pasted into ' + d.label + ' · one undo step.');
+  }
+
+  browse(name, kind) {
+    if (!name) { this.setState({ msg: 'The field is empty, so there is nothing to browse to.' }); return; }
+    const hit = (this.CAT[kind] || []).find((x) => x[0] === name);
+    this.setState({ menu: '', msg: hit ? 'Content Browser selected ' + name + ' in ' + hit[1] + ' and scrolled to it (Ctrl B).' : name + ' is missing, so the Content Browser cannot show it.' });
+  }
+
+  addComp(n) {
+    const defs = this.DEF[n] || [];
+    this.edit(this.state.target, (vs, ents) => {
+      this.compsRef(ents, this.state.target).forEach((arr) => { if (arr.indexOf(n) < 0) arr.push(n); });
+      vs.forEach((v) => { defs.forEach((d) => { if (v[d.id] === undefined) v[d.id] = this.clone(d.def); }); });
+    }, 'Added ' + n + ' · one undo step.', { addQ: '', folds: Object.assign({}, this.state.folds, { [n]: true }) });
+  }
+
+  compMenu(key, comp) {
+    const defs = (this.DEF[comp] || []).filter((d) => d.t !== 'fact');
+    const single = key === 'rover' || key === 'crate' || key === 'sun';
+    const items = [];
+    items.push({ label: 'Reset', fg: '#E4E7EC', run: () => this.edit(key, (vs) => { vs.forEach((v) => { defs.forEach((d) => { v[d.id] = this.clone(this.baseOf(key, d)); }); }); }, comp + (key === 'crate' ? ' reverted to ' + this.state.ents.crate.prefab : ' reset to its defaults') + ' · one undo step.') });
+    items.push({ label: 'Copy', fg: '#E4E7EC', run: () => { const v = this.sel(this.state.ents, key).vs[0]; const vals = {}; defs.forEach((d) => { vals[d.id] = this.clone(v[d.id]); }); this.setState({ menu: '', clipComp: { comp, vals }, msg: 'Copied the values of ' + comp + '.' }); } });
+    items.push({ label: 'Paste Values', fg: '#E4E7EC', run: () => {
+      const c = this.state.clipComp;
+      if (!c || c.comp !== comp) { this.setState({ menu: '', msg: c ? 'The copied values are from ' + c.comp + ', not ' + comp + '.' : 'Copy a ' + comp + ' first.' }); return; }
+      this.edit(key, (vs) => { vs.forEach((v) => { Object.keys(c.vals).forEach((id) => { v[id] = this.clone(c.vals[id]); }); }); }, 'Pasted values into ' + comp + ' · one undo step.');
+    } });
+    if (single && comp !== 'Transform') {
+      const list = this.state.ents[key].comps;
+      const i = list.indexOf(comp);
+      const move = (dir) => this.edit(key, (vs, ents) => { const arr = ents[key].comps; const j = i + dir; arr.splice(i, 1); arr.splice(j, 0, comp); }, 'Moved ' + comp + (dir < 0 ? ' up' : ' down') + ' · one undo step.');
+      if (i > 1) items.push({ label: 'Move Up', fg: '#E4E7EC', run: () => move(-1) });
+      if (i < list.length - 1) items.push({ label: 'Move Down', fg: '#E4E7EC', run: () => move(1) });
     }
+    if (comp !== 'Transform') {
+      items.push({ label: 'Remove', fg: '#EE7D86', run: () => this.edit(key, (vs, ents) => { this.compsRef(ents, key).forEach((arr) => { const j = arr.indexOf(comp); if (j >= 0) arr.splice(j, 1); }); }, 'Removed ' + comp + ' · Ctrl Z brings it back.') });
+    }
+    return items;
+  }
+
+  sections(key, where, q, accent) {
+    const s = this.state;
+    const ROWS = ['#181B21', '#1C1F26'];
+    const AX = ['#E06C6C', '#7DCB7A', '#6E9BF5'];
+    const NUMTIP = 'Drag to scrub (Shift fine, Ctrl snaps) · click to type · Enter commits, Esc cancels · Tab next axis · Up/Down step, Shift ×10 · +10, -10, *2, /2 apply to each object’s own value';
+    const r0 = this.sel(s.ents, key);
+    const vs = r0.vs;
+    const comps = this.compsOf(key);
+    const out = [];
+    comps.forEach((comp) => {
+      const defs = this.DEF[comp] || [];
+      const compHit = !q || comp.toLowerCase().indexOf(q) >= 0;
+      const shown = defs.filter((d) => compHit || d.label.toLowerCase().indexOf(q) >= 0);
+      if (!shown.length) return;
+      const open = q ? true : s.folds[comp] !== false;
+      const menuId = 'comp:' + comp;
+      const hasMenu = where === 'main' && key !== 'doc';
+      const rows = shown.map((d, i) => {
+        const vals = vs.map((v) => v[d.id]);
+        const b = this.baseOf(key, d);
+        const prefabTone = key === 'crate' && s.ents.crate.base[d.id] !== undefined;
+        const rootTf = d.id.indexOf('tf.') === 0;
+        const mark = d.t !== 'fact' && !rootTf && vals.some((x) => !this.same(x, b));
+        const off = d.cond ? vs.every((v) => !v[d.cond]) : false;
+        const rowId = where + '|' + key + '|' + d.id;
+        const row = {
+          label: d.label, unit: d.unit || '', off, op: off ? 0.45 : 1, why: off ? d.why : '',
+          bg: ROWS[i % 2],
+          isNums: d.t === 'vec' || d.t === 'num', isBool: d.t === 'bool', isAsset: d.t === 'asset', isFact: d.t === 'fact',
+          val: d.val || '', kind: d.kind || '', plural: this.PLURAL[d.kind] || '',
+          mark, markFg: prefabTone ? '#8FD3E0' : accent,
+          markAria: (prefabTone ? 'Revert ' : 'Reset ') + d.label,
+          markTip: mark ? (prefabTone ? 'Differs from ' + s.ents.crate.prefab + ' (' + this.show(b, d) + '). Click to revert.' : 'Differs from the default (' + this.show(b, d) + '). Click to reset.') : '',
+          reset: () => this.resetRow(key, d),
+          enter: () => { if (s.hover !== key + '|' + d.id) this.setState({ hover: key + '|' + d.id }); },
+          ctx: (ev) => { this.stop(ev); if (where === 'main') this.setState({ menu: 'row:' + rowId, pickFor: '' }); },
+          menuOpen: where === 'main' && s.menu === 'row:' + rowId,
+          link: !!d.link, linkOn: s.link, linkFg: s.link ? accent : '#858D9B',
+          linkTip: s.link ? 'Uniform scale is on: one axis scales all three' : 'Uniform scale is off: each axis on its own',
+          toggleLink: () => this.setState({ link: !s.link })
+        };
+        const items = [
+          { label: 'Copy', key: 'Ctrl C', run: () => this.copyVal(key, d) },
+          { label: 'Paste', key: 'Ctrl V', run: () => this.pasteVal(key, d) },
+          { label: prefabTone ? 'Revert to Prefab' : 'Reset to Default', key: '', run: () => this.resetRow(key, d) }
+        ];
+        if (d.t === 'asset') items.push({ label: 'Browse to Asset', key: 'Ctrl B', run: () => this.browse(vals[0], d.kind) });
+        row.items = items;
+        if (row.isNums) {
+          const axes = d.t === 'vec' ? [0, 1, 2] : [-1];
+          row.parts = axes.map((a) => {
+            const each = vals.map((x) => (a < 0 ? x : x[a]));
+            const mixed = each.some((x) => x !== each[0]);
+            const dk = key + '|' + d.id + '|' + a;
+            const draft = s.drafts[dk];
+            return {
+              v: draft !== undefined ? draft : (mixed ? '—' : this.fmt(each[0])),
+              fg: mixed && draft === undefined ? '#A0A7B4' : '#E4E7EC',
+              ax: a < 0 ? '#2B303A' : AX[a],
+              pr: d.unit ? 8 + Math.ceil(d.unit.length * 6) : 5,
+              aria: d.label + (a < 0 ? '' : ' ' + 'XYZ'[a]) + (mixed ? ', mixed values' : ''),
+              tip: mixed ? 'Different on each entity. An edit writes only this axis. ' + NUMTIP : NUMTIP,
+              change: (ev) => this.setState({ drafts: Object.assign({}, this.state.drafts, { [dk]: ev.target.value }) }),
+              key: (ev) => this.numKey(ev, key, d, a, dk),
+              blur: (ev) => { if (this.state.drafts[dk] !== undefined) this.commit(key, d, a, ev.target.value); }
+            };
+          });
+        }
+        if (row.isBool) {
+          const all = vals.every((x) => x === vals[0]);
+          row.checked = all ? !!vals[0] : false;
+          row.mixed = !all;
+          row.toggle = () => { const next = all ? !vals[0] : true; this.edit(key, (list) => { list.forEach((v) => { v[d.id] = next; }); }, d.label + (next ? ' on' : ' off') + (vs.length > 1 ? ' for ' + vs.length + ' entities' : '') + ' · one undo step.'); };
+        }
+        if (row.isAsset) {
+          const mixed = vals.some((x) => x !== vals[0]);
+          const nm = mixed ? '' : vals[0];
+          const cat = this.CAT[d.kind] || [];
+          const known = !nm || cat.some((c) => c[0] === nm);
+          const K = this.KIND[d.kind] || this.KIND.Mesh;
+          const cb = this.CB.find((x) => x[0] === s.cbSel);
+          const fits = cb && cb[1] === d.kind;
+          const pickId = where + '|' + key + '|' + d.id;
+          Object.assign(row, {
+            aname: mixed ? '— ' + vals.length + ' values' : (nm ? nm + (known ? '' : ' (missing)') : 'None'),
+            afg: mixed || !nm ? '#A0A7B4' : (known ? '#E4E7EC' : '#EE7D86'),
+            aborder: nm && !known ? '#7A3A40' : '#2B303A',
+            abg: !nm || mixed ? '#20242C' : (known ? K.bg : '#3A2226'),
+            aic: !nm || mixed ? '#858D9B' : (known ? K.fg : '#EE7D86'),
+            aicon: K.icon,
+            atip: mixed ? 'Different on each entity. Pick one to set all of them.' : (nm && !known ? nm + ' is missing. Pick another, or Alt click to clear.' : 'Click to pick · Ctrl click opens ' + (nm || 'the asset') + ' · Alt click clears'),
+            pickOpen: where === 'main' && s.pickFor === pickId,
+            openPick: (ev) => {
+              if (ev && (ev.ctrlKey || ev.metaKey)) { this.setState({ msg: nm && known ? 'Opened ' + nm + ' in its own tab.' : 'Nothing to open.' }); return; }
+              if (ev && ev.altKey) { this.setAsset(key, d, ''); return; }
+              if (where !== 'main') return;
+              this.setState({ pickFor: s.pickFor === pickId ? '' : pickId, pickQ: '', menu: '' });
+            },
+            browse: () => this.browse(nm, d.kind),
+            use: () => { if (fits) this.setAsset(key, d, s.cbSel); },
+            useOff: !fits, useOp: fits ? 1 : 0.45,
+            useTip: fits ? 'Use Selected: ' + s.cbSel + ' from the Content Browser' : (cb ? s.cbSel + ' is a ' + cb[1] + '; ' + d.label + ' takes a ' + d.kind : 'Select an asset in the Content Browser first')
+          });
+          if (row.pickOpen) this.pickRow = { key, d, cur: nm };
+        }
+        return row;
+      });
+      out.push({
+        name: comp, open, rot: open ? 90 : 0, rows,
+        toggle: () => this.setState({ folds: Object.assign({}, s.folds, { [comp]: !open }) }),
+        hasMenu, menuOpen: hasMenu && s.menu === menuId,
+        toggleMenu: () => this.setState({ menu: s.menu === menuId ? '' : menuId, pickFor: '' }),
+        items: hasMenu ? this.compMenu(key, comp) : []
+      });
+    });
     return out;
   }
 
-  flash(msg) {
-    clearTimeout(this.nt);
-    this.setState({ notice: msg });
-    this.nt = setTimeout(() => this.setState({ notice: '' }), 3200);
+  pickGroups() {
+    const s = this.state;
+    const p = this.pickRow;
+    if (!p || !s.pickFor) return [];
+    const kind = p.d.kind;
+    const K = this.KIND[kind] || this.KIND.Mesh;
+    const pq = s.pickQ.trim().toLowerCase();
+    const cat = this.CAT[kind] || [];
+    const hit = (n) => !pq || n.toLowerCase().indexOf(pq) >= 0;
+    const item = (n, folder) => ({
+      name: n || 'None', folder, cur: (n || '') === (p.cur || ''), icon: n ? K.icon : 'M6 6l12 12 M18 6L6 18',
+      tbg: n ? K.bg : '#20242C', tfg: n ? K.fg : '#858D9B', fg: n ? '#E4E7EC' : '#A0A7B4',
+      pick: () => this.setAsset(p.key, p.d, n)
+    });
+    const recent = (this.RECENT[kind] || []).filter(hit).map((n) => item(n, (cat.find((c) => c[0] === n) || ['', ''])[1]));
+    const all = cat.filter((c) => hit(c[0])).map((c) => item(c[0], c[1]));
+    const groups = [];
+    if (recent.length) groups.push({ title: 'RECENT', items: recent });
+    if (all.length) groups.push({ title: (this.PLURAL[kind] || kind).toUpperCase(), items: all });
+    if (hit('none')) groups.push({ title: '', items: [item('', '')] });
+    const first = groups.length ? groups[0].items[0] : null;
+    groups.forEach((g) => g.items.forEach((o) => { o.bg = o === first ? 'rgba(134,169,244,.16)' : (o.cur ? '#20242C' : 'transparent'); }));
+    this.pickTop = first;
+    return groups;
+  }
+
+  select(k) {
+    const s = this.state;
+    if (s.target === k) return;
+    this.setState({ target: k, prevTarget: s.target, menu: '', pickFor: '', msg: '', drafts: {} });
+  }
+
+  hoverDef() {
+    const h = this.state.hover;
+    if (!h) return null;
+    const i = h.lastIndexOf('|');
+    const f = this.findDef(h.slice(i + 1));
+    return f ? { key: h.slice(0, i), d: f.d } : null;
+  }
+
+  onKeyRoot(ev) {
+    const s = this.state;
+    const k = ev.key;
+    const inField = ev.target && ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox';
+    if (k === 'Escape') {
+      if (s.menu || s.pickFor) { this.setState({ menu: '', pickFor: '', addQ: '', pickQ: '' }); return; }
+      if (s.q) { this.setState({ q: '', msg: 'Search cleared.' }); return; }
+      if (s.target !== 'doc') this.setState({ prevTarget: s.target, target: 'doc', drafts: {}, msg: 'Selection cleared, so Details shows the scene. Ctrl Alt Z brings the selection back.' });
+      return;
+    }
+    if (ev.ctrlKey && ev.altKey && (k === 'z' || k === 'Z')) {
+      this.stop(ev);
+      if (s.prevTarget) this.setState({ target: s.prevTarget, prevTarget: s.target, menu: '', pickFor: '', msg: 'Previous selection (Ctrl Alt Z).' });
+      return;
+    }
+    if (inField) return;
+    const h = this.hoverDef();
+    if (ev.ctrlKey && h && (k === 'c' || k === 'C')) { this.stop(ev); this.copyVal(h.key, h.d); return; }
+    if (ev.ctrlKey && h && (k === 'v' || k === 'V')) { this.stop(ev); this.pasteVal(h.key, h.d); return; }
+    if (ev.ctrlKey && (k === 'b' || k === 'B')) {
+      this.stop(ev);
+      if (h && h.d.t === 'asset') { const v = this.sel(s.ents, h.key).vs[0][h.d.id]; this.browse(v, h.d.kind); }
+      else this.setState({ msg: 'Hover an asset field and press Ctrl B to browse to its asset.' });
+      return;
+    }
+    if (k === 'Delete' && s.target !== 'doc') { this.setState({ msg: 'Del deletes ' + this.nameOf(s.target) + ' as one undo step. Not run on this board.' }); }
   }
 
   renderVals() {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
-    const hl = hexA(accent, 0.14);
-    const ROWS = ['#181B21', '#1C1F26'];
-    const hov = (k, i) => s.hover === k ? hl : (i === undefined ? 'transparent' : ROWS[i % 2]);
+    const key = s.target;
+    const ents = s.ents;
+    const cur = this.sel(ents, key);
+    const isDoc = key === 'doc';
+    const isInst = key === 'crate';
+    const multi = !!cur.multi;
+    const q = s.q.trim().toLowerCase();
 
-    const srcText = [
-      ['struct MSTRUCT("Health") FHealthComponent', ''],
-      ['{', ''],
-      ['    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0))', 'Health'],
-      ['    float Health = 100.0f;', 'Health'],
-      ['', ''],
-      ['    MPROPERTY(EditAnywhere, Category("Health"), ClampMin(1), Redirect("MaxHP"))', 'MaxHealth'],
-      ['    float MaxHealth = 100.0f;', 'MaxHealth'],
-      ['', ''],
-      ['    MPROPERTY(VisibleAnywhere, Transient)   // shown in the editor, never saved', 'Time'],
-      ['    float TimeSinceLastHit = 0.0f;', 'Time'],
-      ['', ''],
-      ['    MPROPERTY(SaveGame)                     // written only to save games', 'Died'],
-      ['    int32 TimesDied = 0;', 'Died'],
-      ['', ''],
-      ['    float CachedRatio = 0.0f;               // no marker: invisible to the engine', 'Cached'],
-      ['};', '']
-    ];
-    const src = srcText.map(([t, k], i) => ({ n: i + 1, segs: this.tokenize(t), bg: k && s.hover === k ? hl : 'transparent', bar: k && s.hover === k ? accent : 'transparent' }));
+    this.pickRow = null;
+    const sections = this.sections(key, 'main', q, accent);
+    const pickGroups = this.pickGroups();
 
-    const lines = this.tomlLines();
-    const saved = s.saved || this.initialSaved || (this.initialSaved = lines.map((l) => l[0]));
-    const savedKeys = {};
-    saved.forEach((t) => { const k = t.split(' = ')[0]; if (t.includes(' = ')) savedKeys[k] = t; });
-    const toml = lines.map(([t, kind, prop]) => {
-      const key = t.split(' = ')[0];
-      let mark = ' ', markFg = 'transparent';
-      if (t && !saved.includes(t)) { mark = savedKeys[key] ? '~' : '+'; markFg = mark === '+' ? '#7DCB9A' : '#E6B061'; }
-      const on = prop && s.hover === prop;
-      return { t, mark, markFg, fg: kind === 'h' ? '#E6B061' : '#C5CAD3', bg: on ? hl : 'transparent', bar: on ? accent : 'transparent' };
+    const MODES = [['rover', 'Entity'], ['crate', 'Prefab instance'], ['rocks', '3 selected'], ['doc', 'Nothing selected']];
+    const modes = MODES.map(([k, label]) => {
+      const on = s.target === k || (k === 'rocks' && key.indexOf('rock:') === 0);
+      return { label, on, bg: on ? hexA(accent, 0.22) : 'transparent', fg: on ? '#E4E7EC' : '#A0A7B4', pick: () => this.select(k) };
     });
-    const removed = saved.filter((t) => t.includes(' = ') && !lines.some((l) => l[0].split(' = ')[0] === t.split(' = ')[0]));
-    removed.forEach((t) => toml.push({ t: t + '   (removed: back to default)', mark: '−', markFg: '#EE7D86', fg: '#6B7280', bg: 'transparent', bar: 'transparent' }));
-    const clean = toml.every((l) => l.mark === ' ');
 
-    const axes = [['X', '#EE6B6B', 'X'], ['Y', '#7DCB7A', 'Y'], ['Z', '#6E9BF5', 'Z']];
-    const raxes = [['R', '#EE6B6B', 'Roll'], ['P', '#7DCB7A', 'Pitch'], ['Y', '#6E9BF5', 'Yaw']];
-    const mk = (label, key, ax, def) => ({
-      label, bg: hov(label),
-      enter: () => this.setState({ hover: label }),
-      mod: !s[key].every((v, i) => Number(v) === def[i]),
-      dot: !s[key].every((v, i) => Number(v) === def[i]) ? accent : 'transparent',
-      reset: () => this.setState({ [key]: def.map(String) }),
-      parts: s[key].map((v, i) => ({ v, a: ax[i][0], c: ax[i][1], name: ax[i][2], set: (ev) => { const arr = s[key].slice(); arr[i] = ev.target.value; this.setState({ [key]: arr }); } }))
-    });
-    const tfRows = [mk('Position', 'pos', axes, [0, 0, 0]), mk('Rotation', 'rot', raxes, [0, 0, 0]), mk('Scale', 'scale', axes, [1, 1, 1])];
-    tfRows.forEach((r, i) => { r.bg = hov(r.label, i); });
-
-    const setClamped = (key, raw, min, label) => {
-      if (raw === '' || raw === '-') { this.setState({ [key]: raw }); return; }
-      const n = Number(raw);
-      if (!isFinite(n)) return;
-      if (n < min) { this.setState({ [key]: min }); this.flash('ClampMin(' + min + ') applied: ' + label + ' ' + n + ' → ' + min + '. The CLI gets the same rule.'); return; }
-      this.setState({ [key]: n });
+    const head = {
+      single: !multi && !isDoc, multi, doc: isDoc, hasActive: !isDoc,
+      name: cur.e.name, active: !!cur.e.active,
+      icon: isDoc ? this.ICON.scene : multi ? this.ICON.multi : isInst ? this.ICON.prefab : this.ICON.entity,
+      iconFg: isDoc ? '#86A9F4' : isInst ? '#8FD3E0' : '#A0A7B4',
+      rename: (ev) => {
+        const val = ev.target.value;
+        this.edit(key, (vs, e2) => {
+          if (key.indexOf('rock:') === 0) e2.rocks.names[Number(key.slice(5))] = val;
+          else e2[key].name = val;
+        }, 'Renamed to ' + val + ' · one undo step.');
+      },
+      toggleActive: () => this.edit(key, (vs, e2) => {
+        if (key === 'rocks' || key.indexOf('rock:') === 0) e2.rocks.active = !e2.rocks.active;
+        else e2[key].active = !e2[key].active;
+      }, (cur.e.active ? 'Deactivated ' : 'Activated ') + cur.e.name + ' · one undo step.')
     };
 
-    const legend = [
-      ['EditAnywhere', 'Editable field. The widget comes from the type: float → number + optional slider.'],
-      ['VisibleAnywhere', 'Shown read-only, with a lock.'],
-      ['Transient', '“not saved” tag; never written to any file.'],
-      ['SaveGame', 'Hidden from the Inspector; written only to save games.'],
-      ['Category("…")', 'Groups fields under a small heading.'],
-      ['ClampMin / ClampMax', 'Slider limits and validation, in the editor and in commands.'],
-      ['DisplayName / Tooltip', 'Label text (default: “MaxHealth” → “Max Health”) and hover help.'],
-      ['Redirect("MaxHP")', 'Old files that say MaxHP still load. Nothing shows in the UI.'],
-      ['no specifier', 'Saved, but not shown in the editor.'],
-      ['no marker', 'Invisible to the engine: not shown, not saved.']
-    ].map(([spec, ui]) => ({ spec, ui }));
+    const chips = multi ? ents.rocks.names.map((name, i) => ({ name, narrow: () => this.setState({ target: 'rock:' + i, prevTarget: key, menu: '', pickFor: '', msg: 'Narrowed to ' + name + '. Ctrl Alt Z goes back to all three.' }) })) : [];
+
+    let partial = '';
+    if (multi) {
+      const lists = ents.rocks.compsOf;
+      const some = [];
+      lists.forEach((l) => l.forEach((c) => { if (some.indexOf(c) < 0 && !lists.every((m) => m.indexOf(c) >= 0)) some.push(c); }));
+      partial = some.map((c) => { const who = ents.rocks.names.filter((n, i) => lists[i].indexOf(c) >= 0); return c + ' only on ' + who.join(', '); }).join(' · ');
+      if (partial) partial = 'Not shown: ' + partial + '. Click a name to edit it.';
+    }
+
+    const nm = cur.e.name;
+    const detItems = [
+      { label: 'Copy Id', key: '', fg: '#E4E7EC', run: () => this.setState({ menu: '', msg: 'Copied the id of ' + nm + '.' }) },
+      { label: 'Collapse All', key: '', fg: '#E4E7EC', run: () => { const f = {}; Object.keys(this.DEF).forEach((c) => { f[c] = false; }); this.setState({ menu: '', folds: f }); } },
+      { label: 'Expand All', key: '', fg: '#E4E7EC', run: () => this.setState({ menu: '', folds: {} }) },
+      { label: 'New Pinned Copy', key: '', fg: '#E4E7EC', run: () => this.setState({ menu: '', pin: key, pinOpen: true, msg: 'Pinned a copy of Details to ' + nm + '. It stays there while the selection changes.' }) }
+    ];
+    if (!isDoc) detItems.push({ label: 'Delete', key: 'Del', fg: '#EE7D86', run: () => this.setState({ menu: '', msg: 'Delete removes ' + nm + ' as one undo step. Not run on this board.' }) });
+
+    const have = this.compsOf(key);
+    const aq = s.addQ.trim().toLowerCase();
+    let firstAdd = null;
+    const addGroups = this.ADD.map(([title, list]) => ({
+      title,
+      items: list.filter((n) => have.indexOf(n) < 0 && (!aq || n.toLowerCase().indexOf(aq) >= 0)).map((n) => {
+        const o = { name: n, hint: '', add: () => this.addComp(n) };
+        if (!firstAdd) { firstAdd = o; o.hint = 'Enter'; }
+        return o;
+      })
+    })).filter((g) => g.items.length);
+    addGroups.forEach((g) => g.items.forEach((o) => { o.bg = o === firstAdd ? hexA(accent, 0.16) : 'transparent'; }));
+
+    const c = ents.crate;
+    const ovr = isInst ? Object.keys(c.base).filter((id) => !this.same(c.v[id], c.base[id])) : [];
+    const inst = {
+      prefab: c.prefab, none: ovr.length === 0, open: s.ovrOpen && ovr.length > 0,
+      label: ovr.length === 0 ? 'No overrides' : ovr.length + (ovr.length === 1 ? ' override' : ' overrides'),
+      toggle: () => this.setState({ ovrOpen: !s.ovrOpen }),
+      rows: ovr.map((id, i) => {
+        const f = this.findDef(id);
+        return {
+          path: f.comp + '.' + f.d.label, from: this.show(c.base[id], f.d), to: this.show(c.v[id], f.d), bg: i % 2 ? '#162227' : 'transparent',
+          revert: () => this.edit('crate', (vs) => { vs[0][id] = this.clone(c.base[id]); }, f.d.label + ' reverted to ' + c.prefab + ' · one undo step.'),
+          apply: () => this.edit('crate', (vs, e2) => { e2.crate.base[id] = this.clone(c.v[id]); }, 'Applied ' + f.d.label + ' to ' + c.prefab + '. The other 4 instances follow unless they override it.')
+        };
+      }),
+      revertAll: () => this.edit('crate', (vs) => { ovr.forEach((id) => { vs[0][id] = this.clone(c.base[id]); }); }, 'Reverted all ' + ovr.length + ' overrides · one undo step.'),
+      applyAll: () => this.edit('crate', (vs, e2) => { ovr.forEach((id) => { e2.crate.base[id] = this.clone(c.v[id]); }); }, 'Applied ' + ovr.length + ' overrides to ' + c.prefab + '. The other 4 instances follow.')
+    };
+
+    const hints = {
+      rover: '↺ marks a value that differs from its default; a click resets it. A placed entity’s root Transform is never marked.',
+      crate: '↺ in the prefab tone: the value differs from CrateStack. Edit a field and it joins the overrides list.',
+      rocks: '“—” marks an axis that differs between them. An edit writes only that axis; +10 or *2 applies to each one’s own value.',
+      doc: 'Nothing selected, so Details shows the scene itself: World Settings and both physics sections live here.'
+    };
+    const status = s.msg || hints[key] || 'Narrowed to one of the three. Ctrl Alt Z goes back.';
+
+    const pinOn = s.pinOpen;
+    const pin = { name: pinOn ? this.nameOf(s.pin) : '', sections: pinOn ? this.sections(s.pin, 'pin', '', accent) : [] };
+
+    const tiles = this.CB.map(([name, kind, folder]) => {
+      const K = this.KIND[kind];
+      const on = s.cbSel === name;
+      return {
+        name, kind, sel: on, icon: K.icon, tbg: K.bg, tfg: K.fg, tip: folder + '/' + name + ' · ' + kind,
+        bg: on ? hexA(accent, 0.2) : 'transparent', ring: on ? hexA(accent, 0.55) : 'transparent',
+        pick: () => this.setState({ cbSel: name, msg: name + ' selected in the Content Browser. Details did not change.' })
+      };
+    });
+
+    const keys = [
+      ['Search the properties', 'Ctrl F'], ['Commit, cancel typing', 'Enter, Esc'], ['Next axis', 'Tab'],
+      ['Step a number (×10)', 'Up, Down (Shift)'], ['Scrub fine, snapped', 'Shift, Ctrl drag'],
+      ['Copy, paste a value (hover)', 'Ctrl C, Ctrl V'], ['Open the asset', 'Ctrl click'], ['Clear an asset field', 'Alt click'],
+      ['Browse to Asset', 'Ctrl B'], ['Rename', 'F2'], ['Delete', 'Del'], ['Clear the selection (Esc chain, last)', 'Esc'],
+      ['Previous selection', 'Ctrl Alt Z'], ['Focus Details', 'Alt 2']
+    ].map(([job, k], i) => ({ job, key: k, bg: i % 2 ? '#1C1F26' : '#181B21' }));
 
     return {
-      accent, src, toml, tfRows, legend, clean,
-      showHidden: s.showHidden, toggleHidden: () => this.setState({ showHidden: !s.showHidden }),
-      leave: () => this.setState({ hover: '' }),
-      enterHealth: () => this.setState({ hover: 'Health' }), enterMax: () => this.setState({ hover: 'MaxHealth' }),
-      enterTime: () => this.setState({ hover: 'Time' }), enterDied: () => this.setState({ hover: 'Died' }), enterCached: () => this.setState({ hover: 'Cached' }),
-      healthBg: hov('Health', 0), maxBg: hov('MaxHealth', 1), timeBg: hov('Time', 2), diedBg: hov('Died'), cachedBg: hov('Cached'),
-      health: s.health, maxHealth: s.maxHealth,
-      healthMod: Number(s.health) !== 100, maxMod: Number(s.maxHealth) !== 100,
-      healthDot: Number(s.health) !== 100 ? accent : 'transparent', maxDot: Number(s.maxHealth) !== 100 ? accent : 'transparent',
-      onHealth: (ev) => setClamped('health', ev.target.value, 0, 'Health'),
-      onMax: (ev) => setClamped('maxHealth', ev.target.value, 1, 'Max Health'),
-      resetHealth: () => this.setState({ health: 100 }), resetMax: () => this.setState({ maxHealth: 100 }),
-      notice: s.notice,
-      onSave: () => this.setState({ saved: lines.map((l) => l[0]) }),
-      saveOpacity: clean ? 0.45 : 1,
-      saveState: clean ? 'Saved' : 'Unsaved changes', saveStateFg: clean ? '#7DCB9A' : '#E6B061'
+      accent, modes, head, chips, partial, sections, pickGroups, inst, isInst, detItems, addGroups, tiles, keys, pin,
+      sceneIcon: this.ICON.scene,
+      dirty: s.dirty, q: s.q, addQ: s.addQ, pickQ: s.pickQ,
+      onKey: (ev) => this.onKeyRoot(ev),
+      onQ: (ev) => this.setState({ q: ev.target.value }),
+      onAddQ: (ev) => this.setState({ addQ: ev.target.value }),
+      onPickQ: (ev) => this.setState({ pickQ: ev.target.value }),
+      addKey: (ev) => {
+        if (ev.key === 'Enter') { this.stop(ev); if (firstAdd) firstAdd.add(); }
+        else if (ev.key === 'Escape') { this.stop(ev); this.setState({ menu: '', addQ: '' }); }
+      },
+      pickKey: (ev) => {
+        if (ev.key === 'Enter') { this.stop(ev); if (this.pickTop) this.pickTop.pick(); }
+        else if (ev.key === 'Escape') { this.stop(ev); this.setState({ pickFor: '', pickQ: '' }); }
+      },
+      detOpen: s.menu === 'det', toggleDet: () => this.setState({ menu: s.menu === 'det' ? '' : 'det', pickFor: '' }),
+      detTip: isDoc ? 'Copy Id · Collapse All · Expand All · New Pinned Copy' : 'Copy Id · Collapse All · Expand All · New Pinned Copy · Delete (Del)',
+      canAdd: !isDoc, addOpen: s.menu === 'add' && !isDoc,
+      toggleAdd: () => this.setState({ menu: s.menu === 'add' ? '' : 'add', addQ: '', pickFor: '' }),
+      addEmpty: addGroups.length === 0,
+      noHits: sections.length === 0,
+      status, msgFg: s.msg ? '#C9D9FA' : '#A0A7B4',
+      pinOn, pinOff: !pinOn,
+      closePin: () => this.setState({ pinOpen: false, msg: 'Pinned copy closed.' }),
+      newPin: () => this.setState({ pin: key, pinOpen: true, msg: 'Pinned a copy of Details to ' + nm + '.' })
     };
   }
 }

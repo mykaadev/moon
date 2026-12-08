@@ -30,7 +30,7 @@ input{font:inherit;color:inherit}
 .shot{background-color:#151A24;background-image:linear-gradient(rgba(134,169,244,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(134,169,244,.07) 1px,transparent 1px);background-size:24px 24px}
 </style>
 </helmet>
-<div class="ui" style="width: 100%; min-height: 760px; background: #111317; display: flex; flex-wrap: wrap">
+<div class="ui" style="width: 100%; min-height: 760px; background: #111317; display: flex; flex-wrap: wrap; position: relative">
 
   <aside style="flex: 1 1 220px; max-width: 100%; min-height: 760px; display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; background: #0C0E11; border-right: 1px solid #23272F">
     <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 12px">
@@ -126,7 +126,7 @@ input{font:inherit;color:inherit}
                 {{ buildLabel }}
               </button>
               <div style="display: flex; gap: 6px">
-                <a href="Main.dc.html" class="btn" title="Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens." style="flex: 1">Open in Editor</a>
+                <button class="btn" onClick="{{ onOpenEditor }}" disabled="{{ openDisabled }}" title="Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens." style="flex: 1">Open in Editor</button>
                 <button class="btn" aria-label="More actions" title="Show in folder · Remove from list" style="width: 28px; padding: 0">⋯</button>
               </div>
             </div>
@@ -244,6 +244,72 @@ input{font:inherit;color:inherit}
       </div>
     </sc-if>
   </main>
+
+  <sc-if value="{{ splashOn }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(8,9,11,{{ sp.dim }})">
+      <div role="img" aria-label="moon splash screen, {{ sp.statusLine }}" style="position: relative; width: 600px; height: 250px; flex: none; overflow: hidden; border-radius: 6px; background: #111317; background-image: radial-gradient(ellipse at 30% 20%, #1A1E26 0, #111317 62%); border: 1px solid #23272F; box-shadow: 0 24px 70px rgba(0,0,0,.6); opacity: {{ sp.splashOpacity }}; transform: scale({{ sp.splashScale }})">
+        <sc-for list="{{ sp.stars }}" as="s" hint-placeholder-count="12">
+          <span style="position: absolute; left: {{ s.x }}px; top: {{ s.y }}px; width: {{ s.size }}px; height: {{ s.size }}px; border-radius: 50%; background: #C9D6F5; opacity: {{ s.o }}"></span>
+        </sc-for>
+        <svg viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 600px; height: 130px">
+          <defs>
+            <linearGradient id="launcherRidgeFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#191D25"></stop>
+              <stop offset="1" stop-color="#121419"></stop>
+            </linearGradient>
+            <linearGradient id="launcherRidgeRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#86A9F4" stop-opacity="0"></stop>
+              <stop offset="0.55" stop-color="#86A9F4" stop-opacity="1"></stop>
+              <stop offset="1" stop-color="#86A9F4" stop-opacity="0.6"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M 195 130 C 280 127, 322 106, 384 103 S 456 106, 494 86 S 562 66, 600 74 L 600 130 Z" fill="url(#launcherRidgeFill)" opacity="0.9"></path>
+          <path d="M 195 130 C 280 127, 322 106, 384 103 S 456 106, 494 86 S 562 66, 600 74" fill="none" stroke="url(#launcherRidgeRim)" style="stroke-width: 1" opacity="{{ sp.ridgeOpacity }}"></path>
+        </svg>
+
+        <span style="position: absolute; left: 14px; top: 10px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: {{ sp.kindFg }}"><span style="width: 5px; height: 5px; border-radius: 50%; background: {{ sp.kindFg }}"></span>{{ sp.kindLabel }}</span>
+        <span style="position: absolute; right: 12px; top: 10px; font-size: 10.5px; color: #5C6370; letter-spacing: .02em">{{ sp.corner }}</span>
+
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px">
+          <svg viewBox="3 3.5 18 18" aria-hidden="true" style="width: 50px; height: 50px; flex: none; overflow: visible; filter: drop-shadow(0 0 {{ sp.glow }}px {{ sp.moonColor }})">
+            <defs>
+              <mask id="launcherMoonMask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                <rect x="0" y="0" width="24" height="24" fill="#fff"></rect>
+                <circle cx="{{ sp.shadowX }}" cy="{{ sp.shadowY }}" r="{{ sp.shadowR }}" fill="#000"></circle>
+              </mask>
+            </defs>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="{{ accent }}" opacity="{{ sp.earthshine }}"></circle>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="none" stroke="{{ sp.moonColor }}" style="stroke-width: 0.45" opacity="{{ sp.ring }}"></circle>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="{{ sp.moonColor }}" opacity="{{ sp.discOpacity }}" mask="url(#launcherMoonMask)"></circle>
+          </svg>
+          <div aria-hidden="true" style="display: flex; font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: #E4E7EC; padding-bottom: 5px">
+            <sc-for list="{{ sp.letters }}" as="l" hint-placeholder-count="4">
+              <span style="display: inline-block; opacity: {{ l.o }}; transform: translateY({{ l.y }}px)">{{ l.ch }}</span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: flex-end; gap: 12px; opacity: {{ sp.footerOpacity }}">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 12px; font-weight: 600; color: #E4E7EC">{{ sp.project }}<span style="font-weight: 400; color: #5C6370"> · {{ sp.detail }}</span></span>
+            <span class="mono" style="font-size: 11px; color: {{ sp.statusFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ sp.statusLine }}</span>
+          </div>
+          <span class="mono" style="font-size: 11px; color: #A0A7B4">{{ sp.percentText }}</span>
+        </div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #1D2027">
+          <div style="height: 2px; width: {{ sp.percent }}%; background: {{ sp.bar }}; box-shadow: 0 0 8px {{ sp.bar }}"></div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; right: 16px; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 30px rgba(0,0,0,.5)">
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #4FB27A"></span>
+      <span>{{ toast }}</span>
+      <sc-if value="{{ toastLink }}" hint-placeholder-val="{{ false }}"><a href="Main.dc.html" style="text-decoration: none">See the editor ›</a></sc-if>
+      <button onClick="{{ closeToast }}" aria-label="Dismiss" style="color: #858D9B">×</button>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1200,"height":760}}'>
@@ -251,7 +317,7 @@ class Component extends DCLogic {
   state = {
     view: 'projects', sel: 'sandbox', search: '', config: 'Development',
     name: 'MyGame', folder: '/mnt/dev/Dev/Software/moon/Projects', desc: '', template: 'blank', copied: false,
-    log: [], running: false, pct: 0, result: null,
+    log: [], running: false, pct: 0, result: null, splash: null, toast: '', toastLink: false,
     projects: [
       { id: 'sandbox', name: 'Sandbox', path: '…/moon/Projects/Sandbox/Sandbox.project', desc: 'A place to try engine features.', guid: 'd477ab66-4a2a-49ed-8311-c837cbdae3e1', version: '0.1.0', status: 'built', opened: 'Today, 18:52', thumb: '#2C4A7A' },
       { id: 'first', name: 'FirstGame', path: '…/Games/FirstGame/FirstGame.project', desc: '[Roadmap step 1 — your first small 2D game]', guid: '9c51e0a2-77b3-4d1f-a6e8-0f3b2c9d4e15', version: '0.1.0', status: 'never', opened: 'Yesterday', thumb: '#4A3A1C' },
@@ -259,7 +325,106 @@ class Component extends DCLogic {
     ]
   };
 
-  componentWillUnmount() { (this.timers || []).forEach(clearTimeout); }
+  componentDidMount() {
+    this.last = performance.now();
+    this.ticker = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      const sp = this.state.splash;
+      if (!sp || sp.failAt) return;
+      const t = sp.t + dt;
+      const ends = this.splashTimes(sp);
+      const failStep = sp.steps.findIndex((x) => x[3]);
+      if (failStep >= 0 && t >= ends.at[failStep + 1]) { this.failSplash(); return; }
+      if (t >= ends.close) { this.finishSplash(); return; }
+      this.setState({ splash: Object.assign({}, sp, { t }) });
+    }, 16);
+  }
+
+  componentWillUnmount() { (this.timers || []).forEach(clearTimeout); clearInterval(this.ticker); clearTimeout(this.failTimer); }
+
+  splashTimes(sp) {
+    const start = 0.4;
+    const at = [start];
+    sp.steps.forEach((x) => at.push(at[at.length - 1] + x[1]));
+    const end = at[at.length - 1];
+    return { start, at, end, close: end + 0.55 };
+  }
+
+  startSplash(kind, p) {
+    const cfg = this.state.config === 'Shipping' ? 'Development' : this.state.config;
+    const build = p.status !== 'built';
+    const steps = kind === 'create'
+      ? [['Copying the Blank template', 0.5, 0], ['Filling in names and ids', 0.3, 0], ['Writing ' + p.name + '.project', 0.25, 0], ['Configuring the build', 0.6, 0], ['Building ' + p.name + ' (' + cfg + ')', 1.4, 41], ['Starting ' + p.name + 'Editor', 0.35, 0], ['Registering assets', 0.4, 2], ['Opening the editor', 0.4, 0]]
+      : (build ? [['Building ' + p.name + ' (' + cfg + ')', 1.4, 41, p.id === 'first']] : []).concat([['Starting ' + p.name + 'Editor', 0.35, 0], ['Mounting engine content', 0.4, 0], ['Reading project settings', 0.25, 0], ['Registering assets', 1.0, 214], ['Loading the start scene', 0.7, 0], ['Opening the editor', 0.4, 0]]);
+    this.last = performance.now();
+    this.setState({ splash: { kind, project: p, steps, t: 0, failAt: 0 }, toast: '', toastLink: false });
+  }
+
+  failSplash() {
+    const sp = this.state.splash;
+    this.setState({ splash: Object.assign({}, sp, { failAt: sp.t || 1 }) });
+    this.failTimer = setTimeout(() => {
+      const p = sp.project;
+      this.setState({ splash: null });
+      this.runBuild(p, true);
+    }, 1600);
+  }
+
+  finishSplash() {
+    const sp = this.state.splash;
+    const p = Object.assign({}, sp.project, { status: 'built', opened: 'Just now' });
+    const known = this.state.projects.some((x) => x.id === p.id);
+    const projects = known ? this.state.projects.map((x) => x.id === p.id ? p : x) : [p].concat(this.state.projects);
+    this.setState({ splash: null, projects, sel: p.id, view: 'projects', toast: sp.kind === 'create' ? 'Created ' + p.name + ' and opened its editor' : p.name + 'Editor is open', toastLink: true });
+  }
+
+  splashVals(sp, accent) {
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const t = sp.t;
+    const T = this.splashTimes(sp);
+    const fail = !!sp.failAt;
+    const create = sp.kind === 'create';
+    const percent0 = clamp((t - T.start) / (T.end - T.start));
+    const phase = create ? ease(Math.max(percent0, 0)) : ease((t - 0.15) / 0.9);
+    let statusLine = 'Starting';
+    sp.steps.forEach((x, i) => {
+      const a = T.at[i], b = T.at[i + 1];
+      if (t >= a && t < b) statusLine = x[0] + (x[2] ? '  ' + Math.floor(clamp((t - a) / (b - a)) * x[2]) + ' / ' + x[2] : '');
+    });
+    if (t >= T.end) statusLine = 'Ready';
+    if (fail) statusLine = 'Build failed · the output is in the Launcher';
+    const percent = percent0 * 100;
+    const cfg = (this.state.config === 'Shipping' ? 'Development' : this.state.config).toLowerCase();
+    const moonColor = fail ? '#8A6A70' : accent;
+    const fade = clamp((t - T.end - 0.15) / 0.4);
+    const stars = [];
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 197.3) % 596, y = (i * 83.7 + (i % 5) * 31) % 160;
+      stars.push({ x: x.toFixed(1), y: y.toFixed(1), size: i % 7 === 0 ? 2 : 1, o: (0.12 + (i % 4) * 0.06 + 0.12 * Math.sin(t * (0.8 + (i % 3) * 0.5) + i)).toFixed(3) });
+    }
+    const pulse = t > 1.2 ? 0.5 + 0.5 * Math.sin((t - 1.2) * 2.2) : 0;
+    return {
+      dim: (0.55 * clamp(t / 0.25) * (1 - fade)).toFixed(3),
+      stars, ridgeOpacity: (0.07 + 0.18 * ease(t / 1.2)).toFixed(3),
+      shadowX: lerp(11.82, 14.75, phase).toFixed(3), shadowY: lerp(12.18, 9.25, phase).toFixed(3), shadowR: lerp(8.9, 7.425, phase).toFixed(3),
+      earthshine: (0.07 * ease(t / 0.3)).toFixed(3), discOpacity: (ease(t / 0.3) * (fail ? 0.55 : 1)).toFixed(3),
+      ring: (create ? 0.5 * ease(t / 0.3) * (1 - phase * 0.8) : 0).toFixed(3), moonColor,
+      glow: fail ? '0' : (lerp(0, 10, phase) + pulse * 4).toFixed(2),
+      kindLabel: fail ? 'BUILD FAILED' : (create ? 'NEW PROJECT' : 'OPENING PROJECT'), kindFg: fail ? '#F5A3AA' : (create ? '#8FDCAB' : '#A9C2F8'),
+      corner: '0.1 · ' + cfg + ' · editor',
+      detail: create ? 'from the Blank template' : (fail ? 'could not build' : 'in the editor'),
+      letters: ['m', 'o', 'o', 'n'].map((ch, i) => { const k = ease((t - 0.55 - i * 0.08) / 0.35); return { ch, o: k.toFixed(3), y: ((1 - k) * 10).toFixed(2) }; }),
+      footerOpacity: ease((t - 0.35) / 0.4).toFixed(3),
+      project: sp.project.name,
+      statusLine, statusFg: fail ? '#F5A3AA' : '#858D9B', bar: fail ? '#EE7D86' : accent,
+      percent: percent.toFixed(2), percentText: fail ? '' : Math.floor(percent) + ' %',
+      splashOpacity: (1 - fade).toFixed(3), splashScale: (1 - 0.02 * fade).toFixed(4)
+    };
+  }
 
   validate(n, projects) {
     const reserved = ['core', 'engine', 'projects', 'gameprogram', 'launcher', 'coretests', 'projectstests', 'thirdpartyimgui'];
@@ -273,7 +438,7 @@ class Component extends DCLogic {
     return '';
   }
 
-  runBuild(p) {
+  runBuild(p, instant) {
     (this.timers || []).forEach(clearTimeout);
     this.timers = [];
     const cfg = this.state.config;
@@ -296,6 +461,10 @@ class Component extends DCLogic {
       lines.push(['error: undefined reference to “CreateGame()”', '#EE7D86']);
       lines.push(['hint: the gameplay module needs IMPLEMENT_GAME(M' + p.name + 'Game) in one .cpp file.', '#E6B061']);
       lines.push(['Build failed (exit code 1). The game was not started.', '#EE7D86']);
+    }
+    if (instant) {
+      this.setState({ log: lines.map((l) => ({ text: l[0], fg: l[1] })), running: false, pct: 100, result: ok ? 'ok' : 'fail', projects: this.state.projects.map((x) => x.id === p.id ? Object.assign({}, x, { status: ok ? 'built' : 'failed', opened: 'Just now' }) : x) });
+      return;
     }
     this.setState({ log: [], running: true, pct: 0, result: null });
     lines.forEach((l, i) => {
@@ -375,7 +544,11 @@ class Component extends DCLogic {
       selShotNote: missing ? 'The folder was moved or deleted' : 'No screenshot yet · game thumbnails come later',
       selCommand: 'Engine/Build.sh ' + s.config + ' --project ' + dir + ' --run',
       buildLabel: missing ? 'Locate Folder…' : (s.running ? 'Building…' : 'Build & Run'),
-      buildDisabled: s.running,
+      buildDisabled: s.running || !!s.splash,
+      openDisabled: missing || s.running || !!s.splash,
+      onOpenEditor: () => { if (!missing) this.startSplash('open', sel); },
+      splashOn: !!s.splash, sp: s.splash ? this.splashVals(s.splash, accent) : {},
+      toast: s.toast || false, toastLink: s.toastLink, closeToast: () => this.setState({ toast: '' }),
       buildBg: missing ? '#2A2F39' : accent, buildFg: missing ? '#E4E7EC' : '#0D1220',
       onBuild: () => { if (!missing) this.runBuild(sel); },
       onCancel: () => { (this.timers || []).forEach(clearTimeout); this.setState({ running: false, log: s.log.concat([{ text: 'Build cancelled. Nothing was started.', fg: '#E6B061' }]) }); },
@@ -389,12 +562,13 @@ class Component extends DCLogic {
       nameMsg: err || 'Becomes the folder, module, executable and the class M' + s.name + 'Game.',
       nameMsgFg: err ? '#F5A3AA' : '#7DCB9A',
       nameBorder: err ? '#B4535C' : '#2B303A',
-      createDisabled: !!err, createBg: err ? '#2A2F39' : accent, createFg: err ? '#858D9B' : '#0D1220',
+      createDisabled: !!err || !!s.splash, createBg: err ? '#2A2F39' : accent, createFg: err ? '#858D9B' : '#0D1220',
       newCommand: 'Launcher -NewProject=' + n + ' -Location=' + s.folder + ' -Template=Blank',
       onCreate: () => {
         if (err) return;
         const p = { id: 'p' + Date.now(), name: s.name, path: s.folder + '/' + s.name + '/' + s.name + '.project', desc: s.desc, guid: 'new GUID on create', version: '0.1.0', status: 'never', opened: 'Just now', thumb: '#1E3A40' };
-        this.setState({ projects: [p].concat(s.projects), sel: p.id, view: 'projects', name: 'MyGame2', log: [{ text: 'Created ' + p.name + ' from the Blank template. Press Build & Run to try it.', fg: '#7DCB9A' }], result: null, pct: 0 });
+        this.setState({ name: s.name + '2', log: [{ text: 'Created ' + p.name + ' from the Blank template and opened its editor.', fg: '#7DCB9A' }], result: null, pct: 0 });
+        this.startSplash('create', p);
       }
     };
   }

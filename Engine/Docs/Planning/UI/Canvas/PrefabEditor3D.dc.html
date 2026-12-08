@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Prefab editor — Turret (3D)</title>
+<title>Prefab document — CrateStack beside Outpost</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -17,267 +17,501 @@ a{color:#86A9F4}a:hover{color:#A9C2F8}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
 .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
 input{font:inherit;color:inherit}
 .hov:hover{background:#252932 !important}
-.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 7px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
 .tb:hover{background:#262A33;color:#E4E7EC}
 .fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
 .fld:focus{border-color:#86A9F4}
 .scroll{overflow:auto}
 .scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
-.checker{background-color:#171A20;background-image:repeating-conic-gradient(#1C2027 0 25%,transparent 0 50%);background-size:24px 24px}
-@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-12px)}}
-.bob{animation:bob .7s ease-in-out infinite alternate}
+.sky3d{background:linear-gradient(#1C2434,#151922 55%,#12151B)}
 .doctab:hover{background:#1D2027}
-.v3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.v3 path{vector-effect:non-scaling-stroke}
-.v3 .hit{pointer-events:visiblePainted;cursor:pointer}
-.sky3d{background:linear-gradient(#1C2434,#151922 60%,#12151B)}
+.tabx:hover{background:#2B303A;color:#E4E7EC}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4}
+.vw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vw path{vector-effect:non-scaling-stroke}
+.vw .hit{pointer-events:visiblePainted;cursor:pointer}
 </style>
 </helmet>
-<div class="ui" style="width: 100%; min-height: 860px; background: #111317; display: flex; flex-direction: column">
+<div class="ui" tabindex="-1" onKeyDown="{{ onKey }}" style="width: 100%; height: 900px; min-height: 900px; position: relative; background: #111317; display: flex; flex-direction: column; outline: none">
 
-  <nav aria-label="Open documents" style="height: 30px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F; overflow-x: auto">
-    <sc-for list="{{ docTabs }}" as="t" hint-placeholder-count="5">
-      <a href="{{ t.href }}" class="doctab" aria-current="{{ t.current }}" style="display: flex; align-items: center; gap: 6px; padding: 0 12px; text-decoration: none; white-space: nowrap; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
-        <span style="width: 7px; height: 7px; border-radius: 2px; background: {{ t.color }}"></span>{{ t.label }}<span style="font-size: 10px; color: #6B7280">{{ t.kind }}</span>
-      </a>
-    </sc-for>
-  </nav>
-
-  <div role="toolbar" aria-label="Prefab tools" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
-    <button class="tb" onClick="{{ onSave }}" style="border: 1px solid #2B303A">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"></path></svg>Save
+  <div role="toolbar" aria-label="Board controls" style="height: 32px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #0A0B0E; border-bottom: 1px solid #23272F">
+    <span style="padding: 1px 6px; border-radius: 3px; background: #1D2027; color: #A0A7B4; font-size: 10.5px; font-weight: 600; letter-spacing: .04em">BOARD</span>
+    <button class="tb" aria-pressed="{{ split }}" onClick="{{ toggleSplit }}" title="Split Right (Ctrl \): the prefab beside the scene that uses it, two complete editors. Off: one group, one tab in front" style="height: 24px; border: 1px solid {{ splitBorder }}; color: {{ splitFg }}">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M12 5v14"></path></svg>Side by side<span class="kbd">Ctrl \</span>
     </button>
-    <a class="tb" href="Assets.dc.html">Browse</a>
-    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
-    <span style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 3px; background: #15292E; color: #8FD3E0; font-weight: 600">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>Prefab
-    </span>
-    <span class="mono" style="font-size: 11px; color: #A0A7B4">{{ prefabPath }}</span>
-    <span class="mono" style="font-size: 10.5px; color: #6B7280">{{ prefabGuid }}</span>
-    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
-    <span style="color: #858D9B">Example</span>
-    <div role="radiogroup" aria-label="Example prefab" style="display: flex; gap: 1px; padding: 1px; border-radius: 3px; background: #0F1115">
-      <sc-for list="{{ examples }}" as="o" hint-placeholder-count="2">
-        <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="height: 22px; padding: 0 8px; border-radius: 2px; font-weight: 600; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 2px"></span>
+    <span style="color: #858D9B; font-size: 11px">Opened from</span>
+    <div role="radiogroup" aria-label="Opened from" style="display: flex; gap: 1px; padding: 1px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F">
+      <sc-for list="{{ froms }}" as="o" hint-placeholder-count="2">
+        <button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="height: 22px; padding: 0 9px; border-radius: 3px; background: {{ o.bg }}; color: {{ o.fg }}; font-weight: 600">{{ o.label }}</button>
       </sc-for>
     </div>
-    <div style="flex: 1 1 20px"></div>
-    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ showCollision }}" onChange="{{ toggleCollision }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Collision</label>
-    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ showPivot }}" onChange="{{ togglePivot }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Pivot</label>
-    <button class="tb" onClick="{{ toggleSim }}" aria-pressed="{{ simulating }}" style="border: 1px solid {{ simBorder }}; color: {{ simFg }}">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill: currentColor"><path d="M7 5l12 7-12 7z"></path></svg>{{ simLabel }}
+    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 2px"></span>
+    <button class="tb" onClick="{{ onDiskChange }}" title="Pretend another program rewrote CrateStack on disk. With unsaved edits the document asks Reload or Keep Mine; without, it reloads quietly" style="height: 24px; border: 1px solid #2B303A">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12l4 4v12H4z M8 13h8 M8 17h5"></path></svg>Change on disk
     </button>
+    <div style="flex: 1"></div>
+    <span style="color: #858D9B; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Esc clears the selection last · Ctrl Alt Z brings it back · Ctrl E on an instance opens CrateStack</span>
   </div>
 
-  <div style="flex: none; display: flex; flex-wrap: wrap; min-height: 560px">
-
-    <section aria-label="Prefab hierarchy" style="flex: 1 1 260px; height: 560px; display: flex; flex-direction: column; background: #181B21; border-right: 1px solid #23272F">
-      <div style="height: 26px; flex: none; display: flex; align-items: center; padding: 0 10px; font-weight: 600; background: #15181D; border-bottom: 1px solid #23272F">Prefab Hierarchy</div>
-      <div role="row" style="height: 20px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F">
-        <span style="padding-left: 10px">Label</span><span style="padding-left: 6px; border-left: 1px solid #23272F">Type</span>
-      </div>
-      <div class="scroll" style="flex: 1; min-height: 0">
-        <sc-for list="{{ tree }}" as="r" hint-placeholder-count="5">
-          <button class="hov" onClick="{{ r.pick }}" style="width: 100%; height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 90px; align-items: center; text-align: left; background: {{ r.bg }}">
-            <span style="display: flex; align-items: center; gap: 5px; padding-left: {{ r.indent }}px; min-width: 0">
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.iconFg }}"><path d="{{ r.icon }}"></path></svg>
-              <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: {{ r.weight }}">{{ r.name }}</span>
-            </span>
-            <span style="padding-left: 6px; font-size: 11px; color: #A0A7B4">{{ r.type }}</span>
-          </button>
-        </sc-for>
-      </div>
-      <div style="flex: none; padding: 8px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B; line-height: 1.45">The root is what scenes place. Children are part of the prefab and cannot be removed from an instance.</div>
-    </section>
-
-    <section aria-label="Prefab viewport" style="flex: 999 1 460px; min-width: 0; height: 560px; display: flex; flex-direction: column">
-      <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F; color: #A0A7B4">
-        <span style="color: #E4E7EC; font-weight: 600">Viewport</span>
-        <span>· isolated, no scene · {{ vpMode }}</span>
-        <div style="flex: 1"></div>
-        <span class="mono" style="font-size: 10.5px">{{ vpZoom }}</span>
-      </div>
-      <div class="{{ vpCls }}" style="flex: 1; position: relative; overflow: hidden">
-        <sc-if value="{{ is2D }}" hint-placeholder-val="{{ true }}">
-        <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 70%; height: 1px; background: rgba(160,167,180,.25)"></div>
-        <span aria-hidden="true" class="mono" style="position: absolute; right: 10px; top: calc(70% + 4px); font-size: 10px; color: #6B7280">Z = 0</span>
-        <div class="{{ simCls }}" style="position: absolute; left: 50%; top: 70%; width: 0; height: 0">
-          <div aria-hidden="true" style="position: absolute; left: -70px; top: -10px; width: 140px; height: 20px; border-radius: 50%; background: #000; opacity: {{ shadowOpacity }}"></div>
-          <button aria-label="Select Body" onClick="{{ pickBody }}" style="position: absolute; left: -80px; top: -116px; width: 160px; height: 116px; border-radius: 46% 46% 14% 14%; background: {{ bodyColor }}; outline: {{ bodyOutline }}; outline-offset: 3px"></button>
-          <button aria-label="Select Eyes" onClick="{{ pickEyes }}" style="position: absolute; left: -40px; top: -82px; width: 80px; height: 30px; display: flex; justify-content: space-between; outline: {{ eyesOutline }}; outline-offset: 3px">
-            <span style="width: 26px; height: 30px; border-radius: 50%; background: #F4F6FA; position: relative"><span style="position: absolute; left: 9px; top: 9px; width: 11px; height: 13px; border-radius: 50%; background: #111317"></span></span>
-            <span style="width: 26px; height: 30px; border-radius: 50%; background: #F4F6FA; position: relative"><span style="position: absolute; left: 9px; top: 9px; width: 11px; height: 13px; border-radius: 50%; background: #111317"></span></span>
-          </button>
-          <sc-if value="{{ showCollision }}" hint-placeholder-val="{{ true }}">
-            <button aria-label="Select Hitbox" onClick="{{ pickHitbox }}" style="position: absolute; left: {{ hbLeft }}px; top: {{ hbTop }}px; width: {{ hbW }}px; height: {{ hbH }}px; border: 1.5px dashed {{ hbColor }}; background: transparent"></button>
-          </sc-if>
-          <sc-if value="{{ showPivot }}" hint-placeholder-val="{{ true }}">
-            <div aria-hidden="true" style="position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #E6B061; background: #111317"></div>
-            <span aria-hidden="true" class="mono" style="position: absolute; left: 10px; top: 4px; font-size: 10px; color: #E6B061">pivot</span>
-          </sc-if>
-        </div>
-        </sc-if>
-        <sc-if value="{{ is3D }}" hint-placeholder-val="{{ false }}">
-          <svg class="v3" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
-            <path d="{{ v3.grid }}" fill="none" stroke="rgba(160,170,190,.16)" style="stroke-width: 1"></path>
-          </svg>
-          <sc-for list="{{ v3.parts }}" as="o" hint-placeholder-count="3">
-            <svg class="v3" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
-              <path class="hit" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.select }}"></path>
-              <path class="hit" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.select }}"></path>
-              <path class="hit" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.select }}"></path>
-            </svg>
-          </sc-for>
-          <svg class="v3" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
-            <path class="hit" d="{{ v3.coll }}" fill="none" stroke="{{ v3.collColor }}" style="stroke-width: 1.5; stroke-dasharray: 6 4" onClick="{{ v3.pickColl }}"></path>
-          </svg>
-          <sc-if value="{{ v3.showSocket }}" hint-placeholder-val="{{ true }}">
-            <button aria-label="Select MuzzleSocket" title="MuzzleSocket" onClick="{{ v3.pickSocket }}" style="position: absolute; left: {{ v3.sx }}%; top: {{ v3.sy }}%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 7px; border: 2px solid {{ v3.socketColor }}; background: #111317"></button>
-          </sc-if>
-          <sc-if value="{{ showPivot }}" hint-placeholder-val="{{ true }}">
-            <div aria-hidden="true" style="position: absolute; left: {{ v3.px }}%; top: {{ v3.py }}%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid #E6B061; background: #111317"></div>
-          </sc-if>
-        </sc-if>
-        <div style="position: absolute; left: 10px; top: 10px; padding: 5px 8px; border-radius: 3px; background: rgba(12,14,17,.85); border: 1px solid #2B303A; font-size: 11px; color: #A0A7B4">Editing the prefab updates every instance that has not overridden the value.</div>
-      </div>
-    </section>
-
-    <section aria-label="Details" style="flex: 1 1 340px; height: 560px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
-      <div style="height: 26px; flex: none; display: flex; align-items: center; padding: 0 10px; font-weight: 600; background: #15181D; border-bottom: 1px solid #23272F">Details · {{ selName }}</div>
-      <div class="scroll" style="flex: 1; min-height: 0">
-        <sc-for list="{{ comps }}" as="c" hint-placeholder-count="3">
-          <div>
-            <div style="height: 24px; display: flex; align-items: center; padding: 0 10px; background: #20242C; border-bottom: 1px solid #15181D; font-weight: 600">{{ c.name }}</div>
-            <sc-for list="{{ c.fields }}" as="f" hint-placeholder-count="3">
-              <div style="display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 20px; align-items: center; min-height: 22px; background: {{ f.bg }}">
-                <span title="{{ f.tip }}" style="display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 10px; border-right: 1px solid #23272F; overflow: hidden">
-                  <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ f.dot }}"></span>
-                  <span style="font-size: 11.5px; color: {{ f.labelFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.label }}</span>
-                  <sc-if value="{{ f.ovr }}" hint-placeholder-val="{{ false }}"><span title="Instances that override this value" style="margin-left: auto; flex: none; font-size: 9.5px; padding: 0 4px; border-radius: 3px; background: #15292E; color: #8FD3E0">{{ f.ovr }}</span></sc-if>
-                </span>
-                <div style="padding: 1px 4px 1px 6px; min-width: 0">
-                  <sc-if value="{{ f.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ f.label }}" value="{{ f.v }}" onChange="{{ f.set }}"></sc-if>
-                  <sc-if value="{{ f.isColor }}" hint-placeholder-val="{{ false }}">
-                    <div style="display: flex; gap: 4px"><span style="width: 32px; height: 18px; flex: none; border-radius: 2px; border: 1px solid #2B303A; background: {{ f.v }}"></span><input class="fld mono" aria-label="{{ f.label }}" value="{{ f.v }}" onChange="{{ f.set }}"></div>
-                  </sc-if>
-                  <sc-if value="{{ f.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ f.label }}" checked="{{ f.checked }}" onChange="{{ f.set }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
-                  <sc-if value="{{ f.isAsset }}" hint-placeholder-val="{{ false }}">
-                    <a href="{{ f.href }}" style="height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A; color: #E4E7EC; text-decoration: none">
-                      <span style="width: 7px; height: 7px; border-radius: 2px; background: {{ f.assetColor }}"></span>
-                      <span class="mono" style="flex: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.v }}</span><span style="color: #858D9B">▾</span>
-                    </a>
-                  </sc-if>
-                </div>
-                <div style="display: flex; justify-content: center">
-                  <sc-if value="{{ f.mod }}" hint-placeholder-val="{{ false }}">
-                    <button aria-label="Reset {{ f.label }}" title="Reset to the type default" onClick="{{ f.reset }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ accent }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
-                  </sc-if>
-                </div>
-              </div>
-            </sc-for>
-          </div>
-        </sc-for>
-      </div>
-      <sc-if value="{{ impact }}" hint-placeholder-val="{{ false }}">
-        <div role="status" style="flex: none; padding: 7px 10px; border-top: 1px solid #23272F; background: #15233A; color: #C9D9FA; font-size: 11.5px; line-height: 1.45">{{ impact }}</div>
-      </sc-if>
-    </section>
-  </div>
-
-  <section aria-label="Instances" style="flex: 1; min-height: 240px; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
-    <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
-      <span style="font-weight: 600">Instances</span>
-      <span style="color: #858D9B">{{ instCount }} in 2 scenes · overrides are kept per instance</span>
+  <header role="toolbar" aria-label="Menu bar and main toolbar" style="min-height: 30px; flex: none; position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px 8px; background: #0C0E11; border-bottom: 1px solid #23272F">
+    <div style="display: flex; align-items: center; gap: 7px; padding-right: 4px">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
+      <span style="font-weight: 700">moon</span><span style="color: #858D9B">Outpost</span>
     </div>
-    <div role="row" style="height: 20px; flex: none; display: grid; grid-template-columns: 20px 150px 140px 110px minmax(0, 1fr); align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F">
-      <span></span><span style="padding-left: 4px">Instance</span><span style="padding-left: 6px; border-left: 1px solid #23272F">Scene</span><span style="padding-left: 6px; border-left: 1px solid #23272F">Overrides</span><span style="padding-left: 6px; border-left: 1px solid #23272F">Status</span>
-    </div>
-    <div class="scroll" style="flex: 1; min-height: 0">
-      <sc-for list="{{ instances }}" as="i" hint-placeholder-count="3">
-        <div>
-          <button class="hov" onClick="{{ i.toggle }}" aria-expanded="{{ i.open }}" style="width: 100%; height: 22px; display: grid; grid-template-columns: 20px 150px 140px 110px minmax(0, 1fr); align-items: center; text-align: left; background: {{ i.bg }}">
-            <span style="display: flex; justify-content: center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ i.caretRot }}deg); opacity: {{ i.caretOpacity }}"><path d="M9 6l6 6-6 6"></path></svg></span>
-            <span style="display: flex; align-items: center; gap: 5px; padding-left: 4px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FD3E0"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>{{ i.name }}</span>
-            <span class="mono" style="padding-left: 6px; font-size: 11px; color: #A0A7B4">{{ i.scene }}</span>
-            <span style="padding-left: 6px; color: {{ i.ovrFg }}">{{ i.ovrText }}</span>
-            <span style="padding-left: 6px; color: #858D9B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ i.status }}</span>
-          </button>
-          <sc-if value="{{ i.open }}" hint-placeholder-val="{{ false }}">
-            <div style="padding: 2px 0 6px 40px; background: #15181D">
-              <sc-for list="{{ i.rows }}" as="o" hint-placeholder-count="2">
-                <div style="display: grid; grid-template-columns: 200px 90px 20px 90px minmax(0, 1fr); align-items: center; height: 22px; gap: 4px; background: {{ o.bg }}">
-                  <span class="mono" style="font-size: 11px; padding-left: 6px">{{ o.path }}</span>
-                  <span class="mono" style="font-size: 11px; color: #858D9B; text-decoration: line-through">{{ o.prefabV }}</span>
-                  <span style="color: #6B7280">→</span>
-                  <span class="mono" style="font-size: 11px; color: #8FD3E0">{{ o.instV }}</span>
-                  <span style="display: flex; gap: 4px">
-                    <button class="tb" onClick="{{ o.revert }}" style="height: 18px; padding: 0 6px; font-size: 11px; border: 1px solid #2B303A">Revert</button>
-                    <button class="tb" onClick="{{ o.apply }}" title="Make this the prefab value for every instance" style="height: 18px; padding: 0 6px; font-size: 11px; border: 1px solid #2B303A">Apply to Prefab</button>
-                  </span>
+    <nav aria-label="Main menu" style="display: flex">
+      <sc-for list="{{ menus }}" as="m" hint-placeholder-count="6">
+        <div style="position: relative">
+          <button class="tb" aria-haspopup="true" aria-expanded="{{ m.open }}" onClick="{{ m.toggle }}" onMouseEnter="{{ m.hover }}" style="height: 22px; background: {{ m.bg }}">{{ m.label }}</button>
+          <sc-if value="{{ m.open }}" hint-placeholder-val="{{ false }}">
+            <div role="menu" aria-label="{{ m.label }}" style="position: absolute; left: 0; top: 24px; width: 270px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+              <sc-for list="{{ m.items }}" as="i" hint-placeholder-count="6">
+                <div style="position: relative; border-top: {{ i.sep }}; margin-top: {{ i.gap }}px; padding-top: {{ i.gap }}px">
+                  <button class="hov" role="menuitem" aria-haspopup="{{ i.hasSub }}" aria-expanded="{{ i.subOpen }}" onClick="{{ i.pick }}" onMouseEnter="{{ i.hover }}" title="{{ i.why }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ i.op }}; background: {{ i.bg }}">
+                    <span style="width: 10px; flex: none; color: {{ accent }}">{{ i.mark }}</span>
+                    <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ i.label }}</span>
+                    <span class="kbd">{{ i.key }}</span>
+                  </button>
+                  <sc-if value="{{ i.subOpen }}" hint-placeholder-val="{{ false }}">
+                    <div role="menu" aria-label="{{ i.label }}" style="position: absolute; left: 266px; top: {{ i.subTop }}px; width: 230px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+                      <sc-for list="{{ i.sub }}" as="j" hint-placeholder-count="4">
+                        <div style="border-top: {{ j.sep }}; margin-top: {{ j.gap }}px; padding-top: {{ j.gap }}px">
+                          <button class="hov" role="menuitem" onClick="{{ j.pick }}" title="{{ j.why }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ j.op }}">
+                            <span style="width: 10px; flex: none; color: {{ accent }}">{{ j.mark }}</span>
+                            <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ j.label }}</span>
+                            <span class="kbd">{{ j.key }}</span>
+                          </button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
                 </div>
               </sc-for>
-              <sc-if value="{{ i.none }}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 6px; color: #858D9B">No overrides: this instance follows the prefab exactly.</div></sc-if>
             </div>
           </sc-if>
         </div>
       </sc-for>
+    </nav>
+    <div style="flex: 1 1 20px"></div>
+    <div role="group" aria-label="Play controls" style="display: flex; align-items: center; gap: 2px; padding: 1px; border-radius: 4px; background: #0F1115; border: 1px solid {{ transportBorder }}">
+      <button class="tb" onClick="{{ onPlay }}" disabled="{{ playing }}" title="Play Outpost, the active scene (Alt P). A prefab has no Play" style="height: 22px; min-width: 66px; font-weight: 600; color: {{ playFg }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill: currentColor"><path d="M7 5l12 7-12 7z"></path></svg>{{ playLabel }}
+      </button>
+      <button class="tb" onClick="{{ onPause }}" disabled="{{ notPlaying }}" aria-pressed="{{ paused }}" aria-label="{{ pauseLabel }}" title="{{ pauseLabel }} (Pause)" style="height: 22px; opacity: {{ pauseOpacity }}; color: {{ pauseFg }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"></path></svg>
+      </button>
+      <button class="tb" onClick="{{ onStep }}" disabled="{{ stepDisabled }}" aria-label="Step one frame" title="Step one frame" style="height: 22px; opacity: {{ stepOpacity }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z M18 5v14"></path></svg>
+      </button>
+      <button class="tb" onClick="{{ onStop }}" disabled="{{ notPlaying }}" aria-label="Stop" title="Stop (Esc while the game has the keyboard)" style="height: 22px; opacity: {{ pauseOpacity }}; color: #EE7D86">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill: currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg>
+      </button>
     </div>
-  </section>
+    <div style="flex: 1 1 20px"></div>
+    <a href="Commands.dc.html" title="Find anything: commands, assets, entities, settings, panels (Ctrl K)" style="display: flex; align-items: center; gap: 7px; height: 22px; width: 220px; max-width: 100%; padding: 0 7px; border-radius: 3px; background: #181B21; border: 1px solid #2B303A; color: #858D9B; text-decoration: none">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+      <span style="flex: 1">Search or run…</span>
+      <span class="kbd">Ctrl K</span>
+    </a>
+    <div style="position: relative">
+      <button class="tb" onClick="{{ toggleConfig }}" aria-haspopup="true" aria-expanded="{{ configOpen }}" title="Build configuration" style="height: 24px; border: 1px solid #2B303A">{{ config }} ▾</button>
+      <sc-if value="{{ configOpen }}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="Build configuration" style="position: absolute; right: 0; top: 27px; width: 170px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+          <sc-for list="{{ configs }}" as="c" hint-placeholder-count="3">
+            <button class="hov" role="menuitemradio" aria-checked="{{ c.on }}" onClick="{{ c.pick }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left">
+              <span style="width: 10px; color: {{ accent }}">{{ c.mark }}</span><span>{{ c.label }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="position: relative; display: flex">
+      <button class="tb" onClick="{{ onSave }}" title="Save {{ activeDocName }} (Ctrl S)" style="position: relative; height: 24px; padding-left: 9px; border: 1px solid #2B303A; border-radius: 3px 0 0 3px">
+        <sc-if value="{{ activeDirty }}" hint-placeholder-val="{{ true }}"><span title="Unsaved changes" style="position: absolute; left: 2px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"></path></svg>Save
+      </button>
+      <button class="tb" onClick="{{ toggleSaveMenu }}" aria-label="More save commands" aria-haspopup="true" aria-expanded="{{ saveOpen }}" style="height: 24px; min-width: 18px; padding: 0 4px; border: 1px solid #2B303A; border-left: 0; border-radius: 0 3px 3px 0">▾</button>
+      <sc-if value="{{ saveOpen }}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="Save" style="position: absolute; right: 0; top: 27px; width: 230px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+          <sc-for list="{{ saveItems }}" as="c" hint-placeholder-count="2">
+            <button class="hov" role="menuitem" onClick="{{ c.pick }}" title="{{ c.why }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ c.op }}">
+              <span style="flex: 1">{{ c.label }}</span><span class="kbd">{{ c.key }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <button class="tb" onClick="{{ onBuild }}" disabled="{{ isBuilding }}" title="Build &amp; Run (Ctrl F5)" style="height: 24px; background: {{ accent }}; color: #0D1220; font-weight: 600; opacity: {{ buildOpacity }}">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10"></path></svg>
+      Build &amp; Run
+    </button>
+  </header>
+
+  <div aria-label="Document area" style="flex: 1 1 0; min-height: 0; display: flex; background: #0C0E11">
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+      <section aria-label="{{ g.label }}" onMouseDown="{{ g.focus }}" style="flex: 1 1 0; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; background: #111317; border-left: {{ g.bl }}">
+
+        <div style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0F1115; border-bottom: 1px solid #23272F">
+          <div role="tablist" aria-label="{{ g.label }} tabs" style="flex: 1; min-width: 0; display: flex; align-items: stretch; overflow: hidden">
+            <sc-for list="{{ g.tabs }}" as="t" hint-placeholder-count="2">
+              <div class="doctab" style="position: relative; flex: none; display: flex; align-items: center; padding: 0 5px 0 14px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
+                <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved" style="position: absolute; left: 4px; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+                <button role="tab" aria-selected="{{ t.on }}" title="{{ t.tip }}" onClick="{{ t.pick }}" onMouseDown="{{ t.middle }}" style="height: 100%; display: flex; align-items: center; gap: 5px; white-space: nowrap">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ t.color }}"><path d="{{ t.icon }}"></path></svg>{{ t.name }}
+                  <sc-if value="{{ t.state }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #E6B061">{{ t.state }}</span></sc-if>
+                </button>
+                <sc-if value="{{ t.closable }}" hint-placeholder-val="{{ true }}">
+                  <button class="tabx" aria-label="Close {{ t.name }}" title="Close (Ctrl W, middle-click)" onClick="{{ t.close }}" style="width: 16px; height: 16px; margin-left: 5px; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #858D9B">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+                  </button>
+                </sc-if>
+                <sc-if value="{{ t.locked }}" hint-placeholder-val="{{ false }}"><span style="width: 8px"></span></sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <sc-if value="{{ g.moreOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" aria-label="More" style="position: absolute; right: 6px; top: 58px; z-index: 10; width: 230px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+            <sc-for list="{{ g.d.moreItems }}" as="c" hint-placeholder-count="5">
+              <button class="hov" role="menuitem" onClick="{{ c.pick }}" title="{{ c.tip }}" style="width: 100%; height: 24px; display: flex; align-items: center; padding: 0 10px; text-align: left"><span style="flex: 1">{{ c.label }}</span><span class="kbd">{{ c.key }}</span></button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div role="toolbar" aria-label="{{ g.d.name }} toolbar" style="min-height: 30px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 3px 6px; background: #15181D; border-bottom: 1px solid #23272F">
+          <button class="tb" onClick="{{ g.d.onSave }}" aria-label="Save {{ g.d.name }}" title="Save {{ g.d.name }} (Ctrl S)" style="position: relative; height: 22px; border: 1px solid #2B303A">
+            <sc-if value="{{ g.d.dirty }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"></path></svg>
+            <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>Save</span></sc-if>
+          </button>
+          <button class="tb" onClick="{{ g.d.onBrowse }}" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B): selects {{ g.d.name }} in the Content Browser" style="height: 22px">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"></path><circle cx="14" cy="13" r="2.5"></circle><path d="M16 15l2 2"></path></svg>
+            <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>Browse to Asset</span></sc-if>
+          </button>
+          <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 3px"></span>
+          <sc-if value="{{ g.d.crumb }}" hint-placeholder-val="{{ false }}">
+            <nav aria-label="Breadcrumb" style="display: flex; align-items: center">
+              <button class="tb" onClick="{{ g.d.crumbPick }}" title="Back to Outpost, where this prefab was opened from (Ctrl Tab)" style="height: 22px; padding: 0 5px; color: #86A9F4">Outpost</button>
+              <span aria-hidden="true" style="color: #6B7280">›</span>
+              <span aria-current="page" style="font-weight: 600; padding: 0 4px 0 4px; color: #8FD3E0">{{ g.d.name }}</span>
+            </nav>
+            <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 3px"></span>
+          </sc-if>
+          <div role="radiogroup" aria-label="Tool" style="display: flex; gap: 1px; padding: 1px; border-radius: 4px; background: #0F1115">
+            <sc-for list="{{ g.d.tools }}" as="t" hint-placeholder-count="4">
+              <button role="radio" aria-checked="{{ t.on }}" aria-label="{{ t.label }}" title="{{ t.tip }}" onClick="{{ t.pick }}" style="height: 20px; min-width: 22px; display: flex; align-items: center; justify-content: center; border-radius: 3px; background: {{ t.bg }}; color: {{ t.fg }}">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="{{ t.icon }}"></path></svg>
+              </button>
+            </sc-for>
+          </div>
+          <sc-for list="{{ chips }}" as="n" hint-placeholder-count="6">
+            <button class="tb" title="{{ n.tip }}" style="height: 22px; padding: 0 6px"><span class="{{ n.cls }}" style="font-size: 11px">{{ n.label }}</span></button>
+          </sc-for>
+          <div style="flex: 1 1 4px"></div>
+          <button class="tb" onClick="{{ g.d.toggleMore }}" aria-haspopup="true" aria-expanded="{{ g.moreOpen }}" aria-label="More for {{ g.d.name }}" title="{{ g.d.moreTip }}" style="height: 22px; min-width: 22px; padding: 0">⋯</button>
+        </div>
+
+        <sc-if value="{{ g.d.diskNote }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: #2A2214; color: #F0D9AE; border-bottom: 1px solid #6B5326; font-size: 11.5px">
+            <span style="flex: 1">CrateStack changed on disk while you have unsaved edits.</span>
+            <button class="tb" onClick="{{ g.d.reload }}" title="Drop your edits and load the file from disk" style="height: 20px; border: 1px solid #6B5326; color: #F0D9AE">Reload</button>
+            <button class="tb" onClick="{{ g.d.keepMine }}" title="Keep your edits; the next Save overwrites the file" style="height: 20px; border: 1px solid #6B5326; color: #F0D9AE">Keep Mine</button>
+          </div>
+        </sc-if>
+
+        <div style="flex: 1; min-height: 0; display: flex">
+          <div class="sky3d" onClick="{{ g.d.clearSel }}" style="flex: 1; min-width: 0; position: relative; overflow: hidden">
+            <sc-if value="{{ g.d.showGrid }}" hint-placeholder-val="{{ true }}">
+              <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="{{ g.d.grid }}" fill="none" stroke="rgba(160,170,190,.16)" style="stroke-width: 1"></path></svg>
+            </sc-if>
+            <sc-for list="{{ g.d.parts }}" as="o" hint-placeholder-count="4">
+              <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <path class="hit" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}"></path>
+                <path class="hit" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}"></path>
+                <path class="hit" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}"></path>
+              </svg>
+            </sc-for>
+            <sc-if value="{{ g.d.showPivot }}" hint-placeholder-val="{{ false }}">
+              <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="{{ g.d.pivot }}" fill="#111317" stroke="#E6B061" style="stroke-width: 2"></path></svg>
+            </sc-if>
+            <div onClick="{{ g.d.stop }}" style="position: absolute; left: 8px; top: 8px; display: flex; gap: 3px">
+              <sc-for list="{{ pills }}" as="p" hint-placeholder-count="2">
+                <button class="tb" title="{{ p.tip }}" style="height: 20px; padding: 0 7px; font-size: 11px; background: rgba(12,14,17,.82); border: 1px solid #2B303A; color: #E4E7EC">{{ p.label }}</button>
+              </sc-for>
+              <button class="tb" onClick="{{ g.d.toggleShow }}" aria-haspopup="true" aria-expanded="{{ g.showOpen }}" title="Show flags for this pane only" style="height: 20px; padding: 0 7px; font-size: 11px; background: rgba(12,14,17,.82); border: 1px solid #2B303A; color: #E4E7EC">Show ▾</button>
+            </div>
+            <sc-if value="{{ g.showOpen }}" hint-placeholder-val="{{ false }}">
+              <div role="menu" aria-label="Show" onClick="{{ g.d.stop }}" style="position: absolute; left: 140px; top: 30px; z-index: 8; width: 170px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+                <sc-for list="{{ g.d.showItems }}" as="m" hint-placeholder-count="2">
+                  <label class="hov" style="height: 24px; display: flex; align-items: center; gap: 7px; padding: 0 10px; cursor: pointer"><input type="checkbox" checked="{{ m.on }}" onChange="{{ m.toggle }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">{{ m.label }}</label>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+
+          <button aria-label="Side column splitter" title="Drag to resize · double-click to collapse or restore" style="width: 5px; flex: none; background: #0C0E11; border-left: 1px solid #23272F; cursor: col-resize"></button>
+
+          <aside aria-label="{{ g.d.name }} side column" style="width: {{ sideW }}; flex: none; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #181B21">
+            <section aria-label="Outliner" onMouseDown="{{ g.d.focusOutliner }}" style="height: 45%; flex: none; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid #23272F">
+              <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+                <span style="align-self: stretch; display: flex; align-items: center; font-weight: 600; box-shadow: inset 0 -2px 0 {{ g.d.outLine }}">Outliner</span>
+                <label title="Search entities (Ctrl F) · Esc clears it" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+                  <input aria-label="Search entities (Ctrl F)" placeholder="Search entities" value="{{ g.d.q }}" onInput="{{ g.d.setQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 11px; color: #E4E7EC">
+                  <span class="kbd">Ctrl F</span>
+                </label>
+              </div>
+              <sc-if value="{{ g.d.hasPin }}" hint-placeholder-val="{{ false }}">
+                <button class="hov" onClick="{{ g.d.pin.pick }}" aria-pressed="{{ g.d.pin.on }}" title="The prefab's root stays pinned at the top. Scenes place the root; the children come with it" style="width: 100%; height: 24px; flex: none; display: flex; align-items: center; gap: 6px; padding-left: 8px; text-align: left; background: {{ g.d.pin.bg }}; border-bottom: 1px solid #2B303A">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #8FD3E0"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>
+                  <span style="font-weight: 600">{{ g.d.pin.name }}</span>
+                  <span style="margin-left: auto; padding-right: 8px; font-size: 10.5px; color: #858D9B">root</span>
+                </button>
+              </sc-if>
+              <div class="scroll" style="flex: 1; min-height: 0">
+                <sc-if value="{{ g.d.noRows }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 12px 10px; color: #858D9B; text-align: center; font-size: 11.5px">Nothing matches <span class="mono">{{ g.d.q }}</span>. Esc clears the search.</div>
+                </sc-if>
+                <sc-for list="{{ g.d.rows }}" as="r" hint-placeholder-count="6">
+                  <button class="hov" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" title="{{ r.tip }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 5px; padding-left: {{ r.indent }}px; text-align: left; background: {{ r.bg }}">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.iconFg }}"><path d="{{ r.icon }}"></path></svg>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ r.fg }}">{{ r.name }}</span>
+                  </button>
+                </sc-for>
+              </div>
+              <div style="height: 20px; flex: none; display: flex; align-items: center; padding: 0 10px; border-top: 1px solid #23272F; font-size: 10.5px; color: #858D9B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ g.d.foot }}</div>
+            </section>
+
+            <section aria-label="Details" onMouseDown="{{ g.d.focusDetails }}" style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column">
+              <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 5px; padding-right: 4px; background: #15181D; border-bottom: 1px solid #23272F">
+                <span style="align-self: stretch; display: flex; align-items: center; padding: 0 10px; font-weight: 600; background: #181B21; box-shadow: inset 0 -2px 0 {{ g.d.detLine }}">Details</span>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ g.d.detFg }}"><path d="{{ g.d.detIcon }}"></path></svg>
+                <span style="flex: 1; min-width: 0; font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ g.d.detName }}</span>
+                <button class="tb" onClick="{{ g.d.toggleDetMore }}" aria-haspopup="true" aria-expanded="{{ g.detOpen }}" aria-label="More for Details" title="{{ g.d.detMoreTip }}" style="height: 22px; min-width: 22px; padding: 0">⋯</button>
+              </div>
+              <sc-if value="{{ g.detOpen }}" hint-placeholder-val="{{ false }}">
+                <div role="menu" aria-label="Details" style="position: absolute; right: 4px; top: 28px; z-index: 10; width: 210px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+                  <sc-for list="{{ g.d.detItems }}" as="c" hint-placeholder-count="4">
+                    <div style="border-top: {{ c.sep }}; margin-top: {{ c.gap }}px; padding-top: {{ c.gap }}px">
+                      <button class="hov" role="menuitem" onClick="{{ c.pick }}" title="{{ c.tip }}" style="width: 100%; height: 22px; display: flex; align-items: center; padding: 0 10px; text-align: left; color: {{ c.fg }}; opacity: {{ c.op }}"><span style="flex: 1">{{ c.label }}</span><span class="kbd">{{ c.key }}</span></button>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div style="flex: none; padding: 4px 10px 6px; border-bottom: 1px solid #23272F">
+                <div style="font-size: 11px; color: {{ g.d.detFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ g.d.detType }}</div>
+                <sc-if value="{{ g.d.isInst }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top: 5px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap">
+                    <button class="tb" onClick="{{ g.d.inst.open }}" title="Open Prefab (Ctrl E): opens CrateStack with the same entity selected" style="height: 20px; padding: 0 6px; font-size: 11px; border: 1px solid #24484F; color: #8FD3E0">
+                      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>CrateStack<span class="kbd">Ctrl E</span>
+                    </button>
+                    <button class="tb" onClick="{{ g.d.inst.toggle }}" aria-expanded="{{ g.d.inst.open2 }}" title="Values this instance changes from the prefab" style="height: 20px; padding: 0 6px; font-size: 11px; border: 1px solid #2B303A; color: {{ g.d.inst.countFg }}">{{ g.d.inst.countText }} ▾</button>
+                  </div>
+                  <sc-if value="{{ g.d.inst.open2 }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top: 5px; border: 1px solid #2B303A; border-radius: 3px; overflow: hidden">
+                      <sc-for list="{{ g.d.inst.rows }}" as="o" hint-placeholder-count="2">
+                        <div style="padding: 3px 6px; background: {{ o.bg }}">
+                          <div style="display: flex; align-items: center; gap: 5px; min-width: 0">
+                            <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ o.path }}</span>
+                            <span class="mono" style="margin-left: auto; font-size: 10.5px; color: #858D9B; text-decoration: line-through; white-space: nowrap">{{ o.pv }}</span>
+                            <span aria-hidden="true" style="color: #6B7280">→</span>
+                            <span class="mono" style="font-size: 10.5px; color: #8FD3E0; white-space: nowrap">{{ o.iv }}</span>
+                          </div>
+                          <div style="display: flex; gap: 4px; margin-top: 2px; justify-content: flex-end">
+                            <button class="tb" onClick="{{ o.revert }}" title="Follow the prefab's value again (undoable in Outpost)" style="height: 18px; padding: 0 6px; font-size: 11px; border: 1px solid #2B303A">Revert</button>
+                            <button class="tb" onClick="{{ o.apply }}" title="Write this value into CrateStack; every instance without its own override follows" style="height: 18px; padding: 0 6px; font-size: 11px; border: 1px solid #2B303A">Apply to Prefab</button>
+                          </div>
+                        </div>
+                      </sc-for>
+                      <sc-if value="{{ g.d.inst.none }}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 6px; font-size: 11px; color: #858D9B">No overrides: this instance follows CrateStack exactly.</div></sc-if>
+                    </div>
+                  </sc-if>
+                </sc-if>
+              </div>
+              <div class="scroll" style="flex: 1; min-height: 0">
+                <sc-for list="{{ g.d.sections }}" as="c" hint-placeholder-count="2">
+                  <div>
+                    <button onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 5px; padding: 0 8px; text-align: left; background: #20242C; border-bottom: 1px solid #15181D; font-weight: 600">
+                      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ c.rot }}deg)"><path d="M9 6l6 6-6 6"></path></svg>
+                      <span style="flex: 1">{{ c.title }}</span><span style="font-weight: 400; font-size: 10.5px; color: #A0A7B4">{{ c.aside }}</span>
+                    </button>
+                    <sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}">
+                      <sc-for list="{{ c.rows }}" as="f" hint-placeholder-count="3">
+                        <div>
+                          <sc-if value="{{ f.isUse }}" hint-placeholder-val="{{ false }}">
+                            <button class="hov" onClick="{{ f.pick }}" title="{{ f.tip }}" style="width: 100%; height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 0 10px; text-align: left; background: {{ f.bg }}">
+                              <span style="display: flex; align-items: center; gap: 5px; min-width: 0">
+                                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FD3E0"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg>
+                                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.name }}</span>
+                              </span>
+                              <span style="font-size: 11px; color: #A0A7B4">{{ f.scene }}</span>
+                              <span style="min-width: 74px; text-align: right; font-size: 11px; color: {{ f.countFg }}">{{ f.count }}</span>
+                            </button>
+                          </sc-if>
+                          <sc-if value="{{ f.isProp }}" hint-placeholder-val="{{ true }}">
+                            <div style="display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 20px; align-items: center; min-height: 22px; background: {{ f.bg }}">
+                              <span title="{{ f.label }}" style="height: 22px; display: flex; align-items: center; gap: 5px; padding: 0 6px 0 10px; border-right: 1px solid #23272F; overflow: hidden">
+                                <span style="font-size: 11.5px; color: #A0A7B4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.label }}</span>
+                                <sc-if value="{{ f.ovr }}" hint-placeholder-val="{{ false }}"><span title="{{ f.ovrTip }}" style="margin-left: auto; flex: none; font-size: 9.5px; padding: 0 4px; border-radius: 3px; background: #15292E; color: #8FD3E0">{{ f.ovr }}</span></sc-if>
+                              </span>
+                              <div style="padding: 1px 4px 1px 6px; min-width: 0">
+                                <sc-if value="{{ f.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ f.label }}" value="{{ f.v }}" onChange="{{ f.set }}"></sc-if>
+                                <sc-if value="{{ f.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ f.label }}" checked="{{ f.checked }}" onChange="{{ f.set }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
+                                <sc-if value="{{ f.isFact }}" hint-placeholder-val="{{ false }}"><span class="mono" style="display: block; font-size: 11px; color: #C5CAD3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.v }}</span></sc-if>
+                                <sc-if value="{{ f.isAsset }}" hint-placeholder-val="{{ false }}">
+                                  <div style="display: flex; gap: 3px">
+                                    <span style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 5px; border-radius: 2px; background: #0F1115; border: 1px solid #2B303A">
+                                      <span style="width: 7px; height: 7px; flex: none; border-radius: 2px; background: #F2CC8F"></span>
+                                      <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.v }}</span><span style="font-size: 10.5px; color: #A0A7B4">Mesh</span>
+                                    </span>
+                                    <button class="tb" onClick="{{ f.browse }}" aria-label="Browse to {{ f.v }}" title="Browse to Asset (Ctrl B): selects {{ f.v }} in the Content Browser" style="height: 20px; min-width: 20px; padding: 0; border: 1px solid #2B303A">
+                                      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+                                    </button>
+                                  </div>
+                                </sc-if>
+                              </div>
+                              <div style="display: flex; justify-content: center">
+                                <sc-if value="{{ f.mod }}" hint-placeholder-val="{{ false }}">
+                                  <button aria-label="Reset {{ f.label }}" title="Reset to the type default ({{ f.def }})" onClick="{{ f.reset }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ accent }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button>
+                                </sc-if>
+                              </div>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <footer style="height: 22px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: #0C0E11; border-top: 1px solid #23272F; font-size: 11px; white-space: nowrap; overflow: hidden">
+    <sc-if value="{{ stateChip }}" hint-placeholder-val="{{ false }}">
+      <span style="display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: 9px; background: #3A2C12; color: #F2CC8F; font-weight: 600"><span style="width: 6px; height: 6px; border-radius: 3px; background: #E6B061"></span>{{ stateChip }}</span>
+    </sc-if>
+    <span role="status" style="flex: 1; min-width: 0; text-align: center; color: #C5CAD3; overflow: hidden; text-overflow: ellipsis">{{ msg }}</span>
+  </footer>
+
+  <div onMouseEnter="{{ toastEnter }}" onMouseLeave="{{ toastLeave }}" style="position: absolute; right: 12px; bottom: 32px; z-index: 15; width: 420px; display: flex; flex-direction: column; gap: 6px">
+    <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
+      <div role="status" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 5px; background: #1D2027; border: 1px solid {{ t.border }}; box-shadow: 0 6px 18px rgba(0,0,0,.35); overflow: hidden">
+        <span style="width: 7px; height: 7px; border-radius: 4px; flex: none; background: {{ t.dot }}"></span>
+        <span title="{{ t.text }}" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.text }}</span>
+        <button class="tb" onClick="{{ t.act }}" title="{{ t.tip }}" style="height: 20px; padding: 0 6px; color: {{ accent }}">{{ t.action }}</button>
+        <span class="mono" style="font-size: 10.5px; color: #A0A7B4; min-width: 40px; text-align: right">{{ t.left }}</span>
+        <button class="tb" onClick="{{ t.close }}" aria-label="Dismiss" title="Dismiss" style="height: 20px; min-width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        <span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; height: 2px; width: {{ t.bar }}%; background: {{ t.dot }}; opacity: .6"></span>
+      </div>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{ prompt }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; z-index: 20; background: rgba(8,9,11,.55)"></div>
+    <div role="dialog" aria-modal="true" aria-label="{{ spTitle }}" style="position: absolute; left: 50%; top: 30%; z-index: 21; width: 400px; margin-left: -200px; border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 20px 50px rgba(0,0,0,.6)">
+      <div style="padding: 12px 14px 4px; font-weight: 600; font-size: 13px">{{ spTitle }}</div>
+      <div style="padding: 0 14px 8px; color: #A0A7B4; font-size: 11.5px">{{ spSub }}</div>
+      <sc-for list="{{ spRows }}" as="p" hint-placeholder-count="1">
+        <label style="position: relative; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 14px; background: {{ p.bg }}">
+          <span title="Unsaved" style="position: absolute; left: 4px; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>
+          <input type="checkbox" checked="{{ p.on }}" onChange="{{ p.toggle }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">
+          <span>{{ p.name }}</span><span style="margin-left: auto; font-size: 10.5px; color: {{ p.color }}">{{ p.kind }}</span>
+        </label>
+      </sc-for>
+      <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; padding: 10px 14px; border-top: 1px solid #23272F">
+        <button class="tb" onClick="{{ promptCancel }}" title="Cancel (Esc)" style="border: 1px solid #2B303A">Cancel<span class="kbd">Esc</span></button>
+        <button class="tb" onClick="{{ promptDiscard }}" title="Don't Save: close without saving" style="border: 1px solid #2B303A">Don't Save</button>
+        <button class="tb" onClick="{{ promptSave }}" disabled="{{ spNone }}" title="Save Selected (Enter)" style="background: {{ spSaveBg }}; color: {{ spSaveFg }}; font-weight: 600">Save Selected<span class="mono" style="font-size: 10px">Enter</span></button>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   state = {
-    example: '3D', sel3: 'root3', spin: 0,
-    instances3: [
-      { name: 'Turret_01', scene: 'Levels/Courtyard', ov: { 'root3|Turret AI|Target': 'Player' } },
-      { name: 'Turret_02', scene: 'Levels/Courtyard', ov: { 'root3|Turret AI|Target': 'Player', 'root3|Turret AI|Range': '1500' } },
-      { name: 'Turret_Boss', scene: 'Levels/Boss', ov: { 'root3|Turret AI|Target': 'Player', 'root3|Turret AI|Fire Rate': '4', 'head|Static Mesh|Material': 'M_TurretRed' } }
+    split: true, from: 'instance', active: 'prefab', prefabOpen: true,
+    psel: null, ssel: 'inst2', pRing: [], sRing: [],
+    vals: {}, saved: {}, pUndo: [], sUndo: [],
+    insts: [
+      { id: 'inst0', name: 'Cargo At The Pad', at: '150, -150, 20', rot: '0, 0, 0', ov: {} },
+      { id: 'inst1', name: 'Cargo By The Airlock', at: '-280, 60, 0', rot: '0, 0, 30', ov: { 'c4|Transform|Rotation': '0, 0, 40' } },
+      { id: 'inst2', name: 'Cargo In The Hangar', at: '620, 380, 0', rot: '0, 0, -20', ov: { 'c3|Transform|Location': '-70, 70, 0', 'c1|Static Mesh|Cast Shadows': false } }
     ],
-    sel: 'root', open: { 1: true }, showCollision: true, showPivot: true, sim: false, vals: {}, note: '',
-    instances: [
-      { name: 'Slime_01', scene: 'Levels/Arena', ov: { 'root|Enemy AI|Target': 'Player' } },
-      { name: 'Slime_02', scene: 'Levels/Arena', ov: { 'root|Enemy AI|Target': 'Player', 'root|Enemy AI|Patrol Distance': '320' } },
-      { name: 'Slime_Boss', scene: 'Levels/Boss', ov: { 'root|Enemy AI|Target': 'Player', 'root|Health|Max Health': '300', 'root|Health|Health': '300', 'root|Sprite|Tint': '#E58A8A' } }
-    ]
+    sceneDirty: false, ovOpen: true, menu: '', sub: '', tool: { scene: 'W', prefab: 'W' },
+    show: { scene: { grid: true, pivot: false }, prefab: { grid: true, pivot: true } },
+    disk: false, prompt: false, spOn: true, fold: {},
+    playing: false, paused: false, config: 'Development', building: null, buildRun: false,
+    toasts: [], tUid: 0, tHover: false,
+    q: { scene: '', prefab: '' }, focus: { scene: 'outliner', prefab: 'outliner' },
+    msg: 'CrateStack opened from Cargo In The Hangar. Nothing is selected, so Details shows the prefab and who uses it.'
   };
 
-  componentWillUnmount() { clearInterval(this.spinT); }
+  componentDidMount() { this.ticker = setInterval(() => this.tick(), 250); }
+  componentWillUnmount() { clearInterval(this.ticker); }
 
-  schema3() {
-    const cube = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9';
+  // Counts down the toasts (paused while the mouse is over them) and advances a running build.
+  tick() {
+    const s = this.state;
+    const up = {};
+    if (!s.tHover && s.toasts.length) up.toasts = s.toasts.map((t) => Object.assign({}, t, { life: t.life - 250 })).filter((t) => t.life > 0);
+    if (s.building !== null) {
+      const b = s.building + 4;
+      if (b >= 100) { up.building = null; up.msg = s.buildRun ? 'Build & Run: Outpost built (' + s.config + ') and started in its own window.' : 'Build succeeded (' + s.config + ').'; }
+      else up.building = b;
+    }
+    if (Object.keys(up).length) this.setState(up);
+  }
+
+  // Raises a toast with one action; a new toast pushes out the oldest of three.
+  toast(text, action, tip, run) {
+    const s = this.state;
+    this.setState({ tUid: s.tUid + 1, toasts: s.toasts.concat([{ uid: s.tUid + 1, text, action, tip, run, life: 4000, total: 4000 }]).slice(-3) });
+  }
+
+  schema() {
+    const crate = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9';
+    const T = (loc, rot, sc) => ['Transform', [['Location', 'text', loc, '0, 0, 0'], ['Rotation', 'text', rot, '0, 0, 0'], ['Scale', 'text', sc, '1, 1, 1']]];
+    const M = ['Static Mesh', [['Mesh', 'asset', 'Crate', 'None'], ['Cast Shadows', 'bool', true, true]]];
+    const c = (name, t) => ({ name, type: 'Entity · Static Mesh', icon: crate, comps: [t, M] });
     return {
-      root3: { name: 'Turret', type: 'Root', icon: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5', comps: [
-        ['Transform', [['Location', 'text', '0, 0, 0', '0, 0, 0'], ['Rotation', 'text', '0, 0, 0', '0, 0, 0']]],
-        ['Turret AI', [['Range', 'text', '1200', '1000'], ['Fire Rate', 'text', '2', '1'], ['Turn Speed', 'text', '90', '120'], ['Target', 'text', 'None', 'None']]],
-        ['Health', [['Health', 'text', '250', '100'], ['Max Health', 'text', '250', '100']]]
-      ] },
-      base: { name: 'Base', type: 'Static Mesh', icon: cube, comps: [
-        ['Transform', [['Location', 'text', '0, 0, 20', '0, 0, 0']]],
-        ['Static Mesh', [['Mesh', 'asset', 'SM_TurretBase', 'None', 'Assets.dc.html', '#F2CC8F'], ['Material', 'asset', 'M_TurretMetal', 'M_Default', 'MaterialEditor3D.dc.html', '#F2A27E'], ['Cast Shadows', 'bool', true, true]]]
-      ] },
-      head: { name: 'Head', type: 'Static Mesh', icon: cube, comps: [
-        ['Transform', [['Location', 'text', '0, 0, 75', '0, 0, 0'], ['Rotation', 'text', '0, 0, 30', '0, 0, 0']]],
-        ['Static Mesh', [['Mesh', 'asset', 'SM_TurretHead', 'None', 'Assets.dc.html', '#F2CC8F'], ['Material', 'asset', 'M_TurretMetal', 'M_Default', 'MaterialEditor3D.dc.html', '#F2A27E']]]
-      ] },
-      barrel: { name: 'Barrel', type: 'Static Mesh', icon: cube, comps: [
-        ['Transform', [['Location', 'text', '70, 0, 10', '0, 0, 0']]],
-        ['Static Mesh', [['Mesh', 'asset', 'SM_TurretBarrel', 'None', 'Assets.dc.html', '#F2CC8F'], ['Material', 'asset', 'M_TurretMetal', 'M_Default', 'MaterialEditor3D.dc.html', '#F2A27E']]]
-      ] },
-      socket: { name: 'MuzzleSocket', type: 'Socket', icon: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v4M12 18v4M2 12h4M18 12h4', comps: [
-        ['Transform', [['Location', 'text', '125, 0, 10', '0, 0, 0']]]
-      ] },
-      coll: { name: 'Collision', type: 'Box Collider', icon: 'M4 4h16v16H4z', comps: [
-        ['Transform', [['Location', 'text', '0, 0, 70', '0, 0, 0']]],
-        ['Box Collider', [['Size', 'text', '130, 130, 140', '100, 100, 100'], ['Is Trigger', 'bool', false, false]]]
-      ] }
+      root: { name: 'CrateStack', type: 'Root entity · scenes place this', icon: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5', comps: [['Transform', [['Location', 'text', '0, 0, 0', '0, 0, 0'], ['Rotation', 'text', '0, 0, 0', '0, 0, 0']]]] },
+      c1: c('Crate 1', T('0, 0, 0', '0, 0, 0', '1, 1, 1')),
+      c2: c('Crate 2', T('105, 0, 0', '0, 0, 8', '1, 1, 1')),
+      c3: c('Crate 3', T('45, 100, 0', '0, 0, -6', '1, 1, 1')),
+      c4: c('Crate 4', T('50, 45, 100', '0, 0, 15', '0.9, 0.9, 0.9'))
     };
   }
 
-  view3(get, selId, showColl, accent, spin) {
+  sceneEnts() {
+    return [
+      { id: 'pad', name: 'Landing Pad', at: [0, -100, 10], size: [600, 560, 20], color: '#4A505C', mesh: 'LandingPad' },
+      { id: 'hab', name: 'Habitat', at: [-700, 380, 150], size: [480, 380, 300], color: '#7A8496', mesh: 'Habitat' },
+      { id: 'air', name: 'Airlock', at: [-360, 380, 110], size: [160, 160, 220], color: '#69748A', mesh: 'Hangar' },
+      { id: 'rover', name: 'Rover', at: [520, -480, 60], size: [260, 170, 120], color: '#D9A35B', mesh: 'Rover' }
+    ];
+  }
+
+  fieldDef(k) {
+    const [id, cn, label] = k.split('|');
+    const comp = this.schema()[id].comps.find((x) => x[0] === cn);
+    return comp[1].find((x) => x[0] === label);
+  }
+  sv(k) { return k in this.state.saved ? this.state.saved[k] : this.fieldDef(k)[2]; }
+  pv(k) { return k in this.state.vals ? this.state.vals[k] : this.sv(k); }
+  keyName(k) { const [id, , label] = k.split('|'); return this.schema()[id].name + ' ' + label; }
+
+  vec(t) { const v = String(t).split(',').map((x) => Number(x.trim())); return [0, 1, 2].map((i) => isFinite(v[i]) ? v[i] : 0); }
+
+  render3(boxes, cam, accent, pivotAt) {
     const rad = Math.PI / 180;
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -285,193 +519,613 @@ class Component extends DCLogic {
     const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return mul(a, 1 / l); };
-    const yw = -38 * rad, pt = 24 * rad;
+    const yw = cam.yaw * rad, pt = cam.pitch * rad;
     const fw = [Math.cos(pt) * Math.cos(yw), Math.cos(pt) * Math.sin(yw), -Math.sin(pt)];
-    const target = [20, 0, 60];
-    const eye = sub(target, mul(fw, 620));
+    const eye = sub(cam.target, mul(fw, cam.dist));
     const rt = norm(cross([0, 0, 1], fw)), up = cross(fw, rt);
-    const P = (w) => { const d = sub(w, eye); const z = Math.max(dot(d, fw), 1); return [500 + 470 * dot(d, rt) / z, 300 - 470 * dot(d, up) / z, z]; };
+    const P = (w) => { const d = sub(w, eye); const z = Math.max(dot(d, fw), 1); return [500 + cam.f * dot(d, rt) / z, (cam.cy || 280) - cam.f * dot(d, up) / z]; };
     const fmt = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
     const L = norm([-0.35, -0.55, 1]);
-    const vec = (t) => { const v = String(t).split(',').map((x) => Number(x.trim())); return [0, 1, 2].map((i) => isFinite(v[i]) ? v[i] : 0); };
-    const shadeHex = (hex, k) => { const n = parseInt(hex.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.min(255, Math.round(v * k))).join(',') + ')'; };
-    const corners = (c, s, yaw) => {
-      const cs = Math.cos(yaw * rad), sn = Math.sin(yaw * rad);
-      const W = (x, y, z) => [c[0] + x * cs - y * sn, c[1] + x * sn + y * cs, c[2] + z];
-      const [a, b, d] = s.map((v) => v / 2);
-      return { W, a, b, d, cs, sn };
-    };
-    const box = (id, c, s, yaw, color) => {
-      const { W, a, b, d, cs, sn } = corners(c, s, yaw);
+    const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return 'rgb(' + [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.min(255, Math.round(v * k))).join(',') + ')'; };
+    const parts = boxes.map((b) => {
+      const cs = Math.cos(b.yaw * rad), sn = Math.sin(b.yaw * rad);
+      const W = (x, y, z) => [b.c[0] + x * cs - y * sn, b.c[1] + x * sn + y * cs, b.c[2] + z];
       const N = (x, y, z) => [x * cs - y * sn, x * sn + y * cs, z];
-      const faces = [[N(1, 0, 0), [[a, -b, -d], [a, b, -d], [a, b, d], [a, -b, d]]], [N(-1, 0, 0), [[-a, -b, -d], [-a, -b, d], [-a, b, d], [-a, b, -d]]], [N(0, 1, 0), [[-a, b, -d], [-a, b, d], [a, b, d], [a, b, -d]]], [N(0, -1, 0), [[-a, -b, -d], [a, -b, -d], [a, -b, d], [-a, -b, d]]], [N(0, 0, 1), [[-a, -b, d], [a, -b, d], [a, b, d], [-a, b, d]]], [N(0, 0, -1), [[-a, -b, -d], [-a, b, -d], [a, b, -d], [a, -b, -d]]]];
+      const [a, bb, d] = b.s.map((v) => v / 2);
+      const faces = [[N(1, 0, 0), [[a, -bb, -d], [a, bb, -d], [a, bb, d], [a, -bb, d]]], [N(-1, 0, 0), [[-a, -bb, -d], [-a, -bb, d], [-a, bb, d], [-a, bb, -d]]], [N(0, 1, 0), [[-a, bb, -d], [-a, bb, d], [a, bb, d], [a, bb, -d]]], [N(0, -1, 0), [[-a, -bb, -d], [a, -bb, -d], [a, -bb, d], [-a, -bb, d]]], [N(0, 0, 1), [[-a, -bb, d], [a, -bb, d], [a, bb, d], [-a, bb, d]]]];
       const out = [];
       faces.forEach(([n, q]) => {
         const w = q.map((v) => W(v[0], v[1], v[2]));
         const fc = mul(w.reduce((acc, v) => add(acc, v), [0, 0, 0]), 0.25);
         if (dot(n, sub(eye, fc)) <= 0) return;
-        out.push({ d: 'M' + w.map(P).map(fmt).join(' L') + ' Z', f: shadeHex(color, 0.38 + 0.62 * Math.max(0, dot(n, L))) });
+        out.push({ d: 'M' + w.map(P).map(fmt).join(' L') + ' Z', f: shade(b.color, 0.38 + 0.62 * Math.max(0, dot(n, L))) });
       });
       while (out.length < 3) out.push({ d: '', f: 'none' });
-      const on = selId === id;
-      return { d0: out[0].d, f0: out[0].f, d1: out[1].d, f1: out[1].f, d2: out[2].d, f2: out[2].f, stroke: on ? accent : 'rgba(0,0,0,.3)', sw: on ? 2 : 0.6, depth: dot(sub(c, eye), fw), select: () => this.setState({ sel3: id }) };
-    };
-    const headLoc = vec(get('head|Transform|Location', '0, 0, 75'));
-    const headYaw = vec(get('head|Transform|Rotation', '0, 0, 30'))[2] + spin;
-    const local = (v) => { const cs = Math.cos(headYaw * rad), sn = Math.sin(headYaw * rad); return [headLoc[0] + v[0] * cs - v[1] * sn, headLoc[1] + v[0] * sn + v[1] * cs, headLoc[2] + v[2]]; };
-    const parts = [
-      box('base', vec(get('base|Transform|Location', '0, 0, 20')), [120, 120, 40], 0, '#5E6878'),
-      box('head', headLoc, [84, 84, 70], headYaw, '#7DCB9A'),
-      box('barrel', local(vec(get('barrel|Transform|Location', '70, 0, 10'))), [100, 22, 22], headYaw, '#C9D1DE')
-    ].sort((p, q) => q.depth - p.depth);
+      return { d0: out[0].d, f0: out[0].f, d1: out[1].d, f1: out[1].f, d2: out[2].d, f2: out[2].f, stroke: b.on ? accent : 'rgba(0,0,0,.35)', sw: b.on ? 2 : 0.6, depth: dot(sub(b.c, eye), fw), pick: b.pick };
+    }).sort((p, q) => q.depth - p.depth);
     let grid = '';
-    for (let i = -300; i <= 300; i += 60) grid += 'M' + fmt(P([-300, i, 0])) + ' L' + fmt(P([300, i, 0])) + ' M' + fmt(P([i, -300, 0])) + ' L' + fmt(P([i, 300, 0])) + ' ';
-    let coll = '';
-    if (showColl) {
-      const cl = vec(get('coll|Transform|Location', '0, 0, 70')), sz = vec(get('coll|Box Collider|Size', '130, 130, 140'));
-      const { W, a, b, d } = corners(cl, sz, 0);
-      const c8 = [[-a, -b, -d], [a, -b, -d], [a, b, -d], [-a, b, -d], [-a, -b, d], [a, -b, d], [a, b, d], [-a, b, d]].map((v) => P(W(v[0], v[1], v[2])));
-      [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([i, j]) => { coll += 'M' + fmt(c8[i]) + ' L' + fmt(c8[j]) + ' '; });
-    }
-    const sp = P(local(vec(get('socket|Transform|Location', '125, 0, 10'))));
-    const pv = P([0, 0, 0]);
-    return {
-      parts, grid, coll, collColor: selId === 'coll' ? accent : '#7DCB7A', pickColl: () => this.setState({ sel3: 'coll' }),
-      showSocket: true, sx: (sp[0] / 10).toFixed(2), sy: (sp[1] / 5.6).toFixed(2), socketColor: selId === 'socket' ? accent : '#E6B061', pickSocket: () => this.setState({ sel3: 'socket' }),
-      px: (pv[0] / 10).toFixed(2), py: (pv[1] / 5.6).toFixed(2)
-    };
+    const R = cam.gridR, st = cam.gridStep;
+    for (let i = -R; i <= R; i += st) grid += 'M' + fmt(P([-R, i, 0])) + ' L' + fmt(P([R, i, 0])) + ' M' + fmt(P([i, -R, 0])) + ' L' + fmt(P([i, R, 0])) + ' ';
+    const pv = P(pivotAt);
+    const pivot = 'M' + pv[0].toFixed(1) + ',' + (pv[1] - 7).toFixed(1) + ' L' + (pv[0] + 7).toFixed(1) + ',' + pv[1].toFixed(1) + ' L' + pv[0].toFixed(1) + ',' + (pv[1] + 7).toFixed(1) + ' L' + (pv[0] - 7).toFixed(1) + ',' + pv[1].toFixed(1) + ' Z';
+    return { parts, grid, pivot };
   }
 
-  schema() {
-    if (this.state.example === '3D') return this.schema3();
-    return {
-      root: { name: 'Slime', type: 'Root', icon: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5', comps: [
-        ['Transform', [['Location', 'text', '0, 0, 0', '0, 0, 0'], ['Scale', 'text', '1, 1, 1', '1, 1, 1']]],
-        ['Sprite', [['Texture', 'asset', 'slime.png', 'None', 'Assets.dc.html', '#A9D18E'], ['Material', 'asset', 'M_SlimeGlow', 'M_Sprite', 'MaterialEditor.dc.html', '#F2A27E'], ['Tint', 'color', '#FFFFFF', '#FFFFFF']]],
-        ['Health', [['Health', 'text', '30', '100'], ['Max Health', 'text', '30', '100']]],
-        ['Enemy AI', [['Patrol Distance', 'text', '200', '200'], ['Speed', 'text', '120', '150'], ['Target', 'text', 'None', 'None']]]
-      ] },
-      eyes: { name: 'Eyes', type: 'Sprite', icon: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', comps: [
-        ['Transform', [['Location', 'text', '0, 0, 78', '0, 0, 0']]],
-        ['Sprite', [['Texture', 'asset', 'slime_eyes.png', 'None', 'Assets.dc.html', '#A9D18E'], ['Sorting Offset', 'text', '1', '0']]]
-      ] },
-      hitbox: { name: 'Hitbox', type: 'Box Collider', icon: 'M4 4h16v16H4z', comps: [
-        ['Transform', [['Location', 'text', '0, 0, 46', '0, 0, 0']]],
-        ['Box Collider', [['Size Y', 'text', '140', '100'], ['Size Z', 'text', '92', '100'], ['Is Trigger', 'bool', false, false]]]
-      ] },
-      shadow: { name: 'Shadow', type: 'Sprite', icon: 'M4 12a8 3 0 1 0 16 0a8 3 0 1 0-16 0', comps: [
-        ['Sprite', [['Texture', 'asset', 'blob_shadow.png', 'None', 'Assets.dc.html', '#A9D18E'], ['Opacity', 'text', '0.35', '1']]]
-      ] }
+  crates(origin, yawDeg, get, on, pick) {
+    const rad = Math.PI / 180;
+    const rl = this.vec(get('root|Transform|Location')), ry = this.vec(get('root|Transform|Rotation'))[2];
+    const yaw = yawDeg + ry;
+    const cs0 = Math.cos(yawDeg * rad), sn0 = Math.sin(yawDeg * rad);
+    const o = [origin[0] + rl[0] * cs0 - rl[1] * sn0, origin[1] + rl[0] * sn0 + rl[1] * cs0, origin[2] + rl[2]];
+    const cs = Math.cos(yaw * rad), sn = Math.sin(yaw * rad);
+    return ['c1', 'c2', 'c3', 'c4'].map((c) => {
+      const Lc = this.vec(get(c + '|Transform|Location')), Rc = this.vec(get(c + '|Transform|Rotation'))[2], S = this.vec(get(c + '|Transform|Scale'));
+      return { c: [o[0] + Lc[0] * cs - Lc[1] * sn, o[1] + Lc[0] * sn + Lc[1] * cs, o[2] + Lc[2] + 50 * S[2]], s: [100 * S[0], 100 * S[1], 100 * S[2]], yaw: yaw + Rc, color: '#B8BDC5', on: on(c), pick: pick(c) };
+    });
+  }
+
+  // selection
+  selP(id) {
+    const s = this.state;
+    if (s.psel === id) { this.setState({ active: 'prefab', menu: '' }); return; }
+    this.setState({ psel: id, pRing: s.pRing.concat([s.psel]).slice(-20), active: 'prefab', menu: '' });
+  }
+  selS(id) {
+    const s = this.state;
+    if (s.ssel === id) { this.setState({ active: 'scene', menu: '' }); return; }
+    this.setState({ ssel: id, sRing: s.sRing.concat([s.ssel]).slice(-20), active: 'scene', menu: '' });
+  }
+  prevSel() {
+    const s = this.state;
+    const p = s.active === 'prefab';
+    const ring = p ? s.pRing : s.sRing;
+    if (!ring.length) { this.setState({ msg: 'Previous Selection (Ctrl Alt Z): nothing earlier in this document.' }); return; }
+    const back = ring[ring.length - 1];
+    if (p) this.setState({ psel: back, pRing: ring.slice(0, -1), msg: 'Previous Selection (Ctrl Alt Z) in CrateStack.' });
+    else this.setState({ ssel: back, sRing: ring.slice(0, -1), msg: 'Previous Selection (Ctrl Alt Z) in Outpost.' });
+  }
+  // Esc does one thing per press: close a popup, then clear the focused search, then clear the selection.
+  esc() {
+    const s = this.state;
+    if (s.menu) { this.setState({ menu: '', sub: '' }); return; }
+    const p = s.active === 'prefab' && s.prefabOpen;
+    const kind = p ? 'prefab' : 'scene';
+    if (s.focus[kind] === 'outliner' && s.q[kind]) { this.setState({ q: Object.assign({}, s.q, { [kind]: '' }), msg: 'Esc cleared the Outliner search. The next Esc clears the selection.' }); return; }
+    const cur = p ? s.psel : s.ssel;
+    if (cur === null) { this.setState({ msg: 'Esc: nothing left to cancel, close or clear.' }); return; }
+    if (p) this.setState({ psel: null, pRing: s.pRing.concat([cur]).slice(-20), msg: 'Esc cleared the selection: Details shows CrateStack and Used By. Ctrl Alt Z brings it back.' });
+    else this.setState({ ssel: null, sRing: s.sRing.concat([cur]).slice(-20), msg: 'Esc cleared the selection: Details shows Outpost. Ctrl Alt Z brings it back.' });
+  }
+
+  // prefab edits
+  editPrefab(k, v) {
+    const s = this.state;
+    const keep = s.insts.filter((x) => k in x.ov).map((x) => x.name);
+    const n = s.insts.length - keep.length;
+    const msg = this.keyName(k) + ' → ' + v + ': saving updates ' + n + ' of ' + s.insts.length + ' instances' + (keep.length ? '; ' + keep.join(', ') + (keep.length === 1 ? ' keeps its' : ' keep their') + ' override.' : '.');
+    this.setState({ vals: Object.assign({}, s.vals, { [k]: v }), pUndo: s.pUndo.concat([{ vals: s.vals, label: this.keyName(k) }]), msg });
+  }
+  savePrefab() {
+    const s = this.state;
+    const keys = Object.keys(s.vals);
+    if (!keys.length) { this.setState({ msg: 'CrateStack has no unsaved changes.' }); return; }
+    const upd = s.insts.filter((i) => keys.some((k) => !(k in i.ov))).length;
+    const kept = s.insts.filter((i) => keys.some((k) => k in i.ov)).map((i) => i.name);
+    const text = 'Saved CrateStack · ' + upd + (upd === 1 ? ' instance' : ' instances') + ' updated' + (kept.length ? ', ' + kept.length + (kept.length === 1 ? ' kept its overrides' : ' kept their overrides') : '');
+    this.setState({ saved: Object.assign({}, s.saved, s.vals), vals: {}, pUndo: [], disk: false, msg: 'Saved CrateStack (Ctrl S). Output Log: Outpost\'s instances were rebased outside its undo history.' });
+    this.toast(text, 'Show', 'Show: bring Outpost to the front with the instance that kept its overrides selected', () => this.showInstances());
+  }
+  showInstances() {
+    const s = this.state;
+    this.setState({ active: 'scene', ssel: 'inst2', sRing: s.sRing.concat([s.ssel]).slice(-20), menu: '', msg: 'Outpost: Cargo In The Hangar selected; its kept overrides are listed in Details.' });
+  }
+  saveScene() {
+    const s = this.state;
+    if (!s.sceneDirty) { this.setState({ msg: 'Outpost has no unsaved changes.' }); return; }
+    this.setState({ sceneDirty: false, msg: 'Saved Outpost (Ctrl S).' });
+  }
+  save(kind) { if (kind === 'prefab') this.savePrefab(); else this.saveScene(); }
+  undo() {
+    const s = this.state;
+    if (s.active === 'prefab') {
+      if (!s.pUndo.length) { this.setState({ msg: 'Nothing to undo in CrateStack.' }); return; }
+      const last = s.pUndo[s.pUndo.length - 1];
+      this.setState({ vals: last.vals, pUndo: s.pUndo.slice(0, -1), msg: 'Undo Edit ' + last.label + ' (CrateStack).' });
+    } else {
+      if (!s.sUndo.length) { this.setState({ msg: 'Nothing to undo in Outpost.' }); return; }
+      const last = s.sUndo[s.sUndo.length - 1];
+      this.setState({ insts: last.insts, sceneDirty: last.dirty, sUndo: s.sUndo.slice(0, -1), msg: 'Undo ' + last.label + ' (Outpost).' });
+    }
+  }
+  editScene(insts, label, msg) {
+    const s = this.state;
+    if (s.playing) { this.setState({ msg: 'Outpost is playing: Stop first to edit it.' }); return; }
+    this.setState({ insts, sceneDirty: true, sUndo: s.sUndo.concat([{ insts: s.insts, dirty: s.sceneDirty, label }]), msg });
+  }
+  omit(o, k) { const r = Object.assign({}, o); delete r[k]; return r; }
+
+  openPrefab() {
+    const s = this.state;
+    const inst = s.insts.find((x) => x.id === s.ssel);
+    if (!inst) { this.setState({ msg: 'Ctrl E opens the asset of the selected entity: select a CrateStack instance first.' }); return; }
+    this.setState({ prefabOpen: true, active: 'prefab', from: 'instance', psel: 'root', pRing: s.pRing.concat([s.psel]).slice(-20), msg: 'Opened CrateStack from ' + inst.name + ' (Ctrl E) with the same entity, its root, selected.' });
+  }
+  closePrefab() {
+    const s = this.state;
+    if (Object.keys(s.vals).length) { this.setState({ prompt: true, spOn: true, menu: '' }); return; }
+    this.setState({ prefabOpen: false, active: 'scene', menu: '', msg: 'Closed CrateStack (Ctrl W). Ctrl E on an instance opens it again.' });
+  }
+  finishClose(save) {
+    if (save && !this.state.spOn) return;
+    if (save) this.savePrefab();
+    this.setState({ prompt: false, prefabOpen: false, active: 'scene', vals: {}, pUndo: [], disk: false, menu: '', msg: save ? 'Saved and closed CrateStack.' : 'Closed CrateStack without saving.' });
+  }
+  reveal(inst) {
+    const s = this.state;
+    const n = Object.keys(inst.ov).length;
+    this.setState({ active: 'scene', ssel: inst.id, sRing: s.sRing.concat([s.ssel]).slice(-20), ovOpen: true, menu: '', msg: 'Revealed ' + inst.name + ' in Outpost: ' + (n ? n + (n === 1 ? ' override' : ' overrides') : 'no overrides') + '.' });
+  }
+
+  doc(kind, accent) {
+    const s = this.state;
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const ROW = ['#181B21', '#1C1F26'];
+    const PREFAB = 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5';
+    const SCENE = 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15';
+    const CUBE = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9';
+    const sch = this.schema();
+    const isP = kind === 'prefab';
+    const stop = (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); };
+    const toolDefs = [['Q', 'Select', 'M5 3l14 8-6 2-2 6z'], ['W', 'Move', 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3'], ['E', 'Rotate', 'M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5'], ['R', 'Scale', 'M4 10h10v10H4z M14 4h6v6M20 4l-8 8']];
+    const tools = toolDefs.map(([key, label, icon]) => {
+      const on = s.tool[kind] === key;
+      return { label, icon, on, tip: label + ' (' + key + ')', bg: on ? hexA(accent, 0.24) : 'transparent', fg: on ? accent : '#C5CAD3', pick: () => this.setState({ tool: Object.assign({}, this.state.tool, { [kind]: key }) }) };
+    });
+    const fold = (key) => !s.fold[kind + key];
+    const sec = (key, title, aside, rows) => ({ title, aside, rows, open: fold(key), rot: fold(key) ? 90 : 0, toggle: () => this.setState({ fold: Object.assign({}, this.state.fold, { [kind + key]: !this.state.fold[kind + key] }) }) });
+    const fact = (label, v, i) => ({ isProp: true, isUse: false, isFact: true, isText: false, isBool: false, isAsset: false, label, v, bg: ROW[i % 2], mod: false, ovr: false });
+    const shows = s.show[kind];
+    const showItems = [['grid', 'Grid'], ['pivot', 'Pivot']].map(([id, label]) => ({ label, on: shows[id], toggle: () => this.setState({ show: Object.assign({}, this.state.show, { [kind]: Object.assign({}, this.state.show[kind], { [id]: !this.state.show[kind][id] }) }) }) }));
+    const docName = isP ? 'CrateStack' : 'Outpost';
+    const moreItems = [['Show References', 'Alt Shift R', 'Show References (Alt Shift R): every asset and scene that uses ' + docName], ['Copy Path', '', isP ? 'Prefabs/CrateStack' : 'Scenes/Outpost'], ['Show in Folder', '', 'Open the folder in the file manager'], ['Open in Default App', '', 'Open the file in its default program']].map(([label, key, tip]) => ({ label, key, tip, pick: () => this.setState({ menu: '', msg: label === 'Copy Path' ? 'Copy Path: ' + tip + ' is on the clipboard.' : 'Ran ' + label + ' on ' + docName + '.' }) }));
+    const sel0 = isP ? s.psel : s.ssel;
+    const selName = sel0 === null ? docName : (isP ? sch[sel0].name : (this.sceneEnts().concat(s.insts).find((x) => x.id === sel0) || {}).name);
+    const SEPL = '1px solid #2B303A';
+    const detDefs = [['Copy Id', '', 'Copy ' + selName + '\'s id: references use it, so renames and moves never break them', () => 'Copy Id: ' + selName + '\'s id is on the clipboard.', false, '']]
+      .concat([['Collapse All', '', 'Fold every section', () => { this.setState({ fold: Object.assign({}, this.state.fold, { [kind + 'Transform']: true, [kind + 'Static Mesh']: true, [kind + 'prefab']: true, [kind + 'used']: true, [kind + 'scene']: true, [kind + 'world']: true, [kind + 'phys']: true, [kind + 'xform']: true, [kind + 'mesh']: true }) }); return 'Collapse All: every section folded.'; }, true, ''],
+        ['Expand All', '', 'Open every section', () => { this.setState({ fold: {} }); return 'Expand All: every section open.'; }, false, ''],
+        ['New Pinned Copy', '', 'A second Details that keeps showing ' + selName + ' while the selection moves on', () => 'New Pinned Copy: a Details pinned to ' + selName + ' opens beside this one.', true, '']])
+      .concat(sel0 === null ? [] : [['Delete', 'Del', sel0 === 'root' ? 'The root can\'t be deleted: scenes place it, and the children come with it' : 'Delete ' + selName + ' (Del)', () => 'Ran edit.delete on ' + selName + '.', true, sel0 === 'root' ? 'The root can\'t be deleted: scenes place it, and the children come with it' : '']]);
+    const detItems = detDefs.map(([label, key, tip, run, sep, why]) => ({
+      label, key, tip, sep: sep ? SEPL : '0', gap: sep ? 4 : 0, fg: label === 'Delete' ? '#EE7D86' : '#E4E7EC', op: why ? 0.45 : 1,
+      pick: () => { if (why) { this.setState({ menu: '', msg: why }); return; } const m = run(); this.setState({ menu: '', msg: m }); }
+    }));
+    const isActive = (s.prefabOpen ? s.active : 'scene') === kind;
+    const q = s.q[kind];
+    const match = (n) => !q || n.toLowerCase().indexOf(q.toLowerCase()) >= 0;
+    const base = {
+      name: docName, tools, showItems, moreItems, detItems, stop,
+      showGrid: shows.grid, showPivot: shows.pivot,
+      moreTip: 'More: Show References (Alt Shift R) · Copy Path · Show in Folder · Open in Default App',
+      detMoreTip: 'More: Copy Id · Collapse All · Expand All · New Pinned Copy' + (sel0 === null ? '' : ' · Delete (Del)'),
+      toggleMore: () => this.setState({ menu: this.state.menu === kind + ':more' ? '' : kind + ':more', active: kind }),
+      toggleDetMore: () => this.setState({ menu: this.state.menu === kind + ':det' ? '' : kind + ':det', active: kind, focus: Object.assign({}, this.state.focus, { [kind]: 'details' }) }),
+      focusOutliner: () => { if (this.state.focus[kind] !== 'outliner' || this.state.active !== kind) this.setState({ active: kind, focus: Object.assign({}, this.state.focus, { [kind]: 'outliner' }) }); },
+      focusDetails: () => { if (this.state.focus[kind] !== 'details' || this.state.active !== kind) this.setState({ active: kind, focus: Object.assign({}, this.state.focus, { [kind]: 'details' }) }); },
+      outLine: isActive && s.focus[kind] === 'outliner' ? accent : 'transparent',
+      detLine: isActive && s.focus[kind] === 'details' ? accent : 'transparent',
+      q, setQ: (ev) => this.setState({ q: Object.assign({}, this.state.q, { [kind]: ev.target.value }) }),
+      toggleShow: (ev) => { stop(ev); this.setState({ menu: this.state.menu === kind + ':show' ? '' : kind + ':show', active: kind }); },
+      onSave: () => this.save(kind),
+      onBrowse: () => this.setState({ msg: 'Browse to Asset (Ctrl B): ' + (isP ? 'Prefabs/CrateStack' : 'Scenes/Outpost') + ' selected in the Content Browser.' }),
+      clearSel: () => {
+        const st = this.state;
+        if (st.menu) { this.setState({ menu: '' }); return; }
+        if (isP) { if (st.psel !== null) this.setState({ psel: null, pRing: st.pRing.concat([st.psel]).slice(-20), active: 'prefab', msg: 'Clicked empty space: nothing selected, so Details shows CrateStack.' }); else this.setState({ active: 'prefab' }); }
+        else { if (st.ssel !== null) this.setState({ ssel: null, sRing: st.sRing.concat([st.ssel]).slice(-20), active: 'scene', msg: 'Clicked empty space: nothing selected, so Details shows Outpost.' }); else this.setState({ active: 'scene' }); }
+      }
     };
+
+    if (isP) {
+      const sel = s.psel;
+      const r3 = this.render3(this.crates([0, 0, 0], 0, (k) => this.pv(k), (c) => sel === c || sel === 'root', (c) => (ev) => { stop(ev); this.selP(c); }), { target: [55, 55, 80], dist: 560, yaw: -38, pitch: 26, f: 950, gridR: 300, gridStep: 50 }, accent, [0, 0, 0]);
+      const rows = ['c1', 'c2', 'c3', 'c4'].filter((id) => match(sch[id].name)).map((id, i) => ({ name: sch[id].name, icon: CUBE, indent: 22, on: sel === id, tip: sch[id].name, bg: sel === id ? hexA(accent, 0.24) : ROW[i % 2], iconFg: sel === id ? accent : '#A0A7B4', fg: '#E4E7EC', pick: () => this.selP(id) }));
+      const ovNames = (k) => s.insts.filter((x) => k in x.ov).map((x) => x.name);
+      let sections, detName, detType, detIcon, detFg;
+      if (sel === null) {
+        detName = 'CrateStack'; detType = 'Prefab · Prefabs'; detIcon = PREFAB; detFg = '#8FD3E0';
+        const total = s.insts.reduce((n, x) => n + Object.keys(x.ov).length, 0);
+        sections = [
+          sec('prefab', 'Prefab', '', [fact('Root', 'CrateStack', 0), fact('Entities', '5', 1)]),
+          sec('used', 'Used By', s.insts.length + ' instances · ' + total + ' overrides', s.insts.map((x, i) => {
+            const n = Object.keys(x.ov).length;
+            return { isUse: true, isProp: false, name: x.name, scene: 'Outpost', count: n ? n + (n === 1 ? ' override' : ' overrides') : 'none', countFg: n ? '#8FD3E0' : '#A0A7B4', bg: ROW[i % 2], tip: n ? 'Overrides: ' + Object.keys(x.ov).map((k) => this.keyName(k)).join(', ') + ' · click to reveal it in Outpost' : 'Follows the prefab exactly · click to reveal it in Outpost', pick: () => this.reveal(x) };
+          }))
+        ];
+      } else {
+        const ent = sch[sel];
+        detName = ent.name; detType = ent.type; detIcon = ent.icon; detFg = sel === 'root' ? '#8FD3E0' : '#A0A7B4';
+        sections = ent.comps.map(([cn, fields]) => sec(cn, cn, '', fields.map(([label, k2, , def], i) => {
+          const k = sel + '|' + cn + '|' + label;
+          const v = this.pv(k);
+          const names = ovNames(k);
+          return {
+            isProp: true, isUse: false, isFact: false, isText: k2 === 'text', isBool: k2 === 'bool', isAsset: k2 === 'asset',
+            label, v: String(v), checked: !!v, def: String(def), bg: ROW[i % 2], mod: String(v) !== String(def),
+            ovr: names.length ? names.length + (names.length === 1 ? ' override' : ' overrides') : false,
+            ovrTip: 'Overridden by ' + names.join(', ') + ': saving does not change ' + (names.length === 1 ? 'it' : 'them') + ' here',
+            set: (ev) => this.editPrefab(k, k2 === 'bool' ? ev.target.checked : ev.target.value),
+            reset: () => this.editPrefab(k, def),
+            browse: () => this.setState({ msg: 'Browse to Asset (Ctrl B): Meshes/' + v + ' selected in the Content Browser.' })
+          };
+        })));
+      }
+      return Object.assign(base, {
+        dirty: Object.keys(s.vals).length > 0, crumb: s.from === 'instance', crumbPick: () => this.setState({ active: 'scene', msg: 'Outpost is in front. Ctrl Tab goes back to CrateStack.' }),
+        diskNote: s.disk && Object.keys(s.vals).length > 0,
+        reload: () => this.setState({ vals: {}, pUndo: [], disk: false, msg: 'Reloaded CrateStack from disk; your edits were dropped.' }),
+        keepMine: () => this.setState({ disk: false, msg: 'Kept your edits. The next Save (Ctrl S) overwrites the file on disk.' }),
+        grid: r3.grid, parts: r3.parts, pivot: r3.pivot,
+        hasPin: true, pin: { name: 'CrateStack', on: sel === 'root', bg: sel === 'root' ? hexA(accent, 0.24) : '#1C1F26', pick: () => this.selP('root') },
+        rows, noRows: !!q && rows.length === 0, foot: (q ? rows.length + ' of 4 children match · ' : '5 entities · ') + (sel === null ? 'none selected' : '1 selected'),
+        detName, detType, detIcon, detFg, sections, isInst: false, inst: { rows: [] }
+      });
+    }
+
+    // scene document
+    const sel = s.ssel;
+    const ents = this.sceneEnts();
+    const boxes = ents.map((e) => ({ c: e.at, s: e.size, yaw: 0, color: e.color, on: sel === e.id, pick: (ev) => { stop(ev); this.selS(e.id); } }));
+    s.insts.forEach((x) => {
+      const get = (k) => (k in x.ov ? x.ov[k] : this.sv(k));
+      this.crates(this.vec(x.at), this.vec(x.rot)[2], get, () => sel === x.id, () => (ev) => { stop(ev); this.selS(x.id); }).forEach((b) => boxes.push(b));
+    });
+    const r3 = this.render3(boxes, { target: [-40, 0, 60], dist: 2500, yaw: -42, pitch: 30, f: 950, cy: 200, gridR: 1000, gridStep: 200 }, accent, [0, 0, 0]);
+    const order = [['pad', 0], ['hab', 0], ['air', 0], ['inst0', 1], ['inst1', 1], ['inst2', 1], ['rover', 0]];
+    const nameOf = (id) => { const e = ents.find((x) => x.id === id) || s.insts.find((x) => x.id === id); return e.name; };
+    const rows = order.filter(([id]) => match(nameOf(id))).map(([id, pf], i) => ({
+      name: nameOf(id), icon: pf ? PREFAB : CUBE, indent: 8, on: sel === id, tip: pf ? nameOf(id) + ' · instance of CrateStack (Ctrl E opens it)' : nameOf(id),
+      bg: sel === id ? hexA(accent, 0.24) : ROW[i % 2], iconFg: pf ? '#8FD3E0' : (sel === id ? accent : '#A0A7B4'), fg: '#E4E7EC', pick: () => this.selS(id)
+    }));
+    let sections, detName, detType, detIcon, detFg, isInst = false, inst = { rows: [] };
+    const xi = s.insts.find((x) => x.id === sel);
+    if (sel === null) {
+      detName = 'Outpost'; detType = 'Scene · Scenes'; detIcon = SCENE; detFg = '#86A9F4';
+      sections = [
+        sec('scene', 'Scene', '', [fact('Entities', '65', 0), fact('Prefab instances', '9', 1)]),
+        sec('world', 'World Settings', '', [fact('Gravity', '0, 0, -162 cm/s²', 0), fact('Sun', 'Sun', 1)]),
+        sec('phys', 'Physics 3D', '', [fact('Substeps', '2', 0)])
+      ];
+    } else if (xi) {
+      isInst = true;
+      detName = xi.name; detType = 'Instance of CrateStack'; detIcon = PREFAB; detFg = '#8FD3E0';
+      const keys = Object.keys(xi.ov);
+      inst = {
+        open: () => this.openPrefab(), open2: s.ovOpen, toggle: () => this.setState({ ovOpen: !this.state.ovOpen }),
+        countText: keys.length ? keys.length + (keys.length === 1 ? ' override' : ' overrides') : 'No overrides', countFg: keys.length ? '#8FD3E0' : '#A0A7B4', none: keys.length === 0,
+        rows: keys.map((k, j) => ({
+          path: this.keyName(k), pv: String(this.sv(k)), iv: String(xi.ov[k]), bg: ROW[j % 2],
+          revert: () => this.editScene(this.state.insts.map((y) => y.id === xi.id ? Object.assign({}, y, { ov: this.omit(y.ov, k) }) : y), 'Revert ' + this.keyName(k), xi.name + ' follows CrateStack for ' + this.keyName(k) + ' again.'),
+          apply: () => {
+            const st = this.state;
+            const others = st.insts.filter((y) => y.id !== xi.id && !(k in y.ov)).length;
+            const kept = st.insts.filter((y) => y.id !== xi.id && k in y.ov).length;
+            if (st.playing) { this.setState({ msg: 'Outpost is playing: Stop first to apply to CrateStack.' }); return; }
+            this.toast('Applied to CrateStack · ' + others + (others === 1 ? ' instance' : ' instances') + ' updated' + (kept ? ', ' + kept + ' kept ' + (kept === 1 ? 'its' : 'their') + ' overrides' : ''), 'Show', 'Show: bring CrateStack to the front', () => this.setState({ active: 'prefab', prefabOpen: true, menu: '', msg: 'CrateStack in front with the applied value.' }));
+            this.setState({
+              saved: Object.assign({}, st.saved, { [k]: xi.ov[k] }), vals: this.omit(st.vals, k),
+              insts: st.insts.map((y) => y.id === xi.id ? Object.assign({}, y, { ov: this.omit(y.ov, k) }) : y), sceneDirty: true,
+              sUndo: st.sUndo.concat([{ insts: st.insts, dirty: st.sceneDirty, label: 'Apply ' + this.keyName(k) }]),
+              msg: 'Apply to Prefab: CrateStack saved, ' + xi.name + ' rebased.'
+            });
+          }
+        }))
+      };
+      sections = [sec('xform', 'Transform', '', [['Location', 'at'], ['Rotation', 'rot']].map(([label, f], i) => ({
+        isProp: true, isUse: false, isFact: false, isText: true, isBool: false, isAsset: false, label, v: xi[f], bg: ROW[i % 2], mod: false, ovr: false,
+        set: (ev) => { const v = ev.target.value; this.editScene(this.state.insts.map((y) => y.id === xi.id ? Object.assign({}, y, { [f]: v }) : y), 'Edit ' + xi.name + ' ' + label, xi.name + ' ' + label + ' → ' + v + ' (Outpost).'); }
+      })))];
+    } else {
+      const e = ents.find((x) => x.id === sel);
+      detName = e.name; detType = 'Entity · Static Mesh'; detIcon = CUBE; detFg = '#A0A7B4';
+      sections = [sec('xform', 'Transform', '', [fact('Location', e.at.join(', '), 0)]), sec('mesh', 'Static Mesh', '', [fact('Mesh', e.mesh, 0)])];
+    }
+    return Object.assign(base, {
+      dirty: s.sceneDirty, crumb: false, crumbPick: null, diskNote: false, reload: null, keepMine: null,
+      grid: r3.grid, parts: r3.parts, pivot: r3.pivot,
+      hasPin: false, pin: { name: '', on: false, bg: 'transparent', pick: null },
+      rows, noRows: !!q && rows.length === 0, foot: (q ? rows.length + ' of 65 match · ' : '65 entities · ') + (sel === null ? 'none selected' : '1 selected'),
+      detName, detType, detIcon, detFg, sections, isInst, inst
+    });
   }
 
   renderVals() {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
-    const ROW = ['#181B21', '#1C1F26'];
-    const is3 = s.example === '3D';
-    const selId = is3 ? s.sel3 : s.sel;
-    const setSel = (id) => this.setState({ [is3 ? 'sel3' : 'sel']: id });
-    const ik = is3 ? 'instances3' : 'instances';
-    const insts = s[ik];
-    const sch = this.schema();
-    const pv = (k, d) => (k in s.vals ? s.vals[k] : d);
-
-    const docTabs = [['Arena', 'Main.dc.html', '#86A9F4', 'scene'], [is3 ? 'Turret' : 'Slime', 'PrefabEditor.dc.html', '#8FD3E0', 'prefab'], ['M_SlimeGlow', 'MaterialEditor.dc.html', '#F2A27E', 'material'], ['Dissolve', 'ShaderEditor.dc.html', '#C2A6F4', 'shader'], ['hero_sheet', 'Assets.dc.html', '#A9D18E', 'sprite']].map(([label, href, color, kind]) => {
-      const on = href === 'PrefabEditor.dc.html';
-      return { label, href, color, kind, current: on ? 'page' : 'false', fg: on ? '#E4E7EC' : '#A0A7B4', bg: on ? '#15181D' : 'transparent', line: on ? accent : 'transparent' };
-    });
-
-    const treeDefs = is3 ? [['root3', 6, 600], ['base', 22, 400], ['head', 22, 400], ['barrel', 38, 400], ['socket', 38, 400], ['coll', 22, 400]] : [['root', 6, 600], ['eyes', 22, 400], ['hitbox', 22, 400], ['shadow', 22, 400]];
-    const tree = treeDefs.map(([id, indent, weight], i) => ({
-      name: sch[id].name, type: sch[id].type, icon: sch[id].icon, indent, weight,
-      bg: selId === id ? hexA(accent, 0.24) : ROW[i % 2], iconFg: id === 'root' || id === 'root3' ? '#8FD3E0' : (selId === id ? accent : '#A0A7B4'),
-      pick: () => setSel(id)
-    }));
-
-    const ent = sch[selId];
-    const ovCount = (k) => insts.filter((x) => k in x.ov).length;
-    const comps = ent.comps.map(([cname, fields]) => ({
-      name: cname,
-      fields: fields.map(([label, kind, val, def, href, assetColor], i) => {
-        const k = selId + '|' + cname + '|' + label;
-        const v = pv(k, val);
-        const mod = String(v) !== String(def);
-        const n = ovCount(k);
-        return {
-          label, v, checked: !!v, tip: kind === 'asset' ? 'TAssetRef · stored by GUID' : label,
-          isText: kind === 'text', isColor: kind === 'color', isBool: kind === 'bool', isAsset: kind === 'asset', href: href || '#', assetColor: assetColor || '#858D9B',
-          mod, dot: mod ? accent : 'transparent', labelFg: mod ? '#E4E7EC' : '#A0A7B4', bg: ROW[i % 2],
-          ovr: n ? n + (n === 1 ? ' override' : ' overrides') : false,
-          set: (ev) => {
-            const nv = kind === 'bool' ? ev.target.checked : ev.target.value;
-            const keep = insts.filter((x) => k in x.ov).map((x) => x.name);
-            const get = insts.length - keep.length;
-            const note = label + ' → ' + nv + ': updates ' + get + ' of ' + insts.length + ' instances' + (keep.length ? '. ' + keep.join(', ') + ' keep' + (keep.length === 1 ? 's its' : ' their') + ' override.' : '.');
-            this.setState({ vals: Object.assign({}, s.vals, { [k]: nv }), note });
-          },
-          reset: () => this.setState({ vals: Object.assign({}, s.vals, { [k]: def }), note: label + ' reset to the type default (' + def + ').' })
-        };
-      })
-    }));
-
-    const labelOf = (k) => { const [, c, l] = k.split('|'); return c.replace(/ /g, '') + '.' + l.replace(/ /g, ''); };
-    const prefabValOf = (k) => {
-      const [eid, c, l] = k.split('|');
-      const comp = sch[eid].comps.find((x) => x[0] === c);
-      const fd = comp[1].find((x) => x[0] === l);
-      return String(pv(k, fd[2]));
-    };
-    const instances = insts.map((inst, ii) => {
-      const keys = Object.keys(inst.ov);
-      const rows = keys.map((k, j) => ({
-        path: labelOf(k), prefabV: prefabValOf(k), instV: inst.ov[k], bg: ROW[j % 2],
-        revert: () => {
-          const list = insts.map((x, xi) => { if (xi !== ii) return x; const ov = Object.assign({}, x.ov); delete ov[k]; return Object.assign({}, x, { ov }); });
-          this.setState({ [ik]: list, note: inst.name + ' now follows the prefab for ' + labelOf(k) + '.' });
-        },
-        apply: () => {
-          const list = insts.map((x, xi) => { if (xi !== ii) return x; const ov = Object.assign({}, x.ov); delete ov[k]; return Object.assign({}, x, { ov }); });
-          this.setState({ [ik]: list, vals: Object.assign({}, s.vals, { [k]: inst.ov[k] }), note: 'Prefab ' + labelOf(k) + ' is now ' + inst.ov[k] + ' (from ' + inst.name + '). Instances without an override get it too.' });
-        }
-      }));
-      const n = keys.length;
+    const PREFAB = 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5';
+    const SCENE = 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15';
+    const active = s.prefabOpen ? s.active : 'scene';
+    const pDirty = Object.keys(s.vals).length > 0;
+    const split = s.split && s.prefabOpen;
+    const tab = (kind, front) => {
+      const isP = kind === 'prefab';
+      const on = active === kind;
       return {
-        name: inst.name, scene: inst.scene, rows, none: n === 0,
-        ovrText: n ? n + (n === 1 ? ' override' : ' overrides') : 'none', ovrFg: n ? '#8FD3E0' : '#858D9B',
-        status: keys.some((k) => k.includes('Target')) ? 'Target is set per scene (references outside the prefab)' : 'Follows the prefab',
-        open: !!s.open[ii], caretRot: s.open[ii] ? 90 : 0, caretOpacity: 1, bg: ROW[ii % 2],
-        toggle: () => this.setState({ open: Object.assign({}, s.open, { [ii]: !s.open[ii] }) })
+        name: isP ? 'CrateStack' : 'Outpost', icon: isP ? PREFAB : SCENE, color: isP ? '#8FD3E0' : '#86A9F4', on: front,
+        dirty: isP ? pDirty : s.sceneDirty, closable: isP, locked: !isP,
+        state: !isP && s.playing ? (s.paused ? '· Playing, paused' : '· Playing') : false,
+        tip: isP ? 'CrateStack · Prefab · Prefabs/CrateStack' : 'Outpost · Scene · the last open scene has no ×, so Play always has a scene',
+        middle: (ev) => { if (isP && ev && ev.button === 1) { ev.preventDefault(); this.closePrefab(); } },
+        fg: front ? '#E4E7EC' : '#A0A7B4', bg: front ? '#15181D' : 'transparent', line: front ? (on ? accent : '#3A404C') : 'transparent',
+        pick: () => this.setState({ active: kind, menu: '' }),
+        close: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.closePrefab(); }
+      };
+    };
+    const group = (label, kinds, shown, bl) => ({
+      label, bl, tabs: kinds.map((k) => tab(k, k === shown)), d: this.doc(shown, accent),
+      moreOpen: s.menu === shown + ':more', showOpen: s.menu === shown + ':show', detOpen: s.menu === shown + ':det',
+      focus: () => { if (this.state.active !== shown) this.setState({ active: shown }); }
+    });
+    const groups = split
+      ? [group('Left group', ['scene'], 'scene', '0 none transparent'), group('Right group', ['prefab'], 'prefab', '4px solid #0C0E11')]
+      : [group('Documents', s.prefabOpen ? ['scene', 'prefab'] : ['scene'], active, '0 none transparent')];
+    const activeDirty = active === 'prefab' ? pDirty : s.sceneDirty;
+    const activeName = active === 'prefab' ? 'CrateStack' : 'Outpost';
+    const building = s.building !== null;
+    const TONE = { info: ['#A0A7B4', '#353B47'] };
+    return {
+      menus: this.menus(active, activeName, activeDirty, accent),
+      transportBorder: s.playing ? '#6B5326' : '#23272F', playing: s.playing, notPlaying: !s.playing, paused: s.paused,
+      playLabel: s.playing ? 'Playing' : 'Play', playFg: s.playing ? '#E6B061' : '#7DCB9A',
+      pauseLabel: s.paused ? 'Resume' : 'Pause', pauseOpacity: s.playing ? 1 : 0.35, pauseFg: s.paused ? '#E6B061' : '#C5CAD3',
+      stepDisabled: !s.paused, stepOpacity: s.paused ? 1 : 0.35,
+      onPause: () => this.pause(), onStep: () => this.setState({ msg: 'Step: Outpost advanced one frame and stays paused.' }), onStop: () => this.stop(),
+      config: s.config, configOpen: s.menu === 'config',
+      toggleConfig: () => this.setState({ menu: s.menu === 'config' ? '' : 'config', sub: '' }),
+      configs: ['Debug', 'Development', 'Shipping'].map((c) => ({ label: c, on: s.config === c, mark: s.config === c ? '●' : '', pick: () => this.setState({ config: c, menu: '', msg: 'Build configuration: ' + c + '.' }) })),
+      activeDocName: activeName, onSave: () => this.save(active),
+      saveOpen: s.menu === 'save', toggleSaveMenu: () => this.setState({ menu: s.menu === 'save' ? '' : 'save', sub: '' }),
+      saveItems: [['Save All', 'Ctrl Shift S', '', () => this.saveAll()], ['Revert to Saved', '', activeDirty ? '' : activeName + ' has no unsaved changes', () => this.revert(active)]].map(([label, key, why, run]) => ({ label, key, why, op: why ? 0.45 : 1, pick: () => { this.setState({ menu: '' }); if (why) this.setState({ msg: why }); else run(); } })),
+      onBuild: () => this.startBuild(true), isBuilding: building, buildOpacity: building ? 0.6 : 1,
+      stateChip: building ? 'Building ' + s.building + '%' : (s.playing ? (s.paused ? 'Paused' : 'Playing') : false),
+      toasts: s.toasts.map((t) => ({
+        text: t.text, action: t.action, tip: t.tip, dot: TONE.info[0], border: TONE.info[1],
+        left: s.tHover ? 'paused' : Math.ceil(t.life / 1000) + ' s', bar: Math.round(t.life / t.total * 100),
+        act: () => { this.setState({ toasts: this.state.toasts.filter((x) => x.uid !== t.uid), tHover: false }); t.run(); },
+        close: () => this.setState({ toasts: this.state.toasts.filter((x) => x.uid !== t.uid), tHover: false })
+      })),
+      toastEnter: () => this.setState({ tHover: true }), toastLeave: () => this.setState({ tHover: false }),
+      spTitle: 'Save changes to CrateStack before closing?', spSub: '1 document has unsaved changes.',
+      spRows: [{ name: 'CrateStack', kind: 'Prefab', color: '#8FD3E0', on: s.spOn, bg: '#1C1F26', toggle: () => this.setState({ spOn: !this.state.spOn }) }],
+      spNone: !s.spOn, spSaveBg: s.spOn ? accent : '#20242C', spSaveFg: s.spOn ? '#0D1220' : '#858D9B',
+      accent, groups, split, wide: !split, sideW: split ? '258px' : '380px',
+      splitBorder: split ? hexA(accent, 0.5) : '#2B303A', splitFg: split ? accent : '#C5CAD3',
+      toggleSplit: () => this.toggleSplit(),
+      froms: [['instance', 'An instance', 'Ctrl E on Cargo In The Hangar: the breadcrumb Outpost › CrateStack leads back'], ['browser', 'Content Browser', 'Enter on CrateStack in the Content Browser: no breadcrumb']].map(([id, label, tip]) => ({ label, tip, on: s.from === id, bg: s.from === id ? hexA(accent, 0.22) : 'transparent', fg: s.from === id ? accent : '#A0A7B4', pick: () => this.setState({ from: id, prefabOpen: true }) })),
+      onDiskChange: () => {
+        if (!this.state.prefabOpen) { this.setState({ msg: 'CrateStack is not open; nothing to reload.' }); return; }
+        if (Object.keys(this.state.vals).length) this.setState({ disk: true, active: 'prefab', msg: 'CrateStack changed on disk while it has unsaved edits.' });
+        else this.setState({ msg: 'CrateStack changed on disk and had no unsaved edits, so it reloaded quietly.' });
+      },
+      onPlay: () => this.play(),
+      activeDirty,
+      chips: [['World ▾', 'Axes & Pivot: X toggles World and Local', ''], ['Grid 16 cm ▾', 'Grid snap · [ and ] step it down and up', 'mono'], ['Angle 15° ▾', 'Rotation snap', 'mono'], ['Scale 0.25 ▾', 'Scale snap', 'mono'], ['Surface', 'Snap to the surface under the cursor · End snaps to the floor', ''], ['Layout ▾', 'Viewport panes: one, two or four', '']].map(([label, tip, cls]) => ({ label, tip, cls })),
+      pills: [['Perspective ▾', 'Camera: perspective, top, front, side · bookmarks'], ['Lit ▾', 'View mode: Lit, Unlit, Wireframe, Lighting']].map(([label, tip]) => ({ label, tip })),
+      msg: s.msg,
+      prompt: s.prompt,
+      promptCancel: () => this.setState({ prompt: false, msg: 'Close cancelled.' }),
+      promptDiscard: () => this.finishClose(false),
+      promptSave: () => this.finishClose(true),
+      onKey: (ev) => this.onKey(ev)
+    };
+  }
+
+  toggleSplit() {
+    const s = this.state;
+    if (!s.prefabOpen) { this.setState({ msg: 'Only Outpost is open; Ctrl E on an instance opens CrateStack to split beside it.' }); return; }
+    this.setState({ split: !s.split, menu: '', msg: s.split ? 'One group: Outpost and CrateStack share a tab row.' : 'Split Right (Ctrl \\): CrateStack beside Outpost, each with its own toolbar, view, Outliner and Details.' });
+  }
+  play() {
+    if (this.state.playing) { this.setState({ msg: 'Outpost is already playing. Stop ends it.' }); return; }
+    this.setState({ playing: true, paused: false, menu: '', msg: 'Play (Alt P) runs Outpost, the active scene: a prefab has no Play. Changes in the play world end at Stop.' });
+  }
+  pause() {
+    const s = this.state;
+    if (!s.playing) return;
+    this.setState({ paused: !s.paused, msg: s.paused ? 'Resumed Outpost (Pause).' : 'Paused Outpost (Pause). Step advances one frame.' });
+  }
+  stop() {
+    if (!this.state.playing) return;
+    this.setState({ playing: false, paused: false, msg: 'Stopped. Outpost is the edit scene again.' });
+  }
+  saveAll() {
+    const s = this.state;
+    const names = (Object.keys(s.vals).length ? ['CrateStack'] : []).concat(s.sceneDirty ? ['Outpost'] : []);
+    if (!names.length) { this.setState({ msg: 'Save All (Ctrl Shift S): nothing is unsaved.' }); return; }
+    if (s.sceneDirty) this.setState({ sceneDirty: false });
+    if (Object.keys(s.vals).length) this.savePrefab();
+    this.setState({ msg: 'Save All (Ctrl Shift S): saved ' + names.join(' and ') + '.' });
+  }
+  revert(kind) {
+    if (kind === 'prefab') this.setState({ vals: {}, pUndo: [], msg: 'Reverted CrateStack to the saved file.' });
+    else this.setState({ sceneDirty: false, msg: 'Reverted Outpost to the saved file.' });
+  }
+  startBuild(run) {
+    if (this.state.building !== null) { this.setState({ msg: 'A build is already running.' }); return; }
+    this.setState({ building: 0, buildRun: run, menu: '', msg: (run ? 'Build & Run' : 'Build') + ' (' + this.state.config + ') started.' });
+  }
+
+  // The menu bar: File · Edit · Entity · Build · Window · Help, keys as in the Jobs table.
+  menus(active, docName, activeDirty, accent) {
+    const s = this.state;
+    const SEPL = '1px solid #2B303A';
+    const isP = active === 'prefab';
+    const sel = isP ? s.psel : s.ssel;
+    const selName = sel === null ? '' : (isP ? this.schema()[sel].name : (this.sceneEnts().concat(s.insts).find((x) => x.id === sel) || {}).name);
+    const entWhy = sel === null ? 'Nothing selected in ' + docName : (!isP && s.playing ? 'Outpost is playing: Stop first' : '');
+    const isInst = !isP && s.insts.some((x) => x.id === sel);
+    const undoList = isP ? s.pUndo : s.sUndo;
+    const top = undoList[undoList.length - 1];
+    const undoWhy = !isP && s.playing ? 'Undo is off during Play: Stop first' : (top ? '' : 'Nothing to undo in ' + docName);
+    const closeWhy = isP ? '' : 'The last open scene has no ×, so Play always has a scene';
+    const build = (list) => {
+      let sep = false;
+      const out = [];
+      list.forEach((it) => {
+        if (it === '-') { sep = out.length > 0; return; }
+        const why = it.why || '';
+        const subOpen = !!it.sub && s.sub === it.label;
+        out.push({
+          label: it.label, key: it.sub ? '▸' : (it.key || ''), mark: it.mark || '', why, op: why ? 0.45 : 1,
+          sep: sep ? SEPL : '0', gap: sep ? 4 : 0, hasSub: !!it.sub, subOpen, subTop: -5,
+          bg: subOpen ? '#252932' : 'transparent', sub: subOpen ? build(it.sub) : [],
+          hover: () => { if (it.sub && this.state.sub !== it.label) this.setState({ sub: it.label }); else if (!it.sub && this.state.sub) this.setState({ sub: '' }); },
+          pick: () => {
+            if (it.sub) { this.setState({ sub: subOpen ? '' : it.label }); return; }
+            this.setState({ menu: '', sub: '' });
+            if (why) { this.setState({ msg: why }); return; }
+            if (it.run) it.run(); else this.setState({ msg: 'Ran ' + (it.cmd || it.label) + '.' });
+          }
+        });
+        sep = false;
+      });
+      return out;
+    };
+    const defs = [
+      ['File', [
+        { label: 'Open…', key: 'Ctrl P', cmd: 'file.open' },
+        { label: 'New Scene', key: 'Ctrl N', cmd: 'scene.new' },
+        '-',
+        { label: 'Save ' + docName, key: 'Ctrl S', cmd: 'file.save', run: () => this.save(active) },
+        { label: 'Save All', key: 'Ctrl Shift S', cmd: 'file.saveall', run: () => this.saveAll() },
+        { label: 'Revert to Saved', cmd: 'file.revert', why: activeDirty ? '' : docName + ' has no unsaved changes', run: () => this.revert(active) },
+        '-',
+        { label: 'Close ' + docName, key: 'Ctrl W', cmd: 'doc.close', why: closeWhy, run: () => this.closePrefab() },
+        '-',
+        { label: 'Import…', cmd: 'asset.import' },
+        '-',
+        { label: 'Quit', key: 'Ctrl Q', cmd: 'file.quit', run: () => this.setState({ msg: 'Quit: the Save prompt lists the unsaved documents first.' }) }
+      ]],
+      ['Edit', [
+        { label: top ? 'Undo ' + top.label : 'Undo', key: 'Ctrl Z', cmd: 'edit.undo', why: undoWhy, run: () => this.undo() },
+        { label: 'Redo', key: 'Ctrl Y', cmd: 'edit.redo', why: 'Nothing to redo in ' + docName },
+        { label: 'Undo History…', key: 'Ctrl H', cmd: 'edit.history' },
+        { label: 'Repeat Last', key: 'Shift R', cmd: 'edit.repeat' },
+        '-',
+        { label: 'Cut', key: 'Ctrl X', cmd: 'edit.cut', why: entWhy },
+        { label: 'Copy', key: 'Ctrl C', cmd: 'edit.copy', why: entWhy },
+        { label: 'Paste', key: 'Ctrl V', cmd: 'edit.paste', why: !isP && s.playing ? 'Outpost is playing: Stop first' : '' },
+        { label: 'Duplicate', key: 'Ctrl D', cmd: 'edit.duplicate', why: entWhy },
+        { label: 'Rename', key: 'F2', cmd: 'edit.rename', why: entWhy },
+        { label: 'Delete', key: 'Del', cmd: 'edit.delete', why: entWhy || (sel === 'root' ? 'The root can\'t be deleted: scenes place it' : '') },
+        '-',
+        { label: 'Select', sub: [
+          { label: 'Select All', key: 'Ctrl A', cmd: 'select.all' },
+          { label: 'Select None', key: 'Ctrl Shift A', cmd: 'select.none', run: () => this.esc() },
+          { label: 'Invert Selection', key: 'Ctrl I', cmd: 'select.invert' },
+          '-',
+          { label: 'Previous Selection', key: 'Ctrl Alt Z', cmd: 'select.previous', why: (isP ? s.pRing : s.sRing).length ? '' : 'No earlier selection in ' + docName, run: () => this.prevSel() },
+          { label: 'Next Selection', key: 'Ctrl Alt Y', cmd: 'select.next', why: 'No later selection in ' + docName }
+        ] },
+        { label: 'Search Outliner', key: 'Ctrl F', cmd: 'panel.find', run: () => this.setState({ focus: Object.assign({}, s.focus, { [active]: 'outliner' }), msg: 'Ctrl F: the Outliner search of ' + docName + ' has the keyboard.' }) },
+        '-',
+        { label: 'Settings…', key: 'Ctrl ,', cmd: 'settings.open' }
+      ]],
+      ['Entity', [
+        { label: 'Add Component…', cmd: 'component.add', why: entWhy },
+        '-',
+        { label: 'Group', key: 'Ctrl G', cmd: 'entity.group', why: entWhy },
+        { label: 'Ungroup', key: 'Ctrl Shift G', cmd: 'entity.ungroup', why: entWhy || (sel === 'root' ? '' : selName + ' has no children') },
+        { label: 'Move to Folder', sub: [{ label: 'New Folder…', cmd: 'entity.folder --new', why: entWhy }] },
+        '-',
+        { label: 'Make Prefab…', key: 'Ctrl Alt P', cmd: 'prefab.make', why: entWhy },
+        { label: 'Unpack', cmd: 'prefab.unpack', why: entWhy || (isInst ? '' : selName + ' is not a prefab instance') },
+        '-',
+        { label: 'Visibility', sub: [
+          { label: 'Hide', key: 'H', cmd: 'entity.hide', why: entWhy },
+          { label: 'Isolate', key: 'Shift H', cmd: 'entity.isolate', why: entWhy },
+          { label: 'Show All', key: 'Alt H', cmd: 'entity.showall' },
+          { label: 'Lock', cmd: 'entity.lock', why: entWhy }
+        ] },
+        { label: 'Transform', sub: [{ label: 'Snap to Floor', key: 'End', cmd: 'entity.floor', why: entWhy }] }
+      ]],
+      ['Build', [
+        { label: 'Build & Run', key: 'Ctrl F5', cmd: 'build.run', why: s.building !== null ? 'A build is already running' : '', run: () => this.startBuild(true) },
+        { label: 'Build', key: 'Ctrl Shift B', cmd: 'build.build', why: s.building !== null ? 'A build is already running' : '', run: () => this.startBuild(false) },
+        { label: 'Cancel Build', cmd: 'build.cancel', why: s.building !== null ? '' : 'No build is running', run: () => this.setState({ building: null, msg: 'Build cancelled.' }) },
+        '-',
+        { label: 'Restart Editor', cmd: 'editor.restart' },
+        { label: 'Rebuild and Restart', cmd: 'editor.restart --rebuild' }
+      ]],
+      ['Window', [
+        { label: 'Content Browser', key: 'Ctrl Space', cmd: 'content.toggle' },
+        { label: 'Outliner', key: 'Alt 1', cmd: 'panel.show outliner', run: () => this.setState({ focus: Object.assign({}, s.focus, { [active]: 'outliner' }), msg: 'Outliner of ' + docName + ' has focus (Alt 1).' }) },
+        { label: 'Details', key: 'Alt 2', cmd: 'panel.show details', run: () => this.setState({ focus: Object.assign({}, s.focus, { [active]: 'details' }), msg: 'Details of ' + docName + ' has focus (Alt 2).' }) },
+        { label: 'Output Log', key: 'Alt 3', cmd: 'panel.show output' },
+        { label: 'Problems', key: 'Alt 4', cmd: 'panel.show problems' },
+        '-',
+        { label: 'Maximize Pane', key: 'F11', cmd: 'view.maximize' },
+        '-',
+        { label: 'Debug', sub: [{ label: 'Stats', cmd: 'debug.stats' }, { label: 'Insights', cmd: 'debug.insights' }, { label: 'Console Variables', cmd: 'debug.cvars' }, { label: 'Input Monitor', cmd: 'debug.input' }] },
+        { label: 'Layout', sub: [
+          { label: 'Default', mark: '●', cmd: 'layout.load Default' }, { label: 'Tall Browser', cmd: 'layout.load "Tall Browser"' },
+          '-',
+          { label: 'Save Layout As…', cmd: 'layout.save' },
+          { label: 'Reset to Default', cmd: 'layout.reset' }
+        ] }
+      ]],
+      ['Help', [
+        { label: 'Documentation', cmd: 'help.docs' },
+        { label: 'About Moon', cmd: 'help.about', run: () => this.setState({ msg: 'Moon 0.1 · ' + s.config + ' · GCC 16.2' }) }
+      ]]
+    ];
+    return defs.map(([label, list]) => {
+      const id = 'm:' + label;
+      const open = s.menu === id;
+      return {
+        label, open, bg: open ? '#262A33' : 'transparent', items: open ? build(list) : [],
+        toggle: () => this.setState({ menu: open ? '' : id, sub: '' }),
+        hover: () => { if (this.state.menu.indexOf('m:') === 0 && !open) this.setState({ menu: id, sub: '' }); }
       };
     });
+  }
+  switchDoc() {
+    const s = this.state;
+    if (!s.prefabOpen) return;
+    const next = s.active === 'prefab' ? 'scene' : 'prefab';
+    this.setState({ active: next, menu: '', msg: 'Previous document (Ctrl Tab): ' + (next === 'prefab' ? 'CrateStack' : 'Outpost') + '.' });
+  }
 
-    const tint = String(pv('root|Sprite|Tint', '#FFFFFF'));
-    const bodyColor = /^#[0-9a-fA-F]{6}$/.test(tint) && tint.toUpperCase() !== '#FFFFFF' ? tint : '#7DCB9A';
-    const sizeY = Number(pv('hitbox|Box Collider|Size Y', '140')) || 0;
-    const sizeZ = Number(pv('hitbox|Box Collider|Size Z', '92')) || 0;
-    const op = Number(pv('shadow|Sprite|Opacity', '0.35'));
-    const out = (id) => selId === id ? '2px solid ' + accent : '0 none transparent';
-    const getV = (k, d) => String(pv(k, d));
-
-    return {
-      accent, docTabs, tree, comps, instances,
-      selName: ent.name, instCount: insts.length,
-      impact: s.note || false,
-      showCollision: s.showCollision, toggleCollision: () => this.setState({ showCollision: !s.showCollision }),
-      showPivot: s.showPivot, togglePivot: () => this.setState({ showPivot: !s.showPivot }),
-      simulating: s.sim, simCls: s.sim && !is3 ? 'bob' : '', simLabel: s.sim ? 'Stop' : 'Simulate',
-      simBorder: s.sim ? '#6B5326' : '#2B303A', simFg: s.sim ? '#E6B061' : '#7DCB9A', toggleSim: () => { clearInterval(this.spinT); if (!s.sim) this.spinT = setInterval(() => this.setState({ spin: (this.state.spin + 6) % 360 }), 60); this.setState({ sim: !s.sim, spin: 0 }); },
-      onSave: () => this.setState({ note: 'Saved Slime.prefab. ' + insts.length + ' instances pick up the change the next time their scene loads; open scenes update now.' }),
-      bodyColor, bodyOutline: out('root'), eyesOutline: out('eyes'),
-      pickBody: () => setSel('root'), pickEyes: () => setSel('eyes'), pickHitbox: () => setSel('hitbox'),
-      is2D: !is3, is3D: is3, v3: is3 ? this.view3(getV, selId, s.showCollision, accent, s.spin) : { parts: [], grid: '', coll: '', showSocket: false },
-      vpCls: is3 ? 'sky3d' : 'checker', vpMode: is3 ? 'perspective' : 'side view', vpZoom: is3 ? 'fov 60°' : 'zoom 400%',
-      prefabPath: is3 ? 'Prefabs/Turret.prefab' : 'Prefabs/Slime.prefab', prefabGuid: is3 ? '4c6a2e8d…1a84' : 'b47e0a92…c57a',
-      examples: [['2D', '2D Slime'], ['3D', '3D Turret']].map(([id, label]) => ({ label, on: s.example === id, bg: s.example === id ? hexA(accent, 0.22) : 'transparent', fg: s.example === id ? accent : '#A0A7B4', pick: () => this.setState({ example: id, note: '' }) })),
-      hbW: sizeY * 1.1, hbH: sizeZ * 1.1, hbLeft: -sizeY * 0.55, hbTop: -sizeZ * 1.1 - 2, hbColor: selId === 'hitbox' ? accent : '#7DCB7A',
-      shadowOpacity: isFinite(op) ? op : 0.35
-    };
+  onKey(ev) {
+    const st = this.state;
+    const ctrl = ev.ctrlKey || ev.metaKey;
+    const tag = ev.target && ev.target.tagName;
+    const typing = tag === 'INPUT' && ev.target.type !== 'checkbox';
+    if (st.prompt) {
+      if (ev.key === 'Escape') this.setState({ prompt: false, msg: 'Close cancelled.' });
+      if (ev.key === 'Enter') { ev.preventDefault(); this.finishClose(true); }
+      return;
+    }
+    if (ev.key === 'Escape') { if (typing) { ev.target.blur(); return; } this.esc(); return; }
+    if (ctrl && ev.code === 'KeyF') { ev.preventDefault(); const k = st.prefabOpen ? st.active : 'scene'; this.setState({ focus: Object.assign({}, st.focus, { [k]: 'outliner' }), msg: 'Ctrl F: the Outliner search has the keyboard.' }); return; }
+    if (ctrl && ev.altKey && ev.code === 'KeyZ') { ev.preventDefault(); this.prevSel(); return; }
+    if (ctrl && ev.shiftKey && ev.code === 'KeyS') { ev.preventDefault(); this.saveAll(); return; }
+    if (ctrl && ev.code === 'KeyS') { ev.preventDefault(); this.save(st.prefabOpen ? st.active : 'scene'); return; }
+    if (ctrl && ev.key === 'F5') { ev.preventDefault(); this.startBuild(true); return; }
+    if (ctrl && ev.shiftKey && ev.code === 'KeyB') { ev.preventDefault(); this.startBuild(false); return; }
+    if (ev.key === 'Pause') { ev.preventDefault(); this.pause(); return; }
+    if (ctrl && ev.code === 'KeyZ' && !typing) { ev.preventDefault(); this.undo(); return; }
+    if (ctrl && ev.code === 'KeyE') { ev.preventDefault(); this.openPrefab(); return; }
+    if (ctrl && ev.code === 'KeyW') { ev.preventDefault(); if (st.active === 'prefab' && st.prefabOpen) this.closePrefab(); else this.setState({ msg: 'Outpost is the last open scene: it has no × and Ctrl W skips it.' }); return; }
+    if (ctrl && ev.key === 'Tab') { ev.preventDefault(); this.switchDoc(); return; }
+    if (ctrl && ev.code === 'Backslash') { ev.preventDefault(); this.toggleSplit(); return; }
+    if (ctrl && ev.code === 'KeyB') { ev.preventDefault(); this.setState({ msg: 'Browse to Asset (Ctrl B): ' + (st.active === 'prefab' ? 'Prefabs/CrateStack' : 'Scenes/Outpost') + ' selected in the Content Browser.' }); return; }
+    if (ev.altKey && ev.code === 'KeyP') { ev.preventDefault(); this.play(); return; }
+    if (typing || ctrl || ev.altKey) return;
+    const t = { KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' }[ev.code];
+    if (t) { this.setState({ tool: Object.assign({}, st.tool, { [st.active]: t }) }); return; }
+    if (ev.code === 'KeyF') this.setState({ msg: 'Frame (F): the view fits the selection, or everything when nothing is selected.' });
   }
 }
 </script>

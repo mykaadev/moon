@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Content browser and asset identity</title>
+<title>Content Browser</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -12,275 +12,1002 @@
 <style>
 body{margin:0;background:#111317}
 *{box-sizing:border-box}
-a{color:#86A9F4}a:hover{color:#A9C2F8}
 .ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.35}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
 .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #86A9F4;outline-offset:1px}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
 input{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 9px;border-radius:3px;background:#252932;border:1px solid #333944;font-size:12px;white-space:nowrap}
 .btn:hover{background:#2D323C}
-.fld{height:22px;width:100%;min-width:0;border-radius:4px;background:#0F1115;border:1px solid #2B303A;padding:0 8px;outline:none}
-.fld:focus{border-color:#86A9F4}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 7px;border-radius:3px;color:#C5CAD3;font-size:12px;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:22px;width:100%;min-width:0;border-radius:3px;background:#0F1115;border:1px solid #2B303A;padding:0 6px;outline:none}
 .hov:hover{background:#252932 !important}
 .tile:hover{background:#1F232A}
+.doctab:hover{background:#1D2027}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4}
+.menu{padding:4px 0;border-radius:4px;background:#1D2027;border:1px solid #353B47;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.mi{width:100%;height:22px;display:flex;align-items:center;gap:10px;padding:0 10px;text-align:left;font-size:12px}
+.mi:hover{background:#2B303A}
+.cap{font-size:10.5px;font-weight:600;letter-spacing:.5px;color:#858D9B}
 .scroll{overflow:auto}
 .scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:5px;border:2px solid #15181D}
-.tiles{background-image:linear-gradient(#59627A 0 3px,transparent 3px),repeating-linear-gradient(90deg,transparent 0 15px,rgba(0,0,0,.3) 15px 16px),repeating-linear-gradient(0deg,transparent 0 15px,rgba(0,0,0,.25) 15px 16px)}
 .checker{background-color:#1A1D23;background-image:repeating-conic-gradient(#20242C 0 25%,transparent 0 50%);background-size:16px 16px}
+.nm{font-size:11.5px;font-weight:500;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 </style>
 </helmet>
-<div class="ui" style="width: 100%; min-height: 780px; background: #111317; display: flex; flex-direction: column">
+<div class="ui" style="width: 100%; min-height: 900px; background: #111317; display: flex; flex-direction: column; position: relative">
 
-  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #23272F; background: #15181D">
-    <span style="font-weight: 600; font-size: 13px">Content</span>
-    <span style="color: #4A505C">/</span>
-    <span style="color: #A0A7B4">{{ folder }}</span>
-    <div style="flex: 1 1 20px"></div>
-    <div role="group" aria-label="Filter by type" style="display: flex; flex-wrap: wrap; gap: 4px">
-      <sc-for list="{{ types }}" as="t" hint-placeholder-count="7">
-        <button aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; border: 1px solid {{ t.border }}; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
+  <div role="toolbar" aria-label="Board states" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid #23272F; background: #0C0E11">
+    <span class="cap" style="margin-right: 4px">BOARD STATES</span>
+    <sc-for list="{{ scenes }}" as="c" hint-placeholder-count="9">
+      <button onClick="{{ c.pick }}" style="height: 20px; padding: 0 9px; border-radius: 10px; font-size: 11px; border: 1px solid #2B303A; color: #C5CAD3">{{ c.label }}</button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; flex-direction: column; border-bottom: 1px solid #23272F">
+    <div role="tablist" aria-label="Documents" style="height: 26px; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F; overflow: hidden">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2">
+        <div class="doctab" style="flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
+          <button role="tab" aria-selected="{{ t.on }}" title="{{ t.tip }}" onClick="{{ t.pick }}" onDoubleClick="{{ t.keep }}" style="height: 100%; display: flex; align-items: center; gap: 6px; font-style: {{ t.fontStyle }}; color: {{ t.fg }}; white-space: nowrap">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ t.color }}"><path d="{{ t.icon }}"></path></svg>{{ t.name }}
+          </button>
+        </div>
       </sc-for>
+      <div style="flex: 1"></div>
+      <a href="Documents.dc.html" title="Tab states, closing, the tab menu and the Save prompt are on the Documents board" style="display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #A0A7B4; text-decoration: none">Tabs: see Documents ›</a>
     </div>
-    <label style="display: flex; align-items: center; gap: 6px; width: 200px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
-      <input aria-label="Search assets" placeholder="Search assets" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 12px">
-    </label>
-    <button class="btn" style="background: {{ accent }}; border-color: {{ accent }}; color: #0D1220; font-weight: 600">Import…</button>
+    <div style="height: 104px; display: flex; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 120%, #1C2230 0%, #111317 70%)">
+      <span style="width: 64px; height: 64px; border-radius: 6px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; color: {{ view.fg }}; background: {{ view.bg }}">
+        <sc-if value="{{ view.isGlyph }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 34px; height: 34px; stroke-width: 1.2"><path d="{{ view.icon }}"></path></svg></sc-if>
+        <sc-if value="{{ view.isTexture }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 6px; border-radius: 3px; background: {{ view.swatch }}"></span></sc-if>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 600; font-style: {{ view.fontStyle }}">{{ view.name }}</span>
+        <span style="font-size: 11.5px"><span style="color: {{ view.fg }}">{{ view.type }}</span><span style="color: #858D9B"> · {{ view.note }}</span></span>
+      </span>
+    </div>
   </div>
 
-  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 700px">
-    <nav aria-label="Folders" class="scroll" style="flex: 1 1 180px; max-width: 100%; padding: 4px 0; border-right: 1px solid #23272F; background: #15181D">
-      <sc-for list="{{ folders }}" as="d" hint-placeholder-count="7">
-        <button class="hov" onClick="{{ d.pick }}" aria-current="{{ d.current }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding-left: {{ d.indent }}px; text-align: left; font-size: 12px; background: {{ d.bg }}">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: #E6B061"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-          <span style="flex: 1">{{ d.name }}</span>
-          <span style="font-size: 11px; color: #858D9B; padding-right: 6px">{{ d.count }}</span>
+  <div tabindex="0" role="region" aria-label="Content Browser" onKeyDown="{{ onKey }}" onFocus="{{ onFocus }}" onBlur="{{ onBlur }}" onMouseDown="{{ onDown }}" onMouseUp="{{ onMouseButtons }}" style="flex: 1; display: flex; flex-direction: column; min-height: 640px; position: relative; outline: none">
+
+    <div style="height: 26px; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
+      <span style="display: flex; align-items: center; padding: 0 12px; font-weight: 600; background: #15181D; box-shadow: inset 0 -2px 0 {{ focusLine }}">Content Browser</span>
+      <span style="display: flex; align-items: center; padding: 0 12px; color: #858D9B">Output Log</span>
+      <span style="display: flex; align-items: center; padding: 0 12px; color: #858D9B">Problems</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid #23272F; background: #15181D">
+      <button class="tb" aria-label="Back (Alt Left)" title="Back (Alt Left, mouse button 4)" onClick="{{ back }}" disabled="{{ noBack }}" style="padding: 0; opacity: {{ backOp }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button class="tb" aria-label="Forward (Alt Right)" title="Forward (Alt Right, mouse button 5)" onClick="{{ forward }}" disabled="{{ noFwd }}" style="padding: 0; opacity: {{ fwdOp }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <nav aria-label="Folder path" style="display: flex; align-items: center; gap: 0; margin-left: 4px">
+        <sc-for list="{{ crumbs }}" as="b" hint-placeholder-count="2">
+          <sc-if value="{{ b.sep }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="color: #4A505C; padding: 0 2px">›</span></sc-if>
+          <button class="tb" onClick="{{ b.go }}" title="{{ b.tip }}" style="padding: 0 5px; font-weight: {{ b.weight }}; color: {{ b.fg }}">{{ b.name }}</button>
+        </sc-for>
+      </nav>
+      <div style="flex: 1 1 20px"></div>
+      <label title="Search {{ folderName }} and the folders under it (Ctrl F)" style="display: flex; align-items: center; gap: 6px; width: 280px; height: 22px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+        <input data-search="1" aria-label="Search {{ folderName }} (Ctrl F)" placeholder="{{ searchPh }}" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onQKey }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 12px">
+        <span class="kbd">Ctrl F</span>
+      </label>
+      <span style="position: relative">
+        <button class="tb" aria-haspopup="menu" aria-expanded="{{ filterOpen }}" title="Filter: writes search tokens" onClick="{{ toggleFilter }}" style="border: 1px solid #2B303A">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 5h16l-6 7v6l-4 2v-8z"></path></svg>Filter
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px"><path d="M6 9l6 6 6-6"></path></svg>
         </button>
-      </sc-for>
-    </nav>
-
-    <section aria-label="Assets" class="scroll" style="flex: 999 1 420px; min-width: 0; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; align-content: start">
-      <sc-for list="{{ items }}" as="a" hint-placeholder-count="12">
-        <button class="tile" onClick="{{ a.pick }}" aria-pressed="{{ a.sel }}" style="display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 4px; text-align: left; background: {{ a.bg }}; outline: 1px solid {{ a.ring }}">
-          <span class="checker" style="height: 64px; border-radius: 3px; position: relative; display: block; overflow: hidden">
-            <sc-if value="{{ a.isSprite }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; left: 50%; top: 50%; width: {{ a.w }}px; height: {{ a.h }}px; transform: translate(-50%, -50%); background: {{ a.color }}; border-radius: {{ a.radius }}"></span></sc-if>
-            <sc-if value="{{ a.isGlyph }}" hint-placeholder-val="{{ false }}">
-              <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: {{ a.typeFg }}; background: {{ a.glyphBg }}">
-                <sc-if value="{{ a.isScene }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 1.3"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"></path></svg></sc-if>
-                <sc-if value="{{ a.isPrefab }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 1.3"><path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"></path></svg></sc-if>
-                <sc-if value="{{ a.isSound }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 1.3"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg></sc-if>
-                <sc-if value="{{ a.isFont }}" hint-placeholder-val="{{ false }}"><span style="font-size: 30px; font-weight: 600">Aa</span></sc-if>
-                <sc-if value="{{ a.isMesh }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 1.3"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"></path></svg></sc-if>
-                <sc-if value="{{ a.isMaterial }}" hint-placeholder-val="{{ false }}"><span style="width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFE3C4 0%, #B5895A 40%, #3A2A1E 100%)"></span></sc-if>
-              </span>
-            </sc-if>
-            <sc-if value="{{ a.isTilemap }}" hint-placeholder-val="{{ false }}"><span class="tiles" style="position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background-color: #323946"></span></sc-if>
-          </span>
-          <span style="font-size: 11.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ a.name }}</span>
-          <span style="display: flex; align-items: center; gap: 6px; font-size: 11px">
-            <span style="color: {{ a.typeFg }}">{{ a.type }}</span>
-            <sc-if value="{{ a.isNew }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; padding: 0 5px; border-radius: 3px; background: #16301F; color: #8FDCAB">new GUID</span></sc-if>
-          </span>
-        </button>
-      </sc-for>
-      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
-        <div style="grid-column: 1 / -1; padding: 30px; text-align: center; color: #858D9B">Nothing here matches the filter.</div>
-      </sc-if>
-    </section>
-
-    <aside aria-label="Asset details" class="scroll" style="flex: 1 1 320px; min-width: 0; max-height: 720px; padding: 10px 12px; border-left: 1px solid #23272F; background: #181B21; display: flex; flex-direction: column; gap: 10px">
-      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
-        <div class="checker" style="height: 120px; flex: none; border-radius: 4px; position: relative; overflow: hidden; border: 1px solid #23272F">
-          <sc-if value="{{ d.isSprite }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; left: 50%; top: 50%; width: {{ d.w2 }}px; height: {{ d.h2 }}px; transform: translate(-50%, -50%); background: {{ d.color }}; border-radius: {{ d.radius }}"></span></sc-if>
-          <sc-if value="{{ d.isGlyph }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; color: {{ d.typeFg }}; background: {{ d.glyphBg }}">{{ d.type }}</span></sc-if>
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 6px">
-          <sc-if value="{{ renaming }}" hint-placeholder-val="{{ false }}">
-            <div style="display: flex; gap: 6px">
-              <input class="fld" aria-label="New name" value="{{ draft }}" onChange="{{ onDraft }}" onKeyDown="{{ onDraftKey }}">
-              <button class="btn" onClick="{{ commitRename }}" style="background: {{ accent }}; border-color: {{ accent }}; color: #0D1220; font-weight: 600">Rename</button>
-            </div>
-          </sc-if>
-          <sc-if value="{{ notRenaming }}" hint-placeholder-val="{{ true }}">
-            <div style="font-size: 14px; font-weight: 600; word-break: break-all">{{ d.name }}</div>
-          </sc-if>
-          <div style="font-size: 12px; color: {{ d.typeFg }}">{{ d.type }} · {{ d.info }}</div>
-        </div>
-
-        <dl style="margin: 0; display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 0; font-size: 11.5px">
-          <dt style="color: #858D9B; padding: 4px 0; border-bottom: 1px solid #1F232A">Path</dt>
-          <dd class="mono" style="margin: 0; padding: 4px 0; border-bottom: 1px solid #1F232A; font-size: 11.5px; word-break: break-all">{{ d.path }}</dd>
-          <dt style="color: #858D9B; padding: 4px 0; border-bottom: 1px solid #1F232A">GUID</dt>
-          <dd style="margin: 0; padding: 4px 0; border-bottom: 1px solid #1F232A; display: flex; align-items: center; gap: 6px; min-width: 0">
-            <span class="mono" style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ d.guidFg }}">{{ d.guid }}</span>
-            <svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Never changes" style="width: 12px; height: 12px; color: #858D9B"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-          </dd>
-          <dt style="color: #858D9B; padding: 4px 0; border-bottom: 1px solid #1F232A">Identity in</dt>
-          <dd class="mono" style="margin: 0; padding: 4px 0; border-bottom: 1px solid #1F232A; font-size: 11.5px">{{ d.idIn }}</dd>
-        </dl>
-
-        <sc-if value="{{ note }}" hint-placeholder-val="{{ false }}">
-          <div role="status" style="padding: 10px 12px; border-radius: 6px; background: {{ noteBg }}; border: 1px solid {{ noteBorder }}; font-size: 12px; color: {{ noteFg }}">{{ note }}</div>
-        </sc-if>
-
-        <div style="display: flex; flex-wrap: wrap; gap: 6px">
-          <button class="btn" onClick="{{ startRename }}">Rename</button>
-          <button class="btn" onClick="{{ duplicate }}">Duplicate</button>
-          <button class="btn">Move…</button>
-          <button class="btn" onClick="{{ askDelete }}" style="color: #F5A3AA">Delete</button>
-        </div>
-
-        <sc-if value="{{ confirming }}" hint-placeholder-val="{{ false }}">
-          <div role="alertdialog" aria-label="Confirm delete" style="padding: 12px; border-radius: 6px; background: #2A1518; border: 1px solid #5A2A30; display: flex; flex-direction: column; gap: 8px">
-            <div style="font-weight: 600; color: #F5A3AA">{{ d.refCount }} references will break</div>
-            <div style="font-size: 12px; color: #E4C5C8">They keep pointing at this GUID and show up in Problems until you fix them. The files go to the project’s Saved/Deleted folder, from where they can be put back.</div>
-            <div class="mono" style="display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: #E4C5C8">
-              <sc-for list="{{ d.refs }}" as="r" hint-placeholder-count="2"><div>• {{ r.what }}</div></sc-for>
-            </div>
-            <div style="display: flex; gap: 6px">
-              <button class="btn" onClick="{{ doDelete }}" style="background: #C24A55; border-color: #C24A55; color: #fff; font-weight: 600">Delete Anyway</button>
-              <button class="btn" onClick="{{ cancelDelete }}">Cancel</button>
-            </div>
-          </div>
-        </sc-if>
-
-        <div>
-          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B; margin-bottom: 6px">REFERENCED BY · {{ d.refCount }}</div>
-          <div style="display: flex; flex-direction: column; gap: 2px">
-            <sc-for list="{{ d.refs }}" as="r" hint-placeholder-count="2">
-              <div class="hov" style="display: flex; align-items: center; gap: 8px; padding: 0 6px; height: 22px; font-size: 11.5px; background: {{ r.bg }}">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #A0A7B4"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
-                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.what }}</span>
-                <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ r.field }}</span>
-              </div>
+        <sc-if value="{{ filterOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="menu" role="menu" aria-label="Filter" style="position: absolute; right: 0; top: 28px; z-index: 20; width: 210px">
+            <sc-for list="{{ filters }}" as="f" hint-placeholder-count="8">
+              <button class="mi" role="menuitem" onClick="{{ f.add }}"><span style="flex: 1; color: {{ f.fg }}">{{ f.label }}</span><span class="kbd">{{ f.token }}</span></button>
             </sc-for>
-            <sc-if value="{{ d.noRefs }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #858D9B">Nothing uses this asset yet.</div></sc-if>
           </div>
-        </div>
+        </sc-if>
+      </span>
+    </div>
 
-        <div>
-          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B; margin-bottom: 6px">DEPENDS ON</div>
-          <div class="mono" style="font-size: 11.5px; color: #A0A7B4">{{ d.deps }}</div>
+    <div style="flex: 1; display: flex; min-height: 0">
+      <nav aria-label="Folders" class="scroll" style="flex: 0 0 200px; padding: 2px 0; border-right: 1px solid #23272F; background: #15181D">
+        <sc-for list="{{ tree }}" as="d" hint-placeholder-count="9">
+          <button class="hov" onClick="{{ d.pick }}" aria-current="{{ d.current }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding-left: {{ d.indent }}px; text-align: left; font-size: 12px; background: {{ d.bg }}">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: #E6B061"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            <span style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ d.name }}</span>
+            <span style="font-size: 11px; color: #858D9B; padding-right: 8px">{{ d.count }}</span>
+          </button>
+        </sc-for>
+      </nav>
+
+      <section aria-label="Items" class="scroll" onMouseMove="{{ onItemsMove }}" onContextMenu="{{ onEmptyMenu }}" style="flex: 1; min-width: 0; position: relative; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; align-content: start; background: #111317">
+        <sc-for list="{{ items }}" as="a" hint-placeholder-count="13">
+          <div class="tile" onMouseEnter="{{ a.enter }}" onMouseLeave="{{ a.leave }}" onContextMenu="{{ a.ctx }}" style="position: relative; display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 4px; background: {{ a.bg }}; outline: 1px solid {{ a.ring }}">
+            <sc-if value="{{ a.dirty }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Unsaved" title="Unsaved" style="position: absolute; left: -3px; top: 32px; z-index: 2; width: 7px; height: 7px; border-radius: 4px; background: {{ accent }}"></span></sc-if>
+            <button aria-label="{{ a.label }}" aria-pressed="{{ a.sel }}" onClick="{{ a.pick }}" onDoubleClick="{{ a.open }}" style="display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left">
+              <span class="checker" style="width: 100%; height: 64px; border-radius: 3px; position: relative; display: block; overflow: hidden">
+                <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: {{ a.t.fg }}; background: {{ a.t.bg }}">
+                  <sc-if value="{{ a.t.isGlyph }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px; stroke-width: 1.3"><path d="{{ a.t.icon }}"></path></svg></sc-if>
+                  <sc-if value="{{ a.t.isTexture }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 6px; border-radius: 2px; background: {{ a.t.swatch }}"></span></sc-if>
+                </span>
+              </span>
+              <sc-if value="{{ a.notRen }}" hint-placeholder-val="{{ true }}">
+                <span class="nm">{{ a.name }}</span>
+                <span style="display: flex; flex-wrap: wrap; column-gap: 5px; font-size: 11px"><span style="color: {{ a.t.typeFg }}">{{ a.typeLabel }}</span><sc-if value="{{ a.hasWhere }}" hint-placeholder-val="{{ false }}"><span style="color: #858D9B">{{ a.where }}</span></sc-if></span>
+              </sc-if>
+            </button>
+            <sc-if value="{{ a.ren }}" hint-placeholder-val="{{ false }}">
+              <input class="fld" autofocus="autofocus" onFocus="{{ a.onDraftFocus }}" aria-label="New name" aria-invalid="{{ a.bad }}" value="{{ a.draft }}" onChange="{{ a.onDraft }}" onKeyDown="{{ a.onDraftKey }}" onBlur="{{ a.onDraftBlur }}" style="height: 20px; font-size: 11.5px; border-color: {{ a.inputBorder }}">
+              <span style="font-size: 11px; color: {{ a.t.typeFg }}">{{ a.typeLabel }}</span>
+              <sc-if value="{{ a.bad }}" hint-placeholder-val="{{ true }}">
+                <div role="alert" style="position: absolute; left: 0; top: 100%; z-index: 8; width: 220px; margin-top: 3px; padding: 6px 8px; border-radius: 4px; background: #2A1518; border: 1px solid #5A2A30; color: #F5C2C7; font-size: 11.5px">{{ a.reason }}<div style="margin-top: 3px; color: #C9A3A8; font-size: 10.5px">Enter does nothing until the name is valid. Esc cancels.</div></div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </sc-for>
+        <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+          <div style="grid-column: 1 / -1; padding: 30px; text-align: center; color: #858D9B">{{ emptyText }}</div>
+        </sc-if>
+
+        <sc-if value="{{ tip.show }}" hint-placeholder-val="{{ true }}">
+          <div role="tooltip" style="position: absolute; left: {{ tip.x }}px; top: {{ tip.y }}px; z-index: 12; width: 290px; padding: 8px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.5); display: flex; gap: 10px; pointer-events: none">
+            <span class="checker" style="width: 96px; height: 96px; flex: none; border-radius: 4px; position: relative; overflow: hidden">
+              <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: {{ tip.t.fg }}; background: {{ tip.t.bg }}">
+                <sc-if value="{{ tip.t.isGlyph }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 46px; height: 46px; stroke-width: 1.1"><path d="{{ tip.t.icon }}"></path></svg></sc-if>
+                <sc-if value="{{ tip.t.isTexture }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 6px; border-radius: 3px; background: {{ tip.t.swatch }}"></span></sc-if>
+              </span>
+            </span>
+            <span style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 13px; font-weight: 600">{{ tip.name }}</span>
+              <span style="font-size: 11.5px; color: {{ tip.t.typeFg }}">{{ tip.type }}</span>
+              <span class="mono" style="font-size: 10.5px; color: #A0A7B4; word-break: break-all">{{ tip.path }}</span>
+              <span style="font-size: 11.5px; color: #C5CAD3">{{ tip.facts }}</span>
+              <span style="font-size: 11.5px; color: #C5CAD3">{{ tip.used }}</span>
+              <span style="font-size: 11px; color: #858D9B">{{ tip.modified }}</span>
+            </span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ menu.show }}" hint-placeholder-val="{{ false }}">
+          <div class="menu" role="menu" aria-label="{{ menu.label }}" style="position: absolute; left: {{ menu.x }}px; top: {{ menu.y }}px; z-index: 14; width: 250px">
+            <sc-for list="{{ menu.items }}" as="m" hint-placeholder-count="14">
+              <sc-if value="{{ m.isSep }}" hint-placeholder-val="{{ false }}"><div role="separator" style="height: 1px; margin: 4px 0; background: #2B303A"></div></sc-if>
+              <sc-if value="{{ m.isItem }}" hint-placeholder-val="{{ true }}">
+                <button class="mi" role="menuitem" title="{{ m.tip }}" onClick="{{ m.run }}" style="padding-left: {{ m.indent }}px"><span style="flex: 1; color: {{ m.fg }}">{{ m.label }}</span><span class="kbd">{{ m.key }}</span></button>
+              </sc-if>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ refs.show }}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-label="References of {{ refs.name }}" style="position: absolute; right: 8px; top: 8px; z-index: 13; width: 340px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.5); display: flex; flex-direction: column">
+            <div style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 6px 0 10px; border-bottom: 1px solid #2B303A">
+              <span style="font-weight: 600">References</span>
+              <span style="color: #858D9B">·</span>
+              <span style="font-weight: 500">{{ refs.name }}</span>
+              <span style="font-size: 11px; color: {{ refs.typeFg }}">{{ refs.type }}</span>
+              <div style="flex: 1"></div>
+              <button class="tb" aria-label="Close (Esc)" title="Close (Esc)" onClick="{{ closePopup }}" style="padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+            </div>
+            <div class="cap" style="padding: 7px 10px 4px">USED BY · {{ refs.usersCount }}</div>
+            <sc-for list="{{ refs.users }}" as="u" hint-placeholder-count="2">
+              <button class="hov" onClick="{{ u.go }}" title="Reveal: opens the document and selects it" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 7px; padding: 0 10px; text-align: left; background: {{ u.bg }}">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ u.fg }}"><path d="{{ u.icon }}"></path></svg>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px">{{ u.what }}</span>
+                <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ u.field }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ refs.noUsers }}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 10px 4px; font-size: 11.5px; color: #858D9B">Nothing uses it.</div></sc-if>
+            <div class="cap" style="padding: 9px 10px 4px">USES · {{ refs.usesCount }}</div>
+            <sc-for list="{{ refs.uses }}" as="u" hint-placeholder-count="1">
+              <button class="hov" onClick="{{ u.go }}" title="Browse to Asset (Ctrl B)" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 7px; padding: 0 10px; text-align: left; background: {{ u.bg }}">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ u.fg }}"><path d="{{ u.icon }}"></path></svg>
+                <span style="font-size: 11.5px">{{ u.what }}</span>
+                <span style="font-size: 11px; color: {{ u.fg }}">{{ u.field }}</span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ refs.noUses }}" hint-placeholder-val="{{ false }}"><div style="padding: 2px 10px 4px; font-size: 11.5px; color: #858D9B">It uses no other asset.</div></sc-if>
+            <div style="display: flex; gap: 6px; padding: 8px 10px; margin-top: 4px; border-top: 1px solid #2B303A">
+              <button class="btn" onClick="{{ refs.selectUsers }}" title="Select Users of {{ refs.name }}">Select Users</button>
+              <button class="btn" onClick="{{ refs.replace }}" title="Replace References…">Replace References…</button>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+
+    <div style="height: 24px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-top: 1px solid #23272F; background: #15181D; font-size: 11.5px">
+      <span style="color: #A0A7B4">{{ footCount }}</span>
+      <span role="status" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ statusFg }}">{{ status }}</span>
+      <span style="color: #858D9B"><span class="kbd" style="color: #C5CAD3">Ctrl Z</span> {{ undoHint }}</span>
+    </div>
+
+    <sc-if value="{{ hist.show }}" hint-placeholder-val="{{ false }}">
+      <section role="dialog" aria-label="Undo History" style="position: absolute; right: 8px; top: 58px; z-index: 22; width: 400px; border-radius: 6px; background: #181B21; border: 1px solid #2B303A; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden">
+        <div style="height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F">
+          <span style="font-weight: 600">Undo History</span>
+          <span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #1D2740; color: #A9C2F8">Content Browser · file operations</span>
+          <div style="flex: 1"></div>
+          <span class="kbd">Ctrl H</span>
+          <button class="hov" onClick="{{ closePopup }}" aria-label="Close (Esc)" title="Close (Esc)" style="width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; color: #A0A7B4">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
         </div>
-      </sc-if>
-      <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
-        <div style="color: #858D9B; padding: 20px 0">Select an asset to see its identity and references.</div>
-      </sc-if>
-    </aside>
+        <div style="display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 10px; font-size: 11px; color: #858D9B; border-bottom: 1px solid #23272F">
+          <span><span class="kbd">Ctrl Z</span> {{ hist.undoLine }}</span>
+          <span><span class="kbd">Ctrl Y</span> {{ hist.redoLine }}</span>
+        </div>
+        <div class="scroll" style="max-height: 230px; padding: 2px 0">
+          <sc-for list="{{ hist.rows }}" as="h" hint-placeholder-count="3">
+            <div>
+              <sc-if value="{{ h.pointer }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 1px 10px 1px 34px">
+                  <span style="flex: 1; height: 1px; background: {{ accent }}"></span>
+                  <span style="font-size: 10.5px; color: {{ accent }}">now · rows above can be redone</span>
+                </div>
+              </sc-if>
+              <div style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: {{ h.bg }}; opacity: {{ h.opacity }}">
+                <sc-if value="{{ h.canPick }}" hint-placeholder-val="{{ true }}">
+                  <button role="checkbox" aria-checked="{{ h.picked }}" onClick="{{ h.togglePick }}" aria-label="{{ h.pickLabel }}" title="Pick for Copy as Commands" style="width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px solid {{ h.boxBorder }}; background: {{ h.boxBg }}; color: #0D1220">
+                    <sc-if value="{{ h.picked }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; stroke-width: 3"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+                  </button>
+                </sc-if>
+                <sc-if value="{{ h.origin }}" hint-placeholder-val="{{ false }}"><span style="width: 14px; flex: none"></span></sc-if>
+                <button class="hov" onClick="{{ h.go }}" title="{{ h.tip }}" style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 8px; padding: 0 4px; border-radius: 3px; text-align: left">
+                  <sc-if value="{{ h.hasSrc }}" hint-placeholder-val="{{ true }}"><span style="font-size: 10px; font-weight: 600; width: 52px; text-align: center; padding: 1px 0; border-radius: 3px; flex: none; background: #1D2740; color: #A9C2F8">You</span></sc-if>
+                  <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ h.fg }}">{{ h.title }}</span>
+                  <span style="font-size: 11px; color: #858D9B; flex: none">{{ h.age }}</span>
+                </button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-top: 1px solid #23272F">
+          <button class="btn" onClick="{{ hist.copy }}" disabled="{{ hist.noPick }}" style="opacity: {{ hist.copyOpacity }}" title="Copy the picked rows as command lines, oldest first">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>Copy as Commands
+          </button>
+          <span style="font-size: 11px; color: #858D9B">{{ hist.pickCount }}</span>
+        </div>
+      </section>
+    </sc-if>
   </div>
+
+  <sc-if value="{{ toast.show }}" hint-placeholder-val="{{ true }}">
+    <div role="status" onMouseEnter="{{ toast.enter }}" onMouseLeave="{{ toast.leave }}" style="position: absolute; right: 16px; bottom: 34px; z-index: 25; width: 320px; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 6px 18px rgba(0,0,0,.35); overflow: hidden">
+      <span style="width: 7px; height: 7px; border-radius: 4px; flex: none; background: #A0A7B4"></span>
+      <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ toast.text }}</span>
+      <button class="tb" onClick="{{ toast.restore }}" title="Restore: brings the files back from the project trash" style="height: 20px; padding: 0 6px; color: {{ accent }}">Restore</button>
+      <span class="mono" style="font-size: 10.5px; color: #A0A7B4; min-width: 40px; text-align: right">{{ toast.left }}</span>
+      <button class="tb" onClick="{{ toast.dismiss }}" aria-label="Dismiss" title="Dismiss" style="height: 20px; min-width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      <span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; height: 2px; width: {{ toast.bar }}%; background: #A0A7B4; opacity: .6"></span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ del.show }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 30; background: rgba(8,9,12,.55); display: flex; align-items: center; justify-content: center">
+      <div role="alertdialog" aria-label="{{ del.title }}" onKeyDown="{{ onDialogKey }}" style="width: 460px; max-width: 94%; border-radius: 6px; background: #181B21; border: 1px solid #353B47; box-shadow: 0 24px 60px rgba(0,0,0,.6)">
+        <div style="padding: 12px 14px 8px; font-size: 14px; font-weight: 600">{{ del.title }}</div>
+        <div class="scroll" style="max-height: 300px; padding: 0 14px">
+          <sc-for list="{{ del.assets }}" as="x" hint-placeholder-count="1">
+            <div style="padding: 6px 0; border-top: 1px solid #23272F">
+              <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-weight: 600">{{ x.name }}</span><span style="font-size: 11px; color: {{ x.typeFg }}">{{ x.type }}</span><span style="flex: 1"></span><span style="font-size: 11px; color: {{ x.countFg }}">{{ x.count }}</span></div>
+              <sc-for list="{{ x.users }}" as="u" hint-placeholder-count="2">
+                <button class="hov" onClick="{{ u.go }}" title="Reveal: closes this dialog, opens the document and selects it" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 7px; padding: 0 6px; text-align: left; background: {{ u.bg }}">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ u.fg }}"><path d="{{ u.icon }}"></path></svg>
+                  <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px">{{ u.what }}</span>
+                  <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ u.field }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="margin: 8px 14px 0; padding: 8px 10px; border-radius: 4px; font-size: 12px; background: {{ del.noteBg }}; border: 1px solid {{ del.noteBorder }}; color: {{ del.noteFg }}">{{ del.note }}</div>
+        <sc-if value="{{ del.hasOpen }}" hint-placeholder-val="{{ false }}"><div style="margin: 6px 14px 0; font-size: 12px; color: #C5CAD3">{{ del.openNote }}</div></sc-if>
+        <div style="margin: 6px 14px 0; font-size: 12px; color: #A0A7B4">The files move to the project trash and stay there 30 days. Restore, or Ctrl Z in the Content Browser, brings them back.</div>
+        <div style="display: flex; justify-content: flex-end; gap: 6px; padding: 12px 14px">
+          <button class="btn" onClick="{{ del.confirm }}" style="background: {{ del.btnBg }}; border-color: {{ del.btnBg }}; color: #fff; font-weight: 600">{{ del.btn }}</button>
+          <button class="btn" onClick="{{ closeDialog }}" title="Cancel (Esc)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ rep.show }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 30; background: rgba(8,9,12,.55); display: flex; align-items: center; justify-content: center">
+      <div role="dialog" aria-label="Replace References" onKeyDown="{{ onDialogKey }}" style="width: 500px; max-width: 94%; border-radius: 6px; background: #181B21; border: 1px solid #353B47; box-shadow: 0 24px 60px rgba(0,0,0,.6)">
+        <div style="padding: 12px 14px 2px; font-size: 14px; font-weight: 600">Replace References to {{ rep.name }}</div>
+        <div style="padding: 0 14px 8px; font-size: 11.5px"><span style="color: {{ rep.typeFg }}">{{ rep.type }}</span><span class="mono" style="color: #858D9B"> · {{ rep.path }}</span></div>
+        <div class="cap" style="padding: 4px 14px">REPLACE WITH · {{ rep.type }}</div>
+        <div class="scroll" role="radiogroup" aria-label="Replace with" style="max-height: 132px; margin: 0 14px; border: 1px solid #23272F; border-radius: 3px">
+          <sc-for list="{{ rep.cands }}" as="c" hint-placeholder-count="4">
+            <button role="radio" aria-checked="{{ c.on }}" class="hov" onClick="{{ c.pick }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; background: {{ c.bg }}">
+              <span style="width: 10px; height: 10px; flex: none; border-radius: 5px; border: 1px solid {{ c.ring }}; background: {{ c.dot }}"></span>
+              <span style="flex: 1">{{ c.name }}</span>
+              <span style="font-size: 11px; color: #858D9B">{{ c.where }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div class="cap" style="padding: 10px 14px 4px">USERS · {{ rep.usersCount }}</div>
+        <div style="margin: 0 14px">
+          <sc-for list="{{ rep.users }}" as="u" hint-placeholder-count="2">
+            <label class="hov" style="height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 6px; background: {{ u.bg }}; cursor: pointer">
+              <input type="checkbox" checked="{{ u.on }}" onChange="{{ u.toggle }}" aria-label="Replace in {{ u.what }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">
+              <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px">{{ u.what }}</span>
+              <span class="mono" style="font-size: 10.5px; color: #858D9B">{{ u.field }}</span>
+            </label>
+          </sc-for>
+        </div>
+        <div style="margin: 10px 14px 0; font-size: 12px; color: #A0A7B4">{{ rep.note }}</div>
+        <div style="display: flex; justify-content: flex-end; gap: 6px; padding: 12px 14px">
+          <button class="btn" onClick="{{ rep.confirm }}" disabled="{{ rep.cant }}" style="opacity: {{ rep.op }}; background: {{ accent }}; border-color: {{ accent }}; color: #0D1220; font-weight: 600">{{ rep.btn }}</button>
+          <button class="btn" onClick="{{ closeDialog }}" title="Cancel (Esc)">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":900}}'>
 class Component extends DCLogic {
-  state = {
-    folder: 'Content', type: 'All', q: '', sel: 'hero', renaming: false, draft: '', confirming: false, note: '', noteKind: 'info',
-    assets: [
-      { id: 'arena', name: 'Arena', folder: 'Levels', type: 'Scene', guid: 'a90c1e47-3b2d-4f58-9e61-0d7c4b2a8f13', ext: '', info: '14 object files', idIn: 'Arena/Scene.toml header', refs: [['Sandbox.project', 'StartupScene']], deps: 'Prefabs/Player, Prefabs/Slime, Prefabs/Coin, Tilemaps/Arena.tilemap, Sprites/sky.png' },
-      { id: 'pplayer', name: 'Player', folder: 'Prefabs', type: 'Prefab', guid: '3f2b8d10-6e4a-4c97-b1d5-a8e0c7f2944d', ext: '', info: '2 entities', idIn: 'Player.prefab header', refs: [['Levels/Arena › Player', 'prefab']], deps: 'Sprites/hero.png, Sprites/sword.png' },
-      { id: 'pslime', name: 'Slime', folder: 'Prefabs', type: 'Prefab', guid: 'b47e0a92-1c5f-4d38-8a26-e9d3f0b1c57a', ext: '', info: '1 entity', idIn: 'Slime.prefab header', refs: [['Levels/Arena › Slime_01', 'prefab'], ['Levels/Arena › Slime_02', 'prefab']], deps: 'Sprites/slime.png' },
-      { id: 'pcoin', name: 'Coin', folder: 'Prefabs', type: 'Prefab', guid: '0e6c3f7a-9d21-4b8e-a5c4-71f2e8d0b396', ext: '', info: '1 entity', idIn: 'Coin.prefab header', refs: [['Levels/Arena › Coin_01', 'prefab'], ['Levels/Arena › Coin_02', 'prefab'], ['Levels/Arena › Coin_03', 'prefab']], deps: 'Sprites/coin.png, Audio/coin.wav' },
-      { id: 'hero', name: 'hero', folder: 'Sprites', type: 'Sprite', guid: '51b0e3a9-7c4d-4e12-b8f6-2a9d0c5e7c2e', ext: '.png', info: '32 × 48 px', idIn: 'hero.png.meta', w: 22, h: 34, color: '#6FA8FF', radius: '3px', refs: [['Prefabs/Player › Sprite', 'Texture'], ['Levels/Arena › Player', 'Sprite.Texture'], ['UI/HUD › Portrait', 'Image']], deps: 'none' },
-      { id: 'slime', name: 'slime', folder: 'Sprites', type: 'Sprite', guid: 'c83f1d06-2a9e-4b75-9d40-6e1b7a3f8c25', ext: '.png', info: '32 × 24 px', idIn: 'slime.png.meta', w: 30, h: 22, color: '#7DCB9A', radius: '45% 45% 10% 10%', refs: [['Prefabs/Slime › Sprite', 'Texture']], deps: 'none' },
-      { id: 'coin', name: 'coin', folder: 'Sprites', type: 'Sprite', guid: '7a4e9b21-f0c3-4d68-8b15-c2d7e9a0f461', ext: '.png', info: '16 × 16 px', idIn: 'coin.png.meta', w: 16, h: 16, color: '#E6B061', radius: '50%', refs: [['Prefabs/Coin › Sprite', 'Texture']], deps: 'none' },
-      { id: 'sword', name: 'sword', folder: 'Sprites', type: 'Sprite', guid: 'e2d05c8f-4b1a-4793-a6e0-9f3c1b7d2e58', ext: '.png', info: '24 × 8 px', idIn: 'sword.png.meta', w: 30, h: 8, color: '#C9D1DE', radius: '2px', refs: [['Prefabs/Player › Weapon', 'Sprite.Texture']], deps: 'none' },
-      { id: 'sky', name: 'sky', folder: 'Sprites', type: 'Sprite', guid: '19f7a3c0-8e5b-42d1-b9a4-0c6e2f8d7b13', ext: '.png', info: '640 × 360 px', idIn: 'sky.png.meta', w: 86, h: 50, color: '#24324A', radius: '2px', refs: [['Levels/Arena › Background', 'Sprite.Texture']], deps: 'none' },
-      { id: 'tiles', name: 'tiles', folder: 'Sprites', type: 'Sprite', guid: '6b2c8e40-d1f9-4a37-8c05-b7e3a9d1f620', ext: '.png', info: '256 × 256 px tileset', idIn: 'tiles.png.meta', w: 50, h: 50, color: '#4A5366', radius: '2px', refs: [['Tilemaps/Arena.tilemap', 'Tileset']], deps: 'none' },
-      { id: 'map', name: 'Arena', folder: 'Tilemaps', type: 'Tilemap', guid: 'f05d7e39-a2c8-4b16-9e74-3d1b0a6c8f92', ext: '.tilemap', info: '250 × 40 tiles, one file', idIn: 'Arena.tilemap header', refs: [['Levels/Arena › Ground', 'TilemapRenderer.Tilemap']], deps: 'Sprites/tiles.png' },
-      { id: 'wcoin', name: 'coin', folder: 'Audio', type: 'Sound', guid: '2c9a6f13-7e0b-4d85-a1c3-58f4e2b9d076', ext: '.wav', info: '0.3 s · mono', idIn: 'coin.wav.meta', refs: [['Prefabs/Coin › Pickup', 'Sound']], deps: 'none' },
-      { id: 'wjump', name: 'jump', folder: 'Audio', type: 'Sound', guid: '84e1b0d7-3f6c-4a29-b5e8-0d7a1c9f3e64', ext: '.wav', info: '0.2 s · mono', idIn: 'jump.wav.meta', refs: [], deps: 'none' },
-      { id: 'smcrate', name: 'SM_Crate', folder: 'Meshes', type: 'Mesh', guid: '5d2e8a71-c049-4b3f-9e16-a8f3d0b72c45', ext: '.glb', info: '24 vertices · 1 material slot', idIn: 'SM_Crate.glb.meta', refs: [['Prefabs/Crate › Static Mesh', 'Mesh']], deps: 'Materials/M_CratePainted' },
-      { id: 'smturret', name: 'SM_Turret', folder: 'Meshes', type: 'Mesh', guid: 'b0f74c29-6a1e-48d3-a5c8-2e9d71f0b4a6', ext: '.glb', info: '3 parts · 2 material slots', idIn: 'SM_Turret.glb.meta', refs: [['Prefabs/Turret › Static Mesh', 'Mesh']], deps: 'Materials/M_TurretMetal' },
-      { id: 'mcrate', name: 'M_CratePainted', folder: 'Materials', type: 'Material', guid: '61f0c8a2-9d37-4b15-a0e4-c7b2d58e1f09', ext: '', info: 'Lit (PBR) · parent M_LitBase', idIn: 'M_CratePainted.material header', refs: [['Prefabs/Crate › Static Mesh', 'Material'], ['Materials/M_CratePainted_Dirty', 'Parent']], deps: 'Shaders/Lit.hlsl, Textures/T_Crate_D.png, Textures/T_Crate_N.png' },
-      { id: 'mslime', name: 'M_SlimeGlow', folder: 'Materials', type: 'Material', guid: 'e8c41f20-5b3a-4d97-8c1e-a02f6d4907bd', ext: '', info: 'Dissolve (2D sprite)', idIn: 'M_SlimeGlow.material header', refs: [['Prefabs/Slime › Sprite', 'Material'], ['Materials/M_SlimeGlow_Red', 'Parent']], deps: 'Shaders/Dissolve.hlsl, Sprites/slime.png' },
-      { id: 'font', name: 'Pixel', folder: 'Fonts', type: 'Font', guid: 'd6f3a8b1-0c4e-4972-8a5d-e1b9c7f02a38', ext: '.ttf', info: 'TrueType', idIn: 'Pixel.ttf.meta', refs: [['UI/HUD › Score', 'Text.Font']], deps: 'none' }
-    ]
-  };
+  state = this.seed();
 
-  newGuid() {
-    const h = () => Math.floor(Math.random() * 16).toString(16);
-    const part = (n) => Array.from({ length: n }, h).join('');
-    return part(8) + '-' + part(4) + '-4' + part(3) + '-a' + part(3) + '-' + part(12);
+  // The Outpost project's content, its asset history so far, and the board's first picture.
+  seed() {
+    const A = (id, name, folder, type, facts, users, extra) => Object.assign({ id, name, folder: 'Content' + (folder ? '/' + folder : ''), type, facts, users: users || [], uses: [], modified: '2026-12-07 18:42' }, extra || {});
+    const M = 'Meshes', R = 'Meshes/Rocks', scatter = [['Ground (Terrain) › Scatter', 'Layers[0].Mesh', 'Terrain']];
+    const assets = [
+      A('i-outpost', 'Outpost', 'Input', 'Input Map', '12 actions · 2 contexts', [['Outpost (Scene) › World Settings', 'Input', 'Scene']]),
+      A('m-commsdish', 'CommsDish', M, 'Mesh', '2,310 tris · 3 LODs · 2 collision shapes', [['Outpost › Base › Comms Dish', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-crate', 'Crate', M, 'Mesh', '1,892 tris · 3 LODs · 1 collision shape', [['Crate (Prefab) › Body', 'StaticMesh.Mesh', 'Prefab'], ['Outpost › Cargo › Crate_07', 'StaticMesh.Mesh', 'Scene']], { modified: '2026-12-06 11:05' }),
+      A('m-crateopen', 'CrateOpen', M, 'Mesh', '2,040 tris · 3 LODs · 1 collision shape', []),
+      A('m-earth', 'Earth', M, 'Mesh', '8,192 tris · 4 LODs · no collision', [['Outpost › Sky › Earth', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-fueltank', 'FuelTank', M, 'Mesh', '1,204 tris · 3 LODs · 1 collision shape', [['Outpost › Base › Fuel Tank', 'StaticMesh.Mesh', 'Scene'], ['FuelDrum (Prefab) › Body', 'StaticMesh.Mesh', 'Prefab']]),
+      A('m-habitat', 'Habitat', M, 'Mesh', '14,880 tris · 4 LODs · 6 collision shapes', [['Outpost › Base › Habitat', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-hangar', 'Hangar', M, 'Mesh', '9,416 tris · 4 LODs · 4 collision shapes', [['HangarBay (Prefab) › Shell', 'StaticMesh.Mesh', 'Prefab']]),
+      A('m-lander', 'Lander', M, 'Mesh', '6,020 tris · 3 LODs · 3 collision shapes', [['Outpost › Pad › Lander', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-landingpad', 'LandingPad', M, 'Mesh', '512 tris · 2 LODs · 1 collision shape', [['Outpost › Pad › Landing Pad', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-lightmast', 'LightMast', M, 'Mesh', '640 tris · 2 LODs · 1 collision shape', [['Outpost › Lights › Light Mast', 'StaticMesh.Mesh', 'Scene'], ['Outpost › Lights › Light Mast 2', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-rover', 'Rover', M, 'Mesh', '11,532 tris · 4 LODs · 5 collision shapes', [['Rover (Prefab) › Chassis', 'StaticMesh.Mesh', 'Prefab']]),
+      A('m-roverwheel', 'RoverWheel', M, 'Mesh', '1,128 tris · 3 LODs · 1 collision shape', [['Rover (Prefab) › Wheel FL', 'StaticMesh.Mesh', 'Prefab'], ['Rover (Prefab) › Wheel FR', 'StaticMesh.Mesh', 'Prefab'], ['Rover (Prefab) › Wheel RL', 'StaticMesh.Mesh', 'Prefab'], ['Rover (Prefab) › Wheel RR', 'StaticMesh.Mesh', 'Prefab']]),
+      A('m-solararray', 'SolarArray', M, 'Mesh', '3,072 tris · 3 LODs · 2 collision shapes', [['Outpost › Power › Solar Array', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-boulder01', 'Boulder01', R, 'Mesh', '980 tris · 3 LODs · 1 collision shape', [['Outpost › Rocks › Boulder', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-boulder02', 'Boulder02', R, 'Mesh', '1,010 tris · 3 LODs · 1 collision shape', [['Outpost › Rocks › Boulder 2', 'StaticMesh.Mesh', 'Scene']]),
+      A('m-rock01', 'Rock01', R, 'Mesh', '420 tris · 2 LODs · 1 collision shape', scatter),
+      A('m-rock02', 'Rock02', R, 'Mesh', '388 tris · 2 LODs · 1 collision shape', scatter),
+      A('m-rock03', 'Rock03', R, 'Mesh', '402 tris · 2 LODs · 1 collision shape', scatter),
+      A('m-rock04', 'Rock04', R, 'Mesh', '366 tris · 2 LODs · 1 collision shape', scatter),
+      A('m-rock05', 'Rock05', R, 'Mesh', '450 tris · 2 LODs · 1 collision shape', []),
+      A('m-rock06', 'Rock06', R, 'Mesh', '512 tris · 2 LODs · 1 collision shape', []),
+      A('p-chasecamera', 'ChaseCamera', 'Prefabs', 'Prefab', '3 entities', [['Outpost › Player › Chase Camera', 'prefab', 'Scene']]),
+      A('p-crate', 'Crate', 'Prefabs', 'Prefab', '2 entities', [['Outpost › Cargo › Crate_01', 'prefab', 'Scene'], ['Outpost › Cargo › Crate_02', 'prefab', 'Scene'], ['CrateStack (Prefab) › Crate ×4', 'prefab', 'Prefab']], { uses: ['m-crate'] }),
+      A('p-cratestack', 'CrateStack', 'Prefabs', 'Prefab', '5 entities · 4 nested prefabs', [['Outpost › Cargo › Crate Stack', 'prefab', 'Scene']], { uses: ['p-crate'] }),
+      A('p-hangarbay', 'HangarBay', 'Prefabs', 'Prefab', '9 entities', [['Outpost › Base › Hangar Bay', 'prefab', 'Scene']], { uses: ['m-hangar'] }),
+      A('p-rover', 'Rover', 'Prefabs', 'Prefab', '7 entities', [['Outpost › Pad › Rover', 'prefab', 'Scene']], { uses: ['m-rover', 'm-roverwheel'] }),
+      A('p-fueldrum', 'FuelDrum', 'Prefabs/Props', 'Prefab', '2 entities', [['Outpost › Base › Fuel Drum', 'prefab', 'Scene']], { uses: ['m-fueltank'] }),
+      A('p-supplypod', 'SupplyPod', 'Prefabs/Props', 'Prefab', '4 entities', []),
+      A('s-outpost', 'Outpost', 'Scenes', 'Scene', '65 entities · 6 prefabs', [['Project settings › Startup Scene', 'StartupScene', 'Data Asset']], { uses: ['i-outpost', 'g-physics', 'p-crate', 'p-rover', 'e-ground'] }),
+      A('g-physics', 'Physics', 'Settings', 'Data Asset', '14 fields', [['Outpost (Scene) › World Settings', 'Physics 3D', 'Scene']], { dirty: true }),
+      A('e-ground', 'Ground', 'Terrain', 'Terrain', '4 km² · 2 layers', [['Outpost › Terrain', 'Terrain', 'Scene']], { uses: ['t-height', 't-regolith', 'm-rock01', 'm-rock02', 'm-rock03', 'm-rock04'] }),
+      A('t-height', 'Height', 'Terrain', 'Texture', '2048 × 2048 · R16 · 1 mip', [['Ground (Terrain)', 'Heightmap', 'Terrain']], { swatch: 'linear-gradient(135deg,#3A3E46,#9CA2AD 55%,#4A4F58)' }),
+      A('t-regolith', 'Regolith', 'Terrain', 'Texture', '1024 × 1024 · BC7 · 11 mips', [['Ground (Terrain)', 'Layers[0].Albedo', 'Terrain']], { swatch: 'repeating-radial-gradient(circle at 30% 40%,#7A746A 0 3px,#5F5A52 3px 6px)' })
+    ];
+    const folders = ['Content', 'Content/Input', 'Content/Meshes', 'Content/Meshes/Rocks', 'Content/Prefabs', 'Content/Prefabs/Props', 'Content/Scenes', 'Content/Settings', 'Content/Terrain'];
+    const rock07 = A('m-rock07', 'Rock07', R, 'Mesh', '398 tris · 2 LODs · 1 collision shape', []);
+    const imported = ['m-boulder01', 'm-boulder02', 'm-rock01', 'm-rock02', 'm-rock03', 'm-rock04'];
+    const withRock = assets.concat([rock07]);
+    const beforeImport = { assets: withRock.filter((a) => imported.indexOf(a.id) < 0), folders, trash: [] };
+    const afterImport = { assets: withRock, folders, trash: [] };
+    const afterDelete = { assets, folders, trash: [rock07] };
+    return {
+      assets, folders, trash: [rock07],
+      hist: [
+        { title: 'Import 6 Files', cmd: 'asset.import --folder=Meshes/Rocks Boulder01.glb Boulder02.glb Rock01.glb Rock02.glb Rock03.glb Rock04.glb', age: '6 min', before: beforeImport, after: afterImport },
+        { title: 'Delete Rock07 (asset)', cmd: 'edit.delete Meshes/Rocks/Rock07', age: '2 min', before: afterImport, after: afterDelete }
+      ],
+      pos: 2,
+      nav: ['Content/Meshes/Rocks', 'Content/Meshes'], navPos: 1, folder: 'Content/Meshes',
+      sel: ['m-roverwheel'], q: '', hover: 'm-crate', tipX: 214, tipY: 96,
+      renaming: 'm-roverwheel', draft: 'rover',
+      popup: '', menuX: 0, menuY: 0, menuFor: 'asset', moveOpen: false,
+      dialog: '', repTarget: '', repOff: [],
+      toast: { text: 'Deleted Rock07', ids: ['m-rock07'], life: 10000 }, toastHover: false,
+      picked: {},
+      status: '', statusKind: 'info',
+      docs: ['s-outpost'], preview: '', active: 's-outpost',
+      focused: true
+    };
   }
+
+  // Last segment of a folder path.
+  leaf(p) { return p.split('/').pop(); }
+
+  // Parent folder of a folder path.
+  parentOf(p) { return p.split('/').slice(0, -1).join('/'); }
+
+  // Why a name cannot be used in a folder, or '' when it can.
+  checkName(name, parent, selfId) {
+    const s = this.state;
+    if (!name.trim()) return 'Enter a name.';
+    const bad = name.match(/[<>:"\/\\|?*]/);
+    if (bad) return '“' + bad[0] + '” can’t be part of a name.';
+    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name)) return '“' + name + '” is a reserved name.';
+    if (/[. ]$/.test(name)) return 'A name can’t end with a dot or a space.';
+    if (name.length > 64) return 'Use 64 characters or fewer (' + name.length + ' now).';
+    const low = name.toLowerCase();
+    const hitA = s.assets.find((a) => a.folder === parent && a.id !== selfId && a.name.toLowerCase() === low);
+    const hitF = s.folders.find((f) => this.parentOf(f) === parent && 'f:' + f !== selfId && this.leaf(f).toLowerCase() === low);
+    const hit = hitA ? hitA.name : (hitF ? this.leaf(hitF) : '');
+    if (hit) return '“' + hit + '” already exists in ' + this.leaf(parent) + '. Case is ignored.';
+    return '';
+  }
+
+  // Runs one asset operation: records it in the asset history and applies it.
+  runOp(title, cmd, next, extra) {
+    const s = this.state;
+    const before = { assets: s.assets, folders: s.folders, trash: s.trash };
+    const after = { assets: next.assets || s.assets, folders: next.folders || s.folders, trash: next.trash || s.trash };
+    const hist = s.hist.slice(0, s.pos).concat([{ title, cmd, age: 'now', before, after, ren: next.ren }]);
+    this.setState(Object.assign({ hist, pos: hist.length, picked: {}, status: title, statusKind: 'info' }, after, extra || {}));
+  }
+
+  // Moves every stored folder path (Back history, shown folder, selection) from one prefix to another.
+  fixPaths(from, to, nav, folder, sel) {
+    const f = (p) => (p === from || p.indexOf(from + '/') === 0) ? to + p.slice(from.length) : p;
+    return { nav: nav.map(f), folder: f(folder), sel: sel.map((id) => id.indexOf('f:') === 0 ? 'f:' + f(id.slice(2)) : id) };
+  }
+
+  // Steps the asset history to a position, undoing or redoing each operation on the way.
+  jump(to) {
+    const s = this.state;
+    if (to < 0 || to > s.hist.length || to === s.pos) return;
+    let nav = s.nav, folder = s.folder, sel = s.sel, snap;
+    if (to < s.pos) {
+      for (let i = s.pos - 1; i >= to; i--) { const h = s.hist[i]; snap = h.before; if (h.ren) { const r = this.fixPaths(h.ren[1], h.ren[0], nav, folder, sel); nav = r.nav; folder = r.folder; sel = r.sel; } }
+    } else {
+      for (let i = s.pos; i < to; i++) { const h = s.hist[i]; snap = h.after; if (h.ren) { const r = this.fixPaths(h.ren[0], h.ren[1], nav, folder, sel); nav = r.nav; folder = r.folder; sel = r.sel; } }
+    }
+    const word = to < s.pos ? 'Undid ' : 'Redid ';
+    const which = to < s.pos ? s.hist[to].title : s.hist[to - 1].title;
+    if (snap.folders.indexOf(folder) < 0) folder = 'Content';
+    const live = (id) => id.indexOf('f:') === 0 ? snap.folders.indexOf(id.slice(2)) >= 0 : !!snap.assets.find((a) => a.id === id);
+    const nv = nav.filter((p) => snap.folders.indexOf(p) >= 0);
+    let np = nv.lastIndexOf(folder);
+    if (np < 0) { nv.push(folder); np = nv.length - 1; }
+    this.setState({ assets: snap.assets, folders: snap.folders, trash: snap.trash, pos: to, nav: nv, navPos: np, folder, sel: sel.filter(live), renaming: '', status: word + which, statusKind: 'info', toast: null });
+  }
+
+  // Shows a folder and records it as a Back step.
+  goFolder(p) {
+    const s = this.state;
+    if (p === s.folder) return;
+    const nav = s.nav.slice(0, s.navPos + 1).concat([p]);
+    this.setState({ folder: p, nav, navPos: nav.length - 1, q: '', popup: '', renaming: '' });
+  }
+
+  // Shows an asset's folder, selects it and records a Back step.
+  browseTo(id) {
+    const s = this.state;
+    const a = s.assets.find((x) => x.id === id);
+    if (!a) return;
+    const nav = s.nav.slice(0, s.navPos + 1).concat(a.folder === s.folder ? [] : [a.folder]);
+    this.setState({ folder: a.folder, nav, navPos: nav.length - 1, q: '', sel: [id], popup: '', renaming: '' });
+    this.select([id]);
+  }
+
+  // Sets the asset selection; the preview tab follows it.
+  select(sel) {
+    const s = this.state;
+    const prim = sel[sel.length - 1];
+    const extra = s.preview && prim && prim.indexOf('f:') !== 0 ? { preview: prim, active: s.docs.indexOf(prim) >= 0 ? prim : 'preview' } : {};
+    this.setState(Object.assign({ sel, renaming: '' }, extra));
+  }
+
+  // Shows a message in the browser's footer.
+  say(text, kind) { this.setState({ status: text, statusKind: kind || 'info' }); }
+
+  // Starts the clock that counts the toast down.
+  componentDidMount() { this.ticker = setInterval(() => this.tick(), 250); }
+
+  // Stops the toast clock.
+  componentWillUnmount() { clearInterval(this.ticker); }
+
+  // Counts the toast down by one tick; the pointer over it pauses the count.
+  tick() {
+    const t = this.state.toast;
+    if (!t || this.state.toastHover) return;
+    const life = t.life - 250;
+    this.setState({ toast: life > 0 ? Object.assign({}, t, { life }) : null });
+  }
+
+  // Shows the delete toast for 10 seconds.
+  showToast(toast) { this.setState({ toast: Object.assign({ life: 10000 }, toast), toastHover: false }); }
 
   renderVals() {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
-    const tfg = { Scene: '#86A9F4', Prefab: '#8FD3E0', Sprite: '#A9D18E', Mesh: '#F2CC8F', Material: '#F2A27E', Tilemap: '#E6B061', Sound: '#C2A6F4', Font: '#C5CAD3' };
-    const gbg = { Scene: '#1B2436', Prefab: '#15292E', Mesh: '#2A241C', Material: '#2A1F1A', Tilemap: '#151A24', Sound: '#211C30', Font: '#20242C' };
+    const TFG = { Scene: '#86A9F4', Prefab: '#8FD3E0', Mesh: '#F2CC8F', Texture: '#A9D18E', 'Input Map': '#F2A27E', 'Data Asset': '#E89BB0', Terrain: '#E8C27A', Folder: '#A0A7B4' };
+    const GBG = { Scene: '#1B2436', Prefab: '#15292E', Mesh: '#2A241C', 'Input Map': '#2A1F1A', 'Data Asset': '#2E1C24', Terrain: '#262014', Folder: '#221D14', Texture: 'transparent' };
+    const ICON = {
+      Mesh: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+      Prefab: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
+      Scene: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+      'Input Map': 'M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7z M8 10v4 M6 12h4 M15.5 11h.01 M17.5 13h.01',
+      'Data Asset': 'M4 6h9 M17 6h3 M4 12h3 M11 12h9 M4 18h11 M19 18h1 M13 4v4 M9 10v4 M17 16v4',
+      Terrain: 'M3 19l6-9 4 5 3-4 5 8z',
+      Texture: 'M4 4h16v16H4z M4 15l5-5 4 4 3-3 4 4',
+      Folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
+    };
+    const thumb = (type, a) => ({ fg: type === 'Folder' ? '#E6B061' : TFG[type], typeFg: TFG[type], bg: GBG[type] || 'transparent', icon: ICON[type], isTexture: type === 'Texture', isGlyph: type !== 'Texture', swatch: (a && a.swatch) || 'transparent' });
+    const rel = (p) => p === 'Content' ? 'Content' : p.slice(8);
+    const byId = (id) => s.assets.find((a) => a.id === id);
+    const isF = (id) => id && id.indexOf('f:') === 0;
+    const selAssets = s.sel.filter((id) => !isF(id)).map(byId).filter(Boolean);
+    const prim = byId(s.sel[s.sel.length - 1]);
+    const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    const userLine = (a) => a.users.length ? 'Used by ' + a.users.length : 'Not used';
+    const userRows = (a, go) => a.users.map(([what, field, kind], i) => ({ what, field, icon: ICON[kind], fg: TFG[kind], bg: i % 2 ? '#1F232A' : 'transparent', go: () => go(what) }));
+    const sceneOpen = s.docs.filter((id) => { const d = byId(id); return d && d.type === 'Scene'; });
 
-    const typeNames = ['All', 'Scene', 'Prefab', 'Sprite', 'Mesh', 'Material', 'Tilemap', 'Sound', 'Font'];
-    const types = typeNames.map((t) => ({ label: t, on: s.type === t, bg: s.type === t ? hexA(accent, 0.18) : 'transparent', border: s.type === t ? accent : '#2B303A', fg: s.type === t ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ type: t }) }));
-
-    const fdefs = [['Content', 8], ['Levels', 24], ['Prefabs', 24], ['Sprites', 24], ['Meshes', 24], ['Materials', 24], ['Tilemaps', 24], ['Audio', 24], ['Fonts', 24]];
-    const folders = fdefs.map(([n, ind], i) => ({
-      name: n, indent: ind, current: s.folder === n ? 'true' : 'false',
-      count: n === 'Content' ? s.assets.length : s.assets.filter((a) => a.folder === n).length,
-      bg: s.folder === n ? hexA(accent, 0.2) : (i % 2 ? '#191C22' : '#15181D'), pick: () => this.setState({ folder: n })
-    }));
-
-    const q = s.q.trim().toLowerCase();
-    const vis = s.assets.filter((a) => (s.folder === 'Content' || a.folder === s.folder) && (s.type === 'All' || a.type === s.type) && (!q || (a.name + a.ext).toLowerCase().includes(q)));
-    const items = vis.map((a) => ({
-      name: a.name + a.ext, type: a.type, typeFg: tfg[a.type], glyphBg: gbg[a.type] || 'transparent',
-      isSprite: a.type === 'Sprite', isGlyph: a.type !== 'Sprite', isScene: a.type === 'Scene', isPrefab: a.type === 'Prefab', isSound: a.type === 'Sound', isFont: a.type === 'Font', isTilemap: a.type === 'Tilemap', isMesh: a.type === 'Mesh', isMaterial: a.type === 'Material',
-      w: a.w || 0, h: a.h || 0, color: a.color || 'transparent', radius: a.radius || '0',
-      isNew: !!a.isNew,
-      sel: a.id === s.sel, bg: a.id === s.sel ? hexA(accent, 0.12) : 'transparent', ring: a.id === s.sel ? accent : 'transparent',
-      pick: () => this.setState({ sel: a.id, renaming: false, confirming: false, note: '' })
-    }));
-
-    const a = s.assets.find((x) => x.id === s.sel);
-    const d = a ? {
-      name: a.name + a.ext, type: a.type, info: a.info, typeFg: tfg[a.type], glyphBg: gbg[a.type] || 'transparent',
-      isSprite: a.type === 'Sprite', isGlyph: a.type !== 'Sprite',
-      w2: (a.w || 0) * 2, h2: (a.h || 0) * 2, color: a.color || 'transparent', radius: a.radius || '0',
-      path: 'Content/' + a.folder + '/' + a.name + a.ext,
-      guid: a.guid, guidFg: a.isNew ? '#8FDCAB' : '#C5CAD3',
-      idIn: a.idIn.replace(/^[^ .]+(\.[a-z]+)?\.meta$/, a.name + a.ext + '.meta'),
-      refs: a.refs.map(([what, field], i) => ({ what, field, bg: i % 2 ? '#1C1F26' : 'transparent' })), refCount: a.refs.length, noRefs: a.refs.length === 0,
-      deps: a.deps
-    } : {};
-
-    const noteColors = { info: ['#15233A', '#2B4370', '#C9D9FA'], ok: ['#14261C', '#2C5A3D', '#BFE8CF'], warn: ['#2A1518', '#5A2A30', '#F5C2C7'] };
-    const nc = noteColors[s.noteKind];
-
-    const commitRename = () => {
-      const nn = s.draft.trim().replace(/\.[a-z]+$/i, '');
-      if (!nn || !a) { this.setState({ renaming: false }); return; }
-      const assets = s.assets.map((x) => x.id === a.id ? Object.assign({}, x, { name: nn }) : x);
-      this.setState({ assets, renaming: false, noteKind: 'ok', note: 'Renamed to ' + nn + a.ext + '. The GUID did not change, so all ' + a.refs.length + ' references still work. Nothing else was rewritten.' });
+    // Reveal: activates the user's document and selects it there.
+    const reveal = (what) => {
+      const doc = what.split(' ›')[0].replace(/ \((Scene|Prefab|Terrain)\)$/, '');
+      const target = s.assets.find((a) => a.name === doc && a.type !== 'Mesh' && a.type !== 'Input Map');
+      const entity = what.split('› ').pop();
+      const docs = target && s.docs.indexOf(target.id) < 0 ? s.docs.concat([target.id]) : s.docs;
+      this.setState({ docs, active: target ? target.id : s.active, popup: '', dialog: '', status: 'Reveal: ' + (target ? target.name + ' is in front, ' : '') + entity + ' is selected and shown in its Outliner', statusKind: 'info' });
     };
 
+    // Opens assets in their own tabs (Enter, double-click); folders open in the browser.
+    const open = (ids) => {
+      const list = ids || s.sel;
+      const f = list.find(isF);
+      if (f && list.length === 1) { this.goFolder(f.slice(2)); return; }
+      const ass = list.filter((id) => !isF(id) && byId(id));
+      if (!ass.length) return;
+      const docs = s.docs.concat(ass.filter((id) => s.docs.indexOf(id) < 0));
+      const keepPreview = s.preview && ass.indexOf(s.preview) < 0 ? s.preview : '';
+      this.setState({ docs, active: ass[ass.length - 1], preview: keepPreview, popup: '', status: 'Opened ' + ass.map((id) => byId(id).name).join(', '), statusKind: 'info' });
+    };
+    const preview = () => {
+      if (!prim) return;
+      if (s.docs.indexOf(prim.id) >= 0) { this.setState({ active: prim.id }); return; }
+      this.setState({ preview: prim.id, active: 'preview', status: 'Preview tab: follows the selection until you edit, press Enter or double-click its tab', statusKind: 'info' });
+    };
+    const startRename = () => {
+      const id = s.sel[s.sel.length - 1];
+      if (!id || s.sel.length !== 1) return;
+      const cur = isF(id) ? this.leaf(id.slice(2)) : byId(id).name;
+      this.setState({ renaming: id, draft: cur, popup: '' });
+    };
+    const commitRename = (id, draft) => {
+      const folderId = isF(id);
+      const parent = folderId ? this.parentOf(id.slice(2)) : byId(id).folder;
+      const old = folderId ? this.leaf(id.slice(2)) : byId(id).name;
+      if (draft === old) { this.setState({ renaming: '' }); return; }
+      if (this.checkName(draft, parent, id)) return;
+      if (folderId) {
+        const from = id.slice(2), to = parent + '/' + draft;
+        const f = (p) => (p === from || p.indexOf(from + '/') === 0) ? to + p.slice(from.length) : p;
+        const r = this.fixPaths(from, to, s.nav, s.folder, s.sel);
+        this.runOp('Rename ' + old + ' → ' + draft, 'edit.rename ' + rel(from) + ' ' + draft,
+          { folders: s.folders.map(f), assets: s.assets.map((a) => Object.assign({}, a, { folder: f(a.folder) })), trash: s.trash.map((a) => Object.assign({}, a, { folder: f(a.folder) })), ren: [from, to] },
+          { renaming: '', nav: r.nav, folder: r.folder, sel: r.sel });
+      } else {
+        this.runOp('Rename ' + old + ' → ' + draft, 'edit.rename ' + rel(parent) + '/' + old + ' ' + draft,
+          { assets: s.assets.map((a) => a.id === id ? Object.assign({}, a, { name: draft }) : a) }, { renaming: '' });
+      }
+    };
+    const duplicate = () => {
+      if (!selAssets.length) return;
+      let assets = s.assets.slice();
+      const made = [];
+      selAssets.forEach((a) => {
+        let n = 2, name = a.name + '_' + n;
+        while (assets.find((x) => x.folder === a.folder && x.name.toLowerCase() === name.toLowerCase())) { n++; name = a.name + '_' + n; }
+        const copy = Object.assign({}, a, { id: a.id + '-' + Date.now() + made.length, name, users: [], dirty: false, modified: '2026-12-08 now' });
+        assets.splice(assets.indexOf(assets.find((x) => x.id === a.id)) + 1, 0, copy);
+        made.push(copy.id);
+      });
+      const title = selAssets.length === 1 ? 'Duplicate ' + selAssets[0].name + ' (asset)' : 'Duplicate ' + selAssets.length + ' Assets';
+      this.runOp(title, 'edit.duplicate ' + selAssets.map((a) => rel(a.folder) + '/' + a.name).join(' '), { assets }, { sel: made, popup: '' });
+      if (made.length === 1) this.setState({ renaming: made[0], draft: assets.find((x) => x.id === made[0]).name });
+    };
+    const moveTo = (target) => {
+      const moving = selAssets;
+      for (const a of moving) {
+        const why = this.checkName(a.name, target, a.id);
+        if (why) { this.setState({ popup: '', status: 'Nothing moved: ' + why, statusKind: 'warn' }); return; }
+      }
+      const ids = moving.map((a) => a.id);
+      const title = moving.length === 1 ? 'Move ' + moving[0].name + ' to ' + this.leaf(target) : 'Move ' + moving.length + ' Assets to ' + this.leaf(target);
+      this.runOp(title, 'asset.move ' + moving.map((a) => rel(a.folder) + '/' + a.name).join(' ') + ' --to=' + rel(target),
+        { assets: s.assets.map((a) => ids.indexOf(a.id) >= 0 ? Object.assign({}, a, { folder: target }) : a) }, { popup: '', moveOpen: false });
+    };
+    const newFolder = () => {
+      let n = 1, name = 'NewFolder';
+      while (this.checkName(name, s.folder, '')) { n++; name = 'NewFolder' + n; }
+      const p = s.folder + '/' + name;
+      const folders = s.folders.slice();
+      let at = folders.indexOf(s.folder) + 1;
+      while (at < folders.length && folders[at].indexOf(s.folder + '/') === 0 && folders[at] < p) at++;
+      folders.splice(at, 0, p);
+      this.runOp('New Folder ' + name, 'content.newfolder ' + rel(p), { folders }, { sel: ['f:' + p], renaming: 'f:' + p, draft: name, popup: '', q: '' });
+    };
+    const askDelete = () => {
+      if (!selAssets.length) return;
+      const last = selAssets.find((a) => a.type === 'Scene' && sceneOpen.length === 1 && sceneOpen[0] === a.id);
+      if (last) { this.say(last.name + ' is the last open scene, so its tab can’t close. Open another scene first.', 'warn'); return; }
+      this.setState({ dialog: 'delete', popup: '' });
+    };
+    const doDelete = () => {
+      const ids = selAssets.map((a) => a.id);
+      const label = selAssets.length === 1 ? selAssets[0].name : selAssets.length + ' Assets';
+      const title = selAssets.length === 1 ? 'Delete ' + label + ' (asset)' : 'Delete ' + label;
+      const docs = s.docs.filter((id) => ids.indexOf(id) < 0);
+      this.runOp(title, 'edit.delete ' + selAssets.map((a) => rel(a.folder) + '/' + a.name).join(' '),
+        { assets: s.assets.filter((a) => ids.indexOf(a.id) < 0), trash: s.trash.concat(selAssets) },
+        { dialog: '', sel: [], docs, active: docs.indexOf(s.active) >= 0 ? s.active : docs[0], preview: ids.indexOf(s.preview) >= 0 ? '' : s.preview });
+      this.showToast({ text: 'Deleted ' + label, ids });
+    };
+    const restore = () => {
+      if (!s.toast) return;
+      const back = s.trash.filter((a) => s.toast.ids.indexOf(a.id) >= 0);
+      for (const a of back) {
+        if (s.folders.indexOf(a.folder) < 0) { this.say('Can’t restore ' + a.name + ': its folder ' + rel(a.folder) + ' is gone.', 'warn'); return; }
+        const why = this.checkName(a.name, a.folder, a.id);
+        if (why) { this.say('Can’t restore ' + a.name + ': ' + why, 'warn'); return; }
+      }
+      if (!back.length) { this.setState({ toast: null }); return; }
+      const ids = back.map((a) => a.id);
+      const label = back.length === 1 ? back[0].name + ' (asset)' : back.length + ' Assets';
+      this.runOp('Restore ' + label, 'asset.restore ' + back.map((a) => rel(a.folder) + '/' + a.name).join(' '),
+        { assets: s.assets.concat(back), trash: s.trash.filter((a) => ids.indexOf(a.id) < 0) }, { toast: null, sel: ids, folder: back[0].folder });
+    };
+    const showRefs = () => { if (prim && selAssets.length === 1) this.setState({ popup: 'refs' }); };
+    const replaceRefs = () => { if (prim && selAssets.length === 1) this.setState({ dialog: 'replace', popup: '', repTarget: '', repOff: [] }); };
+    const selectUsers = (a) => {
+      const inScene = a.users.filter((u) => u[2] === 'Scene' && u[0].indexOf('Outpost ›') === 0).length;
+      this.say(inScene ? 'Selected ' + plural(inScene, 'user', 'users') + ' of ' + a.name + ' in Outpost' : 'No user of ' + a.name + ' is in an open scene', inScene ? 'info' : 'warn');
+      this.setState({ popup: '' });
+    };
+    const doReplace = () => {
+      const tgt = byId(s.repTarget);
+      if (!prim || !tgt) return;
+      const moving = prim.users.filter((u, i) => s.repOff.indexOf(i) < 0);
+      const staying = prim.users.filter((u, i) => s.repOff.indexOf(i) >= 0);
+      const docs = Array.from(new Set(moving.map((u) => u[0].split(' ›')[0])));
+      const assets = s.assets.map((a) => a.id === prim.id ? Object.assign({}, a, { users: staying }) : a.id === tgt.id ? Object.assign({}, a, { users: a.users.concat(moving) }) : a);
+      this.setState({ assets, dialog: '', status: 'Replaced ' + plural(moving.length, 'reference', 'references') + ' to ' + prim.name + ' with ' + tgt.name + '. ' + docs.join(' and ') + ' show the blue dot until saved.', statusKind: 'info' });
+    };
+    const selectAll = () => this.select(items.map((x) => x.id));
+    const step = (d) => {
+      const ids = items.map((x) => x.id);
+      const i = ids.indexOf(s.sel[s.sel.length - 1]);
+      const n = ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + d))];
+      if (n) this.select([n]);
+    };
+    const back = () => { if (s.navPos > 0) this.setState({ navPos: s.navPos - 1, folder: s.nav[s.navPos - 1], q: '', renaming: '', popup: '' }); };
+    const forward = () => { if (s.navPos < s.nav.length - 1) this.setState({ navPos: s.navPos + 1, folder: s.nav[s.navPos + 1], q: '', renaming: '', popup: '' }); };
+    const up = () => { if (s.folder !== 'Content') this.goFolder(this.parentOf(s.folder)); };
+    const copyText = (text, msg) => { try { navigator.clipboard.writeText(text); } catch (e) {} this.say(msg); this.setState({ popup: '' }); };
+
+    // Esc does one thing per press: close a popup, then clear the search, then clear the asset selection.
+    const esc = () => {
+      if (s.popup) { this.setState({ popup: '', moveOpen: false }); return; }
+      if (s.q) { this.setState({ q: '' }); return; }
+      if (s.sel.length) this.setState({ sel: [], status: 'Selection cleared', statusKind: 'info' });
+    };
+
+    // Search: the shown folder and everything under it; t:, is:unused and is:unsaved are tokens.
+    const words = s.q.trim().split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    const match = (a) => words.every((w) => {
+      const lw = w.toLowerCase();
+      if (lw.indexOf('t:') === 0) return a.type.replace(/ /g, '').toLowerCase().indexOf(lw.slice(2)) === 0;
+      if (lw === 'is:unused') return a.users.length === 0;
+      if (lw === 'is:unsaved') return !!a.dirty;
+      return a.name.toLowerCase().indexOf(lw) >= 0;
+    });
+    const under = (p) => p === s.folder || p.indexOf(s.folder + '/') === 0;
+    const childFolders = searching ? [] : s.folders.filter((f) => this.parentOf(f) === s.folder).sort();
+    const shownAssets = (searching ? s.assets.filter((a) => under(a.folder) && match(a)) : s.assets.filter((a) => a.folder === s.folder))
+      .slice().sort((x, y) => x.name.toLowerCase() < y.name.toLowerCase() ? -1 : x.name.toLowerCase() > y.name.toLowerCase() ? 1 : x.type < y.type ? -1 : 1);
+    const countUnder = (p) => s.assets.filter((a) => a.folder === p || a.folder.indexOf(p + '/') === 0).length;
+
+    const pick = (id) => (ev) => {
+      if (ev && (ev.ctrlKey || ev.metaKey)) { const has = s.sel.indexOf(id) >= 0; this.select(has ? s.sel.filter((x) => x !== id) : s.sel.concat([id])); return; }
+      if (ev && ev.shiftKey && s.sel.length) {
+        const ids = items.map((x) => x.id);
+        const a = ids.indexOf(s.sel[s.sel.length - 1]), b = ids.indexOf(id);
+        if (a >= 0 && b >= 0) { const r = a < b ? ids.slice(a, b + 1) : ids.slice(b, a + 1).reverse(); this.select(r); return; }
+      }
+      this.setState({ popup: '' });
+      this.select([id]);
+    };
+    const tileCtx = (id) => (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const sec = ev.currentTarget.closest('section');
+      const r = sec.getBoundingClientRect();
+      const x = Math.min(ev.clientX - r.left, r.width - 260), y = Math.min(ev.clientY - r.top + sec.scrollTop, sec.scrollTop + r.height - 360);
+      const sel = s.sel.indexOf(id) >= 0 ? s.sel : [id];
+      this.setState({ sel, popup: 'menu', menuFor: isF(id) ? 'folder' : 'asset', menuX: Math.max(4, x), menuY: Math.max(4, y), moveOpen: false, hover: '', renaming: '' });
+    };
+    const draftCtl = (id) => {
+      const folderId = isF(id);
+      const parent = folderId ? this.parentOf(id.slice(2)) : byId(id).folder;
+      const reason = this.checkName(s.draft, parent, id);
+      return {
+        reason, bad: !!reason,
+        onDraft: (ev) => this.setState({ draft: ev.target.value }),
+        onDraftFocus: (ev) => ev.target.select(),
+        onDraftKey: (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); commitRename(id, s.draft); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); this.setState({ renaming: '' }); }
+        },
+        onDraftBlur: () => { if (this.state.renaming !== id) return; if (reason) this.setState({ renaming: '' }); else commitRename(id, s.draft); }
+      };
+    };
+
+    const idle = { reason: '', bad: false, onDraft: () => {}, onDraftFocus: () => {}, onDraftKey: () => {}, onDraftBlur: () => {} };
+    const items = childFolders.map((f) => {
+      const id = 'f:' + f, on = s.sel.indexOf(id) >= 0, ren = s.renaming === id;
+      const dc = ren ? draftCtl(id) : idle;
+      return Object.assign({
+        id, name: this.leaf(f), label: this.leaf(f) + ', folder, ' + countUnder(f) + ' items', typeLabel: 'Folder · ' + countUnder(f), t: thumb('Folder'), dirty: false,
+        hasWhere: false, where: '', sel: on, bg: on ? hexA(accent, 0.14) : 'transparent', ring: on ? accent : 'transparent',
+        ren, notRen: !ren, draft: s.draft, inputBorder: dc.bad ? '#E5737D' : accent,
+        pick: pick(id), open: () => this.goFolder(f), ctx: tileCtx(id),
+        enter: () => this.setState({ hover: id }), leave: () => this.setState({ hover: '' })
+      }, dc);
+    }).concat(shownAssets.map((a) => {
+      const on = s.sel.indexOf(a.id) >= 0, ren = s.renaming === a.id;
+      const dc = ren ? draftCtl(a.id) : idle;
+      return Object.assign({
+        id: a.id, name: a.name, label: a.name + ', ' + a.type, typeLabel: a.type, t: thumb(a.type, a), dirty: !!a.dirty,
+        hasWhere: searching, where: rel(a.folder), sel: on, bg: on ? hexA(accent, 0.14) : 'transparent', ring: on ? accent : 'transparent',
+        ren, notRen: !ren, draft: s.draft, inputBorder: dc.bad ? '#E5737D' : accent,
+        pick: pick(a.id), open: () => open([a.id]), ctx: tileCtx(a.id),
+        enter: () => this.setState({ hover: a.id }), leave: () => this.setState({ hover: '' })
+      }, dc);
+    }));
+
+    // The tile tooltip.
+    const hv = s.hover && !s.popup && !s.dialog ? (isF(s.hover) ? null : byId(s.hover)) : null;
+    const hf = s.hover && isF(s.hover) && !s.popup && !s.dialog ? s.hover.slice(2) : '';
+    const tip = hv ? {
+      show: true, x: s.tipX, y: s.tipY, t: thumb(hv.type, hv), name: hv.name, type: hv.type, path: hv.folder + '/' + hv.name,
+      facts: hv.facts, used: userLine(hv), modified: 'Modified ' + hv.modified
+    } : hf ? {
+      show: true, x: s.tipX, y: s.tipY, t: thumb('Folder'), name: this.leaf(hf), type: 'Folder', path: hf,
+      facts: plural(countUnder(hf), 'asset', 'assets') + ' inside', used: 'Double-click or Enter opens it', modified: ''
+    } : { show: false, t: thumb('Mesh') };
+
+    // The asset menu, built from the commands that work on every selected asset.
+    const one = selAssets.length === 1;
+    const placeable = selAssets.length > 0 && selAssets.every((a) => a.type === 'Mesh' || a.type === 'Prefab');
+    const curFolders = Array.from(new Set(selAssets.map((a) => a.folder)));
+    const I = (label, key, run, extra) => Object.assign({ isItem: true, isSep: false, label, key: key || '', tip: label + (key ? ' (' + key + ')' : ''), run, indent: 10, fg: '#E4E7EC' }, extra || {});
+    const SEP = { isItem: false, isSep: true, label: '', key: '', tip: '', run: () => {}, indent: 10, fg: '' };
+    let menuItems = [];
+    if (s.menuFor === 'empty') {
+      menuItems = [I('New Folder', 'Ctrl Shift N', newFolder)];
+    } else if (s.menuFor === 'folder') {
+      const fid = s.sel[s.sel.length - 1];
+      menuItems = [I('Open', 'Enter', () => { this.setState({ popup: '' }); this.goFolder(fid.slice(2)); }), SEP, I('Rename', 'F2', startRename), SEP, I('Copy Path', '', () => copyText(fid.slice(2), 'Copied ' + fid.slice(2)))];
+    } else if (selAssets.length) {
+      const nm = one ? prim.name : selAssets.length + ' Assets';
+      menuItems = [I('Open', 'Enter', () => open())];
+      if (placeable) menuItems.push(I('Place in Scene', '', () => { this.say('Placed ' + nm + ' in Outpost at the view centre'); this.setState({ popup: '' }); }, { tip: 'Place in Scene: drops it at the ground under the view centre. Dragging it into the view does the same.' }));
+      menuItems.push(I('Show in Folder', '', () => { this.say('Opened ' + curFolders.map(rel).join(', ') + ' in the file manager'); this.setState({ popup: '' }); }));
+      menuItems.push(SEP);
+      if (one) menuItems.push(I('Rename', 'F2', startRename));
+      menuItems.push(I('Duplicate', 'Ctrl D', duplicate));
+      menuItems.push(I(s.moveOpen ? 'Move To ▾' : 'Move To ▸', '', () => this.setState({ moveOpen: !s.moveOpen }), { tip: 'Move To: dragging the tiles onto a folder does the same' }));
+      if (s.moveOpen) s.folders.filter((f) => !(curFolders.length === 1 && curFolders[0] === f)).forEach((f) => menuItems.push(I(rel(f), '', () => moveTo(f), { indent: 14 + 12 * (f.split('/').length - 1), fg: '#C5CAD3' })));
+      menuItems.push(I('Delete', 'Del', askDelete, { fg: '#F5A3AA' }));
+      menuItems.push(SEP);
+      if (one) {
+        menuItems.push(I('Show References', 'Alt Shift R', showRefs));
+        menuItems.push(I('Replace References…', '', replaceRefs));
+        menuItems.push(I('Select Users of ' + prim.name, '', () => selectUsers(prim)));
+        menuItems.push(SEP);
+      }
+      menuItems.push(I('Copy Path', '', () => copyText(selAssets.map((a) => a.folder + '/' + a.name).join('\n'), 'Copied ' + plural(selAssets.length, 'path', 'paths'))));
+      menuItems.push(I('Copy Id', '', () => copyText(selAssets.map((a) => a.id).join('\n'), 'Copied ' + plural(selAssets.length, 'id', 'ids'))));
+    }
+    const menu = { show: s.popup === 'menu' && menuItems.length > 0, x: s.menuX, y: s.menuY, items: menuItems, label: s.menuFor === 'empty' ? 'Folder menu' : 'Asset menu' };
+
+    // The References popover.
+    const refs = s.popup === 'refs' && prim ? {
+      show: true, name: prim.name, type: prim.type, typeFg: TFG[prim.type],
+      users: userRows(prim, reveal), usersCount: prim.users.length, noUsers: prim.users.length === 0,
+      uses: prim.uses.map(byId).filter(Boolean).map((u, i) => ({ what: u.name, field: u.type, icon: ICON[u.type], fg: TFG[u.type], bg: i % 2 ? '#1F232A' : 'transparent', go: () => this.browseTo(u.id) })),
+      usesCount: prim.uses.filter(byId).length, noUses: prim.uses.filter(byId).length === 0,
+      selectUsers: () => selectUsers(prim), replace: replaceRefs
+    } : { show: false };
+
+    // The asset history popup: newest first, the same rows as the document's Undo History.
+    const nH = s.hist.length, und = nH - s.pos;
+    const histRows = s.hist.slice().reverse().concat([{ origin: true, title: 'Start of this session', age: '' }]);
+    const pickedIdx = s.hist.map((h, i) => i).filter((i) => s.picked[i]);
+    const hist = s.popup === 'history' ? {
+      show: true,
+      rows: histRows.map((h, j) => {
+        const i = nH - 1 - j, picked = !h.origin && !!s.picked[i];
+        return {
+          title: h.title, age: h.age, tip: h.origin ? 'Undo everything back to here' : (j < und ? 'Redo to here' : 'Undo to here') + ' · ' + h.cmd,
+          hasSrc: !h.origin, origin: !!h.origin, canPick: !h.origin, picked, pickLabel: 'Pick ' + h.title + ' for Copy as Commands',
+          boxBg: picked ? accent : 'transparent', boxBorder: picked ? accent : '#4A505C',
+          togglePick: () => this.setState({ picked: Object.assign({}, s.picked, { [i]: !picked }) }),
+          bg: j % 2 ? '#1C1F26' : '#181B21', opacity: j < und ? 0.5 : 1, fg: h.origin ? '#A0A7B4' : '#E4E7EC',
+          pointer: und > 0 && j === und, go: () => this.jump(nH - j)
+        };
+      }),
+      undoLine: s.pos > 0 ? 'Undo ' + s.hist[s.pos - 1].title : 'nothing to undo',
+      redoLine: s.pos < nH ? 'Redo ' + s.hist[s.pos].title : 'nothing to redo',
+      noPick: pickedIdx.length === 0, copyOpacity: pickedIdx.length ? 1 : 0.45,
+      pickCount: pickedIdx.length ? pickedIdx.length + ' picked' : 'Pick rows to copy them',
+      copy: () => copyText(pickedIdx.map((i) => s.hist[i].cmd).join('\n'), 'Copied ' + plural(pickedIdx.length, 'command line', 'command lines'))
+    } : { show: false, rows: [] };
+
+    // The delete dialog.
+    const breaks = selAssets.reduce((n, a) => n + a.users.length, 0);
+    const openOnes = selAssets.filter((a) => s.docs.indexOf(a.id) >= 0 || s.preview === a.id);
+    const del = s.dialog === 'delete' && selAssets.length ? {
+      show: true, title: one ? 'Delete ' + prim.name + '?' : 'Delete ' + selAssets.length + ' Assets?',
+      assets: selAssets.map((a) => ({ name: a.name, type: a.type, typeFg: TFG[a.type], count: a.users.length ? 'Used by ' + a.users.length : 'Not used', countFg: a.users.length ? '#F5A3AA' : '#8FDCAB', users: userRows(a, reveal) })),
+      note: breaks ? plural(breaks, 'reference breaks', 'references break') + '. They show in Problems until you fix them, or use Replace References first.' : 'Nothing uses ' + (one ? 'it' : 'them') + ', so no reference breaks.',
+      noteBg: breaks ? '#2A1518' : '#14261C', noteBorder: breaks ? '#5A2A30' : '#2C5A3D', noteFg: breaks ? '#F5C2C7' : '#BFE8CF',
+      hasOpen: openOnes.length > 0, openNote: openOnes.map((a) => a.name).join(', ') + (openOnes.length === 1 ? ' is open; its tab closes first, through the Save prompt.' : ' are open; their tabs close first, through the Save prompt.'),
+      btn: breaks ? 'Delete Anyway' : 'Delete', btnBg: breaks ? '#C24A55' : '#9A3A44', confirm: doDelete
+    } : { show: false };
+
+    // The Replace References dialog.
+    const tgt = byId(s.repTarget);
+    const on = prim ? prim.users.filter((u, i) => s.repOff.indexOf(i) < 0).length : 0;
+    const rep = s.dialog === 'replace' && prim ? {
+      show: true, name: prim.name, type: prim.type, typeFg: TFG[prim.type], path: prim.folder + '/' + prim.name,
+      cands: s.assets.filter((a) => a.type === prim.type && a.id !== prim.id).map((a, i) => ({ name: a.name, where: rel(a.folder), on: a.id === s.repTarget, bg: a.id === s.repTarget ? hexA(accent, 0.16) : (i % 2 ? '#1C1F26' : 'transparent'), ring: a.id === s.repTarget ? accent : '#4A505C', dot: a.id === s.repTarget ? accent : 'transparent', pick: () => this.setState({ repTarget: a.id }) })),
+      users: prim.users.map(([what, field], i) => ({ what, field, on: s.repOff.indexOf(i) < 0, bg: i % 2 ? '#1F232A' : 'transparent', toggle: () => this.setState({ repOff: s.repOff.indexOf(i) >= 0 ? s.repOff.filter((x) => x !== i) : s.repOff.concat([i]) }) })),
+      usersCount: prim.users.length,
+      note: tgt ? 'Each checked field will point at ' + tgt.name + ' instead. References are by id, so nothing else changes; the documents that change show the blue dot until saved.' : 'Pick the ' + prim.type.toLowerCase() + ' to use instead. Only the same kind can replace it.',
+      cant: !tgt || on === 0, op: !tgt || on === 0 ? 0.45 : 1, btn: 'Replace ' + plural(on, 'Reference', 'References'), confirm: doReplace
+    } : { show: false, cands: [], users: [] };
+
+    // The document tabs above the browser (preview tab in italics).
+    const tabIds = s.docs.filter(byId).concat(s.preview && byId(s.preview) && s.docs.indexOf(s.preview) < 0 ? ['preview'] : []);
+    const tabs = tabIds.map((tid) => {
+      const isPrev = tid === 'preview';
+      const a = byId(isPrev ? s.preview : tid);
+      const activeHere = s.active === tid;
+      const lastScene = !isPrev && a.type === 'Scene' && sceneOpen.length === 1;
+      return {
+        name: a.name, on: activeHere, icon: ICON[a.type], color: TFG[a.type], fontStyle: isPrev ? 'italic' : 'normal', fg: activeHere ? '#E4E7EC' : '#A0A7B4',
+        bg: activeHere ? '#181B21' : 'transparent', line: activeHere ? accent : 'transparent', closable: !lastScene, pinned: lastScene,
+        tip: isPrev ? 'Preview tab: double-click or edit to keep it' : (lastScene ? 'The last open scene can’t close' : a.type + ' · ' + a.folder + '/' + a.name),
+        pick: () => this.setState({ active: tid }),
+        keep: () => { if (isPrev) this.setState({ docs: s.docs.concat([a.id]), preview: '', active: a.id }); },
+        close: () => {
+          if (isPrev) { this.setState({ preview: '', active: s.active === 'preview' ? s.docs[0] : s.active }); return; }
+          const docs = s.docs.filter((x) => x !== tid);
+          this.setState({ docs, active: s.active === tid ? docs[0] : s.active });
+        }
+      };
+    });
+    const va = byId(s.active === 'preview' ? s.preview : s.active) || byId('s-outpost');
+    const vt = thumb(va.type, va);
+    const view = { fg: vt.fg, bg: vt.bg, icon: vt.icon, isGlyph: vt.isGlyph, isTexture: vt.isTexture, swatch: vt.swatch, name: va.name, type: va.type, note: s.active === 'preview' ? 'preview tab · follows the browser selection' : va.facts, fontStyle: s.active === 'preview' ? 'italic' : 'normal' };
+
+    // Folder tree and breadcrumb.
+    const tree = s.folders.map((f, i) => ({
+      name: this.leaf(f), indent: 8 + 14 * (f.split('/').length - 1), count: countUnder(f), current: s.folder === f ? 'true' : 'false',
+      bg: s.folder === f ? hexA(accent, 0.2) : (i % 2 ? '#191C22' : '#15181D'), pick: () => this.goFolder(f)
+    }));
+    const segs = s.folder.split('/');
+    const crumbs = segs.map((n, i) => {
+      const p = segs.slice(0, i + 1).join('/'), last = i === segs.length - 1;
+      return { name: n, sep: i > 0, go: () => this.goFolder(p), tip: last ? 'Shown folder' : 'Go to ' + n + (i === segs.length - 2 ? ' (Backspace)' : ''), weight: last ? 600 : 400, fg: last ? '#E4E7EC' : '#A0A7B4' };
+    });
+
+    const filters = [['Meshes', 't:Mesh', 'Mesh'], ['Prefabs', 't:Prefab', 'Prefab'], ['Scenes', 't:Scene', 'Scene'], ['Textures', 't:Texture', 'Texture'], ['Data Assets', 't:DataAsset', 'Data Asset'], ['Input Maps', 't:InputMap', 'Input Map'], ['Unused', 'is:unused', ''], ['Unsaved', 'is:unsaved', '']]
+      .map(([label, token, type]) => ({ label, token, fg: type ? TFG[type] : '#E4E7EC', add: () => this.setState({ q: (s.q.trim() + ' ' + token).trim(), popup: '' }) }));
+
+    const top = s.hist[s.pos - 1];
+    const sc = (label, st, after) => ({ label, pick: () => { this.setState(Object.assign({ popup: '', dialog: '', renaming: '', hover: '', q: '', moveOpen: false, status: '', menuFor: 'asset' }, st)); if (after) after(); } });
+
     return {
-      accent, types, folders, items, d,
-      folder: s.folder, q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }),
-      empty: items.length === 0,
-      hasSel: !!a, noSel: !a,
-      renaming: s.renaming, notRenaming: !s.renaming,
-      draft: s.draft, onDraft: (ev) => this.setState({ draft: ev.target.value }),
-      onDraftKey: (ev) => { if (ev.key === 'Enter') commitRename(); if (ev.key === 'Escape') this.setState({ renaming: false }); },
-      startRename: () => a && this.setState({ renaming: true, draft: a.name, confirming: false, note: '' }),
-      commitRename,
-      duplicate: () => {
-        if (!a) return;
-        const copy = Object.assign({}, a, { id: a.id + Date.now(), name: a.name + '_copy', guid: this.newGuid(), refs: [], isNew: true, idIn: a.name + '_copy' + a.ext + '.meta' });
-        const i = s.assets.indexOf(a);
-        const assets = s.assets.slice(0, i + 1).concat([copy], s.assets.slice(i + 1));
-        this.setState({ assets, sel: copy.id, noteKind: 'info', note: 'Duplicating makes a new asset, so it gets a new GUID. References to the original are untouched.', confirming: false, renaming: false });
+      accent,
+      scenes: [
+        sc('Browse', { folder: 'Content/Meshes', sel: ['m-crate'], hover: '' }),
+        sc('Tooltip', { folder: 'Content/Meshes', sel: [], hover: 'm-crate', tipX: 214, tipY: 96 }),
+        sc('Refused rename', { folder: 'Content/Meshes', sel: ['m-roverwheel'], renaming: 'm-roverwheel', draft: 'rover' }),
+        sc('Asset menu', { folder: 'Content/Meshes', sel: ['m-crate'], popup: 'menu', menuX: 230, menuY: 60 }),
+        sc('References', { folder: 'Content/Meshes', sel: ['m-crate'], popup: 'refs' }),
+        sc('Replace References', { folder: 'Content/Meshes', sel: ['m-crate'], dialog: 'replace', repTarget: 'm-crateopen', repOff: [] }),
+        sc('Delete', { folder: 'Content/Meshes', sel: ['m-crate'], dialog: 'delete' }),
+        sc('Search', { folder: 'Content', sel: [], q: 'crate' }),
+        sc('Undo History', { folder: 'Content/Meshes', sel: [], popup: 'history' }),
+        sc('Preview tab', { folder: 'Content/Meshes', sel: ['m-lander'], preview: 'm-lander', active: 'preview' })
+      ],
+      tabs, view,
+      focusLine: s.focused ? accent : 'transparent',
+      noBack: s.navPos === 0, backOp: s.navPos === 0 ? 0.4 : 1, noFwd: s.navPos >= s.nav.length - 1, fwdOp: s.navPos >= s.nav.length - 1 ? 0.4 : 1,
+      back, forward, crumbs,
+      folderName: this.leaf(s.folder), q: s.q, searchPh: 'Search ' + this.leaf(s.folder),
+      onQ: (ev) => this.setState({ q: ev.target.value }),
+      onQKey: (ev) => { if (ev.key === 'Escape' && s.q) { ev.preventDefault(); ev.stopPropagation(); this.setState({ q: '' }); } },
+      filterOpen: s.popup === 'filter', toggleFilter: () => this.setState({ popup: s.popup === 'filter' ? '' : 'filter' }), filters,
+      tree, items, empty: items.length === 0, emptyText: searching ? 'Nothing in ' + this.leaf(s.folder) + ' matches “' + s.q.trim() + '”.' : 'This folder is empty. Drop files here to import them.',
+      tip, menu, refs, hist, del, rep,
+      onItemsMove: (ev) => {
+        if (!s.hover || s.popup) return;
+        const r = ev.currentTarget.getBoundingClientRect(), st = ev.currentTarget.scrollTop;
+        let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + st + 18;
+        x = Math.min(x, r.width - 300);
+        if (y - st > r.height - 130) y = ev.clientY - r.top + st - 130;
+        this.setState({ tipX: Math.max(4, x), tipY: Math.max(4, y) });
       },
-      askDelete: () => {
-        if (!a) return;
-        if (a.refs.length === 0) { this.setState({ assets: s.assets.filter((x) => x !== a), sel: '', note: '' }); return; }
-        this.setState({ confirming: true, renaming: false, note: '' });
+      onEmptyMenu: (ev) => {
+        ev.preventDefault();
+        const r = ev.currentTarget.getBoundingClientRect();
+        this.setState({ popup: 'menu', menuFor: 'empty', sel: [], menuX: Math.max(4, Math.min(ev.clientX - r.left, r.width - 260)), menuY: ev.clientY - r.top + ev.currentTarget.scrollTop, hover: '' });
       },
-      confirming: s.confirming,
-      cancelDelete: () => this.setState({ confirming: false }),
-      doDelete: () => this.setState({ assets: s.assets.filter((x) => x !== a), sel: '', confirming: false }),
-      note: s.note, noteBg: nc[0], noteBorder: nc[1], noteFg: nc[2]
+      closePopup: () => this.setState({ popup: '' }),
+      closeDialog: () => this.setState({ dialog: '' }),
+      onDialogKey: (ev) => {
+        ev.stopPropagation();
+        if (ev.key === 'Escape') { ev.preventDefault(); this.setState({ dialog: '' }); }
+        else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') {
+          ev.preventDefault();
+          if (s.dialog === 'replace') doReplace(); else if (s.dialog === 'delete' && !breaks) doDelete();
+        }
+      },
+      toast: s.toast ? {
+        show: true, text: s.toast.text, restore, left: s.toastHover ? 'paused' : Math.ceil(s.toast.life / 1000) + ' s', bar: Math.round(s.toast.life / 10000 * 100),
+        enter: () => this.setState({ toastHover: true }), leave: () => this.setState({ toastHover: false }),
+        dismiss: () => this.setState({ toast: null })
+      } : { show: false },
+      footCount: plural(items.length, 'item', 'items') + ' · ' + s.sel.length + ' selected',
+      status: s.status, statusFg: s.statusKind === 'warn' ? '#F5A3AA' : '#C5CAD3',
+      undoHint: s.focused ? (top ? 'Undo ' + top.title : 'nothing to undo here') : 'goes to the active document',
+      onFocus: () => this.setState({ focused: true }),
+      onDown: () => { if (!s.focused) this.setState({ focused: true }); },
+      onBlur: (ev) => { const nx = ev.relatedTarget; if (nx && ev.currentTarget.contains(nx)) return; this.setState({ focused: false }); },
+      onMouseButtons: (ev) => { if (ev.button === 3) back(); if (ev.button === 4) forward(); },
+
+      // Keys while the Content Browser has focus.
+      onKey: (ev) => {
+        if (s.dialog) return;
+        const k = ev.key, lk = (k || '').toLowerCase(), ctrl = ev.ctrlKey || ev.metaKey, alt = ev.altKey, shift = ev.shiftKey;
+        const typing = ev.target && ev.target.tagName === 'INPUT';
+        let done = true;
+        if (k === 'Escape') { if (typing && s.q && !s.renaming) this.setState({ q: '' }); else esc(); }
+        else if (typing && !ctrl && !alt) done = false;
+        else if (ctrl && !alt && !shift && lk === 'z') this.jump(s.pos - 1);
+        else if (ctrl && !alt && (lk === 'y' || (shift && lk === 'z'))) this.jump(s.pos + 1);
+        else if (ctrl && lk === 'h') this.setState({ popup: s.popup === 'history' ? '' : 'history' });
+        else if (ctrl && shift && lk === 'n') newFolder();
+        else if (ctrl && lk === 'd') duplicate();
+        else if (ctrl && lk === 'a') selectAll();
+        else if (ctrl && lk === 'f') { const el = ev.currentTarget.querySelector('input[data-search="1"]'); if (el) el.focus(); }
+        else if (alt && shift && lk === 'r') showRefs();
+        else if (alt && k === 'ArrowLeft') back();
+        else if (alt && k === 'ArrowRight') forward();
+        else if (typing) done = false;
+        else if (k === 'F2') startRename();
+        else if (k === 'Delete') askDelete();
+        else if (k === 'Enter') open();
+        else if (k === ' ') preview();
+        else if (k === 'Backspace') up();
+        else if (k === 'ArrowLeft' || k === 'ArrowUp') step(-1);
+        else if (k === 'ArrowRight' || k === 'ArrowDown') step(1);
+        else done = false;
+        if (done) ev.preventDefault();
+      }
     };
   }
 }

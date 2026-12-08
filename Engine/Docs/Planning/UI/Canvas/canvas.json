@@ -4,9 +4,9 @@
   "boards": {
     "Assets.dc.html": {
       "expand": "fill",
-      "h": 780,
+      "h": 900,
       "is_interactive": true,
-      "title": "Content browser & persistent identity",
+      "title": "Content Browser (UX spec)",
       "w": 1280,
       "x": 4400,
       "y": 4017
@@ -24,7 +24,7 @@
       "expand": "fill",
       "h": 780,
       "is_interactive": true,
-      "title": "Commands, history & agent sessions",
+      "title": "Palette and Undo History (UX spec)",
       "w": 1200,
       "x": 5760,
       "y": 4017
@@ -38,6 +38,15 @@
       "x": 6080,
       "y": 7877
     },
+    "ContextMenus.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Context menus and prompts (UX spec)",
+      "w": 1440,
+      "x": 0,
+      "y": 9177
+    },
     "DataAssetEditor.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -47,11 +56,20 @@
       "x": 7600,
       "y": 6577
     },
-    "Editor3D.dc.html": {
+    "DebugDraw.dc.html": {
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Same editor, Courtyard level open (perspective camera)",
+      "title": "Debug draw — physics & gameplay (step 4)",
+      "w": 1440,
+      "x": 5840,
+      "y": 10477
+    },
+    "Editor3D.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "Scene document (UX spec)",
       "w": 1440,
       "x": 1520,
       "y": 4017
@@ -63,6 +81,15 @@
       "title": "Flipbook editor — frames, timing, events (step 1)",
       "w": 1440,
       "x": 1520,
+      "y": 6577
+    },
+    "HUDDesigner.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "HUD designer — game UI (step 4)",
+      "w": 1440,
+      "x": 6080,
       "y": 6577
     },
     "ImportDialog.dc.html": {
@@ -96,7 +123,7 @@
       "expand": "fill",
       "h": 840,
       "is_interactive": true,
-      "title": "Reflection → Inspector → saved TOML",
+      "title": "Details (UX spec)",
       "w": 1280,
       "x": 3040,
       "y": 4017
@@ -114,7 +141,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Editor — one editor: Mine_01 (top-down), Arena (side), Courtyard (3D)",
+      "title": "Editor — main frame (UX spec)",
       "w": 1440,
       "x": 0,
       "y": 4017
@@ -137,6 +164,24 @@
       "x": 4560,
       "y": 5317
     },
+    "MemoryInsights.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Insights — memory (step 4)",
+      "w": 1440,
+      "x": 2800,
+      "y": 10477
+    },
+    "PanelsLayouts.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Window menu, documents and dock layout (UX spec)",
+      "w": 1440,
+      "x": 0,
+      "y": 7877
+    },
     "PrefabEditor.dc.html": {
       "expand": "fill",
       "h": 860,
@@ -148,9 +193,9 @@
     },
     "PrefabEditor3D.dc.html": {
       "expand": "fill",
-      "h": 860,
+      "h": 900,
       "is_interactive": true,
-      "title": "Prefab editor — 3D Turret example",
+      "title": "Prefab document beside its scene (UX spec)",
       "w": 1440,
       "x": 1520,
       "y": 5317
@@ -159,9 +204,18 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Project Settings & Editor Preferences — layered (step 2)",
+      "title": "Settings — one window (UX spec)",
       "w": 1440,
       "x": 1520,
+      "y": 7877
+    },
+    "ReferenceViewer.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Reference viewer (step 5)",
+      "w": 1440,
+      "x": 4560,
       "y": 7877
     },
     "ShaderEditor.dc.html": {
@@ -181,6 +235,24 @@
       "w": 1200,
       "x": 0,
       "y": 10477
+    },
+    "SoundEditor.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "Sound editor & mixer (step 4)",
+      "w": 1440,
+      "x": 4560,
+      "y": 6577
+    },
+    "Splash.dc.html": {
+      "expand": "fill",
+      "h": 760,
+      "is_interactive": true,
+      "title": "Splash screen — opening a project (proposed)",
+      "w": 1440,
+      "x": 1280,
+      "y": 2857
     },
     "SpriteEditor.dc.html": {
       "expand": "fill",
@@ -220,75 +292,30 @@
     },
     "WidgetLibrary.dc.html": {
       "expand": "fill",
-      "h": 1500,
+      "h": 2400,
       "is_interactive": true,
-      "title": "UI layer — widget library (pass 1 built · commit 168a608)",
+      "title": "UI layer — widget library + feedback widgets (UX spec)",
       "w": 1440,
       "x": 1360,
       "y": 0
     },
-    "PanelsLayouts.dc.html": {
-      "x": 0,
-      "y": 7877,
+    "AssetDocument.dc.html": {
+      "x": 9960,
+      "y": 4017,
+      "expand": "fill",
+      "is_interactive": true,
       "w": 1440,
       "h": 900,
-      "title": "Window menu, panel registry & dock layouts (built)",
-      "expand": "fill",
-      "is_interactive": true
+      "title": "Asset document — one shell for every asset kind (UX spec)"
     },
-    "SoundEditor.dc.html": {
-      "x": 4560,
-      "y": 6577,
+    "Documents.dc.html": {
+      "x": 8440,
+      "y": 4017,
+      "expand": "fill",
+      "is_interactive": true,
       "w": 1440,
       "h": 900,
-      "title": "Sound editor & mixer (step 4)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "HUDDesigner.dc.html": {
-      "x": 6080,
-      "y": 6577,
-      "w": 1440,
-      "h": 900,
-      "title": "HUD designer — game UI (step 4)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "MemoryInsights.dc.html": {
-      "x": 2800,
-      "y": 10477,
-      "w": 1440,
-      "h": 900,
-      "title": "Insights — memory (step 4)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "DebugDraw.dc.html": {
-      "x": 5840,
-      "y": 10477,
-      "w": 1440,
-      "h": 900,
-      "title": "Debug draw — physics & gameplay (step 4)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "ReferenceViewer.dc.html": {
-      "x": 4560,
-      "y": 7877,
-      "w": 1440,
-      "h": 900,
-      "title": "Reference viewer (step 5)",
-      "expand": "fill",
-      "is_interactive": true
-    },
-    "ContextMenus.dc.html": {
-      "x": 0,
-      "y": 9177,
-      "w": 1440,
-      "h": 900,
-      "title": "Context menus & prompts",
-      "expand": "fill",
-      "is_interactive": true
+      "title": "Documents — tabs, splits, many open at once (UX spec)"
     }
   },
   "createdOnFiles": {
@@ -315,9 +342,87 @@
     "q3",
     "q5",
     "q8",
-    "q7"
+    "q7",
+    "link-72wqyl",
+    "link-tbzktd"
   ],
   "notes": {
+    "cat1": {
+      "kind": "title1",
+      "maxW": 3260,
+      "text": "1 · Visual identity — tokens and widgets",
+      "w": 240,
+      "x": 0,
+      "y": -280
+    },
+    "cat2": {
+      "kind": "title1",
+      "maxW": 3200,
+      "text": "2 · Launcher and splash",
+      "w": 240,
+      "x": 0,
+      "y": 2577
+    },
+    "cat3": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "3 · Editor — viewport, Outliner, Details, content, history",
+      "w": 240,
+      "x": 0,
+      "y": 3737
+    },
+    "cat4a": {
+      "kind": "title1",
+      "maxW": 7980,
+      "text": "4 · Other editors — scene assets",
+      "w": 240,
+      "x": 0,
+      "y": 5037
+    },
+    "cat4b": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "4 · Other editors — 2D, audio, game UI and data",
+      "w": 240,
+      "x": 0,
+      "y": 6297
+    },
+    "cat5": {
+      "kind": "title1",
+      "maxW": 7980,
+      "text": "5 · Windows opened from the editor menus",
+      "w": 240,
+      "x": 0,
+      "y": 7597
+    },
+    "cat6": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "6 · Context menus and prompts",
+      "w": 240,
+      "x": 0,
+      "y": 8897
+    },
+    "cat7": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "7 · Export and tools — shipping, profiling, tests, debugging, audit",
+      "w": 240,
+      "x": 0,
+      "y": 10197
+    },
+    "link-72wqyl": {
+      "href": "https://claude.ai/artifact/FTCvKEkCTomccRny9urZVR",
+      "kind": "link",
+      "x": 1332,
+      "y": 3863
+    },
+    "link-tbzktd": {
+      "href": "https://claude.ai/artifact/FTCvKEkCTomccRny9urZVR",
+      "kind": "link",
+      "x": -249,
+      "y": 3844
+    },
     "q1": {
       "fill": "orange",
       "size": 24,
@@ -331,7 +436,7 @@
       "size": 24,
       "text": "Discuss — Launcher\n\n• Every action shows its command-line twin (agent-native rule). Keep it visible or behind a toggle?\n• \"Open in Editor\" builds the project, then opens <Project>Editor (built). With Shipping selected it uses Development, since Shipping has no editor.\n• The name field validates live with the real rules from FProjectDescriptor::ValidateName.",
       "w": 380,
-      "x": 1280,
+      "x": 2800,
       "y": 2857
     },
     "q3": {
@@ -377,72 +482,17 @@
     "q8": {
       "fill": "orange",
       "size": 24,
-      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code, and the UI layer is built: SUI widgets, SUIContext, SUIPanelRegistry. UI classes start with S; UI data (FUIStyle, FUIPanelDesc) keeps F.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both.",
+      "text": "Discuss — the new screens\n\n• Confirmed: top-down (XY, Top view) and side view (YZ, Front view) are both first-class 2D setups.\n• Step 0.5 is finished in code, and the UI layer is built: SUI widgets, MUIContext, MUIPanelRegistry. Classes that draw start with S; registries and contexts keep M; UI data (FUIStyle, FUIPanelDesc) keeps F.\n• Test runner: Build.sh --test, the suites, smoke tests and -Play -Seed -Autopilot already exist; only the panel and screenshot compare are new.\n• Console variables are the same typed settings as Project Settings, so one system serves both.",
       "w": 380,
       "x": 7600,
       "y": 7877
-    },
-    "cat1": {
-      "x": 0,
-      "y": -280,
-      "text": "1 · Visual identity — tokens and widgets",
-      "kind": "title1",
-      "maxW": 3260
-    },
-    "cat2": {
-      "x": 0,
-      "y": 2577,
-      "text": "2 · Launcher",
-      "kind": "title1",
-      "maxW": 2000
-    },
-    "cat3": {
-      "x": 0,
-      "y": 3737,
-      "text": "3 · Editor — viewport, Outliner, Details, content, history",
-      "kind": "title1",
-      "maxW": 8340
-    },
-    "cat4a": {
-      "x": 0,
-      "y": 5037,
-      "text": "4 · Other editors — scene assets",
-      "kind": "title1",
-      "maxW": 7980
-    },
-    "cat4b": {
-      "x": 0,
-      "y": 6297,
-      "text": "4 · Other editors — 2D, audio, game UI and data",
-      "kind": "title1",
-      "maxW": 9040
-    },
-    "cat5": {
-      "x": 0,
-      "y": 7597,
-      "text": "5 · Windows opened from the editor menus",
-      "kind": "title1",
-      "maxW": 7980
-    },
-    "cat6": {
-      "x": 0,
-      "y": 8897,
-      "text": "6 · Context menus and prompts",
-      "kind": "title1",
-      "maxW": 2960
-    },
-    "cat7": {
-      "x": 0,
-      "y": 10197,
-      "text": "7 · Export and tools — shipping, profiling, tests, debugging, audit",
-      "kind": "title1",
-      "maxW": 9260
     }
   },
   "order": [
     "StyleGuide.dc.html",
     "WidgetLibrary.dc.html",
     "Launcher.dc.html",
+    "Splash.dc.html",
     "Main.dc.html",
     "Editor3D.dc.html",
     "Inspector.dc.html",
@@ -471,7 +521,9 @@
     "MemoryInsights.dc.html",
     "TestRunner.dc.html",
     "DebugDraw.dc.html",
-    "Audit.dc.html"
+    "Audit.dc.html",
+    "AssetDocument.dc.html",
+    "Documents.dc.html"
   ],
   "pages": [],
   "title": "Moon Engine — Interface Concepts"

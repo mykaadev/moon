@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Context menus and prompts</title>
+<title>Context menus</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -38,6 +38,7 @@ input{font:inherit;color:inherit}
 .seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
 .doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
 .doctab:hover{background:#1D2027}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4}
 </style>
 </helmet>
 
@@ -57,60 +58,43 @@ input{font:inherit;color:inherit}
   </section>
 
   <section aria-label="Preview" style="flex: 999 1 560px; min-width: 0; height: 900px; position: relative; overflow: hidden; background: #111317">
-    <div aria-hidden="true" style="position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 1fr 160px; gap: 2px; padding: 2px; opacity: {{ bgOp }}">
+    <div aria-hidden="true" style="position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 1fr 160px; gap: 2px; padding: 2px">
       <div style="background: #151A24; background-image: linear-gradient(rgba(134,169,244,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(134,169,244,.06) 1px, transparent 1px); background-size: 32px 32px"></div>
       <div style="grid-row: span 2; background: #181B21; display: flex; flex-direction: column; gap: 2px; padding: 4px"><sc-for list="{{ fakeRows }}" as="r" hint-placeholder-count="12"><span style="height: 20px; border-radius: 2px; background: {{ r }}"></span></sc-for></div>
       <div style="background: #181B21"></div>
     </div>
-    <sc-if value="{{ isPrompt }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.6)"></div></sc-if>
-
     <sc-if value="{{ isMenu }}" hint-placeholder-val="{{ true }}">
       <div style="position: absolute; left: {{ mx }}px; top: {{ my }}px">
         <div aria-hidden="true" style="position: absolute; left: -10px; top: -10px; width: 12px; height: 12px; border-left: 2px solid #E4E7EC; border-top: 2px solid #E4E7EC; transform: rotate(-12deg)"></div>
-        <div role="menu" aria-label="{{ title }}" style="width: 250px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+        <div role="menu" aria-label="{{ title }}" style="width: 260px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
           <div style="padding: 3px 10px 5px; font-size: 10.5px; color: #858D9B">{{ menuHeader }}</div>
           <sc-for list="{{ items }}" as="m" hint-placeholder-count="8">
             <div>
               <sc-if value="{{ m.sep }}" hint-placeholder-val="{{ false }}"><div style="height: 1px; margin: 4px 0; background: #2B303A"></div></sc-if>
-              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" aria-haspopup="{{ m.hasSub }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ m.op }}; color: {{ m.fg }}; background: {{ m.bg }}">
+              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" aria-haspopup="{{ m.hasSub }}" aria-disabled="{{ m.off }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; color: {{ m.fg }}; background: {{ m.bg }}; opacity: {{ m.op }}">
                 <span style="flex: 1">{{ m.label }}</span>
-                <sc-if value="{{ m.plugin }}" hint-placeholder-val="{{ false }}"><span style="font-size: 9.5px; padding: 0 5px; border-radius: 3px; background: #2A2440; color: #C2B0F4">plugin</span></sc-if>
-                <span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span>
+                <span class="kbd">{{ m.key }}</span>
                 <span style="width: 8px; color: #858D9B">{{ m.arrow }}</span>
               </button>
             </div>
           </sc-for>
         </div>
         <sc-if value="{{ hasSub }}" hint-placeholder-val="{{ false }}">
-          <div role="menu" style="position: absolute; left: 252px; top: {{ subTop }}px; width: 200px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
+          <div role="menu" style="position: absolute; left: 262px; top: {{ subTop }}px; width: 220px; padding: 4px 0; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 34px rgba(0,0,0,.55)">
             <sc-for list="{{ sub }}" as="m" hint-placeholder-count="4">
-              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; opacity: {{ m.op }}"><span style="flex: 1">{{ m.label }}</span><span class="mono" style="font-size: 10px; color: #858D9B">{{ m.key }}</span></button>
+              <button class="hov" role="menuitem" onClick="{{ m.pick }}" title="{{ m.why }}" aria-disabled="{{ m.off }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; color: {{ m.fg }}; opacity: {{ m.op }}"><span style="flex: 1">{{ m.label }}</span><span class="kbd">{{ m.key }}</span></button>
             </sc-for>
           </div>
         </sc-if>
       </div>
     </sc-if>
 
-    <sc-if value="{{ isPrompt }}" hint-placeholder-val="{{ false }}">
-      <div role="alertdialog" aria-label="{{ title }}" style="position: absolute; left: 50%; top: 42%; width: 460px; transform: translate(-50%, -50%); border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden">
-        <div style="padding: 14px 16px 6px; display: flex; gap: 10px; align-items: flex-start">
-          <span style="width: 22px; height: 22px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 700; background: {{ pIconBg }}; color: {{ pIconFg }}">{{ pIcon }}</span>
-          <div style="flex: 1"><div style="font-weight: 600; font-size: 13px">{{ pTitle }}</div><div style="color: #A0A7B4; margin-top: 4px; line-height: 1.45">{{ pBody }}</div></div>
-        </div>
-        <sc-if value="{{ hasList }}" hint-placeholder-val="{{ false }}">
-          <div class="mono" style="margin: 6px 16px 0 48px; padding: 6px 8px; border-radius: 3px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.6; color: #C5CAD3; white-space: pre">{{ pList }}</div>
-        </sc-if>
-        <div style="padding: 12px 16px; display: flex; gap: 6px; justify-content: flex-end; align-items: center">
-          <span style="flex: 1; font-size: 10.5px; color: #858D9B">Enter = default · Esc = cancel</span>
-          <sc-for list="{{ buttons }}" as="b" hint-placeholder-count="3">
-            <button onClick="{{ b.pick }}" class="tb" style="height: 26px; padding: 0 12px; font-weight: {{ b.weight }}; background: {{ b.bg }}; color: {{ b.fg }}; border: 1px solid {{ b.border }}">{{ b.label }}</button>
-          </sc-for>
-        </div>
-      </div>
-    </sc-if>
-
     <sc-if value="{{ result }}" hint-placeholder-val="{{ false }}">
-      <div role="status" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 7px 12px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; color: #E4E7EC; font-size: 11.5px; white-space: nowrap">{{ result }}</div>
+      <div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 10px; border-radius: 3px; background: #0C0E11; border: 1px solid #23272F; font-size: 11.5px; white-space: nowrap; overflow: hidden">
+        <span style="font-size: 10.5px; font-weight: 600; color: #A0A7B4">Result</span>
+        <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #E4E7EC">{{ result }}</span>
+        <sc-if value="{{ hasLink }}" hint-placeholder-val="{{ false }}"><a href="{{ linkHref }}" style="font-weight: 600; text-decoration: none">{{ linkText }}</a></sc-if>
+      </div>
     </sc-if>
   </section>
 
@@ -120,7 +104,7 @@ input{font:inherit;color:inherit}
       <sc-for list="{{ facts }}" as="f" hint-placeholder-count="3">
         <div class="row" style="background: {{ f.bg }}"><span class="lab">{{ f.k }}</span><div class="val"><span class="{{ f.cls }}" style="font-size: 11.5px">{{ f.v }}</span></div></div>
       </sc-for>
-      <div class="sec" style="margin-top: 6px">Rules for every menu and prompt</div>
+      <div class="sec" style="margin-top: 6px">Rules for every context menu</div>
       <sc-for list="{{ rules }}" as="r" hint-placeholder-count="6">
         <div style="padding: 6px 10px; font-size: 11.5px; color: #A0A7B4; line-height: 1.45; background: {{ r.bg }}">{{ r.t }}</div>
       </sc-for>
@@ -130,49 +114,111 @@ input{font:inherit;color:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  state = { sel: 'outliner', sub: -1, result: '' };
+  state = { sel: 'entityOutliner', sub: -1, result: '', link: null };
+
+  // One entity menu for the Outliner and the viewport. Items that do not apply are left out; items that cannot run now are greyed.
+  entityMenu(e) {
+    const M = this.M;
+    const same = [M('Type', '', 'select.same', { tip: 'Writes ' + e.typeToken + ' into the Outliner search and selects the results' })];
+    if (e.asset) same.push(M('Asset', '', 'select.same', { tip: 'Writes a:' + e.asset + ' into the Outliner search and selects the results' }));
+    if (e.prefab) same.push(M('Prefab', '', 'select.same', { tip: 'Writes p:' + e.prefab + ' into the Outliner search and selects the results' }));
+    const items = [
+      M('Rename', 'F2', 'edit.rename'), M('Duplicate', 'Ctrl D', 'edit.duplicate'), M('Copy', 'Ctrl C', 'edit.copy'), M('Paste', 'Ctrl V', 'edit.paste'), M('Paste as Child', '', 'edit.paste', { tip: 'Pastes the clipboard entities under ' + e.name }),
+      M('Delete', 'Del', 'edit.delete', { danger: true }),
+      M('Frame Selection', 'F', 'view.frame', { sep: true }),
+      M('Select Same', '', '', { sub: same }),
+      M('Visibility', '', '', { sub: [M('Hide', 'H', 'entity.hide'), M('Isolate', 'Shift H', 'entity.isolate'), M('Show All', 'Alt H', 'entity.showall'), M('Lock', '', 'entity.lock')] })
+    ];
+    if (e.viewport) items.push(M('Transform', '', '', { sub: [M('Snap to Floor', 'End', 'entity.floor')] }));
+    if (e.camera) items.push(M('Pilot', '', 'view.pilot', { tip: 'Looks through ' + e.name + ' until Esc' }));
+    const openAsset = e.prefab || e.asset;
+    if (openAsset) items.push(M('Open ' + openAsset, 'Ctrl E', 'asset.open', { sep: true }), M('Browse to ' + openAsset, 'Ctrl B', 'content.browse'));
+    items.push(
+      M('Move to Folder', '', '', { sep: true, sub: [M('Lights', '', 'entity.folder'), M('Props', '', 'entity.folder'), M('Out of Its Folder', '', 'entity.folder')] }),
+      M('Group', 'Ctrl G', 'entity.group'), M('Make Prefab…', 'Ctrl Alt P', 'prefab.make')
+    );
+    if (e.prefab) items.push(M('Unpack', '', 'prefab.unpack'));
+    return items;
+  }
 
   defs() {
-    const M = (label, key, cmd, extra) => Object.assign({ label, key: key || '', cmd }, extra || {});
+    const M = this.M = (label, key, cmd, extra) => Object.assign({ label, key: key || '', cmd }, extra || {});
     return {
-      outliner: { kind: 'menu', label: 'Outliner · entity', sub: 'right-click Slime_01', ext: 'Outliner.Context', header: 'Slime_01 · Enemies', x: 260, y: 140, items: [
-        M('Rename', 'F2', 'outliner.rename'), M('Duplicate', 'Ctrl D', 'entity.duplicate'), M('Copy', 'Ctrl C', 'edit.copy'), M('Paste as Child', 'Ctrl V', 'edit.paste', { disabled: true, why: 'The clipboard holds no entities: copy some first' }),
-        M('Create Child', '', '', { sep: true, sub: [M('Empty Entity', '', 'entity.create'), M('Sprite', '', 'entity.create'), M('From Prefab…', '', '', { disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' })] }),
-        M('Move to Folder', '', '', { sub: [M('Enemies', '', 'entity.move'), M('Out of Its Folder', '', 'entity.move')] }),
-        M('Prefab', '', '', { sep: true, disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
-        M('Focus in Viewport', 'F', 'view.focus', { sep: true }), M('Show References', 'Alt Shift R', 'entity.references'), M('Switch Off', '', 'entity.setActive'),
-        M('Preview Loot Drops', '', 'loot.preview', { plugin: true, sep: true, disabled: true, why: 'Waits for plugins: a plugin adds its own items here' }),
-        M('Delete', 'Del', 'entity.delete', { danger: true, sep: true })
-      ] },
-      content: { kind: 'menu', label: 'Content browser · asset', sub: 'right-click tiles_moon.png', ext: 'ContentBrowser.Context', header: 'tiles_moon.png · Texture', x: 120, y: 360, items: [
-        M('Open', 'Enter', 'asset.open'), M('Show in Folder', '', 'asset.reveal'), M('Rename', 'F2', 'asset.rename'), M('Duplicate', 'Ctrl D', 'asset.duplicate'),
-        M('Reimport', '', '', { sep: true, disabled: true, why: 'Assets load fresh from their files when the editor starts; reimport with import settings is not built yet' }), M('Reimport with New File…', '', '', { disabled: true, why: 'Reimport with import settings is not built yet' }),
-        M('Create', '', '', { sep: true, sub: [M('Sprite Sheet from This', '', '', { disabled: true, why: 'Sprite sheets are not built yet' }), M('Tileset from This', '', '', { disabled: true, why: 'Tilemaps are not built yet' }), M('Material Using This', '', '', { disabled: true, why: 'Materials are not built yet' })] }),
-        M('Show References', 'Alt Shift R', 'asset.references', { sep: true }), M('Copy GUID', '', 'asset.copyGuid'),
-        M('Delete', 'Del', 'asset.delete', { danger: true, sep: true })
-      ] },
-      viewport: { kind: 'menu', label: 'Viewport · right-click', sub: 'empty spot or selection', ext: 'Viewport.Context', header: 'At 620, 480 · 2 selected', x: 280, y: 220, items: [
-        M('Place Here', '', '', { sub: [M('Empty Entity', '', 'entity.create'), M('Sprite', '', 'entity.create'), M('Camera', '', 'entity.create'), M('Light', '', '', { disabled: true, why: 'Lights are not built yet: the 2D renderer has no lighting' })] }),
-        M('Snap to Floor', 'End', 'view.snapToFloor', { sep: true }), M('Align to Grid', '', 'property.set'), M('Reset Rotation', '', 'property.reset'),
-        M('Group into Folder', '', '', { sep: true, sub: [M('Enemies', '', 'entity.move'), M('New Folder…', '', 'entity.move')] }), M('Make Prefab from Selection', '', '', { disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
-        M('Focus', 'F', 'view.focus', { sep: true }), M('Pilot Camera Here', '', '', { disabled: true, why: 'Looking through a camera entity is not built yet' }), M('Camera from View', '', 'view.cameraFromView'), M('Bookmark This View', '', '', { disabled: true, why: 'View bookmarks are not built yet' })
-      ] },
-      tab: { kind: 'menu', label: 'Panel tab', sub: 'right-click a tab or title bar', ext: 'Panel.Tab', header: 'Details', x: 420, y: 120, items: [
-        M('Close', '', 'panel.close'), M('Close Other Tabs', '', 'panel.closeOthers'),
-        M('Move to Left', '', 'panel.move.left', { sep: true }), M('Move to Right', '', 'panel.move.right', { disabled: true, why: 'Already on the right' }), M('Move to Bottom', '', 'panel.move.bottom'), M('Float', '', 'panel.float'),
-        M('Reset to Default Place', '', 'panel.reset', { sep: true, disabled: true, why: 'Already in its default place' })
-      ] },
-      details: { kind: 'menu', label: 'Details · property', sub: 'right-click Health', ext: 'Details.Property', header: 'Health.Health · float', x: 380, y: 260, items: [
-        M('Reset to Default (100)', '', 'property.reset'), M('Copy Value', '', ''), M('Paste Value (80)', '', 'property.set'),
-        M('Copy Property Path', '', '', { sep: true }), M('Show in C++ Source', '', ''),
-        M('Revert to Prefab Value', '', '', { sep: true, disabled: true, why: 'Not an override on a prefab instance: prefabs are not built yet' })
-      ] },
-      unsaved: { kind: 'prompt', label: 'Closing with unsaved work', sub: 'quit or close a level', icon: '!', tone: 'warn', title: 'Save changes before closing?', body: '3 objects in Mine_01 and 1 asset have unsaved changes.', list: 'Levels/Mine_01  Miner, Ore_He3_01, Rock_02\nUI/HUD_Mine.ui', buttons: [['Save All', 'primary'], ["Don't Save", 'danger'], ['Cancel', 'ghost']] },
-      del: { kind: 'prompt', label: 'Delete with references', sub: 'asset or entity still used', icon: '!', tone: 'danger', title: 'Delete tiles_moon.png?', body: '2 assets reference it by GUID. They will show in Problems until fixed. The files go to the project’s Saved/Deleted folder, from where they can be put back.', list: 'Tilemaps/Mine_01.tilemap  Tileset\nTilemaps/Mine_02.tilemap  Tileset', buttons: [['Delete Anyway', 'danger'], ['Show References', 'ghost'], ['Cancel', 'ghost']] },
-      reimport: { kind: 'prompt', label: 'Source file changed', sub: 'watched folder, editor focused', icon: 'i', tone: 'info', title: 'hero_sheet.png changed on disk', body: 'Reimport now? Frame names, pivots and the GUID are kept.', list: '', buttons: [['Reimport', 'primary'], ['Always for This Folder', 'ghost'], ['Not Now', 'ghost']] },
-      recover: { kind: 'prompt', label: 'Crash recovery', sub: 'next start after a crash', icon: '!', tone: 'warn', title: 'The editor closed unexpectedly', body: 'Autosave from 2 minutes before the crash is available for Mine_01. The crash log was saved.', list: 'Saved/Autosave/Mine_01-20-41.toml\nSaved/Logs/Crash-2026-11-30-20-43.log', buttons: [['Restore Autosave', 'primary'], ['Open Crash Log', 'ghost'], ['Discard', 'ghost']] },
-      buildfail: { kind: 'prompt', label: 'Play with a failing build', sub: 'gameplay code changed', icon: '×', tone: 'danger', title: 'Gameplay code does not compile', body: 'Play uses the last good build, from 20:31. 1 error in MoonMiner.', list: 'MinerBehavior.cpp:42  error: no member named Oxygen', buttons: [['Play Last Good Build', 'primary'], ['Open Error', 'ghost'], ['Cancel', 'ghost']] }
+      entityOutliner: { label: 'Entity · Outliner', sub: 'right-click Lamp_04, a prefab instance', builder: 'Entity menu', header: 'Lamp_04 · Point Light', x: 300, y: 90,
+        hidden: 'Transform ▸ and Pilot (viewport and cameras only), Ungroup (not a group)',
+        items: this.entityMenu({ name: 'Lamp_04', typeToken: 't:PointLight', asset: 'LampPost', prefab: 'StreetLamp', viewport: false, camera: false }) },
+      entityViewport: { label: 'Entity · viewport', sub: 'right-click OverviewCam in the view', builder: 'Entity menu', header: 'OverviewCam · Camera', x: 220, y: 110,
+        hidden: 'Open and Browse to (no asset), Select Same ▸ Asset and Prefab, Unpack (not an instance)',
+        items: this.entityMenu({ name: 'OverviewCam', typeToken: 't:Camera', asset: '', prefab: '', viewport: true, camera: true }) },
+      empty: { label: 'Empty space · viewport', sub: 'right-click where nothing is picked', builder: 'Empty-space menu', header: 'Ground at 412, 0, 96 cm', x: 340, y: 240,
+        hidden: 'Nothing: every item applies to empty space',
+        greyed: 'Paste Here: the clipboard holds no entities',
+        items: [
+          M('Place Here', '', '', { sub: [M('Crate', '', 'asset.place', { tip: 'The asset selected in the Content Browser' }), M('Empty Entity', '', 'entity.create'), M('Point Light', '', 'entity.create'), M('Camera', '', 'entity.create')] }),
+          M('Paste Here', 'Ctrl V', 'edit.paste', { off: 'The clipboard holds no entities: copy some first (Ctrl C)' }),
+          M('Select All', 'Ctrl A', 'select.all', { sep: true }), M('Frame All', 'F', 'view.frame', { tip: 'F frames everything when nothing is selected' })
+        ] },
+      asset: { label: 'Asset · Content Browser', sub: 'right-click the Crate tile', builder: 'Asset menu', header: 'Crate · Mesh', x: 260, y: 70,
+        hidden: 'Browse to Asset (you are already there)',
+        items: [
+          M('Open', 'Enter', 'asset.open'), M('Preview', 'Space', 'asset.preview'), M('Place in Scene', '', 'asset.place', { tip: 'Drops it on the ground under the active pane’s centre' }), M('Show in Folder', '', 'asset.showinfolder'),
+          M('Rename', 'F2', 'edit.rename', { sep: true, fileOp: true }), M('Duplicate', 'Ctrl D', 'edit.duplicate', { fileOp: true }),
+          M('Move To', '', '', { sub: [M('Props', '', 'asset.move', { fileOp: true }), M('Environment', '', 'asset.move', { fileOp: true }), M('Meshes', '', 'asset.move', { fileOp: true })] }),
+          M('Delete', 'Del', 'edit.delete', { danger: true, opens: ['4 users still reference Crate, so the delete dialog lists them first; Crate then goes to the project trash, with Restore on the toast', 'Assets.dc.html', 'Delete dialog and Restore toast →'] }),
+          M('Show References', 'Alt Shift R', 'asset.references', { sep: true }), M('Replace References…', '', 'asset.replace', { tip: 'Points every user of Crate at another asset, as one undo step' }), M('Select Users of Crate', '', 'select.users'),
+          M('New Folder', 'Ctrl Shift N', 'content.newfolder', { sep: true, fileOp: true }), M('Copy Path', '', 'asset.copypath'), M('Copy Id', '', 'asset.copyid')
+        ] },
+      assetMany: { label: 'Asset · several selected', sub: 'right-click with 3 meshes selected', builder: 'Asset menu', header: '3 assets · Mesh', x: 260, y: 120,
+        hidden: 'Preview, Show in Folder, Rename, Replace References…, New Folder, Copy Id: each works on one asset only',
+        items: [
+          M('Open', 'Enter', 'asset.open', { tip: 'Opens one tab per asset' }), M('Place in Scene', '', 'asset.place'),
+          M('Duplicate', 'Ctrl D', 'edit.duplicate', { sep: true, fileOp: true }), M('Move To', '', '', { sub: [M('Props', '', 'asset.move', { fileOp: true }), M('Environment', '', 'asset.move', { fileOp: true })] }),
+          M('Delete', 'Del', 'edit.delete', { danger: true, opens: ['Users still reference two of them, so the delete dialog lists them first; all three go to the project trash, with Restore on the toast', 'Assets.dc.html', 'Delete dialog and Restore toast →'] }),
+          M('Show References', 'Alt Shift R', 'asset.references', { sep: true }), M('Select Users of 3 Assets', '', 'select.users'),
+          M('Copy Path', '', 'asset.copypath', { sep: true })
+        ] },
+      assetField: { label: 'Asset · on an asset field', sub: 'right-click the value of the Mesh field in Details', builder: 'Asset menu', header: 'Crate · Mesh of Crate_03', x: 380, y: 150,
+        hidden: 'Place, Rename, Duplicate, Move To, Delete, New Folder: file work stays in the Content Browser',
+        items: [
+          M('Browse to Asset', 'Ctrl B', 'content.browse', { tip: 'Selects Crate in the Content Browser, scrolls to it and records a Back step' }), M('Open', 'Enter', 'asset.open'),
+          M('Show References', 'Alt Shift R', 'asset.references', { sep: true }), M('Replace References…', '', 'asset.replace'), M('Select Users of Crate', '', 'select.users'),
+          M('Copy Path', '', 'asset.copypath', { sep: true }), M('Copy Id', '', 'asset.copyid')
+        ] },
+      tab: { label: 'Tab · unsaved scene', sub: 'right-click the HangarBay tab, two scenes open', builder: 'Tab menu', header: 'HangarBay · Scene · unsaved', x: 420, y: 60,
+        hidden: 'Nothing: every tab gets the same eight items',
+        items: this.tabMenu({ name: 'HangarBay', last: false, dirty: true }) },
+      tabLast: { label: 'Tab · the last open scene', sub: 'right-click Outpost, the only scene open', builder: 'Tab menu', header: 'Outpost · Scene · the only open scene', x: 420, y: 60,
+        hidden: 'Nothing: every tab gets the same eight items',
+        greyed: 'Close: the last open scene has no ×',
+        items: this.tabMenu({ name: 'Outpost', last: true, dirty: false }) },
+      propInstance: { label: 'Property · overridden', sub: 'right-click the Intensity label of Lamp_04', builder: 'Property menu', header: 'Intensity · Point Light of Lamp_04', x: 360, y: 130,
+        hidden: 'Browse to Asset (not an asset field)',
+        items: [
+          M('Copy', 'Ctrl C', 'edit.copy', { tip: 'Copies the value as text' }), M('Paste', 'Ctrl V', 'edit.paste', { tip: 'Pastes onto Intensity as one undo step' }),
+          M('Revert to Prefab', '', 'property.reset', { sep: true, tip: 'Sets Intensity back to StreetLamp’s 800 lux, as one undo step' })
+        ] },
+      propAsset: { label: 'Property · asset field', sub: 'right-click the Mesh label of Crate_03', builder: 'Property menu', header: 'Mesh · Static Mesh of Crate_03', x: 360, y: 150,
+        hidden: 'Nothing: an asset field gets Browse to Asset too',
+        greyed: 'Reset to Default: Mesh already has its default value',
+        items: [
+          M('Copy', 'Ctrl C', 'edit.copy', { tip: 'Copies the asset path as text' }), M('Paste', 'Ctrl V', 'edit.paste'),
+          M('Reset to Default', '', 'property.reset', { sep: true, off: 'Mesh already has its default value, Crate' }),
+          M('Browse to Asset', 'Ctrl B', 'content.browse', { sep: true, tip: 'Selects Crate in the Content Browser' })
+        ] }
     };
+  }
+
+  // One tab menu for every tab: the same eight items, greyed with a reason when one cannot run right now.
+  tabMenu(t) {
+    const M = this.M;
+    const close = t.last
+      ? M('Close', 'Ctrl W', 'doc.close', { off: t.name + ' is the last open scene: it has no ×, so Play always has a scene. Open another scene first.' })
+      : M('Close', 'Ctrl W', 'doc.close', t.dirty ? { opens: [t.name + ' is unsaved, so the Save prompt asks first', 'WidgetLibrary.dc.html', 'Save prompt →'] } : {});
+    return [
+      M('Save', 'Ctrl S', 'file.save'), close, M('Close Others', '', 'doc.close'), M('Close All', '', 'doc.close', { tip: 'Skips the last open scene' }),
+      M('Split Right', 'Ctrl \\', 'doc.split', { sep: true }), M('Split Down', '', 'doc.split'),
+      M('Browse to Asset', 'Ctrl B', 'content.browse', { sep: true }), M('Copy Path', '', 'asset.copypath')
+    ];
   }
 
   renderVals() {
@@ -182,43 +228,48 @@ class Component extends DCLogic {
     const ROW = ['#181B21', '#1C1F26'];
     const D = this.defs();
     const cur = D[s.sel];
-    const groupsDef = [['Context menus', ['outliner', 'content', 'viewport', 'tab', 'details']], ['Prompts', ['unsaved', 'del', 'reimport', 'recover', 'buildfail']]];
-    const groups = groupsDef.map(([name, ids]) => ({ name, items: ids.map((id, i) => ({ label: D[id].label, sub: D[id].sub, weight: s.sel === id ? 600 : 400, bg: s.sel === id ? hexA(accent, 0.18) : ROW[i % 2], pick: () => this.setState({ sel: id, sub: -1, result: '' }) })) }));
-    const undoable = ['entity.', 'property.', 'folder.', 'edit.paste', 'outliner.rename'];
-    const run = (m) => { if (m.disabled) return; this.setState({ result: m.cmd ? 'Runs command ' + m.cmd + (m.cmd.startsWith('asset.') ? ' · a file change, outside the undo history' : (undoable.some((u) => m.cmd.startsWith(u)) ? ' · one undoable transaction' : '')) : 'Runs in the editor, no command', sub: -1 }); };
-    let items = [], sub = [], subTop = 0;
-    if (cur.kind === 'menu') {
-      let y = 26;
-      items = cur.items.map((m, i) => {
-        if (m.sep) y += 9;
-        const top = y; y += 24;
-        const open = s.sub === i;
-        return { label: m.label, key: m.key, sep: !!m.sep, plugin: !!m.plugin, why: m.why || (m.cmd ? 'command: ' + m.cmd : ''), hasSub: !!m.sub, arrow: m.sub ? '▸' : '', op: m.disabled ? 0.4 : 1, fg: m.danger ? '#F5A3AA' : '#E4E7EC', bg: open ? '#262A33' : 'transparent',
-          pick: () => { if (m.disabled) return; if (m.sub) { this.setState({ sub: open ? -1 : i, result: '' }); return; } run(m); }, _top: top };
-      });
-      if (s.sub >= 0 && cur.items[s.sub] && cur.items[s.sub].sub) { sub = cur.items[s.sub].sub.map((m) => ({ label: m.label, key: m.key, why: m.why || (m.cmd ? 'command: ' + m.cmd : ''), op: m.disabled ? 0.4 : 1, pick: () => run(m) })); subTop = items[s.sub]._top - 4; }
-    }
-    const tone = { warn: ['#3A2E14', '#F2CC8F'], danger: ['#3A1A1E', '#F5A3AA'], info: ['#1D2740', '#A9C2F8'] };
-    const btnStyle = { primary: [accent, '#0D1220', accent, 600], danger: ['#C24A55', '#fff', '#C24A55', 600], ghost: ['#252932', '#E4E7EC', '#333944', 500] };
-    const buttons = cur.kind === 'prompt' ? cur.buttons.map(([label, kind]) => { const b = btnStyle[kind]; return { label, bg: b[0], fg: b[1], border: b[2], weight: b[3], pick: () => this.setState({ result: 'Chose “' + label + '”' + (kind === 'danger' && s.sel === 'del' ? ' · asset.delete --force: the files go to Saved/Deleted' : '') }) }; }) : [];
-    const facts = (cur.kind === 'menu'
-      ? [['Opened by', cur.sub, ''], ['Extension point', cur.ext, 'mono'], ['Items', cur.items.length + ' · every one is a command', '']]
-      : [['When', cur.sub, ''], ['Default button', cur.buttons[0][0], ''], ['Headless / CLI', 'never asks: uses a flag or fails with a clear error', '']]).map(([k, v, cls], i) => ({ k, v, cls, bg: ROW[i % 2] }));
+    const pickSel = (id) => this.setState({ sel: id, sub: -1, result: '', link: null });
+    const groupsDef = [['Entity menu', ['entityOutliner', 'entityViewport', 'empty']], ['Asset menu', ['asset', 'assetMany', 'assetField']], ['Tab menu', ['tab', 'tabLast']], ['Property menu', ['propInstance', 'propAsset']]];
+    const groups = groupsDef.map(([name, ids]) => ({ name, items: ids.map((id, i) => ({ label: D[id].label, sub: D[id].sub, weight: s.sel === id ? 600 : 400, bg: s.sel === id ? hexA(accent, 0.18) : ROW[i % 2], pick: () => pickSel(id) })) }));
+    const tipOf = (m) => m.off ? m.label + ' · ' + m.off : m.label + (m.key ? ' (' + m.key + ')' : '') + (m.tip ? ' · ' + m.tip : '');
+    const run = (m) => {
+      if (m.off) { this.setState({ result: 'Greyed: ' + m.label + ' cannot run · ' + m.off, link: null, sub: -1 }); return; }
+      if (m.opens) { this.setState({ result: 'Runs ' + m.cmd + ' · ' + m.opens[0], link: { href: m.opens[1], text: m.opens[2] }, sub: -1 }); return; }
+      const how = m.fileOp ? ' · one file operation: Ctrl Z in the Content Browser undoes it'
+        : (/^(edit\.(rename|duplicate|paste|delete)|entity\.|prefab\.|property\.|asset\.(place|replace))/.test(m.cmd) ? ' · one undo step in this document' : '');
+      this.setState({ result: 'Runs ' + m.cmd + how, link: null, sub: -1 });
+    };
+    const fg = (m) => m.danger ? '#EE7D86' : '#E4E7EC';
+    let y = 26, sub = [], subTop = 0;
+    const items = cur.items.map((m, i) => {
+      if (m.sep) y += 9;
+      const top = y; y += 24;
+      const open = s.sub === i;
+      return { label: m.label, key: m.key, sep: !!m.sep, why: m.sub ? m.label + ' ▸' : tipOf(m), hasSub: !!m.sub, arrow: m.sub ? '▸' : '', fg: fg(m), bg: open ? '#262A33' : 'transparent',
+        off: !!m.off, op: m.off ? 0.45 : 1,
+        pick: () => { if (m.sub) { this.setState({ sub: open ? -1 : i, result: '', link: null }); return; } run(m); }, _top: top };
+    });
+    if (s.sub >= 0 && cur.items[s.sub] && cur.items[s.sub].sub) { sub = cur.items[s.sub].sub.map((m) => ({ label: m.label, key: m.key, why: tipOf(m), fg: fg(m), off: !!m.off, op: m.off ? 0.45 : 1, pick: () => run(m) })); subTop = items[s.sub]._top - 4; }
+    const facts = [['Opened by', cur.sub], ['Builder', cur.builder + ' · one per thing'], ['Items', cur.items.length + ' · each a command from the Jobs table'], ['Left out here', cur.hidden], ['Greyed here', cur.greyed || 'Nothing: every item can run']]
+      .map(([k, v], i) => ({ k, v, cls: '', bg: ROW[i % 2] }));
     const rules = [
-      'Menus are built from commands, so labels, shortcuts and enabled state match the palette, the toolbar and the CLI.',
-      'Order: main actions, edit, create, view, plugins, then destructive actions last, in red.',
-      'Disabled items stay visible; hovering tells you why.',
-      'Plugins add items through extension points; their items carry a “plugin” badge.',
-      'Prompts name exactly what is affected, say whether it can be undone, and put the safe choice on Esc.',
-      'A prompt never appears in headless runs: the CLI takes a flag (e.g. --force) or fails with a clear message.'
+      'One builder per thing: the entity menu (Outliner and viewport, plus its empty-space variant), the asset menu (browser tiles and asset fields), the tab menu and the property menu (a Details label).',
+      'Every item is a command from the Jobs table, with the same title and key as the palette. The key shows in the menu and in the tooltip.',
+      'An item that does not apply to what was clicked, or a feature that is not built, is left out. An item that applies but cannot run right now stays, greyed, with the reason as its tooltip.',
+      'The tab menu is the same eight items on every tab. With several selected, only items that work on all of them show.',
+      'Order: edit verbs, then view, then go to the asset, then structure. Delete is red.',
+      'Names never show a file extension.',
+      'Esc closes the menu. Only a later Esc, with nothing else open, clears the selection.',
+      'An item that needs an answer opens the shared prompt: the Save prompt (WidgetLibrary) or the delete dialog with its Restore toast (Assets).'
     ].map((t, i) => ({ t, bg: ROW[i % 2] }));
+    const link = s.link;
     return {
-      accent, groups, items, sub, subTop, buttons, facts, rules,
-      title: cur.label, isMenu: cur.kind === 'menu', isPrompt: cur.kind === 'prompt', hasSub: sub.length > 0,
+      accent, groups, items, sub, subTop, facts, rules,
+      title: cur.label, isMenu: true, hasSub: sub.length > 0,
       mx: cur.x || 0, my: cur.y || 0, menuHeader: cur.header || '',
-      pTitle: cur.title || '', pBody: cur.body || '', pList: cur.list || '', hasList: !!cur.list, pIcon: cur.icon || '', pIconBg: cur.tone ? tone[cur.tone][0] : 'transparent', pIconFg: cur.tone ? tone[cur.tone][1] : '#fff',
-      bgOp: cur.kind === 'prompt' ? 0.7 : 1, fakeRows: Array.from({ length: 14 }, (_, i) => i % 2 ? '#1C1F26' : '#20242C'),
-      result: s.result || false
+      fakeRows: Array.from({ length: 14 }, (_, i) => i % 2 ? '#1C1F26' : '#20242C'),
+      result: s.result || false,
+      hasLink: !!link, linkHref: link ? link.href : '', linkText: link ? link.text : ''
     };
   }
 }

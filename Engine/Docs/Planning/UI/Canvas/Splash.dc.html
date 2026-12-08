@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splash screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#111317}
+*{box-sizing:border-box}
+a{color:#86A9F4}a:hover{color:#A9C2F8}
+.ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #86A9F4;outline-offset:-1px}
+input{font:inherit;color:inherit}
+.hov:hover{background:#252932 !important}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:24px;min-width:24px;padding:0 8px;border-radius:3px;color:#C5CAD3;font-size:12px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:#262A33;color:#E4E7EC}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.scroll{overflow:auto}
+.scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
+.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
+.sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
+.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
+.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.val{padding:1px 6px;min-width:0}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
+.seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
+.seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
+.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
+.doctab:hover{background:#1D2027}
+</style>
+</helmet>
+
+<div class="ui" style="width: 100%; height: 760px; min-height: 760px; background: #111317; display: flex">
+  <section aria-label="Splash preview" style="flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0B0C0F; background-image: radial-gradient(circle at 50% 38%, #161A21 0, #0B0C0F 70%)">
+    <div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative">
+      <span style="position: absolute; left: 14px; top: 12px; font-size: 11px; color: #4A505C">Desktop · 1:1 at 100 % UI scale</span>
+      <sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #4A505C; font-size: 12px">The editor window is open · the splash closed</div>
+      </sc-if>
+
+      <div role="img" aria-label="moon splash screen, {{ statusLine }}" style="position: relative; width: 600px; height: 250px; flex: none; overflow: hidden; border-radius: 6px; background: #111317; background-image: radial-gradient(ellipse at 30% 20%, #1A1E26 0, #111317 62%); border: 1px solid #23272F; box-shadow: 0 24px 70px rgba(0,0,0,.6); opacity: {{ splashOpacity }}; transform: scale({{ splashScale }})">
+        <sc-for list="{{ stars }}" as="s" hint-placeholder-count="12">
+          <span style="position: absolute; left: {{ s.x }}px; top: {{ s.y }}px; width: {{ s.size }}px; height: {{ s.size }}px; border-radius: 50%; background: #C9D6F5; opacity: {{ s.o }}"></span>
+        </sc-for>
+        <svg viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; bottom: 0; width: 600px; height: 130px">
+          <defs>
+            <linearGradient id="splashRidgeFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#191D25"></stop>
+              <stop offset="1" stop-color="#121419"></stop>
+            </linearGradient>
+            <linearGradient id="splashRidgeRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#86A9F4" stop-opacity="0"></stop>
+              <stop offset="0.55" stop-color="#86A9F4" stop-opacity="1"></stop>
+              <stop offset="1" stop-color="#86A9F4" stop-opacity="0.6"></stop>
+            </linearGradient>
+          </defs>
+          <path d="M 195 130 C 280 127, 322 106, 384 103 S 456 106, 494 86 S 562 66, 600 74 L 600 130 Z" fill="url(#splashRidgeFill)" opacity="0.9"></path>
+          <path d="M 195 130 C 280 127, 322 106, 384 103 S 456 106, 494 86 S 562 66, 600 74" fill="none" stroke="url(#splashRidgeRim)" style="stroke-width: 1" opacity="{{ ridgeOpacity }}"></path>
+        </svg>
+
+        <span style="position: absolute; left: 14px; top: 10px; display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: {{ kindFg }}"><span style="width: 5px; height: 5px; border-radius: 50%; background: {{ kindFg }}"></span>{{ kindLabel }}</span>
+        <span style="position: absolute; right: 12px; top: 10px; font-size: 10.5px; color: #5C6370; letter-spacing: .02em">{{ corner }}</span>
+
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px">
+          <svg viewBox="3 3.5 18 18" aria-hidden="true" style="width: 50px; height: 50px; flex: none; overflow: visible; filter: drop-shadow(0 0 {{ glow }}px {{ moonColor }})">
+            <defs>
+              <mask id="moonPhaseMask" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                <rect x="0" y="0" width="24" height="24" fill="#fff"></rect>
+                <circle cx="{{ shadowX }}" cy="{{ shadowY }}" r="{{ shadowR }}" fill="#000"></circle>
+              </mask>
+            </defs>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="{{ accent }}" opacity="{{ earthshine }}"></circle>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="none" stroke="{{ moonColor }}" style="stroke-width: 0.45" opacity="{{ ring }}"></circle>
+            <circle cx="11.82" cy="12.18" r="8.5" fill="{{ moonColor }}" opacity="{{ discOpacity }}" mask="url(#moonPhaseMask)"></circle>
+          </svg>
+          <div aria-hidden="true" style="display: flex; font-size: 44px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; color: #E4E7EC; padding-bottom: 5px">
+            <sc-for list="{{ letters }}" as="l" hint-placeholder-count="4">
+              <span style="display: inline-block; opacity: {{ l.o }}; transform: translateY({{ l.y }}px)">{{ l.ch }}</span>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: flex-end; gap: 12px; opacity: {{ footerOpacity }}">
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 12px; font-weight: 600; color: #E4E7EC">{{ project }}<span style="font-weight: 400; color: #5C6370"> · {{ detail }}</span></span>
+            <span class="mono" style="font-size: 11px; color: {{ statusFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ statusLine }}</span>
+          </div>
+          <span class="mono" style="font-size: 11px; color: #A0A7B4">{{ percentText }}</span>
+        </div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #1D2027">
+          <div style="height: 2px; width: {{ percent }}%; background: {{ bar }}; box-shadow: 0 0 8px {{ bar }}"></div>
+        </div>
+      </div>
+    </div>
+
+    <div aria-label="Wordmark in use" style="flex: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0 14px 14px">
+      <div style="flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 5px; background: #15181D; border: 1px solid #23272F">
+        <span style="width: 40px; height: 40px; border-radius: 9px; background: #1A1E26; border: 1px solid #2B303A; display: flex; align-items: center; justify-content: center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg></span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">App icon</span><span style="font-size: 11px; color: #858D9B">mark only, no name</span></span>
+      </div>
+      <div style="flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 5px; background: #15181D; border: 1px solid #23272F">
+        <span style="display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 3px; background: #0F1115"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg><span style="font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em">moon</span></span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Small</span><span style="font-size: 11px; color: #858D9B">title bars, about box</span></span>
+      </div>
+      <div style="flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 5px; background: #15181D; border: 1px solid #23272F">
+        <span style="display: flex; align-items: center; gap: 8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg><span style="font-size: 19px; font-weight: 600; letter-spacing: -0.02em">moon</span></span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Medium</span><span style="font-size: 11px; color: #858D9B">Launcher header</span></span>
+      </div>
+    </div>
+  </section>
+
+  <aside aria-label="Splash details" style="width: 380px; flex: none; display: flex; flex-direction: column; background: #15181D; border-left: 1px solid #23272F">
+    <div class="ph">Splash screen<span style="margin-left: auto; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: #1D2740; color: #A9C2F8">Proposed</span></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #23272F">
+      <button class="tb" onClick="{{ replay }}" style="border: 1px solid #333944; background: #252932">Replay</button>
+      <button class="tb" onClick="{{ togglePlay }}" style="border: 1px solid #333944; background: #252932">{{ playLabel }}</button>
+      <div class="seg" role="radiogroup" aria-label="Speed"><sc-for list="{{ speeds }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+      <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3"><input type="checkbox" checked="{{ loop }}" onChange="{{ toggleLoop }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Loop</label>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-bottom: 1px solid #23272F">
+      <span style="font-size: 10.5px; color: #858D9B">What is loading</span>
+      <div class="seg" role="radiogroup" aria-label="Variant" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))"><sc-for list="{{ variants }}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="padding: 0 4px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+      <span style="font-size: 11px; color: #A0A7B4; line-height: 1.4">{{ variantNote }}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #23272F">
+      <input type="range" aria-label="Time" min="0" max="{{ total }}" step="0.01" value="{{ t }}" onChange="{{ scrub }}" style="flex: 1; accent-color: {{ accent }}">
+      <span class="mono" style="width: 52px; text-align: right; font-size: 11px; color: #A0A7B4">{{ timeText }}</span>
+    </div>
+
+    <div class="sec">Loading steps</div>
+    <div>
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="6">
+        <div style="height: 22px; display: grid; grid-template-columns: 18px minmax(0, 1fr) 62px; align-items: center; padding: 0 10px; background: {{ s.bg }}">
+          <span style="width: 6px; height: 6px; border-radius: 50%; background: {{ s.dot }}"></span>
+          <span style="color: {{ s.fg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ s.label }}</span>
+          <span class="mono" style="text-align: right; font-size: 10.5px; color: #858D9B">{{ s.ms }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div class="sec">Motion</div>
+    <div>
+      <sc-for list="{{ motion }}" as="m" hint-placeholder-count="4">
+        <div class="row" style="background: {{ m.bg }}"><span class="lab">{{ m.k }}</span><span class="val" style="color: #C5CAD3; font-size: 11.5px">{{ m.v }}</span></div>
+      </sc-for>
+    </div>
+
+    <div class="sec">Notes</div>
+    <div class="scroll" style="flex: 1; min-height: 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; color: #A0A7B4; font-size: 11.5px; line-height: 1.45">
+      <span>The editor shows it while a project opens: a borderless 600 × 250 window in the middle of the screen, closed when the editor window appears.</span>
+      <span>Each status line is a loading step the log already writes. The bar is weighted by how long each step took the last time this project opened.</span>
+      <span>Development builds of a game show it too. Shipping games show their own splash image instead.</span>
+      <span>The label at top left says what is happening; the line under the project name says what opens. Same window, same motion, so every load feels like one product.</span>
+      <span>The name is always lowercase, one word, to the right of the crescent.</span>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  state = { t: 0, playing: true, speed: 1, loop: true, variant: 'open' };
+
+  steps(v) {
+    if (v === 'create') return [['Copying the Blank template', 0.5, ''], ['Filling in names and ids', 0.3, ''], ['Writing MyGame.project', 0.25, ''], ['Configuring the build', 0.6, ''], ['Building MyGame (Development)', 1.4, 41], ['Starting MyGameEditor', 0.35, ''], ['Opening the editor', 0.4, '']];
+    if (v === 'game') return [['Mounting game content', 0.4, ''], ['Reading project settings', 0.3, ''], ['Registering assets', 1.0, 380], ['Loading scene Mine_01', 0.9, ''], ['Starting play', 0.4, '']];
+    if (v === 'fail') return [['Building MoonMiner (Development)', 1.6, 41]];
+    return [['Mounting engine content', 0.5, ''], ['Reading project settings', 0.3, ''], ['Registering assets', 1.4, 380], ['Preparing shaders', 0.8, 24], ['Loading scene Mine_01', 0.9, ''], ['Opening the editor', 0.5, '']];
+  }
+
+  componentDidMount() {
+    let reduced = false;
+    try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { reduced = false; }
+    if (reduced) this.setState({ t: 4.0, playing: false });
+    this.last = performance.now();
+    this.timer = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.last = now;
+      const s = this.state;
+      if (!s.playing) return;
+      let t = s.t + dt * s.speed;
+      if (t >= this.total()) { if (s.loop) t = 0; else { this.setState({ t: this.total(), playing: false }); return; } }
+      this.setState({ t });
+    }, 16);
+  }
+
+  componentWillUnmount() { clearInterval(this.timer); }
+
+  total() { const d = this.steps(this.state.variant).reduce((a, x) => a + x[1], 0); return 0.4 + d + (this.state.variant === 'fail' ? 2.4 : 1.6); }
+
+  renderVals() {
+    const s = this.state;
+    const t = s.t;
+    const accent = this.props.accent || '#86A9F4';
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+    const lerp = (a, b, k) => a + (b - a) * k;
+
+    const loadStart = 0.4;
+    const v = s.variant;
+    const defs = this.steps(v);
+    const create = v === 'create', fail = v === 'fail';
+    const loadDur = defs.reduce((a, d) => a + d[1], 0);
+    const loadEnd = loadStart + loadDur;
+    const failed = fail && t >= loadEnd;
+    const phase = create ? ease((t - loadStart) / loadDur) : ease((t - 0.15) / 0.9);
+    const fade = fail ? 0 : clamp((t - loadEnd - 0.15) / 0.4);
+
+    let acc = loadStart;
+    let statusLine = 'Starting';
+    const steps = defs.map(([label, dur, count], i) => {
+      const k = clamp((t - acc) / dur);
+      const running = t >= acc && t < acc + dur;
+      const done = t >= acc + dur;
+      if (running) statusLine = label + (count ? '  ' + Math.floor(k * count) + ' / ' + count : '');
+      acc += dur;
+      return {
+        label: label + (count ? ' (' + count + ')' : ''), ms: Math.round(dur * 1000) + ' ms',
+        dot: done ? (fail ? '#EE7D86' : '#4FB27A') : (running ? accent : '#333944'), fg: running ? '#E4E7EC' : (done ? '#A0A7B4' : '#6B7280'),
+        bg: i % 2 ? '#1A1D23' : '#15181D'
+      };
+    });
+    if (t >= loadEnd) statusLine = failed ? 'Build failed · the output is in the Launcher' : 'Ready';
+    const percent = clamp((t - loadStart) / loadDur) * 100 * (fail ? 0.62 : 1);
+
+    const stars = [];
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 197.3) % 596, y = (i * 83.7 + (i % 5) * 31) % 160;
+      const base = 0.12 + (i % 4) * 0.06;
+      stars.push({ x: x.toFixed(1), y: y.toFixed(1), size: i % 7 === 0 ? 2 : 1, o: (base + 0.12 * Math.sin(t * (0.8 + (i % 3) * 0.5) + i)).toFixed(3) });
+    }
+
+    const pulse = t > 1.2 ? 0.5 + 0.5 * Math.sin((t - 1.2) * 2.2) : 0;
+
+    return {
+      accent, t: t.toFixed(2), total: this.total(), timeText: t.toFixed(2) + ' s',
+      stars, ridgeOpacity: (0.07 + 0.18 * ease(t / 1.2)).toFixed(3),
+      shadowX: lerp(11.82, 14.75, phase).toFixed(3), shadowY: lerp(12.18, 9.25, phase).toFixed(3), shadowR: lerp(8.9, 7.425, phase).toFixed(3),
+      earthshine: (0.07 * ease(t / 0.3)).toFixed(3), discOpacity: (ease(t / 0.3) * (failed ? 0.55 : 1)).toFixed(3),
+      moonColor: failed ? '#8A6A70' : accent, ring: (create ? 0.5 * ease(t / 0.3) * (1 - phase * 0.8) : 0).toFixed(3),
+      glow: failed ? '0' : (lerp(0, 10, phase) + pulse * 4).toFixed(2),
+      kindLabel: failed ? 'BUILD FAILED' : ({ open: 'OPENING PROJECT', create: 'NEW PROJECT', game: 'STARTING GAME', fail: 'OPENING PROJECT' })[v],
+      kindFg: failed ? '#F5A3AA' : ({ open: '#A9C2F8', create: '#8FDCAB', game: '#F2CC8F', fail: '#A9C2F8' })[v],
+      corner: '0.1 · development · ' + (v === 'game' ? 'game' : 'editor'),
+      detail: failed ? 'could not build' : ({ open: 'in the editor', create: 'from the Blank template', game: 'Development build', fail: 'in the editor' })[v],
+      statusFg: failed ? '#F5A3AA' : '#858D9B', bar: failed ? '#EE7D86' : accent,
+      variants: [['open', 'Open'], ['create', 'Create'], ['game', 'Game'], ['fail', 'Failed']].map(([id, label]) => ({ label, on: v === id, bg: v === id ? '#2A2F39' : 'transparent', fg: v === id ? '#E4E7EC' : '#858D9B', pick: () => { this.last = performance.now(); this.setState({ variant: id, t: 0, playing: true }); } })),
+      variantNote: ({ open: 'Open in Editor: the crescent forms at once; steps load the project into the editor.', create: 'Create Project: a faint outline appears and the crescent fills as the project is made, so the moon is the progress.', game: 'Build & Run in Development: amber label; the corner says game; steps end at Starting play.', fail: 'A failed build: the moon dims, the bar turns red, and the splash closes into the Launcher output.' })[v],
+      letters: ['m', 'o', 'o', 'n'].map((ch, i) => { const k = ease((t - 0.55 - i * 0.08) / 0.35); return { ch, o: k.toFixed(3), y: ((1 - k) * 10).toFixed(2) }; }),
+      footerOpacity: ease((t - 0.35) / 0.4).toFixed(3),
+      project: create ? 'MyGame' : 'Moon Miner', statusLine, percent: percent.toFixed(2), percentText: Math.floor(percent) + ' %',
+      splashOpacity: (1 - fade).toFixed(3), splashScale: (1 - 0.02 * fade).toFixed(4), closed: fade >= 1,
+      steps,
+      motion: [
+        ['Crescent', 'phase reveal, 0.9 s, ease out'],
+        ['Name', 'letters rise 10 px, 0.35 s, 80 ms apart'],
+        ['Glow', 'accent, breathes while loading'],
+        ['Close', 'fade and shrink 2 %, 0.4 s'],
+        ['Reduced motion', 'shows the last frame, no movement']
+      ].map(([k, v], i) => ({ k, v, bg: i % 2 ? '#1A1D23' : '#15181D' })),
+      replay: () => { this.last = performance.now(); this.setState({ t: 0, playing: true }); },
+      togglePlay: () => { this.last = performance.now(); this.setState({ playing: !s.playing }); },
+      playLabel: s.playing ? 'Pause' : 'Play',
+      toggleLoop: () => this.setState({ loop: !s.loop }),
+      scrub: (ev) => this.setState({ t: parseFloat(ev.target.value) || 0, playing: false }),
+      speeds: [0.25, 1, 2].map((v) => ({ label: v + '×', on: s.speed === v, bg: s.speed === v ? '#2A2F39' : 'transparent', fg: s.speed === v ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ speed: v }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

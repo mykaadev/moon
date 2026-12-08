@@ -38,14 +38,15 @@ input{font:inherit;color:inherit}
 .seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
 .doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
 .doctab:hover{background:#1D2027}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4}
 </style>
 </helmet>
 
-<div class="ui" style="width: 100%; min-height: 1500px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div class="ui" style="width: 100%; min-height: 2400px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
   <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
     <div style="flex: 1 1 520px">
       <h1 style="margin: 0 0 3px; font-size: 16px; font-weight: 600">UI layer · widget library</h1>
-      <p style="margin: 0; color: #A0A7B4; max-width: 860px">Every tool, the editor, Insights and plugins draw with these widgets, so they all look and behave the same. Immediate-mode calls on top of Dear ImGui; no ImGui type appears in the public API. Each card shows a working widget, its call, and whether it is built. SUIContext (Application.GetUI()) owns the style, fonts and notifications.</p>
+      <p style="margin: 0; color: #A0A7B4; max-width: 860px">Every tool, the editor, Insights and plugins draw with these widgets, so they all look and behave the same. Immediate-mode calls on top of Dear ImGui; no ImGui type appears in the public API. Each card shows a working widget, its call, and whether it is built. MUIContext (Application.GetUI()) owns the style, fonts and notifications.</p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="badge" style="background: #16301F; color: #8FDCAB">Pass 1 built · commit 168a608</span><span class="badge" style="background: #20242C; color: #A0A7B4">ImGui v1.93.1-docking · docking on</span><span class="badge" style="background: #20242C; color: #A0A7B4">Inter · JetBrains Mono · Lucide, compiled in</span></div>
   </div>
@@ -195,9 +196,9 @@ SUI::Details(Entity);   // proposed: generated from MPROPERTY</pre>
         <div role="tablist" style="height: 26px; display: flex; background: #15181D; border-bottom: 1px solid #23272F"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="padding: 0 12px; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.label }}</button></sc-for></div>
         <div style="padding: 10px; color: #A0A7B4; min-height: 46px">{{ tabBody }}</div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (SUI::BeginTabs("Drawer"))
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">if (SUI::BeginTabs("BottomDock"))
 {
-    if (SUI::BeginTab("Content")) { …  SUI::EndTab(); }
+    if (SUI::BeginTab("Content Browser")) { …  SUI::EndTab(); }
     SUI::EndTabs();
 }</pre>
     </div>
@@ -232,31 +233,42 @@ SUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview");</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Notifications and background tasks<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
+      <div class="sec">Progress toasts<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built · rest row 6.4</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an Error</button></div>
-        <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
-          <div role="status" style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid {{ t.border }}; display: flex; flex-direction: column; gap: 5px">
-            <div style="display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{ t.dot }}"></span><span style="flex: 1">{{ t.text }}</span><span class="mono" style="font-size: 10.5px; color: #858D9B">{{ t.right }}</span></div>
-            <sc-if value="{{ t.progress }}" hint-placeholder-val="{{ false }}"><div style="height: 4px; border-radius: 2px; background: #2B303A"><div style="height: 4px; width: {{ t.pct }}%; border-radius: 2px; background: {{ accent }}"></div></div></sc-if>
-          </div>
-        </sc-for>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="tb" onClick="{{ startShaders }}" title="Compile Shaders" style="border: 1px solid #2B303A">Compile Shaders</button><button class="tb" onClick="{{ startImport }}" title="Import… (or drop files on the Content Browser)" style="border: 1px solid #2B303A">Import 6 Files</button><button class="tb" onClick="{{ notifyErr }}" title="Show an error toast" style="border: 1px solid #2B303A">Show an Error</button></div>
+        <div style="font-size: 11px; color: #858D9B">A task that runs longer than 2 s gets a progress toast. ✕ cancels it and rolls the whole operation back; hiding the toast leaves the task in the status bar.</div>
+        <div onMouseEnter="{{ ptEnter }}" onMouseLeave="{{ ptLeave }}" style="display: flex; flex-direction: column; gap: 6px; min-height: 120px">
+          <sc-for list="{{ ptoasts }}" as="t" hint-placeholder-count="2">
+            <div role="{{ t.role }}" style="padding: 7px 8px 7px 10px; border-radius: 5px; background: #1D2027; border: 1px solid {{ t.border }}; box-shadow: 0 6px 18px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 5px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span style="width: 7px; height: 7px; border-radius: 4px; flex: none; background: {{ t.dot }}"></span>
+                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.text }}</span>
+                <sc-if value="{{ t.action }}" hint-placeholder-val="{{ false }}"><button class="tb" onClick="{{ t.act }}" title="{{ t.actTip }}" style="height: 20px; padding: 0 6px; color: {{ accent }}">{{ t.action }}<sc-if value="{{ t.key }}" hint-placeholder-val="{{ false }}"><span class="kbd">{{ t.key }}</span></sc-if></button></sc-if>
+                <span class="mono" style="font-size: 10.5px; color: #A0A7B4; min-width: 40px; text-align: right">{{ t.right }}</span>
+                <sc-if value="{{ t.cancelable }}" hint-placeholder-val="{{ true }}"><button class="tb" onClick="{{ t.cancel }}" aria-label="{{ t.cancelLabel }}" title="{{ t.cancelLabel }}" style="height: 20px; min-width: 20px; padding: 0; color: #F5A3AA"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+                <button class="tb" onClick="{{ t.close }}" aria-label="{{ t.closeLabel }}" title="{{ t.closeLabel }}" style="height: 20px; min-width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="{{ t.closeIcon }}"></path></svg></button>
+              </div>
+              <sc-if value="{{ t.progress }}" hint-placeholder-val="{{ true }}"><div style="height: 4px; border-radius: 2px; background: #2B303A"><div style="height: 4px; width: {{ t.pct }}%; border-radius: 2px; background: {{ accent }}"></div></div></sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ ptEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: #858D9B; padding: 6px 2px">No progress toasts. Start a task above; it shows here after 2 s.</div></sc-if>
+        </div>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::Notify(…);   // built: toasts owned by SUIContext
-SUITask Task("Compile shaders", Variants.Num());   // proposed: progress toast
-Task.Step();</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::Notify(…);   // built: toasts owned by MUIContext
+MTask&amp; Task = Application.GetTasks().Start("Importing", Files.Num());   // proposed: one task model
+Task.Step();   // over 2 s: progress toast; Cancel rolls the operation back</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
       <div class="sec">Confirm dialog<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built · 168a608</span></div>
       <div style="padding: 10px; position: relative; min-height: 90px">
-        <button class="tb" onClick="{{ openDlg }}" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 Entities…</button>
+        <button class="tb" onClick="{{ openDlg }}" title="Delete (Del)" style="border: 1px solid #5A2A30; color: #F5A3AA">Delete 3 Entities…<span class="kbd">Del</span></button>
         <span style="margin-left: 8px; color: #858D9B">{{ dlgResult }}</span>
         <sc-if value="{{ dlgOpen }}" hint-placeholder-val="{{ false }}">
           <div role="alertdialog" aria-label="Delete entities" style="position: absolute; left: 10px; right: 10px; top: 8px; padding: 10px; border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 14px 36px rgba(0,0,0,.6)">
             <div style="font-weight: 600; margin-bottom: 4px">Delete 3 entities?</div>
             <div style="color: #A0A7B4; margin-bottom: 8px">2 references to them will break. You can undo this.</div>
-            <div style="display: flex; gap: 6px; justify-content: flex-end"><button class="tb" onClick="{{ cancelDlg }}" style="border: 1px solid #2B303A">Cancel</button><button class="tb" onClick="{{ okDlg }}" style="background: #C24A55; color: #fff; font-weight: 600">Delete</button></div>
+            <div style="display: flex; gap: 6px; justify-content: flex-end"><button class="tb" onClick="{{ cancelDlg }}" title="Cancel (Esc)" style="border: 1px solid #2B303A">Cancel<span class="kbd">Esc</span></button><button class="tb" onClick="{{ okDlg }}" title="Delete (Enter)" style="background: #C24A55; color: #fff; font-weight: 600">Delete<span class="mono" style="font-size: 10px">Enter</span></button></div>
           </div>
         </sc-if>
       </div>
@@ -274,8 +286,8 @@ if (SUI::ConfirmDialog("DeleteEntities", …)) { DeleteSelection(); }</pre>
         </div>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">Application.GetUI().GetPanels().Register({ .Id = "Loot.Preview", .Title = "Loot Preview",
-    .Group = "Plugins", .DefaultDock = EUIDock::Bottom, .Draw = &amp;DrawLootPreview });   // SUIPanelRegistry
-// built: SUIPanelRegistry, the Window menu and saved layouts</pre>
+    .Group = "Plugins", .DefaultDock = EUIDock::Bottom, .Draw = &amp;DrawLootPreview });   // MUIPanelRegistry
+// built: MUIPanelRegistry, the Window menu and saved layouts</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
@@ -285,7 +297,7 @@ if (SUI::ConfirmDialog("DeleteEntities", …)) { DeleteSelection(); }</pre>
         <div style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; max-width: 280px; box-shadow: 0 8px 20px rgba(0,0,0,.4)">
           <div style="display: flex; gap: 8px; align-items: center"><span style="font-weight: 600">Move tool</span><span class="mono" style="margin-left: auto; font-size: 10.5px; padding: 0 5px; border: 1px solid #2B303A; border-radius: 3px; color: #A0A7B4">W</span></div>
           <div style="color: #A0A7B4; margin-top: 3px">Drag an axis to move along it, or the square to move in a plane.</div>
-          <div class="mono" style="font-size: 10.5px; color: #858D9B; margin-top: 4px">command: tool.move</div>
+          <div class="mono" style="font-size: 10.5px; color: #858D9B; margin-top: 4px">command: tool.set move</div>
         </div>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// proposed: automatic for command widgets; SUI::Tooltip(…) otherwise</pre>
@@ -351,16 +363,323 @@ SUI::BeginWindow(…);                // floating, dockable</pre>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::CommandLine(Command);             // the "Same as running" twin
 { SUIDisabledScope Disabled(bBuilding); SUI::Button("Build &amp; Run", …); }
 { SUIFontScope Mono(…); … }
-SUIContext&amp; UI = Application.GetUI();  // style, fonts, notifications</pre>
+MUIContext&amp; UI = Application.GetUI();  // style, fonts, notifications</pre>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 8px; padding-top: 12px; border-top: 1px solid #23272F">
+    <div style="flex: 1 1 520px">
+      <h2 style="margin: 0 0 3px; font-size: 14px; font-weight: 600">Feedback · saving, recovery, toasts, tasks</h2>
+      <p style="margin: 0; color: #A0A7B4; max-width: 860px">One Save prompt for every path that would lose work. One recovery dialog after a crash. One notice when a file operation was rolled back. Toasts only for results you can't see in place, each with at most one action. One task model behind the progress toasts and the status bar.</p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="badge" style="background: #20242C; color: #A0A7B4">Phase 2 · rows 2.8, 2.9</span><span class="badge" style="background: #20242C; color: #A0A7B4">Phase 4 · row 4.9</span><span class="badge" style="background: #20242C; color: #A0A7B4">Phase 6 · row 6.4</span></div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 10px">
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Save prompt<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed · row 2.8</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ spTriggers }}" as="t" hint-placeholder-count="4"><button class="tb" onClick="{{ t.pick }}" title="{{ t.tip }}" aria-pressed="{{ t.on }}" style="border: 1px solid {{ t.border }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.key }}" hint-placeholder-val="{{ true }}"><span class="kbd">{{ t.key }}</span></sc-if></button></sc-for>
+        </div>
+        <div style="position: relative; height: 212px; border-radius: 4px; background: #111317; border: 1px solid #23272F; overflow: hidden">
+          <sc-if value="{{ spOpen }}" hint-placeholder-val="{{ true }}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.55)"></div>
+            <div role="dialog" aria-modal="true" aria-label="{{ spTitle }}" onKeyDown="{{ spKey }}" style="position: absolute; left: 50%; top: 12px; width: 400px; margin-left: -200px; border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 20px 50px rgba(0,0,0,.6)">
+              <div style="padding: 12px 14px 4px; font-weight: 600; font-size: 13px">{{ spTitle }}</div>
+              <div style="padding: 0 14px 8px; color: #A0A7B4; font-size: 11.5px">{{ spSub }}</div>
+              <sc-for list="{{ spRows }}" as="p" hint-placeholder-count="3">
+                <label style="position: relative; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 14px; background: {{ p.bg }}">
+                  <span title="Unsaved" style="position: absolute; left: 4px; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>
+                  <input type="checkbox" checked="{{ p.on }}" onChange="{{ p.toggle }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">
+                  <span>{{ p.name }}</span><span style="margin-left: auto; font-size: 10.5px; color: {{ p.color }}">{{ p.kind }}</span>
+                </label>
+              </sc-for>
+              <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; padding: 10px 14px; border-top: 1px solid #23272F">
+                <button class="tb" onClick="{{ spCancel }}" title="Cancel (Esc)" style="border: 1px solid #2B303A">Cancel<span class="kbd">Esc</span></button>
+                <button class="tb" onClick="{{ spDiscard }}" title="Don't Save: close without saving" style="border: 1px solid #2B303A">Don't Save</button>
+                <button class="tb" onClick="{{ spSave }}" disabled="{{ spNone }}" title="Save Selected (Enter)" style="background: {{ spSaveBg }}; color: {{ spSaveFg }}; font-weight: 600">Save Selected<span class="mono" style="font-size: 10px">Enter</span></button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ spClosed }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center">
+              <span style="color: #C5CAD3">{{ spResult }}</span>
+              <span style="font-size: 11px; color: #858D9B">Pick a path above to ask again.</span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// one prompt: close a tab, delete an open asset, Quit, the window's ×, both restarts
+EUnsavedAnswer Answer = SUI::SavePrompt(Documents, ESaveReason::Quit);   // proposed
+// scripts: file.quit --unsaved=save|discard|ask   (ask fails clearly under -Exec)</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Crash recovery<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed · row 2.9</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: center; gap: 8px"><button class="tb" onClick="{{ recShow }}" title="Start the editor after a crash" style="border: 1px solid #2B303A">Start After a Crash</button><span style="font-size: 11px; color: #858D9B">Autosave: every 2 min after 2 s idle, and before Play, Build &amp; Run and Restart.</span></div>
+        <div style="position: relative; height: 212px; border-radius: 4px; background: #111317; border: 1px solid #23272F; overflow: hidden">
+          <sc-if value="{{ recOpen }}" hint-placeholder-val="{{ true }}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.55)"></div>
+            <div role="alertdialog" aria-modal="true" aria-label="Moon closed unexpectedly" onKeyDown="{{ recKey }}" style="position: absolute; left: 50%; top: 12px; width: 400px; margin-left: -200px; border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 20px 50px rgba(0,0,0,.6)">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px 4px; font-weight: 600; font-size: 13px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #E6B061"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18h.01"></path></svg>Moon closed unexpectedly at 22:41</div>
+              <div style="padding: 0 14px 8px; color: #A0A7B4; font-size: 11.5px">Unsaved work was kept. Restore reopens your tabs and applies it as one undoable step. The documents stay unsaved until you save them.</div>
+              <sc-for list="{{ recRows }}" as="r" hint-placeholder-count="2">
+                <div style="position: relative; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 14px; background: {{ r.bg }}">
+                  <span title="Unsaved" style="position: absolute; left: 4px; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>
+                  <span>{{ r.name }}</span><span style="font-size: 10.5px; color: {{ r.color }}">{{ r.kind }}</span><span class="mono" style="margin-left: auto; font-size: 10.5px; color: #A0A7B4">{{ r.when }}</span>
+                </div>
+              </sc-for>
+              <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; padding: 10px 14px; border-top: 1px solid #23272F">
+                <button class="tb" onClick="{{ recDiscard }}" title="Discard the kept work and open the files as saved" style="border: 1px solid #2B303A">Discard</button>
+                <button class="tb" onClick="{{ recRestore }}" title="Restore (Enter)" style="background: {{ accent }}; color: #0D1220; font-weight: 600">Restore<span class="mono" style="font-size: 10px">Enter</span></button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ recRestored }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column">
+              <div role="tablist" style="height: 26px; flex: none; display: flex; background: #15181D; border-bottom: 1px solid #23272F">
+                <sc-for list="{{ recTabs }}" as="t" hint-placeholder-count="2"><span role="tab" aria-selected="{{ t.on }}" class="doctab" style="position: relative; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}"><span title="Unsaved" style="position: absolute; left: 3px; top: 10px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>{{ t.name }}</span></sc-for>
+              </div>
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center">
+                <span style="color: #C5CAD3">Restored 2 documents. Both stay unsaved until you save them.</span>
+                <span style="display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 3px; background: #1D2027; border: 1px solid #2B303A">Edit › Undo Restore Kept Work<span class="kbd">Ctrl Z</span></span>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ recDiscarded }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #C5CAD3">The session opens from the files on disk: Outpost and CrateStack as last saved.</div>
+          </sc-if>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// Saved/Editor.lock left behind means the last run crashed
+// autosave writes only changed documents, to Saved/Autosave/
+SUI::RecoveryDialog(Autosaves);   // proposed: Restore = one undoable step</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Interrupted file operation<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed · row 4.9</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <div class="seg"><sc-for list="{{ intrSegs }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
+          <button class="tb" onClick="{{ intrShow }}" title="Start the editor after a crash mid-operation" style="border: 1px solid #2B303A">Start After a Crash</button>
+        </div>
+        <div style="position: relative; height: 212px; border-radius: 4px; background: #111317; border: 1px solid #23272F; overflow: hidden">
+          <sc-if value="{{ intrOpen }}" hint-placeholder-val="{{ true }}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,9,11,.55)"></div>
+            <div role="alertdialog" aria-modal="true" aria-label="File operation rolled back" onKeyDown="{{ intrKey }}" style="position: absolute; left: 50%; top: 24px; width: 400px; margin-left: -200px; border-radius: 6px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 20px 50px rgba(0,0,0,.6)">
+              <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 10px">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px; color: #7DCB9A; margin-top: 1px"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg>
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-weight: 600; font-size: 13px">{{ intrTitle }}</span>
+                  <span style="color: #A0A7B4; font-size: 11.5px">{{ intrBody }}</span>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: flex-end; gap: 6px; padding: 10px 14px; border-top: 1px solid #23272F">
+                <button class="tb" onClick="{{ intrReveal }}" title="{{ intrRevealTip }}" style="border: 1px solid #2B303A">{{ intrRevealLabel }}</button>
+                <button class="tb" onClick="{{ intrOk }}" title="OK (Enter)" style="background: {{ accent }}; color: #0D1220; font-weight: 600">OK<span class="mono" style="font-size: 10px">Enter</span></button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ intrClosed }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #C5CAD3">{{ intrResult }}</div>
+          </sc-if>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// each asset operation writes its plan to a journal in Saved/Operations/ first
+FAssetOperations::RollBackUnfinished();   // proposed: at start, then this notice
+// also logged at Warning in the Output Log</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Toasts with an action<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed · row 6.4</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ atFires }}" as="f" hint-placeholder-count="5"><button class="tb" onClick="{{ f.fire }}" title="{{ f.tip }}" style="border: 1px solid #2B303A">{{ f.label }}<sc-if value="{{ f.key }}" hint-placeholder-val="{{ false }}"><span class="kbd">{{ f.key }}</span></sc-if></button></sc-for>
+        </div>
+        <div onMouseEnter="{{ atEnter }}" onMouseLeave="{{ atLeave }}" style="display: flex; flex-direction: column; gap: 6px; min-height: 116px">
+          <sc-for list="{{ atoasts }}" as="t" hint-placeholder-count="2">
+            <div role="{{ t.role }}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 5px; background: #1D2027; border: 1px solid {{ t.border }}; box-shadow: 0 6px 18px rgba(0,0,0,.35); overflow: hidden">
+              <span style="width: 7px; height: 7px; border-radius: 4px; flex: none; background: {{ t.dot }}"></span>
+              <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.text }}</span>
+              <button class="tb" onClick="{{ t.act }}" title="{{ t.tip }}" style="height: 20px; padding: 0 6px; color: {{ accent }}">{{ t.action }}<sc-if value="{{ t.key }}" hint-placeholder-val="{{ false }}"><span class="kbd">{{ t.key }}</span></sc-if></button>
+              <span class="mono" style="font-size: 10.5px; color: #A0A7B4; min-width: 40px; text-align: right">{{ t.left }}</span>
+              <button class="tb" onClick="{{ t.close }}" aria-label="Dismiss" title="Dismiss" style="height: 20px; min-width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+              <span aria-hidden="true" style="position: absolute; left: 0; bottom: 0; height: 2px; width: {{ t.bar }}%; background: {{ t.dot }}; opacity: .6"></span>
+            </div>
+          </sc-for>
+          <sc-if value="{{ atEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: #858D9B; padding: 6px 2px">No toasts. Run one of the commands above.</div></sc-if>
+        </div>
+        <div style="font-size: 11px; color: {{ atResultFg }}">{{ atResult }}</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px">
+          <span style="font-size: 10.5px; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">At most 3</span>
+          <span style="font-size: 10.5px; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Hover pauses</span>
+          <span style="font-size: 10.5px; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Info 4 s · Restore 10 s</span>
+          <span style="font-size: 10.5px; padding: 1px 7px; border-radius: 9px; background: #3A1A1E; color: #F5A3AA">Errors stay until closed</span>
+          <span style="font-size: 10.5px; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">One action each</span>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::Toast("Deleted Crate", { .Action = "Restore", .OnAction = &amp;Restore, .Seconds = 10.0f });   // proposed
+SUI::Toast("Build failed · 2 errors", { .Tone = EUITone::Error, .Action = "Show" });   // stays until closed
+// only for results you can't see in place; lasting state goes to Problems</pre>
+    </div>
+
+    <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
+      <div class="sec">Task list and status bar<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed · row 6.4</span></div>
+      <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <button class="tb" onClick="{{ startMove }}" title="Move 200 Assets to Props (drag onto a folder)" style="border: 1px solid #2B303A">Move 200 Assets</button>
+          <button class="tb" onClick="{{ startImport }}" title="Import… (or drop files on the Content Browser)" style="border: 1px solid #2B303A">Import 6 Files</button>
+          <button class="tb" onClick="{{ startBuild }}" title="Build (Ctrl Shift B)" style="border: 1px solid #2B303A">Build<span class="kbd">Ctrl Shift B</span></button>
+          <button class="tb" onClick="{{ resetTasks }}" title="Put the three starting tasks back">Reset</button>
+        </div>
+        <div style="position: relative; height: 212px; border-radius: 4px; background: #111317; border: 1px solid #23272F; overflow: hidden; display: flex; flex-direction: column">
+          <div aria-hidden="true" style="flex: 1; display: flex; align-items: center; justify-content: center; color: #5C6370; font-size: 11px">document area</div>
+          <sc-if value="{{ tlShow }}" hint-placeholder-val="{{ true }}">
+            <div role="dialog" aria-label="Tasks" style="position: absolute; left: 6px; bottom: 26px; width: 380px; max-width: calc(100% - 12px); border-radius: 5px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.5); overflow: hidden">
+              <div class="ph" style="height: 24px">Tasks<span style="font-weight: 400; color: #A0A7B4">{{ tlCount }}</span></div>
+              <sc-for list="{{ tlRows }}" as="r" hint-placeholder-count="3">
+                <div style="display: grid; grid-template-columns: 14px minmax(0, 1fr) 90px 56px 20px; align-items: center; gap: 7px; height: 26px; padding: 0 6px 0 10px; background: {{ r.bg }}">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ accent }}"><circle cx="12" cy="12" r="9" stroke-opacity="0.3"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.title }}</span>
+                  <span style="height: 4px; border-radius: 2px; background: #2B303A"><span style="display: block; height: 4px; width: {{ r.pct }}%; border-radius: 2px; background: {{ accent }}"></span></span>
+                  <span class="mono" style="font-size: 10.5px; color: #A0A7B4; text-align: right">{{ r.val }}</span>
+                  <button class="tb" onClick="{{ r.cancel }}" aria-label="{{ r.label }}" title="{{ r.tip }}" style="height: 20px; min-width: 20px; padding: 0; color: #F5A3AA"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <footer style="height: 22px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 8px; background: #0C0E11; border-top: 1px solid #23272F; font-size: 11px; white-space: nowrap; overflow: hidden">
+            <sc-if value="{{ sbChip }}" hint-placeholder-val="{{ true }}"><span style="padding: 1px 7px; border-radius: 3px; background: {{ accentSoft }}; color: {{ accent }}; font-weight: 600">{{ sbChip }}</span></sc-if>
+            <sc-if value="{{ sbOne }}" hint-placeholder-val="{{ false }}">
+              <span style="display: inline-flex; align-items: center; gap: 5px; color: #C5CAD3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ accent }}"><circle cx="12" cy="12" r="9" stroke-opacity="0.3"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>{{ sbOne }}<button class="tb" onClick="{{ sbOneCancel }}" aria-label="{{ sbOneLabel }}" title="{{ sbOneLabel }}" style="height: 16px; min-width: 16px; padding: 0; color: #F5A3AA"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+            </sc-if>
+            <sc-if value="{{ sbMany }}" hint-placeholder-val="{{ true }}">
+              <button class="tb" onClick="{{ toggleTl }}" aria-expanded="{{ tlOpen }}" title="Show the running tasks" style="height: 18px; padding: 0 6px; font-size: 11px; gap: 5px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ accent }}"><circle cx="12" cy="12" r="9" stroke-opacity="0.3"></circle><path d="M12 3a9 9 0 0 1 9 9"></path></svg>{{ sbMany }} ▾</button>
+            </sc-if>
+            <span role="status" style="flex: 1; min-width: 0; text-align: center; color: #C5CAD3; overflow: hidden; text-overflow: ellipsis">{{ sbMsg }}</span>
+            <button class="tb" onClick="{{ openProblems }}" title="Open Problems (Alt 4)" style="height: 18px; padding: 0 6px; font-size: 11px; gap: 6px"><span style="color: #F5A3AA">✕ 1</span><span style="color: #E6B061">⚠ 3</span></button>
+          </footer>
+        </div>
+      </div>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">// one task model: build, import, file operations, cook, thumbnails, shader compiles,
+// the references index, terrain, autosave and scene load
+for (const MTask&amp; Task : Application.GetTasks().GetRunning()) { … }   // proposed: title, progress, Cancel</pre>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":2400}}'>
 class Component extends DCLogic {
-  state = { follow: true, logN: 3, clicks: 0, cb: true, sw: false, seg: 'Lit', speed: '400', name: 'Player', q: '', chips: { Sprite: true, Prefab: false, Camera: false }, picker: false, asset: 'hero.png', tree: { open: true, sel: 1 }, sort: ['ms', -1], hp: '80', tab: 'Content', tool: 'Move', menu: false, toasts: [], dlg: false, dlgResult: '' };
+  state = { follow: true, logN: 3, clicks: 0, cb: true, sw: false, seg: 'Lit', speed: '400', name: 'Player', q: '', chips: { Sprite: true, Prefab: false, Camera: false }, picker: false, asset: 'Hero', tree: { open: true, sel: 1 }, sort: ['ms', -1], hp: '80', tab: 'Content Browser', tool: 'Move', menu: false, dlg: false, dlgResult: '',
+    sp: { open: true, reason: 'quit', on: { Outpost: true, CrateStack: true, Crate: true }, result: '' },
+    rec: 'open', intr: { kind: 'move', open: true, result: '' },
+    at: [], atHover: false, atN: 0, atResult: '', atResultFg: '#858D9B',
+    tasks: this.seedTasks(), taskN: 0, ptHover: false, ptErr: false, tlOpen: true, sbMsg: 'Autosaved Outpost', sbAge: 0 };
 
-  componentWillUnmount() { clearInterval(this.taskT); }
+  componentDidMount() { this.ticker = setInterval(() => this.tick(), 250); }
+
+  componentWillUnmount() { clearInterval(this.ticker); }
+
+  // The task kinds of the one task model; each knows its title, size, speed and result texts.
+  kinds() {
+    return {
+      build: { title: 'Building Development', short: 'Building', total: 100, step: 0.5, pct: true, done: 'Build succeeded in 6.4 s', cancel: 'Build cancelled', label: 'Cancel Build', tip: 'Cancel Build' },
+      thumbs: { title: 'Thumbnails', short: 'Thumbnails', total: 400, step: 3, done: 'Thumbnails ready', cancel: 'Thumbnails cancelled; they render again when shown', label: 'Cancel Thumbnails', tip: 'Cancel' },
+      refs: { title: 'References index', short: 'Indexing', total: 100, step: 0.4, pct: true, done: 'References index ready', cancel: 'References index cancelled; it resumes at the next start', label: 'Cancel References index', tip: 'Cancel' },
+      shaders: { title: 'Compiling shaders', short: 'Shaders', total: 12, step: 0.4, done: 'Shaders compiled', cancel: 'Shader compile cancelled', label: 'Cancel Compiling shaders', tip: 'Cancel' },
+      import: { title: 'Importing', short: 'Importing', total: 6, step: 0.15, done: 'Imported 6 · 2 warnings', action: 'Show', key: 'F4', after: 'Problems opens on the first warning; F4 steps through them.', cancel: 'Import cancelled · rolled back, nothing changed', label: 'Cancel Importing', tip: 'Cancel: rolls the whole import back' },
+      move: { title: 'Moving 200 assets to Props', short: 'Moving', total: 200, step: 5, done: 'Moved 200 assets to Props', action: 'Undo', key: 'Ctrl Z', after: 'Undone: the 200 assets are back where they were.', cancel: 'Move cancelled · rolled back, every asset is where it was', label: 'Cancel Moving 200 assets', tip: 'Cancel: rolls the whole move back' }
+    };
+  }
+
+  // The three background tasks the status bar starts with.
+  seedTasks() {
+    return [['build', 42], ['thumbs', 118], ['refs', 20]].map(([kind, n]) => ({ id: kind + '0', kind, n, age: 9000, state: 'run', toast: false, life: 0 }));
+  }
+
+  // Advances every running task and counts down every timed toast.
+  tick() {
+    const s = this.state;
+    const K = this.kinds();
+    let msg = s.sbMsg;
+    let sbAge = s.sbAge;
+    let changed = false;
+    const tasks = [];
+    s.tasks.forEach((t) => {
+      const k = K[t.kind];
+      if (t.state === 'run') {
+        changed = true;
+        const n = Math.min(k.total, t.n + k.step);
+        if (n >= k.total) {
+          msg = k.done; sbAge = 0;
+          if (t.toast) { tasks.push(Object.assign({}, t, { n, state: 'done', life: 4000 })); }
+        } else {
+          tasks.push(Object.assign({}, t, { n, age: t.age + 250 }));
+        }
+      } else if (t.life > 0) {
+        changed = true;
+        const life = s.ptHover ? t.life : t.life - 250;
+        if (life > 0) { tasks.push(Object.assign({}, t, { life })); }
+      }
+    });
+    let at = s.at;
+    if (!s.atHover && at.some((t) => t.life !== null)) {
+      changed = true;
+      at = at.map((t) => (t.life === null ? t : Object.assign({}, t, { life: t.life - 250 }))).filter((t) => t.life === null || t.life > 0);
+    }
+    if (msg && sbAge < 10000) { changed = true; sbAge += 250; }
+    if (changed) { this.setState({ tasks, at, sbMsg: msg, sbAge }); }
+  }
+
+  // Starts a task, replacing a running one of the same kind.
+  startTask(kind) {
+    const s = this.state;
+    const n = s.taskN + 1;
+    const tasks = s.tasks.filter((t) => !(t.kind === kind && t.state === 'run')).concat([{ id: kind + n, kind, n: 0, age: 0, state: 'run', toast: true, life: 0 }]);
+    this.setState({ tasks, taskN: n, sbMsg: '', sbAge: 0 });
+  }
+
+  // Cancels a task: it rolls back, and its toast says so for 4 s.
+  cancelTask(id) {
+    const K = this.kinds();
+    const s = this.state;
+    const t = s.tasks.find((x) => x.id === id);
+    this.setState({ sbMsg: t ? K[t.kind].cancel : s.sbMsg, sbAge: 0, tasks: s.tasks.map((x) => (x.id === id ? Object.assign({}, x, { state: 'cancelled', life: x.toast ? 4000 : 0 }) : x)).filter((x) => x.state === 'run' || x.life > 0) });
+  }
+
+  // Answers the Save prompt.
+  answerSave(answer) {
+    const s = this.state;
+    const R = this.saveReasons()[s.sp.reason];
+    const names = R.docs.filter((d) => s.sp.on[d]);
+    const result = answer === 'cancel' ? 'Cancelled: nothing closed, nothing saved.' : (answer === 'save' ? 'Saved ' + names.join(', ') + '. ' + R.after : 'Closed without saving. ' + R.after);
+    this.setState({ sp: Object.assign({}, s.sp, { open: false, result }) });
+  }
+
+  // The paths that ask the Save prompt, with the documents each one would close.
+  saveReasons() {
+    const all = ['Outpost', 'CrateStack', 'Crate'];
+    return {
+      quit: { label: 'Quit', key: 'Ctrl Q', title: 'Save changes before quitting?', docs: all, after: 'Moon quits.' },
+      close: { label: 'Close Outpost', key: 'Ctrl W', title: 'Save changes to Outpost before closing?', docs: ['Outpost'], after: 'The tab closes.' },
+      del: { label: 'Delete Crate', key: 'Del', title: 'Crate is open. Save it before deleting?', docs: ['Crate'], after: 'Its tab closes, then Crate goes to the project trash.' },
+      restart: { label: 'Restart Editor', key: '', title: 'Save changes before restarting?', docs: all, after: 'The editor restarts and reopens the session.' }
+    };
+  }
+
+  // The commands that raise a toast with an action.
+  toastDefs() {
+    return {
+      del: { label: 'Delete Crate', key: 'Del', text: 'Deleted Crate', action: 'Restore', akey: '', life: 10000, tone: 'info', after: 'Restored: Crate is back in Props with the same id, so its users draw it again.' },
+      repl: { label: 'Replace References…', key: '', text: 'Replaced Rock01 with Rock02 in 20 entities', action: 'Undo', akey: 'Ctrl Z', life: 4000, tone: 'info', after: 'Undone: the 20 entities use Rock01 again.' },
+      imp: { label: 'Import 6 Files', key: '', text: 'Imported 6 · 2 warnings', action: 'Show', akey: 'F4', life: 4000, tone: 'warn', after: 'Problems opens on the first warning; F4 steps through them.' },
+      disk: { label: 'Change Crate on Disk', key: '', text: 'Crate changed on disk', action: 'Show', akey: '', life: 4000, tone: 'warn', after: 'Problems shows the conflict for Crate, with its Fix.' },
+      fail: { label: 'Fail a Build', key: 'Ctrl Shift B', text: 'Build failed · 2 errors', action: 'Show', akey: 'F4', life: null, tone: 'error', after: 'Problems lists the 2 errors as file:line; a double-click opens the code.' }
+    };
+  }
 
   renderVals() {
     const s = this.state;
@@ -374,7 +693,7 @@ class Component extends DCLogic {
     const activeKinds = Object.keys(s.chips).filter((k) => s.chips[k]);
     const found = ents.filter(([n, t]) => (!s.q || n.toLowerCase().includes(s.q.toLowerCase())) && (!activeKinds.length || activeKinds.includes(t)));
     const chips = Object.keys(s.chips).map((k) => ({ label: k, on: s.chips[k], bg: s.chips[k] ? hexA(accent, 0.22) : 'transparent', fg: s.chips[k] ? '#E4E7EC' : '#858D9B', border: s.chips[k] ? accent : '#2B303A', toggle: () => this.setState({ chips: Object.assign({}, s.chips, { [k]: !s.chips[k] }) }) }));
-    const assets = [['hero.png', '#6FA8FF'], ['slime.png', '#7DCB9A'], ['coin.png', '#E6B061'], ['tiles_moon.png', '#5C5F66']].map(([name, color]) => ({ name, color, pick: () => this.setState({ asset: name, picker: false }) }));
+    const assets = [['Hero', '#6FA8FF'], ['Slime', '#7DCB9A'], ['Coin', '#E6B061'], ['TilesMoon', '#5C5F66']].map(([name, color]) => ({ name, color, pick: () => this.setState({ asset: name, picker: false }) }));
     const treeDefs = [['Level', 'Folder', 0, true], ['Ground', 'Tilemap', 1], ['Platform_A', 'Sprite', 1], ['Enemies', 'Folder', 0, true], ['Slime_01', 'Slime (prefab)', 1]];
     const tree = treeDefs.filter((r, i) => s.tree.open || r[2] === 0 || i > 2).map(([name, type, depth, folder], i) => ({ name, type, indent: 6 + depth * 14, caret: folder ? (s.tree.open || name !== 'Level' ? '▾' : '▸') : '', typeFg: type.includes('prefab') ? '#8FD3E0' : '#A0A7B4', bg: s.tree.sel === i ? hexA(accent, 0.24) : ROW[i % 2], pick: () => this.setState({ tree: Object.assign({}, s.tree, { sel: i }) }), toggle: (ev) => { if (name === 'Level') { ev.stopPropagation(); this.setState({ tree: Object.assign({}, s.tree, { open: !s.tree.open }) }); } } }));
     const rowsT = [['Render', 4, 1.21], ['Physics2D.Step', 2, 0.48], ['Behaviors', 2, 0.41], ['ImGui', 1, 0.33]];
@@ -382,17 +701,108 @@ class Component extends DCLogic {
     const idx = { name: 0, count: 1, ms: 2 }[sk];
     const table = rowsT.slice().sort((a, b) => (a[idx] > b[idx] ? 1 : -1) * sd).map(([name, count, ms], i) => ({ name, count, ms: ms.toFixed(2) + ' ms', bg: ROW[i % 2] }));
     const cols = [['name', 'Timer', 'left'], ['count', 'Count', 'right'], ['ms', 'Inclusive', 'right']].map(([k, label, align]) => ({ label: label + (sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''), align, fg: sk === k ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ sort: [k, sk === k ? -sd : -1] }) }));
-    const tabs = ['Content', 'Output', 'Commands'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', bg: s.tab === t ? '#181B21' : 'transparent', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
+    const tabs = ['Content Browser', 'Output Log', 'Problems'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', bg: s.tab === t ? '#181B21' : 'transparent', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
     const toolbar = [['Select', 'Q'], ['Move', 'W'], ['Rotate', 'E'], ['Scale', 'R']].map(([label, key]) => ({ label, tip: label + ' (' + key + ')', on: s.tool === label, bg: s.tool === label ? hexA(accent, 0.22) : 'transparent', fg: s.tool === label ? accent : '#A0A7B4', pick: () => this.setState({ tool: label }) }));
-    const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open Prefab', '', '1px solid #2B303A', false], ['Revert to Prefab', '', '', false], ['Preview Loot Drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
-    const toasts = s.toasts.map((t) => ({ text: t.text, right: t.right, dot: t.kind === 'error' ? '#EE7D86' : (t.pct >= 100 ? '#7DCB9A' : accent), border: t.kind === 'error' ? '#5A2A30' : '#353B47', progress: t.kind === 'task', pct: t.pct }));
+    const menu = [['Rename', 'F2', '', false], ['Duplicate', 'Ctrl D', '', false], ['Delete', 'Del', '', false], ['Open Prefab', 'Ctrl E', '1px solid #2B303A', false], ['Revert to Prefab', '', '', false], ['Preview Loot Drops', '', '1px solid #2B303A', true]].map(([label, key, sep, plugin]) => ({ label, key, sep: sep || 'none', plugin }));
     const logDefs = [['20:41:02', 'Configuring MoonMiner (Development)', '#A0A7B4'], ['20:41:05', '[41/41] Linking Binaries/Development/MoonMiner', '#C5CAD3'], ['20:41:05', 'Build succeeded in 6.4 s', '#7DCB9A']];
     for (let k = 3; k < s.logN; k++) logDefs.push(['20:41:' + String(6 + k).padStart(2, '0'), 'Log line ' + k, '#C5CAD3']);
     const shown = s.follow ? logDefs.slice(-5) : logDefs.slice(0, 5);
     const logLines = shown.map(([t, m, fg], i) => ({ t, m, fg, bg: ROW[i % 2] }));
+    const K = this.kinds();
+    const TONE = { info: ['#A0A7B4', '#353B47'], warn: ['#E6B061', '#4A3A1C'], error: ['#EE7D86', '#5A2A30'] };
+    const valText = (t) => { const k = K[t.kind]; return k.pct ? Math.floor(t.n / k.total * 100) + '%' : Math.floor(t.n) + ' / ' + k.total; };
+    const X = 'M6 6l12 12M18 6L6 18';
+
+    // Progress toasts: tasks over 2 s, then their result for 4 s; the error toast stays until closed.
+    const ptoasts = s.tasks.filter((t) => t.toast && ((t.state === 'run' && t.age >= 2000) || (t.state !== 'run' && t.life > 0))).slice(s.ptErr ? -2 : -3).map((t) => {
+      const k = K[t.kind];
+      const run = t.state === 'run';
+      const done = t.state === 'done';
+      return {
+        role: 'status', text: run ? k.title : (done ? k.done : k.cancel), right: run ? valText(t) : (s.ptHover ? 'paused' : Math.ceil(t.life / 1000) + ' s'),
+        dot: run ? accent : (done ? '#7DCB9A' : '#A0A7B4'), border: '#353B47', progress: run, pct: Math.floor(t.n / k.total * 100),
+        action: (done && k.action) || false, key: k.key || false, actTip: (k.action || '') + (k.key ? ' (' + k.key + ')' : ''),
+        act: () => this.setState({ sbMsg: k.after || '', sbAge: 0, tasks: s.tasks.filter((x) => x.id !== t.id) }),
+        cancelable: run, cancelLabel: k.label, cancel: () => this.cancelTask(t.id),
+        closeLabel: run ? 'Hide: the task stays in the status bar' : 'Dismiss', closeIcon: run ? 'M6 9l6 6 6-6' : X,
+        close: () => this.setState({ tasks: s.tasks.map((x) => (x.id === t.id ? Object.assign({}, x, { toast: false }) : x)).filter((x) => x.state === 'run' || x.toast) })
+      };
+    });
+    if (s.ptErr) {
+      ptoasts.unshift({ role: 'alert', text: s.ptErr, right: 'stays', dot: '#EE7D86', border: '#5A2A30', progress: false, pct: 0, action: 'Show', key: 'F4', actTip: 'Show (F4)', act: () => this.setState({ ptErr: false, sbMsg: 'Problems: Hero is not a valid PNG', sbAge: 0 }), cancelable: false, cancelLabel: '', cancel: () => {}, closeLabel: 'Dismiss', closeIcon: X, close: () => this.setState({ ptErr: false }) });
+    }
+
+    // Save prompt.
+    const SR = this.saveReasons();
+    const R = SR[s.sp.reason];
+    const KIND = { Outpost: ['Scene', '#86A9F4'], CrateStack: ['Prefab', '#8FD3E0'], Crate: ['Data Asset', '#E89BB0'] };
+    const spTriggers = Object.keys(SR).map((id) => ({
+      label: SR[id].label, key: SR[id].key || false, tip: SR[id].label + (SR[id].key ? ' (' + SR[id].key + ')' : ''), on: s.sp.reason === id && s.sp.open,
+      border: s.sp.reason === id && s.sp.open ? accent : '#2B303A', fg: s.sp.reason === id && s.sp.open ? '#E4E7EC' : '#C5CAD3',
+      pick: () => this.setState({ sp: { open: true, reason: id, on: { Outpost: true, CrateStack: true, Crate: true }, result: '' } })
+    }));
+    const spRows = R.docs.map((d, i) => ({ name: d, kind: KIND[d][0], color: KIND[d][1], on: !!s.sp.on[d], bg: ROW[i % 2], toggle: () => this.setState({ sp: Object.assign({}, s.sp, { on: Object.assign({}, s.sp.on, { [d]: !s.sp.on[d] }) }) }) }));
+    const spNone = !R.docs.some((d) => s.sp.on[d]);
+
+    // Crash recovery and the interrupted-operation notice.
+    const recRows = [['Outpost', 'autosaved 22:40'], ['CrateStack', 'autosaved 22:39']].map(([name, when], i) => ({ name, when, kind: KIND[name][0], color: KIND[name][1], bg: ROW[i % 2] }));
+    const recTabs = ['Outpost', 'CrateStack'].map((name, i) => ({ name, on: i === 0, fg: i === 0 ? '#E4E7EC' : '#A0A7B4', bg: i === 0 ? '#181B21' : 'transparent', line: i === 0 ? accent : 'transparent' }));
+    const INTR = {
+      move: ['Move', 'Moving 200 assets to Props was interrupted and has been rolled back.', 'No file was lost. Every asset is where it was before the move.', 'Show in Content Browser', 'The Content Browser shows Meshes, with the 200 assets where they were.'],
+      del: ['Delete', 'Deleting 3 assets was interrupted and has been rolled back.', 'No file was lost. The 3 assets are where they were before the delete.', 'Show in Content Browser', 'The Content Browser selects Rock01, Rock02 and Rock03 in Meshes.'],
+      imp: ['Import', 'Importing 6 files was interrupted and has been rolled back.', 'No file was lost. Nothing from the import was kept; drop the files again to import them.', 'Show in Content Browser', 'The Content Browser shows Props, as it was before the import.']
+    };
+    const I = INTR[s.intr.kind];
+    const intrSegs = Object.keys(INTR).map((id) => ({ label: INTR[id][0], on: s.intr.kind === id, bg: s.intr.kind === id ? '#2A2F39' : 'transparent', fg: s.intr.kind === id ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ intr: { kind: id, open: true, result: '' } }) }));
+
+    // Toasts with an action.
+    const TD = this.toastDefs();
+    const atFires = Object.keys(TD).map((id) => ({
+      label: TD[id].label, key: TD[id].key || false, tip: TD[id].label + (TD[id].key ? ' (' + TD[id].key + ')' : ''),
+      fire: () => this.setState({ atN: s.atN + 1, atResult: '', at: s.at.concat([{ uid: s.atN + 1, def: id, life: TD[id].life }]).slice(-3) })
+    }));
+    const atoasts = s.at.map((t) => {
+      const d = TD[t.def];
+      return {
+        role: d.tone === 'error' ? 'alert' : 'status', text: d.text, action: d.action, key: d.akey || false, tip: d.action + (d.akey ? ' (' + d.akey + ')' : ''),
+        dot: TONE[d.tone][0], border: TONE[d.tone][1], left: t.life === null ? 'stays' : (s.atHover ? 'paused' : Math.ceil(t.life / 1000) + ' s'), bar: t.life === null ? 0 : Math.round(t.life / d.life * 100),
+        act: () => this.setState({ at: s.at.filter((x) => x.uid !== t.uid), atResult: d.after, atResultFg: '#C5CAD3' }),
+        close: () => this.setState({ at: s.at.filter((x) => x.uid !== t.uid) })
+      };
+    });
+
+    // Task list and status bar.
+    const running = s.tasks.filter((t) => t.state === 'run');
+    const build = running.find((t) => t.kind === 'build');
+    const single = running.length === 1 && !build ? running[0] : null;
+    const tlRows = running.map((t, i) => ({ title: K[t.kind].title, val: valText(t), pct: Math.floor(t.n / K[t.kind].total * 100), bg: ROW[i % 2], label: K[t.kind].label, tip: K[t.kind].tip, cancel: () => this.cancelTask(t.id) }));
+
     return {
+      ptoasts, ptEmpty: ptoasts.length === 0, ptEnter: () => this.setState({ ptHover: true }), ptLeave: () => this.setState({ ptHover: false }),
+      startShaders: () => this.startTask('shaders'), startImport: () => this.startTask('import'), startMove: () => this.startTask('move'), startBuild: () => this.startTask('build'),
+      spTriggers, spRows, spNone, spOpen: s.sp.open, spClosed: !s.sp.open, spTitle: R.title, spResult: s.sp.result,
+      spSub: R.docs.length === 1 ? '1 document has unsaved changes.' : R.docs.length + ' documents have unsaved changes.',
+      spSaveBg: spNone ? '#20242C' : accent, spSaveFg: spNone ? '#858D9B' : '#0D1220',
+      spSave: () => { if (!spNone) { this.answerSave('save'); } }, spDiscard: () => this.answerSave('discard'), spCancel: () => this.answerSave('cancel'),
+      spKey: (ev) => { if (ev.key === 'Enter' && !spNone) { this.answerSave('save'); } if (ev.key === 'Escape') { this.answerSave('cancel'); } },
+      recOpen: s.rec === 'open', recRestored: s.rec === 'restored', recDiscarded: s.rec === 'discarded', recRows, recTabs,
+      recShow: () => this.setState({ rec: 'open' }), recRestore: () => this.setState({ rec: 'restored' }), recDiscard: () => this.setState({ rec: 'discarded' }),
+      recKey: (ev) => { if (ev.key === 'Enter') { this.setState({ rec: 'restored' }); } },
+      intrSegs, intrOpen: s.intr.open, intrClosed: !s.intr.open, intrTitle: I[1], intrBody: I[2], intrRevealLabel: I[3], intrRevealTip: I[3] + ' (the folder as it is now)', intrResult: s.intr.result,
+      intrShow: () => this.setState({ intr: Object.assign({}, s.intr, { open: true, result: '' }) }),
+      intrOk: () => this.setState({ intr: Object.assign({}, s.intr, { open: false, result: 'The editor opens as usual. The notice is also in the Output Log.' }) }),
+      intrReveal: () => this.setState({ intr: Object.assign({}, s.intr, { open: false, result: I[4] }) }),
+      intrKey: (ev) => { if (ev.key === 'Enter') { this.setState({ intr: Object.assign({}, s.intr, { open: false, result: 'The editor opens as usual. The notice is also in the Output Log.' }) }); } },
+      atFires, atoasts, atEmpty: atoasts.length === 0, atResult: s.atResult || 'Each action runs a command; dismissing a toast changes nothing.', atResultFg: s.atResult ? s.atResultFg : '#858D9B',
+      atEnter: () => this.setState({ atHover: true }), atLeave: () => this.setState({ atHover: false }),
+      tlRows, tlShow: s.tlOpen && running.length > 1, tlOpen: s.tlOpen, tlCount: running.length + ' running', toggleTl: () => this.setState({ tlOpen: !s.tlOpen }),
+      sbChip: build ? 'Building ' + Math.floor(build.n) + '%' : false,
+      sbOne: single ? K[single.kind].short + ' ' + valText(single).replace(' / ', '/') : false, sbOneLabel: single ? K[single.kind].label : '', sbOneCancel: () => { if (single) { this.cancelTask(single.id); } },
+      sbMany: running.length > 1 ? running.length + ' tasks' : false,
+      sbMsg: s.sbAge < 10000 ? s.sbMsg : '', openProblems: () => this.setState({ sbMsg: 'Problems: 1 error, 3 warnings', sbAge: 0 }),
+      resetTasks: () => this.setState({ tasks: this.seedTasks(), tlOpen: true, sbMsg: 'Autosaved Outpost', sbAge: 0 }),
       logLines, follow: s.follow, toggleFollow: () => this.setState({ follow: !s.follow }), addLog: () => this.setState({ logN: s.logN + 1 }), accentSoft: hexA(accent, 0.2),
-      accent, segs: segOpt(['Lit', 'Unlit', 'Wireframe'], 'seg'), chips, assets, tree, table, cols, tabs, toolbar, menu, toasts,
+      accent, segs: segOpt(['Lit', 'Unlit', 'Wireframe'], 'seg'), chips, assets, tree, table, cols, tabs, toolbar, menu,
       clicks: s.clicks, clickBtn: () => this.setState({ clicks: s.clicks + 1 }),
       cb: s.cb, toggleCb: () => this.setState({ cb: !s.cb }),
       sw: s.sw, toggleSw: () => this.setState({ sw: !s.sw }), swBg: s.sw ? accent : '#353B47', swX: s.sw ? 16 : 2,
@@ -401,16 +811,10 @@ class Component extends DCLogic {
       q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }), matchText: found.length + ' of 5 match: ' + found.map((x) => x[0]).join(', '),
       pickerOpen: s.picker, togglePicker: () => this.setState({ picker: !s.picker }), asset: s.asset,
       hp: s.hp, onHp: (ev) => this.setState({ hp: ev.target.value }), hpMod: Number(s.hp) !== 100, hpDot: Number(s.hp) !== 100 ? accent : 'transparent', resetHp: () => this.setState({ hp: '100' }),
-      tabBody: { Content: 'Asset grid for the selected folder.', Output: 'Log lines, filtered by category and level.', Commands: 'Every change, whoever made it.' }[s.tab],
-      toolTip: 'tool.' + s.tool.toLowerCase(),
+      tabBody: { 'Content Browser': 'Folder tree and tiles for the shown folder.', 'Output Log': 'Log lines, filtered by level and category.', Problems: 'The current problems, each with its location and Fix.' }[s.tab],
+      toolTip: 'tool.set ' + s.tool.toLowerCase(),
       menuOpen: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }),
-      startTask: () => {
-        clearInterval(this.taskT);
-        this.setState({ toasts: [{ kind: 'task', text: 'Compiling shaders', right: '0 / 12', pct: 0 }] });
-        let n = 0;
-        this.taskT = setInterval(() => { n++; const done = n >= 12; this.setState({ toasts: [{ kind: 'task', text: done ? 'Shaders compiled' : 'Compiling shaders', right: n + ' / 12', pct: Math.round(n / 12 * 100) }] }); if (done) clearInterval(this.taskT); }, 220);
-      },
-      notifyErr: () => this.setState({ toasts: [{ kind: 'error', text: 'Import failed: hero.png is not a valid PNG', right: 'Details ›', pct: 0 }].concat(s.toasts).slice(0, 2) }),
+      notifyErr: () => this.setState({ ptErr: 'Import failed: Hero is not a valid PNG' }),
       dlgOpen: s.dlg, openDlg: () => this.setState({ dlg: true }), cancelDlg: () => this.setState({ dlg: false, dlgResult: 'Cancelled' }), okDlg: () => this.setState({ dlg: false, dlgResult: 'Deleted · Ctrl Z to undo' }), dlgResult: s.dlgResult
     };
   }

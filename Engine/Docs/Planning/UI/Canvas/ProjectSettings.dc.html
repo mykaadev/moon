@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Project Settings and Editor Preferences</title>
+<title>Settings</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -15,6 +15,7 @@ body{margin:0;background:#111317}
 a{color:#86A9F4}a:hover{color:#A9C2F8}
 .ui{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#E4E7EC;line-height:1.3}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4}
 .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
 button:disabled{cursor:not-allowed}
@@ -27,144 +28,236 @@ input{font:inherit;color:inherit}
 .fld:focus{border-color:#86A9F4}
 .scroll{overflow:auto}
 .scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
-.checker{background-color:#22262E;background-image:repeating-conic-gradient(#2A2F38 0 25%,transparent 0 50%);background-size:16px 16px}
 .sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
-.ph{height:26px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#15181D;border-bottom:1px solid #23272F;font-weight:600}
-.row{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;min-height:22px}
-.lab{display:flex;align-items:center;height:22px;padding:0 6px 0 10px;border-right:1px solid #23272F;color:#A0A7B4;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.val{padding:1px 6px;min-width:0}
-.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:3px;font-weight:600}
 .seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115}
 .seg button{height:20px;padding:0 8px;border-radius:2px;font-size:11.5px}
-.doctab{display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;border-right:1px solid #1A1D23}
-.doctab:hover{background:#1D2027}
+.chip{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:8px;font-size:10px;font-weight:600;white-space:nowrap}
+.mi{width:100%;height:24px;display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left;white-space:nowrap}
+.mi:hover{background:#2A3040}
 </style>
 </helmet>
 
 <div class="ui" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column">
-  <div role="toolbar" aria-label="Settings" style="min-height: 36px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 10px; background: #15181D; border-bottom: 1px solid #23272F">
-    <span style="font-weight: 600; font-size: 13px">Settings</span>
-    <span style="color: #858D9B">Moon Miner</span>
-    <label style="display: flex; align-items: center; gap: 5px; width: 280px; height: 24px; padding: 0 7px; margin-left: 10px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">⌕<input aria-label="Search all settings" placeholder="Search all settings" value="{{ q }}" onChange="{{ onQ }}" style="flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 12px"></label>
-    <button class="tb" onClick="{{ toggleMod }}" aria-pressed="{{ modOnly }}" style="border: 1px solid {{ modBorder }}"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span>Changed only</button>
-    <div style="flex: 1 1 20px"></div>
-    <span style="color: #858D9B">Save changes to</span>
-    <div class="seg" role="radiogroup" aria-label="Save target"><sc-for list="{{ targets }}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" title="{{ o.tip }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div>
-  </div>
-
-  <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
-    <nav aria-label="Categories" class="scroll" style="flex: 0 1 230px; min-width: 200px; background: #181B21; border-right: 1px solid #23272F">
-      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="14">
-        <sc-if value="{{ n.header }}" hint-placeholder-val="{{ false }}"><div class="sec">{{ n.label }}</div></sc-if>
-        <sc-if value="{{ n.item }}" hint-placeholder-val="{{ true }}">
-          <button class="hov" onClick="{{ n.pick }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 18px; text-align: left; background: {{ n.bg }}; color: {{ n.fg }}">
-            <span style="flex: 1">{{ n.label }}</span>
-            <sc-if value="{{ n.changed }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: {{ accent }}">{{ n.changed }}</span></sc-if>
-          </button>
-        </sc-if>
-      </sc-for>
-    </nav>
-
-    <section aria-label="Settings" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; background: #181B21">
-      <div style="flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #23272F">
-        <div style="font-size: 14px; font-weight: 600">{{ title }}</div>
-        <div style="color: #A0A7B4; margin-top: 2px">{{ blurb }}</div>
+  <sc-if value="{{ closed }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; color: #A0A7B4">
+        Settings is closed.
+        <button class="tb" onClick="{{ reopen }}" style="border: 1px solid #2B303A; color: #E4E7EC">Open Settings <span class="kbd">Ctrl ,</span></button>
       </div>
+    </div>
+  </sc-if>
 
-      <sc-if value="{{ isShortcuts }}" hint-placeholder-val="{{ false }}">
-        <div class="scroll" style="flex: 1; min-height: 0">
-          <div role="row" style="height: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 200px 140px 30px; align-items: center; font-size: 10.5px; color: #858D9B; background: #15181D; border-bottom: 1px solid #23272F"><span style="padding-left: 12px">Command</span><span style="padding-left: 6px">Id</span><span style="padding-left: 6px">Shortcut</span><span></span></div>
-          <sc-for list="{{ shortcuts }}" as="k" hint-placeholder-count="10">
-            <div style="height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 200px 140px 30px; align-items: center; background: {{ k.bg }}">
-              <span style="padding-left: 12px">{{ k.label }}</span>
-              <span class="mono" style="padding-left: 6px; font-size: 11px; color: #858D9B">{{ k.id }}</span>
-              <span style="padding: 0 6px"><button onClick="{{ k.capture }}" onKeyDown="{{ k.onKey }}" title="Click, then press the new shortcut" style="width: 100%; height: 20px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; background: {{ k.keyBg }}; border: 1px solid {{ k.keyBorder }}; color: {{ k.keyFg }}">{{ k.key }}</button></span>
-              <span title="{{ k.conflictTip }}" style="color: #EE7D86; text-align: center">{{ k.conflict }}</span>
-            </div>
-          </sc-for>
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+  <div role="dialog" aria-label="Settings" style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #181B21; border: 1px solid #353B47">
+    <div style="height: 30px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; background: #0C0E11; border-bottom: 1px solid #23272F">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #A0A7B4"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>
+      <span style="font-weight: 600">Settings</span>
+      <span style="color: #858D9B">Outpost</span>
+      <span class="kbd">Ctrl ,</span>
+      <div style="flex: 1"></div>
+      <button class="tb" onClick="{{ close }}" aria-label="Close Settings" title="Close Settings (Esc with the search empty)" style="padding: 0; width: 24px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+
+    <div role="toolbar" aria-label="Find settings" style="min-height: 36px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 10px; background: #15181D; border-bottom: 1px solid #23272F">
+      <label style="display: flex; align-items: center; gap: 6px; width: 340px; height: 24px; padding: 0 7px; border-radius: 3px; background: #0F1115; border: 1px solid {{ qBorder }}; color: #858D9B">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+        <input aria-label="Search project and editor settings" autofocus="autofocus" placeholder="Search project and editor settings" value="{{ q }}" onChange="{{ onQ }}" onKeyDown="{{ onQKey }}" style="flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 12px; color: #E4E7EC">
+        <sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}"><span class="kbd" title="Esc clears the search; a second Esc closes Settings">Esc</span></sc-if>
+      </label>
+      <button class="tb" onClick="{{ toggleMod }}" aria-pressed="{{ modOnly }}" title="Show only settings that differ from their default" style="border: 1px solid {{ modBorder }}; color: {{ modFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg>Modified<span style="color: #858D9B">{{ modCount }}</span></button>
+      <div style="flex: 1 1 20px"></div>
+      <span style="display: inline-flex; align-items: center; gap: 6px; color: #858D9B; font-size: 11px">Scope <span class="chip" style="background: #1D2740; color: #A9C2F8">Project</span><span>shared</span><span class="chip" style="background: #16301F; color: #8FDCAB">Editor</span><span>yours</span></span>
+    </div>
+
+    <div style="flex: 1 1 0; min-height: 0; display: flex; overflow: hidden">
+      <nav aria-label="Sections" class="scroll" style="flex: 0 0 220px; background: #15181D; border-right: 1px solid #23272F">
+        <sc-for list="{{ nav }}" as="n" hint-placeholder-count="16">
+          <sc-if value="{{ n.header }}" hint-placeholder-val="{{ false }}"><div class="sec"><span class="chip" style="background: {{ n.chipBg }}; color: {{ n.chipFg }}">{{ n.label }}</span><span style="font-weight: 400; font-size: 10.5px; color: #858D9B">{{ n.note }}</span></div></sc-if>
+          <sc-if value="{{ n.fold }}" hint-placeholder-val="{{ false }}">
+            <button class="hov" onClick="{{ n.pick }}" aria-expanded="{{ n.expanded }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 4px; padding: 0 10px 0 12px; text-align: left; color: #C5CAD3">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; transform: rotate({{ n.rot }})"><path d="M9 6l6 6-6 6"></path></svg>
+              <span style="flex: 1">{{ n.label }}</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ n.item }}" hint-placeholder-val="{{ true }}">
+            <button class="hov" onClick="{{ n.pick }}" aria-current="{{ n.current }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 {{ n.pad }}; text-align: left; background: {{ n.bg }}; color: {{ n.fg }}">
+              <span style="flex: 1">{{ n.label }}</span>
+              <sc-if value="{{ n.changed }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: #A0A7B4">{{ n.changed }}</span></sc-if>
+            </button>
+          </sc-if>
+        </sc-for>
+      </nav>
+
+      <section aria-label="{{ title }}" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: #181B21">
+        <div style="flex: none; padding: 10px 12px 8px; border-bottom: 1px solid #23272F">
+          <div style="font-size: 14px; font-weight: 600">{{ title }}</div>
+          <div style="color: #A0A7B4; margin-top: 2px">{{ blurb }}</div>
         </div>
-      </sc-if>
 
-      <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
-        <div class="scroll" style="flex: 1; min-height: 0">
-          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
-            <div style="background: {{ r.bg }}">
-              <div style="display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 120px 26px; align-items: center; min-height: 26px">
-                <span title="{{ r.desc }}" style="display: flex; align-items: center; gap: 6px; padding: 0 8px 0 12px; height: 26px; border-right: 1px solid #23272F; overflow: hidden">
-                  <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ r.dot }}"></span>
-                  <span style="color: {{ r.labelFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.label }}</span>
-                  <sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-label="Read-only" style="width: 12px; height: 12px; flex: none; color: #858D9B"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
-                  <sc-if value="{{ r.where }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; color: #6B7280">{{ r.where }}</span></sc-if>
-                </span>
-                <div style="padding: 2px 8px; min-width: 0">
-                  <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.bool }}" onChange="{{ r.setBool }}" disabled="{{ r.ro }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
-                  <sc-if value="{{ r.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ r.label }}" value="{{ r.v }}" onChange="{{ r.set }}" disabled="{{ r.ro }}"></sc-if>
-                  <sc-if value="{{ r.isEnum }}" hint-placeholder-val="{{ false }}"><div class="seg" style="width: fit-content"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></sc-if>
-                </div>
-                <button onClick="{{ r.toggle }}" aria-expanded="{{ r.open }}" title="Show every layer that sets this value" style="justify-self: start; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 9px; font-size: 10.5px; background: {{ r.srcBg }}; color: {{ r.srcFg }}">{{ r.src }} ▾</button>
-                <span>
-                  <sc-if value="{{ r.canReset }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.reset }}" aria-label="Remove from {{ r.targetName }}" title="Remove from the {{ r.targetName }} layer" style="color: {{ accent }}">↺</button></sc-if>
-                </span>
-              </div>
-              <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
-                <div style="padding: 4px 12px 8px 24px; background: #15181D">
-                  <sc-for list="{{ r.stack }}" as="l" hint-placeholder-count="3">
-                    <div style="height: 20px; display: grid; grid-template-columns: 110px minmax(0, 1fr) 140px; align-items: center; gap: 8px; font-size: 11px">
-                      <span style="color: {{ l.fg }}">{{ l.name }}</span>
-                      <span class="mono" style="color: #6B7280; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ l.file }}</span>
-                      <span class="mono" style="color: {{ l.valFg }}; text-decoration: {{ l.deco }}">{{ l.v }}</span>
+        <sc-if value="{{ isShortcuts }}" hint-placeholder-val="{{ false }}">
+          <div class="scroll" style="flex: 1; min-height: 0">
+            <sc-for list="{{ keyGroups }}" as="g" hint-placeholder-count="3">
+              <div class="sec">{{ g.label }}<span style="font-weight: 400; font-size: 10.5px; color: #858D9B">{{ g.note }}</span></div>
+              <sc-for list="{{ g.rows }}" as="k" hint-placeholder-count="6">
+                <div style="background: {{ k.bg }}">
+                  <div style="height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 150px 30px; align-items: center">
+                    <span style="display: flex; align-items: center; gap: 6px; padding-left: 12px; min-width: 0">
+                      <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ k.dot }}"></span>
+                      <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ k.label }}</span>
+                    </span>
+                    <span style="padding: 0 6px"><button onClick="{{ k.capture }}" onKeyDown="{{ k.onKey }}" aria-label="Shortcut for {{ k.label }}: {{ k.key }}" title="Click, then press the new keys. Esc cancels." style="width: 100%; height: 20px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; background: {{ k.keyBg }}; border: 1px solid {{ k.keyBorder }}; color: {{ k.keyFg }}">{{ k.key }}</button></span>
+                    <span style="display: flex; justify-content: center">
+                      <sc-if value="{{ k.canReset }}" hint-placeholder-val="{{ false }}"><button onClick="{{ k.reset }}" aria-label="Reset {{ k.label }} to {{ k.def }}" title="Reset to {{ k.def }}" style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ accent }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button></sc-if>
+                    </span>
+                  </div>
+                  <sc-if value="{{ k.clash }}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 6px 22px; background: rgba(230,176,97,.08); border-top: 1px solid rgba(230,176,97,.25); color: #E6C48F; font-size: 11.5px">
+                      <span style="flex: 1">{{ k.clashText }}</span>
+                      <button class="tb" onClick="{{ k.replace }}" style="height: 20px; border: 1px solid #5A4A2E; color: #E4E7EC">Replace</button>
+                      <button class="tb" onClick="{{ k.cancel }}" style="height: 20px; border: 1px solid #2B303A">Cancel</button>
                     </div>
-                  </sc-for>
+                  </sc-if>
                 </div>
-              </sc-if>
-            </div>
-          </sc-for>
-          <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; text-align: center; color: #858D9B">Nothing matches.</div></sc-if>
-        </div>
-      </sc-if>
+              </sc-for>
+            </sc-for>
+            <sc-if value="{{ keysEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; text-align: center; color: #858D9B">No command matches.</div></sc-if>
+          </div>
+        </sc-if>
 
-      <div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid #23272F; color: #858D9B; font-size: 11.5px">
-        <span style="flex: 1">Layers apply in order: Default → Project → Platform → User → Command line. Shipping builds never read the User layer.</span>
-        <span class="mono" style="font-size: 11px">{{ targetFile }}</span>
-      </div>
-    </section>
+        <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+          <div class="scroll" style="flex: 1; min-height: 0">
+            <sc-for list="{{ groups }}" as="g" hint-placeholder-count="1">
+              <sc-if value="{{ g.showHead }}" hint-placeholder-val="{{ false }}"><button class="sec hov" onClick="{{ g.pick }}" title="Open the {{ g.label }} section" style="width: 100%; text-align: left">{{ g.label }}<span class="chip" style="background: {{ g.chipBg }}; color: {{ g.chipFg }}">{{ g.scope }}</span></button></sc-if>
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="6">
+                <div style="position: relative; background: {{ r.bg }}">
+                  <div style="display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr) auto 24px 24px; align-items: center; gap: 0; min-height: 40px">
+                    <div style="display: flex; gap: 6px; padding: 4px 8px 4px 12px; min-width: 0; align-self: stretch; align-items: center; border-right: 1px solid #23272F">
+                      <span style="width: 4px; height: 4px; flex: none; border-radius: 2px; background: {{ r.dot }}"></span>
+                      <span style="min-width: 0">
+                        <span style="display: flex; align-items: center; gap: 5px">
+                          <span style="color: {{ r.labelFg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.label }}</span>
+                          <sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4"></path></svg></sc-if>
+                        </span>
+                        <span style="display: block; margin-top: 1px; font-size: 11px; color: #858D9B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" title="{{ r.desc }}">{{ r.desc }}</span>
+                      </span>
+                    </div>
+                    <div style="padding: 2px 8px; min-width: 0">
+                      <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.bool }}" onChange="{{ r.setBool }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
+                      <sc-if value="{{ r.isText }}" hint-placeholder-val="{{ true }}"><input class="fld mono" aria-label="{{ r.label }}" value="{{ r.v }}" onChange="{{ r.set }}" disabled="{{ r.lock }}" style="max-width: 320px; color: {{ r.fieldFg }}"></sc-if>
+                      <sc-if value="{{ r.isAsset }}" hint-placeholder-val="{{ false }}">
+                        <div style="display: flex; align-items: center; gap: 4px; max-width: 320px">
+                          <input class="fld" aria-label="{{ r.label }}" value="{{ r.v }}" onChange="{{ r.set }}">
+                          <button class="tb" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B)" style="height: 20px; width: 22px; min-width: 22px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg></button>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ r.isEnum }}" hint-placeholder-val="{{ false }}"><div class="seg" role="radiogroup" aria-label="{{ r.label }}" style="width: fit-content"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="2"><button role="radio" onClick="{{ o.pick }}" aria-checked="{{ o.on }}" style="background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button></sc-for></div></sc-if>
+                    </div>
+                    <span style="display: flex; align-items: center; gap: 4px; padding: 0 6px; justify-content: flex-end">
+                      <sc-if value="{{ r.linux }}" hint-placeholder-val="{{ false }}"><span class="chip" title="{{ r.linuxTip }}" style="background: #2A2F39; color: #E4E7EC">Linux: {{ r.linuxV }}</span></sc-if>
+                      <span class="chip" title="{{ r.scopeTip }}" style="background: {{ r.chipBg }}; color: {{ r.chipFg }}">{{ r.scope }}</span>
+                    </span>
+                    <span style="display: flex; justify-content: center">
+                      <sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.reset }}" aria-label="Reset {{ r.label }} to {{ r.def }}" title="Differs from the default ({{ r.def }}). Click to reset." style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{ accent }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v5h5"></path></svg></button></sc-if>
+                    </span>
+                    <span style="display: flex; justify-content: center">
+                      <button class="tb" onClick="{{ r.menu }}" aria-label="More for {{ r.label }}" aria-expanded="{{ r.menuOpen }}" aria-haspopup="menu" style="height: 20px; width: 20px; min-width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button>
+                    </span>
+                  </div>
+                  <sc-if value="{{ r.menuOpen }}" hint-placeholder-val="{{ false }}">
+                    <div role="menu" aria-label="{{ r.label }}" style="position: absolute; right: 6px; top: 32px; z-index: 10; width: 250px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
+                      <sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><button role="menuitem" class="mi" onClick="{{ r.reset }}"><span style="flex: 1">Reset to Default</span><span class="kbd">{{ r.def }}</span></button></sc-if>
+                      <sc-if value="{{ r.canLinux }}" hint-placeholder-val="{{ false }}"><button role="menuitem" class="mi" onClick="{{ r.toggleLinux }}"><span style="flex: 1">{{ r.linuxItem }}</span></button></sc-if>
+                      <button role="menuitem" class="mi" onClick="{{ r.copyName }}"><span style="flex: 1">Copy Setting Name</span><span class="kbd">{{ r.name }}</span></button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </sc-for>
+            <sc-if value="{{ keyHits }}" hint-placeholder-val="{{ false }}"><button class="sec hov" onClick="{{ openKeys }}" style="width: 100%; text-align: left">Keyboard Shortcuts<span class="chip" style="background: #16301F; color: #8FDCAB">Editor</span><span style="flex: 1; font-weight: 400; color: #A0A7B4">{{ keyHits }}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="M9 6l6 6-6 6"></path></svg></button></sc-if>
+            <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 20px; text-align: center; color: #858D9B">Nothing matches. Esc clears the search.</div></sc-if>
+          </div>
+        </sc-if>
+
+        <div style="flex: none; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-top: 1px solid #23272F; background: #15181D; color: #A0A7B4; font-size: 11.5px">
+          <sc-if value="{{ didSave }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FDCAB"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+          <span style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ footText }}</span>
+          <span class="mono" style="font-size: 11px; color: #C5CAD3">{{ footFile }}</span>
+        </div>
+      </section>
+    </div>
   </div>
+  </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  state = { sec: 'Physics', q: '', modOnly: false, target: 'Project', open: {}, capture: '', vals: null, keys: null };
+  state = { sec: 'Rendering', q: '', modOnly: false, advOpen: false, menu: '', vals: null, linux: null, keys: null, capture: '', clash: null, saved: null, copied: '', closed: false };
 
-  layers() { return [['Engine', 'registered by code'], ['Project', 'Config/Project.toml'], ['Linux', 'Config/Platforms/Linux.toml'], ['User', '~/.local/share/Engine/User.toml'], ['Cmd', 'command line']]; }
+  files() { return { Project: 'Config/Project.toml', Editor: '~/.local/share/Moon/Editor.toml', Linux: 'Config/Platforms/Linux.toml' }; }
 
+  // [section, label, setting name, kind, default, current value, description]
   settings() {
     return [
-      ['General', 'Project Name', 'lock', { Project: 'MoonMiner' }, 'Names the project’s folder and files; the Launcher makes projects with it'],
-      ['General', 'Version', 'text', { Engine: '0.1.0', Project: '0.3.0' }, 'The game’s own version'],
-      ['General', 'Description', 'text', { Engine: '', Project: 'Mine helium-3 on the Moon before the oxygen runs out.' }, 'Shown in the Launcher'],
-      ['Maps & Startup', 'Startup Level', 'text', { Engine: 'None', Project: 'Levels/Mine_01' }, 'The level the game starts in and the editor opens; Set as Startup Level writes it'],
-      ['Maps & Startup', 'Startup Data', 'text', { Engine: 'None', Project: 'Data/MoonMiner.data' }, 'Data asset loaded before the first level'],
-      ['Logging', 'Level', 'enum:Verbose|Info|Warning|Error', { Engine: 'Info' }, 'The least important log messages that are written'],
-      ['MoonMiner', 'Show Colliders', 'bool', { Engine: 'false' }, 'Registered by the game: draws collision shapes'],
-      ['MoonMiner', 'Draw Stars', 'bool', { Engine: 'true' }, 'Registered by the game: the star field behind the Moon'],
-      ['Physics', 'Fixed Step Rate', 'lock', { Engine: '60', Project: '60' }, 'Fixed steps per second; read at start'],
-      ['Physics', 'Max Steps Per Frame', 'text', { Engine: '5' }, 'Catch-up limit after a slow frame'],
-      ['Physics', 'Time Scale', 'text', { Engine: '1.0', Cmd: '0.5' }, 'Slows or speeds up the game'],
-      ['Rendering', 'VSync', 'bool', { Engine: 'true', Linux: 'false' }, 'Wait for the display refresh'],
-      ['Appearance', 'Density', 'enum:Compact|Comfortable', { Engine: 'Compact' }, 'Row height and padding'],
-      ['Appearance', 'Scale', 'enum:100 %|125 %|150 %', { Engine: '100 %', User: '125 %' }, 'Multiplies the display scale'],
-      ['Editor', 'Build Configuration', 'enum:Debug|Development|Shipping', { Engine: 'Development' }, 'The configuration that Build and Build & Run use'],
-      ['Editor', 'Agent Policy', 'enum:ask|destructive|all', { Engine: 'destructive' }, 'What an AI agent may do in the editor without asking']
+      ['General', 'Project Name', 'project.name', 'lock', 'Outpost', 'Outpost', 'Names the project folder and its files; set when the project is made'],
+      ['General', 'Version', 'project.version', 'text', '0.1.0', '0.4.0', 'The game version shown in the Launcher and in crash reports'],
+      ['General', 'Description', 'project.description', 'text', '', 'Keep the outpost running on a moon of a gas giant.', 'One line shown under the name in the Launcher'],
+      ['Startup Scene', 'Startup Scene', 'project.startupScene', 'asset', 'None', 'Outpost', 'The scene the game starts in, and the editor opens when there is no session'],
+      ['Startup Scene', 'Startup Data', 'project.startupData', 'asset', 'None', 'OutpostData', 'Data asset loaded before the first scene'],
+      ['Input', 'Default Input Map', 'input.defaultMap', 'asset', 'None', 'OutpostInput', 'The input map the game starts with'],
+      ['Input', 'Mouse Sensitivity', 'input.mouseSensitivity', 'text', '1.0', '1.0', 'Multiplies mouse look in the game'],
+      ['Physics', 'Fixed Step Rate', 'p.fixedStepRate', 'text', '60', '60', 'Physics steps per second; applies on the next Play'],
+      ['Physics', 'Max Steps Per Frame', 'p.maxSteps', 'text', '5', '5', 'Catch-up limit after a slow frame'],
+      ['Physics', 'Time Scale', 'p.timeScale', 'text', '1.0', '1.0', 'Slows down or speeds up the whole game'],
+      ['Physics', 'Gravity', 'p.gravity', 'text', '-9.81', '-1.62', 'Downward acceleration in m/s²'],
+      ['Audio', 'Master Volume', 'a.masterVolume', 'text', '1.0', '0.8', 'Volume of every sound, from 0 to 1'],
+      ['Audio', 'Max Voices', 'a.maxVoices', 'text', '32', '32', 'Sounds that can play at once; the quietest stop first'],
+      ['Rendering', 'VSync', 'r.vsync', 'bool', 'true', 'true', 'Wait for the display refresh before showing a frame'],
+      ['Rendering', 'Shadow Quality', 'r.shadowQuality', 'enum:Low|Medium|High', 'Medium', 'High', 'Shadow map resolution and filtering'],
+      ['Rendering', 'Scatter Density', 'r.scatter.density', 'text', '1.0', '1.0', 'Multiplies the grass and rocks placed by scatter'],
+      ['Rendering', 'Scatter Distance', 'r.scatter.distance', 'text', '120', '80', 'Meters from the camera where scatter fades out'],
+      ['Logging', 'Log Level', 'log.level', 'enum:Verbose|Info|Warning|Error', 'Info', 'Info', 'The least important messages the log keeps'],
+      ['Debug', 'Show Colliders', 'debug.colliders', 'bool', 'false', 'false', 'Draws collision shapes while the game plays'],
+      ['Appearance', 'Density', 'editor.density', 'enum:Compact|Comfortable', 'Compact', 'Compact', 'Row height and padding in every panel'],
+      ['Appearance', 'UI Scale', 'editor.uiScale', 'enum:100 %|125 %|150 %', '100 %', '125 %', 'Multiplies the display scale; Ctrl = and Ctrl − change it anywhere'],
+      ['Navigation', 'Fly Speed', 'editor.flySpeed', 'text', '8', '8', 'Camera speed in m/s while flying with the right mouse button; the wheel changes it'],
+      ['Editing', 'Restore Session', 'editor.restoreSession', 'bool', 'true', 'true', 'Reopen the last documents, cameras and selections at launch'],
+      ['Editing', 'Autosave Interval', 'editor.autosave', 'enum:Off|1 min|2 min|5 min', '2 min', '2 min', 'Writes changed documents to Saved/Autosave; always before Play and Build'],
+      ['Build', 'Configuration', 'editor.buildConfig', 'enum:Debug|Development|Shipping', 'Development', 'Development', 'What Build (Ctrl Shift B) and Build & Run (Ctrl F5) produce']
     ];
   }
 
-  sections() {
-    // The project file's two sections, then one for each area of registered settings, sorted; the editor's own last
-    return [['Project', ['General', 'Maps & Startup', 'Logging', 'MoonMiner', 'Physics', 'Rendering']], ['Editor Preferences', ['Appearance', 'Editor', 'Keyboard Shortcuts']]];
+  linuxDefaults() { return { 'r.vsync': 'false' }; }
+
+  projectSecs() { return ['General', 'Startup Scene', 'Input', 'Physics', 'Audio', 'Rendering', 'Logging', 'Debug']; }
+  editorSecs() { return ['Appearance', 'Navigation', 'Editing', 'Build', 'Keyboard Shortcuts']; }
+
+  blurbs() {
+    return {
+      General: 'Who the game is: its name, version and the line the Launcher shows.',
+      'Startup Scene': 'What the game opens with. The editor opens it too when there is no session to restore.',
+      Input: 'The input map the game starts with and how the mouse feels.',
+      Physics: 'How the simulation steps. Changes apply on the next Play.',
+      Audio: 'How loud the game is and how many sounds it mixes.',
+      Rendering: 'How frames are drawn, including where scatter places grass and rocks.',
+      Logging: 'What the Output Log and the log file keep.',
+      Debug: 'Drawing aids for the game while it plays.',
+      Appearance: 'How the editor looks. Only you see these.',
+      Navigation: 'How the viewport camera moves.',
+      Editing: 'What comes back at launch and how often your work is autosaved.',
+      Build: 'What Build and Build & Run produce.',
+      'Keyboard Shortcuts': 'Every command and its key, by scope. Click a key and press the new keys. A key used twice in one scope is never saved.'
+    };
   }
 
+  // [scope, scope note, [label, default key]]
   shortcutDefs() {
-    return [['Select Tool', 'tool.select', 'Q'], ['Move Tool', 'tool.move', 'W'], ['Rotate Tool', 'tool.rotate', 'E'], ['Scale Tool', 'tool.scale', 'R'], ['Play', 'play.start', 'Alt P'], ['Stop', 'play.stop', 'Esc'], ['Undo', 'edit.undo', 'Ctrl Z'], ['Redo', 'edit.redo', 'Ctrl Y'], ['Copy', 'edit.copy', 'Ctrl C'], ['Paste', 'edit.paste', 'Ctrl V'], ['Duplicate', 'entity.duplicate', 'Ctrl D'], ['Rename', 'outliner.rename', 'F2'], ['Focus on Selection', 'view.focus', 'F'], ['Show References', 'entity.references', 'Alt Shift R'], ['Run a Command', 'palette.open', 'Ctrl K'], ['Drawer', 'drawer.toggle', 'Ctrl Space'], ['Open Level', 'level.open', 'Ctrl O'], ['Save All', 'file.saveAll', 'Ctrl S'], ['Build & Run', 'build.run', 'Ctrl B']];
+    return [
+      ['Global', 'any panel', [['Find Anything', 'Ctrl K'], ['Open…', 'Ctrl P'], ['New Scene', 'Ctrl N'], ['Save', 'Ctrl S'], ['Save All', 'Ctrl Shift S'], ['Close Document', 'Ctrl W'], ['Previous Document', 'Ctrl Tab'], ['Split Right', 'Ctrl \\'], ['Undo', 'Ctrl Z'], ['Redo', 'Ctrl Y'], ['Undo History', 'Ctrl H'], ['Repeat Last', 'Shift R'], ['Browse to Asset', 'Ctrl B'], ['Show or Hide Content Browser', 'Ctrl Space'], ['Focus Outliner', 'Alt 1'], ['Focus Details', 'Alt 2'], ['Focus Output Log', 'Alt 3'], ['Focus Problems', 'Alt 4'], ['Next Problem', 'F4'], ['Previous Problem', 'Shift F4'], ['Maximize Pane', 'F11'], ['Select None', 'Ctrl Shift A'], ['Previous Selection', 'Ctrl Alt Z'], ['Next Selection', 'Ctrl Alt Y'], ['Group', 'Ctrl G'], ['Ungroup', 'Ctrl Shift G'], ['Make Prefab…', 'Ctrl Alt P'], ['Play', 'Alt P'], ['Show References', 'Alt Shift R'], ['Build & Run', 'Ctrl F5'], ['Build', 'Ctrl Shift B'], ['Settings', 'Ctrl ,'], ['Larger UI', 'Ctrl ='], ['Smaller UI', 'Ctrl −'], ['Reset UI Scale', 'Ctrl 0'], ['Quit', 'Ctrl Q']]],
+      ['Focused panel', 'every panel, the Content Browser too', [['Open', 'Enter'], ['Rename', 'F2'], ['Delete', 'Del'], ['Duplicate', 'Ctrl D'], ['Cut', 'Ctrl X'], ['Copy', 'Ctrl C'], ['Paste', 'Ctrl V'], ['Select All', 'Ctrl A'], ['Invert Selection', 'Ctrl I'], ['Search the Panel', 'Ctrl F']]],
+      ['Scene and prefab', 'the active document', [['Select Tool', 'Q'], ['Move Tool', 'W'], ['Rotate Tool', 'E'], ['Scale Tool', 'R'], ['World / Local Axes', 'X'], ['Frame Selection', 'F'], ['Snap to Floor', 'End'], ['Hide', 'H'], ['Isolate', 'Shift H'], ['Show All', 'Alt H'], ['Grid Step Down', '['], ['Grid Step Up', ']'], ['Open Asset', 'Ctrl E']]],
+      ['Content Browser', 'while it has focus', [['Preview', 'Space'], ['New Folder', 'Ctrl Shift N']]],
+      ['Playing', 'while the game has the keyboard', [['Pause', 'Pause'], ['Stop', 'Esc']]]
+    ];
   }
 
   renderVals() {
@@ -172,81 +265,150 @@ class Component extends DCLogic {
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const ROW = ['#181B21', '#1C1F26'];
-    const L = this.layers();
-    const vals = s.vals || this.settings().map((x) => Object.assign({}, x[3]));
-    const editorSec = { Appearance: 1, Editor: 1, 'Keyboard Shortcuts': 1 };
-    const fileSec = { General: 1, 'Maps & Startup': 1 };
-    const look = { Engine: ['#20242C', '#A0A7B4'], Project: ['#1D2740', '#A9C2F8'], Linux: ['#2A2F39', '#E4E7EC'], User: ['#16301F', '#8FDCAB'], Cmd: ['#15292E', '#8FD3E0'] };
-    const label = { Engine: 'Default', Project: 'Project', Linux: 'Linux', User: 'User', Cmd: 'Command line' };
-    const eff = (v) => { let src = 'Engine', val = v.Engine; L.forEach(([k]) => { if (k in v) { src = k; val = v[k]; } }); return { src, val }; };
-    const q = s.q.trim().toLowerCase();
+    const F = this.files();
+    const look = { Project: ['#1D2740', '#A9C2F8'], Editor: ['#16301F', '#8FDCAB'] };
+    const scopeOf = (sec) => (this.editorSecs().includes(sec) ? 'Editor' : 'Project');
     const defs = this.settings();
-    const rows = [];
-    defs.forEach((d, i) => {
-      const [sec, name, kind, , desc] = d;
-      if (q ? !(name + ' ' + sec + ' ' + desc).toLowerCase().includes(q) : sec !== s.sec) return;
-      const v = vals[i];
-      const e = eff(v);
-      const changed = e.src !== 'Engine';
-      if (s.modOnly && !changed) return;
-      const target = editorSec[sec] ? 'User' : (fileSec[sec] ? 'Project' : s.target);
-      const write = (nv) => { const nvals = vals.map((x) => Object.assign({}, x)); nvals[i][target] = nv; this.setState({ vals: nvals }); };
-      const isEnum = kind.startsWith('enum:');
-      const opts = isEnum ? kind.slice(5).split('|').map((o) => ({ label: o, on: e.val === o, bg: e.val === o ? '#2A2F39' : 'transparent', fg: e.val === o ? '#E4E7EC' : '#858D9B', pick: () => write(o) })) : [];
-      const top = e.src;
-      const stack = L.filter(([k]) => k in v).map(([k, file]) => ({ name: label[k], file, v: String(v[k]) === '' ? '(empty)' : String(v[k]), fg: look[k][1], valFg: k === top ? '#E4E7EC' : '#6B7280', deco: k === top ? 'none' : 'line-through' }));
-      rows.push({
-        label: name, desc, where: q ? sec : false, v: e.val, bool: e.val === 'true', isBool: kind === 'bool', isText: kind === 'text' || kind === 'lock', isEnum, opts, ro: e.src === 'Cmd' || kind === 'lock', lock: kind === 'lock',
-        dot: changed ? accent : 'transparent', labelFg: changed ? '#E4E7EC' : '#A0A7B4',
-        src: label[e.src], srcBg: look[e.src][0], srcFg: look[e.src][1],
-        open: !!s.open[i], toggle: () => this.setState({ open: Object.assign({}, s.open, { [i]: !s.open[i] }) }), stack,
-        set: (ev) => write(ev.target.value), setBool: (ev) => write(ev.target.checked ? 'true' : 'false'),
-        canReset: target in v && target !== 'Engine', targetName: label[target],
-        reset: () => { const nvals = vals.map((x) => Object.assign({}, x)); delete nvals[i][target]; this.setState({ vals: nvals }); }
+    const vals = s.vals || defs.map((d) => d[5]);
+    const linux = s.linux || Object.assign({}, this.linuxDefaults());
+    const q = s.q.trim().toLowerCase();
+    const isShort = s.sec === 'Keyboard Shortcuts';
+
+    if (s.closed) {
+      return { closed: true, open: false, reopen: () => this.setState({ closed: false }), accent, nav: [], groups: [], keyGroups: [] };
+    }
+
+    const write = (i, nv) => { const nvals = vals.slice(); nvals[i] = nv; const sc = scopeOf(defs[i][0]); this.setState({ vals: nvals, saved: { label: defs[i][1], file: F[sc] }, menu: '' }); };
+    const changedAt = (i) => vals[i] !== defs[i][4];
+    const modCount = defs.filter((d, i) => changedAt(i)).length;
+
+    // Rows: a section page, or search / Modified results grouped by section
+    const across = !!q || s.modOnly;
+    const order = this.projectSecs().concat(this.editorSecs());
+    const groups = [];
+    order.forEach((sec) => {
+      if (sec === 'Keyboard Shortcuts') return;
+      if (!across && sec !== s.sec) return;
+      const rows = [];
+      defs.forEach((d, i) => {
+        const [dsec, label, name, kind, def, , desc] = d;
+        if (dsec !== sec) return;
+        if (q && !(label + ' ' + desc + ' ' + name + ' ' + sec).toLowerCase().includes(q)) return;
+        const changed = changedAt(i);
+        if (s.modOnly && !changed && !(name in linux)) return;
+        const v = vals[i];
+        const sc = scopeOf(sec);
+        const isEnum = kind.startsWith('enum:');
+        const opts = isEnum ? kind.slice(5).split('|').map((o) => ({ label: o, on: v === o, bg: v === o ? '#2A2F39' : 'transparent', fg: v === o ? '#E4E7EC' : '#A0A7B4', pick: () => write(i, o) })) : [];
+        const hasLinux = name in linux;
+        rows.push({
+          label, name, desc, v, def: def === '' ? '(empty)' : def, changed,
+          isBool: kind === 'bool', bool: v === 'true', isText: kind === 'text' || kind === 'lock', isAsset: kind === 'asset', isEnum, opts, lock: kind === 'lock',
+          fieldFg: kind === 'lock' ? '#858D9B' : '#E4E7EC',
+          dot: changed ? accent : 'transparent', labelFg: changed ? '#E4E7EC' : '#C5CAD3',
+          scope: sc, chipBg: look[sc][0], chipFg: look[sc][1], scopeTip: sc === 'Project' ? 'Shared with the team; saved in ' + F.Project : 'Only yours; saved in ' + F.Editor,
+          linux: hasLinux, linuxV: hasLinux ? linux[name] : '', linuxTip: 'On Linux this is ' + (hasLinux ? linux[name] : '') + '; saved in ' + F.Linux,
+          canLinux: sc === 'Project' && kind !== 'lock', linuxItem: hasLinux ? 'Remove Linux Override' : 'Override for Linux',
+          toggleLinux: () => { const nl = Object.assign({}, linux); const file = F.Linux; if (hasLinux) { delete nl[name]; } else { nl[name] = v; } this.setState({ linux: nl, menu: '', saved: { label: label + ' (Linux)', file } }); },
+          menuOpen: s.menu === name, menu: () => this.setState({ menu: s.menu === name ? '' : name }),
+          copyName: () => this.setState({ menu: '', copied: name, saved: null }),
+          set: (ev) => write(i, ev.target.value), setBool: (ev) => write(i, ev.target.checked ? 'true' : 'false'),
+          reset: () => write(i, def)
+        });
       });
+      rows.forEach((r, k) => { r.bg = ROW[k % 2]; });
+      if (rows.length) {
+        const sc = scopeOf(sec);
+        groups.push({ label: sec, rows, showHead: across, scope: sc, chipBg: look[sc][0], chipFg: look[sc][1], pick: () => this.setState({ sec, q: '', modOnly: false, advOpen: s.advOpen || sec === 'Logging' || sec === 'Debug' }) });
+      }
     });
-    rows.forEach((r, i) => { r.bg = ROW[i % 2]; });
+    const rowCount = groups.reduce((n, g) => n + g.rows.length, 0);
 
-    const nav = [];
-    this.sections().forEach(([group, items]) => {
-      nav.push({ header: true, item: false, label: group });
-      items.forEach((it) => {
-        const n = defs.filter((d, i) => d[0] === it && eff(vals[i]).src !== 'Engine').length;
-        nav.push({ header: false, item: true, label: it, changed: n ? n + ' changed' : false, bg: s.sec === it && !q ? hexA(accent, 0.2) : 'transparent', fg: s.sec === it && !q ? '#E4E7EC' : '#C5CAD3', pick: () => this.setState({ sec: it, q: '' }) });
+    // Navigation: Project sections (Advanced folded), then Editor sections
+    const counts = {};
+    defs.forEach((d, i) => { if (changedAt(i)) counts[d[0]] = (counts[d[0]] || 0) + 1; });
+    const keyDefs = this.shortcutDefs();
+    const flat = [];
+    keyDefs.forEach(([scope, , list]) => list.forEach(([label, def]) => flat.push({ scope, label, def })));
+    const keys = s.keys || flat.map((k) => k.def);
+    counts['Keyboard Shortcuts'] = flat.filter((k, i) => keys[i] !== k.def).length;
+    const item = (sec, pad) => {
+      const cur = s.sec === sec && (!across || sec === 'Keyboard Shortcuts');
+      return { header: false, fold: false, item: true, label: sec, pad, current: cur ? 'page' : 'false', changed: counts[sec] ? counts[sec] + ' changed' : false, bg: cur ? hexA(accent, 0.2) : 'transparent', fg: cur ? '#E4E7EC' : '#C5CAD3', pick: () => this.setState({ sec, q: '', modOnly: false, menu: '' }) };
+    };
+    const nav = [{ header: true, fold: false, item: false, label: 'Project', note: 'shared', chipBg: look.Project[0], chipFg: look.Project[1] }];
+    ['General', 'Startup Scene', 'Input', 'Physics', 'Audio', 'Rendering'].forEach((sec) => nav.push(item(sec, '18px')));
+    nav.push({ header: false, fold: true, item: false, label: 'Advanced', expanded: s.advOpen ? 'true' : 'false', rot: s.advOpen ? '90deg' : '0deg', pick: () => this.setState({ advOpen: !s.advOpen }) });
+    if (s.advOpen) { ['Logging', 'Debug'].forEach((sec) => nav.push(item(sec, '30px'))); }
+    nav.push({ header: true, fold: false, item: false, label: 'Editor', note: 'yours', chipBg: look.Editor[0], chipFg: look.Editor[1] });
+    this.editorSecs().forEach((sec) => nav.push(item(sec, '18px')));
+
+    // Keyboard Shortcuts page
+    const keyGroups = [];
+    let fi = 0;
+    keyDefs.forEach(([scope, note, list]) => {
+      const rows = [];
+      list.forEach(([label, def]) => {
+        const i = fi++;
+        if (q && !label.toLowerCase().includes(q)) return;
+        const k = keys[i];
+        if (s.modOnly && k === def) return;
+        const cap = s.capture === i;
+        const clash = s.clash && s.clash.i === i ? s.clash : null;
+        rows.push({
+          label, def, key: cap ? 'Press keys…' : (clash ? clash.key : k),
+          dot: k !== def ? accent : 'transparent', canReset: k !== def,
+          keyBg: cap ? hexA(accent, 0.2) : '#0F1115', keyBorder: cap ? accent : (clash ? '#E6B061' : '#2B303A'), keyFg: cap ? accent : (clash ? '#E6C48F' : '#E4E7EC'),
+          clash: !!clash, clashText: clash ? clash.key + ' is used by ' + flat[clash.other].label + ' (' + clash.where + ').' : '',
+          replace: () => { const nk = keys.slice(); nk[i] = s.clash.key; nk[s.clash.other] = '—'; this.setState({ keys: nk, clash: null, saved: { label: label + ' shortcut', file: F.Editor } }); },
+          cancel: () => this.setState({ clash: null }),
+          capture: () => this.setState({ capture: cap ? '' : i, clash: null }),
+          reset: () => { const nk = keys.slice(); nk[i] = def; this.setState({ keys: nk, saved: { label: label + ' shortcut', file: F.Editor } }); },
+          onKey: (ev) => {
+            if (s.capture !== i) return;
+            if (['Control', 'Shift', 'Alt', 'Meta'].includes(ev.key)) return;
+            ev.preventDefault();
+            if (ev.key === 'Escape' && !ev.ctrlKey && !ev.altKey && !ev.shiftKey) { this.setState({ capture: '' }); return; }
+            const name = (ev.ctrlKey ? 'Ctrl ' : '') + (ev.altKey ? 'Alt ' : '') + (ev.shiftKey ? 'Shift ' : '') + (ev.key === ' ' ? 'Space' : (ev.key === 'Delete' ? 'Del' : (ev.key.length === 1 ? ev.key.toUpperCase() : ev.key)));
+            const shared = ['Focused panel', 'Content Browser'];
+            const meets = (a) => a === scope || (shared.includes(a) && shared.includes(scope));
+            const other = flat.findIndex((f, j) => j !== i && meets(f.scope) && keys[j] === name);
+            if (other >= 0) { const where = scope === 'Content Browser' || flat[other].scope === 'Content Browser' ? 'Content Browser' : scope; this.setState({ capture: '', clash: { i, key: name, other, where } }); return; }
+            const nk = keys.slice(); nk[i] = name;
+            this.setState({ keys: nk, capture: '', saved: { label: label + ' shortcut', file: F.Editor } });
+          }
+        });
       });
+      rows.forEach((r, k) => { r.bg = r.clash ? 'rgba(230,176,97,.06)' : ROW[k % 2]; });
+      if (rows.length) keyGroups.push({ label: scope, note: note, rows });
     });
 
-    const keys = s.keys || this.shortcutDefs().map((x) => x[2]);
-    const shortcuts = this.shortcutDefs().map(([lab, id], i) => {
-      const k = keys[i];
-      const dup = keys.findIndex((x, j) => j !== i && x === k && k !== '—');
-      const cap = s.capture === id;
-      return {
-        label: lab, id: 'keys.' + id, key: cap ? 'Press keys…' : k, bg: dup >= 0 ? 'rgba(238,125,134,.08)' : ROW[i % 2],
-        keyBg: cap ? hexA(accent, 0.2) : '#0F1115', keyBorder: cap ? accent : (dup >= 0 ? '#B4535C' : '#2B303A'), keyFg: cap ? accent : '#E4E7EC',
-        conflict: dup >= 0 ? '!' : '', conflictTip: dup >= 0 ? 'Also used by ' + this.shortcutDefs()[dup][0] : '',
-        capture: () => this.setState({ capture: cap ? '' : id }),
-        onKey: (ev) => {
-          if (s.capture !== id) return;
-          if (['Control', 'Shift', 'Alt', 'Meta'].includes(ev.key)) return;
-          ev.preventDefault();
-          const name = (ev.ctrlKey ? 'Ctrl ' : '') + (ev.altKey ? 'Alt ' : '') + (ev.shiftKey ? 'Shift ' : '') + (ev.key === ' ' ? 'Space' : (ev.key === 'Escape' ? 'Esc' : (ev.key.length === 1 ? ev.key.toUpperCase() : ev.key)));
-          const nk = keys.slice(); nk[i] = name;
-          this.setState({ keys: nk, capture: '' });
-        }
-      };
-    });
+    const keyMatch = q ? flat.filter((k) => k.label.toLowerCase().includes(q)).length : 0;
+    const keyHits = !isShort && keyMatch ? keyMatch + (keyMatch === 1 ? ' command matches' : ' commands match') + ' “' + s.q.trim() + '”' : false;
+    const blurbs = this.blurbs();
+    let title = s.sec;
+    let blurb = blurbs[s.sec];
+    if (!isShort && across) {
+      title = q ? 'Search results' : 'Modified settings';
+      blurb = rowCount + (rowCount === 1 ? ' setting' : ' settings') + (q ? ' match “' + s.q.trim() + '” in labels, descriptions and setting names' : ' differ from their default') + '. Click a section name to open it.';
+    }
 
-    const blurbs = { General: 'Who the game is. Saved in MoonMiner.project; the name stays read-only.', 'Maps & Startup': 'Which level the game starts in and the editor opens. Saved in MoonMiner.project. The default 2D plane is each level’s own, in World Settings.', Logging: 'Settings registered with the log. prefix.', MoonMiner: 'The game’s own settings, registered by its code.', Rendering: 'Settings registered with the r. prefix.', Physics: 'Settings registered with the p. prefix.', Appearance: 'Editor look. Always saved to your own file.', Editor: 'Editor behavior. Always saved to your own file.', 'Keyboard Shortcuts': 'Each command’s keys are a keys.<command> setting in your own file, so the console and files can change them too. Shared keys show red.' };
-    const isShort = s.sec === 'Keyboard Shortcuts' && !q;
-    const targets = [['Project', 'Shared with the team, in source control'], ['Linux', 'Only for Linux builds'], ['User', 'Only you, never shipped']].map(([t, tip]) => ({ label: t === 'Linux' ? 'Platform: Linux' : t, tip, on: s.target === t, bg: s.target === t ? '#2A2F39' : 'transparent', fg: s.target === t ? '#E4E7EC' : '#858D9B', pick: () => this.setState({ target: t }) }));
+    let footText = 'Changes apply and save at once to';
+    let footFile = scopeOf(s.sec) === 'Editor' ? F.Editor : F.Project;
+    if (!isShort && across) { footText = 'Project rows save to ' + F.Project + '. Editor rows save to'; footFile = F.Editor; }
+    if (s.copied) { footText = 'Copied the setting name'; footFile = s.copied; }
+    if (s.saved) { footText = 'Saved ' + s.saved.label + ' to'; footFile = s.saved.file; }
+
     return {
-      accent, nav, rows, shortcuts, targets,
-      q: s.q, onQ: (ev) => this.setState({ q: ev.target.value }),
-      modOnly: s.modOnly, toggleMod: () => this.setState({ modOnly: !s.modOnly }), modBorder: s.modOnly ? accent : '#2B303A',
-      title: q ? 'Search results' : s.sec, blurb: q ? rows.length + ' settings match “' + s.q + '”' : blurbs[s.sec],
-      isShortcuts: isShort, isList: !isShort, empty: !isShort && rows.length === 0,
-      targetFile: 'Saving to ' + (editorSec[s.sec] ? '~/.local/share/Engine/User.toml' : (fileSec[s.sec] ? 'MoonMiner.project' : L.find((l) => l[0] === s.target)[1]))
+      accent, nav, groups, keyGroups, closed: false, open: true,
+      q: s.q, hasQ: !!s.q, qBorder: s.q ? accent : '#2B303A',
+      onQ: (ev) => this.setState({ q: ev.target.value, menu: '' }),
+      onQKey: (ev) => { if (ev.key !== 'Escape') return; ev.preventDefault(); if (s.menu) { this.setState({ menu: '' }); } else if (s.q) { this.setState({ q: '' }); } else { this.setState({ closed: true }); } },
+      close: () => this.setState({ closed: true, menu: '' }),
+      modOnly: s.modOnly ? 'true' : 'false', toggleMod: () => this.setState({ modOnly: !s.modOnly, menu: '' }), modBorder: s.modOnly ? accent : '#2B303A', modFg: s.modOnly ? '#E4E7EC' : '#C5CAD3', modCount: String(modCount),
+      title, blurb,
+      isShortcuts: isShort, isList: !isShort, empty: !isShort && rowCount === 0 && !keyHits, keyHits, openKeys: () => this.setState({ sec: 'Keyboard Shortcuts', modOnly: false, menu: '' }), keysEmpty: isShort && keyGroups.length === 0,
+      didSave: !!s.saved, footText, footFile
     };
   }
 }

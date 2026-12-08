@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Commands, history and agent sessions</title>
+<title>Palette and Undo History</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,282 +23,442 @@ input{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 9px;border-radius:3px;background:#252932;border:1px solid #333944;font-size:12px;white-space:nowrap}
 .btn:hover{background:#2D323C}
 .hov:hover{background:#252932 !important}
+.kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#A0A7B4;white-space:nowrap}
+.fld{height:22px;width:100%;min-width:0;border-radius:3px;background:#0F1115;border:1px solid #2B303A;padding:0 7px;outline:none;font-size:12px}
 .scroll{overflow:auto}
 .scroll::-webkit-scrollbar{width:10px;height:10px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:5px;border:2px solid #15181D}
 </style>
 </helmet>
-<div class="ui" style="width: 100%; min-height: 780px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div class="ui" tabindex="0" onKeyDown="{{ onRootKey }}" style="width: 100%; min-height: 780px; background: #111317; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; outline: none">
   <div>
-    <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Everything is a command</h1>
-    <p style="margin: 0; color: #A0A7B4; max-width: 820px">The palette, the history and the agent panel are three views of one registry. A person, the CLI and an AI agent call the same typed commands, get the same validation, and land in the same undo history.</p>
+    <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">One box, one history</h1>
+    <p style="margin: 0; color: #A0A7B4; max-width: 900px">Every button, menu item, palette row and key runs a registered command. Ctrl K finds anything; Ctrl P is the same box with / typed. Undo History (Ctrl H) copies rows as command lines, and Repeat Last (Shift R) runs the last one again on the selection. Keys are set on the Keyboard Shortcuts page in Settings (Ctrl ,): <a href="ProjectSettings.dc.html">see the Settings board</a>.</p>
   </div>
 
   <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
 
-    <section aria-label="Command palette" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; border-radius: 6px; background: #181B21; border: 1px solid #2B303A; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden">
+    <section aria-label="Palette" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; border-radius: 6px; background: #181B21; border: 1px solid #2B303A; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden">
       <label style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-bottom: 1px solid #23272F">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #858D9B"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
-        <input aria-label="Search commands" placeholder="Type a command, e.g. create, play, rename…" value="{{ query }}" onChange="{{ onQuery }}" onKeyDown="{{ onKey }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 13px">
-        <span class="mono" style="font-size: 11px; color: #858D9B; padding: 2px 6px; border: 1px solid #2B303A; border-radius: 3px">↑↓ Enter</span>
+        <input aria-label="Search or run" placeholder="Search or run…  > commands  / documents and assets  @ entities" value="{{ query }}" onChange="{{ onQuery }}" onKeyDown="{{ onKey }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 13px">
+        <span class="kbd" title="Find anything (Ctrl K)">Ctrl K</span>
       </label>
-      <div style="display: flex; flex-wrap: wrap; min-height: 320px">
-        <div class="scroll" role="listbox" aria-label="Commands" style="flex: 1 1 280px; max-height: 400px; padding: 4px; border-right: 1px solid #23272F">
-          <sc-for list="{{ results }}" as="r" hint-placeholder-count="8">
-            <button role="option" aria-selected="{{ r.sel }}" onClick="{{ r.pick }}" onDoubleClick="{{ r.run }}" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 3px; text-align: left; background: {{ r.bg }}">
-              <span style="font-size: 10.5px; font-weight: 600; width: 52px; flex: none; color: {{ r.catFg }}">{{ r.cat }}</span>
-              <span style="flex: 1; min-width: 0">
-                <span style="display: block; font-weight: 500">{{ r.title }}</span>
-                <span class="mono" style="display: block; font-size: 11px; color: #858D9B">{{ r.id }}</span>
+      <div role="radiogroup" aria-label="Narrow the search" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid #23272F">
+        <sc-for list="{{ prefixes }}" as="p" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" title="{{ p.tip }}" style="height: 20px; display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border-radius: 3px; font-size: 11px; background: {{ p.bg }}; color: {{ p.fg }}">
+            <span class="mono" style="font-weight: 600; color: {{ p.markFg }}">{{ p.mark }}</span>{{ p.label }}
+          </button>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <span style="font-size: 11px; color: #858D9B">Settings and panels match without a prefix</span>
+      </div>
+      <div class="scroll" role="listbox" aria-label="Results" style="height: 336px; padding: 4px 0">
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+          <div>
+            <sc-if value="{{ r.hasHead }}" hint-placeholder-val="{{ false }}">
+              <div style="height: 22px; display: flex; align-items: flex-end; padding: 0 12px 3px; font-size: 10.5px; font-weight: 600; letter-spacing: .5px; color: #858D9B">{{ r.head }}</div>
+            </sc-if>
+            <button role="option" aria-selected="{{ r.sel }}" onClick="{{ r.pick }}" onDoubleClick="{{ r.run }}" title="{{ r.tip }}" style="position: relative; width: 100%; height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; text-align: left; background: {{ r.bg }}">
+              <sc-if value="{{ r.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved changes" style="position: absolute; left: 4px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+              <span style="display: inline-flex; color: {{ r.iconFg }}">
+                <sc-if value="{{ r.isCmd }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8l4 4-4 4M12 16h6"></path></svg></sc-if>
+                <sc-if value="{{ r.isScene }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"></path></svg></sc-if>
+                <sc-if value="{{ r.isAsset }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"></path></svg></sc-if>
+                <sc-if value="{{ r.isEntity }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2"></circle></svg></sc-if>
+                <sc-if value="{{ r.isSetting }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></sc-if>
+                <sc-if value="{{ r.isPanel }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M14 9v11"></path></svg></sc-if>
+                <sc-if value="{{ r.isConsole }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M12 15h5"></path></svg></sc-if>
               </span>
-              <sc-if value="{{ r.destructive }}" hint-placeholder-val="{{ false }}"><span title="Destructive" style="font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #3A1A1E; color: #F5A3AA">deletes</span></sc-if>
-              <sc-if value="{{ r.key }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size: 10.5px; color: #A0A7B4; padding: 1px 5px; border: 1px solid #2B303A; border-radius: 3px">{{ r.key }}</span></sc-if>
+              <span style="flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ r.nameFg }}"><sc-for list="{{ r.parts }}" as="t" hint-placeholder-count="2"><span style="color: {{ t.fg }}; font-weight: {{ t.fw }}">{{ t.t }}</span></sc-for></span>
+              <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: {{ r.ctxFg }}">{{ r.ctx }}</span>
+              <sc-if value="{{ r.hasKey }}" hint-placeholder-val="{{ false }}"><span class="kbd">{{ r.key }}</span></sc-if>
             </button>
-          </sc-for>
-          <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
-            <div style="padding: 20px; color: #858D9B; text-align: center">No command matches. Agents can call <span class="mono">schema.list</span> to see them all.</div>
-          </sc-if>
-        </div>
-        <div style="flex: 1 1 300px; min-width: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px">
-          <div style="display: flex; align-items: center; gap: 8px">
-            <span style="font-weight: 600; font-size: 13px">{{ cur.title }}</span>
-            <span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: {{ cur.undoBg }}; color: {{ cur.undoFg }}">{{ cur.undoText }}</span>
           </div>
-          <div style="font-size: 12.5px; color: #A0A7B4">{{ cur.desc }}</div>
-          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">SCHEMA</div>
-          <div class="mono scroll" style="padding: 8px 10px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.55; white-space: pre; color: #C5CAD3; max-height: 190px">{{ cur.schema }}</div>
-          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">SAME COMMAND FROM A TERMINAL</div>
-          <code class="mono" style="display: block; padding: 8px 10px; border-radius: 6px; background: #0F1115; border: 1px solid #23272F; font-size: 11.5px; color: #8FD3E0; word-break: break-all">{{ cur.cli }}</code>
-          <div style="display: flex; gap: 8px; margin-top: auto">
-            <button class="btn" onClick="{{ runCur }}" style="background: {{ accent }}; border-color: {{ accent }}; color: #0D1220; font-weight: 600">Run</button>
-            <span style="align-self: center; font-size: 11.5px; color: #858D9B">Runs with example inputs and lands in History →</span>
-          </div>
-        </div>
+        </sc-for>
+        <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 24px; color: #858D9B; text-align: center">Nothing matches “{{ query }}”.</div>
+        </sc-if>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 10px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">
+        <span><span class="kbd">Enter</span> run, open, select or jump</span>
+        <span><span class="kbd">Ctrl B</span> Browse to Asset</span>
+        <span><span class="kbd">Ctrl E</span> Open Asset of an entity</span>
+        <span><span class="kbd">↑</span> in an empty box: last console line</span>
+        <span><span class="kbd">Esc</span> clear, then close</span>
+      </div>
+      <div role="status" style="display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; background: #15181D; border-top: 1px solid #23272F; font-size: 11.5px; color: {{ outcomeFg }}">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M5 12l5 5 9-10"></path></svg>
+        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ outcome }}</span>
       </div>
     </section>
 
-    <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
-
-      <section aria-label="History" style="border-radius: 6px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-        <div style="height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F">
-          <span style="font-weight: 600">History</span>
-          <span style="font-size: 11.5px; color: #858D9B">transactions · newest first</span>
-          <div style="flex: 1"></div>
-          <button class="btn" onClick="{{ undo }}" disabled="{{ noUndo }}" style="opacity: {{ undoOpacity }}" aria-label="Undo">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>Undo
-          </button>
-          <button class="btn" onClick="{{ redo }}" disabled="{{ noRedo }}" style="opacity: {{ redoOpacity }}" aria-label="Redo">
-            Redo<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; transform: scaleX(-1)"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>
-          </button>
-        </div>
-        <div class="scroll" style="max-height: 300px; padding: 4px 0">
-          <sc-for list="{{ history }}" as="h" hint-placeholder-count="5">
-            <div style="opacity: {{ h.opacity }}">
-              <button class="hov" onClick="{{ h.toggle }}" aria-expanded="{{ h.open }}" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 22px; text-align: left; background: {{ h.bg }}">
-                <span style="font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 3px; flex: none; background: {{ h.srcBg }}; color: {{ h.srcFg }}">{{ h.src }}</span>
-                <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: {{ h.strike }}">{{ h.title }}</span>
-                <span style="font-size: 11px; color: #858D9B; flex: none">{{ h.count }} · {{ h.when }}</span>
-              </button>
-              <sc-if value="{{ h.open }}" hint-placeholder-val="{{ false }}">
-                <div style="padding: 2px 10px 6px 60px; display: flex; flex-direction: column; gap: 3px">
-                  <sc-for list="{{ h.cmds }}" as="c" hint-placeholder-count="2">
-                    <div class="mono" style="font-size: 11px; color: #A0A7B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c }}</div>
-                  </sc-for>
-                </div>
-              </sc-if>
-              <sc-if value="{{ h.pointer }}" hint-placeholder-val="{{ false }}">
-                <div style="display: flex; align-items: center; gap: 8px; padding: 2px 14px">
-                  <span style="flex: 1; height: 1px; background: {{ accent }}"></span>
-                  <span style="font-size: 10.5px; color: {{ accent }}">you are here · above can be redone</span>
-                </div>
-              </sc-if>
-            </div>
+    <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: #858D9B">
+        <span>Focus</span>
+        <div role="radiogroup" aria-label="Focused panel" style="display: flex; gap: 2px; padding: 2px; border-radius: 4px; background: #0F1115">
+          <sc-for list="{{ targets }}" as="t" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{ t.on }}" onClick="{{ t.pick }}" style="height: 20px; padding: 0 8px; border-radius: 3px; font-size: 11px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button>
           </sc-for>
         </div>
-      </section>
+        <label style="display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; cursor: pointer; color: #A0A7B4">
+          <input type="checkbox" checked="{{ playing }}" onChange="{{ togglePlay }}" style="margin: 0; accent-color: #86A9F4">Game playing
+        </label>
+      </div>
 
-      <section aria-label="Agent session" style="border-radius: 6px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #23272F">
-          <span style="width: 24px; height: 24px; border-radius: 4px; background: #261F3A; color: #C2B0F4; display: flex; align-items: center; justify-content: center">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M12 8V4M9 13v1M15 13v1"></path></svg>
-          </span>
-          <div style="flex: 1; min-width: 0">
-            <div style="font-weight: 600">Agent session</div>
-            <div style="font-size: 11.5px; color: #858D9B">MCP adapter → session mode (JSON-RPC over stdio) · connected</div>
+      <sc-if value="{{ histOpen }}" hint-placeholder-val="{{ true }}">
+        <section aria-label="Undo History" role="dialog" style="border-radius: 6px; background: #181B21; border: 1px solid #2B303A; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden">
+          <div style="height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-bottom: 1px solid #23272F">
+            <span style="font-weight: 600">Undo History</span>
+            <span style="font-size: 10.5px; padding: 1px 6px; border-radius: 3px; background: #1D2740; color: #A9C2F8">{{ histOf }}</span>
+            <div style="flex: 1"></div>
+            <span class="kbd">Ctrl H</span>
+            <button class="hov" onClick="{{ closeHist }}" aria-label="Close (Esc)" title="Close (Esc)" style="width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; color: #A0A7B4">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
           </div>
-          <span style="width: 8px; height: 8px; border-radius: 4px; background: #7DCB9A" title="Connected"></span>
-        </div>
-        <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 7px">
-          <div style="font-size: 12px; color: #A0A7B4">One writer at a time: while this editor is open, CLI and agent commands go through it.</div>
-          <div role="radiogroup" aria-label="Agent permission" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
-            <sc-for list="{{ policies }}" as="p" hint-placeholder-count="3">
-              <button role="radio" aria-checked="{{ p.on }}" onClick="{{ p.pick }}" style="height: 22px; border-radius: 3px; font-size: 11px; font-weight: 500; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button>
-            </sc-for>
+          <div style="display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 10px; font-size: 11px; color: #858D9B; border-bottom: 1px solid #23272F">
+            <span><span class="kbd">Ctrl Z</span> {{ undoLine }}</span>
+            <span><span class="kbd">Ctrl Y</span> {{ redoLine }}</span>
           </div>
-
-          <sc-if value="{{ pending }}" hint-placeholder-val="{{ true }}">
-            <div style="padding: 8px 10px; border-radius: 4px; background: #1E1A2B; border: 1px solid #3D3260; display: flex; flex-direction: column; gap: 8px">
-              <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #C2B0F4; font-weight: 600">Waiting for your approval</div>
-              <div class="mono" style="font-size: 12px">{{ pendingCmd }}</div>
-              <div style="font-size: 12px; color: #A0A7B4">“{{ pendingWhy }}”</div>
-              <div style="display: flex; gap: 6px">
-                <button class="btn" onClick="{{ approve }}" style="background: #7DCB9A; border-color: #7DCB9A; color: #0D1A12; font-weight: 600">Approve</button>
-                <button class="btn" onClick="{{ reject }}">Reject</button>
+          <sc-if value="{{ playLock }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #2A2213; color: #E6B061; font-size: 11.5px; border-bottom: 1px solid #3A2F1A">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3" height="12"></rect><rect x="14" y="6" width="3" height="12"></rect></svg>
+              Undo is off while the game plays. Stop it (Esc) to undo.
+            </div>
+          </sc-if>
+          <div class="scroll" style="max-height: 230px; padding: 2px 0">
+            <sc-for list="{{ hist }}" as="h" hint-placeholder-count="6">
+              <div>
+                <sc-if value="{{ h.pointer }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; align-items: center; gap: 8px; padding: 1px 10px 1px 34px">
+                    <span style="flex: 1; height: 1px; background: {{ accent }}"></span>
+                    <span style="font-size: 10.5px; color: {{ accent }}">now · rows above can be redone</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ h.savedLine }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; align-items: center; gap: 8px; padding: 1px 10px 1px 34px">
+                    <span style="flex: 1; height: 1px; border-top: 1px dashed #4F7A5E"></span>
+                    <span style="font-size: 10.5px; color: #8FDCAB">saved · on disk below this line</span>
+                  </div>
+                </sc-if>
+                <div style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: {{ h.bg }}; opacity: {{ h.opacity }}">
+                  <sc-if value="{{ h.canPick }}" hint-placeholder-val="{{ true }}">
+                    <button role="checkbox" aria-checked="{{ h.picked }}" onClick="{{ h.togglePick }}" aria-label="{{ h.pickLabel }}" title="Pick for Copy as Commands" style="width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px solid {{ h.boxBorder }}; background: {{ h.boxBg }}; color: #0D1220">
+                      <sc-if value="{{ h.picked }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; stroke-width: 3"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{ h.origin }}" hint-placeholder-val="{{ false }}"><span style="width: 14px; flex: none"></span></sc-if>
+                  <button class="hov" onClick="{{ h.jump }}" disabled="{{ h.locked }}" title="{{ h.tip }}" style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 8px; padding: 0 4px; border-radius: 3px; text-align: left">
+                    <sc-if value="{{ h.hasSrc }}" hint-placeholder-val="{{ true }}"><span style="font-size: 10px; font-weight: 600; width: 52px; text-align: center; padding: 1px 0; border-radius: 3px; flex: none; background: {{ h.srcBg }}; color: {{ h.srcFg }}">{{ h.src }}</span></sc-if>
+                    <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ h.fg }}">{{ h.title }}</span>
+                    <span style="font-size: 11px; color: #858D9B; flex: none">{{ h.age }}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          </sc-if>
-          <sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}">
-            <div style="display: flex; align-items: center; gap: 8px">
-              <span style="font-size: 12px; color: #858D9B; flex: 1">No request waiting.</span>
-              <button class="btn" onClick="{{ simulate }}">Simulate an Agent Request</button>
-            </div>
-          </sc-if>
-
-          <div style="font-size: 11px; font-weight: 600; letter-spacing: .5px; color: #858D9B">READS &amp; PLAY CONTROL · NO APPROVAL NEEDED</div>
-          <div class="mono" style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #A0A7B4">
-            <sc-for list="{{ reads }}" as="r" hint-placeholder-count="4">
-              <div style="display: flex; gap: 10px"><span style="color: #5C6370">{{ r.t }}</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.c }}</span></div>
             </sc-for>
           </div>
-        </div>
-      </section>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border-top: 1px solid #23272F">
+            <button class="btn" onClick="{{ copyCmds }}" disabled="{{ noPick }}" style="opacity: {{ copyOpacity }}" title="Copy the picked rows as command lines, oldest first">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>Copy as Commands
+            </button>
+            <span style="font-size: 11px; color: #858D9B">{{ pickCount }}</span>
+            <div style="flex: 1"></div>
+            <span style="font-size: 11px; color: #858D9B" title="{{ repeatTip }}"><span class="kbd">Shift R</span> {{ repeatHint }}</span>
+          </div>
+          <sc-if value="{{ hasCopied }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 0 10px 8px">
+              <div style="font-size: 11px; color: #8FDCAB; margin-bottom: 4px">{{ copiedNote }}</div>
+              <div class="mono scroll" style="padding: 6px 8px; border-radius: 4px; background: #0F1115; border: 1px solid #23272F; font-size: 11px; line-height: 1.55; white-space: pre; color: #8FD3E0; max-height: 96px">{{ copied }}</div>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+      <sc-if value="{{ histClosed }}" hint-placeholder-val="{{ false }}">
+        <button class="btn" onClick="{{ openHist }}" style="align-self: flex-start">Undo History<span class="kbd">Ctrl H</span></button>
+      </sc-if>
+      <div style="font-size: 11px; color: #858D9B; line-height: 1.5">Click a row to jump to it. Pick rows and Copy as Commands: with Repeat Last (Edit, Shift R), that is the macro system. While the Content Browser has focus, the popup and Ctrl Z work on file operations instead.</div>
     </div>
   </div>
+
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1200,"height":780}}'>
 class Component extends DCLogic {
   state = {
-    reads: [['20:42:16', 'capture.screenshot Saved/Shots/agent_0042.png'], ['20:42:15', 'play.step frames=120'], ['20:42:15', 'play.start paused=true'], ['20:42:11', 'query entities where Health.Health < 50 → 2'], ['20:42:10', 'schema.describe Health']].map(([t, c]) => ({ t, c })),
-    query: '', cur: 0, undone: 0, open: { 1: true }, policy: 'destructive', pendingIdx: 0, pending: true, made: [],
-    history: [
-      { src: 'You', title: 'Move 3 entities', when: '1 min', cmds: ['property.set Coin_01 Transform.Position.Y 1080 → 1240', 'property.set Coin_02 Transform.Position.Y 1170 → 1330', 'property.set Coin_03 Transform.Position.Y 1260 → 1420'] },
-      { src: 'Agent', title: 'Spawn enemy wave on platform', when: '4 min', cmds: ['entity.create Slime_02 prefab=Prefabs/Slime parent=Enemies', 'property.set Slime_02 Transform.Position (0, 1120, 520)', 'property.set Slime_02 EnemyAI.PatrolDistance 200 → 320'] },
-      { src: 'CLI', title: 'Set Player health', when: '9 min', cmds: ['property.set Player Health.Health 100 → 80'] },
-      { src: 'You', title: 'Rename Slime → Slime_01', when: '12 min', cmds: ['entity.rename d2f7a9c4… "Slime" → "Slime_01"'] },
-      { src: 'You', title: 'Rename folder Enemy → Enemies', when: '20 min', cmds: ['folder.rename Enemy → Enemies (4 entities)'] }
-    ]
+    query: '', cur: 0, outcome: 'Ctrl K finds anything. Ctrl P is the same box with / typed.', bad: false,
+    ran: ['Frame Selection', 'Save'], lines: ['show wireframe'],
+    histOpen: true, target: 'doc', playing: false, undone: { doc: 0, asset: 0 }, picked: {}, copied: '',
+    hist: {
+      doc: [
+        { src: 'You', title: 'Set Intensity to 4.0 on 3 lights (entities)', age: '20 s', cmd: 'property.set Light.Intensity 4.0 --entity=Lamp_01,Lamp_02,Lamp_03' },
+        { src: 'You', title: 'Move 3 entities', age: '1 min', cmd: 'property.set Transform.Position.Z 200 --op=add --entity=Crate_01,Crate_02,Crate_03' },
+        { src: 'Console', title: 'Rename Habitat → Habitat_01 (entity)', age: '3 min', cmd: 'edit.rename Habitat --name=Habitat_01', saved: true },
+        { src: 'Agent', title: 'Add Point Light to Lamp_03 (entity)', age: '6 min', cmd: 'component.add PointLight --entity=Lamp_03' },
+        { src: 'You', title: 'Make Prefab CrateStack from 3 entities', age: '9 min', cmd: 'prefab.make --entity=Crate_01,Crate_02,Crate_03 --asset=Prefabs/CrateStack' },
+        { src: 'You', title: 'Duplicate Rover_01 (entity)', age: '12 min', cmd: 'edit.duplicate --entity=Rover_01' }
+      ],
+      asset: [
+        { src: 'You', title: 'Rename Crate → CargoCrate (asset)', age: '30 s', cmd: 'edit.rename --asset=Meshes/Props/Crate --name=CargoCrate' },
+        { src: 'You', title: 'Move 3 assets to Meshes/Rocks', age: '2 min', cmd: 'asset.move Rock01,Rock02,Rock03 --folder=Meshes/Rocks' },
+        { src: 'You', title: 'Delete RockOld (asset, to the trash)', age: '5 min', cmd: 'edit.delete --asset=Meshes/RockOld' },
+        { src: 'Console', title: 'New Folder Meshes/Rocks', age: '6 min', cmd: 'content.newfolder Meshes/Rocks' }
+      ]
+    }
   };
 
-  registry() {
+  commands() {
     return [
-      { id: 'entity.create', title: 'Create Entity', cat: 'Entity', key: 'Ctrl Shift N', undo: true, desc: 'Adds an entity to the open level, optionally from a prefab.', inputs: [['name', 'FString', true], ['prefab', 'TAssetRef<FPrefab>'], ['parent', 'FEntityRef']], result: '{ "entity": "FEntityRef" }', cli: '--name=Slime_03 --prefab=Prefabs/Slime --parent=Enemies' },
-      { id: 'entity.rename', title: 'Rename Entity', cat: 'Entity', key: 'F2', undo: true, desc: 'Changes the display name. The id, and every reference to it, stay the same.', inputs: [['entity', 'FEntityRef', true], ['name', 'FString', true]], result: '{}', cli: '--entity=Player --name=Hero' },
-      { id: 'entity.delete', title: 'Delete Entities', cat: 'Entity', key: 'Del', undo: true, destructive: true, desc: 'Removes entities and their children. References to them are reported, not silently cleared.', inputs: [['entities', 'TArray<FEntityRef>', true]], result: '{ "brokenReferences": "TArray<FEntityRef>" }', cli: '--entities=Slime_02' },
-      { id: 'property.set', title: 'Set Property', cat: 'Property', key: '', undo: true, desc: 'Writes one reflected property. ClampMin/ClampMax and types are checked first.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true], ['value', 'reflected type', true]], result: '{ "old": "…", "new": "…" }', cli: '--entity=Player --path=Health.Health --value=80' },
-      { id: 'property.reset', title: 'Reset to Default', cat: 'Property', key: '', undo: true, desc: 'Removes the override so the type default applies again.', inputs: [['entity', 'FEntityRef', true], ['path', 'FString', true]], result: '{}', cli: '--entity=Player --path=Health.Health' },
-      { id: 'entity.move', title: 'Move to Folder', cat: 'Entity', key: '', undo: true, desc: 'Puts entities in an Outliner folder. Folders only organise the Outliner; they have no transform and are not part of the game.', inputs: [['entities', 'TArray<FEntityRef>'], ['folder', 'FString']], result: '{}', cli: '--entities=Slime_01,Slime_02 --folder=Enemies' },
-      { id: 'folder.rename', title: 'Rename Folder', cat: 'Entity', key: '', undo: true, desc: 'Renames an Outliner folder, for every entity in it.', inputs: [['folder', 'FString', true], ['name', 'FString', true]], result: '{}', cli: '--folder=Enemies --name=Slimes' },
-      { id: 'entity.setActive', title: 'Set Active', cat: 'Entity', key: '', undo: true, desc: 'Switches an entity on or off. An entity that is off is not drawn, and its behaviors and its children’s do not run.', inputs: [['entity', 'FEntityRef', true], ['active', 'bool', true]], result: '{}', cli: '--entity=Slime_02 --active=false' },
-      { id: 'entity.references', title: 'Show References', cat: 'Entity', key: 'Alt Shift R', undo: false, desc: 'Lists the entities whose components point at an entity.', inputs: [['entity', 'FEntityRef', true]], result: '{ "referencers": "TArray<FEntityRef>" }', cli: '--entity=Player' },
-      { id: 'outliner.rename', title: 'Rename', cat: 'Entity', key: 'F2', undo: true, desc: 'Renames the selected entity in place, in the Outliner.', inputs: [], result: '{}', cli: '' },
-      { id: 'edit.copy', title: 'Copy', cat: 'Edit', key: 'Ctrl C', undo: false, desc: 'Puts entities and their children on the clipboard, as the text of their objects.', inputs: [['entities', 'TArray<FEntityRef>']], result: '{}', cli: '--entities=Slime_01' },
-      { id: 'edit.paste', title: 'Paste', cat: 'Edit', key: 'Ctrl V', undo: true, desc: 'Makes the copied entities again, with new ids, beside the originals or under --parent.', inputs: [['parent', 'FEntityRef']], result: '{ "entities": "TArray<FEntityRef>" }', cli: '--parent=Enemies' },
-      { id: 'asset.import', title: 'Import Asset', cat: 'Asset', key: '', undo: false, desc: 'Copies a file into a folder of Content and makes it an asset with a new id: an image, a font, a data or an input file.', inputs: [['file', 'FPath', true], ['folder', 'folder in Content']], result: '{ "asset": "FAssetId" }', cli: '--file=~/Art/slime.png --folder=Sprites' },
-      { id: 'asset.create', title: 'Create Data Asset', cat: 'Asset', key: '', undo: false, desc: 'Writes text into a new .toml file in a folder of Content and makes it a data asset with a new id; a file of that name there already gets _2 after it.', inputs: [['name', 'FString', true], ['folder', 'folder in Content'], ['text', 'FString']], result: '{ "asset": "FAssetId" }', cli: '--name=Ship --folder=Settings --text="[ShipGameSettings]"' },
-      { id: 'asset.rename', title: 'Rename Asset', cat: 'Asset', key: '', undo: false, desc: 'Renames the file and its .meta, so it keeps its id and every reference to it. A file change, outside the undo history.', inputs: [['asset', 'FAssetId', true], ['name', 'FString', true]], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --name=player' },
-      { id: 'asset.duplicate', title: 'Duplicate Asset', cat: 'Asset', key: '', undo: false, desc: 'Copies an asset beside it, named with _2 after it, with a new id.', inputs: [['asset', 'FAssetId', true]], result: '{ "asset": "FAssetId" }', cli: '--asset=Sprites/coin.png' },
-      { id: 'asset.move', title: 'Move Asset', cat: 'Asset', key: '', undo: false, desc: 'Moves an asset to another folder of Content. The id never changes, so nothing breaks. A file change, outside the undo history.', inputs: [['asset', 'FAssetId', true], ['folder', 'folder in Content']], result: '{ "path": "FPath" }', cli: '--asset=Sprites/hero.png --folder=Sprites/Player' },
-      { id: 'asset.delete', title: 'Delete Asset', cat: 'Asset', key: '', undo: false, destructive: true, desc: 'Moves the files to the project’s Saved/Deleted folder, from where they can be put back. Refuses while something points at it, unless --force.', inputs: [['asset', 'FAssetId', true], ['force', 'bool']], result: '{}', cli: '--asset=Sprites/coin_old.png' },
-      { id: 'level.new', title: 'New Level', cat: 'Level', key: '', undo: false, desc: 'Starts an empty level without a file. The undo history starts again.', inputs: [['discard', 'bool']], result: '{}', cli: '' },
-      { id: 'level.open', title: 'Open Level', cat: 'Level', key: 'Ctrl O', undo: false, desc: 'Loads a level into the edit world, in place of the open one. The undo history starts again.', inputs: [['level', 'FString', true], ['discard', 'bool']], result: '{ "objects": "int32" }', cli: '--level=Levels/Arena' },
-      { id: 'level.saveAs', title: 'Save Level As', cat: 'Level', key: '', undo: false, desc: 'Gives the level a file, Levels/Name/Name.level, and writes every object.', inputs: [['name', 'FString', true]], result: '{ "file": "FPath" }', cli: '--name=Arena_02' },
-      { id: 'level.setStartup', title: 'Set as Startup Level', cat: 'Level', key: '', undo: false, desc: 'Makes the open level the one the game starts in and the editor opens, in the project file.', inputs: [], result: '{}', cli: '' },
-      { id: 'file.saveAll', title: 'Save All', cat: 'File', key: 'Ctrl S', undo: false, desc: 'Writes the level’s objects that changed, and removes the files of the deleted ones.', inputs: [], result: '{ "written": "int32" }', cli: '' },
-      { id: 'view.focus', title: 'Focus on Selection', cat: 'View', key: 'F', undo: false, desc: 'Moves the view so the selected entity is in its middle.', inputs: [], result: '{}', cli: '' },
-      { id: 'content.browse', title: 'Browse to Asset', cat: 'View', key: '', undo: false, desc: 'Shows an asset in the Content browser of the drawer, selected, with its references.', inputs: [['asset', 'FAssetId', true]], result: '{}', cli: '--asset=Sprites/coin.png' },
-      { id: 'panel.show', title: 'Show Panel', cat: 'View', key: '', undo: false, desc: 'Opens a panel and brings it to the front.', inputs: [['panel', 'panel id', true]], result: '{}', cli: '--panel=Level.WorldSettings' },
-      { id: 'settings.open', title: 'Project Settings', cat: 'Edit', key: '', undo: false, desc: 'Opens Project Settings and Editor Preferences on a section; left out, General.', inputs: [['section', 'FString']], result: '{}', cli: '--section=Rendering' },
-      { id: 'play.start', title: 'Play in Editor', cat: 'Play', key: 'Alt P', undo: false, desc: 'Copies the editor world into a play world and runs it.', inputs: [['paused', 'bool']], result: '{ "session": "int32" }', cli: '' },
-      { id: 'play.step', title: 'Step Frames', cat: 'Play', key: '', undo: false, desc: 'Advances a paused play world by whole fixed steps. Deterministic for tests and agents.', inputs: [['frames', 'int32', true]], result: '{ "frame": "int64" }', cli: '--frames=120' },
-      { id: 'input.send', title: 'Send Input', cat: 'Play', key: '', undo: false, desc: 'Presses or releases a named action in the play world.', inputs: [['action', 'FName', true], ['pressed', 'bool', true], ['frames', 'int32']], result: '{}', cli: '--action=Jump --pressed=true --frames=10' },
-      { id: 'capture.screenshot', title: 'Capture Screenshot', cat: 'Play', key: 'F9', undo: false, desc: 'Saves the viewport to a PNG, the same as -Screenshot on the command line.', inputs: [['file', 'FPath', true]], result: '{ "file": "FPath" }', cli: '--file=Saved/Shots/arena.png' },
-      { id: 'schema.describe', title: 'Describe Component', cat: 'Schema', key: '', undo: false, desc: 'Returns the reflected fields, types, defaults and specifiers of a component.', inputs: [['component', 'FString', true]], result: '{ "fields": [ … ] }', cli: '--component=Health' },
-      { id: 'build.run', title: 'Build & Run', cat: 'Build', key: 'Ctrl B', undo: false, desc: 'Runs Build.sh for the project and starts the game when it succeeds.', inputs: [['config', 'Debug | Development | Shipping']], result: '{ "exitCode": "int32" }', cli: '--config=Development' }
-    ];
+      ['New Scene', 'Ctrl N', 'File'], ['Save', 'Ctrl S', 'File · Outpost'], ['Save All', 'Ctrl Shift S', 'File'], ['Revert to Saved', '', 'File'],
+      ['Import…', '', 'File'], ['Close Document', 'Ctrl W', 'File · tab menu'], ['Previous Document', 'Ctrl Tab', 'Documents'], ['Split Right', 'Ctrl \\', 'Tab menu'],
+      ['Undo History', 'Ctrl H', 'Edit'], ['Repeat Last', 'Shift R', 'Edit'], ['Rename', 'F2', 'Edit'], ['Duplicate', 'Ctrl D', 'Edit'], ['Delete', 'Del', 'Edit'],
+      ['Cut', 'Ctrl X', 'Edit'], ['Copy', 'Ctrl C', 'Edit'], ['Paste', 'Ctrl V', 'Edit'],
+      ['Select All', 'Ctrl A', 'Edit › Select'], ['Select None', 'Ctrl Shift A', 'Edit › Select'], ['Invert Selection', 'Ctrl I', 'Edit › Select'],
+      ['Previous Selection', 'Ctrl Alt Z', 'Edit › Select'], ['Next Selection', 'Ctrl Alt Y', 'Edit › Select', 'No newer selection'],
+      ['Select Same › Prefab', '', 'Entity menu'], ['Add Component', '', 'Entity'], ['Group', 'Ctrl G', 'Entity'], ['Ungroup', 'Ctrl Shift G', 'Entity', 'Select a group first'],
+      ['Make Prefab…', 'Ctrl Alt P', 'Entity'], ['Unpack', '', 'Entity', 'Select a prefab instance first'],
+      ['Hide', 'H', 'Entity › Visibility'], ['Isolate', 'Shift H', 'Entity › Visibility'], ['Show All', 'Alt H', 'Entity › Visibility'],
+      ['Snap to Floor', 'End', 'Entity › Transform'], ['Frame Selection', 'F', 'Viewport'], ['Browse to Asset', 'Ctrl B', 'Entity menu'],
+      ['Show References', 'Alt Shift R', 'Asset menu'], ['Replace References…', '', 'Asset menu', 'Select an asset in the Content Browser first'],
+      ['Next Problem', 'F4', 'Problems'], ['Previous Problem', 'Shift F4', 'Problems'], ['Maximize Pane', 'F11', 'Window'],
+      ['Play', 'Alt P', 'Runs Outpost'], ['Pause', 'Pause', 'Play', 'The game is not playing'], ['Stop', 'Esc', 'Play', 'The game is not playing'],
+      ['Build & Run', 'Ctrl F5', 'Build'], ['Build', 'Ctrl Shift B', 'Build'], ['Cancel Build', '', 'Build', 'No build is running'], ['Restart Editor', '', 'Build'],
+      ['Settings', 'Ctrl ,', 'Edit'], ['Quit', 'Ctrl Q', 'File']
+    ].map(([name, key, ctx, reason]) => ({ kind: 'cmd', name, key, ctx, reason: reason || '' }));
   }
 
-  agentRequests() {
-    return [
-      ['entity.delete --entities=Slime_02', 'Slime_02 overlaps the platform edge; removing the duplicate.', 'Delete Slime_02'],
-      ['entity.move --entities=Coin_01,Coin_02,Coin_03 --folder=Pickups', 'Grouping the coins before the Coin Row prefab replaces them.', 'Move 3 coins to Pickups'],
-      ['entity.delete --entities=Coin_01,Coin_02,Coin_03', 'Replacing coins with a Coin Row prefab.', 'Delete 3 coins']
-    ];
+  catalog() {
+    const docs = [['Outpost', 'Scene', 'Scenes', 'open', true], ['HangarBay', 'Scene', 'Scenes', 'open'], ['CrateStack', 'Prefab', 'Prefabs', 'open', true], ['Rock02', 'Mesh', 'Meshes/Rocks', 'open'],
+      ['ManyLights', 'Scene', 'Scenes', 'recent'], ['Rover', 'Mesh', 'Meshes', 'recent'], ['ShipSettings', 'Data Asset', 'Settings', 'recent'],
+      ['Crate', 'Mesh', 'Meshes/Props'], ['Rock01', 'Mesh', 'Meshes/Rocks'], ['Habitat', 'Prefab', 'Prefabs'], ['Lamp', 'Prefab', 'Prefabs'], ['LandingPad', 'Prefab', 'Prefabs'],
+      ['RockAlbedo', 'Texture', 'Textures/Rocks'], ['Wind', 'Sound', 'Audio'], ['PlayerInput', 'Input Map', 'Input']
+    ].map(([name, type, folder, state, dirty]) => ({ kind: 'doc', name, type, folder, state: state || '', dirty: !!dirty, key: '', reason: '',
+      ctx: (state === 'open' ? 'Open · ' : state === 'recent' ? 'Recent · ' : '') + type + ' · ' + folder }));
+    const ents = [['Habitat_01', 'Habitat instance · Base'], ['Habitat_02', 'Habitat instance · Base'], ['Lamp_01', 'Point light · Lighting'], ['Lamp_02', 'Point light · Lighting'], ['Lamp_03', 'Point light · Lighting'],
+      ['Rover_01', 'Base/Vehicles'], ['Sun', 'Directional light · Lighting'], ['Crate_03', 'CrateStack instance · Props'], ['LandingPad_01', 'LandingPad instance · Base']
+    ].map(([name, ctx]) => ({ kind: 'entity', name, ctx: ctx + ' · Outpost', key: '', reason: '' }));
+    const sets = [['Fly Speed', 'Editor › Navigation'], ['Autosave Interval', 'Editor › Editing · 2 min'], ['Restore Session', 'Editor › Editing'], ['UI Scale', 'Editor › Appearance'], ['Density', 'Editor › Appearance'],
+      ['Configuration', 'Editor › Build'], ['Keyboard Shortcuts', 'Editor · Settings page'], ['Startup Scene', 'Project › General'], ['Gravity', 'Project › Physics'], ['Shadow Distance', 'Project › Rendering'], ['Scatter Density', 'Project › Rendering']
+    ].map(([name, ctx]) => ({ kind: 'setting', name, ctx: 'Setting · ' + ctx, key: '', reason: '' }));
+    const panels = [['Outliner', 'Alt 1'], ['Details', 'Alt 2'], ['Output Log', 'Alt 3'], ['Problems', 'Alt 4'], ['Content Browser', 'Ctrl Space'], ['Stats', ''], ['Insights', ''], ['Console Variables', ''], ['Input Monitor', '']]
+      .map(([name, key]) => ({ kind: 'panel', name, key, ctx: key ? 'Panel · Window' : 'Panel · Window › Debug', reason: '' }));
+    return { docs, ents, sets, panels };
   }
 
-  addTx(tx) {
-    const h = this.state.history.slice(this.state.undone);
-    return { history: [tx].concat(h), undone: 0, open: {} };
+  match(name, q) {
+    if (!q) return { score: 0, lit: [] };
+    const n = name.toLowerCase();
+    const starts = [];
+    for (let i = 0; i < name.length; i++) {
+      const prev = name[i - 1];
+      if (i === 0 || ' _-./›'.includes(prev) || (/[A-Z0-9]/.test(name[i]) && /[a-z]/.test(prev || ''))) starts.push(i);
+    }
+    for (const w of starts) if (n.startsWith(q, w)) return { score: 0, lit: Array.from({ length: q.length }, (_, k) => w + k) };
+    let j = 0; const ac = [];
+    for (const w of starts) if (j < q.length && n[w] === q[j]) { ac.push(w); j++; }
+    if (j === q.length && q.length > 1) return { score: 1, lit: ac };
+    const at = n.indexOf(q);
+    if (at >= 0) return { score: 2, lit: Array.from({ length: q.length }, (_, k) => at + k) };
+    const sub = []; let p = 0;
+    for (let i = 0; i < n.length && p < q.length; i++) if (n[i] === q[p]) { sub.push(i); p++; }
+    if (p === q.length) return { score: 3, lit: sub };
+    return null;
+  }
+
+  parts(name, lit, accent) {
+    const on = new Set(lit); const out = [];
+    for (let i = 0; i < name.length; i++) {
+      const l = on.has(i);
+      if (out.length && out[out.length - 1].l === l) out[out.length - 1].t += name[i];
+      else out.push({ t: name[i], l });
+    }
+    return out.map((x) => ({ t: x.t, fg: x.l ? accent : 'inherit', fw: x.l ? 600 : 400 }));
+  }
+
+  addTx(target, tx) {
+    const s = this.state;
+    const h = s.hist[target].slice(s.undone[target]);
+    return { hist: Object.assign({}, s.hist, { [target]: [tx].concat(h) }), undone: Object.assign({}, s.undone, { [target]: 0 }), picked: {} };
   }
 
   renderVals() {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
     const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
-    const reg = this.registry();
-    const q = s.query.trim().toLowerCase();
-    const list = reg.filter((c) => !q || (c.title + ' ' + c.id + ' ' + c.cat).toLowerCase().includes(q));
+
+    // ---------- Undo History ----------
+    const target = s.target;
+    const H = s.hist[target];
+    const und = s.undone[target];
+    const docLocked = target === 'doc' && s.playing;
+    const srcCol = { You: ['#1D2740', '#A9C2F8'], Console: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
+    const rowsH = H.concat([{ origin: true, title: target === 'doc' ? 'Opened Outpost' : 'Start of this session', age: target === 'doc' ? '14 min' : '' }]);
+    const hist = rowsH.map((h, i) => {
+      const key = target + ':' + i;
+      const picked = !!s.picked[key];
+      return {
+        title: h.title, age: h.age, src: h.src || '', hasSrc: !h.origin, origin: !!h.origin, canPick: !h.origin,
+        srcBg: h.src ? srcCol[h.src][0] : 'transparent', srcFg: h.src ? srcCol[h.src][1] : '#858D9B',
+        picked, pickLabel: 'Pick ' + h.title + ' for Copy as Commands',
+        boxBg: picked ? accent : 'transparent', boxBorder: picked ? accent : '#4A505C',
+        togglePick: () => this.setState({ picked: Object.assign({}, s.picked, { [key]: !picked }), copied: '' }),
+        bg: i % 2 ? '#1C1F26' : '#181B21', opacity: i < und ? 0.5 : 1, fg: h.origin ? '#A0A7B4' : '#E4E7EC',
+        pointer: und > 0 && i === und, savedLine: target === 'doc' && !!h.saved,
+        locked: docLocked, tip: docLocked ? 'Stop the game to undo (Esc)' : (i < und ? 'Redo to here' : 'Undo to here'),
+        jump: () => { if (!docLocked) this.setState({ undone: Object.assign({}, s.undone, { [target]: i }) }); }
+      };
+    });
+    const nextUndo = H[und]; const nextRedo = und > 0 ? H[und - 1] : null;
+    const pickedRows = H.map((h, i) => ({ h, i })).filter((x) => s.picked[target + ':' + x.i]);
+    const canRepeat = target === 'doc' && !s.playing;
+    const repeatTx = { src: 'You', title: 'Set Intensity to 4.0 on 2 lights (entities)', age: 'now', cmd: 'property.set Light.Intensity 4.0 --entity=Lamp_04,Lamp_05' };
+    const repeat = () => {
+      if (!canRepeat) return;
+      this.setState(Object.assign(this.addTx('doc', repeatTx), { outcome: 'Repeated Set Intensity to 4.0 on Lamp_04, Lamp_05', bad: false }));
+    };
+    const copyCmds = () => {
+      const text = pickedRows.slice().reverse().map((x) => x.h.cmd).join('\n');
+      try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
+      this.setState({ copied: text });
+    };
+    const lineCount = s.copied ? s.copied.split('\n').length : 0;
+
+    // ---------- Palette ----------
+    const cat = this.catalog();
+    const cmds = this.commands();
+    const undoCmd = { kind: 'cmd', name: nextUndo ? 'Undo ' + nextUndo.title : 'Undo', key: 'Ctrl Z', ctx: 'Edit', reason: docLocked ? 'Stop the game to undo (Esc)' : nextUndo ? '' : 'Nothing to undo' };
+    const redoCmd = { kind: 'cmd', name: nextRedo ? 'Redo ' + nextRedo.title : 'Redo', key: 'Ctrl Y', ctx: 'Edit', reason: docLocked ? 'Stop the game to redo (Esc)' : nextRedo ? '' : 'Nothing to redo' };
+    const allCmds = [undoCmd, redoCmd].concat(cmds).map((c) => (s.playing && ['Pause', 'Stop'].includes(c.name) ? Object.assign({}, c, { reason: '' }) : c));
+    const raw = s.query;
+    const pre = ['>', '/', '@'].includes(raw[0]) ? raw[0] : '';
+    const q = (pre ? raw.slice(1) : raw).trim().toLowerCase();
+    let pool;
+    if (pre === '>') pool = allCmds;
+    else if (pre === '/') pool = cat.docs;
+    else if (pre === '@') pool = cat.ents;
+    else pool = cat.docs.concat(allCmds, cat.sets, cat.panels, cat.ents);
+
+    const consoleUse = { show: 'show <flag>', stat: 'stat <group>', 'scene.open': 'scene.open <scene>', 'asset.open': 'asset.open <asset>', 'select.same': 'select.same Type|Asset|Prefab', 'property.set': 'property.set <path> <value>', 'play.start': 'play.start [--doc]' };
+    const first = q.split(' ')[0];
+    const consoleRows = [];
+    if (!pre && consoleUse[first] && (q.includes(' ') || first.includes('.'))) {
+      consoleRows.push({ kind: 'console', name: raw.trim(), ctx: 'Console line · ' + consoleUse[first], key: 'Enter', reason: '', lit: [] });
+      if (first === 'show') {
+        const rest = q.slice(5);
+        ['wireframe', 'bounds', 'collision', 'lights', 'shadowpages', 'documents', 'outliner', 'palette'].filter((f) => f.startsWith(rest) && f !== rest)
+          .slice(0, 4).forEach((f) => consoleRows.push({ kind: 'console', name: 'show ' + f, ctx: 'Completion · show flag', key: '', reason: '', lit: Array.from({ length: q.length }, (_, k) => k) }));
+      }
+    }
+
+    let list = [];
+    if (!q && (pre === '' || pre === '/')) {
+      list = cat.docs.filter((d) => d.state === 'open').map((d) => Object.assign({}, d, { head: 'OPEN DOCUMENTS', lit: [] }))
+        .concat(cat.docs.filter((d) => d.state === 'recent').map((d) => Object.assign({}, d, { head: 'RECENT', lit: [] })));
+    } else if (!q) {
+      list = pool.map((x, i) => ({ x, i, r: x.kind === 'cmd' ? (s.ran.indexOf(x.name) >= 0 ? s.ran.indexOf(x.name) - 50 : 0) + (x.reason ? 100 : 0) : 0 }))
+        .sort((a, b) => a.r - b.r || a.i - b.i).map((o) => Object.assign({}, o.x, { lit: [] }));
+    } else {
+      list = consoleRows.concat(pool.map((x, i) => {
+        const m = this.match(x.name, q);
+        if (!m) return null;
+        const recency = x.state === 'open' ? -3 : x.state === 'recent' ? -2 : (x.kind === 'cmd' && s.ran.indexOf(x.name) >= 0 ? -2 : 0);
+        return { x, i, m, r: m.score * 10 + recency + (x.reason ? 100 : 0) };
+      }).filter(Boolean).filter((o, k, all) => o.m.score < 3 || all.every((a) => a.m.score >= 3)).sort((a, b) => a.r - b.r || a.i - b.i).map((o) => Object.assign({}, o.x, { lit: o.m.lit })));
+    }
+    list = list.slice(0, 40);
     const curIdx = Math.min(s.cur, Math.max(list.length - 1, 0));
-    const catFg = { Entity: '#86A9F4', Property: '#8FD3E0', Asset: '#A9D18E', Level: '#E6B061', File: '#E6B061', Edit: '#A0A7B4', View: '#A0A7B4', Play: '#F2A27E', Schema: '#C2B0F4', Build: '#C5CAD3' };
 
-    const run = (c) => {
-      const tx = { src: 'You', title: c.title, when: 'now', cmds: [c.id + ' ' + c.cli] };
-      if (c.undo) this.setState(this.addTx(tx));
-      else this.setState({ reads: [{ t: 'now', c: c.id + (c.cli ? ' ' + c.cli : '') + '  (you)' }].concat(s.reads) });
+    const say = (text, bad) => ({ outcome: text, bad: !!bad, query: '', cur: 0 });
+    const run = (x) => {
+      if (!x) return;
+      if (x.kind === 'cmd') {
+        if (x.reason) { this.setState({ outcome: 'Can’t run ' + x.name + ': ' + x.reason + '.', bad: true }); return; }
+        if (x.name.startsWith('Undo History')) { this.setState(Object.assign(say('Opened Undo History over ' + (target === 'doc' ? 'Outpost' : 'the file operations')), { histOpen: true })); return; }
+        if (x.name === 'Repeat Last') { if (canRepeat) repeat(); else this.setState({ outcome: 'Can’t run Repeat Last: ' + (s.playing ? 'stop the game first' : 'it repeats document edits; focus a document') + '.', bad: true }); return; }
+        if (x.name.startsWith('Undo ')) { this.setState(Object.assign(say('Undid ' + x.name.slice(5)), { undone: Object.assign({}, s.undone, { [target]: und + 1 }) })); return; }
+        if (x.name.startsWith('Redo ')) { this.setState(Object.assign(say('Redid ' + x.name.slice(5)), { undone: Object.assign({}, s.undone, { [target]: und - 1 }) })); return; }
+        this.setState(Object.assign(say('Ran ' + x.name + (x.ctx.startsWith('Entity') || x.ctx.startsWith('Edit') ? ' on Outpost' : '')), { ran: [x.name].concat(s.ran.filter((n) => n !== x.name)).slice(0, 6) }));
+      } else if (x.kind === 'doc') this.setState(say(x.state === 'open' ? 'Brought ' + x.name + ' to the front' : 'Opened ' + x.name + ' in a new tab'));
+      else if (x.kind === 'entity') this.setState(say('Selected and framed ' + x.name + ' in Outpost'));
+      else if (x.kind === 'setting') this.setState(say('Opened Settings at ' + x.name + '; the row flashes'));
+      else if (x.kind === 'panel') this.setState(say('Showed and focused ' + x.name));
+      else if (x.kind === 'console') this.setState(Object.assign(say('Ran console line: ' + x.name), { lines: [x.name].concat(s.lines.filter((l) => l !== x.name)).slice(0, 10) }));
     };
-    const results = list.map((c, i) => ({
-      title: c.title, id: c.id, cat: c.cat, catFg: catFg[c.cat], key: c.key || false, destructive: !!c.destructive,
-      sel: i === curIdx, bg: i === curIdx ? hexA(accent, 0.16) : 'transparent',
-      pick: () => this.setState({ cur: i }), run: () => run(c)
-    }));
-    const c = list[curIdx] || reg[0];
-    const w = Math.max.apply(null, c.inputs.map((x) => x[0].length));
-    const schema = '{\n  "command": "' + c.id + '",\n  "inputs": {\n' + c.inputs.map((x, i) => '    "' + x[0] + '": ' + ' '.repeat(w - x[0].length) + '{ "type": "' + x[1] + '"' + (x[2] ? ', "required": true' : '') + ' }' + (i < c.inputs.length - 1 ? ',' : '')).join('\n') + '\n  },\n  "undoable": ' + c.undo + ',\n  "result": ' + c.result + '\n}';
-    const cur = {
-      title: c.title, desc: c.desc, schema,
-      cli: 'SandboxCLI ' + c.id + (c.cli ? ' ' + c.cli : ''),
-      undoText: c.undo ? 'undoable' : (c.cat === 'Asset' ? 'file change · outside the undo history' : 'not in the undo history'), undoBg: c.undo ? '#16301F' : '#2A2F39', undoFg: c.undo ? '#8FDCAB' : '#C5CAD3'
+    const rowKeyAct = (x, ev) => {
+      const k = ev.key.toLowerCase();
+      if (ev.ctrlKey && k === 'b' && x && x.kind === 'doc') { ev.preventDefault(); this.setState(say('Browsed to ' + x.name + ' in the Content Browser')); return true; }
+      if (ev.ctrlKey && k === 'b' && x && x.kind === 'entity') { ev.preventDefault(); this.setState(say('Browsed to the asset of ' + x.name)); return true; }
+      if (ev.ctrlKey && k === 'e' && x && x.kind === 'entity') { ev.preventDefault(); this.setState(say('Opened the asset of ' + x.name + ' with the same child selected')); return true; }
+      if (ev.altKey && ev.shiftKey && k === 'r' && x && x.kind === 'doc') { ev.preventDefault(); this.setState(say('Showed References of ' + x.name)); return true; }
+      return false;
     };
 
-    const src = { You: ['#1D2740', '#A9C2F8'], CLI: ['#15292E', '#8FD3E0'], Agent: ['#261F3A', '#C2B0F4'] };
-    const history = s.history.map((h, i) => ({
-      src: h.src, title: h.title, when: h.when, cmds: h.cmds,
-      count: h.cmds.length + (h.cmds.length === 1 ? ' command' : ' commands'),
-      srcBg: src[h.src][0], srcFg: src[h.src][1],
-      open: !!s.open[i], toggle: () => this.setState({ open: Object.assign({}, s.open, { [i]: !s.open[i] }) }),
-      bg: i % 2 ? '#1C1F26' : '#181B21', opacity: i < s.undone ? 0.45 : 1, strike: i < s.undone ? 'line-through' : 'none',
-      pointer: s.undone > 0 && i === s.undone - 1
-    }));
-
-    const reqs = this.agentRequests();
-    const req = reqs[s.pendingIdx % reqs.length];
-    const approveReq = () => this.setState(Object.assign(this.addTx({ src: 'Agent', title: req[2] + ' (approved)', when: 'now', cmds: [req[0]] }), { pending: false, pendingIdx: s.pendingIdx + 1 }));
-    const policies = [['ask', 'Ask Every Time'], ['destructive', 'Ask for Deletes'], ['all', 'Allow All']].map(([id, label]) => ({
-      label, on: s.policy === id, bg: s.policy === id ? '#2A2F39' : 'transparent', fg: s.policy === id ? '#E4E7EC' : '#A0A7B4',
-      pick: () => { if (id === 'all' && s.pending) { approveReq(); this.setState({ policy: id }); } else this.setState({ policy: id }); }
-    }));
-
-    const reads = s.reads.slice(0, 6);
+    const iconFg = { cmd: '#A0A7B4', doc: '#86A9F4', entity: '#8FD3E0', setting: '#C2B0F4', panel: '#A9D18E', console: '#E6B061' };
+    let lastHead = '';
+    const rows = list.map((x, i) => {
+      const head = x.head && x.head !== lastHead ? x.head : '';
+      if (x.head) lastHead = x.head;
+      const isScene = x.kind === 'doc' && (x.type === 'Scene');
+      return {
+        head, hasHead: !!head,
+        parts: this.parts(x.name, x.lit || [], accent),
+        ctx: x.reason ? x.reason : x.ctx, ctxFg: x.reason ? '#E6B061' : '#858D9B',
+        nameFg: x.reason ? '#A0A7B4' : '#E4E7EC',
+        key: x.key, hasKey: !!x.key, dirty: !!x.dirty,
+        isCmd: x.kind === 'cmd', isScene, isAsset: x.kind === 'doc' && !isScene, isEntity: x.kind === 'entity', isSetting: x.kind === 'setting', isPanel: x.kind === 'panel', isConsole: x.kind === 'console',
+        iconFg: iconFg[x.kind] || '#A0A7B4',
+        tip: x.reason ? 'Can’t run: ' + x.reason : (x.key ? x.name + ' (' + x.key + ')' : x.name),
+        sel: i === curIdx, bg: i === curIdx ? hexA(accent, 0.16) : (i % 2 ? '#1B1E25' : 'transparent'),
+        pick: () => this.setState({ cur: i }), run: () => run(x)
+      };
+    });
+    const prefixes = [['', '', 'All', 'Find anything (Ctrl K)'], ['>', '>', 'Commands', 'Commands only'], ['/', '/', 'Documents and Assets', 'Open… (Ctrl P)'], ['@', '@', 'Entities in Outpost', 'Entities in the active document']]
+      .map(([p, mark, label, tip]) => ({
+        mark, label, tip, on: pre === p, bg: pre === p ? '#2A2F39' : 'transparent', fg: pre === p ? '#E4E7EC' : '#A0A7B4', markFg: accent,
+        pick: () => this.setState({ query: p + (pre ? raw.slice(1) : raw), cur: 0 })
+      }));
 
     return {
-      accent, results, cur, history, policies, reads,
-      none: list.length === 0,
-      query: s.query,
+      accent, rows, prefixes, query: raw, none: list.length === 0,
+      outcome: s.outcome, outcomeFg: s.bad ? '#E6B061' : '#A0A7B4',
       onQuery: (ev) => this.setState({ query: ev.target.value, cur: 0 }),
       onKey: (ev) => {
         if (ev.key === 'ArrowDown') { ev.preventDefault(); this.setState({ cur: Math.min(curIdx + 1, list.length - 1) }); }
-        else if (ev.key === 'ArrowUp') { ev.preventDefault(); this.setState({ cur: Math.max(curIdx - 1, 0) }); }
-        else if (ev.key === 'Enter' && list[curIdx]) run(list[curIdx]);
+        else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (!raw && s.lines.length) this.setState({ query: s.lines[0], cur: 0 });
+          else this.setState({ cur: Math.max(curIdx - 1, 0) });
+        }
+        else if (ev.key === 'Enter') run(list[curIdx]);
+        else if (ev.key === 'Escape') { if (raw) this.setState({ query: '', cur: 0 }); }
+        else rowKeyAct(list[curIdx], ev);
       },
-      runCur: () => run(c),
-      undo: () => this.setState({ undone: Math.min(s.undone + 1, s.history.length) }),
-      redo: () => this.setState({ undone: Math.max(s.undone - 1, 0) }),
-      noUndo: s.undone >= s.history.length, noRedo: s.undone === 0,
-      undoOpacity: s.undone >= s.history.length ? 0.4 : 1, redoOpacity: s.undone === 0 ? 0.4 : 1,
-      pending: s.pending, noPending: !s.pending,
-      pendingCmd: req[0], pendingWhy: req[1],
-      approve: approveReq,
-      reject: () => this.setState({ pending: false, pendingIdx: s.pendingIdx + 1 }),
-      simulate: () => { if (s.policy === 'all') { this.setState(Object.assign(this.addTx({ src: 'Agent', title: req[2], when: 'now', cmds: [req[0]] }), { pendingIdx: s.pendingIdx + 1 })); } else this.setState({ pending: true }); }
+      onRootKey: (ev) => {
+        const k = ev.key.toLowerCase();
+        const inField = ev.target && ev.target.tagName === 'INPUT';
+        if (ev.ctrlKey && !ev.shiftKey && !ev.altKey && k === 'k') { ev.preventDefault(); this.setState({ query: '', cur: 0 }); }
+        else if (ev.ctrlKey && !ev.shiftKey && !ev.altKey && k === 'p') { ev.preventDefault(); this.setState({ query: '/', cur: 0 }); }
+        else if (ev.ctrlKey && !ev.shiftKey && !ev.altKey && k === 'h') { ev.preventDefault(); this.setState({ histOpen: !s.histOpen }); }
+        else if (!inField && ev.shiftKey && !ev.ctrlKey && !ev.altKey && k === 'r') { ev.preventDefault(); repeat(); }
+        else if (!inField && ev.key === 'Escape' && s.histOpen) this.setState({ histOpen: false });
+      },
+
+      targets: [['doc', 'Outpost viewport'], ['asset', 'Content Browser']].map(([id, label]) => ({
+        label, on: target === id, bg: target === id ? '#2A2F39' : 'transparent', fg: target === id ? '#E4E7EC' : '#A0A7B4',
+        pick: () => this.setState({ target: id, copied: '' })
+      })),
+      playing: s.playing, togglePlay: () => this.setState({ playing: !s.playing }),
+      histOpen: s.histOpen, histClosed: !s.histOpen,
+      openHist: () => this.setState({ histOpen: true }), closeHist: () => this.setState({ histOpen: false }),
+      histOf: target === 'doc' ? 'Outpost' : 'Content Browser · file operations',
+      undoLine: docLocked ? 'off while playing' : (nextUndo ? 'Undo ' + nextUndo.title : 'nothing to undo'),
+      redoLine: docLocked ? 'off while playing' : (nextRedo ? 'Redo ' + nextRedo.title : 'nothing to redo'),
+      playLock: docLocked, hist,
+      noPick: pickedRows.length === 0, copyOpacity: pickedRows.length ? 1 : 0.45, copyCmds,
+      pickCount: pickedRows.length ? pickedRows.length + ' picked' : 'Pick rows to copy them',
+      repeatHint: canRepeat ? 'repeats the last command on the selection' : (s.playing ? 'Repeat Last: stop the game first' : 'Repeat Last works on document edits'),
+      repeatTip: canRepeat ? 'Repeat Last (Shift R): Set Intensity to 4.0, on the selection (Lamp_04, Lamp_05)' : (s.playing ? 'Repeat Last (Shift R): stop the game first' : 'Repeat Last (Shift R) repeats document edits; focus a document'),
+      hasCopied: !!s.copied, copied: s.copied,
+      copiedNote: 'Copied ' + lineCount + (lineCount === 1 ? ' line' : ' lines') + ', oldest first. Paste them into the palette or an -Exec script.'
     };
   }
 }
