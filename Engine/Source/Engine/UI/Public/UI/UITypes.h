@@ -92,9 +92,8 @@ enum class EUIConfirm : uint8
     Cancelled, // The user pressed Cancel or Escape
 };
 
-// One column of a table
-// Where a painter draws: under every panel, or into the panel being drawn
-enum class EUIPainterLayer : uint8
+// Where a canvas over an area draws: under every panel, or into the panel being drawn
+enum class EUICanvasLayer : uint8
 {
     BehindPanels,
     CurrentPanel,
@@ -110,6 +109,7 @@ struct FUIFont final
     struct ImFont* Font = nullptr;
 };
 
+// One column of a table
 struct FUIColumn final
 {
     /** The header text */

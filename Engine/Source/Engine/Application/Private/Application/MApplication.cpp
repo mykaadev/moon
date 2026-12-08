@@ -34,7 +34,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -370,8 +370,8 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
         {
             Client.OnRenderBackground(*Renderer);
             Client.OnRender(*Renderer);
-            SUIPainter Painter(FVector2::Zero(), SUI::GetDisplaySize(), EUIPainterLayer::BehindPanels);
-            Client.OnDrawUI(Painter, {});
+            SUICanvas Canvas(FVector2::Zero(), SUI::GetDisplaySize(), EUICanvasLayer::BehindPanels);
+            Client.OnDrawUI(Canvas, {});
         }
     }
     ENGINE_TRACE_SCOPE("UI");
@@ -406,16 +406,16 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     Renderer->SetViewMode(ESceneViewMode::Lit);
     WorldRenderer->DrawDebug(Frame);
     Renderer->ResetViewport();
-    SUIPainter Painter(GamePosition, GameSize, EUIPainterLayer::BehindPanels);
+    SUICanvas Canvas(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
     const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
     const FUIFont Font = UIContext->GetToolFont(EUIFont::MonoSmall);
-    FDebugShapes::DrawTexts(Frame.DebugShapes, View, Painter, Font);
-    Client.OnDrawUI(Painter, View);
+    FDebugShapes::DrawTexts(Frame.DebugShapes, View, Canvas, Font);
+    Client.OnDrawUI(Canvas, View);
 
     // The view tools over the game's own UI, so its hints never hide them, then a golden run's own probes, so theirs are the ones read
     if (Debug != nullptr)
     {
-        SViewOverlay::Draw(Painter, Font, *Debug, *Renderer, PixelScale);
+        SViewOverlay::Draw(Canvas, Font, *Debug, *Renderer, PixelScale);
     }
     FrameCapture->ReadProbes();
 }

@@ -119,7 +119,7 @@ A tool that draws shapes outside a frame, such as the editor's viewport, uses `F
 
 ```cpp
 FDebugShapes::Draw(Renderer, Plane, {.Kind = EDebugShape::Circle, .From = Center, .Radius = 50.0f}); // lines over the scene
-FDebugShapes::DrawTexts(Shapes, View, Painter, Font);                                               // texts over the view
+FDebugShapes::DrawTexts(Shapes, View, Canvas, Font);                                                // texts over the view
 ```
 
 ## In the editor

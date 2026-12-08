@@ -13,7 +13,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/Widgets/SUIPainter.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
@@ -77,8 +76,8 @@ void SAssetViewerPanel::Draw()
     // The words over it: the sockets' names, then the report
     if (Mesh.IsValid())
     {
-        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Painter,
+        const SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Overlay,
             Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }

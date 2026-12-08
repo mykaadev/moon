@@ -70,6 +70,13 @@ A label is also the widget's identity inside its panel; two widgets with the sam
 }
 ```
 
+A box is always given by its `Min` and `Max` corners. Given a place instead of an id, the same class covers an area of the window without taking room, under every panel or in the current one; games draw their screens with it:
+
+```cpp
+SUICanvas Hud(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
+Hud.Text(Font, 22.0f, {20.0f, 20.0f}, "SCORE 480", FColor::White());
+```
+
 While a mouse button holds the canvas, the UI keeps the keyboard. `SUI::IsKeyDown("W")` reads a held key by its shortcut name, as the viewport's flight does.
 
 ## The style

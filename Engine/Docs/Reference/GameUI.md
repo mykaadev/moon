@@ -65,13 +65,13 @@ Load the screen once, then draw it from your game's `OnDrawUI`:
 ```cpp
 TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), View.HudScreen);
 
-void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     Bindings.Texts.Add("Score", FString::Format("{}", Score));
     Bindings.Numbers.Add("Oxygen", Oxygen / MaxOxygen);
     Bindings.Flags.Add("LowOxygen", Oxygen < 25.0f);
-    Hud->Draw(Painter, Bindings);
+    Hud->Draw(Canvas, Bindings);
 }
 ```
 
@@ -81,7 +81,7 @@ void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
 
 ## Following the world
 
-`OnDrawUI` also gets the view the picture was seen through, in the painter's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands, in the painter's points; a widget with `Follow` sits there, and hides while the point is unbound:
+`OnDrawUI` also gets the view the picture was seen through, in the canvas's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands, in the canvas's points; a widget with `Follow` sits there, and hides while the point is unbound:
 
 ```toml
 [[Node]]
@@ -93,18 +93,18 @@ Follow = "Bay"
 ```
 
 ```cpp
-void MMyGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     if (View.IsSet())
     {
-        const FCameraPoint Bay = View->Project(BayLocation, Painter.GetSize());
+        const FCameraPoint Bay = View->Project(BayLocation, Canvas.GetSize());
         if (Bay.Depth > 0.0f)                                  // in front of the camera
         {
             Bindings.Points.Add("Bay", Bay.Screen);
         }
     }
-    Hud->Draw(Painter, Bindings);
+    Hud->Draw(Canvas, Bindings);
 }
 ```
 
@@ -125,17 +125,17 @@ if (Input.WasActionPressed(StartAction) || !Clicked.IsEmpty())
 
 ## Drawing your own
 
-The painter that `OnDrawUI` gets also draws directly, for what a widget file cannot say, such as an arrow that turns toward home. Positions are in points from the game picture's top-left corner:
+The canvas that `OnDrawUI` gets also draws directly, for what a widget file cannot say, such as an arrow that turns toward home. It is the same `SUICanvas` the tools draw with. Positions are in points from the game picture's top-left corner, and a box is given by its two corners:
 
 | Call | Draws or gives |
 | --- | --- |
-| `FillRect(Position, Size, Color)` | a filled box |
+| `FillRect(Min, Max, Color)` | a filled box |
 | `Line(From, To, Color, Thickness)` | a line, `Thickness` points wide (1 by default) |
-| `Image(TextureId, Center, Size, Angle, Tint)` | a texture, turned by `Angle` radians |
+| `Image(TextureId, Min, Max, Tint, Angle)` | a texture, turned by `Angle` radians about its center |
 | `Text(Font, FontSize, Position, Text, Color)` | text in any font at any size; `MeasureText` gives its size |
 | `GetSize()`, `GetMousePosition()`, `IsHovered()`, `WasClicked()` | the picture's size and the mouse over it |
 
-`Screen.GetScale(Painter.GetSize().Y)` gives the points per widget unit, so your own drawing scales with the screen. The editor's play view calls `OnDrawUI` too.
+`Screen.GetScale(Canvas.GetSize().Y)` gives the points per widget unit, so your own drawing scales with the screen. The editor's play view calls `OnDrawUI` too.
 
 Edit `.widget` and `.style` files in a text editor; outside Shipping builds a screen reads them again when they change.
 

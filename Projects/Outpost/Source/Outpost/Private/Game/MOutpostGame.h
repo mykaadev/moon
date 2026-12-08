@@ -32,7 +32,7 @@ public: // Functions
 
     void OnUpdate(class MApplication& Application, float DeltaTime) override;
 
-    void OnDrawUI(class SUIPainter& Painter, const TOptional<FCameraView>& View) override;
+    void OnDrawUI(class SUICanvas& Canvas, const TOptional<FCameraView>& View) override;
 
     void OnShutdown(class MApplication& Application) override;
     //~ End MApplicationClient

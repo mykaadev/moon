@@ -4,7 +4,7 @@
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "UI/UITypes.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 
 void FDebugShapes::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
@@ -103,7 +103,7 @@ TArray<FVector> FDebugShapes::GetPlaneSegments(const FScenePlane& Plane, const F
 }
 
 void FDebugShapes::DrawTexts(
-    TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUIPainter& Painter, FUIFont Font)
+    TArrayView<const FDebugShape> Shapes, const TOptional<FCameraView>& View, const SUICanvas& Canvas, FUIFont Font)
 {
     if (!View.IsSet())
     {
@@ -118,14 +118,14 @@ void FDebugShapes::DrawTexts(
         {
             continue;
         }
-        const FCameraPoint Point = View->Project(Shape.From, Painter.GetSize());
+        const FCameraPoint Point = View->Project(Shape.From, Canvas.GetSize());
         if (Point.Depth <= 0.0f)
         {
             continue;
         }
-        const FVector2 Position = Point.Screen - SUIPainter::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
-        Painter.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
-        Painter.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
+        const FVector2 Position = Point.Screen - SUICanvas::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
+        Canvas.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
+        Canvas.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
     }
 }
 

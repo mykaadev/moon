@@ -57,7 +57,7 @@ public: // Functions
 
     /**
      * The view Frame is seen through, perspective included, on a picture of PictureSize in any unit, such as a
-     * painter's points; unset when Frame has no camera
+     * canvas's points; unset when Frame has no camera
      */
     [[nodiscard]] static TOptional<FCameraView> GetCameraView(const FRenderFrame& Frame, FVector2 PictureSize);
 

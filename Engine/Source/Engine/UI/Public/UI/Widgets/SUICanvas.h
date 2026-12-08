@@ -3,18 +3,25 @@
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
-// A region for custom drawing, such as a graph, a timeline or a gizmo. It takes Size pixels
-// at the cursor and reacts to the mouse as one widget. Coordinates are pixels from its
-// top-left corner, and drawing is clipped to it
+// Custom drawing over a box, such as a graph, a gizmo or a game's screens, and the mouse over it.
+// Positions are pixels from the box's top-left corner, boxes are given by their Min and Max
+// corners, and drawing is clipped to it. Given an id, it takes Size pixels at the cursor as one
+// widget; given a place, it covers that area of the window without taking room:
 //
 //     SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, SUI::Scaled(80.0f)});
 //     Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, SUI::GetStyle().Colors.Ok);
 //     if (Canvas.WasClicked()) { SelectAt(Canvas.GetMousePosition()); }
+//
+//     SUICanvas Hud(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
+//     Hud.Text(Font, 22.0f, {20.0f, 20.0f}, "SCORE 480", FColor::White());
 class SUICanvas final
 {
 public: // Functions
-    /** Constructor */
+    /** A canvas of InSize pixels at the cursor, reacting to the mouse as one widget named Id */
     SUICanvas(FStringView Id, FVector2 InSize);
+
+    /** A canvas over the window area at InOrigin of size InSize, drawing on Layer; it takes no room, and cannot be dragged or dropped on */
+    SUICanvas(FVector2 InOrigin, FVector2 InSize, EUICanvasLayer Layer);
 
     /** Ends drawing into the canvas */
     ~SUICanvas();
@@ -28,8 +35,11 @@ public: // Functions
     /** The top-left corner on the screen */
     [[nodiscard]] FVector2 GetOrigin() const { return Origin; }
 
-    /** True while the mouse is over the canvas */
+    /** True while the mouse is over the canvas and not over a panel in front of it */
     [[nodiscard]] bool IsHovered() const { return bHovered; }
+
+    /** True when the mouse moved over the canvas in this frame */
+    [[nodiscard]] bool HasMouseMoved() const { return bMouseMoved; }
 
     /** True in the frame the canvas was clicked with the left button */
     [[nodiscard]] bool WasClicked() const { return bClicked; }
@@ -55,8 +65,8 @@ public: // Functions
     /** The mouse position, in pixels from the top-left corner of the canvas */
     [[nodiscard]] FVector2 GetMousePosition() const;
 
-    /** Draws a texture from Min to Max, such as the picture of a viewport; TextureId as for SUI::Image */
-    void Image(uint64 TextureId, FVector2 Min, FVector2 Max) const;
+    /** Draws a texture from Min to Max, such as the picture of a viewport, tinted and turned by Angle radians counterclockwise about its center; TextureId as for SUI::Image */
+    void Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint = FColor::White(), float Angle = 0.0f) const;
 
     /** Draws the part of a texture from UvMin to UvMax, each from 0 to 1, in the box from Min to Max, tinted */
     void ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint = FColor::White()) const;
@@ -91,6 +101,12 @@ public: // Functions
     /** Draws text with its top-left corner at Position */
     void Text(FVector2 Position, FStringView Text, FColor Color) const;
 
+    /** Draws Text in Font at FontSize pixels, with its top-left corner at Position */
+    void Text(FUIFont Font, float FontSize, FVector2 Position, FStringView Text, FColor Color) const;
+
+    /** The size Text covers in Font at FontSize pixels */
+    [[nodiscard]] static FVector2 MeasureText(FUIFont Font, float FontSize, FStringView Text);
+
     /** Draws text that wraps at Width pixels, with its top-left corner at Position, and returns its height */
     float TextWrapped(FVector2 Position, float Width, FStringView Text, FColor Color) const;
 
@@ -103,8 +119,15 @@ public: // Functions
     /** True when a drag that began on the canvas is starting or going on: then draw what follows the mouse, and call SUI::EndDragSource. Call it before any widget inside the canvas */
     [[nodiscard]] bool BeginDragSource(FStringView Type, FStringView Payload) const;
 
+private: // Functions
+    /** Reads the double-click, the press and the move of the mouse once bHovered is known */
+    void ReadMouse();
+
 private: // Variables
-    /** The canvas's widget id, for drops */
+    /** Where the shapes go */
+    struct ImDrawList* DrawList = nullptr;
+
+    /** The canvas's widget id, for drops; 0 for a canvas over an area */
     uint32 WidgetId = 0;
 
     /** The top-left corner on the screen, in pixels */
@@ -130,4 +153,10 @@ private: // Variables
 
     /** True when a mouse button went down over it this frame */
     bool bPressed = false;
+
+    /** True when the mouse moved over it this frame */
+    bool bMouseMoved = false;
+
+    /** True when it draws under every panel, clipped on its own draw list */
+    bool bBehindPanels = false;
 };

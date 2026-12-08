@@ -8,15 +8,15 @@
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
 #include "UI/Widgets/SUI.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 
-void MOutpostGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& View)
+void MOutpostGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     if (!bReady)
     {
         return;
     }
-    Hud->Draw(Painter, MakeHudState(View, Painter.GetSize()), *PlayerInput);
+    Hud->Draw(Canvas, MakeHudState(View, Canvas.GetSize()), *PlayerInput);
 }
 
 FOutpostHudState MOutpostGame::MakeHudState(const TOptional<FCameraView>& View, FVector2 PictureSize) const

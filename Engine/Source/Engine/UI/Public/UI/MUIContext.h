@@ -123,7 +123,7 @@ public: // Functions
     /** The font of the TrueType file Path, added to the font atlas the first time; an empty font when the file cannot be read */
     [[nodiscard]] FUIFont FindOrAddFont(FStringView Path);
 
-    /** One of the tools' fonts, for drawing with a painter */
+    /** One of the tools' fonts, for drawing with a canvas */
     [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return {GetFont(Font)}; }
 
 private: // Functions

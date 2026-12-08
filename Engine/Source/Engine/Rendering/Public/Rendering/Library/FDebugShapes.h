@@ -24,11 +24,11 @@ public: // Functions
         const struct FScenePlane& Plane, const struct FDebugShape& Shape);
 
     /**
-     * Draws the texts among Shapes with Painter, centered where View, in the painter's points, shows them; none behind
+     * Draws the texts among Shapes with Canvas, centered where View, in the canvas's points, shows them; none behind
      * the view, nor without a view
      */
     static void DrawTexts(TArrayView<const struct FDebugShape> Shapes, const TOptional<struct FCameraView>& View,
-        const class SUIPainter& Painter, struct FUIFont Font);
+        const class SUICanvas& Canvas, struct FUIFont Font);
 
     /** The Segments + 1 points around the unit circle, counterclockwise from +X; the last is the first again */
     [[nodiscard]] static TArray<FVector2> GetCirclePoints(int32 Segments);

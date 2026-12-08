@@ -14,7 +14,7 @@
 //
 //     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), HudId);
 //     Bindings.Texts.Add("Score", "480");
-//     Hud.GetValue()->Draw(Painter, Bindings);
+//     Hud.GetValue()->Draw(Canvas, Bindings);
 class MWidgetScreen final
 {
 public: // Functions
@@ -24,8 +24,8 @@ public: // Functions
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
-    /** Lays the screen out on the painter's area and draws it with Bindings; the mouse focuses and clicks buttons */
-    void Draw(class SUIPainter& Painter, const FWidgetBindings& Bindings);
+    /** Lays the screen out on the canvas's area and draws it with Bindings; the mouse focuses and clicks buttons */
+    void Draw(class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the last Draw; empty for none */
     [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }
@@ -39,7 +39,7 @@ public: // Functions
     /** The focused button's name; empty when the screen has none shown */
     [[nodiscard]] FString GetFocusedButton() const;
 
-    /** The shown button at Point, in points from the painter's corner, as last drawn; empty for none */
+    /** The shown button at Point, in points from the canvas's corner, as last drawn; empty for none */
     [[nodiscard]] FString FindButton(FVector2 Point) const;
 
     /** The widgets */

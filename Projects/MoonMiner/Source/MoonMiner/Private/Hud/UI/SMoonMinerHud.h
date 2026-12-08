@@ -8,7 +8,7 @@
 // screen and the game-over screen, each from its widget file
 //
 //     TResult<TUniquePtr<SMoonMinerHud>> Hud = SMoonMinerHud::Load(Application, View, Content.Arrow);
-//     Hud.GetValue()->Draw(Painter, State, Application.GetInput(), CameraView);
+//     Hud.GetValue()->Draw(Canvas, State, Application.GetInput(), CameraView);
 class SMoonMinerHud final
 {
 public: // Variables
@@ -28,7 +28,7 @@ public: // Functions
     SMoonMinerHud& operator=(const SMoonMinerHud&) = delete;
 
     /** Draws the screen of State, with Input's keys on the title, and the arrow to the base as CameraView sees it */
-    void Draw(class SUIPainter& Painter, const FMoonMinerHudState& State, const class MInput& Input,
+    void Draw(class SUICanvas& Canvas, const FMoonMinerHudState& State, const class MInput& Input,
         const TOptional<FCameraView>& CameraView) const;
 
     /** The menu of the title or the game-over screen, by Screen */
@@ -42,18 +42,18 @@ private:
     SMoonMinerHud();
 
     /** Draws the oxygen, the ore, the score, the time and the arrow to the base */
-    void DrawRun(class SUIPainter& Painter, const FMoonMinerHudState& State,
+    void DrawRun(class SUICanvas& Canvas, const FMoonMinerHudState& State,
         const TOptional<FCameraView>& CameraView) const;
 
     /** Adds the HUD's message at the bottom, by what the ship does, to Bindings */
     void AddMessage(struct FWidgetBindings& Bindings, const FMoonMinerHudState& State) const;
 
     /** Draws an arrow at the screen edge that points to the base, while CameraView shows the base off screen */
-    void DrawBaseArrow(class SUIPainter& Painter, const FMoonMinerHudState& State,
+    void DrawBaseArrow(class SUICanvas& Canvas, const FMoonMinerHudState& State,
         const TOptional<FCameraView>& CameraView) const;
 
     /** Draws the result of the run and the menu */
-    void DrawGameOver(class SUIPainter& Painter, const FMoonMinerHudState& State) const;
+    void DrawGameOver(class SUICanvas& Canvas, const FMoonMinerHudState& State) const;
 
 private: // Variables
     /** Size of the arrow to the base, in units of the HUD */

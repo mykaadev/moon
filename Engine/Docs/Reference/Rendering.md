@@ -66,12 +66,12 @@ const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.G
 
 To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
 
-The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the painter's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera:
+The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the canvas's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera:
 
 ```cpp
 if (View.IsSet())
 {
-    const FCameraPoint Bay = View->Project(BayLocation, Painter.GetSize());   // Depth > 0 in front
+    const FCameraPoint Bay = View->Project(BayLocation, Canvas.GetSize());   // Depth > 0 in front
 }
 ```
 

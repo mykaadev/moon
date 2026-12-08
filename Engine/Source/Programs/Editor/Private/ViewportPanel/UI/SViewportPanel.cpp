@@ -17,7 +17,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
-#include "UI/Widgets/SUIPainter.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
@@ -172,8 +171,8 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     // The textures view: every texture on the GPU, over either picture
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
-        const SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
-        STextureOverlay::DrawIfShown(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
+        const SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
+        STextureOverlay::DrawIfShown(Overlay, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
             Editor.GetApplication().GetRenderer());
     }
     if (Editor.IsPlaying())
@@ -223,15 +222,15 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 S
 {
     // The game's own picture has no overlay; its debug words and UI go over it
     PaneRenders[Data.CurrentPane].Overlay = {};
-    SUIPainter Painter(Canvas.GetOrigin(), Size, EUIPainterLayer::CurrentPanel);
+    SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
     const bool bTools = Debug != nullptr && Data.bPlayCameraShown;
     if (bTools)
     {
-        FDebugShapes::DrawTexts(Debug->GetShapes(), Data.PlayView, Painter, Font);
+        FDebugShapes::DrawTexts(Debug->GetShapes(), Data.PlayView, Overlay, Font);
     }
-    Editor.GetGame()->OnDrawUI(Painter, Data.PlayView);
+    Editor.GetGame()->OnDrawUI(Overlay, Data.PlayView);
     if (!bTools)
     {
         return;
@@ -242,7 +241,7 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 S
     {
         MRenderer& Renderer = Editor.GetApplication().GetRenderer();
         FViewport::SetProbePixel(Data,
-            SViewOverlay::Draw(Painter, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
+            SViewOverlay::Draw(Overlay, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 
@@ -360,8 +359,8 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     if (const FDebugCategory* const Mode = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr)
     {
         const float Footer = SUI::Scaled(NavigationMargin * 2.0f + NavigationRadius * 2.0f);
-        SUIPainter Painter(Canvas.GetOrigin(), {Size.X, FMath::Max(Size.Y - Footer, 0.0f)}, EUIPainterLayer::CurrentPanel);
-        SViewOverlay::DrawLegend(Painter, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
+        SUICanvas Legend(Canvas.GetOrigin(), {Size.X, FMath::Max(Size.Y - Footer, 0.0f)}, EUICanvasLayer::CurrentPanel);
+        SViewOverlay::DrawLegend(Legend, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
     }
 }
 

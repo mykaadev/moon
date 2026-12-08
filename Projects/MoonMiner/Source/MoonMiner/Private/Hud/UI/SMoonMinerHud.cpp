@@ -7,7 +7,7 @@
 #include "Input/MInput.h"
 #include "Rendering/MTexture.h"
 #include "Run/Components/MiningComponents.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 
 TResult<TUniquePtr<SMoonMinerHud>> SMoonMinerHud::Load(MApplication& Application, const FMoonMinerViewComponent& View,
     TSharedPtr<MTexture> Arrow)
@@ -33,7 +33,7 @@ SMoonMinerHud::SMoonMinerHud() = default;
 
 SMoonMinerHud::~SMoonMinerHud() = default;
 
-void SMoonMinerHud::Draw(SUIPainter& Painter, const FMoonMinerHudState& State, const MInput& Input,
+void SMoonMinerHud::Draw(SUICanvas& Canvas, const FMoonMinerHudState& State, const MInput& Input,
     const TOptional<FCameraView>& CameraView) const
 {
     switch (State.Screen)
@@ -42,11 +42,11 @@ void SMoonMinerHud::Draw(SUIPainter& Painter, const FMoonMinerHudState& State, c
     {
         FWidgetBindings Bindings;
         FWidgetKeys::Add(Bindings, Input);
-        Title->Draw(Painter, Bindings);
+        Title->Draw(Canvas, Bindings);
         break;
     }
-    case EMoonMinerState::Playing:  DrawRun(Painter, State, CameraView); break;
-    case EMoonMinerState::GameOver: DrawGameOver(Painter, State); break;
+    case EMoonMinerState::Playing:  DrawRun(Canvas, State, CameraView); break;
+    case EMoonMinerState::GameOver: DrawGameOver(Canvas, State); break;
     }
 }
 
@@ -60,7 +60,7 @@ FColor SMoonMinerHud::GetColor(FStringView Name) const
     return Run->GetStyleColor(FString::Format("Color.{}", Name));
 }
 
-void SMoonMinerHud::DrawRun(SUIPainter& Painter, const FMoonMinerHudState& State,
+void SMoonMinerHud::DrawRun(SUICanvas& Canvas, const FMoonMinerHudState& State,
     const TOptional<FCameraView>& CameraView) const
 {
     // The HUD's look is in its .widget file; this tells it the numbers and which colors show
@@ -82,8 +82,8 @@ void SMoonMinerHud::DrawRun(SUIPainter& Painter, const FMoonMinerHudState& State
     HitFlash.A = static_cast<uint8>(static_cast<float>(HitFlash.A) * State.HitFlashFraction);
     Bindings.Colors.Add("HitFlash", HitFlash);
     AddMessage(Bindings, State);
-    Run->Draw(Painter, Bindings);
-    DrawBaseArrow(Painter, State, CameraView);
+    Run->Draw(Canvas, Bindings);
+    DrawBaseArrow(Canvas, State, CameraView);
 }
 
 void SMoonMinerHud::AddMessage(FWidgetBindings& Bindings, const FMoonMinerHudState& State) const
@@ -114,7 +114,7 @@ void SMoonMinerHud::AddMessage(FWidgetBindings& Bindings, const FMoonMinerHudSta
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty());
 }
 
-void SMoonMinerHud::DrawBaseArrow(SUIPainter& Painter, const FMoonMinerHudState& State,
+void SMoonMinerHud::DrawBaseArrow(SUICanvas& Canvas, const FMoonMinerHudState& State,
     const TOptional<FCameraView>& CameraView) const
 {
     if (!CameraView.IsSet())
@@ -122,8 +122,8 @@ void SMoonMinerHud::DrawBaseArrow(SUIPainter& Painter, const FMoonMinerHudState&
         return;
     }
 
-    // The base's place on the picture, in the painter's points
-    const FVector2 Picture = Painter.GetSize();
+    // The base's place on the picture, in the canvas's points
+    const FVector2 Picture = Canvas.GetSize();
     const FVector2 BaseOnScreen = CameraView->PlaneToScreen(FVector2::Zero(), Picture);
     const float Reach = State.BaseRadius * CameraView->PixelsPerCentimeter;
     const bool bInsideX = BaseOnScreen.X > -Reach && BaseOnScreen.X < Picture.X + Reach;
@@ -142,20 +142,20 @@ void SMoonMinerHud::DrawBaseArrow(SUIPainter& Painter, const FMoonMinerHudState&
     const FVector2 ArrowCenter = Half + Direction * FMath::Min(EdgeX, EdgeY);
     const float ScreenAngle = FVector2{Direction.X, -Direction.Y}.GetAngle();
     const FVector2 Size = FVector2{ArrowSize, ArrowSize} * Scale;
-    Painter.Image(Arrow->GetUITextureId(), ArrowCenter, Size, ScreenAngle, GetColor("Oxygen"));
+    Canvas.Image(Arrow->GetUITextureId(), ArrowCenter - Size * 0.5f, ArrowCenter + Size * 0.5f, GetColor("Oxygen"), ScreenAngle);
 
     const int32 Meters = static_cast<int32>(State.BaseDistance / 100.0f);
     const FString Label = FString::Format("BASE {} m", Meters);
     const FUIFont Font = Run->GetStyleFont("Small");
     const float FontSize = Run->GetStyleFontSize("Small", Picture.Y);
-    const FVector2 LabelSize = SUIPainter::MeasureText(Font, FontSize, Label);
+    const FVector2 LabelSize = SUICanvas::MeasureText(Font, FontSize, Label);
     const FVector2 LabelCenter = ArrowCenter - Direction * (ArrowLabelGap * Scale);
     const FVector2 LabelCorner = LabelCenter - LabelSize * 0.5f;
     const FVector2 LabelPlace{FMath::Floor(LabelCorner.X), FMath::Floor(LabelCorner.Y)};
-    Painter.Text(Font, FontSize, LabelPlace, Label, GetColor("Oxygen"));
+    Canvas.Text(Font, FontSize, LabelPlace, Label, GetColor("Oxygen"));
 }
 
-void SMoonMinerHud::DrawGameOver(SUIPainter& Painter, const FMoonMinerHudState& State) const
+void SMoonMinerHud::DrawGameOver(SUICanvas& Canvas, const FMoonMinerHudState& State) const
 {
     FWidgetBindings Bindings;
     const bool bOutOfOxygen = State.End == ERunEnd::OutOfOxygen;
@@ -164,5 +164,5 @@ void SMoonMinerHud::DrawGameOver(SUIPainter& Painter, const FMoonMinerHudState& 
     Bindings.Texts.Add("Banked", FString::Format("{}", State.BankedOre));
     Bindings.Texts.Add("Score", FString::Format("{}", State.Score));
     Bindings.Texts.Add("Best", FString::Format("{}", State.BestScore));
-    GameOver->Draw(Painter, Bindings);
+    GameOver->Draw(Canvas, Bindings);
 }

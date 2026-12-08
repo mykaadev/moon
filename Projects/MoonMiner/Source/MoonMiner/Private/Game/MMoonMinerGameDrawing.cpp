@@ -28,14 +28,14 @@ void MMoonMinerGame::OnRender(MRenderer& Renderer)
     }
 }
 
-void MMoonMinerGame::OnDrawUI(SUIPainter& Painter, const TOptional<FCameraView>& CameraView)
+void MMoonMinerGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& CameraView)
 {
     if (Run == nullptr)
     {
         return;
     }
     ENGINE_TRACE_SCOPE("MoonMiner.DrawScreen");
-    Hud->Draw(Painter, MakeHudState(), *PlayerInput, CameraView);
+    Hud->Draw(Canvas, MakeHudState(), *PlayerInput, CameraView);
 }
 
 FVector2 MMoonMinerGame::Blend(FVector2 Previous, FVector2 Current) const

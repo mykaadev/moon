@@ -8,7 +8,7 @@
 #include "GameUI/SWidgetScreen.h"
 #include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
-#include "UI/Widgets/SUIPainter.h"
+#include "UI/Widgets/SUICanvas.h"
 
 static constexpr FLogCategory LogGameUI{"GameUI"};
 
@@ -113,7 +113,7 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
     return Loaded;
 }
 
-void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
+void MWidgetScreen::Draw(SUICanvas& Canvas, const FWidgetBindings& Bindings)
 {
     if (HasChangedFiles())
     {
@@ -123,25 +123,25 @@ void MWidgetScreen::Draw(SUIPainter& Painter, const FWidgetBindings& Bindings)
         }
     }
 
-    const float Scale = GetScale(Painter.GetSize().Y);
-    Rects = FWidgetLayout::Arrange(Tree, Painter.GetSize(), Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
+    const float Scale = GetScale(Canvas.GetSize().Y);
+    Rects = FWidgetLayout::Arrange(Tree, Canvas.GetSize(), Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
     {
-        return SUIPainter::MeasureText(GetStyleFont(Node.Style), FWidgetLayout::FindStyle(Styles, Node.Style).FontSize, Text);
+        return SUICanvas::MeasureText(GetStyleFont(Node.Style), FWidgetLayout::FindStyle(Styles, Node.Style).FontSize, Text);
     });
 
     // The mouse focuses the button it moves onto, and a click chooses it
-    const FString Hovered = Painter.IsHovered() ? FindButton(Painter.GetMousePosition()) : FString();
-    if (!Hovered.IsEmpty() && Painter.HasMouseMoved())
+    const FString Hovered = Canvas.IsHovered() ? FindButton(Canvas.GetMousePosition()) : FString();
+    if (!Hovered.IsEmpty() && Canvas.HasMouseMoved())
     {
         Focus(Hovered);
     }
-    ClickedButton = Painter.WasClicked() ? Hovered : FString();
+    ClickedButton = Canvas.WasClicked() ? Hovered : FString();
     if (Focused < 0)
     {
         MoveFocus(0);
     }
 
-    SWidgetScreen::DrawWidgets(Painter, *this, Bindings, Scale);
+    SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, Scale);
 }
 
 void MWidgetScreen::MoveFocus(int32 Step)
