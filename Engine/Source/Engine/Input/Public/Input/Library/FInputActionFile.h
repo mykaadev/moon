@@ -26,19 +26,13 @@ public: // Functions
     [[nodiscard]] static FStringView GetTriggerName(EInputTrigger Trigger);
 
 private:
-    /** Reads the context table Table named Name; Path names it in errors. Types keeps the type of each action read so
-     *  far, which every context must agree with */
-    [[nodiscard]] static TResult<FInputContextDesc> ReadContext(
-        const class FTomlNode& Table, FStringView Name, const FString& Path, TMap<FString, EInputValueType>& Types);
+    /** Reads the table TableName of the .input text Text into Desc, a context or an action; FileName names the file in
+     *  errors. Fails on a key Desc does not have, but the table SubTable inside */
+    template <typename DescType>
+    [[nodiscard]] static TResult<void> ReadTable(DescType& Desc, FStringView Text, FStringView FileName,
+        FStringView TableName, FStringView SubTable);
 
-    /** Reads the action table Table named Name; Path names it in errors */
-    [[nodiscard]] static TResult<FInputActionDesc> ReadAction(const class FTomlNode& Table, FStringView Name,
-        const FString& Path);
-
-    /** Reads one binding table of an action of type ActionType; Path names the action in errors */
-    [[nodiscard]] static TResult<FInputBinding> ReadBinding(const class FTomlNode& Table, const FString& Path,
-        EInputValueType ActionType);
-
-    /** The first key of Table that is not in Allowed, or empty when all are allowed */
-    [[nodiscard]] static TOptional<FString> FindUnknownKey(const class FTomlNode& Table, TArrayView<const FStringView> Allowed);
+    /** Checks what the file's form cannot: each binding of Action has an input that fits the action's type, a Hold
+     *  trigger has a time, and a dead zone is in range. Path names the action in errors */
+    [[nodiscard]] static TResult<void> CheckAction(const FInputActionDesc& Action, const FString& Path);
 };

@@ -239,6 +239,11 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, MoveTemp(Edited), OnBeforeEdit);
         return true;
     }
+    case EPropertyKind::Name:
+    {
+        FString Edited = Property.ToText(Row.Value);
+        return SUI::TextField(Id, Edited) && FProperties::WriteText(Row, Edited, OnBeforeEdit);
+    }
     case EPropertyKind::Enum:
     case EPropertyKind::AssetId:
     case EPropertyKind::EntityRef:

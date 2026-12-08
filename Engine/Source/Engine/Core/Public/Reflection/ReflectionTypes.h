@@ -26,6 +26,7 @@ enum class EPropertyKind : uint8
     EntityRef, // FEntityRef, an entity of the same world, by its id
     Enum,      // an enum: one of its named values
     Curve,     // FCurve, a value that changes over a range
+    Name,      // a value written as one name, such as the input "Keyboard.W"
     Struct,    // a type with properties of its own
     List,      // TArray of one of the kinds above, but List and Bool
 };

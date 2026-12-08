@@ -19,7 +19,7 @@ Description = "On the title and game-over screens"
 
 [Contexts.Menu.Actions.Start]
 Description = "Choose the menu's focused button: start a run, play again, or quit"
-Consume = true
+bConsume = true
 Bindings = [
     { Input = "Keyboard.Enter", Trigger = "Pressed" },
     { Input = "Gamepad.Start", Trigger = "Pressed" },
@@ -28,7 +28,7 @@ Bindings = [
 
 [Contexts.Menu.Actions.MenuUp]
 Description = "Move up a menu"
-Consume = true
+bConsume = true
 Bindings = [
     { Input = "Keyboard.Up", Trigger = "Pressed" },
     { Input = "Keyboard.W", Trigger = "Pressed" },
@@ -37,7 +37,7 @@ Bindings = [
 
 [Contexts.Menu.Actions.MenuDown]
 Description = "Move down a menu"
-Consume = true
+bConsume = true
 Bindings = [
     { Input = "Keyboard.Down", Trigger = "Pressed" },
     { Input = "Keyboard.S", Trigger = "Pressed" },
@@ -54,9 +54,9 @@ Description = "Turn the ship: positive turns left"
 Bindings = [
     { Input = "Keyboard.A" },
     { Input = "Keyboard.Left" },
-    { Input = "Keyboard.D", Negate = true },
-    { Input = "Keyboard.Right", Negate = true },
-    { Input = "Gamepad.LeftStickX", Negate = true, DeadZone = 0.2 },
+    { Input = "Keyboard.D", bNegate = true },
+    { Input = "Keyboard.Right", bNegate = true },
+    { Input = "Gamepad.LeftStickX", bNegate = true, DeadZone = 0.2 },
 ]
 
 [Contexts.Flight.Actions.Thrust]

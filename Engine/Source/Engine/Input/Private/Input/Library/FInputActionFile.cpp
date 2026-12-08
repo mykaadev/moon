@@ -2,17 +2,8 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
-#include "Input/FInputSource.h"
-#include "Toml/FTomlNode.h"
-
-/** The value type names as files write them, in the order of EInputValueType */
-static constexpr FStringView TypeNames[] = {"Bool", "Axis1D", "Axis2D"};
-
-/** The trigger names as files write them, in the order of EInputTrigger */
-static constexpr FStringView TriggerNames[] = {"Held", "Pressed", "Released", "Hold"};
-
-static_assert(GetArrayCount(TypeNames) == static_cast<int32>(EInputValueType::Count), "Every type needs a file name.");
-static_assert(GetArrayCount(TriggerNames) == static_cast<int32>(EInputTrigger::Count), "Every trigger needs a file name.");
+#include "Reflection/Library/FPropertyText.h"
+#include "Reflection/Library/FReflection.h"
 
 TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
 {
@@ -25,190 +16,96 @@ TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FA
 
 TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView FileName)
 {
-    const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
-    ENGINE_RETURN_IF_ERROR(Root);
-    const FTomlNode Contexts = (*Root)["Contexts"];
-    if (!Contexts.IsTable())
+    const TResult<TArray<FString>> ContextNames = FPropertyText::GetTableNames(Text, "Contexts");
+    if (!ContextNames.IsOk() || ContextNames->IsEmpty())
     {
         return MakeError("'{}' has no contexts. Add one, such as [Contexts.Gameplay].", FileName);
     }
 
     FInputActionSet Set;
     TMap<FString, EInputValueType> Types;
-    for (const FString& Name : Contexts.GetKeys())
+    for (const FString& ContextName : ContextNames.GetValue())
     {
-        TResult<FInputContextDesc> Context =
-            ReadContext(Contexts[Name], Name, FString::Format("{}: Contexts.{}", FileName, Name), Types);
-        ENGINE_RETURN_IF_ERROR(Context);
-        Set.Contexts.Add(Context.StealValue());
+        FInputContextDesc& Context = Set.Contexts.Emplace();
+        Context.Name = ContextName;
+        const FString ContextTable = FString::Format("Contexts.{}", ContextName);
+        ENGINE_RETURN_IF_ERROR(ReadTable(Context, Text, FileName, ContextTable, "Actions"));
+
+        const TResult<TArray<FString>> ActionNames =
+            FPropertyText::GetTableNames(Text, FString::Format("{}.Actions", ContextTable));
+        for (const FString& ActionName : ActionNames.IsOk() ? ActionNames.GetValue() : TArray<FString>())
+        {
+            FInputActionDesc& Action = Context.Actions.Emplace();
+            Action.Name = ActionName;
+            const FString ActionTable = FString::Format("{}.Actions.{}", ContextTable, ActionName);
+            ENGINE_RETURN_IF_ERROR(ReadTable(Action, Text, FileName, ActionTable, ""));
+            ENGINE_RETURN_IF_ERROR(CheckAction(Action, FString::Format("{}: {}", FileName, ActionTable)));
+
+            // An action that two contexts map is one action, so its type must agree
+            if (const EInputValueType* const Known = Types.Find(ActionName); Known != nullptr && *Known != Action.Type)
+            {
+                return MakeError("{}: {} is {}, but another context maps {} as {}. An action has one type.", FileName,
+                    ActionTable, GetTypeName(Action.Type), ActionName, GetTypeName(*Known));
+            }
+            Types.Add(ActionName, Action.Type);
+        }
     }
     return Set;
 }
 
 FStringView FInputActionFile::GetTypeName(EInputValueType Type)
 {
-    return TypeNames[static_cast<int32>(Type)];
+    const FEnumInfo& Enum = FReflection::GetEnum<EInputValueType>();
+    return Enum.Names[Enum.Find(static_cast<int64>(Type))];
 }
 
 FStringView FInputActionFile::GetTriggerName(EInputTrigger Trigger)
 {
-    return TriggerNames[static_cast<int32>(Trigger)];
+    const FEnumInfo& Enum = FReflection::GetEnum<EInputTrigger>();
+    return Enum.Names[Enum.Find(static_cast<int64>(Trigger))];
 }
 
-TResult<FInputContextDesc> FInputActionFile::ReadContext(
-    const FTomlNode& Table, FStringView Name, const FString& Path, TMap<FString, EInputValueType>& Types)
+template <typename DescType>
+TResult<void> FInputActionFile::ReadTable(
+    DescType& Desc, FStringView Text, FStringView FileName, FStringView TableName, FStringView SubTable)
 {
-    if (!Table.IsTable())
+    TArray<FString> UnknownKeys;
+    const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<DescType>(), &Desc, Text, TableName, &UnknownKeys);
+    if (!Read.IsOk())
     {
-        return MakeError("{} is not a table.", Path);
+        return MakeError("{}: {}: {}", FileName, TableName, Read.GetError().Message);
     }
-    static constexpr FStringView Keys[] = {"Priority", "Description", "Actions"};
-    if (const TOptional<FString> Unknown = FindUnknownKey(Table, Keys))
+    UnknownKeys.Remove(FString(SubTable));
+    if (!UnknownKeys.IsEmpty())
     {
-        return MakeError("{} has the unknown key '{}'. Contexts take Priority, Description and Actions.", Path, *Unknown);
+        return MakeError("{}: {} has the unknown key '{}'.", FileName, TableName, UnknownKeys[0]);
     }
+    return {};
+}
 
-    FInputContextDesc Context;
-    Context.Name = FString(Name);
-    const FTomlNode Priority = Table["Priority"];
-    if (Priority.IsValid() && !Priority.GetInt32())
+TResult<void> FInputActionFile::CheckAction(const FInputActionDesc& Action, const FString& Path)
+{
+    for (int32 Index = 0; Index < Action.Bindings.Num(); ++Index)
     {
-        return MakeError("{}: Priority is a whole number, such as Priority = 10.", Path);
-    }
-    Context.Priority = Priority.GetInt32().Get(0);
-    Context.Description = Table["Description"].GetString().Get(FString());
-    const FTomlNode Actions = Table["Actions"];
-    for (const FString& ActionName : Actions.GetKeys())
-    {
-        const FString ActionPath = FString::Format("{}.Actions.{}", Path, ActionName);
-        TResult<FInputActionDesc> Action = ReadAction(Actions[ActionName], ActionName, ActionPath);
-        ENGINE_RETURN_IF_ERROR(Action);
-
-        // An action that two contexts map is one action, so its type must agree
-        if (const EInputValueType* const Known = Types.Find(ActionName); Known != nullptr && *Known != Action->Type)
+        const FInputBinding& Binding = Action.Bindings[Index];
+        if (!Binding.Input.IsValid())
         {
-            return MakeError("{} is {}, but another context maps {} as {}. An action has one type.", ActionPath,
-                GetTypeName(Action->Type), ActionName, GetTypeName(*Known));
+            return MakeError("{}: binding {} has no Input, such as Input = \"Keyboard.W\".", Path, Index);
         }
-        Types.Add(ActionName, Action->Type);
-        Context.Actions.Add(Action.StealValue());
-    }
-    return Context;
-}
-
-TResult<FInputActionDesc> FInputActionFile::ReadAction(const FTomlNode& Table, FStringView Name, const FString& Path)
-{
-    if (!Table.IsTable())
-    {
-        return MakeError("{} is not a table.", Path);
-    }
-    static constexpr FStringView Keys[] = {"Type", "Consume", "Description", "Bindings"};
-    if (const TOptional<FString> Unknown = FindUnknownKey(Table, Keys))
-    {
-        return MakeError("{} has the unknown key '{}'. Actions take Type, Consume, Description and Bindings.", Path, *Unknown);
-    }
-
-    FInputActionDesc Action;
-    Action.Name = FString(Name);
-    const FString Type = Table["Type"].GetString().Get(FString("Bool"));
-    const int32 TypeIndex = FInputSource::FindName(TypeNames, Type);
-    if (TypeIndex == IndexNone)
-    {
-        return MakeError("{}: '{}' is not an action type. Use Bool, Axis1D or Axis2D.", Path, Type);
-    }
-    Action.Type = static_cast<EInputValueType>(TypeIndex);
-    const FTomlNode Consume = Table["Consume"];
-    if (Consume.IsValid() && !Consume.GetBool())
-    {
-        return MakeError("{}: Consume is true or false.", Path);
-    }
-    Action.bConsume = Consume.GetBool().Get(false);
-    Action.Description = Table["Description"].GetString().Get(FString());
-
-    for (const FTomlNode& Binding : Table["Bindings"].GetItems())
-    {
-        if (!Binding.IsTable())
+        const FString InputName = Binding.Input.GetName();
+        if (Binding.Input.Is2D() && Action.Type == EInputValueType::Axis1D)
         {
-            return MakeError("{}: each binding is a table, such as {{ Input = \"Keyboard.W\" }}.", Path);
+            return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path,
+                InputName);
         }
-        TResult<FInputBinding> Read = ReadBinding(Binding, Path, Action.Type);
-        ENGINE_RETURN_IF_ERROR(Read);
-        Action.Bindings.Add(Read.StealValue());
-    }
-    return Action;
-}
-
-TResult<FInputBinding> FInputActionFile::ReadBinding(const FTomlNode& Table, const FString& Path, EInputValueType ActionType)
-{
-    static constexpr FStringView Keys[] = {"Input", "Trigger", "HoldSeconds", "Negate", "Axis", "DeadZone"};
-    if (const TOptional<FString> Unknown = FindUnknownKey(Table, Keys))
-    {
-        return MakeError(
-            "{} has a binding with the unknown key '{}'. Bindings take Input, Trigger, HoldSeconds, Negate, Axis "
-            "and DeadZone.",
-            Path, *Unknown);
-    }
-
-    FInputBinding Binding;
-    const TOptional<FString> InputName = Table["Input"].GetString();
-    if (!InputName)
-    {
-        return MakeError("{} has a binding without Input, such as Input = \"Keyboard.W\".", Path);
-    }
-    const TOptional<FInputSource> Source = FInputSource::FromName(*InputName);
-    if (!Source)
-    {
-        return MakeError(
-            "{}: '{}' is not an input. Write Keyboard.<Key>, Mouse.<Button> or Gamepad.<Input>, such as Gamepad.South.", Path,
-            *InputName);
-    }
-    Binding.Source = *Source;
-    if (Binding.Source.Is2D() && ActionType == EInputValueType::Axis1D)
-    {
-        return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path,
-            *InputName);
-    }
-
-    const FString Trigger = Table["Trigger"].GetString().Get(FString("Held"));
-    const int32 TriggerIndex = FInputSource::FindName(TriggerNames, Trigger);
-    if (TriggerIndex == IndexNone)
-    {
-        return MakeError("{}: '{}' is not a trigger. Use Held, Pressed, Released or Hold.", Path, Trigger);
-    }
-    Binding.Trigger = static_cast<EInputTrigger>(TriggerIndex);
-    Binding.HoldSeconds = static_cast<float>(Table["HoldSeconds"].GetNumber().Get(0.0));
-    if (Binding.Trigger == EInputTrigger::Hold && Binding.HoldSeconds <= 0.0f)
-    {
-        return MakeError("{}: the Hold trigger of {} needs HoldSeconds above 0, such as HoldSeconds = 0.2.", Path, *InputName);
-    }
-
-    const FTomlNode Negate = Table["Negate"];
-    if (Negate.IsValid() && !Negate.GetBool())
-    {
-        return MakeError("{}: Negate of {} is true or false.", Path, *InputName);
-    }
-    Binding.bNegate = Negate.GetBool().Get(false);
-    const FString Axis = Table["Axis"].GetString().Get(FString("X"));
-    if (Axis != "X" && Axis != "Y")
-    {
-        return MakeError("{}: Axis is \"X\" (right) or \"Y\" (forward), not '{}'.", Path, Axis);
-    }
-    Binding.Axis = Axis == "Y" ? EInputAxis::Y : EInputAxis::X;
-    Binding.DeadZone = static_cast<float>(Table["DeadZone"].GetNumber().Get(0.0));
-    if (Binding.DeadZone < 0.0f || Binding.DeadZone >= 1.0f)
-    {
-        return MakeError("{}: DeadZone is from 0 to below 1, not {}.", Path, Binding.DeadZone);
-    }
-    return Binding;
-}
-
-TOptional<FString> FInputActionFile::FindUnknownKey(const FTomlNode& Table, TArrayView<const FStringView> Allowed)
-{
-    for (const FString& Key : Table.GetKeys())
-    {
-        if (!Allowed.Contains(Key.View()))
+        if (Binding.Trigger == EInputTrigger::Hold && Binding.HoldSeconds <= 0.0f)
         {
-            return Key;
+            return MakeError("{}: the Hold trigger of {} needs HoldSeconds above 0, such as HoldSeconds = 0.2.", Path,
+                InputName);
+        }
+        if (Binding.DeadZone < 0.0f || Binding.DeadZone >= 1.0f)
+        {
+            return MakeError("{}: DeadZone of {} is from 0 to below 1, not {}.", Path, InputName, Binding.DeadZone);
         }
     }
     return {};

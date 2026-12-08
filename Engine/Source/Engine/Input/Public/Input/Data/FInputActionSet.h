@@ -8,21 +8,27 @@
 struct FInputBinding final
 {
     /** The input, such as Keyboard.W */
-    FInputSource Source;
+    MPROPERTY()
+    FInputSource Input;
 
     /** When the binding fires */
+    MPROPERTY()
     EInputTrigger Trigger = EInputTrigger::Held;
 
     /** For the Hold trigger: how long the input must be down, in seconds */
+    MPROPERTY(Units("s"))
     float HoldSeconds = 0.0f;
 
     /** True to flip the value, such as for the key that turns the other way */
+    MPROPERTY()
     bool bNegate = false;
 
     /** For a one-axis input in a 2D action: the axis it drives */
+    MPROPERTY()
     EInputAxis Axis = EInputAxis::X;
 
     /** Values nearer to 0 than this count as 0, and the rest is spread over the whole range. For sticks and triggers */
+    MPROPERTY()
     float DeadZone = 0.0f;
 };
 
@@ -33,15 +39,19 @@ struct FInputActionDesc final
     FString Name;
 
     /** The kind of value */
+    MPROPERTY()
     EInputValueType Type = EInputValueType::Bool;
 
     /** True to hide this action's inputs from contexts of lower priority while this context is active */
+    MPROPERTY()
     bool bConsume = false;
 
     /** One line about what it does */
+    MPROPERTY()
     FString Description;
 
     /** The inputs that drive it */
+    MPROPERTY()
     TArray<FInputBinding> Bindings;
 };
 
@@ -52,9 +62,11 @@ struct FInputContextDesc final
     FString Name;
 
     /** Contexts with a higher priority read their inputs first, and can consume them */
+    MPROPERTY()
     int32 Priority = 0;
 
     /** When the context is active, for people, such as "While a run is on" */
+    MPROPERTY()
     FString Description;
 
     /** The actions it maps */
@@ -71,12 +83,12 @@ struct FInputContextDesc final
 //     Type = "Axis1D"
 //     Bindings = [
 //         { Input = "Keyboard.A" },
-//         { Input = "Keyboard.D", Negate = true },
-//         { Input = "Gamepad.LeftStickX", Negate = true, DeadZone = 0.2 },
+//         { Input = "Keyboard.D", bNegate = true },
+//         { Input = "Gamepad.LeftStickX", bNegate = true, DeadZone = 0.2 },
 //     ]
 //
-// A binding's keys are Input, Trigger ("Held", "Pressed", "Released" or "Hold"), HoldSeconds,
-// Negate, Axis ("X" or "Y") and DeadZone; only Input is needed
+// A context's and an action's name is its table's; the other keys are the fields below. Only a
+// binding's Input is needed
 struct FInputActionSet final
 {
 public: // Variables

@@ -45,6 +45,11 @@ static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, M
 static_assert(GetArrayCount(DeviceNames) == static_cast<int32>(EInputDevice::Count), "Every device needs a file name.");
 static_assert(GetArrayCount(DeviceInputNames) == static_cast<int32>(EInputDevice::Count), "Every device needs input names.");
 
+bool FInputSource::IsValid() const
+{
+    return Code < DeviceInputNames[static_cast<int32>(Device)].Num();
+}
+
 bool FInputSource::Is2D() const
 {
     return Device == EInputDevice::Gamepad

@@ -164,6 +164,17 @@ void FProperties::SetAngles(const FPropertyRowView& Row, const FVector& Angles, 
     Write(Row, FRotator{.Pitch = Angles.Y, .Yaw = Angles.Z, .Roll = Angles.X}.ToQuat(), OnBeforeEdit);
 }
 
+bool FProperties::WriteText(const FPropertyRowView& Row, FStringView Text, const FPropertyEditFunction& OnBeforeEdit)
+{
+    const FPropertyInfo& Property = *Row.Property;
+    if (Property.FromText == nullptr || !Property.FromText(nullptr, Text))
+    {
+        return false;
+    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path});
+    return Property.FromText(Row.Value, Text);
+}
+
 bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
     FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path, .bReset = true});

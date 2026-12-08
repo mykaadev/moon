@@ -2,9 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
+#include "Reflection/ReflectionTypes.h"
 
 // One input of one device, such as the W key or the left stick of the gamepad. Written in
-// files as "Device.Input": "Keyboard.W", "Mouse.Left", "Gamepad.LeftStick"
+// files as "Device.Input": "Keyboard.W", "Mouse.Left", "Gamepad.LeftStick". A source made
+// empty names no input
 struct FInputSource final
 {
 public: // Functions
@@ -16,6 +18,9 @@ public: // Functions
 
     /** A gamepad input */
     static constexpr FInputSource FromGamepad(EGamepadInput Input) { return {EInputDevice::Gamepad, static_cast<uint8>(Input)}; }
+
+    /** True when it names an input of its device */
+    [[nodiscard]] bool IsValid() const;
 
     /** True for an input with two axes, a gamepad stick */
     [[nodiscard]] bool Is2D() const;
@@ -43,6 +48,19 @@ public: // Variables
     /** The device */
     EInputDevice Device = EInputDevice::Keyboard;
 
-    /** The input on the device: an EKey, an EMouseButton or an EGamepadInput */
-    uint8 Code = 0;
+    /** The input on the device: an EKey, an EMouseButton or an EGamepadInput; 255 names none */
+    uint8 Code = 255;
+};
+
+// An input is a value that reflected properties may hold; files hold its name
+template <>
+struct TPropertyKind<FInputSource>
+{
+    static constexpr EPropertyKind Kind = EPropertyKind::Name;
+
+    /** The name, such as "Keyboard.W" */
+    [[nodiscard]] static FString ToText(const FInputSource& Value) { return Value.GetName(); }
+
+    /** The input named Text, compared without regard to case, or nothing */
+    [[nodiscard]] static TOptional<FInputSource> FromText(FStringView Text) { return FInputSource::FromName(Text); }
 };

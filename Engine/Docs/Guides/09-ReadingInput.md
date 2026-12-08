@@ -22,16 +22,16 @@ Type = "Axis2D"
 Description = "Walk"
 Bindings = [
     { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.A", bNegate = true },
     { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", Negate = true },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
     { Input = "Gamepad.LeftStick", DeadZone = 0.2 },
 ]
 ```
 
 - **Type**: `Bool` (the default) for buttons, `Axis1D` for -1 to 1, `Axis2D` for a direction.
 - **Trigger**: `Held` (the default), `Pressed`, `Released`, or `Hold` with `HoldSeconds`.
-- A context with a higher **Priority** reads first; `Consume = true` on an action hides its inputs from the contexts below.
+- A context with a higher **Priority** reads first; `bConsume = true` on an action hides its inputs from the contexts below.
 
 The open editor gives the new file its id at once, as in guide 3.
 

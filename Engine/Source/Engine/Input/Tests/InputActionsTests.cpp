@@ -3,6 +3,8 @@
 #include "Input/Library/FInputActionFile.h"
 #include "Input/MInput.h"
 #include "Input/MInputActions.h"
+#include "Reflection/Library/FPropertyText.h"
+#include "Reflection/Library/FReflection.h"
 #include "World/MBehavior.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
@@ -19,9 +21,9 @@ Description = "While playing"
 Type = "Axis2D"
 Bindings = [
     { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", Negate = true },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
     { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.A", bNegate = true },
     { Input = "Gamepad.LeftStick", DeadZone = 0.2 },
 ]
 
@@ -39,7 +41,7 @@ Bindings = [{ Input = "Mouse.Left" }, { Input = "Keyboard.F", Trigger = "Hold", 
 Priority = 10
 
 [Contexts.Menu.Actions.Confirm]
-Consume = true
+bConsume = true
 Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
 )";
 
@@ -75,7 +77,7 @@ TEST_CASE("An .input file reads into contexts, actions and bindings")
     REQUIRE(Drill != nullptr);
     CHECK(Drill->Type == EInputValueType::Bool);
     REQUIRE(Drill->Bindings.Num() == 2);
-    CHECK(Drill->Bindings[0].Source == FInputSource::FromMouse(EMouseButton::Left));
+    CHECK(Drill->Bindings[0].Input == FInputSource::FromMouse(EMouseButton::Left));
     CHECK(Drill->Bindings[1].Trigger == EInputTrigger::Hold);
     CHECK(Drill->Bindings[1].HoldSeconds == doctest::Approx(0.2f));
     CHECK(FInputSource::FromGamepad(EGamepadInput::LeftStick).GetName() == "Gamepad.LeftStick");
@@ -93,10 +95,27 @@ TEST_CASE("Mistakes in an .input file are refused with where they are")
     // A key of the wrong kind is refused rather than read as its default
     const FStringView FloatPriority = "[Contexts.A]\nPriority = 2.0\n";
     CHECK(FInputActionFile::Parse(FloatPriority, "Bad.input").GetError().Message.Contains("whole number"));
-    const FStringView NumberConsume = "[Contexts.A.Actions.B]\nConsume = 1\n";
+    const FStringView NumberConsume = "[Contexts.A.Actions.B]\nbConsume = 1\n";
     CHECK(FInputActionFile::Parse(NumberConsume, "Bad.input").GetError().Message.Contains("true or false"));
-    const FStringView NumberNegate = "[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Negate = 1 }]\n";
+    const FStringView NumberNegate = "[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", bNegate = 1 }]\n";
     CHECK(FInputActionFile::Parse(NumberNegate, "Bad.input").GetError().Message.Contains("true or false"));
+    CHECK(FInputActionFile::Parse("[Contexts.A]\nPriorty = 1\n", "Bad.input").GetError().Message.Contains("Priorty"));
+    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Axis = \"Y\" }]\n", "Bad.input").GetError().Message.Contains("no Input"));
+}
+
+TEST_CASE("A binding writes back as the file holds it")
+{
+    FInputBinding Binding;
+    Binding.Input = FInputSource::FromKey(EKey::W);
+    Binding.bNegate = true;
+    const FStructInfo& Struct = FReflection::GetStruct<FInputBinding>();
+    const FString Text = FPropertyText::Write(Struct, &Binding);
+    CHECK(Text.Contains("Input = \"Keyboard.W\""));
+
+    FInputBinding Read;
+    REQUIRE(FPropertyText::Read(Struct, &Read, Text).IsOk());
+    CHECK(Read.Input == Binding.Input);
+    CHECK(Read.bNegate);
 }
 
 TEST_CASE("Keys drive a 2D action on their axes, and a stick past its dead zone reaches full length")

@@ -111,6 +111,8 @@ public: // Functions
             return "Enum";
         case EPropertyKind::Curve:
             return "Curve";
+        case EPropertyKind::Name:
+            return "Name";
         case EPropertyKind::Struct:
             return "Struct";
         case EPropertyKind::List:
@@ -291,12 +293,12 @@ private:
         return TPropertyKind<ValueType>::ToText(*static_cast<const ValueType*>(Value));
     }
 
-    /** Reads ValueType from text, by its kind's FromText */
+    /** Reads ValueType from text, by its kind's FromText; with a null Value, only checks the text */
     template <typename ValueType>
     [[nodiscard]] static bool FromTextAs(void* Value, FStringView Text)
     {
         const TOptional<ValueType> Read = TPropertyKind<ValueType>::FromText(Text);
-        if (Read.IsSet())
+        if (Read.IsSet() && Value != nullptr)
         {
             *static_cast<ValueType*>(Value) = Read.GetValue();
         }

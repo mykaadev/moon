@@ -37,10 +37,10 @@ Description = "Drive forward, or brake and then reverse"
 Bindings = [
     { Input = "Keyboard.W" },
     { Input = "Keyboard.Up" },
-    { Input = "Keyboard.S", Negate = true },
-    { Input = "Keyboard.Down", Negate = true },
+    { Input = "Keyboard.S", bNegate = true },
+    { Input = "Keyboard.Down", bNegate = true },
     { Input = "Gamepad.RightTrigger", DeadZone = 0.05 },
-    { Input = "Gamepad.LeftTrigger", Negate = true, DeadZone = 0.05 },
+    { Input = "Gamepad.LeftTrigger", bNegate = true, DeadZone = 0.05 },
 ]
 
 [Contexts.Drive.Actions.Steer]
@@ -49,8 +49,8 @@ Description = "Steer: positive turns right"
 Bindings = [
     { Input = "Keyboard.D" },
     { Input = "Keyboard.Right" },
-    { Input = "Keyboard.A", Negate = true },
-    { Input = "Keyboard.Left", Negate = true },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.Left", bNegate = true },
     { Input = "Gamepad.LeftStickX", DeadZone = 0.15 },
 ]
 
@@ -70,9 +70,9 @@ Type = "Axis2D"
 Description = "Fly the camera: Y forward, X right"
 Bindings = [
     { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", Negate = true },
+    { Input = "Keyboard.A", bNegate = true },
     { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", Negate = true },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
     { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
 ]
 
@@ -81,9 +81,9 @@ Type = "Axis1D"
 Description = "Fly the camera up and down"
 Bindings = [
     { Input = "Keyboard.E" },
-    { Input = "Keyboard.Q", Negate = true },
+    { Input = "Keyboard.Q", bNegate = true },
     { Input = "Gamepad.RightShoulder" },
-    { Input = "Gamepad.LeftShoulder", Negate = true },
+    { Input = "Gamepad.LeftShoulder", bNegate = true },
 ]
 
 [Contexts.FreeCamera.Actions.FreeCameraLook]
@@ -91,9 +91,9 @@ Type = "Axis2D"
 Description = "Turn the camera: X right, Y up"
 Bindings = [
     { Input = "Keyboard.Right" },
-    { Input = "Keyboard.Left", Negate = true },
+    { Input = "Keyboard.Left", bNegate = true },
     { Input = "Keyboard.Up", Axis = "Y" },
-    { Input = "Keyboard.Down", Axis = "Y", Negate = true },
+    { Input = "Keyboard.Down", Axis = "Y", bNegate = true },
     { Input = "Gamepad.RightStick", DeadZone = 0.15 },
 ]
 

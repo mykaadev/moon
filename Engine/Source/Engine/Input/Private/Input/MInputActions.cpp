@@ -116,7 +116,7 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
             FAction& Action = Actions[Mapping.Action];
             for (FBindingState& State : Mapping.Bindings)
             {
-                const FInputSource Source = State.Binding.Source;
+                const FInputSource Source = State.Binding.Input;
                 const FConsumedInput* const Blocker = Consumed.FindByPredicate([Source](const FConsumedInput& Input)
                 {
                     return Input.Source == Source;
@@ -144,7 +144,7 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
             // An input consumed twice keeps its first context, the one found first above
             for (const FBindingState& State : Mapping.Bindings)
             {
-                Consumed.Add({.Source = State.Binding.Source, .Context = Context->Name});
+                Consumed.Add({.Source = State.Binding.Input, .Context = Context->Name});
             }
         }
     }
@@ -222,7 +222,7 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
                 for (const FBindingState& State : Mapping.Bindings)
                 {
                     const FInputBinding& Binding = State.Binding;
-                    const FString Name = FString::Format("{}: {}", Context.Name, Binding.Source.GetName());
+                    const FString Name = FString::Format("{}: {}", Context.Name, Binding.Input.GetName());
                     Info.Bindings.Add(Binding.Trigger == EInputTrigger::Held
                             ? Name
                             : FString::Format("{} ({})", Name, FInputActionFile::GetTriggerName(Binding.Trigger)));
@@ -240,7 +240,7 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
 
 FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDeviceState& Devices)
 {
-    FVector2 Value = Devices.Read(Binding.Source);
+    FVector2 Value = Devices.Read(Binding.Input);
     if (Binding.DeadZone <= 0.0f)
     {
         return Value;
@@ -248,7 +248,7 @@ FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDe
 
     // What is left beyond the dead zone is spread over the whole range, so the value still reaches 1
     const float Range = 1.0f - Binding.DeadZone;
-    if (Binding.Source.Is2D())
+    if (Binding.Input.Is2D())
     {
         const float Length = Value.Length();
         const float Scaled = FMath::Min((Length - Binding.DeadZone) / Range, 1.0f);
@@ -342,16 +342,16 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
 
     // An analog input that is held gives its value; a key, a press or a release counts as 1
     FVector2 Contribution = Raw;
-    if (!Binding.Source.Is2D())
+    if (!Binding.Input.Is2D())
     {
         const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
-        const bool bAnalogValue = Binding.Source.IsAnalog() && bHeld;
+        const bool bAnalogValue = Binding.Input.IsAnalog() && bHeld;
         const float Amount = bAnalogValue ? Raw.X : 1.0f;
         Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
     }
     if (!Action.bActive)
     {
-        Action.FiredBy = Binding.Source;
+        Action.FiredBy = Binding.Input;
     }
     Action.bActive = true;
     Action.Value += Binding.bNegate ? -Contribution : Contribution;

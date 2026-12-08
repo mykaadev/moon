@@ -21,8 +21,8 @@ Type = "Axis1D"
 Description = "Turn the ship: positive turns left"
 Bindings = [
     { Input = "Keyboard.A" },
-    { Input = "Keyboard.D", Negate = true },
-    { Input = "Gamepad.LeftStickX", Negate = true, DeadZone = 0.2 },
+    { Input = "Keyboard.D", bNegate = true },
+    { Input = "Gamepad.LeftStickX", bNegate = true, DeadZone = 0.2 },
 ]
 
 [Contexts.Flight.Actions.Mine]
@@ -38,10 +38,10 @@ Bindings = [
 | action `Type` | `Bool` (the default), `Axis1D` (−1 to 1), `Axis2D` (a direction; bind each one-axis input with `Axis = "X"` or `"Y"`) |
 | `Input` | `Keyboard.<Key>`, `Mouse.Left`/`Right`/`Middle`/`Back`/`Forward`, `Gamepad.<Input>` |
 | `Trigger` | `Held` (the default), `Pressed`, `Released`, `Hold` (after `HoldSeconds`) |
-| `Negate`, `DeadZone` | flip the value; ignore small stick and trigger movement |
-| context `Priority` | higher contexts read inputs first; an action with `Consume = true` hides its inputs from lower ones |
+| `bNegate`, `DeadZone` | flip the value; ignore small stick and trigger movement |
+| context `Priority` | higher contexts read inputs first; an action with `bConsume = true` hides its inputs from lower ones |
 
-A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0` or `Negate = 1` stops the file with its place.
+Contexts, actions and bindings are reflected structs, so the keys are their fields and a table's name is the context's or action's name. A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0` or `bNegate = 1` stops the file with its place.
 
 Gamepad inputs are named by position, so `Gamepad.South` is A on an Xbox pad and Cross on a PlayStation pad. The sticks are `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, or `LeftStick` and `RightStick` for both axes; the triggers are `LeftTrigger` and `RightTrigger`.
 
@@ -147,9 +147,9 @@ While the tool UI holds the keyboard or the mouse, presses go to it and not to t
 1. An input that a binding above consumed reads as released.
 2. The `DeadZone` cuts small values, and what is left is stretched so the value still reaches 1.
 3. The input is **down** when its value (or a stick's length) is at least 0.5. The `Trigger` decides whether the binding fires: `Held` while down, `Pressed` on the frame it goes down, `Released` on the frame it goes up, `Hold` once it has been down `HoldSeconds` in real time.
-4. A firing binding adds to its action's value. A held analog input adds its value; a key, a press or a release adds 1. The amount goes on X or Y as `Axis` says, flipped by `Negate`.
+4. A firing binding adds to its action's value. A held analog input adds its value; a key, a press or a release adds 1. The amount goes on X or Y as `Axis` says, flipped by `bNegate`.
 
-After an action with `Consume = true`, every input it binds is consumed for the actions after it, so a lower context reads those inputs as released:
+After an action with `bConsume = true`, every input it binds is consumed for the actions after it, so a lower context reads those inputs as released:
 
 ```
 Menu   (10)  MenuUp   Keyboard.W, Consume    W fires MenuUp, then W is consumed

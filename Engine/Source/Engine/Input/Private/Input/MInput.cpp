@@ -120,9 +120,9 @@ FString MInput::GetActionKeys(FInputActionId Action) const
     TArray<FString> Names;
     for (const FInputBinding& Binding : Actions.GetBindings(Action))
     {
-        if (Binding.Source.Device == Device)
+        if (Binding.Input.Device == Device)
         {
-            Names.AddUnique(FString(Binding.Source.GetInputName()));
+            Names.AddUnique(FString(Binding.Input.GetInputName()));
         }
     }
     return FString::Join(Names, " / ");

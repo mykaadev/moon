@@ -38,6 +38,7 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| An `.input` file is parsed again for each context and action it holds, since `FPropertyText::Read` takes text, not a parsed table; small files only | `FInputActionFile::Parse` | a `Read` that takes a parsed TOML table |
 | A Camera Path only flies a straight line at a steady speed | `MCameraPath` | a path of points with turns and its own timing |
 | Stress Grid copies are entities of their own, not children of the grid's entity, so moving the grid does not move them and the outliner lists them flat | `MStressGrid::PlaceCopy` | copies placed as children, or generated components |
 | The View Tour and the name tags are polled by the game each frame, and the Input scene's square lives in the game, because behaviors cannot reach the console or draw the game's UI | `MSandboxGame::RunViewTours`, `SSandboxNameTags::Gather`, the square in `MSandboxGame` | a way for behaviors to run console commands and draw UI; then the square moves into `Input/Square` as a behavior |
