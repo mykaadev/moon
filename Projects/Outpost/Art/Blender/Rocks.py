@@ -428,8 +428,20 @@ def build(name, variant):
         bpy.data.objects.remove(high)
     triangles = G.triangle_count(low)
     print(f"GROUND ROCK {name} triangles {triangles} size {dimensions.round(3)} mean albedo {color.mean(axis=(0, 1)).round(3)}")
+
+    # Simpler levels of detail: the game mesh collapsed again to a half and a quarter of its
+    # triangles; the collapse keeps the UVs, so they share its image
+    levels = []
+    for level, share in ((1, 0.5), (2, 0.25)):
+        simpler = low.copy()
+        simpler.data = low.data.copy()
+        scene.collection.objects.link(simpler)
+        simpler.name = simpler.data.name = f"{name}_LOD{level}"
+        G.decimate_to(simpler, max(12, int(triangles * share)))
+        G.shade_by_angle(simpler, 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0)
+        levels.append(simpler)
     glb = os.path.join(G.MESHES_DIR, f"{name}.glb")
-    G.export_glb(glb, [low])
+    G.export_glb(glb, [low] + levels)
     G.check_asset(glb, os.path.join(G.PREVIEWS_DIR, f"{name}.png"), view="object")
 
 

@@ -254,12 +254,30 @@ def decals():
     V.decal(stripes, (0, -2.1 - 0.045, Z1 + 0.08), (0, -1, 0), (0, 0, 1), 1.1, 0.1, kinds=("orange",), depth=0.08)
 
 
+def collision():
+    """The shapes the game collides with: the descent stage with its engine bell, the cabin with its tunnel, and
+    each leg from its mount down to its footpad."""
+    def octagon(r, z):
+        return [tuple(polar(r, 22.5 + 45 * k, z)) for k in range(8)]
+    shapes = [V.collision_hull("Descent", octagon(RC, Z1) + octagon(RC, Z0) + octagon(0.66, 0.47)),
+              V.collision_hull("Cabin", octagon(CR + 0.06, CZ0) + octagon(CR, CZ1) + octagon(0.8, CZ2) + octagon(0.46, 5.08))]
+    for phi in (45, 135, 225, 315):
+        d = polar(1.0, phi, 0.0)
+        side = Vector((-d.y, d.x, 0.0))
+        top = d * (AP + 0.1) + Vector((0, 0, 2.55))
+        foot = Vector((d.x * 3.55, d.y * 3.55, 0.0))
+        points = [tuple(top + side * s * 0.17 + Vector((0, 0, h))) for s in (-1, 1) for h in (-0.18, 0.18)]
+        points += [tuple(foot + polar(0.48, 45 * k, h)) for k in range(8) for h in (0.0, 0.22)]
+        shapes.append(V.collision_hull("Leg%d" % phi, points))
+    return shapes
+
+
 def main():
     if "--check-only" not in sys.argv:
         V.reset_scene()
         parts = descent_stage() + legs() + cabin() + porch_and_ladder()
         decals()
-        V.finish_groups(parts, KINDS, NAME, GROUPS, atlas_size=1024, samples=32, ground=True)
+        V.finish_groups(parts, KINDS, NAME, GROUPS, atlas_size=1024, samples=32, ground=True, collision=collision())
     V.check(NAME, figure=(1.2, -3.0, 0), view=(0.85, -1.3, 0.42), margin=0.76)
 
 

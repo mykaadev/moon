@@ -12,6 +12,4 @@ Local.Rotation = [0.0000000, -0.0000000, 0.6087614, 0.7933533]
 Mesh = "206162ce-062b-4005-8a98-9da2f86e068a"
 
 [Components.Collider3D]
-Shape = "Box"
-Size = [450.0, 300.0, 180.0]
-Offset = [0.0, 0.0, 100.0]
+Shape = "Mesh"

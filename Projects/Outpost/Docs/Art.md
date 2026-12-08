@@ -11,9 +11,10 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | `Player Start` | transform only, by the base's center at (-4 m, 4 m), facing 28° |
 | `Terrain` | a `Terrain` component on `TerrainHeight.png`: the engine makes its chunk meshes and its height field collider as it starts, so **do not add a collider** at runtime |
 | Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
-| Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
+| Parked rover | `Parked Rover` in the hangar is a static mesh on its art's chassis box; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
-| Collision from the art | every structure, crate and fuel tank collides on the `COL_Box_` and `COL_Hull_` shapes exported with its art (`Collider3D` shape `Mesh`): the hangar's arch is ten slabs, a solar row one wedge down to the ground, the habitat a hull with its legs, stairs and the space under it |
+| Collision from the art | every structure, vehicle, crate and fuel tank collides on the `COL_Box_` and `COL_Hull_` shapes exported with its art (`Collider3D` shape `Mesh`): the hangar's arch is ten slabs, a solar row one wedge down to the ground, the habitat a hull with its legs, stairs and the space under it |
+| Levels of detail | every mesh but the Earth has simpler `_LOD1` and `_LOD2` nodes (the structures `_LOD1`, the landing pad also `_LOD2`); the engine picks one per copy by its error in pixels, so `show lod` colors them |
 | Moving parts | the comms dish's `PART_Mount` and `PART_Dish`, and the habitat's `PART_Hatch`, which `Airlock`, a sensor in front of it, swings open while a collider on the `Vehicle` layer is inside |
 | Cameras | `Start Camera` (priority 10) is the view. `Hangar Camera`, `Earth Camera` and `Plan Camera` have lower priorities; `camera <name>` in the console, or `-Exec="camera Hangar Camera"`, switches to one |
 

@@ -451,7 +451,9 @@ def main():
             V.bpy.data.objects.remove(w, do_unlink=True)
         body = build_body()
         body_decals()
-        V.finish_groups(body, BODY_KINDS, "Rover", GROUPS, atlas_size=1024, samples=32, ground=True)
+        # the chassis box the game drives on; the wheels carry their own shapes
+        chassis = [V.collision_box("Chassis", (2.3, 4.4, 0.6), (0, 0, 0.9))]
+        V.finish_groups(body, BODY_KINDS, "Rover", GROUPS, atlas_size=1024, samples=32, ground=True, collision=chassis)
         for o in shadows:
             V.bpy.data.objects.remove(o, do_unlink=True)
     check()
