@@ -64,10 +64,6 @@ public: // Functions
     [[nodiscard]] static TResult<TArray<FImage>> ReadImages(
         TArrayView<const uint8> Bytes, uint64 Key, TArray<FString>& OutWarnings);
 
-private: // Types
-    /** A place in a file's bytes that reads move forward */
-    struct FReader;
-
 private: // Functions
     /** A hash of the names, types and places of the members of every type the files store, so a changed type gives
      *  other keys */
@@ -79,40 +75,13 @@ private: // Functions
     /** Puts the hash of everything after the header into the header of Bytes, a whole file */
     static void SealHeader(TArray<uint8>& Bytes);
 
-    /** Reads the start of a file and checks that it holds Tag, Kind by name, cooked for Key, and that the rest matches
-     *  its hash */
-    [[nodiscard]] static TResult<void> ReadHeader(FReader& Reader, uint64 Tag, uint64 Key, FStringView Kind);
+    /** Checks that the file in Bytes holds Tag, Kind by name, cooked for Key, and that its data matches its hash */
+    [[nodiscard]] static TResult<void> CheckHeader(
+        TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Kind);
 
     /** True when every index Data holds names a vertex, index, node, part or triangle it has */
     [[nodiscard]] static bool IsWhole(const FMeshData& Data);
 
     /** True when every image's bytes are as many as its size, smaller sizes and format take */
     [[nodiscard]] static bool IsWhole(const TArray<FImage>& Images);
-
-    /** Adds Value to Bytes: plain numbers and runs of them as they are in memory, everything else member by member */
-    template <typename Type>
-    static void Write(TArray<uint8>& Bytes, const Type& Value);
-
-    /** Reads Value as Write wrote it; false when the bytes end first or a length cannot be right */
-    template <typename Type>
-    [[nodiscard]] static bool Read(FReader& Reader, Type& Value);
-
-    /** Reads a list as Write wrote it, its count first; false when the count cannot be right */
-    template <typename Type>
-    [[nodiscard]] static bool ReadList(FReader& Reader, Type& List);
-
-    /** True when Type is numbers only, with no gaps between them, so its bytes can be copied as they are */
-    template <typename Type>
-    [[nodiscard]] static consteval bool IsBlock();
-
-    /** True when Type is a TArray */
-    template <typename Type>
-    [[nodiscard]] static consteval bool IsList();
-
-    /** The hash of Type's layout: its members' names, types and places, through every type it holds */
-    template <typename Type>
-    [[nodiscard]] static consteval uint64 HashLayout();
-
-    /** A hash of Text, a name, that works at compile time */
-    [[nodiscard]] static consteval uint64 HashName(const char* Text);
 };

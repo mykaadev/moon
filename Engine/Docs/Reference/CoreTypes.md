@@ -12,6 +12,8 @@ Core
 ├─ Logging      FLog
 ├─ FileSystem   FFileSystem · FPath · MFileWatcher
 ├─ Toml         FTomlNode · FTomlWriter
+├─ Json         FJsonWriter
+├─ Binary       FBinary
 └─ Jobs         MJobSystem · MMutex · TAtomic
 ```
 
@@ -65,6 +67,7 @@ Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE
 | `MFileWatcher` | reports files added, changed or removed under a folder |
 | `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `GetStrings()` and `GetNumbers()` read a whole array of one kind, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
 | `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
+| `FBinary` | writes and reads any struct as bytes by reflection: `FBinary::Write(Bytes, Data)`, then `FBinary::FReader Reader{Bytes}; FBinary::Read(Reader, Copy)`, false on bytes cut short or damaged; numbers, enums, bools, `FString`, `TArray`, fixed arrays and structs without bases. `FBinary::HashLayout<T>()` hashes the names, types and places of every member, so a file can refuse data of an older layout |
 | `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
 | `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
 | `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |

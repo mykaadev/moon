@@ -2,6 +2,7 @@
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-08 | Binary files are written and read by one Core library, `FBinary` (`Binary/Library/FBinary.h`): reflection walks a struct's members, runs of plain numbers copy as they are in memory, reads check every length, and `HashLayout<T>()` names a type's layout; the cooked file keeps only its header, key and checks of what the mesh holds | any binary file (save data, caches, later formats) gets the same safe reader without copying the cooked file's templates; the bytes of a cooked file do not change |
 | 2026-12-08 | An error is passed up with one Core macro, `ENGINE_RETURN_IF_ERROR(Result or Call())`, in `Misc/TResult.h`; the hand-written four-line `if (X.IsError()) { return X.GetError(); }` is gone from the engine and projects (about 300 sites). A check that adds to the message or recovers stays an `if` | one short line per step that can fail; a function's real work is no longer buried under error plumbing |
 | 2026-12-07 | Editor libraries share steps one way: a helper only one source file uses is a private static member of the library; steps that several source files of a tool share live in `Library/F<Tool>Steps.h` + `.cpp`, never as a class declared inside a `.cpp` | one place to look, and headers stay small |
 | 2026-12-07 | A count with its word is `FString::FormatCount(N, "item", "items")`, with digits grouped by threes; tools no longer build `N == 1 ? ... : ...` by hand | one rule for every count the tools show |
