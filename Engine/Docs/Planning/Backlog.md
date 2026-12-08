@@ -142,8 +142,8 @@
 | Cells share one image with no padding, so smaller mip sizes and the wrap at the edges mix neighboring cells into each other | `Mesh.slang` | reads clamped to the cell, inset by half a texel of the mip read, or a padded atlas made at import |
 | A material reads only the first texture coordinates and no texture transforms; the importer warns when a file uses either | `FGltfFile::AddMaterials`, `Mesh.slang` | a second coordinate in the attribute stream and a transform per image slot in the material buffer |
 | Normal images sparkle on shiny surfaces far away, since mipmaps average the normals but not their spread | `FImage` mipmaps, `Mesh.slang` | roughness widened from the normal mipmap's length, or a roughness mipmap made from the normals when importing |
-| A material is fixed once its mesh loads: changing it means loading the mesh again | `MVulkanMeshStore::AllocateMesh` | material assets of their own, written to their slot in the material buffer when edited |
-| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanMeshStore::UploadMesh` | uploads on a transfer queue |
+| A material is fixed once its mesh loads: changing it means loading the mesh again | `MVulkanAssetStore::AllocateMesh` | material assets of their own, written to their slot in the material buffer when edited |
+| A mesh's GPU upload waits for the GPU on the main thread | `MVulkanAssetStore::UploadMesh` | uploads on a transfer queue |
 | Point and spot lights are points: a highlight on a smooth surface stays a pin-prick however big the lamp | `Lighting.slang` | a source radius that widens the highlight and softens the light up close |
 | Point and spot lights cast no shadows | `Lighting.slang` | shadow maps for a few lights per view (R.47) |
 | Every lit pixel walks the view's whole list of up to 32 lights, near them or not | `Lighting.slang`, `FLightCulling` | a light grid per view (R.48) |
@@ -179,8 +179,8 @@
 | A sun that turns in steps more often than once a second is not rounded, and its far cascade is drawn every frame | `FVulkanShadows::KeepFarCascade` | none planned: a day-night cycle that fast needs no kept map |
 | Scratch images (light, depth, bloom) are shared only by views of the same size | `MVulkanScene::FindImages` | short-lived images sharing memory in a render graph (R.35) |
 | An editor pane that is resized starts its exposure again from a sunny day's | `MVulkanScene::FindView` | view keys that do not change with the pane's target |
-| Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanMeshStore::AllocateMesh` | moving meshes between pages when a page empties |
-| The Vulkan device and frames still copy bytes with `std::memcpy` and read the steady clock with `std::chrono` | `MVulkanDeviceMemory.cpp`, `MVulkanMeshStore.cpp`, `MVulkanFrames.cpp`, `MVulkanDevice::GetTraceOffset`; Core's memory and system-clock libraries are not merged yet | `FMemory::Copy` and the system clock library once the Core cleanup merges |
+| Mesh pages never shrink or merge; freed ranges are reused only by meshes that fit them | `MVulkanAssetStore::AllocateMesh` | moving meshes between pages when a page empties |
+| The Vulkan device and frames still copy bytes with `std::memcpy` and read the steady clock with `std::chrono` | `MVulkanDeviceMemory.cpp`, `MVulkanAssetStore.cpp`, `MVulkanFrames.cpp`, `MVulkanDevice::GetTraceOffset`; Core's memory and system-clock libraries are not merged yet | `FMemory::Copy` and the system clock library once the Core cleanup merges |
 | 3D lines, points and billboards draw in display colors under the sprites, over the tonemapped picture, with a fixed pull toward the eye against the depth | `Shapes.slang`, `FVulkanShapes` | lit shapes drawn in the scene pass |
 | Billboards are sized only in centimeters | `MRenderer::DrawBillboard` | an option for a size in pixels, for editor icons |
 | The Shadow Regions view shows only the regions drawn this frame, so a short change flickers past | `FragmentDebug`, `FVulkanShadows::Plan` | each region's last drawn frame kept and faded over a second |

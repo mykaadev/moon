@@ -18,7 +18,7 @@
 #include <meta>
 #include <type_traits>
 
-TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, const MVulkanMeshStore& InMeshes)
+TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, const MVulkanAssetStore& InMeshes)
 {
     TResult<TUniquePtr<MVulkanScenePipelines>> Pipelines = MVulkanScenePipelines::Create(InDevice);
     ENGINE_RETURN_IF_ERROR(Pipelines);
@@ -26,7 +26,7 @@ TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, 
 }
 
 MVulkanScene::MVulkanScene(
-    MVulkanDevice& InDevice, const MVulkanMeshStore& InMeshes, TUniquePtr<MVulkanScenePipelines> InPipelines)
+    MVulkanDevice& InDevice, const MVulkanAssetStore& InMeshes, TUniquePtr<MVulkanScenePipelines> InPipelines)
     : Device(InDevice), Meshes(InMeshes), Pipelines(MoveTemp(InPipelines))
 {
 }

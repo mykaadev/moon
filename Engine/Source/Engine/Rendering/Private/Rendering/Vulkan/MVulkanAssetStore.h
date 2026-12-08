@@ -64,18 +64,20 @@ struct FMeshPage final
 };
 
 // Where loaded meshes, their materials and their textures live on the GPU: meshes side by side in shared pages, so
-// one call draws many; materials in one buffer that shaders read by slot; and the list of textures in GPU memory
-class MVulkanMeshStore final
+// one call draws many; materials in one buffer that shaders read by slot; and the list of textures in GPU memory.
+// It dies after every mesh and texture placed in it and before its device
+class MVulkanAssetStore final
 {
 public: // Functions
-    /** An empty store on Device, with its material buffer made */
-    [[nodiscard]] static TResult<TUniquePtr<MVulkanMeshStore>> Create(class MVulkanDevice& InDevice);
+    /** An empty store on InDevice, with its material buffer made */
+    [[nodiscard]] static TResult<TUniquePtr<MVulkanAssetStore>> Create(MVulkanDevice& InDevice);
 
-    /** Waits for the GPU, then gives back every page and the material buffer */
-    ~MVulkanMeshStore();
+    /** Waits for the GPU, runs the device's queued releases, then queues every page and the material buffer for
+     *  release */
+    ~MVulkanAssetStore();
 
-    MVulkanMeshStore(const MVulkanMeshStore&) = delete;
-    MVulkanMeshStore& operator=(const MVulkanMeshStore&) = delete;
+    MVulkanAssetStore(const MVulkanAssetStore&) = delete;
+    MVulkanAssetStore& operator=(const MVulkanAssetStore&) = delete;
 
     /** Places a mesh in a mesh page with room and its Materials in the material buffer; waits for the GPU. Tangents
      *  may be empty. Only on the thread that made the device */
@@ -102,15 +104,15 @@ public: // Functions
      *  the GPU */
     TResult<void> UploadTexture(FVulkanImage& Image, const struct FImage& Source, FStringView Name);
 
-    /** Takes Image off the textures in GPU memory and releases it once the frames that may use it have finished */
+    /** Releases Image and takes it off the textures in GPU memory once the frames that may use it have finished */
     void ReleaseTexture(TUniquePtr<FVulkanImage> Image);
 
     /** The textures in GPU memory, by image serial */
     [[nodiscard]] const TMap<uint64, FResidentTexture>& GetResidentTextures() const { return ResidentTextures; }
 
 private:
-    /** An empty store on Device */
-    explicit MVulkanMeshStore(class MVulkanDevice& InDevice);
+    /** An empty store on InDevice */
+    explicit MVulkanAssetStore(MVulkanDevice& InDevice);
 
     /** Reserves Count side-by-side slots in the material buffer for Range; fails when the buffer is full */
     TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
@@ -134,7 +136,7 @@ private:
 
 private: // Variables
     /** The GPU the store's buffers live on */
-    class MVulkanDevice& Device;
+    MVulkanDevice& Device;
 
     /** The mesh pages, made as meshes need them */
     TArray<TUniquePtr<FMeshPage>> MeshPages;

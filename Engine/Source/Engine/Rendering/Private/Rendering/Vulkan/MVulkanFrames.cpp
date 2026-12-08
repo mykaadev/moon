@@ -25,7 +25,7 @@ static constexpr uint32 MaxUITextures = 2048;
 static constexpr VkDeviceSize MinFrameBufferBytes = 64 * 1024;
 
 TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
-    MVulkanDevice& InDevice, const MVulkanMeshStore& Meshes, MVulkanSwapchain* InSwapchain)
+    MVulkanDevice& InDevice, const MVulkanAssetStore& Meshes, MVulkanSwapchain* InSwapchain)
 {
     TUniquePtr<MVulkanFrames> Frames(new MVulkanFrames(InDevice, InSwapchain));
     ENGINE_RETURN_IF_ERROR(Frames->CreateObjects(Meshes));
@@ -377,7 +377,7 @@ void MVulkanFrames::StopUI()
     }
 }
 
-TResult<void> MVulkanFrames::CreateObjects(const MVulkanMeshStore& Meshes)
+TResult<void> MVulkanFrames::CreateObjects(const MVulkanAssetStore& Meshes)
 {
     const VkDevice Handle = Device.GetDevice();
     for (FFrameSlot& Slot : Slots)

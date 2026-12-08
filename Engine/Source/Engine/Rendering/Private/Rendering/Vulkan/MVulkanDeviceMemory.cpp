@@ -210,17 +210,35 @@ TResult<void> MVulkanDevice::Upload(FVulkanBuffer& Buffer, TArrayView<const uint
         return {};
     }
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Data.Num());
-    TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
+    const FVulkanCopy Copies[] = {{.Target = Buffer.Buffer,
+        .TargetOffset = Offset,
+        .Size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))}};
+    return Upload(Data, Copies);
+}
+
+TResult<void> MVulkanDevice::Upload(TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies)
+{
+    if (Data.IsEmpty())
+    {
+        return {};
+    }
+    TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(static_cast<VkDeviceSize>(Data.Num()));
     ENGINE_RETURN_IF_ERROR(Staging);
     FVulkanBuffer& Copied = *Staging.GetValue();
     std::memcpy(Copied.Mapped, Data.GetData(), Data.Num());
     FlushBuffer(Copied);
     const TResult<void> Result = SubmitNow(
-        [&Buffer, &Copied, Bytes, Offset](VkCommandBuffer Commands)
+        [&Copied, Copies](VkCommandBuffer Commands)
     {
-        const VkBufferCopy Region{
-            .dstOffset = Offset, .size = FMath::Min(Bytes, Buffer.Size - FMath::Min(Offset, Buffer.Size))};
-        vkCmdCopyBuffer(Commands, Copied.Buffer, Buffer.Buffer, 1, &Region);
+        for (const FVulkanCopy& Copy : Copies)
+        {
+            if (Copy.Size > 0)
+            {
+                const VkBufferCopy Region{
+                    .srcOffset = Copy.SourceOffset, .dstOffset = Copy.TargetOffset, .size = Copy.Size};
+                vkCmdCopyBuffer(Commands, Copied.Buffer, Copy.Target, 1, &Region);
+            }
+        }
     });
     DestroyBuffer(Copied);
     return Result;
@@ -272,7 +290,11 @@ void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)
 {
     if (Image.IsValid())
     {
-        Released.Add(FReleased{.Frame = CurrentFrame, .Image = MoveTemp(Image)});
+        const TSharedPtr<FVulkanImage> Held(MoveTemp(Image));
+        ReleaseLater([this, Held]
+        {
+            DestroyImage(*Held);
+        });
     }
 }
 
@@ -280,7 +302,11 @@ void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanBuffer> Buffer)
 {
     if (Buffer.IsValid() && Buffer->Buffer != VK_NULL_HANDLE)
     {
-        Released.Add(FReleased{.Frame = CurrentFrame, .Buffer = MoveTemp(Buffer)});
+        const TSharedPtr<FVulkanBuffer> Held(MoveTemp(Buffer));
+        ReleaseLater([this, Held]
+        {
+            DestroyBuffer(*Held);
+        });
     }
 }
 
@@ -291,27 +317,24 @@ void MVulkanDevice::ReleaseLater(TFunction<void()> Release)
 
 void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
 {
-    for (int32 Index = Released.Num() - 1; Index >= 0; --Index)
+    // Due releases leave the queue before they run, so one may queue another; the next pass collects that one
+    TArray<TFunction<void()>> Due;
+    do
     {
-        FReleased& Entry = Released[Index];
-        if (Entry.Frame > FinishedFrame)
+        Due.Clear();
+        for (int32 Index = Released.Num() - 1; Index >= 0; --Index)
         {
-            continue;
+            if (Released[Index].Frame <= FinishedFrame)
+            {
+                Due.Add(MoveTemp(Released[Index].Release));
+                Released.RemoveAt(Index);
+            }
         }
-        if (Entry.Image.IsValid())
+        for (TFunction<void()>& Release : Due)
         {
-            DestroyImage(*Entry.Image);
+            Release();
         }
-        if (Entry.Buffer.IsValid())
-        {
-            DestroyBuffer(*Entry.Buffer);
-        }
-        if (Entry.Release.IsSet())
-        {
-            Entry.Release();
-        }
-        Released.RemoveAt(Index);
-    }
+    } while (!Due.IsEmpty());
 }
 
 void MVulkanDevice::DestroyBuffer(FVulkanBuffer& Buffer)

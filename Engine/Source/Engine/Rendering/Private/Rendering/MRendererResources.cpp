@@ -6,9 +6,9 @@
 #include "Rendering/Library/FStaticMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -33,20 +33,20 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
             VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
     ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
-    if (const TResult<void> Uploaded = Meshes->UploadTexture(*GpuImage, Image, Name); Uploaded.IsError())
+    if (const TResult<void> Uploaded = Store->UploadTexture(*GpuImage, Image, Name); Uploaded.IsError())
     {
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
-        new MTexture(*Meshes, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
 {
     TArray<FResidentTexture> Textures;
-    for (const auto& [Serial, Texture] : Meshes->GetResidentTextures())
+    for (const auto& [Serial, Texture] : Store->GetResidentTextures())
     {
         Textures.Add(Texture);
     }
@@ -81,7 +81,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     }
     Device->AddTexture(Image);
     return TUniquePtr<MTexture>(
-        new MTexture(*Meshes, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
 }
 
 bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)
@@ -113,7 +113,7 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
-    TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Meshes));
+    TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Store));
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
     ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name));
     return Mesh;

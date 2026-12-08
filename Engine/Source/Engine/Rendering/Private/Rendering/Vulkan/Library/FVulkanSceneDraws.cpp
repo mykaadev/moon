@@ -1,9 +1,9 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cstddef>

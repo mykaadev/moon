@@ -34,11 +34,11 @@ private:
     friend class FStaticMeshes;
 
     /** Constructor */
-    MTexture(class MVulkanMeshStore& InStore, TUniquePtr<struct FVulkanImage> InImage, FVector2 InSize);
+    MTexture(class MVulkanAssetStore& InStore, TUniquePtr<struct FVulkanImage> InImage, FVector2 InSize);
 
 private: // Variables
     /** The store that releases the image */
-    class MVulkanMeshStore* Store = nullptr;
+    class MVulkanAssetStore* Store = nullptr;
 
     /** The GPU image */
     TUniquePtr<struct FVulkanImage> Image;

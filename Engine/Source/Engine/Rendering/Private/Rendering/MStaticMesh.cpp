@@ -2,9 +2,9 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/MTexture.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 
-MStaticMesh::MStaticMesh(MVulkanMeshStore& InStore) : Store(&InStore)
+MStaticMesh::MStaticMesh(MVulkanAssetStore& InStore) : Store(&InStore)
 {
 }
 

@@ -4,7 +4,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 static constexpr FLogCategory LogRendering{"Rendering"};

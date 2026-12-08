@@ -65,6 +65,22 @@ struct FVulkanBuffer final
     uint64 UseFrame = 0;
 };
 
+// One run of an upload's bytes, copied into a GPU buffer
+struct FVulkanCopy final
+{
+    /** The buffer the run goes into */
+    VkBuffer Target = VK_NULL_HANDLE;
+
+    /** Where the run starts in the upload's bytes */
+    VkDeviceSize SourceOffset = 0;
+
+    /** Where the run goes in Target, in bytes */
+    VkDeviceSize TargetOffset = 0;
+
+    /** The run's length in bytes */
+    VkDeviceSize Size = 0;
+};
+
 // The GPU through Vulkan 1.3: the instance, the device and its graphics queue, GPU memory, and
 // every loaded texture in one array that shaders index. Released objects wait until the GPU
 // has finished the frames that may still use them
@@ -143,18 +159,15 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
+    /** Copies runs of Data into GPU buffers, as Copies say, in one submission. Waits for the GPU */
+    TResult<void> Upload(TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies);
+
     /** Copies Source's pixels or blocks into every size of Image, largest first, and leaves it ready for shaders.
      *  Waits for the GPU */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source);
 
     /** The GPU memory Image takes, with the alignment and padding its allocation adds, in bytes */
     [[nodiscard]] uint64 GetImageBytes(const FVulkanImage& Image) const;
-
-    /** A buffer of Bytes that the CPU writes and copy commands read from */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
-
-    /** Releases Buffer now; the GPU must be done with it */
-    void DestroyBuffer(FVulkanBuffer& Buffer);
 
     /** The GPU format of images stored as Format, read as sRGB when bSrgb */
     [[nodiscard]] static VkFormat GetTextureFormat(EImageFormat Format, bool bSrgb);
@@ -168,7 +181,8 @@ public: // Functions
     /** Runs Release once the frames that may use what it gives back have finished */
     void ReleaseLater(TFunction<void()> Release);
 
-    /** Releases what waited for frames up to Frame, which the GPU has finished */
+    /** Releases what waited for frames up to FinishedFrame, which the GPU has finished, and what those releases
+     *  queued for such frames */
     void CollectGarbage(uint64 FinishedFrame);
 
     /** Counts a new frame; objects released from now wait for it */
@@ -223,13 +237,7 @@ private: // Types
         /** The frame that may still use it */
         uint64 Frame = 0;
 
-        /** An image, or null */
-        TUniquePtr<FVulkanImage> Image;
-
-        /** A buffer, or null */
-        TUniquePtr<FVulkanBuffer> Buffer;
-
-        /** What gives something else back, or empty */
+        /** What gives it back */
         TFunction<void()> Release;
     };
 
@@ -273,6 +281,12 @@ private:
     /** Creates a buffer as Info and Memory describe, named Label; finds its shader address when Info asks for one */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(
         const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label);
+
+    /** A buffer of Bytes that the CPU writes and copy commands read from */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
+
+    /** Releases Buffer now; the GPU must be done with it */
+    void DestroyBuffer(FVulkanBuffer& Buffer);
 
     /** Releases Image now */
     void DestroyImage(FVulkanImage& Image);

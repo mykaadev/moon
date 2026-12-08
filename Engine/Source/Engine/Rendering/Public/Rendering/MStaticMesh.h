@@ -89,11 +89,11 @@ private:
     friend class MInstanceScene;
 
     /** An empty mesh */
-    explicit MStaticMesh(class MVulkanMeshStore& InStore);
+    explicit MStaticMesh(class MVulkanAssetStore& InStore);
 
 private: // Variables
     /** The store that gives its space back */
-    class MVulkanMeshStore* Store = nullptr;
+    class MVulkanAssetStore* Store = nullptr;
 
     /** Where its corners and indices lie among the GPU's mesh pages */
     TUniquePtr<struct FMeshRange> Range;

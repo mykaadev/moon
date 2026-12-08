@@ -152,7 +152,7 @@ struct FVulkanScenePass final
 
     /** The device, the meshes and materials drawn, and the scene's pipelines; owned by the renderer */
     class MVulkanDevice* Device = nullptr;
-    const class MVulkanMeshStore* Meshes = nullptr;
+    const class MVulkanAssetStore* Meshes = nullptr;
     const class MVulkanScenePipelines* Pipelines = nullptr;
 
     /** The scene drawn; owned by the frame's draw list */

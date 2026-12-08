@@ -1,11 +1,11 @@
 #include "Rendering/MTexture.h"
 
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 #include <imgui_impl_vulkan.h>
 
-MTexture::MTexture(MVulkanMeshStore& InStore, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
+MTexture::MTexture(MVulkanAssetStore& InStore, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
     : Store(&InStore),
       Image(MoveTemp(InImage)),
       Size(InSize)

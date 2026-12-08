@@ -1,8 +1,8 @@
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 
 #include <cstddef>
 

@@ -7,9 +7,9 @@
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cstring>

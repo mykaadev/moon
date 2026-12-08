@@ -1,29 +1,29 @@
 #include "Images/Data/FImage.h"
 #include "Meshes/MeshesTypes.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
-#include "Rendering/Vulkan/MVulkanMeshStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <doctest/doctest.h>
 
-// Starts a GPU and places meshes in its mesh store for the mesh page tests
+// Starts a GPU and places meshes in its asset store for the mesh page tests
 class FMeshPageTestLibrary final
 {
 public: // Functions
     FMeshPageTestLibrary() = delete;
 
-    /** A GPU device with no window to present to */
-    static TUniquePtr<MVulkanDevice> MakeDevice()
+    /** A GPU device with no window to present to; with bValidation, checked by the validation layer when installed */
+    static TUniquePtr<MVulkanDevice> MakeDevice(bool bValidation = false)
     {
-        TResult<TUniquePtr<MVulkanDevice>> Created = MVulkanDevice::Create(nullptr, false);
+        TResult<TUniquePtr<MVulkanDevice>> Created = MVulkanDevice::Create(nullptr, bValidation);
         REQUIRE_MESSAGE(Created.IsOk(), "The mesh page tests need a GPU with Vulkan 1.3.");
         return Created.StealValue();
     }
 
-    /** An empty mesh store on Device */
-    static TUniquePtr<MVulkanMeshStore> MakeStore(MVulkanDevice& Device)
+    /** An empty asset store on Device */
+    static TUniquePtr<MVulkanAssetStore> MakeStore(MVulkanDevice& Device)
     {
-        TResult<TUniquePtr<MVulkanMeshStore>> Created = MVulkanMeshStore::Create(Device);
+        TResult<TUniquePtr<MVulkanAssetStore>> Created = MVulkanAssetStore::Create(Device);
         REQUIRE(Created.IsOk());
         return Created.StealValue();
     }
@@ -33,7 +33,7 @@ public: // Functions
      * with bTangents its vertices have tangents
      */
     static FMeshRange Place(
-        MVulkanMeshStore& Store, int32 VertexCount, int32 IndexCount, bool bTangents = false, int32 MaterialCount = 0)
+        MVulkanAssetStore& Store, int32 VertexCount, int32 IndexCount, bool bTangents = false, int32 MaterialCount = 0)
     {
         TArray<FMeshVertex> Vertices;
         Vertices.SetNum(VertexCount);
@@ -62,7 +62,7 @@ public: // Variables
 TEST_CASE("Meshes placed one after another, with tangents or without, share a page without overlapping")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
     const FMeshRange First = FMeshPageTestLibrary::Place(*Store, 3, 3);
     const FMeshRange Second = FMeshPageTestLibrary::Place(*Store, 4, 6, true);
     CHECK(First.Page == 0);
@@ -75,7 +75,7 @@ TEST_CASE("Meshes placed one after another, with tangents or without, share a pa
 TEST_CASE("A mesh larger than a page gets a page of its own; smaller meshes still go to the first")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
     CHECK(FMeshPageTestLibrary::Place(*Store, 3, 3).Page == 0);
     const FMeshRange Large = FMeshPageTestLibrary::Place(*Store, 3, FMeshPageTestLibrary::PageIndices + 3);
     CHECK(Large.Page == 1);
@@ -86,7 +86,7 @@ TEST_CASE("A mesh larger than a page gets a page of its own; smaller meshes stil
 TEST_CASE("A mesh's space is placed again only after the frame that released it has finished")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
     Device->BeginFrame(1);
     const FMeshRange Full = FMeshPageTestLibrary::Place(*Store, 3, FMeshPageTestLibrary::PageIndices);
     REQUIRE(Full.Page == 0);
@@ -106,13 +106,13 @@ TEST_CASE("A mesh's space is placed again only after the frame that released it 
 TEST_CASE("Each mesh's materials take slots side by side that no other mesh shares, given back with the mesh")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
     Device->BeginFrame(1);
     const FMeshRange First = FMeshPageTestLibrary::Place(*Store, 3, 3, false, 2);
     const FMeshRange Second = FMeshPageTestLibrary::Place(*Store, 3, 3, false, 3);
     CHECK(First.Materials != VK_NULL_HANDLE);
     CHECK(FMeshPageTestLibrary::AreApart(First.FirstMaterial, 2, Second.FirstMaterial, 3));
-    CHECK(First.FirstMaterial + 2 <= MVulkanMeshStore::MaxMaterials);
+    CHECK(First.FirstMaterial + 2 <= MVulkanAssetStore::MaxMaterials);
     CHECK(Store->GetMaterialBytes() == 5 * sizeof(FGpuMaterial));
 
     // A mesh without materials takes no slot
@@ -130,25 +130,26 @@ TEST_CASE("Each mesh's materials take slots side by side that no other mesh shar
 TEST_CASE("A mesh whose materials do not fit in the material buffer is not placed, and takes no space")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
     TArray<FMeshVertex> Vertices;
     Vertices.SetNum(3);
     TArray<uint32> Indices;
     Indices.SetNum(3);
     TArray<FGpuMaterial> Materials;
-    Materials.SetNum(static_cast<int32>(MVulkanMeshStore::MaxMaterials) + 1);
+    Materials.SetNum(static_cast<int32>(MVulkanAssetStore::MaxMaterials) + 1);
     const TResult<FMeshRange> Range = Store->AllocateMesh(Vertices, {}, Indices, Materials);
     CHECK(Range.IsError());
     CHECK(Store->GetMaterialBytes() == 0);
 
     // A mesh that fits still goes in
-    CHECK(FMeshPageTestLibrary::Place(*Store, 3, 3, false, 1).FirstMaterial < MVulkanMeshStore::MaxMaterials);
+    CHECK(FMeshPageTestLibrary::Place(*Store, 3, 3, false, 1).FirstMaterial < MVulkanAssetStore::MaxMaterials);
 }
 
-TEST_CASE("A texture counts as in GPU memory from its upload until it is released")
+TEST_CASE("A texture counts as in GPU memory from its upload until the frame that released it has finished")
 {
     TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
-    TUniquePtr<MVulkanMeshStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    Device->BeginFrame(1);
     FImage Pixel;
     Pixel.Width = 1;
     Pixel.Height = 1;
@@ -163,5 +164,41 @@ TEST_CASE("A texture counts as in GPU memory from its upload until it is release
     CHECK(Resident->Name == "Pixel");
     CHECK(Resident->Bytes >= 4);
     Store->ReleaseTexture(MoveTemp(Image));
+
+    // Frame 1 may still read it, so its memory is still held
+    Device->CollectGarbage(0);
+    CHECK(Store->GetResidentTextures().Num() == 1);
+    Device->CollectGarbage(1);
     CHECK(Store->GetResidentTextures().IsEmpty());
+}
+
+TEST_CASE("A release that queues another release runs, and so does the one it queued")
+{
+    TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice();
+    Device->BeginFrame(1);
+    int32 Runs = 0;
+    MVulkanDevice& Queue = *Device;
+    Device->ReleaseLater([&Queue, &Runs]
+    {
+        ++Runs;
+        Queue.ReleaseLater([&Runs]
+        {
+            ++Runs;
+        });
+    });
+    Device->CollectGarbage(0);
+    CHECK(Runs == 0);
+    Device->CollectGarbage(1);
+    CHECK(Runs == 2);
+}
+
+TEST_CASE("A store destroyed while a mesh's release still waits gives everything back without a crash")
+{
+    TUniquePtr<MVulkanDevice> Device = FMeshPageTestLibrary::MakeDevice(true);
+    TUniquePtr<MVulkanAssetStore> Store = FMeshPageTestLibrary::MakeStore(*Device);
+    Device->BeginFrame(1);
+    Store->ReleaseLater(FMeshPageTestLibrary::Place(*Store, 3, 3, false, 1));
+    Store.Reset();
+    Device.Reset();
+    CHECK_FALSE(Device.IsValid());
 }
