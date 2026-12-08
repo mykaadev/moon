@@ -19,7 +19,7 @@ SOutpostHud::SOutpostHud(TUniquePtr<MWidgetScreen> InScreen)
 
 SOutpostHud::~SOutpostHud() = default;
 
-void SOutpostHud::Draw(SUICanvas& Canvas, const FOutpostHudState& State, const MInput& Input)
+void SOutpostHud::Draw(const SUICanvas& Canvas, const FOutpostHudState& State, const MInput& Input)
 {
     // The widget file lays out the numbers; the game tells it the values and which parts show
     FWidgetBindings Bindings;
@@ -79,7 +79,7 @@ void SOutpostHud::AddMessage(FWidgetBindings& Bindings, const FOutpostHudState& 
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty() && !State.bPhotoMode);
 }
 
-void SOutpostHud::DrawCompass(SUICanvas& Canvas, const FOutpostHudState& State) const
+void SOutpostHud::DrawCompass(const SUICanvas& Canvas, const FOutpostHudState& State) const
 {
     // A strip across the top: north is +X, east +Y, and the strip turns with the view
     const float Scale = GetScale(Canvas);
@@ -122,7 +122,7 @@ void SOutpostHud::DrawCompass(SUICanvas& Canvas, const FOutpostHudState& State) 
     Canvas.FillRect(NeedleCorner, NeedleCorner + FVector2{2.0f * Scale, Size.Y + 8.0f * Scale}, GetColor("Needle"));
 }
 
-void SOutpostHud::DrawCompassMark(SUICanvas& Canvas, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
+void SOutpostHud::DrawCompassMark(const SUICanvas& Canvas, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
     FStringView Label, FColor Color) const
 {
     // A mark beyond the strip's edge stays at the edge, dimmed and without its label, so it still
@@ -145,7 +145,7 @@ void SOutpostHud::DrawCompassMark(SUICanvas& Canvas, float Heading, float Bearin
     }
 }
 
-void SOutpostHud::DrawCenteredText(SUICanvas& Canvas, FStringView Style, FVector2 Center, FStringView Text,
+void SOutpostHud::DrawCenteredText(const SUICanvas& Canvas, FStringView Style, FVector2 Center, FStringView Text,
     FColor Color) const
 {
     const FUIFont Font = Screen->GetStyleFont(Style);

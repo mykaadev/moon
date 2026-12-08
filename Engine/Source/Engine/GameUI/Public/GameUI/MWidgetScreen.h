@@ -25,7 +25,7 @@ public: // Functions
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
     /** Lays the screen out on the canvas's area and draws it with Bindings; the mouse focuses and clicks buttons */
-    void Draw(class SUICanvas& Canvas, const FWidgetBindings& Bindings);
+    void Draw(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the last Draw; empty for none */
     [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }

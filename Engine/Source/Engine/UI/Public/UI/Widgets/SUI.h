@@ -445,6 +445,10 @@ public: // Functions
     /** True in the frame the right mouse button is released over the last widget without dragging: a right-click that opens a menu */
     [[nodiscard]] static bool WasRightClicked();
 
+    /** True in the frame the right mouse button is released without dragging while bHovered says the mouse is over
+     *  what may be right-clicked */
+    [[nodiscard]] static bool WasRightClicked(bool bHovered);
+
     /** The keys pressed in this frame as a shortcut, such as "Ctrl Shift D", or empty when no key besides Ctrl, Shift and Alt went down */
     [[nodiscard]] static FString TakePressedShortcut();
 

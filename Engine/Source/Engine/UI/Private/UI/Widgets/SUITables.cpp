@@ -278,15 +278,20 @@ void SUI::Property(FStringView Label, bool bChanged)
 
 bool SUI::WasBackgroundRightClicked()
 {
-    const float Limit = ImGui::GetIO().MouseDragThreshold;
-    return ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
+    return WasRightClicked(ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemHovered());
 }
 
 bool SUI::WasRightClicked()
 {
+    return WasRightClicked(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem));
+}
+
+bool SUI::WasRightClicked(bool bHovered)
+{
     // A drag of a few pixels still counts as a click; a longer one pans or orbits instead
     const float Limit = ImGui::GetIO().MouseDragThreshold;
-    return ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
+    return bHovered && ImGui::IsMouseReleased(ImGuiMouseButton_Right)
+        && ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
 }
 
 void SUI::EndProperties()

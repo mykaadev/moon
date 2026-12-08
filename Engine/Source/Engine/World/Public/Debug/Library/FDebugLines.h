@@ -16,6 +16,10 @@ public: // Functions
     /** Adds the line from From to To */
     static void AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To);
 
+    /** Adds the three edges of the triangle A, B, C */
+    static void AddTriangle(
+        TArray<FDebugShape>& Out, FColor Color, const FVector& A, const FVector& B, const FVector& C);
+
     /** Adds a circle of Radius around Center, across the axes A and B */
     static void AddCircle(TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& A,
         const FVector& B, float Radius);

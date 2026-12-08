@@ -15,7 +15,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     const FCollider3DComponent* const Collider = Body.Entity.Find<FCollider3DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     Body.Collider = Collider != nullptr
-        ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, WorldTransform.Scale))
+        ? TOptional<FCollider3DComponent>(GetScaledCollider(*Collider, WorldTransform.Scale))
         : TOptional<FCollider3DComponent>();
     Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
     Body.bListens = Body.Entity.Has<FBody3DEvents>();
@@ -362,4 +362,30 @@ void MPhysics3D::AddHullShape(const FBody& Body, const b3HullData* Hull, const b
             "The collision of '{}' is flat at the entity's scale. Give the entity a scale above zero on every axis.",
             Body.Entity.GetName());
     }
+}
+
+FCollider3DComponent MPhysics3D::GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale)
+{
+    if (Collider.Shape == ECollider3DShape::Mesh)
+    {
+        return Collider;
+    }
+    const FVector Size = Scale.GetAbs();
+    FCollider3DComponent Scaled = Collider;
+    Scaled.Offset = Collider.Offset * Scale;
+    switch (Collider.Shape)
+    {
+    case ECollider3DShape::Sphere: Scaled.Radius = Collider.Radius * Size.GetMin(); break;
+    case ECollider3DShape::Box:    Scaled.Size = Collider.Size * Size; break;
+    case ECollider3DShape::Capsule:
+        Scaled.Radius = Collider.Radius * FMath::Min(Size.X, Size.Y);
+        Scaled.Height = Collider.Height * Size.Z;
+        break;
+    case ECollider3DShape::HeightField:
+        Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
+        Scaled.HeightRange = Collider.HeightRange * Size.Z;
+        break;
+    case ECollider3DShape::Mesh: break;
+    }
+    return Scaled;
 }

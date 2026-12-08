@@ -65,7 +65,7 @@ Load the screen once, then draw it from your game's `OnDrawUI`:
 ```cpp
 TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), View.HudScreen);
 
-void MMyGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     Bindings.Texts.Add("Score", FString::Format("{}", Score));
@@ -93,7 +93,7 @@ Follow = "Bay"
 ```
 
 ```cpp
-void MMyGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     if (View.IsSet())

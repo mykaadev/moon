@@ -95,7 +95,7 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
 
     // The shape turns and scales with the entity: X along its forward axis, Y to its right, Z up
     const FQuat Rotation = Blended.Rotation;
-    const FCollider3DComponent Scaled = FBox3D::GetScaledCollider(Collider, Blended.Scale);
+    const FCollider3DComponent Scaled = MPhysics3D::GetScaledCollider(Collider, Blended.Scale);
     const FVector Center = Blended.Location + Rotation.RotateVector(Scaled.Offset);
     const FColor Color = GetLayerColor(Physics, Collider.Layer, Found->Color);
     switch (Collider.Shape)
@@ -231,9 +231,7 @@ void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 Sh
             const FVector A = Corner(Triangles[Index].index1);
             const FVector B = Corner(Triangles[Index].index2);
             const FVector C = Corner(Triangles[Index].index3);
-            FDebugLines::AddLine(Out, Color, A, B);
-            FDebugLines::AddLine(Out, Color, B, C);
-            FDebugLines::AddLine(Out, Color, C, A);
+            FDebugLines::AddTriangle(Out, Color, A, B, C);
         }
         return;
     }
@@ -259,9 +257,7 @@ void FPhysics3DDebug::AddMeshDataCollision(
             const FVector A = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index]));
             const FVector B = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 1]));
             const FVector C = Where.TransformPosition(Node.TransformPosition(Piece.Points[Index + 2]));
-            FDebugLines::AddLine(Out, Color, A, B);
-            FDebugLines::AddLine(Out, Color, B, C);
-            FDebugLines::AddLine(Out, Color, C, A);
+            FDebugLines::AddTriangle(Out, Color, A, B, C);
         }
     }
 
@@ -294,9 +290,7 @@ void FPhysics3DDebug::AddMeshDataCollision(
                 Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 1])].Position));
             const FVector C = Where.TransformPosition(
                 Space.TransformPosition(Mesh.Vertices[static_cast<int32>(Mesh.Indices[First + 2])].Position));
-            FDebugLines::AddLine(Out, Made, A, B);
-            FDebugLines::AddLine(Out, Made, B, C);
-            FDebugLines::AddLine(Out, Made, C, A);
+            FDebugLines::AddTriangle(Out, Made, A, B, C);
         }
     }
 }

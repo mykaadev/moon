@@ -214,10 +214,8 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
 void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place,
     FStringView Name, MAssetLoader& Loader, FString& Problems)
 {
-    // The field is made as placed; its heights are measured in its frame, with the place's scale in its offset and heights
-    FCollider3DComponent Collider = Placed;
-    Collider.Offset = Placed.Offset * Place.Scale;
-    Collider.HeightRange = Placed.HeightRange * FMath::Abs(Place.Scale.Z);
+    // The field is made as placed; its heights are measured in its frame, scaled as the physics scales them
+    const FCollider3DComponent Collider = MPhysics3D::GetScaledCollider(Placed, Place.Scale);
     FTransform Frame = Place;
     Frame.Scale = FVector::One();
     const FVector Up = Frame.Rotation.RotateVector(FVector::Up());

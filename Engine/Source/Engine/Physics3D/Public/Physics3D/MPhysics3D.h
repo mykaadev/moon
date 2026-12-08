@@ -123,6 +123,15 @@ public: // Functions
     /** How many entities with a body, or that had one, the last step took because their transform, body, collider, wheel or joint changed; 0 for a world at rest */
     [[nodiscard]] int32 GetTakenCount() const { return TakenCount; }
 
+    /**
+     * Collider as the physics builds it on an entity of world scale Scale: the offset, a box's or a
+     * height field's size and a height field's heights take each axis; a ball's radius takes the
+     * smallest axis, a capsule's the smaller of X and Y and its height Z. A Mesh collider is returned
+     * as it is
+     */
+    [[nodiscard]] static FCollider3DComponent GetScaledCollider(
+        const FCollider3DComponent& Collider, const FVector& Scale);
+
     /** Every collider layer, for casts and overlaps */
     static constexpr uint64 AllLayers = ~uint64{0};
 

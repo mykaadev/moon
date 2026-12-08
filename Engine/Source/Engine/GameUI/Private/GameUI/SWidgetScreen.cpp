@@ -6,7 +6,7 @@
 #include "Rendering/MTexture.h"
 #include "UI/Widgets/SUICanvas.h"
 
-void SWidgetScreen::DrawWidgets(SUICanvas& Canvas, const MWidgetScreen& Screen, const FWidgetBindings& Bindings, float Scale)
+void SWidgetScreen::DrawWidgets(const SUICanvas& Canvas, const MWidgetScreen& Screen, const FWidgetBindings& Bindings, float Scale)
 {
     for (int32 Index = 0; Index < Screen.Tree.Nodes.Num(); ++Index)
     {
@@ -17,7 +17,7 @@ void SWidgetScreen::DrawWidgets(SUICanvas& Canvas, const MWidgetScreen& Screen, 
     }
 }
 
-void SWidgetScreen::DrawWidget(SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, const FWidgetBindings& Bindings, float Scale)
+void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, const FWidgetBindings& Bindings, float Scale)
 {
     const FWidgetNode& Node = Screen.Tree.Nodes[Index];
     const FWidgetRect& Rect = Screen.Rects[Index];
@@ -54,7 +54,7 @@ void SWidgetScreen::DrawWidget(SUICanvas& Canvas, const MWidgetScreen& Screen, i
 }
 
 
-void SWidgetScreen::DrawImage(SUICanvas& Canvas, MRenderAssets& Assets, FAssetId Image, const FWidgetRect& Rect, FColor Color)
+void SWidgetScreen::DrawImage(const SUICanvas& Canvas, MRenderAssets& Assets, FAssetId Image, const FWidgetRect& Rect, FColor Color)
 {
     if (!Image.IsValid())
     {
@@ -69,7 +69,7 @@ void SWidgetScreen::DrawImage(SUICanvas& Canvas, MRenderAssets& Assets, FAssetId
     Canvas.Image(Texture->GetUITextureId(), Rect.Position, Rect.Position + Rect.Size, Color);
 }
 
-void SWidgetScreen::DrawText(SUICanvas& Canvas, FUIFont Font, EWidgetAlign Align, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color)
+void SWidgetScreen::DrawText(const SUICanvas& Canvas, FUIFont Font, EWidgetAlign Align, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color)
 {
     if (!Font.IsValid())
     {

@@ -24,7 +24,7 @@ public: // Functions
     SOutpostHud& operator=(const SOutpostHud&) = delete;
 
     /** Draws the HUD of State over the picture, with Input's keys in the hints */
-    void Draw(class SUICanvas& Canvas, const FOutpostHudState& State, const class MInput& Input);
+    void Draw(const class SUICanvas& Canvas, const FOutpostHudState& State, const class MInput& Input);
 
 private:
     /** Constructor */
@@ -34,15 +34,15 @@ private:
     void AddMessage(struct FWidgetBindings& Bindings, const FOutpostHudState& State, FStringView Time) const;
 
     /** Draws the compass strip at the top: the heading's ticks and letters, and the base and the bay as marks */
-    void DrawCompass(class SUICanvas& Canvas, const FOutpostHudState& State) const;
+    void DrawCompass(const class SUICanvas& Canvas, const FOutpostHudState& State) const;
 
     /** Draws a mark on the compass at Bearing, in Color, with Label under it, a line lower with bLowerLabel; Slot sets
      *  it apart from the others at the strip's edge */
-    void DrawCompassMark(class SUICanvas& Canvas, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
+    void DrawCompassMark(const class SUICanvas& Canvas, float Heading, float Bearing, int32 Slot, bool bLowerLabel,
         FStringView Label, FColor Color) const;
 
     /** Draws Text in the style Style, centered on Center */
-    void DrawCenteredText(class SUICanvas& Canvas, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const;
+    void DrawCenteredText(const class SUICanvas& Canvas, FStringView Style, FVector2 Center, FStringView Text, FColor Color) const;
 
     /** The color that the HUD's style names Color.<Name> */
     [[nodiscard]] FColor GetColor(FStringView Name) const;

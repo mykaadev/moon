@@ -38,7 +38,7 @@ public: // Functions
 
     void OnRender(MRenderer& Renderer) override;
 
-    void OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& CameraView) override;
+    void OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& CameraView) override;
 
     void OnShutdown(MApplication& Application) override;
     //~ End MApplicationClient

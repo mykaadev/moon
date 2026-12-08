@@ -37,7 +37,7 @@ public: // Functions
     virtual void OnRender(class MRenderer& /*Renderer*/) {}
 
     /** Draws the game's screens, such as its HUD and menus, over the game's picture. View is how the picture was seen, in the canvas's points (its PixelsPerCentimeter counts points), so a world point projects onto it with View->Project(Point, Canvas.GetSize()); unset when the world has no camera */
-    virtual void OnDrawUI(class SUICanvas& /*Canvas*/, const TOptional<struct FCameraView>& /*View*/) {}
+    virtual void OnDrawUI(const class SUICanvas& /*Canvas*/, const TOptional<struct FCameraView>& /*View*/) {}
 
     /** Called when the user closes the window. Returns true to quit; false keeps running, such as to ask about unsaved work first. RequestExit does not call it */
     virtual bool OnCloseRequested(class MApplication& /*Application*/) { return true; }

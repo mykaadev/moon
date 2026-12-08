@@ -78,7 +78,7 @@ private:
     [[nodiscard]] bool HandlePaneInput(const class SUICanvas& Canvas, bool bOverNavigation);
 
     /** Draws the game's debug words and UI over pane Index's picture, then the view mode's legend and the light probe */
-    void DrawGameUI(const class SUICanvas& Canvas, int32 Index, FVector2 Size);
+    void DrawGameUI(const class SUICanvas& Canvas, int32 Index);
 
     /** Outlines pane Index while an asset that it can place is dragged, previews it under the mouse and places it when dropped */
     void DrawDrop(const class SUICanvas& Canvas, int32 Index, FVector2 Size);

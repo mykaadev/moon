@@ -5,39 +5,37 @@
 
 #include <imgui_internal.h>
 
-SUICanvas::SUICanvas(FStringView Id, FVector2 InSize)
-    : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))
+SUICanvas::SUICanvas(FStringView Id, FVector2 InSize) : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))
 {
     Origin = FUIImGui::FromVec2(ImGui::GetCursorScreenPos());
     DrawList = ImGui::GetWindowDrawList();
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     // Any button can press the canvas, so it can be dragged with the right or middle button too
-    ImGui::InvisibleButton("##Canvas", FUIImGui::ToVec2(Size), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+    ImGui::InvisibleButton("##Canvas", FUIImGui::ToVec2(Size),
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
     WidgetId = ImGui::GetItemID();
     ImGui::PopID();
     bHovered = ImGui::IsItemHovered();
-    bClicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
     bActive = ImGui::IsItemActive();
-    bRightClicked = SUI::WasRightClicked();
     ReadMouse();
     ImGui::PushClipRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size), true);
 }
 
 SUICanvas::SUICanvas(FVector2 InOrigin, FVector2 InSize, EUICanvasLayer Layer)
-    : Origin(InOrigin), Size(InSize), bBehindPanels(Layer == EUICanvasLayer::BehindPanels)
+    : Origin(InOrigin),
+      Size(InSize),
+      bBehindPanels(Layer == EUICanvasLayer::BehindPanels)
 {
     const ImGuiIO& Io = ImGui::GetIO();
     DrawList = bBehindPanels ? ImGui::GetBackgroundDrawList() : ImGui::GetWindowDrawList();
 
     // Behind the panels, the mouse is the canvas's when no panel wants it
     const FVector2 Mouse = FUIImGui::FromVec2(Io.MousePos);
-    const bool bInside = Mouse.X >= Origin.X && Mouse.Y >= Origin.Y && Mouse.X < Origin.X + Size.X && Mouse.Y < Origin.Y + Size.Y;
-    const bool bFree = bBehindPanels ? !Io.WantCaptureMouse : ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    const bool bInside =
+        Mouse.X >= Origin.X && Mouse.Y >= Origin.Y && Mouse.X < Origin.X + Size.X && Mouse.Y < Origin.Y + Size.Y;
+    const bool bFree =
+        bBehindPanels ? !Io.WantCaptureMouse : ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
     bHovered = bInside && bFree;
-    bClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
-    // A drag of a few pixels still counts as a click
-    const float Limit = Io.MouseDragThreshold;
-    bRightClicked = bHovered && ImGui::IsMouseReleased(ImGuiMouseButton_Right) && Io.MouseDragMaxDistanceSqr[ImGuiMouseButton_Right] < Limit * Limit;
     ReadMouse();
     if (bBehindPanels)
     {
@@ -64,14 +62,20 @@ SUICanvas::~SUICanvas()
 void SUICanvas::ReadMouse()
 {
     const ImGuiIO& Io = ImGui::GetIO();
+    bClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
     bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
-    bPressed = bHovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle));
+    bRightClicked = SUI::WasRightClicked(bHovered);
+    bPressed = bHovered
+        && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)
+            || ImGui::IsMouseClicked(ImGuiMouseButton_Middle));
     bMouseMoved = bHovered && (Io.MouseDelta.x != 0.0f || Io.MouseDelta.y != 0.0f);
 }
 
 bool SUICanvas::IsDragging(EUIMouseButton Button) const
 {
-    const ImGuiMouseButton ImGuiButton = Button == EUIMouseButton::Left ? ImGuiMouseButton_Left : (Button == EUIMouseButton::Right ? ImGuiMouseButton_Right : ImGuiMouseButton_Middle);
+    const ImGuiMouseButton ImGuiButton = Button == EUIMouseButton::Left
+        ? ImGuiMouseButton_Left
+        : (Button == EUIMouseButton::Right ? ImGuiMouseButton_Right : ImGuiMouseButton_Middle);
     return bActive && ImGui::IsMouseDown(ImGuiButton);
 }
 
@@ -90,25 +94,26 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
     const ImTextureRef Texture(static_cast<ImTextureID>(TextureId));
     if (Angle == 0.0f)
     {
-        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), {0.0f, 0.0f}, {1.0f, 1.0f}, FUIImGui::ToU32(Tint));
+        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), {0.0f, 0.0f},
+            {1.0f, 1.0f}, FUIImGui::ToU32(Tint));
         return;
     }
-    // The corners turned about the center; screen y points down, so a counterclockwise turn uses -sin
+    // The corners turned about the center; screen y points down, so the turn goes the other way
     const FVector2 Center = Origin + (Min + Max) * 0.5f;
     const FVector2 Half = (Max - Min) * 0.5f;
-    const float Cos = FMath::Cos(Angle);
-    const float Sin = FMath::Sin(Angle);
     const auto Corner = [&](float X, float Y)
     {
-        const FVector2 Local{X * Half.X, Y * Half.Y};
-        return FUIImGui::ToVec2(Center + FVector2{Local.X * Cos + Local.Y * Sin, -Local.X * Sin + Local.Y * Cos});
+        return FUIImGui::ToVec2(Center + FVector2{X * Half.X, Y * Half.Y}.Rotated(-Angle));
     };
-    DrawList->AddImageQuad(Texture, Corner(-1.0f, -1.0f), Corner(1.0f, -1.0f), Corner(1.0f, 1.0f), Corner(-1.0f, 1.0f), {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, FUIImGui::ToU32(Tint));
+    DrawList->AddImageQuad(Texture, Corner(-1.0f, -1.0f), Corner(1.0f, -1.0f), Corner(1.0f, 1.0f), Corner(-1.0f, 1.0f),
+        {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, FUIImGui::ToU32(Tint));
 }
 
-void SUICanvas::ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint) const
+void SUICanvas::ImagePart(
+    uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint) const
 {
-    DrawList->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
+    DrawList->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min),
+        FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
 }
 
 void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const
@@ -117,23 +122,30 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
     const FString Glyph = SUI::IconText(Icon);
     ImFont* const IconFont = ImGui::GetFont();
     const ImVec2 Measured = IconFont->CalcTextSizeA(Height, FMath::MaxFloat, 0.0f, Glyph.GetCStr());
-    DrawList->AddText(IconFont, Height, ImVec2(Origin.X + Center.X - Measured.x * 0.5f, Origin.Y + Center.Y - Measured.y * 0.5f), FUIImGui::ToU32(Color), Glyph.GetCStr());
+    DrawList->AddText(IconFont, Height,
+        ImVec2(Origin.X + Center.X - Measured.x * 0.5f, Origin.Y + Center.Y - Measured.y * 0.5f),
+        FUIImGui::ToU32(Color), Glyph.GetCStr());
 }
 
 FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 {
     // A drop target over the whole canvas, which takes the payload before it is let go, to show it is welcome
     FUIDrop Drop;
-    if (WidgetId == 0 || !ImGui::BeginDragDropTargetCustom(ImRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size)), WidgetId))
+    if (WidgetId == 0
+        || !ImGui::BeginDragDropTargetCustom(
+            ImRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size)), WidgetId))
     {
         return Drop;
     }
     const FString TypeText(Type);
-    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(), ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect | (bHideDragPicture ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0)))
+    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(),
+            ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect
+                | (bHideDragPicture ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0)))
     {
         Drop.bOver = true;
         Drop.bDropped = Payload->IsDelivery();
-        Drop.Payload = FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
+        Drop.Payload =
+            FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
     }
     ImGui::EndDragDropTarget();
     return Drop;
@@ -141,7 +153,7 @@ FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 
 bool SUICanvas::BeginDragSource(FStringView Type, FStringView Payload) const
 {
-    return SUI::BeginDragSource(Type, Payload);
+    return WidgetId != 0 && SUI::BeginDragSource(Type, Payload);
 }
 
 FVector2 SUICanvas::GetMousePosition() const
@@ -151,17 +163,20 @@ FVector2 SUICanvas::GetMousePosition() const
 
 void SUICanvas::FillRect(FVector2 Min, FVector2 Max, FColor Color, float Rounding) const
 {
-    DrawList->AddRectFilled(FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding);
+    DrawList->AddRectFilled(
+        FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding);
 }
 
 void SUICanvas::StrokeRect(FVector2 Min, FVector2 Max, FColor Color, float Thickness, float Rounding) const
 {
-    DrawList->AddRect(FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding, ImDrawFlags_None, Thickness);
+    DrawList->AddRect(FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding,
+        ImDrawFlags_None, Thickness);
 }
 
 void SUICanvas::Line(FVector2 From, FVector2 To, FColor Color, float Thickness) const
 {
-    DrawList->AddLine(FUIImGui::ToVec2(Origin + From), FUIImGui::ToVec2(Origin + To), FUIImGui::ToU32(Color), Thickness);
+    DrawList->AddLine(
+        FUIImGui::ToVec2(Origin + From), FUIImGui::ToVec2(Origin + To), FUIImGui::ToU32(Color), Thickness);
 }
 
 void SUICanvas::DashedLine(FVector2 From, FVector2 To, FColor Color, float Dash, float Gap) const
@@ -193,7 +208,8 @@ void SUICanvas::Polyline(TArrayView<const FVector2> Points, FColor Color, float 
     {
         Corners.Add(FUIImGui::ToVec2(Origin + Point));
     }
-    DrawList->AddPolyline(Corners.GetData(), Corners.Num(), FUIImGui::ToU32(Color), bClosed ? ImDrawFlags_Closed : ImDrawFlags_None, Thickness);
+    DrawList->AddPolyline(Corners.GetData(), Corners.Num(), FUIImGui::ToU32(Color),
+        bClosed ? ImDrawFlags_Closed : ImDrawFlags_None, Thickness);
 }
 
 void SUICanvas::FillConvex(TArrayView<const FVector2> Points, FColor Color) const
@@ -214,14 +230,16 @@ void SUICanvas::StrokeCircle(FVector2 Center, float Radius, FColor Color, float 
 
 void SUICanvas::Text(FVector2 Position, FStringView Text, FColor Color) const
 {
-    DrawList->AddText(FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text));
+    DrawList->AddText(
+        FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text));
 }
 
 void SUICanvas::Text(FUIFont Font, float FontSize, FVector2 Position, FStringView Text, FColor Color) const
 {
     if (Font.IsValid())
     {
-        DrawList->AddText(Font.Font, FontSize, FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text));
+        DrawList->AddText(Font.Font, FontSize, FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color),
+            FUIImGui::Begin(Text), FUIImGui::End(Text));
     }
 }
 
@@ -231,17 +249,20 @@ FVector2 SUICanvas::MeasureText(FUIFont Font, float FontSize, FStringView Text)
     {
         return {};
     }
-    return FUIImGui::FromVec2(Font.Font->CalcTextSizeA(FontSize, FMath::MaxFloat, 0.0f, FUIImGui::Begin(Text), FUIImGui::End(Text)));
+    return FUIImGui::FromVec2(
+        Font.Font->CalcTextSizeA(FontSize, FMath::MaxFloat, 0.0f, FUIImGui::Begin(Text), FUIImGui::End(Text)));
 }
 
 float SUICanvas::TextWrapped(FVector2 Position, float Width, FStringView Text, FColor Color) const
 {
-    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text), Width);
+    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Position),
+        FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text), Width);
     return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text), false, Width).y;
 }
 
 void SUICanvas::TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const
 {
     const ImVec4 Clip(Origin.X + Min.X, Origin.Y + Min.Y, Origin.X + Max.X, Origin.Y + Max.Y);
-    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text), 0.0f, &Clip);
+    DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToU32(Color),
+        FUIImGui::Begin(Text), FUIImGui::End(Text), 0.0f, &Clip);
 }

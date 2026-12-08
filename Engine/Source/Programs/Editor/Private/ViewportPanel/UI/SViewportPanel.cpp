@@ -161,7 +161,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     const bool bViewingGame = Editor.IsViewingGame();
     if (bViewingGame)
     {
-        DrawGameUI(Canvas, Index, Size);
+        DrawGameUI(Canvas, Index);
     }
     else
     {
@@ -171,8 +171,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     // The textures view: every texture on the GPU, over either picture
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
-        const SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
-        STextureOverlay::DrawIfShown(Overlay, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
+        STextureOverlay::DrawIfShown(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
             Editor.GetApplication().GetRenderer());
     }
     if (Editor.IsPlaying())
@@ -218,19 +217,18 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     return bOpenMenu;
 }
 
-void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 Size)
+void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
 {
     // The game's own picture has no overlay; its debug words and UI go over it
     PaneRenders[Data.CurrentPane].Overlay = {};
-    SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FUIFont Font = Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall);
     const bool bTools = Debug != nullptr && Data.bPlayCameraShown;
     if (bTools)
     {
-        FDebugShapes::DrawTexts(Debug->GetShapes(), Data.PlayView, Overlay, Font);
+        FDebugShapes::DrawTexts(Debug->GetShapes(), Data.PlayView, Canvas, Font);
     }
-    Editor.GetGame()->OnDrawUI(Overlay, Data.PlayView);
+    Editor.GetGame()->OnDrawUI(Canvas, Data.PlayView);
     if (!bTools)
     {
         return;
@@ -241,7 +239,7 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index, FVector2 S
     {
         MRenderer& Renderer = Editor.GetApplication().GetRenderer();
         FViewport::SetProbePixel(Data,
-            SViewOverlay::Draw(Overlay, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
+            SViewOverlay::Draw(Canvas, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 

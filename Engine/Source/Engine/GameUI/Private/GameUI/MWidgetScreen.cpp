@@ -89,7 +89,7 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
     return Loaded;
 }
 
-void MWidgetScreen::Draw(SUICanvas& Canvas, const FWidgetBindings& Bindings)
+void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& Bindings)
 {
     if (HasChangedFiles())
     {

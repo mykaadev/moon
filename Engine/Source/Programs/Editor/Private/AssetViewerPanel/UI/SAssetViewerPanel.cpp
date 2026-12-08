@@ -76,8 +76,7 @@ void SAssetViewerPanel::Draw()
     // The words over it: the sockets' names, then the report
     if (Mesh.IsValid())
     {
-        const SUICanvas Overlay(Canvas.GetOrigin(), Size, EUICanvasLayer::CurrentPanel);
-        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Overlay,
+        FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.View.GetCameraView()), Canvas,
             Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
         DrawReport(Canvas, *Mesh);
     }

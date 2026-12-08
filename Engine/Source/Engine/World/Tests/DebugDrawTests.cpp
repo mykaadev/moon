@@ -99,7 +99,7 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
     CHECK(Debug.GetShapes().IsEmpty());
 }
 
-TEST_CASE("Line builders make a box of twelve edges around its center and a capsule of two spheres and four sides")
+TEST_CASE("Line builders make a box of twelve different edges, a triangle of three, and a capsule of two balls")
 {
     TArray<FDebugShape> Lines;
     FDebugLines::AddBox(Lines, FColor::White(), {100.0f, 0.0f, 0.0f}, {20.0f, 40.0f, 60.0f}, FQuat::Identity());
@@ -110,6 +110,24 @@ TEST_CASE("Line builders make a box of twelve edges around its center and a caps
         CHECK(FMath::Abs(Line.From.X - 100.0f) == doctest::Approx(10.0f));
         CHECK(FMath::Abs(Line.To.Z) == doctest::Approx(30.0f));
     }
+
+    // Each edge joins two corners one side apart, and no two edges join the same corners
+    for (int32 Index = 0; Index < Lines.Num(); ++Index)
+    {
+        const FVector Along = (Lines[Index].To - Lines[Index].From).GetAbs();
+        CHECK(((Along.X == 20.0f) + (Along.Y == 40.0f) + (Along.Z == 60.0f)) == 1);
+        for (int32 Other = 0; Other < Index; ++Other)
+        {
+            const bool bSame = (Lines[Other].From == Lines[Index].From && Lines[Other].To == Lines[Index].To)
+                || (Lines[Other].From == Lines[Index].To && Lines[Other].To == Lines[Index].From);
+            CHECK_FALSE(bSame);
+        }
+    }
+
+    TArray<FDebugShape> Triangle;
+    FDebugLines::AddTriangle(Triangle, FColor::White(), FVector::Zero(), {100.0f, 0.0f, 0.0f}, {0.0f, 100.0f, 0.0f});
+    REQUIRE(Triangle.Num() == 3);
+    CHECK(Triangle[2].To == FVector::Zero());
 
     TArray<FDebugShape> Sphere;
     FDebugLines::AddSphere(Sphere, FColor::White(), FVector::Zero(), FQuat::Identity(), 50.0f);

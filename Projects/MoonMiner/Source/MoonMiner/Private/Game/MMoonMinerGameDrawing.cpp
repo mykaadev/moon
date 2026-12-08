@@ -28,7 +28,7 @@ void MMoonMinerGame::OnRender(MRenderer& Renderer)
     }
 }
 
-void MMoonMinerGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& CameraView)
+void MMoonMinerGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& CameraView)
 {
     if (Run == nullptr)
     {

@@ -30,7 +30,7 @@ SMoonMinerHud::SMoonMinerHud() = default;
 
 SMoonMinerHud::~SMoonMinerHud() = default;
 
-void SMoonMinerHud::Draw(SUICanvas& Canvas, const FMoonMinerHudState& State, const MInput& Input,
+void SMoonMinerHud::Draw(const SUICanvas& Canvas, const FMoonMinerHudState& State, const MInput& Input,
     const TOptional<FCameraView>& CameraView) const
 {
     switch (State.Screen)
@@ -57,7 +57,7 @@ FColor SMoonMinerHud::GetColor(FStringView Name) const
     return Run->GetStyleColor(FString::Format("Color.{}", Name));
 }
 
-void SMoonMinerHud::DrawRun(SUICanvas& Canvas, const FMoonMinerHudState& State,
+void SMoonMinerHud::DrawRun(const SUICanvas& Canvas, const FMoonMinerHudState& State,
     const TOptional<FCameraView>& CameraView) const
 {
     // The HUD's look is in its .widget file; this tells it the numbers and which colors show
@@ -111,7 +111,7 @@ void SMoonMinerHud::AddMessage(FWidgetBindings& Bindings, const FMoonMinerHudSta
     Bindings.Flags.Add("HasMessage", !Message.IsEmpty());
 }
 
-void SMoonMinerHud::DrawBaseArrow(SUICanvas& Canvas, const FMoonMinerHudState& State,
+void SMoonMinerHud::DrawBaseArrow(const SUICanvas& Canvas, const FMoonMinerHudState& State,
     const TOptional<FCameraView>& CameraView) const
 {
     if (!CameraView.IsSet())
@@ -152,7 +152,7 @@ void SMoonMinerHud::DrawBaseArrow(SUICanvas& Canvas, const FMoonMinerHudState& S
     Canvas.Text(Font, FontSize, LabelPlace, Label, GetColor("Oxygen"));
 }
 
-void SMoonMinerHud::DrawGameOver(SUICanvas& Canvas, const FMoonMinerHudState& State) const
+void SMoonMinerHud::DrawGameOver(const SUICanvas& Canvas, const FMoonMinerHudState& State) const
 {
     FWidgetBindings Bindings;
     const bool bOutOfOxygen = State.End == ERunEnd::OutOfOxygen;

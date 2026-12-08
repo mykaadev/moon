@@ -449,3 +449,33 @@ TEST_CASE("A hull of a rounded mesh of thousands of points keeps a shape")
     CHECK(Test.Physics.IsTouching(Ball, Rock));
     CHECK(Test.Physics.GetShapeCount(Rock) == 1);
 }
+
+TEST_CASE("A height field's scaled numbers say where the physics puts its top, stretched or flipped along Z")
+{
+    const FAssetId Flat = FAssetId::New();
+    const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    Test.Loader->AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {65535, 65535, 65535, 65535}});
+
+    // A 10 by 10 m field 1 m high, raised 50 cm, placed twice: scaled 2 times along Z, and flipped along Z
+    const FCollider3DComponent Placed{.Shape = ECollider3DShape::HeightField,
+        .Size = {1000.0f, 1000.0f, 0.0f},
+        .Offset = {0.0f, 0.0f, 50.0f},
+        .HeightMap = Flat,
+        .HeightRange = {0.0f, 100.0f}};
+    const TStaticArray<float, 2> Scales{2.0f, -1.0f};
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        const MEntity Field = Test.Make("Field", {0.0f, 5000.0f * static_cast<float>(Index), 0.0f});
+        Field.Edit<FTransformComponent>().Local.Scale = {1.0f, 1.0f, Scales[Index]};
+        Field.Add<FCollider3DComponent>(Placed);
+    }
+    Test.Step();
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        const FCollider3DComponent Scaled = MPhysics3D::GetScaledCollider(Placed, {1.0f, 1.0f, Scales[Index]});
+        const float Y = 5000.0f * static_cast<float>(Index) + 100.0f;
+        const TOptional<FHit3D> Hit = Test.Physics.CastRay({-100.0f, Y, 2000.0f}, {-100.0f, Y, -2000.0f});
+        REQUIRE(Hit.IsSet());
+        CHECK(Hit->Point.Z == doctest::Approx(Scaled.Offset.Z + Scaled.HeightRange.Y).epsilon(0.01));
+    }
+}

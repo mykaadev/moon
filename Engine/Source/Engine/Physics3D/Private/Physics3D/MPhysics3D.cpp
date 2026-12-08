@@ -207,7 +207,7 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
     const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
         || (Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::HeightField);
     const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr
-        ? TOptional<FCollider3DComponent>(FBox3D::GetScaledCollider(*Collider, Placed.Scale))
+        ? TOptional<FCollider3DComponent>(GetScaledCollider(*Collider, Placed.Scale))
         : TOptional<FCollider3DComponent>();
     if (Body.bWheel != Entity.Has<FWheel3DComponent>()
         || (bHeightField && !HasSameGeometry(Body.Collider, NewCollider)))

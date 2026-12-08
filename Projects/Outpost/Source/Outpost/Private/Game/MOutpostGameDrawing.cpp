@@ -10,7 +10,7 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
-void MOutpostGame::OnDrawUI(SUICanvas& Canvas, const TOptional<FCameraView>& View)
+void MOutpostGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     if (!bReady)
     {

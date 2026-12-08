@@ -87,32 +87,6 @@ FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
         FMath::RadiansToDegrees(RadiansPerSecond.z)};
 }
 
-FCollider3DComponent FBox3D::GetScaledCollider(const FCollider3DComponent& Collider, const FVector& Scale)
-{
-    if (Collider.Shape == ECollider3DShape::Mesh)
-    {
-        return Collider;
-    }
-    const FVector Size = Scale.GetAbs();
-    FCollider3DComponent Scaled = Collider;
-    Scaled.Offset = Collider.Offset * Scale;
-    switch (Collider.Shape)
-    {
-    case ECollider3DShape::Sphere: Scaled.Radius = Collider.Radius * Size.GetMin(); break;
-    case ECollider3DShape::Box:    Scaled.Size = Collider.Size * Size; break;
-    case ECollider3DShape::Capsule:
-        Scaled.Radius = Collider.Radius * FMath::Min(Size.X, Size.Y);
-        Scaled.Height = Collider.Height * Size.Z;
-        break;
-    case ECollider3DShape::HeightField:
-        Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
-        Scaled.HeightRange = Collider.HeightRange * Size.Z;
-        break;
-    case ECollider3DShape::Mesh: break;
-    }
-    return Scaled;
-}
-
 bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
 {
     switch (Collider.Shape)

@@ -5,12 +5,15 @@ static constexpr int32 CircleSegments = 24;
 
 void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
 {
-    FDebugShape Shape;
-    Shape.Kind = EDebugShape::Line3D;
-    Shape.From = From;
-    Shape.To = To;
-    Shape.Color = Color;
-    Out.Add(Shape);
+    Out.Add({.Kind = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
+}
+
+void FDebugLines::AddTriangle(
+    TArray<FDebugShape>& Out, FColor Color, const FVector& A, const FVector& B, const FVector& C)
+{
+    AddLine(Out, Color, A, B);
+    AddLine(Out, Color, B, C);
+    AddLine(Out, Color, C, A);
 }
 
 void FDebugLines::AddCircle(

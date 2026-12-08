@@ -80,14 +80,6 @@ public: // Functions
     /** A turning speed about the world's axes in radians per second, in degrees per second */
     [[nodiscard]] static FVector FromRadians(b3Vec3 RadiansPerSecond);
 
-    /**
-     * Collider with Scale in its numbers: the offset, a box's or a height field's size and a
-     * height field's heights take each axis; a ball's radius takes the smallest axis, a capsule's
-     * the smaller of X and Y and its height Z. A Mesh collider is returned as it is
-     */
-    [[nodiscard]] static FCollider3DComponent GetScaledCollider(
-        const FCollider3DComponent& Collider, const FVector& Scale);
-
     /** True when Collider is a ball or a capsule that Scale stretches, which it can only follow in part */
     [[nodiscard]] static bool IsStretched(const FCollider3DComponent& Collider, const FVector& Scale);
 
