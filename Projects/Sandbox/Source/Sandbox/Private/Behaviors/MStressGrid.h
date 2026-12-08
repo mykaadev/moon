@@ -1,13 +1,15 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Behaviors/BehaviorsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
 // Fills a square grid ahead of its entity with copies of a mesh when its scene starts, as a load
 // for the renderer, the shadows and the world. Rows run along X from the entity, centered on it
-// across Y. Some copies can bob up and down each fixed step, some can be taken out and placed
-// again as new entities each frame, and point lights can hover over some of them
+// across Y; copies can stand in stacks. Some copies can bob up and down each fixed step, some can
+// be taken out and placed again as new entities each frame, and point lights can hover over some
+// of them. With bodies, the copies fall, stack and bump into each other
 class MStressGrid final : public MBehavior
 {
 public: // Functions
@@ -20,6 +22,9 @@ public: // Functions
 private:
     /** Places copy Index of the grid */
     [[nodiscard]] MEntity PlaceCopy(int32 Index) const;
+
+    /** Gives Copy, copy Index, the body that Bodies asks for */
+    void AddBody(MEntity Copy, int32 Index) const;
 
     /** Places the point light over copy Index, the Number-th light */
     void PlaceLight(int32 Index, int32 Number) const;
@@ -54,6 +59,26 @@ private: // Variables
     /** The side of the square the copies fill */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
     float Size = 40000.0f;
+
+    /** How many copies stand on top of each other at each place of the grid */
+    MPROPERTY(EditAnywhere, ClampMin(1), ClampMax(1000))
+    int32 Levels = 1;
+
+    /** How far apart the copies of a stack stand, upward */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"))
+    float LevelHeight = 100.0f;
+
+    /** The body each copy gets */
+    MPROPERTY(EditAnywhere)
+    EStressBodies Bodies = EStressBodies::None;
+
+    /** The side of each 2D body's square */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"), EditCondition("Bodies == Body2D"))
+    float BodySize = 100.0f;
+
+    /** Each body's speed at the start, in a direction that turns from copy to copy */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm/s"), EditCondition("Bodies == Body2D | Body3D"))
+    float BodySpeed = 0.0f;
 
     /** How many copies, spread over the grid, bob a meter up and down, each step */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))

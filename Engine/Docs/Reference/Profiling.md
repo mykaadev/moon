@@ -81,7 +81,7 @@ Sandbox -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2026-12-08 0
 
 `-Only` keeps the scenes whose path holds its text; `-Compare` adds each scene's change in frame time from the earlier run and logs it.
 
-Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame and hang `Lights` point lights over them. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames:
+Every game's tests include a one-second benchmark. The Sandbox's load scenes carry their load with them: a **Stress Grid** on an entity places `Count` copies of a mesh in a square grid ahead of it, and can bob `Moving` of them, replace `Churn` of them each frame and hang `Lights` point lights over them. `Levels` stacks copies on top of each other, and `Bodies` gives each a dynamic `Body2D` square or a `Body3D` shaped by its mesh, sent off at `BodySpeed` in a direction that turns from copy to copy. A **Camera Path** on the camera flies it at a steady `Velocity` each fixed step, only while a benchmark measures, so every run sees the same frames:
 
 ```toml
 [Components.StressGrid]
@@ -90,7 +90,7 @@ Count = 10000
 Size = 40000.0
 ```
 
-`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
+`CullingAndLod/CrateField` is 10,000 crates and pillars in a 400 m grid with 1,000 ten-sphere meshes among them; `OcclusionWall` hides the same field behind a wall. `Physics3D/CrateStacks` topples 200 stacks of ten crates, `Physics2D/BouncingCrates` keeps 3,000 crates bumping in a walled square, and `TerrainAndScatter/ScatterField` is a 400 m terrain with about 12,000 scattered rocks. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
 
 ## Reading a frame
 

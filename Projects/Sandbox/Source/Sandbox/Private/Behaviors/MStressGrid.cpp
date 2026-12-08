@@ -1,6 +1,8 @@
 #include "Behaviors/MStressGrid.h"
 
 #include "Components/Data/Components.h"
+#include "Physics2D/Components/Physics2DComponents.h"
+#include "Physics3D/Components/Physics3DComponents.h"
 #include "World/MWorld.h"
 
 void MStressGrid::OnStart()
@@ -64,7 +66,25 @@ MEntity MStressGrid::PlaceCopy(int32 Index) const
     MEntity Copy = GetWorld().CreateEntity("Stress");
     Copy.Add<FTransformComponent>().Local.Location = GetCopyLocation(Index);
     Copy.Add<FStaticMeshComponent>({.Mesh = CopyMesh});
+    AddBody(Copy, Index);
     return Copy;
+}
+
+void MStressGrid::AddBody(MEntity Copy, int32 Index) const
+{
+    // The start direction turns by the golden angle from copy to copy, so neighbors part ways
+    const float Angle = static_cast<float>(Index) * 2.39996323f;
+    const FVector2 Direction{FMath::Cos(Angle), FMath::Sin(Angle)};
+    if (Bodies == EStressBodies::Body2D)
+    {
+        Copy.Add<FBody2DComponent>({.Velocity = Direction * BodySpeed});
+        Copy.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {BodySize, BodySize}});
+    }
+    else if (Bodies == EStressBodies::Body3D)
+    {
+        Copy.Add<FBody3DComponent>({.Velocity = FVector{Direction.X, Direction.Y, 0.0f} * BodySpeed});
+        Copy.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh});
+    }
 }
 
 void MStressGrid::PlaceLight(int32 Index, int32 Number) const
@@ -80,12 +100,15 @@ void MStressGrid::PlaceLight(int32 Index, int32 Number) const
 
 FVector MStressGrid::GetCopyLocation(int32 Index) const
 {
-    // A square grid: rows ahead along X, centered across Y
-    const int32 Side = FMath::Max(1, static_cast<int32>(FMath::Ceil(FMath::Sqrt(static_cast<float>(Count)))));
+    // A square grid of stacks: rows ahead along X, centered across Y, each stack Levels high
+    const int32 Spots = (Count + Levels - 1) / Levels;
+    const int32 Side = FMath::Max(1, static_cast<int32>(FMath::Ceil(FMath::Sqrt(static_cast<float>(Spots)))));
+    const int32 Spot = Index / Levels;
     const float Spacing = Size / static_cast<float>(Side);
-    const float Row = static_cast<float>(Index / Side);
-    const float Column = static_cast<float>(Index % Side) - static_cast<float>(Side) * 0.5f;
-    return Origin + FVector{Row * Spacing, Column * Spacing, 0.0f};
+    const float Row = static_cast<float>(Spot / Side);
+    const float Column = static_cast<float>(Spot % Side) - static_cast<float>(Side) * 0.5f;
+    const float Level = static_cast<float>(Index % Levels);
+    return Origin + FVector{Row * Spacing, Column * Spacing, Level * LevelHeight};
 }
 
 bool MStressGrid::IsSpread(int32 Index, int32 Chosen) const
