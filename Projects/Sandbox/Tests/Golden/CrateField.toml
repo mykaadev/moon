@@ -1,0 +1,9 @@
+# 10,000 crates and pillars and 1,000 sphere meshes seen from the middle row: culling and levels of
+# detail must keep every copy in view drawn, near ones in full detail and far ones as small shapes
+[Golden]
+Scene = "12628982-aa1a-4d4f-8ab2-23f302e11842"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 1.0

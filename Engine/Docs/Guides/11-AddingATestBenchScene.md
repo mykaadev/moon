@@ -60,6 +60,8 @@ Height = 360
 
 Run the Sandbox tests once; the first run fails and saves the frame. Look at it, copy it beside the `.toml` with the same name and `.png`, and the tests compare every later run against it.
 
+Stress scenes keep their picture too. A golden run waits for the assets and moves by one fixed step a frame, so bobbing copies, bodies and tags land in the same place on every run; the camera path stays still. Leave out scenes whose picture is chaos, such as stacks that topple.
+
 ## Next
 
 - How the benchmark runs and what its report holds: [Profiling](../Reference/Profiling.md#benchmarks).
