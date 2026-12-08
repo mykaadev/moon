@@ -1,0 +1,9 @@
+# 6,000 copies of six meshes, after 30 fixed steps of 600 copies changing their mesh: every copy
+# shows one of the six meshes, none missing or stretched
+[Golden]
+Scene = "9415782b-9733-4e19-b38f-f1dda888db8f"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

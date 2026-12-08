@@ -10,6 +10,6 @@ Local.Rotation = [0.0, 0.7071068, 0.0, 0.7071068]
 
 [Components.Camera]
 Projection = "Orthographic"
-ViewSize = 8800.0
+ViewSize = 9600.0
 Exposure.bAutomatic = false
 Exposure.ExposureValue = 15.0

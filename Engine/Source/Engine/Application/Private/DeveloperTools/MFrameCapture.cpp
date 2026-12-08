@@ -31,9 +31,39 @@ void MFrameCapture::ReadProbes()
     }
 }
 
+bool MFrameCapture::UpdateStartWait()
+{
+    if (!Desc.Golden.IsSet() || StartFrame.IsSet())
+    {
+        return false;
+    }
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
+    if (Application.IsLoading() && (HoldStartNanoseconds == 0 || Now - HoldStartNanoseconds < MaxWaitNanoseconds))
+    {
+        HoldStartNanoseconds = HoldStartNanoseconds == 0 ? Now : HoldStartNanoseconds;
+        bHoldingGameClock = true;
+        return true;
+    }
+
+    // The game ran its first frame, then stood still until now
+    bHoldingGameClock = false;
+    StartFrame = Application.GetFrameCount() - 1;
+    if (HoldStartNanoseconds != 0)
+    {
+        FLog::Info(LogApplication, "The game's clock stood still for {} frames, {:.2f} seconds, for the first assets.",
+            StartFrame.GetValue(), FSystem::GetSecondsSince(HoldStartNanoseconds));
+    }
+    return false;
+}
+
 bool MFrameCapture::IsLastFrame()
 {
-    const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && Application.GetFrameCount() >= Desc.ExitAfterFrames.GetValue();
+    if (UpdateStartWait())
+    {
+        return false;
+    }
+    const uint64 LastFrame = Desc.ExitAfterFrames.Get(0) + StartFrame.Get(0);
+    const bool bLastFrame = Desc.ExitAfterFrames.IsSet() && Application.GetFrameCount() >= LastFrame;
     if (!bLastFrame || !Desc.CapturesLastFrame())
     {
         return bLastFrame;

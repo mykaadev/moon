@@ -271,8 +271,10 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
     const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
     Input->UpdateActions(DeltaTime);
-    // While a benchmark waits for its assets the game's clock stands still, so work that follows game time or fixed steps starts every run from the same state
-    const bool bGameClockStill = Benchmark.IsValid() && Benchmark->IsWaitingForAssets();
+    // While a benchmark or a golden-image test waits for its assets the game's clock stands still,
+    // so work that follows game time or fixed steps starts every run from the same state
+    const bool bGameClockStill =
+        (Benchmark.IsValid() && Benchmark->IsWaitingForAssets()) || FrameCapture->HoldsGameClock();
     const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
     UIContext->BeginFrame();

@@ -1,0 +1,9 @@
+# 10,000 crates and pillars after 30 fixed steps in which 500 are destroyed and placed again each
+# step: the grid shows whole, with no copy missing or left behind
+[Golden]
+Scene = "a2910134-3dcc-4b46-88f4-a03fce81f3ec"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

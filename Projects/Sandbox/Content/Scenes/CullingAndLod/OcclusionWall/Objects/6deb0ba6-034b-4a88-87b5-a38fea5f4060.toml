@@ -6,4 +6,4 @@ Folder = "Setup"
 
 [Components.SceneSettings]
 Background = "#9DB8D9FF"
-Notes = "Occlusion culling: the crate field of CrateField behind a 20 m wall just ahead of the camera. Nearly every copy is hidden, so the second pass of culling skips it."
+Notes = "Occlusion culling: the crate field of CrateField behind a 20 m wall just ahead of the camera. Nearly every copy is hidden, so the second pass of culling skips it. The Edge Camera, for the golden image, stands at the wall's edge so the field shows beside it."

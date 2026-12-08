@@ -40,7 +40,7 @@ struct FGoldenImage final
     /** The scene drawn */
     FAssetId Scene;
 
-    /** The frame that is captured, once every asset has loaded */
+    /** The frame that is captured, counted from when the assets the scene asked for at the start have loaded */
     uint64 Frames = 30;
 
     /** The size of the picture, in pixels */

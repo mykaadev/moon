@@ -6,6 +6,10 @@ Folder = "Walls"
 
 [Components.Transform]
 Local.Location = [-4150.0, 0.0, 0.0]
+Local.Scale = [2.0, 85.0, 0.05]
+
+[Components.StaticMesh]
+Mesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"
 
 [Components.Collider2D]
 Shape = "Box"

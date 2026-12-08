@@ -6,4 +6,4 @@ Frames = 30
 Width = 640
 Height = 360
 Tolerance = 6
-MaxDifferentPercent = 1.0
+MaxDifferentPercent = 0.5
