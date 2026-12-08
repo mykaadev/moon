@@ -123,7 +123,99 @@ The same history always gives the same result, with or without worker threads.
 
 The categories are the 2D ones: `show colliders`, `bodies`, `triggers`, `contacts`, `velocities`; a contact stays drawn for half a second of game time. The 3D shapes draw as lines in the scene, in the editor too; a collider on a layer other than `Default` draws in that layer's hue. A `Mesh` collider draws the shapes its body has, as the physics made them: the art's pieces, or, dimmer, the triangles or the hull made from the full mesh, at most 2,000 of a mesh's triangles, an even share past that. A generated collider, such as a scattered rock's, has no body in the editor, so it draws only while the game plays; a generated height field, such as a terrain's, is the exception, so the editor's rays meet the ground. The asset viewer draws a mesh's collision from its data alone, with no body: the art's pieces as their own triangles, or its triangles dimmer. A height field draws a grid over its heights, leaving out its holes. With `bodies` on, a joint draws a line to the body it holds on to, and a hinge its axis with a ring around it.
 
-Each step takes only the entities whose transform, body, collider, wheel or joint changed. Insights counts them as `Physics3D.Taken`, 0 for a world at rest, and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`. It counts the awake bodies after each step as `Physics3D.AwakeBodies`.
+Insights counts the entities each step takes as `Physics3D.Taken` ([why it is usually small](#sync-from-change-lists)) and every shape as `Physics3D.Shapes`; it times the step's parts as `Physics3D.Take`, `Physics3D.Step` and `Physics3D.Write`, and the mesh reads and collision making inside the take as `Physics3D.Cook`. It counts the awake bodies after each step as `Physics3D.AwakeBodies`.
+
+## Inside the physics
+
+The subsystem `MPhysics3D` keeps a Box3D world and, for each entity with a body, a copy of the components it was made with and the transform it last saw. Comparing with that copy is how it notices a change. Each fixed step, in the `Physics` tick group, after the world brought the transforms gameplay changed up to date:
+
+```
+Take        the scene's gravity
+            a new mesh copy?  remake the collision of the meshes the loader read again
+            TakeChanges ─▶ only the entities whose Transform, Body 3D, Collider 3D, Wheel 3D,
+                           Joint 3D, Static Mesh or Body 3D Events changed
+            new meshes and parts: read side by side, collision built on the workers   (Physics3D.Cook)
+            each entity: compare with its copy, change only what differs
+            wheels and joints, once every body exists
+Step        Box3D, 4 sub-steps, its tasks on the job system
+Write       the bodies the step moved ─▶ Edit their transform and velocities, only when different
+Events      what listeners' shapes and sensors began or stopped touching ─▶ OnTouchBegin, OnTouchEnd
+```
+
+The edit world runs only the take, every frame, so colliders are there for the editor's rays and nothing falls. What each technique below buys and costs, measured, is on [Performance](Performance.md).
+
+### A fixed step
+
+The application runs whole steps of `1 / p.FixedStepRate` seconds (60 a second by default), at most `p.MaxStepsPerFrame` (5) a frame, and drops whole steps past that. Drawing blends each moved transform between its last two steps by the share of a step left over:
+
+```
+steps   ──┬────────────┬────────────┬──
+         n-1           n           n+1 (not run yet)
+frame                        ▲ 40% of a step left over: drawn 40% of the way from n-1 to n
+```
+
+| Gives | Costs |
+| --- | --- |
+| the same history gives the same result, at any frame rate, with or without workers | a slow frame runs several steps; past 5, the game slows down instead |
+
+Insights opens one `FixedUpdate` zone per step; `Application.FixedSteps` counts them per frame.
+
+### Sync from change lists
+
+The physics never walks every entity. On its first take it asks the world for a change list (`WatchChanges`) of the components it copies; each take after that gets only the entities written through `Edit` since:
+
+```
+20,000 static boxes, 300 balls falling        take: the 300 balls (their own write-back listed them)
+the same, at rest                             take: nothing, Physics3D.Taken = 0
+```
+
+A known entity's body is then changed in place: each setting that differs from the copy is set on its own (damping, gravity scale, velocity, type, density, friction, layer...), so the body keeps sleeping, touching, its joints and its id. Its shapes are made again, on the same body, only for a new shape, size, sensor flag or scale, a `Mesh` collider's new mesh or move to or from static, or when it starts or stops listening for touches. A wheel added or removed, or any change to a height field's shape (image, size, height range, offset), makes the whole body again.
+
+| Gives | Costs |
+| --- | --- |
+| a step costs what changed, not what exists | a moving body comes back on the list every step from its own write-back, and its compare finds nothing to do |
+
+`show moved` colors the meshes whose transform moved in red; `Physics3D.Taken` counts the entities taken, and `Physics3D.AwakeBodies` stays flat when a resting body's setting changes.
+
+### Collision made per mesh, on workers
+
+A `Mesh` collider's shapes come from one collision per mesh and part, shared by every body that uses it: a part's collision is its own, in the part's space. Before it takes any entity, the take gathers the meshes not read yet, asks the asset loader for all of them at once, and builds each collision with one job:
+
+```
+take lists 20,000 rocks of Rock.glb, a habitat, a rover's PART_Arm
+  read side by side on the loader's workers, wait for each
+  on the workers: Rock ─ pieces │ Habitat ─ triangles │ Rover, PART_Arm ─ hull      (Physics3D.Cook)
+  20,000 rocks: shapes made from the one Rock collision
+```
+
+Each collision keeps the art's `COL_` pieces ([node names](Assets.md#meshes)) when it has some. Without pieces it builds what its bodies ask for: the triangles for a static body, one hull for any other body or a sensor; a mesh used by both keeps both. A ball or capsule piece is fitted to the box around its points; when a point strays more than a tenth of the radius from it, the piece is its hull instead. A flat piece is left out with a warning.
+
+A reloaded mesh comes back as a new copy from the loader, which counts every mesh it reads again; the take looks for collisions to rebuild only when that count moved.
+
+| Gives | Costs |
+| --- | --- |
+| no mesh after mesh on the game thread, and a mesh used by thousands of bodies is built once | built again on every run; a collider spawned later makes its step wait for its own mesh; height fields are still read on the game thread |
+
+`show colliders` draws what was built. Insights times the reads and builds as `Physics3D.Cook`, absent once every mesh is built.
+
+### Triangle collision for static meshes
+
+A static `Mesh` collider whose art gives no pieces collides on the mesh's own triangles: those of the full-detail mesh, or of its part alone, copied once in meters. Corners split for their normals or texture are welded within 1 mm, so neighboring triangles share edges and a body slides over the seams.
+
+| Gives | Costs |
+| --- | --- |
+| the exact shape: no air between a mast's legs, a hollow hangar a rover drives into | slower to build than a hull, more per contact, static bodies only, and a second copy of the mesh |
+
+`show colliders` draws the triangles dimmer, at most 2,000 a mesh, an even share past that.
+
+### Smaller savings
+
+- **Kinematic bodies moved to a target.** A kinematic body that gameplay moves gets the velocity that reaches its new place in one step, then its own velocities back, so a crate on a lift rides along. A jump that should carry nothing needs `bTeleport`. `show bodies` draws the lift and its rider moving together.
+- **Switched-off bodies disabled.** A switched off entity's body leaves the physics world and forgets its touches; switched on, it comes back as it was. It no longer draws under `show colliders`.
+- **Write-back without sorting.** The moved bodies are marked first; each then reads its parent's new place from the parent's body, or from its transform when the parent did not move, so the bodies need no sort. A transform or velocity is written only when it differs, so a body at rest lists nothing. `Physics3D.Write` times it.
+- **Contact events only for listeners.** Only the shapes of a body with `FBody3DEvents` ask for touch events, so touches nobody hears are neither reported nor tracked. A body of several shapes begins touching once and ends when its last shape lets go. `show contacts` marks each touch that began for half a second.
+- **Mass once per body.** A body's mass and turning are summed once, after its last shape. A dynamic body too heavy for float math is made lighter, with a warning that names it.
+- **Simplified convex hulls.** A hull keeps at most 40 corners; one the physics refuses is tried again with 20, then 10, then left out. `show colliders` draws each hull's edges.
 
 ## Checking content
 

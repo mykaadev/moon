@@ -126,6 +126,9 @@
 | A normal image read from its source would upload as four 8-bit channels, not two | `FGltfFile::LoadImages` | BC5 and two-channel images (R.69) |
 | Occlusion images would be cooked as BC7, though one channel fits BC4 in half the space | `FCook::CookModel` | BC4, once occlusion images are read and it is measured |
 | A `.gltf` model, with its files beside it, always loads from its source | `FCookedFile::CanCook` | a key over every file the model reads |
+| A cooked `.glb`'s key hashes only the model and its `.meta`: images or buffers it names as outside files can change without a new key, so a stale cooked file is served | `FCookedFile::GetKey` | the referenced images and buffers hashed into the key |
+| No view or counter shows the meshes still loading; a late mesh just pops in | `MAssetManager::FinishMeshes` | an `Assets.MeshesLoading` counter, and a view that marks instances waiting for their mesh |
+| No counter shows the memory of the CPU mesh copies the loader holds | `MAssetLoader` | an `Assets.MeshDataMB` counter, under the Assets channel of Insights |
 | Every load of a `.glb` reads and hashes it, and reads it again when it has no cooked files | `MAssetLoader::ReadCooked` | a key kept by size and change time; one read handed to the parser |
 | Cooked files of old keys stay in the cooked data folder until it is deleted | `FCook::CookModel` | a clean of files no model uses, with packaging (R.67) |
 | Cooked data is shared only through a folder (`MOON_COOKED_DATA`), not over the network | `FCookedFile::GetDirectory` | a shared cache server, for a team |
@@ -286,6 +289,7 @@
 | A Mesh collider's `COL_` pieces all take the collider's layer, friction and density, so a vehicle cannot have a rubber bumper on a steel frame | `MPhysics3D::MakeMeshShapes` | settings per piece from the node's glTF extras |
 | In Outpost's orthographic plan view the hangar's curved roof shows a dithered band from dark to light, with or without levels of detail; not looked into | the sun's shadow lookup and its depth and normal bias (`Lighting.slang`) | find the band's cause in the `shadows` view, then grow the normal bias with the slope as the depth bias already does |
 | A terrain has one weights image for its four layers | `FTerrainComponent::LayerWeights` | more layers, with a second weights image |
+| A change to a terrain's layers, weights or color map builds every chunk's shape again, since each chunk's mesh carries its material | `MTerrain::Make` | the new material given to the chunks' meshes without building them |
 | The scatter's falloff is a fraction of its half size and rounds the area, while an area's falloff is in centimeters | `FScatterComponent::Falloff` | one falloff in centimeters, with a round or square shape (R.63) |
 | Physics and flipbooks compare values before `Edit`, so that bodies at rest and unchanged sprites are not listed; other writers mark whatever they touch | `MPhysics2D::WriteToEntities`, `MPhysics3D::WriteToEntities`, `MFlipbooks::ShowFrames` | a habit, or a helper, of writing only what differs |
 | The job system has no Insights counter: how many batches ran, on which threads, and how long waits spun is seen only from the zones on the worker tracks | `MJobSystem` | per-frame counters for batches run by workers, batches run by waiting threads, and time spent spinning in a wait |

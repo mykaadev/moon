@@ -146,6 +146,83 @@ At the top left: the Content Browser's two lines about the mesh (triangles, draw
 
 **Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; the body, and each part, without pieces of its own shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them); a part's sit at its node. Nothing here needs a physics world.
 
+## Inside the viewport
+
+The viewport is one panel that draws one to four panes. Its state is plain data; the code that acts on it is split by what it may touch:
+
+| Part | Holds or does | May change the world |
+| --- | --- | --- |
+| `FViewportData` | the panes (each its own camera and picture size), the active pane, the tool, snaps, the gizmo's drag, the fly speed, the piloted camera | – |
+| `FViewportNavigation` | what the mouse and keys do to the view: fly, orbit, pan, zoom, the views along the axes, framing the selection, bookmarks | no, only the view |
+| `FViewportEdits` | the gizmo's drag, Snap to Floor, the piloted camera, Camera from View; each opens and closes one undo step | yes, through transactions |
+| `FViewportScene` | the 3D side: the frame for the renderer, picking a mesh, the badges, the selection's lines | no |
+| `FViewport` | the commands, panes, menus, drops, and the marks drawn over the picture | through commands |
+
+A bug in navigation can only move the camera, and every world change goes through one place that records it. Each part is a library of static functions over the data, so the tests drive them without a window.
+
+Each frame:
+
+```
+marks: every badge and dot of the shown world, found once ──────────────┐
+for each pane:                                                         │
+  SelectPane            the pane's camera and size become the current ones
+  BeginFrame            the camera moves on toward a smooth goal
+  ReadInput ─▶ HandleInput ─▶ Navigate (the view)                      │
+                          └▶ UpdateDrag (the world, one undo step)      │
+  UpdatePilot           a still view writes the piloted camera          │
+  draw: meshes ─▶ the pane's grid and lines + the shared marks ◀────────┘
+        ─▶ sprites ─▶ on the canvas: the gizmo and the words
+```
+
+**Smooth framing.** **F** sets a goal pose; each frame the camera closes `1 - e^(-12 × seconds)` of the way left, so it slows as it lands, and it stops on the goal once less than 0.05% of the view's size and 0.01° are left. Frame times count as at most 1/30 s, so a stall does not throw the view.
+
+**Flying.** The speed runs from 10 to 200,000 cm/s; each wheel notch multiplies it by 1.25, Shift by 3. A changed speed is saved once, to the user's settings, and every pane starts its next flight at it.
+
+**Piloting.** While a camera is piloted, a move writes it only after the view has stood still for 15 frames, so one turn of the wheel is one undo step, and a pose that shows the same shot writes nothing.
+
+**Picking.** A click tests the line of sight against each mesh's box, then against the triangles, through the mesh's tree of boxes, of those nearer than the best hit so far (the `Editor.TraceMeshes` zone). The tree is the one the asset loader built, shared with drawing and physics ([One CPU copy of each mesh](Assets.md#one-cpu-copy-of-each-mesh)).
+
+### Overlays as marks in the scene
+
+The grid, badges, dots and selection lines are not drawn on the UI's canvas. They are lines and points handed to the renderer, which draws them inside the scene with its depth:
+
+```
+GetMarks (once a frame)          GetOverlay (each pane)
+badges on lights, cameras        the grid, camera frames,
+dots on bare entities            selection lines
+        └──────────┬───────────────────┘
+                   ▼
+   renderer: DrawShape / DrawPoint3D, depth-tested in perspective
+             (on top in the flat views)
+
+on the canvas, over the scene: the gizmo (its shapes also made by GetOverlay) and the words
+```
+
+A badge is a small picture painted in code (a dark disc in a light ring), made again only when the screen's pixel density changes its size. A selected badge in perspective draws twice: tested against depth, and faintly on top, so the main selection shows through walls. Past 256 selected entities, one box around all of them stands for their lines.
+
+| Gives | Costs |
+| --- | --- |
+| walls hide the marks; no projection on the CPU and no UI vertices for them; the walk over the world runs once a frame, however many panes | each mark is uploaded every frame; the walk runs every frame, changed or not; the main selection draws twice in perspective |
+
+Insights times the shared walk as `Editor.Marks` and each pane as `Editor.Overlay`; `Render.Shapes` counts the lines and points drawn.
+
+### Inside the Asset Viewer
+
+The viewer owns a world with one entity, a transform and a static mesh, and asks the asset loader for the mesh and for its CPU data, which holds the nodes, sockets, collision pieces and import report. It draws with a world renderer of its own, so it never disturbs the viewport's GPU copies:
+
+```
+asset.view ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
+each frame:  camera ─▶ frame lit by the edit world's suns, sky, exposure
+             + shapes: colliders from the mesh data, sockets, box, grid
+             ─▶ its own world renderer
+```
+
+Its navigation is the viewport's `FViewportNavigation` on its own pane, so the keys and the mouse behave the same. **Static Colliders** draws the collision the physics would make, read straight from the mesh data, so no physics world is needed. The first frame with the mesh loaded frames it; until then the view waits.
+
+### The Show menu
+
+The **Show** menu has no list of its own: it reads the engine's views, every view mode and debug drawing that any module registered, and lists the modes first, then the drawings by group. Choosing one runs the same change as the console's `show`, so a view added by a module appears in the editor, the Asset Viewer and the games with no menu code. The bar's five buttons are the modes named **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, shown when registered. See [Views](Rendering3D.md#views).
+
 ## Next
 
 [Guide 5](../Guides/05-UsingTheEditor.md) builds a small scene in the editor and plays it.

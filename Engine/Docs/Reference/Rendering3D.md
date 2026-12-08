@@ -56,7 +56,15 @@ Places in GPU memory are stored relative to the world's origin, and the shaders 
 
 ### Levels of detail
 
-A model with `Rock_LOD1` and `Rock_LOD2` nodes draws them as it shrinks on screen. Each level's error is measured once when the model loads: the farthest any of its corners lies from the full mesh's surface, or any full corner from its surface, taken for the body and for each part (`PART_Dish_LOD1` against `PART_Dish`), whichever is largest. A part missing from a level counts as off by its whole size, since it vanishes there. The GPU then keeps, for each placed mesh, the simplest level whose error stays within `r.LodError` pixels (1) at the nearest point of its bounds. `show lod` colors each mesh by the level it draws.
+A model with `Rock_LOD1` and `Rock_LOD2` nodes draws them as it shrinks on screen. Each level's error is measured once when the model loads: the farthest any of its corners lies from the full mesh's surface, or any full corner from its surface, taken for the body and for each part (`PART_Dish_LOD1` against `PART_Dish`), whichever is largest. A part missing from a level counts as off by its whole size, since it vanishes there. The GPU then keeps, for each placed mesh, the simplest level whose error stays within `r.LodError` pixels (1) at the nearest point of its bounds:
+
+```
+error  level 1: 0.4 cm   level 2: 3 cm   level 3: 12 cm        r.LodError 1
+near     a pixel covers 0.5 cm  ─▶ level 1
+far      a pixel covers 15 cm   ─▶ level 3
+```
+
+The shadow maps drawn each frame use the camera's levels, so a mesh shadows itself at the level it shows. `r.LodError 0` draws every mesh at its full level, to compare; `show lod` colors each mesh by the level it draws.
 
 How the pages, the kept meshes, culling, occlusion and levels of detail work inside is on [Inside the Renderer](Renderer.md).
 
