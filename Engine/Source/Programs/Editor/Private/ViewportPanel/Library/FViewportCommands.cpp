@@ -81,11 +81,13 @@ TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEdi
     {
         return MakeError("Save the scene first: bookmarks are kept by its name.");
     }
-    FViewBookmarks::Set(Data.Bookmarks, Document.GetReference(), Slot, Data.GetPane().View.GetFinalPose());
+    FViewBookmarkList Bookmarks = Data.Bookmarks;
+    FViewBookmarks::Set(Bookmarks, Document.GetReference(), Slot, Data.GetPane().View.GetFinalPose());
     if (Data.bKeepBookmarks)
     {
-        ENGINE_RETURN_IF_ERROR(FViewBookmarks::Save(Data.Bookmarks, Editor.GetProjectName()));
+        ENGINE_RETURN_IF_ERROR(FViewBookmarks::Save(Bookmarks, Editor.GetProjectName()));
     }
+    Data.Bookmarks = MoveTemp(Bookmarks);
     return FCommandResult{.Message = FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName())};
 }
 

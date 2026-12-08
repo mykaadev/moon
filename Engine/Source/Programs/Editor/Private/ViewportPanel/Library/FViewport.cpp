@@ -46,7 +46,11 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         }
         else
         {
-            SUI::Notify(EUINotify::Warning, Bookmarks.GetError().Message);
+            // A file that cannot be read is left as it is, so saving a bookmark never wipes the others
+            Data.bKeepBookmarks = false;
+            SUI::Notify(EUINotify::Warning,
+                FString::Format("The view bookmarks cannot be read, and new ones last only until the editor closes: {}",
+                    Bookmarks.GetError().Message));
         }
     }
     const TSetting<int32> PaneSetting = Settings.Register<int32>(

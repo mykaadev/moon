@@ -89,7 +89,7 @@ Pose.Target = [120.0, -40.0, 5.0]
 Pose.PixelsPerCentimeter = 0.25
 ```
 
-**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene, the prefab tabs, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks.
+**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene, the prefab tabs, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks, and when the bookmarks file cannot be read the editor warns and leaves it as it is: new bookmarks then last until it closes.
 
 ## Commands and undo
 

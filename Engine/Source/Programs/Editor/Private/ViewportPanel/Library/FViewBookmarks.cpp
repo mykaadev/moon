@@ -1,8 +1,6 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Platform/Library/FPlatformPaths.h"
+#include "Common/Library/FEditorUserFiles.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 
@@ -37,32 +35,20 @@ TArray<int32> FViewBookmarks::GetSlots(const FViewBookmarkList& List, FStringVie
     return Slots;
 }
 
-TResult<FString> FViewBookmarks::GetFile(FStringView ProjectName)
-{
-    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
-    ENGINE_RETURN_IF_ERROR(UserData);
-    return FPath::Combine(UserData.GetValue(), FString::Format("Bookmarks/{}Editor.toml", ProjectName));
-}
-
 TResult<void> FViewBookmarks::Save(const FViewBookmarkList& List, FStringView ProjectName)
 {
-    const TResult<FString> File = GetFile(ProjectName);
-    ENGINE_RETURN_IF_ERROR(File);
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(File.GetValue())));
-    return FFileSystem::WriteTextFile(File.GetValue(), Write(List));
+    return FEditorUserFiles::Save(Folder, ProjectName, Write(List));
 }
 
 TResult<FViewBookmarkList> FViewBookmarks::Load(FStringView ProjectName)
 {
-    const TResult<FString> File = GetFile(ProjectName);
-    ENGINE_RETURN_IF_ERROR(File);
-    if (!FFileSystem::Exists(File.GetValue()))
+    const TResult<TOptional<FString>> Text = FEditorUserFiles::Load(Folder, ProjectName);
+    ENGINE_RETURN_IF_ERROR(Text);
+    if (!Text.GetValue().IsSet())
     {
         return FViewBookmarkList{};
     }
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
-    ENGINE_RETURN_IF_ERROR(Text);
-    return Read(Text.GetValue());
+    return Read(Text.GetValue().GetValue());
 }
 
 FString FViewBookmarks::Write(const FViewBookmarkList& List)

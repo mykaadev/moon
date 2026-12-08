@@ -19,9 +19,6 @@ public: // Functions
     /** Reopens in Editor what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
     static void Restore(class MEditor& Editor, const FEditorSession& Session);
 
-    /** The session file of ProjectName's editor */
-    [[nodiscard]] static TResult<FString> GetFile(FStringView ProjectName);
-
     /** Writes Session as the session of ProjectName's editor */
     static TResult<void> Save(const FEditorSession& Session, FStringView ProjectName);
 
@@ -33,4 +30,8 @@ public: // Functions
 
     /** A session from the text of a file */
     [[nodiscard]] static TResult<FEditorSession> Read(FStringView Text);
+
+private: // Variables
+    /** The folder of the user's data that holds the session files */
+    static constexpr FStringView Folder = "Sessions";
 };

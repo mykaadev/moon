@@ -45,7 +45,7 @@ struct FViewportData final
     /** The saved view bookmarks of every scene */
     FViewBookmarkList Bookmarks{};
 
-    /** True when the bookmarks are kept in the user's file, which automated runs leave alone */
+    /** True when the bookmarks are kept in the user's file: not in automated runs, nor when the file cannot be read */
     bool bKeepBookmarks = false;
 
     /** The camera entity the view looks through and moves, while piloting; none otherwise */

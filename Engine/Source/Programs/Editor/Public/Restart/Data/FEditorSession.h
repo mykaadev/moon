@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ViewportPanel/ViewportPanelTypes.h"
+#include "ViewportPanel/Data/FViewportViews.h"
 #include "World/FEntityRef.h"
 
 // What the editor was showing, written before it restarts and read when it starts again with

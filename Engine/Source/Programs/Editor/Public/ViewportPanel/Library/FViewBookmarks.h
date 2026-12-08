@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ViewportPanel/ViewportPanelTypes.h"
+#include "ViewportPanel/Data/FViewBookmarkList.h"
 
 // View bookmarks: a view of a scene kept in one of nine slots, to come back to. Every scene's
 // bookmarks live in one list, kept in a file in the user's data folder,
@@ -23,9 +23,6 @@ public: // Functions
     /** The slots of Scene that hold a bookmark, in order */
     [[nodiscard]] static TArray<int32> GetSlots(const FViewBookmarkList& List, FStringView Scene);
 
-    /** The bookmarks file of ProjectName's editor */
-    [[nodiscard]] static TResult<FString> GetFile(FStringView ProjectName);
-
     /** Writes List as the bookmarks of ProjectName's editor */
     static TResult<void> Save(const FViewBookmarkList& List, FStringView ProjectName);
 
@@ -40,4 +37,8 @@ public: // Functions
 
     /** The number of slots, numbered from 1 */
     static constexpr int32 SlotCount = 9;
+
+private: // Variables
+    /** The folder of the user's data that holds the bookmark files */
+    static constexpr FStringView Folder = "Bookmarks";
 };
