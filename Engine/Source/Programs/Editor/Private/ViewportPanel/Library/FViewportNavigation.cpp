@@ -23,11 +23,12 @@ static constexpr float SlowestFrameRate = 30.0f;
 
 void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
 {
+    FViewportPane& Pane = Data.GetPane();
     const FVector2 Delta = Input.Delta * Data.Density;
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
     // Orthographic: the right or middle button pans, the wheel zooms toward the mouse
-    if (Data.GetPane().View.GetPose().IsOrthographic())
+    if (Pane.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
         {
@@ -36,11 +37,11 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         Data.bFlew = false;
         if (Input.bDraggingRight || Input.bDraggingMiddle)
         {
-            Data.GetPane().View.Pan(Delta, Data.GetPane().PictureSize);
+            Pane.View.Pan(Delta, Pane.PictureSize);
         }
         if (Input.Wheel != 0.0f)
         {
-            Data.GetPane().View.Zoom(Input.Wheel, Mouse, Data.GetPane().PictureSize);
+            Pane.View.Zoom(Input.Wheel, Mouse, Pane.PictureSize);
         }
         return;
     }
@@ -67,15 +68,15 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
     Data.bOrbiting = bOrbiting;
     if (Data.bOrbiting)
     {
-        Data.GetPane().View.Orbit(Delta, Data.OrbitPivot);
+        Pane.View.Orbit(Delta, Data.OrbitPivot);
     }
     if (Input.bDraggingMiddle)
     {
-        Data.GetPane().View.Pan(Delta, Data.GetPane().PictureSize);
+        Pane.View.Pan(Delta, Pane.PictureSize);
     }
     if (Input.Wheel != 0.0f)
     {
-        Data.GetPane().View.Zoom(Input.Wheel, Mouse, Data.GetPane().PictureSize);
+        Pane.View.Zoom(Input.Wheel, Mouse, Pane.PictureSize);
     }
 }
 
@@ -178,6 +179,7 @@ float FViewportNavigation::GetFrameSeconds(MEditor& Editor)
 
 void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
 {
+    FViewportPane& Pane = Data.GetPane();
     if (Editor.GetDocumentSerial() == Data.SeenOpenCount)
     {
         return;
@@ -190,16 +192,16 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     if (FViewportScene::HasMeshes(Shown))
     {
         Shown.RefreshTransforms();
-        Data.GetPane().View.SwitchView(EEditorView::Perspective, Data.GetPane().PictureSize);
-        FEditorViewPose Pose = Data.GetPane().View.GetPose();
+        Pane.View.SwitchView(EEditorView::Perspective, Pane.PictureSize);
+        FEditorViewPose Pose = Pane.View.GetPose();
         Pose.Yaw = FEditorViewPose{}.Yaw;
         Pose.Pitch = FEditorViewPose{}.Pitch;
-        Data.GetPane().View.MoveTo(Pose);
+        Pane.View.MoveTo(Pose);
         const MEntity GameCamera = Shown.FindViewCamera();
         if (GameCamera.IsValid() && GameCamera.Get<FCameraComponent>().Projection == ECameraProjection::Perspective)
         {
             const FTransform& Placed = GameCamera.Get<FTransformComponent>().World;
-            Data.GetPane().View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
+            Pane.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
             return;
         }
         LookWhenSized(Data, [&Data, &Editor]()
@@ -271,6 +273,7 @@ void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 
 void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, bool bSmooth)
 {
+    FViewportPane& Pane = Data.GetPane();
     // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame
     // and for the selected meshes to load
     FVector Min;
@@ -278,7 +281,7 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
     bool bLoading = false;
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     const bool bFound = FViewportScene::GetBounds(Editor, Selected, Min, Max, bLoading);
-    if (Data.GetPane().PictureSize.X < 1.0f || Data.GetPane().PictureSize.Y < 1.0f || bLoading)
+    if (Pane.PictureSize.X < 1.0f || Pane.PictureSize.Y < 1.0f || bLoading)
     {
         Data.WaitingLook = [&Data, &Editor, bSmooth]()
         {
@@ -288,7 +291,7 @@ void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, b
     }
     if (bFound)
     {
-        Data.GetPane().View.Frame(Min, Max, Data.GetPane().PictureSize, bSmooth);
+        Pane.View.Frame(Min, Max, Pane.PictureSize, bSmooth);
     }
 }
 
@@ -306,6 +309,7 @@ TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, M
 
 TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& Data)
 {
+    const FViewportPane& Pane = Data.GetPane();
     struct FBall
     {
         FVector Axis;
@@ -322,9 +326,9 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
         {{0.0f, -1.0f, 0.0f}, 1, false, EEditorView::Left, ""},
         {{0.0f, 0.0f, -1.0f}, 2, false, EEditorView::Bottom, ""},
     };
-    const FVector Right = Data.GetPane().View.GetPose().GetRight();
-    const FVector Up = Data.GetPane().View.GetPose().GetUp();
-    const FVector Forward = Data.GetPane().View.GetPose().GetForward();
+    const FVector Right = Pane.View.GetPose().GetRight();
+    const FVector Up = Pane.View.GetPose().GetUp();
+    const FVector Forward = Pane.View.GetPose().GetForward();
     TArray<const FBall*> Order;
     for (const FBall& Ball : Balls)
     {

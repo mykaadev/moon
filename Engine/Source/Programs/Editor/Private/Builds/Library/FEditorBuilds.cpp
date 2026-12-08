@@ -29,22 +29,17 @@ void FEditorBuilds::Unregister(MEditor& Editor)
     Editor.GetApplication().GetSettings().Unregister("editor.BuildConfiguration");
 }
 
-void FEditorBuilds::Start(MEditor& Editor, bool bRun)
+TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
 {
     if (IsBuilding(Editor))
     {
-        SUI::Notify(EUINotify::Info, "A build is running already.");
-        return;
+        return MakeError("A build is running already.");
     }
     TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY,
         Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
-    if (Started.IsError())
-    {
-        FLog::Error(LogBuild, "{}", Started.GetError().Message);
-        SUI::Notify(EUINotify::Error, Started.GetError().Message);
-        return;
-    }
+    ENGINE_RETURN_IF_ERROR(Started);
     Take(Editor.GetBuildData(), Started.StealValue());
+    return {};
 }
 
 TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configuration)
@@ -73,15 +68,25 @@ void FEditorBuilds::Cancel(MEditor& Editor)
     }
 }
 
-bool FEditorBuilds::IsBuilding(MEditor& Editor)
+bool FEditorBuilds::IsBuilding(const MEditor& Editor)
 {
     const FEditorBuildData& Data = Editor.GetBuildData();
     return Data.Task.IsValid() && Data.Task->IsBuilding();
 }
 
-FString FEditorBuilds::GetConfiguration(MEditor& Editor)
+FString FEditorBuilds::GetConfiguration(const MEditor& Editor)
 {
     return Editor.GetBuildData().Configuration.Get();
+}
+
+const MProjectBuildTask* FEditorBuilds::GetTask(const MEditor& Editor)
+{
+    return Editor.GetBuildData().Task.Get();
+}
+
+const TArray<FString>& FEditorBuilds::GetErrors(const MEditor& Editor)
+{
+    return Editor.GetBuildData().Errors;
 }
 
 void FEditorBuilds::SetConfiguration(MEditor& Editor, FStringView Configuration)

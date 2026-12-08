@@ -16,9 +16,6 @@ public: // Functions
     /** Releases the picture and the world renderer */
     ~SAssetViewerPanel();
 
-    SAssetViewerPanel(const SAssetViewerPanel&) = delete;
-    SAssetViewerPanel& operator=(const SAssetViewerPanel&) = delete;
-
     /** Draws the mesh into the picture when the panel was drawn this frame; call it after the panels */
     void Render(class MRenderer& Renderer);
 

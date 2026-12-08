@@ -9,6 +9,9 @@ struct FProblemsData final
     /** The problems found last */
     TArray<FSceneProblem> Problems;
 
+    /** The world the problems were found in */
+    const class MWorld* World = nullptr;
+
     /** The history's change count when the problems were found */
     uint64 ChangeCount = UINT64_MAX;
 

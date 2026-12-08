@@ -185,7 +185,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
 
 void MEditor::DestroyPanels()
 {
-    // The panels stop in the reverse of the order they started
+    // The panels stop, then go, in the reverse of the order they started
     for (int32 Index = Panels.Num() - 1; Index >= 0; --Index)
     {
         Panels[Index]->Stop();
@@ -194,7 +194,10 @@ void MEditor::DestroyPanels()
     Viewport = nullptr;
     ContentBrowser = nullptr;
     AssetViewer = nullptr;
-    Panels.Clear();
+    while (!Panels.IsEmpty())
+    {
+        Panels.RemoveAt(Panels.Num() - 1);
+    }
     StatusBar.Reset();
     Palette.Reset();
     Toolbar.Reset();

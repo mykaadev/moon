@@ -88,26 +88,27 @@ FVector FViewport::GetViewCenter(const FViewportData& Data)
 void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, float Density)
 {
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-    Data.GetPane().PictureSize = Size * Density;
+    FViewportPane& Pane = Data.GetPane();
+    Pane.PictureSize = Size * Density;
     Data.Density = Density;
     // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
     if (Editor.IsEjected() != Data.bWasEjected)
     {
         Data.bWasEjected = Editor.IsEjected();
-        if (Data.bWasEjected && Data.bPlayCameraShown && Data.GetPane().View.GetPose().IsOrthographic() && Data.PlayView.IsSet()
+        if (Data.bWasEjected && Data.bPlayCameraShown && Pane.View.GetPose().IsOrthographic() && Data.PlayView.IsSet()
             && Data.PlayView.GetValue().bOrthographic)
         {
-            FEditorViewPose Pose = Data.GetPane().View.GetPose();
+            FEditorViewPose Pose = Pane.View.GetPose();
             Pose.Target = Plane.FromPlane(Data.PlayView.GetValue().GetPlaneCenter(), Plane.GetDepth(Pose.Target));
             Pose.PixelsPerCentimeter = Data.PlayView.GetValue().PixelsPerCentimeter * Data.Density;
-            Data.GetPane().View.MoveTo(Pose);
+            Pane.View.MoveTo(Pose);
         }
     }
     // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look,
     // and what waited for the picture's size runs
-    Data.GetPane().View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
-    if (Data.CurrentPane == Data.ActivePane && Data.GetPane().PictureSize.X >= 1.0f && Data.GetPane().PictureSize.Y >= 1.0f)
+    Pane.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
+    if (Data.CurrentPane == Data.ActivePane && Pane.PictureSize.X >= 1.0f && Pane.PictureSize.Y >= 1.0f)
     {
         FViewportNavigation::TakeView(Data, Editor);
         FViewportNavigation::RunWaitingLook(Data);
@@ -116,6 +117,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
 
 bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, bool bOverNavigation)
 {
+    FViewportPane& Pane = Data.GetPane();
     const bool bPlaying = Editor.IsPlaying();
     const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
@@ -133,7 +135,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     }
 
     // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
-    const bool bOrbitClick = Input.bAlt && !Data.GetPane().View.GetPose().IsOrthographic() && !bViewingGame;
+    const bool bOrbitClick = Input.bAlt && !Pane.View.GetPose().IsOrthographic() && !bViewingGame;
     if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
         if (bViewingGame)
@@ -155,7 +157,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     {
         // One trace for both the menu's spot and the pick
         const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse);
-        Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Data.GetPane().View.UnprojectToGround(Mouse, Data.GetPane().PictureSize);
+        Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Pane.View.UnprojectToGround(Mouse, Pane.PictureSize);
         if (const MEntity Hit = Pick(Data, Editor, Mouse, &Under); Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
@@ -289,7 +291,7 @@ void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, const FViewportV
             Data.Panes[Index].View.MoveTo(Views.Poses[Index]);
         }
     }
-    Data.CurrentPane = FMath::Clamp(Views.ActivePane, 0, Data.Panes.Num() - 1);
+    Data.CurrentPane = FMath::Clamp(Views.ActivePane, 0, GetPaneCount(Data) - 1);
     Data.ActivePane = Data.CurrentPane;
 
     // The opened documents' first look at them would otherwise replace these views
@@ -433,7 +435,8 @@ void FViewport::EndDropPreview(FViewportData& Data)
 
 MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced)
 {
-    if (!Data.GetPane().View.GetPose().IsOrthographic() && Data.bShowIcons)
+    FViewportPane& Pane = Data.GetPane();
+    if (!Pane.View.GetPose().IsOrthographic() && Data.bShowIcons)
     {
         if (const MEntity Badge = FViewportScene::PickBadge(Data, Editor, Screen); Badge.IsValid())
         {
@@ -460,13 +463,13 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
     const float Reach = 9.0f * Data.Density;
     MEntity Best;
     float BestDistance = Reach;
-    const auto Consider = [&Editor, &Data, Screen, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
+    const auto Consider = [&Editor, &Pane, Screen, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
     {
         if (Editor.IsHiddenInEditor(Entity))
         {
             return;
         }
-        const FCameraPoint Point = Data.GetPane().View.Project(Transform.World.Location, Data.GetPane().PictureSize);
+        const FCameraPoint Point = Pane.View.Project(Transform.World.Location, Pane.PictureSize);
         const float Distance = (Point.Screen - Screen).Length();
         if (Point.Depth > 0.0f && Distance <= BestDistance)
         {

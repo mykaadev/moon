@@ -4,7 +4,7 @@
 #include "Settings/MSettings.h"
 
 // The editor's builds: the latest one, the configuration they use and the first errors of the
-// latest one, read and written only by their library
+// latest one, written only by their library
 struct FEditorBuildData final
 {
     /** The latest build, running or finished, or null */

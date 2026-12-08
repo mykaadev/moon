@@ -139,8 +139,9 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, Mode);
-    FRenderViews::FreezeCulling(Debug, World, Data.GetPane().PictureSize, Frame.Scene, Frozen);
+    const FViewportPane& Pane = Data.GetPane();
+    FRenderFrame Frame = FViewportScene::MakeFrame(World, Pane.View, Pane.PictureSize, Mode);
+    FRenderViews::FreezeCulling(Debug, World, Pane.PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     FRenderFrames::AddLocalLights(World, 1.0f, Frame.Lights, [this](MEntity Entity)

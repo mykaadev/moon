@@ -19,9 +19,6 @@ public: // Functions
     /** Releases the pictures, the badges and the world renderer */
     ~SViewportPanel();
 
-    SViewportPanel(const SViewportPanel&) = delete;
-    SViewportPanel& operator=(const SViewportPanel&) = delete;
-
     /** Draws the shown world into the picture, once per frame after the panels were laid out */
     void Render(class MRenderer& Renderer);
 

@@ -173,7 +173,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
 {
     // What the editor does now, in a chip of its color
     FStatusBarView View{.State = FString("Ready"), .StateTone = EUITone::Accent};
-    if (const MProjectBuildTask* const Build = Editor.GetBuildData().Task.Get(); Build != nullptr && Build->IsBuilding())
+    if (const MProjectBuildTask* const Build = FEditorBuilds::GetTask(Editor); Build != nullptr && Build->IsBuilding())
     {
         View.State = FString::Format("Building {:.0f}%", Build->GetProgress() * 100.0f);
     }
@@ -246,7 +246,7 @@ FStringView FMainWindow::TakeDialogToOpen(MEditor& Editor)
 
 FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 {
-    const TArray<FString>& Errors = Editor.GetBuildData().Errors;
+    const TArray<FString>& Errors = FEditorBuilds::GetErrors(Editor);
     FBuildFailedView View;
     View.Summary = FString::Format(
         "Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.",

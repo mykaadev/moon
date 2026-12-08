@@ -52,6 +52,18 @@ public: // Functions
     /** How far the build got, from 0 to 1, from the build tool's newest "[step/steps]" line */
     [[nodiscard]] float GetProgress() const;
 
+    /**
+     * The whole lines of Log after its first Taken characters, moving Taken past them; a last line with no line break yet
+     * stays for a later call
+     */
+    [[nodiscard]] static TArray<FString> TakeWholeLines(const FString& Log, int32& Taken);
+
+    /**
+     * Drops the oldest text of Log beyond MaxLength, moving Taken with it; when untaken text is dropped, Taken moves past
+     * the cut line, so the next lines taken are whole
+     */
+    static void TrimLog(FString& Log, int32& Taken, int32 MaxLength);
+
     /** One line that describes the current state */
     [[nodiscard]] const FString& GetStatus() const { return Status; }
 

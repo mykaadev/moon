@@ -21,7 +21,7 @@ public: // Functions
     static void Unregister(class MEditor& Editor);
 
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
-    static void Start(class MEditor& Editor, bool bRun);
+    static TResult<void> Start(class MEditor& Editor, bool bRun);
 
     /** Builds the editor in Configuration; when the build succeeds, the new editor starts with -RestoreSession and this one ends */
     static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
@@ -30,10 +30,16 @@ public: // Functions
     static void Cancel(class MEditor& Editor);
 
     /** True while a build runs */
-    [[nodiscard]] static bool IsBuilding(class MEditor& Editor);
+    [[nodiscard]] static bool IsBuilding(const class MEditor& Editor);
 
     /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
-    [[nodiscard]] static FString GetConfiguration(class MEditor& Editor);
+    [[nodiscard]] static FString GetConfiguration(const class MEditor& Editor);
+
+    /** The latest build, running or ended, or null before the first one */
+    [[nodiscard]] static const class MProjectBuildTask* GetTask(const class MEditor& Editor);
+
+    /** The first error lines of the latest build */
+    [[nodiscard]] static const TArray<FString>& GetErrors(const class MEditor& Editor);
 
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);

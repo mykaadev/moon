@@ -18,9 +18,6 @@ public: // Functions
     /** Releases the pictures */
     ~SContentBrowserPanel();
 
-    SContentBrowserPanel(const SContentBrowserPanel&) = delete;
-    SContentBrowserPanel& operator=(const SContentBrowserPanel&) = delete;
-
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 

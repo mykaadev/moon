@@ -348,7 +348,7 @@ void MEditor::RegisterProjectCommands()
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        FEditorBuilds::Start(*this, true);
+        ENGINE_RETURN_IF_ERROR(FEditorBuilds::Start(*this, true));
         return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, FEditorBuilds::GetConfiguration(*this))};
     },
     });
@@ -361,7 +361,7 @@ void MEditor::RegisterProjectCommands()
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        FEditorBuilds::Start(*this, false);
+        ENGINE_RETURN_IF_ERROR(FEditorBuilds::Start(*this, false));
         return FCommandResult{.Message = FString::Format("Building {} ({}).", ProjectName, FEditorBuilds::GetConfiguration(*this))};
     },
     });

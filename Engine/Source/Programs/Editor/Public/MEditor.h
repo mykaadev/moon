@@ -190,6 +190,9 @@ public: // Functions
     /** The builds: the latest one, its configuration and its errors */
     [[nodiscard]] FEditorBuildData& GetBuildData() { return BuildData; }
 
+    /** The builds, to read: the latest one, its configuration and its errors */
+    [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
+
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
      * at once while playing

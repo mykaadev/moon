@@ -10,10 +10,13 @@ const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
     const MTransactions& Transactions = Editor.GetTransactions();
     MApplication& Application = Editor.GetApplication();
     const uint64 Frame = Application.GetFrameCount();
-    if (Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
+    // Searched again for another document, a change, or after a while for what the history does not see
+    const MWorld* const World = &Transactions.GetWorld();
+    if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
     {
         Data.Problems =
             FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetAssetRegistry());
+        Data.World = World;
         Data.ChangeCount = Transactions.GetChangeCount();
         Data.Frame = Frame;
     }

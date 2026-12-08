@@ -117,13 +117,14 @@ FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FV
 
 FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Editor, MWorld& World, FVector2 Pixel)
 {
+    const FViewportPane& Pane = Data.GetPane();
     if (const TOptional<FMeshHit> Hit =
-            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, Pixel), {});
+            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel), {});
         Hit.IsSet())
     {
         return Hit->Location;
     }
-    return Data.GetPane().View.UnprojectToGround(Pixel, Data.GetPane().PictureSize);
+    return Pane.View.UnprojectToGround(Pixel, Pane.PictureSize);
 }
 
 TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
@@ -380,20 +381,21 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent,
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
+    const FViewportPane& Pane = Data.GetPane();
     // In the flat views the selection is always seen; in perspective the scene hides it, and the main one shows through faintly
-    const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
+    const bool bPerspective = !Pane.View.GetPose().IsOrthographic();
     const FDebugShape Style{.Kind = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
     if (Entities.Num() > MaxSelectionShapes)
     {
         AddSelectionBox(Lines, Data, Entities, Style, FindMeshBounds);
         return;
     }
-    const FCameraView Camera = Data.GetPane().View.GetCameraView();
+    const FCameraView Camera = Pane.View.GetCameraView();
     for (const MEntity Entity : Entities)
     {
         const int32 First = Lines.Num();
         const FTransform& World = Entity.Get<FTransformComponent>().World;
-        const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Data.GetPane().PictureSize, World.Location) * Data.Density;
+        const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Pane.PictureSize, World.Location) * Data.Density;
         if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>();
             Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
         {
