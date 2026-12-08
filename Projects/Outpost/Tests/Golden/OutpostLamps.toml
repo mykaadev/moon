@@ -14,6 +14,6 @@ Probes = [
     {Pixel = [180, 300], Nits = 26.346}, # the hangar floor in the downlights' pool
     {Pixel = [60, 190], Nits = 29.049},  # a shelf on the left wall
     {Pixel = [40, 60], Nits = 45.941},   # the inside of the hangar's shell
-    {Pixel = [275, 140], Nits = 2738.2}, # the sunlit habitat through the door
+    {Pixel = [275, 140], Nits = 6901.8}, # a rib of the sunlit habitat through the door; its half level reads within 2% of its full one
 ]
 ProbeTolerance = 2.0
