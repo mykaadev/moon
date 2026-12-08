@@ -2,7 +2,7 @@
 
 This page defines how the editor behaves: what opens where, what each panel shows, and what each key does. The look stays as the boards in `Canvas/` draw it: compact graphite and moonlight, alternating rows, and the blue dot for unsaved work. This page changes behaviour and structure, and the boards listed in the build plan change with it.
 
-It comes from using the editor on Outpost (65 entities, 6 prefabs, 35 assets) and on Sandbox, from nine area studies, and from three contrarian reviews (power user, simplicity, engineering). Section 10 answers every review point.
+It comes from using the editor on Outpost (65 entities, 6 prefabs, 35 assets) and on Sandbox, from nine area studies, and from three contrarian reviews (power user, simplicity, engineering). Section 9 records the owner's decisions, and section 10 answers every review point.
 
 ## 1. Principles
 
@@ -14,7 +14,7 @@ It comes from using the editor on Outpost (65 entities, 6 prefabs, 35 assets) an
    - Any number of documents can be open.
    - Every edit applies to the whole selection, for entities and for assets alike.
    - Every command can be scripted.
-   - Nothing is lost on a tab switch, a Play, a stray key, a crash or a restart.
+   - Nothing is lost on a tab switch, a Play, a stray key, a file operation, a crash or a restart.
 5. **Solid before wide.** The core comes first: documents, one selection, one command system, autosave. A feature that is not built is hidden, not greyed.
 
 ## 2. The model
@@ -32,7 +32,7 @@ Three ideas carry the editor: **documents**, **one selection per document**, and
 | Scene | yes | Q/W/E/R · Axes & Pivot ▾ · snap chips (Grid 16 cm ▾, Angle 15° ▾, Scale 0.25 ▾, Surface) · Layout ▾ | Viewport panes, each with [Perspective ▾][Lit ▾][Show ▾] | Outliner (45%) over Details. With nothing selected, Details shows the scene: name, counts, World Settings, Physics 2D, Physics 3D |
 | Prefab | yes | Same as Scene, plus the breadcrumb `Outpost › CrateStack` when opened from an instance | Viewport | Outliner (root pinned) over Details. With nothing selected, Details shows the prefab and **Used By**: instances with override counts |
 | Data asset | yes | none | none | Details at full height, over the reflected struct |
-| Input map | yes (Phase 5) | none | Contexts and actions | Details of the selected action or binding |
+| Input map | yes (Phase 6) | none | Contexts and actions | Details of the selected action or binding |
 | Mesh | read-only until import settings exist | Lit / Wireframe · Collision · Bounds · LOD Auto/0/1/2 | 3D preview in a fixed preview environment (its own sun and sky). F frames, and orbit works as in the viewport | Details: Asset, Geometry, LODs, Materials, Collision, Warnings, Used By. A section appears only when it has data |
 | Texture, Sound, everything else | read-only | ⋯ only (Sound adds Play (Space) and Loop) | The image, the waveform, or the kind icon | The same generic Details: identity, facts, Used By |
 
@@ -45,7 +45,7 @@ The shared toolbar is the same on every kind. On the left: Save, then Browse to 
 ```
 ┌ menu bar + main toolbar (30 px) ───────────────────────────────────────────┐
 ├ document area: tab rows of documents; each document is self-contained ─────┤
-│ [◆ Outpost ●][◇ CrateStack][▣ Rover]          │ [▣ Rock02]                 │
+│ [◆ Outpost ●][◆ HangarBay][◇ CrateStack]      │ [▣ Rock02]                 │
 │ ┌ document toolbar ──────────────┬──────────┐ │ ┌ toolbar ──────┬───────┐  │
 │ │ view                           │ Outliner │ │ │ preview       │Details│  │
 │ │                                │ Details  │ │ │               │       │  │
@@ -57,6 +57,7 @@ The shared toolbar is the same on every kind. On the left: Save, then Browse to 
 - **A document is a tab that holds its whole editor:** toolbar, view and side column. Switching tabs swaps all three together, so the frame cannot show three different "current things" at once.
 - **The document area can be split.** Drag a tab to an edge of the area, or use Split Right (Ctrl \) or Split Down from the tab menu. Each group has its own tab row. Side by side, two documents show as two complete editors: a prefab beside the scene that uses it, or three meshes in a row.
 - **The active document** is the one whose tab was clicked last. Document-scope keys and Ctrl Z act on it.
+- **The active scene** is the active document if it is a scene, otherwise the scene whose tab was active last. Play runs it (5.4).
 - **Floating.** Dragging a tab out of the area floats it inside the main window. Separate OS windows for a second monitor are on the Later list (size XL). The in-window float is not the answer for two monitors.
 - **The side column.** It keeps the width saved for its kind. Drag the splitter to resize it. Double-click the splitter to collapse it, and again to restore it.
 - **The bottom dock** is global and the same for every document.
@@ -68,12 +69,13 @@ The shared toolbar is the same on every kind. On the left: Save, then Browse to 
   - Editable assets of the same kind open one **multi-asset document** ("3 Data Assets"). It uses the same Details, "—" for mixed values and one undo step per edit. Ctrl S saves them all.
   - Anything else opens one tab per asset.
 - **Ctrl E on an entity** opens its asset. For a prefab instance, the prefab opens with the same child selected.
-- **Scenes.** One scene is open at a time. Opening another scene replaces it, after the Save prompt. Prefabs and assets have no such limit. Several open scenes are on the Later list (open question 1).
+- **Scenes.** Any number of scenes can be open, like any other kind. Each scene document has its own edit world, selection and undo history. Opening a scene adds a tab; it never replaces another one.
 
 **Closing.**
 - ×, middle-click or Ctrl W closes a tab.
 - If the document has unsaved changes, the Save prompt (5.7) asks first.
-- The scene tab has no ×, because Play needs a scene.
+- The last open scene has no ×, so Play always has a scene. Ctrl W and Close All skip it, and the status bar says why. To swap it, open the other scene, then close this one.
+- During Play, the playing scene's tab cannot be closed. Stop first.
 
 **Switching.**
 - Click a tab.
@@ -105,8 +107,8 @@ If there is no session, the editor opens the startup scene.
 **Cost.**
 - Only document windows that are visible render.
 - Background documents don't tick and don't rebuild their Outliner.
-- GPU instance scenes are kept only for the 4 most recently used documents.
-- `show documents` shows how many are open and how many are rendering.
+- Each open scene keeps its edit world in memory. GPU instance scenes are kept only for the 4 most recently used documents.
+- `show documents` shows how many are open, how many are rendering, and the memory of each open world.
 
 ### 2.2 One selection per document
 
@@ -114,7 +116,7 @@ If there is no session, the editor opens the startup scene.
 - **One way to change it.** Only the select commands change it. Each change raises the selection's serial number and records the source: Viewport, Outliner, Details, Command, Browser or Problems. Panels compare the serial each frame; there are no callbacks.
 - **Nothing clears it by accident.**
   - Switching tabs, Play and Stop, undo, and opening documents all keep it. Stop restores the selection from before Play.
-  - **Esc never clears it.** You clear it on purpose: click empty space, or use Select None (Ctrl Shift A).
+  - You clear it on purpose: Esc when nothing else is open for it to close (2.4), a click on empty space, or Select None (Ctrl Shift A). Previous Selection (Ctrl Alt Z) brings it back.
 - **The selection ring.** Each document keeps its last 20 selections. Previous Selection (Ctrl Alt Z) and Next Selection (Ctrl Alt Y) step through them, so a hand-built selection of 40 lights is never more than a key away.
 - **Undo.** Selecting on its own is not an undo step. Each undo record stores the selection before and after the change, and undo puts it back, so Ctrl Z shows you what it changed.
 - **Reveal.**
@@ -161,15 +163,16 @@ If there is no session, the editor opens the startup scene.
   - the wheel, which scrolls or zooms;
   - F11, which maximizes the pane;
   - Ctrl C and Ctrl V over a property row.
-- **Ctrl Z and Ctrl Y always act on the active document,** whatever panel has focus. File operations in the Content Browser are not undone with Ctrl Z (5.1).
-- **Edit menu titles name the target:** "Undo Move 3 Entities", "Delete Crate (asset)", "Rename Habitat (entity)".
-- **Esc does one thing per press, on the innermost thing open:**
-  - it cancels a drag;
-  - it closes a popup;
-  - it clears the focused search;
-  - it stops piloting a camera.
-  
-  Esc stops Play only while the game has the keyboard. It never clears the selection.
+- **Ctrl Z and Ctrl Y act on the active document,** whatever panel has focus, with one exception: while the Content Browser has focus, they undo and redo its file operations, which have their own history (5.1). Ctrl Z in a document still undoes the document.
+- **Edit menu titles name the target:** "Undo Move 3 Entities", "Undo Rename Crate (asset)", "Rename Habitat (entity)".
+- **Esc does one thing per press, the first of these that applies:**
+  1. it cancels a drag, or typing in a field;
+  2. it closes a popup;
+  3. it clears the focused search;
+  4. it stops piloting a camera;
+  5. only when none of those applies, it clears the selection: the assets' while the Content Browser has focus, otherwise the active document's. Ctrl Alt Z brings an entity selection back.
+
+  While the game has the keyboard, Esc stops Play and does nothing else.
 - **Only the user changes what is in front.** Opening documents, selecting and running commands never bring another dock's tab to the front and never take focus.
 
 ### 2.5 Copy and paste
@@ -210,10 +213,12 @@ This is the spine of the editor. Each job has exactly one command, title, key an
 | New scene | `scene.new` | Ctrl N | File | Main |
 | Save / Save All | `file.save` / `file.saveall` | Ctrl S / Ctrl Shift S | File (the toolbar's Save is the same command) | Main |
 | Revert to Saved | `file.revert` | — | File | Main |
-| Close the document | `doc.close` | Ctrl W, middle-click | File, tab menu | Documents |
+| Close the document (never the last open scene) | `doc.close` | Ctrl W, middle-click | File, tab menu | Documents |
 | Previous document | `doc.previous` | Ctrl Tab | — | Documents |
 | Split Right / Split Down | `doc.split` | Ctrl \ / — | tab menu | Documents |
 | Import | `asset.import` | — (drop files) | File › Import… | Assets |
+| New Folder | `content.newfolder` | Ctrl Shift N (browser) | asset menu | Assets |
+| Move To ▸ | `asset.move` | — (drag to a folder) | asset menu | Assets |
 | Quit | `file.quit` | Ctrl Q | File | Main |
 | **Finding** | | | | |
 | Find anything (commands, assets, entities, settings, panels) | `palette.open` | Ctrl K | the toolbar box | Commands |
@@ -227,12 +232,12 @@ This is the spine of the editor. Each job has exactly one command, title, key an
 | Maximize the pane under the mouse | `view.maximize` | F11 | Window | PanelsLayouts |
 | Frame the selection (everything if none) | `view.frame` | F | entity menu | Editor3D |
 | **Selecting** | | | | |
-| Select All / None / Invert | `select.all` / `select.none` / `select.invert` | Ctrl A / Ctrl Shift A / Ctrl I | Edit › Select ▸ | ContextMenus |
+| Select All / None / Invert | `select.all` / `select.none` / `select.invert` | Ctrl A / Ctrl Shift A, Esc last (2.4) / Ctrl I | Edit › Select ▸ | ContextMenus |
 | Select Same ▸ Type, Asset, Prefab | `select.same` | — | entity menu | ContextMenus |
 | Select Users of <asset> | `select.users` | — | asset menu | Assets |
 | Previous / Next Selection | `select.previous` / `select.next` | Ctrl Alt Z / Ctrl Alt Y | Edit › Select ▸ | — |
 | **Editing** | | | | |
-| Undo / Redo | `edit.undo` / `edit.redo` | Ctrl Z / Ctrl Y, Ctrl Shift Z | Edit | — |
+| Undo / Redo (the file operations while the Content Browser has focus) | `edit.undo` / `edit.redo` | Ctrl Z / Ctrl Y, Ctrl Shift Z | Edit | — |
 | Undo History | `edit.history` | Ctrl H | Edit | Commands |
 | Repeat Last | `edit.repeat` | Shift R | Edit | — |
 | Rename, Duplicate, Delete | `edit.rename` / `edit.duplicate` / `edit.delete` | F2 / Ctrl D / Del | Edit | ContextMenus |
@@ -249,7 +254,7 @@ This is the spine of the editor. Each job has exactly one command, title, key an
 | Grid step down / up | `snap.step` | [ / ] | document toolbar | Editor3D |
 | New Pinned Copy of a panel | `panel.pin` | — | the panel's ⋯ | Inspector |
 | **Play and build** | | | | |
-| Play / Stop | `play.start` / `play.stop` | Alt P / Esc (while the game has the keyboard) | the toolbar | Main |
+| Play the active scene / Stop | `play.start` / `play.stop` | Alt P / Esc (while the game has the keyboard) | the toolbar | Main |
 | Pause / Step | `play.pause` / `play.step` | Pause / — | the toolbar | Main |
 | Build & Run / Build / Cancel Build | `build.run` / `build.build` / `build.cancel` | Ctrl F5 / Ctrl Shift B / — | Build | Main |
 | Restart Editor / Rebuild and Restart | `editor.restart` | — | Build | Main |
@@ -304,13 +309,14 @@ The selection count lives in the Outliner's foot: "65 entities (21,394 generated
 | Instances bottom tab | The prefab's Used By, and the instance's Overrides ▾ | Prefab-only, yet open for every document |
 | World Settings tab | Details with nothing selected | It is the document's own settings |
 | Scenes tab, the Open Scene list, the modal scene list, File › Open Recent, Ctrl O, the strip "+" | Ctrl P (open and recent documents come first) | Six routes to one job |
+| One scene at a time; the scene tab without × | Any number of scenes; only the last open scene has no × | A scene is a document like any other |
 | Commands panel; History panel | The Undo History popup (Ctrl H) with Copy as Commands; failures go to the Output Log at Warning | Three logs for two jobs |
 | Tools and View menus | Window › Debug ▸; UI scale keys | Duplicates |
 | Build-failed modal; the "changed on disk" toast | Problems rows, plus one toast with [Show] | Lasting state belongs in a list |
 | Outliner Id and Type columns, "Edit world" badge, filter chip row | Columns added from the header menu; a play strip only while playing; search tokens | Noise |
 | Details: Id line, "edit world · in …", "How Fields Map ›", the Delete button, × on component headers, "OTHER COMPONENTS", struct type text, the blue dot per field, Modified filter, 🔒 Lock | ⋯ menus, one ↺ mark, New Pinned Copy | Five header rows before the first property; two marks for one meaning |
 | Viewport: second view menu, segmented mode bar, permanent hint, pilot strip and toast, play stats box, digit-key bookmarks, G, F8 Eject | Per-pane header pills; the hint shows until the first fly; an fps chip; bookmarks in the View pill | One thing named three ways |
-| Prefab Simulate and Alt S | Later | Play always plays the scene |
+| Prefab Simulate and Alt S | Later | Play always plays the active scene |
 | Per-type double-click (a texture places itself, a sound plays) | Double-click always opens | One rule |
 | Greyed placeholder items (Create ▸ ×3, Reimport ×2…) | Hidden until built | Dead ends |
 | Layout presets Default, Minimal, Insights | One Default, plus F11 and saved layouts | Near-duplicates |
@@ -323,7 +329,7 @@ The selection count lives in the Outliner's foot: "65 entities (21,394 generated
 
 Each workflow gives exact steps in the new design. "Scene" means Outpost. The tag says which phase must pass it as its exit test (section 8).
 
-**4.1 Find what you clicked in the viewport** (P1 reveal, P3 picking)
+**4.1 Find what you clicked in the viewport** (P1 reveal, P4 picking)
 1. Click the comms dish. Comms Dish, the outermost group, is selected. Click again to select Mount, one level down. A double-click picks the exact part under the cursor.
 2. The Outliner unfolds Base and scrolls Comms Dish to the middle. Details shows it.
 3. Up and Down in the Outliner walk its siblings; F frames each one.
@@ -331,27 +337,27 @@ Each workflow gives exact steps in the new design. "Scene" means Outpost. The ta
 **4.2 Compare three meshes side by side** (P2)
 1. In the Content Browser, Meshes: click Rock01, Ctrl click Rock02 and Rock03, then press Enter. Three tabs open.
 2. Drag Rock02's tab to the right edge of the document area. Do the same with Rock03. You now see three complete editors in a row, each with its preview and Details.
-3. Click Collision in each toolbar. Compare the Collision and LODs sections. The scene tab keeps its camera and selection behind them.
+3. Click Collision in each toolbar. Compare the Collision and LODs sections. The Outpost tab keeps its camera and selection behind them.
 
-**4.3 Swap an asset across the project** (P3, P4)
+**4.3 Swap an asset across the project** (P4, P5)
 1. In the Outliner, press Ctrl F, type `a:Crate`, then Enter. All 12 users are selected, and the tree stays visible, faint around the matches.
 2. In Details › Static Mesh › Mesh, click ▾, type `barr` and press Enter. One undo step: "Set Mesh on 12 entities".
 3. For every other scene and prefab, choose Crate's asset menu › Replace References…. Pick Barrel. The dialog lists every user, grouped by file. Apply.
-   - In the open scene, the change becomes one undo step, and the scene is now unsaved.
+   - In each open document, the change becomes one undo step, and that document is now unsaved.
    - Files that are not open are rewritten. Their old copies go to `Saved/Backup/`.
    - A toast reads "Replaced in 4 files".
 
-**4.4 Rename an asset used in five scenes** (P3)
+**4.4 Rename an asset used in five scenes** (P4)
 1. Press Ctrl P, type `crate`, then Ctrl B. Commands act on the highlighted row, so the Content Browser selects Crate and scrolls to it.
 2. Press F2, type `CargoCrate`, then Enter. References are by id, so nothing breaks. Every tab, field and tile shows the new name at once.
 
-**4.5 Change 40 lights, and find the odd one** (P3, P4)
+**4.5 Change 40 lights, and find the odd one** (P4, P5)
 1. In the Outliner, type `t:Light` and press Enter. All 40 are selected.
 2. Open the Outliner header menu › Add Column › Intensity. Click the column to sort it. The one light at 10× sits at the top.
 3. Details shows the components all 40 share. Intensity shows "—". Type `*1.5` and press Enter: each light scales its own value, as one undo step.
 4. Refine the search to `t:Light c:SpotLight`, press Enter, and untick Cast Shadows.
 
-**4.6 Place 20 props on the ground** (P4)
+**4.6 Place 20 props on the ground** (P5)
 1. Turn on the Surface chip.
 2. Drag Rock01 from the Content Browser into the viewport. The ghost rests on the ground and snaps to the grid. Drop it; the new rock is selected.
 3. Press Ctrl D, then drag. The copy follows the surface. Repeat until there are 20.
@@ -361,30 +367,30 @@ Each workflow gives exact steps in the new design. "Scene" means Outpost. The ta
 **4.7 Go from an entity to its asset and back** (P1, P2)
 1. Select Parked Rover and press Ctrl B. The Content Browser shows Meshes with Rover selected and scrolled into view.
 2. Press Ctrl E. The Rover document opens, with its own preview and Details. The scene's Details are not shown.
-3. In Rover's Details › Used By (P3), click Parked Rover. The Outpost tab comes back with it selected.
+3. In Rover's Details › Used By (P4), click Parked Rover. The Outpost tab comes back with it selected.
 
-**4.8 Change a prefab from one of its instances** (P4)
+**4.8 Change a prefab from one of its instances** (P5)
 1. Select Cargo At The Pad, or any of its children, and press Ctrl E.
 2. The CrateStack tab opens with the same child selected. Its breadcrumb reads `Outpost › CrateStack`. Drag the tab to the right: the prefab and the scene are now side by side.
 3. Edit, then press Ctrl S. In the scene on the left, the instances update. The toast reads "Saved CrateStack · 3 instances updated, 1 kept its overrides". The scene's own undo history is untouched.
 
-**4.9 Review and revert overrides** (P4)
+**4.9 Review and revert overrides** (P5)
 1. Select an instance. The Details instance line reads `◇ CrateStack ›  2 overrides ▾`.
 2. Open the list. It shows `Static Mesh.Tint  #FFF → #F80` and `Collider 3D.Size  1100 → 1200`. Revert one, Apply the other, or use Revert All.
 3. In the grid, each override has its ↺ drawn in the prefab tone. Click ↺ to revert that one field.
 
-**4.10 Lift and spread 12 rocks exactly** (P4)
+**4.10 Lift and spread 12 rocks exactly** (P5)
 1. Box-drag over the rocks. Shift adds to the selection; Ctrl removes from it.
 2. In Location Z, type `+50` and press Enter. Each rock rises 50 cm from its own height.
 3. In Rotation, X, Y and Z each show "—" only where the values differ. Type `90` in Z and press Enter. Only Z is set, on all 12.
 4. Press Ctrl Z twice. Both steps are undone, and the rocks stay selected.
 
-**4.11 Make a prefab from a selection** (P4)
+**4.11 Make a prefab from a selection** (P5)
 1. Select Habitat, Airlock and Hatch, then drag them onto the Content Browser's Prefabs folder (or press Ctrl Alt P).
 2. The dialog fills in the name `Habitat` and the folder `Prefabs`, and says "3 entities go under a new root at their centre". Press Enter.
 3. The three are replaced by one instance. Every child keeps its id.
 
-**4.12 Work across eight documents, keyboard only** (P3)
+**4.12 Work across eight documents, keyboard only** (P4)
 - To open a document, press Ctrl P, type part of its name, then press Enter.
 - To go back to the document you were in, press Ctrl Tab.
 - To reach any other open document, press Ctrl P; open documents are listed first.
@@ -398,25 +404,39 @@ Each workflow gives exact steps in the new design. "Scene" means Outpost. The ta
 2. After a crash, the next start says "Moon closed unexpectedly at 22:41. Unsaved work was kept." It lists the autosaved documents.
 3. Restore reopens the session's tabs and applies the kept work as one undoable step. The documents stay unsaved until you save them.
 
-**4.14 Fix every problem after an import** (P5)
+**4.14 Fix every problem after an import** (P6)
 1. Drop six `.glb` files on the Content Browser. The status bar shows `◔ Importing 2/6`. When the import finishes, a toast reads "Imported 6 · 2 warnings [Show]".
 2. Press F4. The Rock07 document opens with its Warnings section flashed.
-3. Press F4 again. This one is a broken reference in Outpost: the scene tab comes to the front, the entity is selected, and Details flashes its Mesh field. Pick a replacement. The status bar now reads ✕ 0 ⚠ 0.
+3. Press F4 again. This one is a broken reference in Outpost: Outpost's tab comes to the front, the entity is selected, and Details flashes its Mesh field. Pick a replacement. The status bar now reads ✕ 0 ⚠ 0.
 
-**4.15 Find a setting, then rebind a key** (P5)
+**4.15 Find a setting, then rebind a key** (P6)
 1. Press Ctrl K, type `vsync`, then Enter. Settings opens scrolled to VSync (Project), with the row flashed.
 2. On the Keyboard Shortcuts page, click the key cell of Browse to Asset and press Ctrl Shift F. The page answers "Ctrl Shift F is free".
 
 **4.16 Get a lost selection back** (P2)
 1. Ctrl click 40 lights one by one.
-2. Click empty space by mistake.
+2. Click empty space, or press Esc, by mistake.
 3. Press Ctrl Alt Z. The 40 lights are selected again.
 
-**4.17 Turn manual work into a script** (P4)
+**4.17 Turn manual work into a script** (P5)
 1. Press Ctrl H. Select the last three rows and choose Copy as Commands. The clipboard holds:
    `select --doc=Outpost Light Mast A; property.set --doc=Outpost "Point Light.Intensity" --op=mul 1.5; …`
 2. The same lines run unchanged through `-Exec`, the palette, or an agent.
 3. To repeat the last command on a new selection, press Shift R.
+
+**4.18 Work in two scenes, play one** (P3)
+1. With Outpost open, press Ctrl P, type `hangar`, then Enter. HangarBay opens in a new tab. Outpost keeps its camera, selection and undo history.
+2. Drag HangarBay's tab to the right edge. The two scenes sit side by side, each with its own Outliner and Details.
+3. Click in HangarBay and press Alt P. HangarBay plays, and its tab reads "HangarBay · Playing". Outpost stays open and paused; you can look at it and select in it, but not edit it until Stop.
+4. Stop. HangarBay gets back its camera and selection from before Play. Ctrl Z in Outpost undoes only Outpost's edits.
+5. Press Ctrl W on Outpost. HangarBay is now the last open scene, so its tab has no ×.
+
+**4.19 Reorganize content, then take it back** (P4)
+1. In the Content Browser, select Crate and press F2. Type `Barrel`, which already exists there: the field turns red and reads "Barrel already exists in Props". Enter does nothing. Type `CargoCrate` and press Enter.
+2. In Meshes, select Rock01, Rock02 and Rock03. Press Ctrl Shift N, name the folder `Rocks`, then drag the three onto it. Outpost's rocks still draw: references are by id.
+3. Select Rock01 and press Del. The dialog lists its 20 users in Outpost. Choose Delete Anyway. Rock01 goes to the project trash, and Outpost's rocks show a missing mesh.
+4. With the Content Browser focused, press Ctrl Z four times. Edit › Undo reads, in turn, "Undo Delete Rock01 (asset)", "Undo Move 3 Assets to Rocks", "Undo New Folder Rocks" and "Undo Rename Crate → CargoCrate". Every rock draws again. Clicking into Outpost and pressing Ctrl Z still undoes Outpost's own edits.
+5. Kill the editor in the middle of moving 200 assets. The next start reads "Moving 200 assets was interrupted and has been rolled back. No file was lost." Every asset is where it was before the move.
 
 ## 5. Areas in detail
 
@@ -449,10 +469,14 @@ Each workflow gives exact steps in the new design. "Scene" means Outpost. The ta
   - Drop on an asset field to assign.
   - Drop on a folder to move ("Move 3 assets to Props"). Hold Ctrl to copy instead.
   - Drop OS files to import them into the shown folder.
-- **File operations have no undo.**
-  - Delete is a modal that lists each asset's users as clickable rows. Its buttons are Delete, which becomes Delete Anyway when references would break, and Cancel.
-  - Deleted files go to `Saved/Deleted/`, and the toast "Deleted Crate [Restore]" stays for 10 s.
-  - Rename and move need no undo: references are by id, so you can simply rename or move again.
+- **File operations are safe and undoable.** Rename, move, duplicate, delete, new folder and import each run as one asset operation.
+  - **Checked first.** An invalid name (empty, a reserved character or name, a trailing dot or space, too long) or a clash with a name in the target folder, case ignored, is refused before anything changes. An inline rename turns red with the reason, and Enter does nothing.
+  - **All or nothing.** Each operation writes its plan to a journal in `Saved/Operations/` first, and copies before it removes. If any step fails, the whole operation rolls back: there is never a half-moved folder. After a crash, the next start rolls back an unfinished operation from its journal and says so. No file is ever lost.
+  - **References stay intact.** References are by id, so a rename or move breaks nothing. An asset moves with every file that belongs to it. Anything that stores a Content path, such as the Startup Scene setting, the session, pinned browser copies and Back history, is fixed up in the same operation. Open documents show the new name at once. A duplicate gets a new id.
+  - **Delete** opens a modal that lists each asset's users as clickable rows. Its buttons are Delete, which becomes Delete Anyway when references would break, and Cancel. An open asset's tab closes first, through the Save prompt. The files move to the project trash, `Saved/Trash/`, and the toast "Deleted Crate [Restore]" stays for 10 s. The trash keeps files for 30 days.
+  - **Undo.** While the Content Browser has focus, Ctrl Z and Ctrl Y undo and redo these operations. They have their own asset history, separate from every document's, which lasts the session. Undoing an import or a duplicate moves the new files to the trash. An undo is checked and run all or nothing like any operation: if a name has been taken since, it is refused with the reason.
+  - **Titles.** The Undo History (Ctrl H) lists the operations with titles that name the target: "Rename Crate → CargoCrate", "Move 3 Assets to Props", "Delete Rock01 (asset)", "Import 6 Files".
+  - **Long operations** show as a task. Cancel rolls the whole operation back.
 - **The references index.** It lives in the asset registry, as `FindUsers` and `FindUses`.
   - It is built in the background, with progress shown as a task.
   - It is kept current on save and by the file watcher, and it is never on the open path.
@@ -581,8 +605,9 @@ What a pane shows belongs to that pane. How edits behave belongs to the document
   - Use Place Here ▸ in the right-click menu.
   - Place in Scene in the asset menu drops at the ground under the active pane's centre.
 - **Play.**
-  - Play always plays the open scene, and its tab comes to the front.
+  - Play always plays the active scene (2.1), in a play world of its own, and its tab comes to the front. `play.start --doc=HangarBay` names another one.
   - While playing, the edit chips are disabled and the tab reads "Outpost · Playing". An fps chip never covers the game's HUD.
+  - The other scene tabs stay open and paused: they don't tick, and they can be viewed and selected but not edited until Stop. A scene opened during Play opens the same way.
   - Stop restores the camera and selection from before Play.
 
 ### 5.5 Prefabs and scenes
@@ -641,7 +666,7 @@ What a pane shows belongs to that pane. How edits behave belongs to the document
 - **Saving.**
   - Ctrl S saves the active document. Ctrl Shift S saves all of them.
   - Revert to Saved is one undoable step.
-- **The Save prompt.** One prompt serves every path: closing a tab, opening or creating a scene, Quit, the window's ×, and both restart commands.
+- **The Save prompt.** One prompt serves every path: closing a tab, deleting an open asset, Quit, the window's ×, and both restart commands.
   - It lists the affected documents with checkboxes.
   - Its buttons are Save Selected (Enter), Don't Save, and Cancel.
   - Scripts answer it with `--unsaved=`.
@@ -651,11 +676,11 @@ What a pane shows belongs to that pane. How edits behave belongs to the document
   - It always runs before Play, Build & Run and Restart.
   - It writes only the documents that changed, to `Saved/Autosave/`.
   - `Saved/Editor.lock` detects a crash, and the next start offers recovery (4.13).
-- **Undo History** (Ctrl H) is a popup over the active document's history.
+- **Undo History** (Ctrl H) is a popup over the active document's history, or over the asset history while the Content Browser has focus (5.1).
   - Each row shows its source (You, Console or Agent), a title that names the target, and its age.
   - A "saved" line marks the state on disk.
   - Click a row to jump to it. Select rows and choose Copy as Commands to copy them.
-  - During Play, Undo is disabled and says why.
+  - During Play, document Undo is disabled and says why.
 - **Problems** shows the current state, not a stream of events. It collects:
   - broken references in open documents;
   - asset import warnings, missing sources, and changed-on-disk conflicts;
@@ -673,7 +698,7 @@ What a pane shows belongs to that pane. How edits behave belongs to the document
   - At most 3 show at once, and hovering pauses them.
   - Info toasts last 4 s. Errors stay until closed.
   - Each toast has at most one action.
-- **Tasks.** One task model (a title, progress and cancel) covers build, import, cook, thumbnails, shader compiles, the references index, terrain, autosave and scene load.
+- **Tasks.** One task model (a title, progress and cancel) covers build, import, file operations, cook, thumbnails, shader compiles, the references index, terrain, autosave and scene load.
   - Tasks show in the status bar.
   - A task that runs longer than 2 s also gets a progress toast.
 
@@ -711,7 +736,8 @@ Every target below ships with its `show` view and a line in `Reference/Performan
 | Content Browser folder switch, 5,000 assets | < 5 ms; tiles virtualized | `show content` (tiles drawn / total, thumbnail queue) |
 | Palette keystroke over 5,000 assets and 10,000 entities | < 10 ms | `show palette` |
 | References index | cold build in the background, then incremental; never on the open path | the task in the status bar |
-| Eight open documents | only visible ones render; at most 4 GPU scenes kept | `show documents` |
+| Eight open documents, three of them scenes | only visible ones render; at most 4 GPU scenes kept | `show documents` (open, rendering, memory per world) |
+| Move a folder of 500 assets; undo it | < 2 s each, shown as a task; no reference changes | the task in the status bar |
 
 ## 7. Boards to add or change in `Canvas/`
 
@@ -719,20 +745,20 @@ Every target below ships with its `show` view and a line in `Reference/Performan
 |---|---|
 | Main | The menu bar per the Jobs table; a toolbar without Insights or layout text; the three-part status bar |
 | PanelsLayouts | The document area with self-contained documents and a split; the full-width bottom dock; one preset; the Window menu |
-| Documents (new) | Tab states (dirty, preview in italics, Playing), split groups, overflow ▾, a floated document |
+| Documents (new) | Tab states (dirty, preview in italics, Playing, paused), two scenes side by side, the last scene without ×, split groups, overflow ▾, a floated document |
 | AssetDocument (new) | The generic shell; the mesh variant with its 3D preview; sections only when they have data |
 | Editor3D | The scene document with its own side column, snap chips with values, pane header pills, the first-fly hint |
 | ContextMenus | Entity menu with Select Same ▸, empty-space menu, asset menu with Replace References…, tab menu; keys on every item |
 | Inspector | Two-row header, instance line with the overrides list, the single ↺ mark, the asset field and picker, multi-select "—", the Add popover, nothing selected = the document, a pinned copy |
-| Assets | Two columns, folder tiles, tooltip, References popover, Replace References dialog, delete dialog with the Restore toast, names without extensions |
+| Assets | Two columns, folder tiles, tooltip, References popover, Replace References dialog, delete dialog with the Restore toast, a refused rename, the asset Undo History, names without extensions |
 | PrefabEditor3D | Breadcrumb, root pinned, Used By with override counts, no GUID, no Simulate, side by side with its scene |
 | Commands | The one-box palette with prefixes, the Undo History popup with Copy as Commands, the Keyboard Shortcuts page |
 | ProjectSettings | The one Settings window: scope chips, sections by job, descriptions |
-| WidgetLibrary | Save prompt, recovery dialog, toasts with an action, progress toasts, the task list |
+| WidgetLibrary | Save prompt, recovery dialog, the interrupted-operation notice, toasts with an action, progress toasts, the task list |
 
 ## 8. Build plan
 
-Each row gives its effort (S/M/L/XL) and the screens it touches. **Each phase's exit test is its workflows from section 4, replayed by `-Exec`/`-Click` scripts with screenshots, Phases 3 and 4 at `EditorScale` size.** Comparing screenshots against the boards comes after that test, not instead of it.
+Each row gives its effort (S/M/L/XL) and the screens it touches. **Each phase's exit test is its workflows from section 4, replayed by `-Exec`/`-Click` scripts with screenshots, Phases 4 and 5 at `EditorScale` size.** Comparing screenshots against the boards comes after that test, not instead of it.
 
 ### Phase 1: the owner's fixes, no architecture
 
@@ -770,70 +796,82 @@ Nothing in later phases starts before rows 2.1 and 2.2.
 
 Exit test: 4.2, 4.7 steps 1–2, 4.13 and 4.16, plus eight documents open within the section 6 budget.
 
-### Phase 3: find and select
+### Phase 3: several scenes
 
 | Row | What | Effort | Screens |
 |---|---|---|---|
-| 3.1 | References index (background, incremental); Used By everywhere; References popover; Replace References…; Select Users of | L | Assets, documents |
-| 3.2 | Outliner: eye and label, declared type icons, natural sort, keys, inline folder rename, tokens that keep the tree, virtualization, property columns | L | Outliner |
-| 3.3 | Viewport picking: outermost first, click again to drill, double-click for the exact part; box select by centre; hover outline | M | Viewport |
-| 3.4 | The shared entity menu with Select Same ▸; visibility, isolate and lock per document; the text clipboard | M | ContextMenus |
-| 3.5 | Content Browser: two columns, folder tiles, virtualized tiles, Back/Forward, keys, inline rename, drag to folders, the menu, the delete dialog with Restore, the preview tab | L | Assets |
-| 3.6 | Palette: one box with prefixes, Ctrl P, ranking, commands acting on the highlighted row, console lines. ` is unbound in the editor | M | Commands |
-| 3.7 | Menus, Alt 1–4 and F11 per the Jobs table; Layout ▸; the three-part status bar | M | Main |
-| 3.8 | Mesh and prefab thumbnails (needs R.54) | M | Assets |
+| 3.1 | Each scene document owns its edit world. `GetSceneDocument` and every other "the one scene" path go. Any number of scenes open; only the last open scene has no ×; the session restores them all | L | Documents, Editor3D |
+| 3.2 | Play runs the active scene in its own play world, and `play.start --doc`. The other scenes stay paused and read-only until Stop | M | Main, Editor3D |
+| 3.3 | The memory of each open world in `show documents` | S | documents |
 
-Exit test: 4.3 step 1, 4.4, 4.5 steps 1–2, 4.7 step 3 and 4.12, at `EditorScale` size, within the section 6 budgets.
+Exit test: 4.18, plus eight documents, three of them scenes, open within the section 6 budget.
 
-### Phase 4: edit fast
+### Phase 4: find and select
 
 | Row | What | Effort | Screens |
 |---|---|---|---|
-| 4.1 | Details header; the single ↺ mark; label right-click fixed | M | Inspector |
-| 4.2 | Numbers: click to type, Tab order, relative operations, decimals as needed, units shown; `property.set` with axis paths and `--op` | M | Inspector |
-| 4.3 | Multi-edit: "—" per axis, edits only what was touched, name chips; multi-asset documents for editable kinds | M | Inspector |
-| 4.4 | Asset field picker, Use Selected, missing state | M | Inspector |
-| 4.5 | Components ⋯, Add popover, flattened structs, conditions, named list elements | M | Inspector |
-| 4.6 | Details with nothing selected shows the document (World Settings merged in); New Pinned Copy for every panel | M | Inspector |
-| 4.7 | Pane header pills, per-pane mode and Show (built on 2.3), Show cut to 10, bookmarks in the View pill | M | Editor3D |
-| 4.8 | Snap chips with values, [ and ], pivot; drag feedback, cancel, faded axes | M | Editor3D |
-| 4.9 | Prefabs: Ctrl E with the same entity, breadcrumb, Overrides list, Make Prefab with several roots and by dragging to a folder, Group, propagation as a rebase | L | PrefabEditor3D, Inspector |
-| 4.10 | Repeat Last; Undo History popup with Copy as Commands | S | Commands |
+| 4.1 | References index (background, incremental); Used By everywhere; References popover; Replace References…; Select Users of | L | Assets, documents |
+| 4.2 | Outliner: eye and label, declared type icons, natural sort, keys, inline folder rename, tokens that keep the tree, virtualization, property columns | L | Outliner |
+| 4.3 | Viewport picking: outermost first, click again to drill, double-click for the exact part; box select by centre; hover outline | M | Viewport |
+| 4.4 | The shared entity menu with Select Same ▸; visibility, isolate and lock per document; the text clipboard | M | ContextMenus |
+| 4.5 | Content Browser: two columns, folder tiles, virtualized tiles, Back/Forward, keys, inline rename, drag to folders, the menu, the preview tab | L | Assets |
+| 4.6 | Palette: one box with prefixes, Ctrl P, ranking, commands acting on the highlighted row, console lines. ` is unbound in the editor | M | Commands |
+| 4.7 | Menus, Alt 1–4 and F11 per the Jobs table; Layout ▸; the three-part status bar | M | Main |
+| 4.8 | Mesh and prefab thumbnails (needs R.54) | M | Assets |
+| 4.9 | Asset operations: one model for rename, move, duplicate, delete, new folder and import. Names checked first; a journal; all or nothing; rollback at the next start after a crash; path fix-ups; the project trash; the delete dialog with Restore. A test hook kills the editor mid-operation | L | Assets |
+| 4.10 | The asset history: Ctrl Z and Ctrl Y while the Content Browser has focus, Edit menu titles that name the target, an undo checked like any operation | M | Assets |
+
+Exit test: 4.3 step 1, 4.4, 4.5 steps 1–2, 4.7 step 3, 4.12 and 4.19, at `EditorScale` size, within the section 6 budgets.
+
+### Phase 5: edit fast
+
+| Row | What | Effort | Screens |
+|---|---|---|---|
+| 5.1 | Details header; the single ↺ mark; label right-click fixed | M | Inspector |
+| 5.2 | Numbers: click to type, Tab order, relative operations, decimals as needed, units shown; `property.set` with axis paths and `--op` | M | Inspector |
+| 5.3 | Multi-edit: "—" per axis, edits only what was touched, name chips; multi-asset documents for editable kinds | M | Inspector |
+| 5.4 | Asset field picker, Use Selected, missing state | M | Inspector |
+| 5.5 | Components ⋯, Add popover, flattened structs, conditions, named list elements | M | Inspector |
+| 5.6 | Details with nothing selected shows the document (World Settings merged in); New Pinned Copy for every panel | M | Inspector |
+| 5.7 | Pane header pills, per-pane mode and Show (built on 2.3), Show cut to 10, bookmarks in the View pill | M | Editor3D |
+| 5.8 | Snap chips with values, [ and ], pivot; drag feedback, cancel, faded axes | M | Editor3D |
+| 5.9 | Prefabs: Ctrl E with the same entity, breadcrumb, Overrides list, Make Prefab with several roots and by dragging to a folder, Group, propagation as a rebase | L | PrefabEditor3D, Inspector |
+| 5.10 | Repeat Last; Undo History popup with Copy as Commands, over a document's history or the asset history | S | Commands |
 
 Exit test: 4.3, 4.5, 4.6, 4.8, 4.9, 4.10, 4.11 and 4.17, at `EditorScale` size.
 
-### Phase 5: settings, problems, keys
+### Phase 6: settings, problems, keys
 
 | Row | What | Effort | Screens |
 |---|---|---|---|
-| 5.1 | The one Settings window: scope chips, sections by job, descriptions, declared scope, state hidden | M | ProjectSettings |
-| 5.2 | Keyboard Shortcuts page with inline clash handling | M | Commands |
-| 5.3 | Problems from every source, Reveal, F4, Fix; the build modal goes | M | Main |
-| 5.4 | One task model; toasts with an action | M | WidgetLibrary |
-| 5.5 | The Input map document | M | InputActions |
+| 6.1 | The one Settings window: scope chips, sections by job, descriptions, declared scope, state hidden | M | ProjectSettings |
+| 6.2 | Keyboard Shortcuts page with inline clash handling | M | Commands |
+| 6.3 | Problems from every source, Reveal, F4, Fix; the build modal goes | M | Main |
+| 6.4 | One task model; toasts with an action | M | WidgetLibrary |
+| 6.5 | The Input map document | M | InputActions |
 
 Exit test: 4.14 and 4.15.
 
 ### Later, in this order
 
-1. Several scenes open at once, each with its own world. This needs Play and `GetSceneDocument` reworked first. (L)
-2. Documents and panels in separate OS windows, for a second monitor. This needs a swapchain per window, per-monitor DPI and input routing. (XL)
-3. Import settings and Reimport. Mesh, texture and sound documents become editable, and multi-asset documents then cover them.
-4. Prefab variants; prefab Simulate.
-5. Selection sets (`set:Name`).
-6. Inline editing in Outliner columns; a List view and Favorites in the Content Browser.
-7. Maths and units in number fields; Alt-drag to duplicate; reopening closed tabs; pinned tabs.
-8. Real Font, Widget, Style and Flipbook editors; the input live test; scene thumbnails.
-9. Vertex snap, align and distribute; measuring; game view and Eject while playing; a key sheet.
+1. Documents and panels in separate OS windows, for a second monitor. This needs a swapchain per window, per-monitor DPI and input routing. (XL)
+2. Import settings and Reimport. Mesh, texture and sound documents become editable, and multi-asset documents then cover them.
+3. Prefab variants; prefab Simulate.
+4. Selection sets (`set:Name`).
+5. Inline editing in Outliner columns; a List view and Favorites in the Content Browser.
+6. Maths and units in number fields; Alt-drag to duplicate; reopening closed tabs; pinned tabs.
+7. Real Font, Widget, Style and Flipbook editors; the input live test; scene thumbnails.
+8. Vertex snap, align and distribute; measuring; game view and Eject while playing; a key sheet.
 
-## 9. Open questions for the owner
+## 9. Owner decisions (2026-12-08)
 
-1. **Several scenes open at once?** Recommendation: not yet. One scene plus any number of prefabs and assets covers today's work. Side by side, a prefab already sits next to its scene. Several scenes cost engine work and make Play ambiguous, so they are the first Later item.
-2. **Should Esc clear the selection?** Recommendation: no. Esc only cancels; clearing is a click on empty space or Ctrl Shift A, and Ctrl Alt Z brings a lost selection back. This differs from the editor you know best.
-3. **Should rename and move in the Content Browser have no undo?** Recommendation: yes. References are by id, so you can simply rename or move again. Delete keeps a Restore. This keeps Ctrl Z meaning one thing.
-4. **Should each document have its own side panels, rather than one shared column?** Recommendation: yes, each document. A split or float then shows a complete editor, and the panels can never mismatch. The cost is two Details panels when two documents are side by side.
-5. **Should the ` key do nothing in the editor?** Recommendation: yes. The palette runs console lines, and games keep their overlay.
-6. **Autosave, and asking on quit?** Recommendation: autosave every 2 minutes and before Play, Build and Restart, with recovery after a crash. Quitting with unsaved work still asks.
+1. **Several scenes open at once: yes, now.** Each scene is a document with its own world. Play runs the active scene; the others stay paused and read-only until Stop. Only the last open scene has no ×. Built in Phase 3, right after the document foundation (2.1, 5.4).
+2. **Esc clears the selection, last.** Esc first cancels a drag, closes a popup, clears a focused search or stops piloting; only when none of those applies does it clear the selection. Ctrl Alt Z brings it back (2.2, 2.4).
+3. **Content Browser file operations are safe and undoable.** Ctrl Z undoes them while the Content Browser has focus, from an asset history separate from the documents'. They are listed in Undo History, keep references by id and fix up stored paths, are checked before they start, run all or nothing, survive a crash, and delete goes to a project trash with Restore (5.1, rows 4.9 and 4.10).
+4. **Each document keeps its own side panels:** confirmed (2.1).
+5. **Autosave** every 2 minutes and before Play, Build and Restart, with recovery after a crash; quitting with unsaved work still asks: confirmed (5.7).
+
+The ` key was not asked again: it stays unbound in the editor (row 4.6).
 
 ## 10. Decisions on the reviews
 
@@ -844,9 +882,9 @@ One line per review point. P = power user, S = simplicity, B = engineering.
 | P1 one visible document; floats overlap | Done: split groups (2.1), each document self-contained. OS windows stay in Later because they are XL (B13); in-window floating is free and not the two-monitor answer |
 | P2 copies of Details only | Done: one rule, New Pinned Copy for every panel (2.6). It replaces Lock and New Details |
 | P3 30 meshes give 30 tabs | Done: the preview tab on Space (2.1). Pinned tabs stay in Later; the preview tab solves the tab spam |
-| P4 a hand-built selection is lost to Esc | Done: Esc never clears; a selection ring with Ctrl Alt Z/Y in Phase 2. Selection sets go to Later |
-| P5 no batch edit of assets | Done as a rule: multi-asset documents for editable kinds (2.1, row 4.3). For meshes they arrive with import settings |
-| P6 swap across the project by hand | Done: Replace References… in row 3.1, with the index (4.3) |
+| P4 a hand-built selection is lost to Esc | Done: Esc clears only as the last step of its chain (owner decision 2); a selection ring with Ctrl Alt Z/Y in Phase 2 brings any selection back. Selection sets go to Later |
+| P5 no batch edit of assets | Done as a rule: multi-asset documents for editable kinds (2.1, row 5.3). For meshes they arrive with import settings |
+| P6 swap across the project by hand | Done: Replace References… in row 4.1, with the index (4.3) |
 | P7 hidden focus rules | Done: only a click moves focus; a closed hover list; Undo and Delete titles name the target (2.4) |
 | P8 inconsistent command syntax | Done: positional first input, errors from the schema, Copy as Commands, Repeat Last (2.3) |
 | P9 the backbone comes last | Done: the transaction fix is in Phase 1; scopes, autosave and recovery are in Phase 2, before any feature phase. Texture and Sound documents are the generic shell |
@@ -861,20 +899,20 @@ One line per review point. P = power user, S = simplicity, B = engineering.
 | S3 verbs plus tokens | Done: tokens are the one way; Select Same ▸ writes them; Select All/None/Invert stay |
 | S4 three marks in Details | Done: ↺ only, in the prefab tone on instances. The per-field dot and Details' Modified filter are cut |
 | S5 Phase 1 is wide | Done: Phase 1 is the owner's fixes only; the generic document comes before kind toolbars; Used By waits for the index |
-| S6 scope to move to Later | Done for all items except the strip's overflow list, which docking gives for free. Several scenes, prefab variants, Unpack Completely, file-operation undo, Ctrl Shift T, Favorites, List view and the recorder are all in Later or cut |
+| S6 scope to move to Later | Done for all items except the strip's overflow list, which docking gives for free. Prefab variants, Unpack Completely, Ctrl Shift T, Favorites, List view and the recorder are all in Later or cut. Several scenes and file-operation undo came back in by owner decisions 1 and 3 |
 | S7 over-built palette | Done: one box with prefixes; command keys act on the highlighted row; no Alt Enter; no inline inputs yet |
 | S8 two settings windows | Done: one Settings window with scope chips (2.7) |
 | S9 the drawer starves the browser; History in a global drawer | Done: full-width bottom dock at 32%; History is a popup over the active document |
 | S10 eight status-bar items | Done: three |
 | S11 too many camera and play states | Done: bookmarks only in the View pill; Play, Pause/Step, Stop; Simulate, G and Eject go to Later; Esc stops Play only while the game has the keyboard |
 | S12 input names | Done: one input name per type, one resolver (2.3) |
-| S13 focus-scoped Ctrl Z | Done: Ctrl Z always acts on the active document; file operations have no undo, and Delete keeps a Restore |
+| S13 focus-scoped Ctrl Z | Done: Ctrl Z acts on the active document. The one exception, by owner decision 3: while the Content Browser has focus, it undoes file operations from their own history |
 | S14 phases not tied to workflows | Done: each phase names its workflows as its exit test |
 | B1 the document foundation is XL | Done: Phase 2, rows 2.1 and 2.2, with nothing after it starting first |
 | B2 two architectures; a custom strip | Done: ImGui dock windows in a document-only area. Unlike B's proposal, the side panels live inside each document (S1, P1). That removes the multi-instance panel problem, because they are widgets drawn by the document, not dock panels. Pinned copies use `Details.N` ids, re-created from the session |
 | B3 global view flags | Done: row 2.3, and a fixed preview environment (rows 1.5, 2.7) |
 | B4 meshes are not editable | Done: the kinds table marks them read-only. 4.2 now compares meshes instead of editing them |
-| B5 focus-dependent undo | Done: Ctrl Z acts on the active document only (S13) |
+| B5 focus-dependent undo | Done: Ctrl Z acts on the active document, with the Content Browser as the one named exception (S13) |
 | B6 one history target; an event bus | Done: `--doc`; the selection as serial plus source, polled; selection in `FRecord` |
 | B7 transactions across documents | Done: propagation is a rebase outside other documents' undo (5.5) |
 | B8 display names need a resolver | Done: row 1.1 ships both, plus the hint fix |
