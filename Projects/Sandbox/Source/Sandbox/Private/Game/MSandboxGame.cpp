@@ -2,9 +2,11 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Behaviors/MCameraPath.h"
+#include "Behaviors/MViewTour.h"
 #include "Benchmark/MBenchmark.h"
 #include "Benchmarks/MSceneBenchmarkRun.h"
 #include "Components/Data/Components.h"
+#include "Console/MConsole.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
@@ -124,6 +126,12 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
 {
+    // A view mode lasts for the whole program, so a scene's view tour must not leave its last view on
+    if (bViewTourRan)
+    {
+        Application.GetConsole().Execute("show lit");
+        bViewTourRan = false;
+    }
     Application.ResetWorld();
     if (const TResult<int32> Loaded = Application.LoadScene(Scenes[Index].Id); Loaded.IsError())
     {
@@ -242,6 +250,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
         return;
     }
     UpdateSceneMenu(Application);
+    RunViewTours(Application);
     if (bSceneMode)
     {
         return;
@@ -252,6 +261,20 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
     }
 
     FixedStepAlpha = Application.GetFixedStepAlpha();
+}
+
+void MSandboxGame::RunViewTours(MApplication& Application)
+{
+    MConsole& Console = Application.GetConsole();
+    Application.GetWorld().Each<FBehaviorListComponent>([this, &Console](MEntity Entity, const FBehaviorListComponent&)
+    {
+        MViewTour* const Tour = Entity.FindBehavior<MViewTour>();
+        if (const TOptional<FString> Command = Tour ? Tour->TakeCommand() : TOptional<FString>())
+        {
+            Console.Execute(Command.GetValue());
+            bViewTourRan = true;
+        }
+    });
 }
 
 void MSandboxGame::OnRender(MRenderer& Renderer)

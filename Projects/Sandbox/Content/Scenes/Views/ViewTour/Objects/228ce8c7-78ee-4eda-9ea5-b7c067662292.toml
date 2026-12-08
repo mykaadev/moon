@@ -1,0 +1,15 @@
+[Object]
+Id = "228ce8c7-78ee-4eda-9ea5-b7c067662292"
+Name = "Stress Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+AccentMesh = "390ec611-16b8-4696-b89f-7b9aad4795dd"
+Accents = 250
+Count = 2500
+Size = 12000.0
+Moving = 100

@@ -1,6 +1,7 @@
 #include "Behaviors/MCameraPath.h"
 #include "Behaviors/MCellSwitch.h"
 #include "Behaviors/MStressGrid.h"
+#include "Behaviors/MViewTour.h"
 #include "Components/MComponentRegistry.h"
 #include "Modules/MModule.h"
 
@@ -13,6 +14,7 @@ public: // Functions
         Types.Register<MCameraPath>();
         Types.Register<MCellSwitch>();
         Types.Register<MStressGrid>();
+        Types.Register<MViewTour>();
     }
 };
 

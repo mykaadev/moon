@@ -1,0 +1,10 @@
+[Object]
+Id = "8ce5455d-1017-41fc-98db-0b161f65d48d"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "396887b8-a655-43a9-b160-7615d2ab6aba"

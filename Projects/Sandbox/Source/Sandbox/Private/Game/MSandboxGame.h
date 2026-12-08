@@ -13,8 +13,8 @@
 // change from the earlier report in Folder. A scene with a camera is flown through by the
 // camera's Free Camera. Without one, it moves a square with the arrow keys, WASD or the left
 // stick, and Space changes its color. F1 shows the debug panel, Escape quits.
-// A scene's Stress Grid fills it with thousands of meshes, and its camera's Camera Path flies the
-// camera only while a benchmark measures the scene.
+// A scene's Stress Grid fills it with thousands of meshes, its camera's Camera Path flies the
+// camera only while a benchmark measures the scene, and its View Tour switches debug views.
 //
 // Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
 // at each frame rate
@@ -48,6 +48,9 @@ private:
 
     /** Opens and closes the scene menu, moves its focus, and opens the scene it picked */
     void UpdateSceneMenu(MApplication& Application);
+
+    /** Runs the commands whose turn came in the world's View Tours */
+    void RunViewTours(MApplication& Application);
 
     /** Moves the square one fixed step by its Move action, inside the window */
     void MoveSquare(MApplication& Application, float FixedDeltaTime);
@@ -130,6 +133,9 @@ private: // Variables
 
     /** How long each frame waits while the scenes' programs run, in seconds */
     static constexpr double BenchmarkWaitSeconds = 0.05;
+
+    /** True once a View Tour ran a command, so leaving the scene goes back to the lit view */
+    bool bViewTourRan = false;
 
     /** True when the scene has a camera to fly, false in the square's mode */
     bool bSceneMode = false;
