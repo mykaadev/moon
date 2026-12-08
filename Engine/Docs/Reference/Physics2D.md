@@ -68,7 +68,20 @@ Bodies lie on the scene's plane, top-down or side ([Rendering](Rendering.md#came
 
 The same history always gives the same result, so replays and tests repeat exactly.
 
-Each step takes only the entities whose transform, body or collider changed, so a world at rest costs nothing to take. A changed setting or collider makes that body again, where its entity is now. A switched off entity loses its body, and gets a new one when switched on. Insights counts the entities taken as `Physics2D.Taken` and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
+## Inside the physics
+
+The subsystem `MPhysics2D` keeps a Box2D world and works as the [3D physics](Physics3D.md#sync-from-change-lists) does: each step takes only the entities on its change list.
+
+```
+Take     TakeChanges ─▶ only the entities whose Transform, Body 2D or Collider 2D changed
+Step     Box2D, 4 sub-steps, its tasks on the job system
+Write    every body that is not static ─▶ Edit its transform and velocities, only when different
+Events   began and ended touches ─▶ OnTouchBegin, OnTouchEnd
+```
+
+Only these differ: a new setting or collider makes the body again, so it wakes and forgets its touches; a new scene plane makes every body again; a switched off entity loses its body and gets a new one when switched on; and the write-back looks at every body that is not static, at rest or not. What this buys, measured, is on [Performance](Performance.md).
+
+Insights counts the entities taken as `Physics2D.Taken` (0 for a world at rest) and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
 
 ## Seeing it
 

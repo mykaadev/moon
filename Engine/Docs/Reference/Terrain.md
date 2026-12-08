@@ -44,8 +44,6 @@ Terrain.LayerWeights = Splat;                                                   
 | `Orm` | ambient occlusion in red, roughness in green, metalness in blue; empty for fully rough, unoccluded, not metal |
 | `Tiling` | how many times the images repeat across the terrain |
 
-Every layer is read at every point, whatever its weight. Changing only the layers, weights or color map gives the chunks the new material without building their shapes again.
-
 ## Areas and holes
 
 An **Area** is a flat circle around its entity, stretched along the entity's forward axis by `Length` into a strip with round ends.
@@ -107,11 +105,166 @@ The meshes are generated children with their cell as `Key`. A scatter places on 
 | `Scatter.Touched` | the meshes the last placing made, changed or destroyed |
 | `Scatter.Capped` | 1 when the last placing had fewer cells than its density needs |
 
-## Data made from content
+## Inside the terrain
 
-Every chunk mesh and holed collider image gets an asset id worked out from what it is made from: the image's pixels, the settings, and the chunk's own holes. A second world with the same terrain, such as the game started from the editor, uses the same data without building it again, and a change gives new ids, so only the chunks it reaches are built again. Each world holds the ids it uses in the loader, and data goes, with its drawn meshes, when the last world that uses it lets go: its terrain changed or removed, or the world closed.
+Two subsystems do the work, both in the `PrePhysics` tick group, in games and in the edit world: `MTerrain` makes the ground, then `MScatter` places meshes on it. Neither keeps a copy of the scene; each keeps, per entity, a hash of what it last made it from. A game makes the ground as it starts, before the first physics step, and then only when its change list of Terrain and Area components is not empty. The edit world refreshes every frame; a refresh only hashes, so a terrain that did not change costs a compare:
+
+```
+start       MTerrain   Refresh ─▶ Make: holes cut, collider now, chunks to the workers
+            MScatter   Refresh ─▶ Place on Ground ─▶ Apply to its children
+each frame  MTerrain   FinishBuilds: a build done? meshes to the loader, children point at them
+                       Terrain or Area changed? Refresh
+            MScatter   Scatter, Terrain or Area changed? Refresh
+```
+
+What each technique below buys and costs, measured, is on [Performance](Performance.md).
+
+### Chunks as ordinary meshes
+
+A terrain of 513 by 513 heights with `ChunkQuads` 64 is 8 by 8 chunks. Each is a mesh like any other: one grid of 65 by 65 corners, a lowered copy of its four edges, and one section per level of detail, each with the error it strays from the full grid:
+
+```
+chunk mesh                   section  level  cells a side  error
+ corners  65 × 65 + 4 × 65    0        0      64           0
+ sections ─────────────────▶  1        1      32           how far its surface strays from
+                              ...                           the skipped corners, in cm
+                              4        4       4
+```
+
+`ChunkQuads` is rounded down to a power of two from 4 to 256. A chunk is a generated child with its number as `Key`, row after row; the renderer culls it, picks its level by its error on screen, and draws its shadow, as it does for every mesh.
+
+| Gives | Costs |
+| --- | --- |
+| no terrain path in the renderer: chunks are culled, picked and shadowed like any mesh | the full level is the whole grid, flat ground included, and takes more video memory than a hand-made mesh of the same ground |
+
+`show lod` colors each chunk by the level it draws, best seen with an orthographic camera; `show draws` colors each draw. Insights shows `Render.Triangles` and `Render.ShadowTriangles` and times the mesh pass as `GPU.Meshes`, and `r.LodError 0` draws every chunk at its full level, to compare.
+
+### Skirts
+
+Two chunks side by side may draw different levels, so their shared edge can open a gap. Each level hangs a wall from its edges, down to the lowered edge copy, so the gap shows the wall instead of the sky:
+
+```
+side view of the edge between two chunks
+  A, full level   ─╮╭─╮╭──┐  ┌──────────  B, coarser level
+                   ╰╯ ╰╯  │  │
+                    skirt │  │ skirt       depth: 2 × the largest error along the edges
+                          └  ┘                    + 5% of a cell
+```
+
+Two neighbors at any levels differ along their edge by at most the sum of their errors there, so twice the largest is always deep enough, and needs nothing from the neighbors.
+
+| Gives | Costs |
+| --- | --- |
+| no cracks between chunks at different levels, and each chunk builds alone | a few more triangles; skirts are overdrawn, and their stretched texture shows at grazing angles |
+
+`show lod` shows neighbors at different levels; a crack would show the sky between two colors.
+
+### Holed chunks kept at their full level
+
+A Hole area marks every cell whose center lies inside it in a copy of the heights, the ground. A chunk with a hole cell skips that cell's two triangles and its skirt piece, and keeps only its full level:
+
+```
+ ┌──┬──┬──┐     chunk without a hole: levels 0 to 4
+ │  │▓▓│  │     chunk with one: level 0 only, the ▓ cells left out,
+ ├──┼──┼──┤     so the hole's edge never moves as the camera does
+```
+
+| Gives | Costs |
+| --- | --- |
+| a hole's edge never moves or opens a gap | those chunks never draw cheaper |
+
+`show areas` outlines the holes on the ground; `show lod` shows their chunks at level 0 at every distance.
+
+### Chunks built on the workers, collision made at once
+
+Every chunk mesh and holed collider image gets an asset id hashed from what it is made from: the image's pixels, the settings, the chunk's number, its own hole cells and the material. A chunk whose id the loader already has is used as it is, so a second world with the same terrain, such as the game started from the editor, builds nothing, and a change builds only the chunks it reaches. The rest go to the workers, one job item each:
+
+```
+game thread                         workers
+Make  collider child: height field  Terrain.Build  chunk 0 ─▶ FMeshData
+      chunk ids, the missing ones ─▶Terrain.Build  chunk 1 ─▶ FMeshData   ...
+...   frames draw no ground yet
+FinishBuilds  every chunk built? ─▶ meshes to the loader, chunk children point at them
+```
+
+The collider needs only the ground image, so it is made at once, before the first physics step. In an editor the old chunks draw until the new ones are built. Each world holds the ids it uses in the loader; the data goes, with its drawn meshes, when the last world that uses it lets go: its terrain changed or removed, or the world closed.
+
+| Gives | Costs |
+| --- | --- |
+| bodies stand on the ground from the first step, and the chunks build side by side | the first two or three frames draw no ground; the chunks' CPU copies stay for picking |
 
 | Counter | Shows |
 | --- | --- |
 | `Terrain.Chunks` | the chunks of the terrain made last |
-| `Terrain.BuildMs` | how long the workers took to build its chunks |
+| `Terrain.BuildMs` | the build's wall time |
+
+Insights also shows one `Terrain.Build` zone per chunk on the workers.
+
+### Layered material as a branch in the one mesh shader
+
+A material with layers fills its own GPU material slot and one slot after it per layer. The mesh shader blends them only when the material has layers, and every pixel of a draw has the same material, so the whole draw takes the same way:
+
+```
+slots      n     the material: LayerCount 2, LayerWeights, ColorMap as its base color image
+           n+1   layer 1: BaseColor, Normal, Orm, Tiling
+           n+2   layer 2
+per pixel  LayerCount 0?  plain material
+           else           weights = LayerWeights at the texture coordinate
+                          each layer: its 3 images at the coordinate × Tiling, times its weight
+                          color, roughness, metalness and occlusion multiply the material's
+                          the layers' normal maps tilt the normal
+```
+
+| Gives | Costs |
+| --- | --- |
+| terrain draws in the same multi-draw as every mesh; plain meshes cost the same with the branch compiled in | every layer is read at every pixel, whatever its weight: three images each, plus the weights and the color map; a change to the layers builds every chunk again, since each chunk's mesh carries its material; every material is a little larger |
+
+No view of its own: `show unlit` shows the blended layers without light, and the `GPU.Meshes` zone times the mesh pass, to compare with the layers taken off.
+
+### Material images by asset, shared
+
+A code-made material, such as a terrain's, names image assets instead of carrying images. Before such a mesh draws, the render assets (`MRenderAssets`) decode each image it names once, on a worker, with its smaller sizes, in sRGB for colors and linear for data, and every mesh that names it shares the one texture:
+
+```
+64 chunks ─▶ material: Layer 1 BaseColor = Regolith ─▶ one decode ─▶ one texture, held by every chunk
+```
+
+| Gives | Costs |
+| --- | --- |
+| 64 chunks share one texture instead of 64 copies | a mesh waits to draw until its images are decoded; they stay loaded while the program runs and do not reload when their files change |
+
+`show textures` lists the regolith texture once, however many chunks use it.
+
+### Scatter in hashed cells, diffed by key
+
+The meshes are placed in [hashed cells](#scatter), each keyed by its place. `MScatter::Apply` then walks the meshes already placed and the new places, both sorted by key, side by side:
+
+```
+old keys  3  5  9         only old  ─▶ destroyed
+new keys  3     9  12     only new  ─▶ made
+                          both      ─▶ Edit only the transform, mesh or collider that differs
+```
+
+| Gives | Costs |
+| --- | --- |
+| moving an area touches only the meshes near it | the count follows the density and is not exact; every cell is worked out again at each frame of a drag; a density change under double keeps every key, at the price of up to 4 times the cells to try |
+
+`show areas` outlines the Clear areas and their falloff; `Scatter.Touched` counts what a placing changed, and the `Scatter.Place` zone times it.
+
+### Sampling the terrain instead of casting rays
+
+A scatter asks the terrain's ground for the height and the slope under each place, with the math that makes the chunks' triangles: each cell of the grid is two triangles split from top right to bottom left, and a point takes the plane of the triangle it lies on:
+
+```
+TL ───── TR
+│     ╱  │    across + down ≤ 1: the top left triangle
+│   ╱    │    else: the bottom right one
+│ ╱      │    height and normal: blended across that triangle's three corners
+BL ───── BR
+```
+
+| Gives | Costs |
+| --- | --- |
+| no physics world needed, so the editor and a game place the same meshes before the first step | a scatter only rests on a terrain, not on other meshes |
+
+No view of its own: `show colliders` shows the scattered meshes on the ground's height field, and the `Scatter.Place` zone holds the sampling.

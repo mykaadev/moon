@@ -11,6 +11,7 @@ You need: a project open in its editor (press **Open in Editor** in the Launcher
 | File | Asset |
 | --- | --- |
 | `.png` | a picture (texture) |
+| `.glb`, `.gltf` | a 3D model (mesh), with its node names giving collision, levels of detail and parts |
 | `.wav`, `.ogg` | a sound |
 | `.ttf` | a font |
 | `.toml` | a data file |
@@ -58,4 +59,4 @@ Press **Ctrl S**. The new sprite is saved with the scene.
 
 ## Next
 
-[Assets](../Reference/Assets.md) explains ids, `.meta` files and every asset type. [4. Building and Running](04-BuildingAndRunning.md) covers the build.
+[Assets](../Reference/Assets.md) explains ids, `.meta` files and every asset type. For 3D models it lists the [node names](../Reference/Assets.md#meshes), how a model [loads on the workers](../Reference/Assets.md#inside-the-loader), and how `asset.cook` [makes loads faster](../Reference/Assets.md#cooking). A 16-bit grayscale `.png` can be a terrain's heights: [Terrain](../Reference/Terrain.md) turns it into ground with scattered rocks, and [Inside the terrain](../Reference/Terrain.md#inside-the-terrain) shows how. [4. Building and Running](04-BuildingAndRunning.md) covers the build.

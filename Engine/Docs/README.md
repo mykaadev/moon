@@ -34,6 +34,10 @@ How each part works. Look things up; no order.
 | asset ids, importing, the Content Browser, asset references | [Assets](Reference/Assets.md) |
 | sprites, flipbooks (animation), cameras, draw order, debug drawing | [Rendering](Reference/Rendering.md) |
 | meshes, glTF, lights in lux and nits, exposure, tonemapping | [Rendering in 3D](Reference/Rendering3D.md) |
+| how a frame is drawn: mesh pages, instances on the GPU, culling, occlusion, levels of detail | [Inside the Renderer](Reference/Renderer.md) |
+| how shadows are drawn: cascades, the kept far cascade, casters culled to the sun | [Inside the Shadows](Reference/Shadows.md) |
+| how light becomes a picture: the sky light, point and spot lights culled to 32, exposure on the GPU, tonemapping, bloom | [Inside Light and Exposure](Reference/Light.md) |
+| how the view modes and overlays work, and every mode's colors | [Inside the Views](Reference/Views.md) |
 | bodies, colliders, collision, triggers (sensors), gravity | [2D Physics](Reference/Physics2D.md) |
 | 3D bodies, colliders, height fields, wheels, raycasts, large worlds | [3D Physics](Reference/Physics3D.md) |
 | terrain, height maps, chunks, holes, areas, scatter | [Terrain](Reference/Terrain.md) |

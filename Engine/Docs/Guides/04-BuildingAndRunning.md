@@ -30,7 +30,7 @@ Leave the configuration out for Development.
 | `--target <name>` | builds one program only, such as `MyGame` |
 | `--clean` | deletes that configuration's build first |
 
-On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own.
+On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own. [Inside a build](../Reference/BuildSystem.md#inside-a-build) shows what runs, and why touching one file relinks in under a second.
 
 ## 3. Find what it made
 
@@ -82,7 +82,7 @@ public: // Functions
 IMPLEMENT_MODULE(MMyGameUIModule)
 ```
 
-`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries.
+`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries. [Startup code](../Reference/BuildSystem.md#startup-code) shows when each hook runs and why the build, not a static object, finds the module.
 
 ## 6. Add a library
 

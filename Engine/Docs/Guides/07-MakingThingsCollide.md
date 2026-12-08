@@ -34,6 +34,8 @@ Gravity belongs to the scene. Open **World Settings → Physics 2D** and set **G
 
 A body's **Gravity Scale** says how strongly it is pulled: `0` floats.
 
+The physics steps at a fixed rate, apart from the frames, and takes from the world only what changed since its last step: [Inside the physics](../Reference/Physics2D.md#inside-the-physics) shows the flow. A 3D body works the same way, with more to it: [3D](../Reference/Physics3D.md#inside-the-physics).
+
 ## 4. React to a touch
 
 Make the rock a pickup: tick its collider's **Sensor**. A sensor stops nothing; it only notices what goes into it. Then add this behavior to it:
