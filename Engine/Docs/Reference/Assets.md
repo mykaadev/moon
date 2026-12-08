@@ -85,7 +85,7 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 | Node name | Becomes |
 | --- | --- |
 | `COL_Box_…`, `COL_Sphere_…`, `COL_Capsule_…`, `COL_Hull_…` | a collision shape, from the node's corners; never drawn |
-| `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Rendering in 3D](Rendering3D.md#levels-of-detail)) |
+| `…_LOD1` to `…_LOD7` | a simpler level of detail, drawn when the mesh is small on screen ([Inside the Renderer](Renderer.md#levels-of-detail)) |
 | `PART_…` | a part: a piece that moves on its own, such as a turning dish |
 | a node with no mesh and no children | a socket: a place to attach things to |
 | a node with a point or spot light (`KHR_lights_punctual`) | a lamp of the mesh, lit wherever the mesh is drawn; the node stays a socket |
@@ -166,7 +166,7 @@ Mesh · 12,480 triangles · 16 draws · 3 images · 6 nodes · 2 sockets
 
 ## Textures
 
-A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
+A model's base color and emissive images become sRGB textures, its other images linear ones, each with every smaller size down to 1×1, made by averaging in linear light (data images average their stored values, and a cut-out's alpha keeps its coverage); an odd side weighs three pixels by how much of each lies under the smaller one, so edges are kept. They are filtered between sizes and with 16× anisotropy, so a ground texture stays sharp toward the horizon and does not shimmer in the distance. An image larger than the GPU allows is refused, with a message that gives the limit, and so is one too large to hold in memory with its smaller sizes (about 2 GB). Height-field images keep their 16 bits.
 
 A material made in code names its images as assets instead, such as a terrain's layers: each is decoded on a worker with its smaller sizes, as sRGB when it holds color and linear otherwise, shared by every mesh that names it, and its mesh draws once its images are there.
 
@@ -179,6 +179,48 @@ FImages::GetByteCount(1024, 1024, 1, EImageFormat::Bc7); // 1 MB; RGBA8 takes 4 
 Cooked models bring their images as `Bc7` (see Cooking); images read from a source stay `Rgba8`. Every GPU the engine runs on reads BC formats. Work on pixels, such as `FImages::MakeMips`, `FImageFile::SavePng` and golden-image comparisons, takes only `Rgba8` and returns an error for blocks.
 
 `show textures` lists the textures in GPU memory, largest first, with their format, size, sizes held and megabytes, under a total for each format. `Render.TextureMemory` counts their megabytes.
+
+### Smaller sizes, made in linear light
+
+`FImages::MakeMips` adds each smaller size after the pixels of the one above, down to 1×1:
+
+```
+1024×1024 ─▶ 512×512 ─▶ 256×256 ─▶ … ─▶ 1×1        all of them together: a third more memory
+each pixel below:  stored value ─▶ light ─▶ average of 2×2 ─▶ light ─▶ stored value
+```
+
+Averaging stored sRGB values would darken: a black and white checker would come out as stored 128, which is about 22% of the light instead of 50%. So each color value is turned into light first, averaged, and turned back, through tables instead of a power per channel. Data images average their stored values. An odd side of 2n+1 pixels spreads 3 pixels over n by how much of each lies under the new pixel, so no edge row is lost.
+
+A cut-out's alpha would thin as it averages: sparse leaves fade under the cutoff and vanish in the distance. So for a material with an alpha cutoff, each smaller size scales its alpha until the share of pixels at or above the cutoff is the full size's again:
+
+```
+full size   30% of pixels at or above the cutoff
+8×8         averaged: 8%   ─▶  alpha scaled up until 30% reach the cutoff again
+```
+
+On the GPU the texture's sRGB format decodes before filtering, and the sampler blends between the two nearest sizes and takes up to 16 samples along a slanted pixel's footprint (anisotropy), so far ground reads a small size and stays sharp.
+
+| Gives | Costs |
+| --- | --- |
+| no shimmer at a distance, no decode in the shader, fewer memory reads; cut-outs keep their fill far away | a third more texture memory; the sizes are made on the CPU at each load, on a worker, unless cooked |
+
+`show mips` colors each surface by the size its base color image reads: red for full size, then orange, yellow, green, cyan, blue, violet, and purple for the eighth size and smaller. Ground usually reads the larger sizes near the camera and smaller ones with distance; red far away means a texture too fine for where it is used. The `Images.MakeMips` zone times the work on the workers.
+
+### Block compression
+
+A cooked image is stored as BC7: each 4×4 block of pixels becomes 16 bytes, a few end colors and, for each pixel, a step between them. The GPU reads the blocks as they are, so the image is a quarter of the size in memory and in every read.
+
+```
+4×4 pixels as RGBA8: 64 bytes  ─▶  one BC7 block: 16 bytes (end colors + a small index per pixel)
+```
+
+Cooking makes the smaller sizes first, in RGBA, then encodes every size of every image of the model with the pinned single-file encoder `bc7enc`, rows of blocks spread over the workers. Color images put the error where the eye notices it least; data images (normals, roughness and metalness, occlusion) weigh every channel the same.
+
+| Gives | Costs |
+| --- | --- |
+| 4× less texture memory and bandwidth, with no visible change | an encode at cook time; a small loss in quality; images read from a source, standalone textures, UI and pixel art stay RGBA8 |
+
+`show textures` names each texture's format, so cooked images show as BC7 and the total per format shows the saving; `Render.TextureMemory` counts the megabytes, and the `Cook.EncodeBc7` zone times the encode.
 
 ## Cooking
 
@@ -193,9 +235,9 @@ Cooked 0 of 21 models (21 up to date), 0.00 MB to 0.00 MB, in 0.0 s
 
 A model is up to date when both its files are there and read back whole; a damaged one is cooked again. A model that cannot be cooked does not stop the others: the command cooks the rest, then fails with every model it could not cook.
 
-Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load hashes the model and its `.meta`, and reads `<key>.mesh` for the data and `<key>.images` for the images when they are there; anything missing, damaged or for another key is read from the source, as before. So a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. `.gltf` models always load from their source. `Assets.CookedHits` and `Assets.CookedMisses` count the reads, and the `Assets.ReadCooked` zone times them.
+Run it in `<Project>CLI` or the editor console. Builds and checks never cook. A load uses the cooked files when they match the model ([how](#cooked-data-keyed-by-a-content-hash)) and reads the source otherwise, so a game with no cooked data still runs, only slower to load, and an edited model reads its source until it is cooked again. Only `.glb` models are cooked; `.gltf` models always load from their source.
 
-Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share: files are named by their key, so a shared folder never serves stale data. Deleting the folder only means loading from source until the next cook. `-NoCooked` reads every model from its source; golden-image tests and benchmarks always do, and tests ignore `MOON_COOKED_DATA`, so their pixels and numbers never depend on what a machine has cooked. Base color images are cooked as BC7: perceptual for sRGB colors, at `FCookedFile::Bc7Level` (0, the fastest), with their smaller sizes made first, in RGBA, then compressed.
+Cooked files go to `Intermediate/Cooked/` beside `Content`, or to the folder `MOON_COOKED_DATA` names, which worktrees and checkouts can share. Deleting the folder only means loading from source until the next cook. `-NoCooked` reads every model from its source; golden-image tests and benchmarks always do, and tests ignore `MOON_COOKED_DATA`, so their pixels and numbers never depend on what a machine has cooked. Every image of a model is cooked as [BC7](#block-compression), at `FCookedFile::Bc7Level` (0, the fastest).
 
 ```cpp
 const uint64 Key = FCookedFile::ReadKey("Content/Rover.glb").GetValue();
@@ -203,7 +245,94 @@ const FString File = FCookedFile::GetPath(FCookedFile::GetDirectory(ContentDirec
 TResult<FMeshData> Cooked = FCookedFile::ReadMesh(FileBytes, Key); // an error for a stale or damaged file
 ```
 
-Core's `FBinary` writes and reads the data member by member through reflection. The key hashes the model's bytes, its `.meta`, the layout of every stored type (`FBinary::HashLayout`: member names, types and places), `Bc7Level` and `FCookedFile::ImportVersion`. A changed source, setting or engine type gives a new key, so a stale file is never read. A file starts with what it holds, its key and a hash of the rest; reading checks all three, every length, and that every index (vertices, sections, nodes, parts, box tree) names something the mesh has, and fails on anything else. So a damaged file is read from source instead of reaching the renderer. Raise `ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
+### Cooked data keyed by a content hash
+
+A cooked file is the loader's own data, written out by Core's `FBinary`: member by member through reflection, with runs of plain numbers copied as they are in memory. A read copies them back, so a hit skips parsing, decoding, making the smaller sizes, the tangents and the [tree of boxes](#a-tree-of-boxes-per-mesh). The files are named by a key that hashes what shapes the data:
+
+```
+load Rover.glb ─▶ hash Rover.glb + Rover.glb.meta + FBinary::HashLayout + Bc7Level + ImportVersion = key
+              ─▶ <key>.mesh and <key>.images there, whole, for this key?  yes ─▶ copy back   (Assets.CookedHits)
+                                                                         no  ─▶ read Rover.glb (Assets.CookedMisses)
+```
+
+A changed model, setting or engine type gives a new key, so a stale file is never found and a folder shared by worktrees never mixes them up; there is no list of what was cooked to keep in step. Only the `.glb` and its `.meta` are hashed: a `.glb` whose images or buffers are outside files keeps its key when those files change, so cook it again or load with `-NoCooked`. A file starts with what it holds, its key and a hash of the rest; reading checks all three, every length, and that every index (vertices, sections, nodes, parts, box tree) names something the mesh has, so a damaged file is read from source instead of reaching the renderer. Raise `FCookedFile::ImportVersion` whenever the file format, reading models, making smaller sizes or the pinned encoder makes other data; two golden tests, one over a model's mesh and one over its cooked images, fail until it is raised.
+
+| Gives | Costs |
+| --- | --- |
+| faster starts; a load of a model's data alone never reads its images; a cook of models already cooked does almost nothing | disk space, as BC7 is larger than PNG on disk; every load still reads and hashes its source, and a hit also hashes each cooked file; a 64-bit key could collide (very unlikely); outside images and buffers are not in the key; a change to reading models needs an `ImportVersion` bump |
+
+`Assets.CookedHits` and `Assets.CookedMisses` count the reads served by cooked files and those that went to the source; the `Assets.ReadCooked` zone times the lookup and copy on the workers. `show textures` shows the BC7 images a hit gave.
+
+## Inside the loader
+
+The render assets (`MRenderAssets`, `Application.GetRenderAssets()`) own what the game draws: GPU textures and GPU meshes. Below them, the asset loader (`MAssetLoader`) owns only CPU data (meshes, height maps), so the physics and tools use it without a renderer. Each frame, for a mesh nothing has drawn yet:
+
+```
+game thread                                         a worker
+───────────                                         ────────
+world renderer meets a Static Mesh with no GPU mesh
+  holds the instance aside, RequestMesh(Id)
+    └─ RequestMeshData(Id, true) ──────────────────▶ cooked files for the key?  copy them back
+                                                    else FGltfFile::Load: nodes, sections, tangents,
+                                                         FMeshes::Finish: box, tree of boxes, LOD errors
+                                                         FGltfFile::LoadImages: decode, smaller sizes
+                                                    writes only its own result
+MRenderAssets::Update, once a frame
+  Loader.Update()  ◀── takes each finished result into its entry, logs its warnings once
+  FinishMeshes()   ─── once the image assets its materials name are decoded:
+                       TakeImages + FindMeshData ─▶ Renderer.CreateMesh ─▶ the instance draws
+```
+
+A job writes only into its own result, and the game thread takes it at one known point, so nothing is locked. Data, once made, never changes (`const`), so the renderer, the physics and the editor read the same copy from any thread; a reload makes a new copy instead of changing the old. The physics asks for the data alone (`RequestMeshData(Id)`), for every new collider side by side, and waits when a step needs them; `MRenderAssets::LoadMesh` waits the same way for a mesh a tool needs at once.
+
+### Loading on workers
+
+A mesh starts loading the first time something asks for it, and one job reads its data and its images, so a model is opened once and has one place where it fails. Until the job is done, the instance waits outside the GPU scene and draws nothing; then it appears.
+
+| Gives | Costs |
+| --- | --- |
+| no hitch when something new appears; one read and one error path per model | it draws a few frames later; the physics waits for a mesh that nothing asked for before |
+
+No view shows the meshes still loading yet; a mesh that loads late simply pops in. Insights shows the work on the workers' rows as the `Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips` and `Meshes.Finish` zones, and `MRenderAssets::LoadMesh` waiting for the image assets a material names as `Assets.WaitMeshImages`.
+
+### One CPU copy of each mesh
+
+The loader hands out shared pointers to one `const FMeshData`. Whoever builds something from it, such as the physics building a hull, keeps the pointer; a reload swaps in a new copy, and the holder sees the pointer differ and builds again:
+
+```
+loader:  Rover ─▶ FMeshData #2           physics: Rover's hull, built from #2
+Rover.glb changes, reload
+loader:  Rover ─▶ FMeshData #3           physics: #3 ≠ #2, so it builds the hull again; #2 goes when it lets go
+```
+
+`GetMeshReadCount()` grows with every new copy, so a holder that saw the same count skips the per-mesh compare. Loading a scene calls `ReleaseUnused()`, which forgets every entry only the loader holds. The editor holds nothing: picking and the wireframe ask the loader each time.
+
+| Gives | Costs |
+| --- | --- |
+| no second read for collision or picking; a changed file reaches hulls and picking with no callbacks | the copy stays until a scene loads |
+
+The Content Browser's import line gives a model's triangles, draws and nodes; no counter shows the memory held yet.
+
+### A tree of boxes per mesh
+
+`FMeshes::Finish` builds a tree of boxes over the full mesh's body (level 0, parts left out). The root box holds every triangle; a box is split in two at the middle triangle along the longest side of its triangles' centers, until a box holds 4 triangles or fewer. Nodes sit in one array, a node's two children side by side:
+
+```
+root: every triangle
+├─ the half whose centers lie left along the longest side
+│  ├─ …
+│  └─ leaf: up to 4 triangles
+└─ the other half
+   └─ …
+```
+
+`FMeshes::Raycast` walks the tree with a small stack, skips every box the ray misses or meets farther than the nearest hit so far, and tests triangles only in the leaves it reaches. The same tree measures each level of detail's error against the full mesh.
+
+| Gives | Costs |
+| --- | --- |
+| a ray into a large mesh tests a few boxes and triangles instead of all of them | built on the worker at each load unless cooked, and nearly doubles the CPU copy |
+
+The `Meshes.Finish` zone times the build; the editor's rays show as `Editor.TraceMeshes`.
 
 ## Game settings
 

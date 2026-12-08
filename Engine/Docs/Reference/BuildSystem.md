@@ -135,6 +135,8 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build the game and start i
 | **Development** | daily work: optimized, with debug info | on | off |
 | **Shipping** | players: no editor, console, profiler or cheats | off | off |
 
+Shipping builds define `ENGINE_BUILD_SHIPPING=1`, and the code built under it leaves out the console and its commands, the debug drawing and views, the developer panels, Insights' recording and checks; the project makes no `<Project>Editor` and no `<Project>CLI`. Games are smaller and faster, and players cannot reach developer commands, but nothing that needs a console command or a view can be tested there: a golden-image test that runs console commands is skipped.
+
 Programs land in `<root>/Binaries/<Configuration>/`, beside a `ThirdPartyNotices.txt` with every license they carry. The project's `CMakePresets.json` gives IDEs the same three configurations and folders. ccache is used when installed, and so is a fast linker: mold, else lld outside Shipping builds. Static libraries are thin: they list their object files rather than copying them. Touching one Outpost file and building only the game takes under a second with lld, against about six with the default linker. The engine test `Engine.BuildCheck` fails when the static libraries are not thin.
 
 Building never cooks content. To make a project load faster, cook it once, and again after changing models; an unchanged model is skipped:
@@ -143,7 +145,39 @@ Building never cooks content. To make a project load faster, cook it once, and a
 Projects/Outpost/Binaries/Development/OutpostCLI asset.cook   # 4.4 s cold for Outpost, 0.03 s warm
 ```
 
-Cooked files go to `<Project>/Intermediate/Cooked/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_COOKED_DATA` to a folder to share them between worktrees; files are named by a hash of their source, so sharing never serves stale data.
+Cooked files go to `<Project>/Intermediate/Cooked/`, so `--clean` keeps them but deleting `Intermediate/` drops them. Set `MOON_COOKED_DATA` to a folder to share them between worktrees; [how a cooked file matches its model](Assets.md#cooked-data-keyed-by-a-content-hash).
+
+## Inside a build
+
+```
+Build.sh Development
+  └─ first time: cmake -G Ninja ─▶ Intermediate/Development/build.ninja
+       engine_module: every file under Public/ and Private/ (looked for again at each build)
+       dependency names ─▶ targets; unknown names reported once everything is read
+  └─ ninja ─▶ ccache g++ ─▶ .o ─▶ ar --thin ─▶ .a lists the .o files
+       (ccache, when installed, returns a stored object for the same source, headers and options)
+           ─▶ mold (else lld) links the program ─▶ Binaries/Development/
+  └─ --test: ctest over the module tests, smoke tests and golden images
+```
+
+Each configuration has its own build folder, so switching between Debug and Development rebuilds nothing. ccache's cache is shared by every build folder and worktree on the machine, so a fresh checkout of a branch built elsewhere compiles in seconds; `ccache -s` shows its hits and misses. A new file needs no edit to a build file: the module's file list is checked at each build.
+
+### A fast linker and thin libraries
+
+Linking is the step that runs after every change, however small. Two choices make it short:
+
+```
+ordinary:  a.o b.o ─▶ libWorld.a (a copy of a.o b.o) ─▶ ld reads every copy ─▶ program
+thin:      a.o b.o ─▶ libWorld.a (paths to a.o b.o)  ─▶ mold reads a.o b.o in parallel ─▶ program
+```
+
+A thin archive (`ar --thin`) holds only the paths of its object files, so making one writes a few kilobytes instead of copying every object again. mold, or else lld, links on many threads; outside Shipping the build uses the first one it finds, and the lld build of Development also warns when a library is named before one it needs (`--warn-backrefs`), which keeps the dependency lists honest.
+
+| Gives | Costs |
+| --- | --- |
+| a game relinks in about a second, and its libraries are a few megabytes | a thin library is useless without the object files beside it, so it cannot be handed to anyone; Shipping keeps the default linker |
+
+`ls -la Intermediate/Development/**/*.a` shows a few kilobytes each; time `Build.sh --project … --target <Game>` after touching one file.
 
 ## Third-party libraries
 
@@ -184,7 +218,7 @@ A module that uses the library then lists its name, such as `toml++`, in its dep
 
 `Engine/Binaries/<Configuration>/Launcher` lists your projects, builds and opens them (**Build & Run**, **Open in Editor**), and creates new ones from `Engine/Templates/`. A template is a folder copied with its placeholders filled in: `__ProjectName__` in file names, `{{ProjectName}}`, `{{ProjectId}}` and `{{EngineDirectory}}` in files. Each action shows the same command for a terminal, such as `Launcher -NewProject=MyGame -Location=Projects`.
 
-The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`. The editor reads the output line by line, keeping the compiler's errors:
+The Launcher and the editor's **Build & Run** (Ctrl B) build through `MProjectBuildTask`; in the editor, `FEditorBuilds` in its `Builds` folder starts it and follows it. The editor reads the output line by line, keeping the compiler's errors:
 
 ```cpp
 Task->Update();                                    // each frame
