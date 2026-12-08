@@ -7,6 +7,8 @@ property.set --entity=Probe --path=PointLight.Intensity --value=400.0
 prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
 entity.rename --entity=Marker --name=Crate
 edit.undo
+sandbox.describe --entity=Probe
+sandbox.count
 script.wait --frames=5
 capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History

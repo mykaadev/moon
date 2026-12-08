@@ -26,8 +26,12 @@ public: // Functions
     /** Draws a chip: Text in small semibold type on a filled box. A Rounding of 0.5 or less is a share of the height; more is pixels */
     static void Chip(FStringView Text, const FUIChipColors& Colors, float Rounding);
 
-    /** Draws a menu row: an accent mark column, the title, and a quiet note on the right. Returns true when it is chosen */
-    [[nodiscard]] static bool MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone = EUITone::Normal);
+    /**
+     * Draws a menu row: an accent mark column, the title, an optional purple badge after it, and a quiet note on the
+     * right. Returns true when it is chosen
+     */
+    [[nodiscard]] static bool MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled,
+        EUITone Tone = EUITone::Normal, FStringView Badge = {});
 
     /** Draws a group label in a menu: small capitals, always shown */
     static void MenuSection(FStringView Text);

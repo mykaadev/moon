@@ -416,8 +416,12 @@ public: // Functions
     /** Ends BeginMenu */
     static void EndMenu();
 
-    /** Draws a menu item with an optional shortcut text and check mark. True in the frame it is chosen */
-    [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true);
+    /**
+     * Draws a menu item with an optional shortcut text, check mark and Badge, a small purple tag after the label. True
+     * in the frame it is chosen
+     */
+    [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true,
+        FStringView Badge = {});
 
     /** Draws a menu item whose label has the color of Tone, such as Error for a destructive action. True in the frame it is chosen */
     [[nodiscard]] static bool ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled = true);

@@ -9,6 +9,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "CommandsPanel/UI/SCommandsPanel.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Common/UI/SMenuList.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -31,6 +32,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
@@ -56,6 +58,11 @@ void MEditor::OnStart(MApplication& InApplication)
     CreatePanels();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
+    Application->GetUI().SetTabMenuExtension(
+        [this](FStringView PanelId)
+    {
+        SMenuList::DrawExtensions(*this, "Panel.Tab", MCommandArguments().Set("panel", PanelId));
+    });
     RegisterShortcutSettings();
     OpenFirstScene();
     ReadCommandLine();
@@ -225,6 +232,7 @@ void MEditor::DestroyPanels()
     {
         Panels.RemoveAt(Panels.Num() - 1);
     }
+    Application->GetUI().SetTabMenuExtension(nullptr);
     StatusBar.Reset();
     Palette.Reset();
     Toolbar.Reset();

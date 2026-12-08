@@ -1,5 +1,6 @@
 #include "Common/UI/SMenuList.h"
 
+#include "MEditor.h"
 #include "UI/Widgets/SUI.h"
 
 FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
@@ -70,6 +71,16 @@ void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FR
     Notify(Run(Items[Choice.Index], Choice));
 }
 
+void SMenuList::DrawExtensions(MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)
+{
+    TArray<FMenuItem> Items;
+    FMenus::AddExtensions(Items, Editor, Menu, Subject);
+    if (const FMenuChoice Choice = Draw(Items); Choice.IsSet())
+    {
+        Notify(FMenus::Run(Editor, Items[Choice.Index]));
+    }
+}
+
 void SMenuList::Notify(const FRunResult& Result)
 {
     if (!Result.Message.IsEmpty())
@@ -81,7 +92,7 @@ void SMenuList::Notify(const FRunResult& Result)
 bool SMenuList::DrawChoosable(const FMenuItem& Item)
 {
     const bool bChosen = Item.Tone == EUITone::Normal
-        ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled)
+        ? SUI::MenuItem(Item.Label, Item.Shortcut, Item.bChecked, Item.bEnabled, Item.Badge)
         : SUI::ToneMenuItem(Item.Label, Item.Shortcut, Item.Tone, Item.bEnabled);
     if (!Item.Tooltip.IsEmpty())
     {

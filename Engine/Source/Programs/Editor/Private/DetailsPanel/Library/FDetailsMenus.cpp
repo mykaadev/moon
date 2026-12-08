@@ -69,6 +69,8 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     FDetailsSteps::AddSourceItems(Items, Property);
     Items.Add(FMenus::Separator());
     Items.Add(FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference));
+    FMenus::AddExtensions(
+        Items, Editor, "Details.Property", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath));
     return Items;
 }
 

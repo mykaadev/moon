@@ -120,6 +120,48 @@ FMenuItem FMenus::Paste(MEditor& Editor, FStringView Label, FStringView Parent)
     return Command(Editor, "edit.paste", Arguments, Label);
 }
 
+void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)
+{
+    const TArray<const FCommandDesc*> Added = Editor.GetCommands().GetMenuCommands(Menu);
+    if (Added.IsEmpty())
+    {
+        return;
+    }
+    Items.Add(Separator());
+    for (const FCommandDesc* const Desc : Added)
+    {
+        // Only the values of the subject that the command takes, so the arguments pass its checks; an input it needs
+        // and the menu cannot give leaves the item disabled
+        MCommandArguments Arguments;
+        FString Missing;
+        for (const FCommandInput& Input : Desc->Inputs)
+        {
+            bool bGiven = false;
+            for (const FCommandArgument& Value : Subject.GetValues())
+            {
+                if (Input.Name == Value.Name)
+                {
+                    Arguments.Set(Value.Name, Value.Value);
+                    bGiven = true;
+                }
+            }
+            if (Input.bRequired && !bGiven && Missing.IsEmpty())
+            {
+                Missing = Input.Name;
+            }
+        }
+        FMenuItem Item = Command(Editor, Desc->Id, Arguments);
+        Item.Badge = "plugin";
+        if (!Missing.IsEmpty())
+        {
+            Item.bEnabled = false;
+            Item.Tooltip = FString::Format("Needs --{}, which this menu cannot give now: select one first", Missing);
+        }
+        Item.Tooltip = FString::Format("{}\nAdded by a module to {}", Item.Tooltip, Menu);
+        Items.Add(MoveTemp(Item));
+    }
+}
+
 FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Kind == EMenuItemKind::Command)

@@ -299,6 +299,10 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
+    if (TabMenuExtension)
+    {
+        TabMenuExtension(Id);
+    }
     ImGui::EndPopup();
 }
 

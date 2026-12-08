@@ -96,6 +96,12 @@ struct FCommandDesc final
 
     /** Does the work. Inputs are checked before it is called; it checks their values */
     TFunction<TResult<FCommandResult>(const class MCommandArguments& Arguments)> Run{};
+
+    /**
+     * The menus that also show it, by their extension point, such as "Outliner.Context" or "MainMenu.Tools". A menu
+     * fills the inputs it knows, such as entity, and marks the item as added
+     */
+    TArray<FString> Menus{};
 };
 
 // What the world's commands need from the tool that runs them. Every function may be null

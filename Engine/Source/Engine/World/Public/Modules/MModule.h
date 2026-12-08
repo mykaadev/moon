@@ -41,6 +41,12 @@ public: // Functions
     /** Starts the module once the application's services exist, such as by registering its scene subsystems or adding session subsystems */
     virtual void Startup(const struct FModuleContext& /*Context*/) {}
 
+    /**
+     * Adds the module's commands to Commands, which the editor's palette, console and command files run; a command
+     * with Menus also shows in those menus. Only the editor calls it, after its own commands
+     */
+    virtual void RegisterCommands(class MCommands& /*Commands*/) {}
+
     /** Stops the module, after the last world has ended and before the application's services go */
     virtual void Shutdown() {}
 

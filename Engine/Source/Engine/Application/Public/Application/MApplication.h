@@ -84,6 +84,9 @@ public: // Functions
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
 
+    /** The modules linked into the program that have startup code, in dependency order */
+    [[nodiscard]] const TArray<TUniquePtr<class MModule>>& GetModules() const { return Modules; }
+
     /** The benchmark that measures this run, or null when the run is not a benchmark */
     [[nodiscard]] class MBenchmark* GetBenchmark() { return Benchmark.Get(); }
 

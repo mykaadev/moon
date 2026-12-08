@@ -141,6 +141,30 @@ capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
+### Menus that modules extend
+
+A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. The editor calls each module's `RegisterCommands` after its own:
+
+```cpp
+void RegisterCommands(MCommands& Commands) override
+{
+    Commands.Register({.Id = "sandbox.describe", .Title = "Describe Entity", ...,
+        .Inputs = {{.Name = "entity", .Type = "entity", .bRequired = true}},
+        .Menus = {"Outliner.Context", "Viewport.Context"}});
+}
+```
+
+| Extension point | Menu | Gives the inputs |
+| --- | --- | --- |
+| `MainMenu.File` ... `MainMenu.Help` | each menu of the bar | none |
+| `Outliner.Context` | right-click an entity | `entity`, `entities` |
+| `Viewport.Context` | right-click the viewport | `location`, and `entity` when one is selected |
+| `ContentBrowser.Context` | right-click an asset | `asset` |
+| `Details.Property` | right-click a property | `entity`, `path` |
+| `Panel.Tab` | right-click a panel's tab | `panel` |
+
+The menu passes only the inputs the command declares. The items go after the menu's own, before a destructive one such as Delete, each with a purple `plugin` badge; one whose required input the menu cannot give now stays visible, disabled, and says why.
+
 ## The command-line tool
 
 `<Project>CLI`, such as `MoonMinerCLI`, runs the same commands without a window, for scripts and agents:

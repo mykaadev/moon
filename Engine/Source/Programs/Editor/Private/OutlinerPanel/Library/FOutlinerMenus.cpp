@@ -73,6 +73,8 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::Command(Editor, "entity.setActive",
         MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"),
         Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+    FMenus::AddExtensions(
+        Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));

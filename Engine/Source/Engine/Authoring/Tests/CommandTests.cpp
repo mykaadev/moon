@@ -22,13 +22,21 @@ public: // Functions
             {
                 .Types = &Types,
                 .CanEdit = [this]()
-        { return bCanEdit; },
+        {
+            return bCanEdit;
+        },
                 .GetSelection = [this]()
-        { return Selection; },
+        {
+            return Selection;
+        },
                 .GetSelectedEntities = [this]()
-        { return SelectedEntities; },
+        {
+            return SelectedEntities;
+        },
                 .Select = [this](MEntity Entity)
-        { Selection = Entity; },
+        {
+            Selection = Entity;
+        },
             });
     }
 
@@ -91,6 +99,37 @@ TEST_CASE("Commands check their inputs and whether they can run")
     CHECK_FALSE(Test.Commands.CanRun("entity.create"));
     CHECK(Test.Fail("entity.create").Contains("cannot run now"));
     CHECK(Test.Transactions.Num() == 0);
+}
+
+TEST_CASE("A command with menus shows in each menu it names, in the order commands were registered")
+{
+    FCommandTestWorld Test;
+    const auto Answer = [](const MCommandArguments&)
+    {
+        return TResult<FCommandResult>(FCommandResult{});
+    };
+    Test.Commands.Register({.Id = "game.inspect",
+        .Title = "Inspect",
+        .Category = "Game",
+        .Description = "Inspects an entity",
+        .Run = Answer,
+        .Menus = {"Outliner.Context", "MainMenu.Tools"}});
+    Test.Commands.Register({.Id = "game.report",
+        .Title = "Report",
+        .Category = "Game",
+        .Description = "Reports on the scene",
+        .Run = Answer,
+        .Menus = {"MainMenu.Tools"}});
+
+    const TArray<const FCommandDesc*> Tools = Test.Commands.GetMenuCommands("MainMenu.Tools");
+    REQUIRE(Tools.Num() == 2);
+    CHECK(Tools[0]->Id == "game.inspect");
+    CHECK(Tools[1]->Id == "game.report");
+    REQUIRE(Test.Commands.GetMenuCommands("Outliner.Context").Num() == 1);
+    CHECK(Test.Commands.GetMenuCommands("Details.Property").IsEmpty());
+
+    Test.Commands.Unregister("game.inspect");
+    CHECK(Test.Commands.GetMenuCommands("Outliner.Context").IsEmpty());
 }
 
 TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each one undoes")

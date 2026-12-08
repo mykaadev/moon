@@ -9,6 +9,7 @@
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "Modules/MModule.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -28,6 +29,12 @@ void MEditor::RegisterCommands()
     RegisterRestartCommands();
     RegisterWindowCommands();
     FEditorScripts::Register(*this);
+
+    // The commands of the modules linked into the editor, such as the project's own
+    for (const TUniquePtr<MModule>& Module : Application->GetModules())
+    {
+        Module->RegisterCommands(*Commands);
+    }
     RegisterConsoleCommands();
 }
 

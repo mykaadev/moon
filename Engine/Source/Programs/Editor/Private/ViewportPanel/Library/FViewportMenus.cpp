@@ -224,6 +224,13 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
     AddFolderItems(Items, Data, Editor, Selected);
     Items.Add(FMenus::Separator());
     AddViewItems(Items, Data, Editor, Selected);
+    MCommandArguments Subject;
+    Subject.Set("location", FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
+    if (Selected.IsValid())
+    {
+        Subject.Set("entity", FWorldCommands::GetReference(Selected));
+    }
+    FMenus::AddExtensions(Items, Editor, "Viewport.Context", Subject);
     return Items;
 }
 
