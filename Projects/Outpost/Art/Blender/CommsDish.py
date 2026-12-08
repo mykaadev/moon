@@ -160,6 +160,11 @@ def Build():
     C.ImageDecal("Decal_RfSign", Sign, (-0.36, -0.13, 1.4), (0, -1, 0), (0.3, 0.3), Depth=0.012)
     C.TextDecal("Decal_Footing", "C1", C.STENCIL_BLACK, (-0.7, -1.1, 0.15), (0, -1, 0), 0.12, Depth=0.05)
 
+    # ---- Collision: the footing, the mast and the cabinet; the turning mount and dish have none
+    C.CollisionBox("Footing", (2.2, 2.2, 0.46), (0.0, 0.0, 0.23))
+    C.CollisionBox("Mast", (0.42, 0.42, MastTop), (0.0, 0.0, MastTop / 2))
+    C.CollisionBox("Cabinet", (1.1, 0.6, 1.3), (Cx, Cy, 0.27 + 0.65))
+
 
 if __name__ == "__main__":
     C.Main(Build, Name, Pieces=(("Mount", "PART_Mount", (0.0, 0.0, MastTop), None), ("Dish", "PART_Dish", (0.0, 0.0, MastTop + 1.05), "Mount")),

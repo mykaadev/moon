@@ -84,8 +84,8 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
     }
     else if (!GameWorld->Find(Settings.PlayerStartName).IsValid())
     {
-        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the game settings' "
-                                  "Fallback Start.",
+        FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the origin "
+                                  "facing +X.",
             Settings.PlayerStartName);
     }
     TResult<MEntity> Placed =

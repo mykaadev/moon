@@ -127,7 +127,7 @@ Triangles that share a level of detail, a part and a material share one draw. A 
 | `doubleSided` | `bDoubleSided`; meshes made in code are always two-sided |
 | `"extras": {"Cells": [4, 2]}` | `CellColumns`, `CellRows`: the images split into 4×2 cells, one drawn per instance |
 
-A lamp keeps its candela, color and range in centimeters, and its cone angles in degrees; a point light is a cone of 180°. It shines along its node's −Z, as glTF lights do. A light with no range ends where it falls to 1 lux. The mesh's `EmissiveScale` multiplies its lamps, and 0 turns them off. A directional light is left out with a warning: a scene's sun is a directional light component.
+A lamp keeps its candela, color and range in centimeters, and its cone angles in degrees; a point light is a cone of 180°. It shines along its node's −Z, as glTF lights do. A light with no range ends where it falls to 1 lux. The mesh's `EmissiveScale` leaves them at their own candela, and 0 turns them off. A directional light is left out with a warning: a scene's sun is a directional light component.
 
 Images are numbered among the mesh's in the order materials first use them. One image used as both color and data, say a base color that is also the occlusion, is decoded twice: once display-encoded, once linear. An occlusion and a metal-roughness map in one file share one decode.
 

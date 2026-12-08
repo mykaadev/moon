@@ -119,6 +119,18 @@ def Build():
             for j in range(4):
                 C.Box("LampFin%s%d" % (Tag, j), (0.012, 0.07, 0.26), At((-0.12 + j * 0.08, 0.155, 0)), Rot, Dark, "Lamps", Bevel=0.0)
             C.Box("LampYoke" + Tag, (0.04, 0.12, 0.08), At((0, 0.12, -0.16)), Rot, Steel, "Lamps", Bevel=0.005)
+    # One spot for the six floods, aimed as they are, at their own full strength
+    Aim = Turn @ Vector((0.0, -1.0, 0.0))
+    C.Lamp("Floods", (Hx, Hy - 0.2, Hz), tuple(Aim), Candela=120000.0, Color=(1.0, 0.97, 0.92), Cone=80.0, Blend=0.5)
+
+    # Collision: the skid with its cabinet, the four jacks, the mast and the lamp head
+    C.CollisionBox("Cabinet", (1.9, 1.2, 1.0), (0.0, 0.0, 0.5))
+    for k in range(4):
+        Sx = 1 if k in (0, 3) else -1
+        Sy = 1 if k < 2 else -1
+        C.CollisionBox("Jack%d" % k, (0.4, 0.4, 0.62), (Sx * 1.45, Sy * 1.15, 0.31))
+    C.CollisionBox("Mast", (0.3, 0.3, Top - 0.95), (Mx, My + 0.42, (Top + 0.95) / 2))
+    C.CollisionBox("Head", (1.9, 0.55, 0.85), (Hx, Hy - 0.05, Hz + 0.05))
     C.Strut("BeaconStem", (Hx, Hy, Hz + 0.05), (Hx, Hy, Hz + 0.6), 0.02, Steel, "Lamps", 6)
     C.Cylinder("BeaconBase", 0.06, 0.04, (Hx, Hy, Hz + 0.6), (0, 0, 0), Dark, "Lamps", Sides=10)
     C.Lathe("Beacon", [(0.0, 0.0), (0.05, 0.0), (0.05, 0.05), (0.03, 0.09), (0.0, 0.1)], (Hx, Hy, Hz + 0.64), (0, 0, 0), Beacon, "Glow",

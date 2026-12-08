@@ -1,0 +1,19 @@
+# Inside the hangar at an exposure for its lamps, with time stopped so nothing moves: the floor
+# under the downlights, a shelf, the shell's inside and the sunlit habitat through the door.
+# The probes hold the light measured when the test was made, so a change to the lamps, the
+# materials of the structures or the sun shows up as a failure
+[Golden]
+Scene = "bd5fcacd-9640-47af-9aa2-f6706247fec8"
+Frames = 20
+Width = 640
+Height = 360
+Exec = "slomo 0; camera Hangar Camera; exposure 8.5"
+Tolerance = 6
+MaxDifferentPercent = 0.5
+Probes = [
+    {Pixel = [180, 300], Nits = 26.346}, # the hangar floor in the downlights' pool
+    {Pixel = [60, 190], Nits = 29.049},  # a shelf on the left wall
+    {Pixel = [40, 60], Nits = 45.941},   # the inside of the hangar's shell
+    {Pixel = [275, 140], Nits = 2738.2}, # the sunlit habitat through the door
+]
+ProbeTolerance = 2.0

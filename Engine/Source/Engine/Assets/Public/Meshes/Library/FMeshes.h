@@ -74,6 +74,11 @@ public: // Functions
     /** One over each part of Direction, as IntersectBox takes it; a part of 0 gives the largest float */
     [[nodiscard]] static FVector GetInverse(const FVector& Direction);
 
+    /** The point of the triangle A, B, C nearest to Point; for a triangle without area, the nearest point of its
+     *  edges */
+    [[nodiscard]] static FVector GetClosestOnTriangle(
+        const FVector& Point, const FVector& A, const FVector& B, const FVector& C);
+
 private:
     /** Builds Data's tree of boxes over its triangles in BvhTriangles, which it reorders */
     static void BuildBvh(FMeshData& Data);
@@ -91,14 +96,28 @@ private:
     /** Name without a level of detail's ending such as _LOD1 */
     [[nodiscard]] static FStringView GetBaseName(FStringView Name);
 
-    /** Sets Data's error of each simpler level of detail: the farthest any of its corners lies from the full mesh, or
-     *  any of the full mesh's corners from it, along the corner's normal both ways. Needs the tree of boxes */
+    /** Sets Data's error of each simpler level of detail: the farthest any corner of the body's or a part's level
+     *  lies from that piece's full surface, or any of its full corners from the level's surface. Needs the tree of
+     *  boxes */
     static void EstimateLodErrors(FMeshData& Data);
 
-    /** The farthest a sampled corner of Data's level of detail Level lies from Onto's surface, along the corner's
-     *  normal both ways, at most Reach; unset when none meets it */
-    [[nodiscard]] static TOptional<float> MeasureCorners(
-        const FMeshData& Data, int32 Level, const FMeshData& Onto, float Reach);
+    /** A copy of Data holding only the sections of level Level and part Part, as its full body with its tree of
+     *  boxes */
+    [[nodiscard]] static FMeshData CopyPiece(const FMeshData& Data, int32 Level, int32 Part);
+
+    /** The farthest a sampled corner of From's full body lies from the nearest point of Onto's full body, at most
+     *  Reach */
+    [[nodiscard]] static float MeasureCorners(const FMeshData& From, const FMeshData& Onto, float Reach);
+
+    /** How far Point is from the nearest point of Data's full body, at most MaxDistance; MaxDistance when the body is
+     *  empty. Needs the tree of boxes */
+    [[nodiscard]] static float GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance);
+
+    /** The squared distance from Point to the box Node, 0 inside it */
+    [[nodiscard]] static float GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Point);
+
+    /** The point of the line from A to B nearest to Point */
+    [[nodiscard]] static FVector GetClosestOnSegment(const FVector& Point, const FVector& A, const FVector& B);
 
     /** Where the line from Start along Direction meets the triangle A, B, C from either side, in lengths of Direction;
      *  unset when it misses or meets it behind Start */

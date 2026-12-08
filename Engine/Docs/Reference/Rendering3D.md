@@ -54,6 +54,10 @@ The placed meshes stay in GPU memory from frame to frame. A frame sends only the
 
 Places in GPU memory are stored relative to the world's origin, and the shaders take the eye away before they add the turned mesh, so precision stays good near the eye. Moving the world's origin sends every mesh again.
 
+### Levels of detail
+
+A model with `Rock_LOD1` and `Rock_LOD2` nodes draws them as it shrinks on screen. Each level's error is measured once when the model loads: the farthest any of its corners lies from the full mesh's surface, or any full corner from its surface, taken for the body and for each part (`PART_Dish_LOD1` against `PART_Dish`), whichever is largest. A part missing from a level counts as off by its whole size, since it vanishes there. The GPU then keeps, for each placed mesh, the simplest level whose error stays within `r.LodError` pixels (1) at the nearest point of its bounds. `show lod` colors each mesh by the level it draws.
+
 ### Light in physical units
 
 | Component | Its light | Typical values |
@@ -90,7 +94,7 @@ A **Point Light** shines all around; a **Spot Light** along the entity's forward
 
 A shorter range costs less: each view keeps the 32 lights nearest the eye whose reach it sees, and every lit pixel walks that list. A light beyond the 32 is dropped, and Insights counts `Render.Lights.Visible` and `Render.Lights.Dropped`. Point and spot lights cast no shadows yet.
 
-Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh and scaled by its **Emissive Scale**; at 0 they are off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
+Lamps can come with a mesh: a glTF point or spot light in the file is placed with the mesh at its own candela; an **Emissive Scale** of 0 turns it off ([Assets](Assets.md)). `show lights` (**Light Ranges** in the viewport's **Show** menu) draws each light's reach: a ball for a point light, the cones of a spot light out to its range.
 
 ## Exposure and tonemapping
 

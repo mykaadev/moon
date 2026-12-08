@@ -2,6 +2,8 @@
 
 Triangles are counted in the exported file. Sizes are width x depth x height in meters (Blender X x Y x Z; height is up). Every rock and boulder has its origin at the bottom center; the terrain is centered on the origin; the Earth's origin is its center. All materials are Principled BSDF with one base color image, metallic 0 and no emission.
 
+Each rock and boulder also has `_LOD1` and `_LOD2` nodes: the game mesh collapsed to a half and a quarter of its triangles, on the same image.
+
 | Asset | Triangles | Size (m) | Materials |
 | --- | --- | --- | --- |
 | Terrain | built by the engine from `TerrainHeight.png` (513 x 513) | 500 x 500 x 23.6 (heights -14.4 to +9.2) | `Regolith.png` 1024x1024, repeats every 8 m, roughness 0.95; the 149,500-triangle mesh is only made for the previews |

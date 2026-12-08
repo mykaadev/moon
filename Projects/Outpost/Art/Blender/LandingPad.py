@@ -180,6 +180,11 @@ def Build():
     C.PaintStripes(Sign, 0, 0, 700, 40, C.SAFETY_ORANGE, C.STENCIL_BLACK, 40)
     C.ImageDecal("Decal_Sign", Sign, (Sx, Sy - 0.071, 1.1), (0, -1, 0), (1.4, 0.8), Depth=0.02)
 
+    # ---- Collision: the pad as one low hull with its sloped edge, and the junction box
+    Ring = [math.radians(360.0 * k / 32) for k in range(32)]
+    C.CollisionHull("Pad", [(Rr * math.cos(A), Rr * math.sin(A), Z) for A in Ring for Rr, Z in ((Flat, Top), (Foot, 0.0))])
+    C.CollisionBox("JunctionBox", (0.6, 0.4, 0.75), (Jx, Jy, 0.375))
+
 
 if __name__ == "__main__":
     C.Main(Build, Name, FigureAt=(-1.2, -Foot - 1.4, 0.0), CameraDirection=(0.4, -0.8, 0.55), SunDirection=(-0.6, -0.7, 0.3), Distance=0.8,

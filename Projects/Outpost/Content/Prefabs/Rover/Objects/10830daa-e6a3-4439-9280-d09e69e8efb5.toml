@@ -12,9 +12,7 @@ Mesh = "206162ce-062b-4005-8a98-9da2f86e068a"
 AngularDamping = 0.5
 
 [Components.Collider3D]
-Shape = "Box"
-Size = [440.0, 230.0, 60.0]
-Offset = [0.0, 0.0, 90.0]
+Shape = "Mesh"
 Density = 80.0
 Friction = 0.4
 Layer = "Vehicle"
