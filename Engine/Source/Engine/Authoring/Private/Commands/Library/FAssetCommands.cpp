@@ -27,6 +27,16 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&FAssetFiles::Import, Context)});
+    Commands.Register({.Id = "asset.create",
+        .Title = "Create Data Asset",
+        .Category = "Asset",
+        .Description = "Writes text into a new .toml file in a folder of Content and makes it a data asset with a new "
+                       "id; a file of that name there already gets _2 after it.",
+        .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "The file's name, without .toml"},
+            Folder,
+            {.Name = "text", .Type = "FString", .Description = "The file's TOML text; left out, an empty file"}},
+        .CanRun = Context.CanEdit,
+        .Run = MCommands::Bind(&FAssetFiles::Create, Context)});
     Commands.Register({.Id = "asset.rename",
         .Title = "Rename Asset",
         .Category = "Asset",

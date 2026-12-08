@@ -481,6 +481,11 @@ TResult<void> MApplication::ReadGameSettings(const FStructInfo& Struct, void* Ou
     return FApplicationSettings::ReadGameSettings(*AssetRegistry, GameSettings, Struct, OutValues);
 }
 
+TResult<void> MApplication::WriteGameSettings(const FStructInfo& Struct, const void* Values) const
+{
+    return FApplicationSettings::WriteGameSettings(*AssetRegistry, GameSettings, Struct, Values);
+}
+
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
     return Input->AddActions(*AssetRegistry, Id);

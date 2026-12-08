@@ -206,6 +206,17 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
     return {};
 }
 
+TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Registry, FAssetId GameSettings, const FStructInfo& Struct, const void* Values)
+{
+    if (!GameSettings.IsValid())
+    {
+        return MakeError("The project names no game settings file.");
+    }
+    const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
+    ENGINE_RETURN_IF_ERROR(File);
+    return FFileSystem::WriteTextFile(File.GetValue(), FPropertyText::WriteDocument(Struct, Values, MComponentRegistry::GetKey(Struct)));
+}
+
 void FApplicationSettings::ApplyLogLevel(FStringView Name)
 {
     const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();

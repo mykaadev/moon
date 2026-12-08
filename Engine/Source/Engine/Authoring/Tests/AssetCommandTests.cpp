@@ -177,6 +177,29 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     CHECK(Test.Fail("asset.rename --asset=Sprites/Ship.png --name=Other").Contains("No asset"));
 }
 
+TEST_CASE("A data asset is made from text, with its own id")
+{
+    FAssetCommandTest Test;
+    MCommandArguments Arguments;
+    Arguments.Set("name", "Ship").Set("folder", "Settings").Set("text", "[ShipGameSettings]\nMaxHealth = 250.0\n");
+    const TResult<FCommandResult> Created = Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor);
+    REQUIRE(Created.IsOk());
+    const FAssetEntry Entry = Test.Find("Settings/Ship.toml");
+    CHECK(Entry.Id == Created->Asset);
+    CHECK(Entry.Type == EAssetType::Data);
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath);
+    REQUIRE(Text.IsOk());
+    CHECK(Text->Contains("MaxHealth = 250.0"));
+
+    // A second file of that name goes beside it; text that is not TOML is refused
+    CHECK(Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor)->Asset != Entry.Id);
+    CHECK(Test.Find("Settings/Ship_2.toml").Id.IsValid());
+    Arguments.Set("text", "[Broken");
+    const TResult<FCommandResult> Broken = Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor);
+    REQUIRE(Broken.IsError());
+    CHECK(Broken.GetError().Message.Contains("not TOML"));
+}
+
 TEST_CASE("Importing copies a file into Content with a new id")
 {
     FAssetCommandTest Test;

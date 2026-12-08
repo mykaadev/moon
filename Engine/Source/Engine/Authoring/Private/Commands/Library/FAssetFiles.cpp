@@ -204,7 +204,34 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     ENGINE_RETURN_IF_ERROR(Id);
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Imported {} as {} {}.", FPath::GetFileName(Target),
-                              FAssetTypes::GetName(Type.GetValue()), Id->ToString())};
+                              FAssetTypes::GetName(Type.GetValue()), Id->ToString()),
+        .Asset = Id.GetValue()};
+}
+
+TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
+{
+    if (Context.Assets == nullptr)
+    {
+        return MakeError("The project has no content folder.");
+    }
+    const FString& Name = *Arguments.Find("name");
+    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
+    const FString* const Text = Arguments.Find("text");
+    const FStringView Contents = Text != nullptr ? Text->View() : FStringView();
+    if (const TResult<FTomlNode> Parsed = FTomlNode::Parse(Contents, Name); Parsed.IsError())
+    {
+        return MakeError("The text is not TOML: {}", Parsed.GetError().Message);
+    }
+    const TResult<FString> Folder = GetFolder(Arguments, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
+    const FString Target = FindFreePath(*Folder, Name, ".toml");
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Target, Contents));
+    const TResult<FAssetId> Id = SaveNewMeta(Target, EAssetType::Data);
+    ENGINE_RETURN_IF_ERROR(Id);
+    NotifyChanged(Context);
+    return FCommandResult{.Message = FString::Format("Created {} as data {}.", FPath::GetFileName(Target), Id->ToString()),
+        .Asset = Id.GetValue()};
 }
 
 TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context)

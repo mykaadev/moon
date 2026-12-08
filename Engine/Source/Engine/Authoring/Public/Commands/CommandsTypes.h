@@ -39,6 +39,9 @@ struct FCommandResult final
 
     /** The entity that the command made or changed, when it is about one */
     MEntity Entity{};
+
+    /** The asset that the command made, when it made one */
+    FAssetId Asset{};
 };
 
 // One run of a command, for the list of recent commands

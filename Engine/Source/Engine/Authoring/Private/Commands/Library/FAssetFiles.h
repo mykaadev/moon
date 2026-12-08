@@ -34,6 +34,10 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Import(
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
+    /** asset.create */
+    [[nodiscard]] static TResult<FCommandResult> Create(
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context);
+
     /** asset.rename */
     [[nodiscard]] static TResult<FCommandResult> Rename(
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);

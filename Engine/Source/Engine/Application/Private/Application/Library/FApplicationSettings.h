@@ -46,6 +46,9 @@ public: // Functions
     /** Reads the game settings file GameSettings of Registry into OutValues, an instance of Struct; a key that Struct does not have is a warning */
     [[nodiscard]] static TResult<void> ReadGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, void* OutValues);
 
+    /** Writes Values, an instance of Struct, into the game settings file GameSettings of Registry, as one table named after Struct */
+    [[nodiscard]] static TResult<void> WriteGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, const void* Values);
+
 private:
     /** Sets the log's minimum level to the level named Name; nothing for another name */
     static void ApplyLogLevel(FStringView Name);

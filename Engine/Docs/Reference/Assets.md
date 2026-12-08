@@ -230,7 +230,14 @@ Ship = "73e5724b-5d18-4e20-877f-1f3a3f102a64"
 TopSpeed = 1200.0
 ```
 
-The file has one table, named after the struct without its `F`. **Project Settings → Maps & Startup** picks the file and edits its values; with none picked, a **Create** button writes one. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have.
+The file has one table, named after the struct without its `F`. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have. `WriteGameSettings(Struct, Values)` writes the table back with the values that differ from the defaults.
+
+**Project Settings → Maps & Startup** picks the file and edits its values through those two calls; with none picked, a **Create** button runs `asset.create`, which makes a data asset from text:
+
+```
+> asset.create --name=Ship --folder=Settings --text="[ShipGameSettings]"
+Created Ship.toml as data 5b0f8c8e-2f5e-4c4b-9d0a-6c1e9d6a2f10.
+```
 
 ## When something is wrong
 

@@ -136,6 +136,14 @@ public: // Functions
         return Values;
     }
 
+    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does; for a tool that
+     *  knows the struct only while it runs */
+    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
+
+    /** Writes Values, an instance of Struct, into the game settings file the project names, as one table named after
+     *  Struct holding the values that differ from its defaults. Fails when the project names no file */
+    [[nodiscard]] TResult<void> WriteGameSettings(const struct FStructInfo& Struct, const void* Values) const;
+
     /** Names the data file of the game's settings, for an editor whose project names another one */
     void SetGameSettings(FAssetId Id) { GameSettings = Id; }
 
@@ -189,9 +197,6 @@ public: // Functions
 private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
-
-    /** Reads the project's game settings into OutValues, an instance of Struct, as the template does */
-    [[nodiscard]] TResult<void> ReadGameSettings(const struct FStructInfo& Struct, void* OutValues) const;
 
     /** Opens the window, starts the renderer and the worker threads */
     [[nodiscard]] TResult<void> StartPlatform();
