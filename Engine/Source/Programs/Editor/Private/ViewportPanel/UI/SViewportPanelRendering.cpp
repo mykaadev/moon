@@ -1,3 +1,4 @@
+#include "Application/Library/FGameDrawing.h"
 #include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
@@ -72,27 +73,13 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     {
         World.RefreshTransforms();
     }
-    const float Alpha = Editor.IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
-    const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    FRenderFrame Frame = FRenderFrames::Build(World, Alpha, Debug);
-    FPhysicsShapes::AddToFrame(Debug, World, Alpha, Frame);
-    FRenderViews::FreezeCulling(Debug, World, PictureSize, Frame.Scene, Frozen);
-    Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
-    Renderer.SetCamera(FCameraView());
-    WorldRenderer->ApplyCamera(Frame);
+    FGameDrawOptions Options;
+    Options.Alpha = Editor.IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
+    Options.PictureSize = PictureSize;
+    Options.bEmptyCamera = true;
+    Options.ProbePixel = Data.ProbePixel;
     UseMeshRules(false);
-    WorldRenderer->DrawMeshes(World, Frame);
-    FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
-    if (Data.ProbePixel.IsSet())
-    {
-        Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
-    }
-    Renderer.SetViewMode(Frame.Scene.ViewMode);
-    Game.OnRenderBackground(Renderer);
-    WorldRenderer->DrawSprites(Frame);
-    Game.OnRender(Renderer);
-    Renderer.SetViewMode(ESceneViewMode::Lit);
-    WorldRenderer->DrawDebug(Frame);
+    const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(), Renderer, *WorldRenderer, Options, Frozen);
     FViewport::NoteGameFrame(Data, Frame, PictureSize);
     DrawPlaySelection(Renderer);
 }
