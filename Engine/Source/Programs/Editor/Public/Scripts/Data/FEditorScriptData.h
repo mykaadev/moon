@@ -10,6 +10,9 @@ struct FEditorScriptData final
     /** The file's path */
     FString Path{};
 
+    /** Where the report goes once the file ran, as JSON; empty for none */
+    FString ReportPath{};
+
     /** The lines to run, without comments and blank lines */
     TArray<FString> Lines{};
 
@@ -39,4 +42,7 @@ struct FEditorScriptData final
 
     /** What each line that ran did, in order */
     TArray<FCommandRecord> Records{};
+
+    /** The pictures saved, in order */
+    TArray<FString> Pictures{};
 };

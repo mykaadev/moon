@@ -9,6 +9,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogEditorScripts{"EditorScripts"};
 
@@ -27,7 +28,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Inputs = {{.Name = "file", .Type = "FPath", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false));
+        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false, {}));
         return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.Find("file"))};
     },
     });
@@ -77,21 +78,26 @@ void FEditorScripts::Register(MEditor& Editor)
     });
 }
 
-TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone)
+TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath)
 {
     FEditorScriptData& Data = Editor.GetScriptData();
     if (Data.bRunning)
     {
         return MakeError("'{}' runs already: wait for it to end before running '{}'.", Data.Path, Path);
     }
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    ENGINE_RETURN_IF_ERROR(Text);
     Data = FEditorScriptData{
         .Path = FString(Path),
-        .Lines = ReadLines(Text.GetValue()),
-        .bRunning = true,
+        .ReportPath = FString(ReportPath),
         .bExitWhenDone = bExitWhenDone,
     };
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError())
+    {
+        WriteReport(Data, Text.GetError().Message);
+        return Text.GetError();
+    }
+    Data.Lines = ReadLines(Text.GetValue());
+    Data.bRunning = true;
     FLog::Info(LogEditorScripts, "Running {} lines of '{}'.", Data.Lines.Num(), Path);
     return {};
 }
@@ -178,6 +184,10 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
     Application.SavePicture(Path, PanelId, [&Application, &Data, Saved](TResult<void> Result)
     {
         Data.PicturesLeft = FMath::Max(Data.PicturesLeft - 1, 0);
+        if (Result.IsOk())
+        {
+            Data.Pictures.Add(Saved);
+        }
         Application.GetConsole().PrintResult(Result, FString::Format("Saved a picture to '{}'.", Saved));
     });
     return FCommandResult{.Message = FString::Format("Saving a picture to '{}'.", Path)};
@@ -234,9 +244,52 @@ void FEditorScripts::Finish(MEditor& Editor)
     {
         FLog::Info(LogEditorScripts, "{}", Summary);
     }
+    WriteReport(Data, {});
     if (Data.bExitWhenDone)
     {
         Editor.GetApplication().RequestExit(Failed > 0 ? 1 : 0);
+    }
+}
+
+FString FEditorScripts::MakeReport(const FEditorScriptData& Data, FStringView Error)
+{
+    bool bSucceeded = Error.IsEmpty();
+    TArray<FString> Lines;
+    for (const FCommandRecord& Record : Data.Records)
+    {
+        bSucceeded = bSucceeded && Record.bSucceeded;
+        const FJsonField Line[] = {
+            {"line", FJsonWriter::String(Record.Line)},
+            {"ok", FJsonWriter::Bool(Record.bSucceeded)},
+            {"message", FJsonWriter::String(Record.Result)},
+        };
+        Lines.Add(FJsonWriter::Object(Line));
+    }
+    TArray<FString> Pictures;
+    for (const FString& Picture : Data.Pictures)
+    {
+        Pictures.Add(FJsonWriter::String(Picture));
+    }
+    const FJsonField Report[] = {
+        {"file", FJsonWriter::String(Data.Path)},
+        {"ok", FJsonWriter::Bool(bSucceeded)},
+        {"lines", FJsonWriter::Array(Lines)},
+        {"pictures", FJsonWriter::Array(Pictures)},
+        {"error", Error.IsEmpty() ? FJsonWriter::Null() : FJsonWriter::String(Error)},
+    };
+    return FJsonWriter::Object(Report);
+}
+
+void FEditorScripts::WriteReport(const FEditorScriptData& Data, FStringView Error)
+{
+    if (Data.ReportPath.IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Data.ReportPath, MakeReport(Data, Error) + "\n");
+        Written.IsError())
+    {
+        FLog::Error(LogEditorScripts, "The report of '{}' cannot be written: {}", Data.Path, Written.GetError().Message);
     }
 }
 

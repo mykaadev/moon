@@ -4,6 +4,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
+#include "Scripts/Data/FEditorScriptData.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/MBehavior.h"
@@ -188,4 +189,18 @@ TEST_CASE("A command file runs its lines trimmed, without blank lines and commen
     REQUIRE(Lines.Num() == 2);
     CHECK(Lines[0] == "entity.create --name=Rock");
     CHECK(Lines[1] == "capture.screenshot --file=Rock.png");
+}
+
+TEST_CASE("A command file's report lists each line, the pictures saved and whether all succeeded")
+{
+    FEditorScriptData Data{.Path = "Shots.commands"};
+    Data.Records.Add({.Line = "entity.create --name=Rock", .Result = "Created \"Rock\"."});
+    Data.Pictures.Add("Saved/Rock.png");
+    CHECK(FEditorScripts::MakeReport(Data, {})
+        == R"({"file":"Shots.commands","ok":true,"lines":[{"line":"entity.create --name=Rock","ok":true,)"
+           R"("message":"Created \"Rock\"."}],"pictures":["Saved/Rock.png"],"error":null})");
+
+    Data.Records.Add({.Line = "entity.fly", .Result = "No command 'entity.fly'.", .bSucceeded = false});
+    CHECK(FEditorScripts::MakeReport(Data, {}).Contains(R"("ok":false,"lines")"));
+    CHECK(FEditorScripts::MakeReport({}, "No such file.").EndsWith(R"("error":"No such file."})"));
 }

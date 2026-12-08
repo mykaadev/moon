@@ -1,6 +1,6 @@
 # 9. Reading Input
 
-**Guide 9 of 11** · Previous: [8. Making a Prefab](08-MakingAPrefab.md) · Next: [10. Testing and Profiling](10-TestingAndProfiling.md)
+**Guide 9 of 12** · Previous: [8. Making a Prefab](08-MakingAPrefab.md) · Next: [10. Testing and Profiling](10-TestingAndProfiling.md)
 
 You will write the player's controls in an input file, and read them from a behavior that walks the player.
 

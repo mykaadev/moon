@@ -11,7 +11,7 @@
 //     entity.create --name=Rock
 //     capture.screenshot --file=Saved/Rock.png --panel=Scene.Viewport
 //
-//     FEditorScripts::Start(Editor, "Shots.commands", false);
+//     FEditorScripts::Start(Editor, "Shots.commands", false, "Saved/Shots.json");
 class FEditorScripts final
 {
 public: // Functions
@@ -21,8 +21,9 @@ public: // Functions
     static void Register(class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
-     *  a line failed. Fails while another file runs or when Path cannot be read */
-    static TResult<void> Start(class MEditor& Editor, FStringView Path, bool bExitWhenDone);
+     *  a line failed. A ReportPath gets the report once it ran, or when it cannot start. Fails while another file
+     *  runs or when Path cannot be read */
+    static TResult<void> Start(class MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath);
 
     /** Runs the next line once the last line's frame was drawn, its pictures saved and the open documents loaded;
      *  called once a frame */
@@ -34,6 +35,13 @@ public: // Functions
     /** The lines of a command file's text Text, trimmed, without blank lines and lines that start with # */
     [[nodiscard]] static TArray<FString> ReadLines(FStringView Text);
 
+    /** The report of a command file as one line of JSON: the file, whether every line succeeded, each line with what
+     *  the console answered, the pictures saved, and Error when the file could not run at all
+     *
+     *      {"file":"Shots.commands","ok":true,"lines":[{"line":"entity.create","ok":true,"message":"..."}],
+     *       "pictures":["Saved/Rock.png"],"error":null} */
+    [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
+
 private:
     /** Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved */
     static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId);
@@ -41,8 +49,11 @@ private:
     /** Reads the console's output since the last line started into the line's record */
     static void CloseLine(class MEditor& Editor);
 
-    /** Prints what the file did, and closes the editor when it should */
+    /** Prints what the file did, writes its report, and closes the editor when it should */
     static void Finish(class MEditor& Editor);
+
+    /** Writes the report to the data's report path, when it has one, logging when it cannot */
+    static void WriteReport(const struct FEditorScriptData& Data, FStringView Error);
 
     /** Where a picture goes when no file is given: the user's Screenshots folder, named after the project and the
      *  time */

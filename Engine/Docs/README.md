@@ -21,6 +21,7 @@ Short tasks, in order, each one or two screens.
 | 9 | [Reading Input](Guides/09-ReadingInput.md) | map keys and gamepads to actions |
 | 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test a rule, find a slow frame |
 | 11 | [Adding a Test Bench Scene](Guides/11-AddingATestBenchScene.md) | add a Sandbox scene with a load, a benchmark and a golden image |
+| 12 | [Driving the Editor from a Script](Guides/12-DrivingTheEditorFromAScript.md) | run the editor hidden on a command file, for tests and agents |
 
 ## Topics
 

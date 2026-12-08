@@ -1,6 +1,6 @@
 # 3. Adding Content
 
-**Guide 3 of 11** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Building and Running](04-BuildingAndRunning.md)
+**Guide 3 of 12** · Previous: [2. Creating a Project](02-CreatingAProject.md) · Next: [4. Building and Running](04-BuildingAndRunning.md)
 
 You will bring a picture and a sound into your project, find them in the Content Browser, and put the picture in the scene.
 

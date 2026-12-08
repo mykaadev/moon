@@ -452,6 +452,17 @@ function(engine_project Name)
         _engine_ship_notices(${Name}Editor)
         _engine_add_test(${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
+        # Command-file tests: each Tests/Editor/<Test>.commands drives the editor hidden, line by
+        # line; its pictures and report go into the build folder
+        file(GLOB EditorScripts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Editor/*.commands")
+        foreach(EditorScript IN LISTS EditorScripts)
+            get_filename_component(ScriptName "${EditorScript}" NAME_WE)
+            _engine_add_test(${Name}Editor.Script.${ScriptName}
+                COMMAND "${CMAKE_COMMAND}" "-DEditor=$<TARGET_FILE:${Name}Editor>" "-DCommands=${EditorScript}"
+                    "-DOutput=${CMAKE_CURRENT_BINARY_DIR}/EditorScripts/${ScriptName}" -P "${ENGINE_CMAKE_DIR}/RunEditorScript.cmake"
+                ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
+        endforeach()
+
         # The command-line tool: the editor's commands without a window, as <Name>CLI
         set(CliMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}CliMain.cpp")
         configure_file("${ENGINE_CMAKE_DIR}/Templates/CliMain.cpp.in" "${CliMainFile}" @ONLY)

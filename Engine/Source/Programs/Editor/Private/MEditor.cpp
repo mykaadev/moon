@@ -111,10 +111,12 @@ void MEditor::ReadCommandLine()
         Play();
     }
 
-    // -RunFile runs a command file, then closes the editor with exit code 1 when a line failed
+    // -RunFile runs a command file, then closes the editor with exit code 1 when a line failed; -RunReport writes
+    // what each line did as JSON
     if (const TOptional<FString> File = Application->GetCommandLine().GetValue("RunFile"))
     {
-        if (const TResult<void> Started = FEditorScripts::Start(*this, File.GetValue(), true); Started.IsError())
+        const FString Report = Application->GetCommandLine().GetValue("RunReport").Get({});
+        if (const TResult<void> Started = FEditorScripts::Start(*this, File.GetValue(), true, Report); Started.IsError())
         {
             FLog::Error(LogEditor, "{}", Started.GetError().Message);
             Application->RequestExit(1);

@@ -1,0 +1,63 @@
+# 12. Driving the Editor from a Script
+
+**Guide 12 of 12** · Previous: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md) · Next: [the index](../README.md)
+
+You will write a command file, run the editor hidden on it, read its report and its pictures, and keep it as a test. Agents and build scripts use the editor this way.
+
+You need: the engine and the Sandbox built (guide 1).
+
+## 1. Write a command file
+
+Every editor action is a command, and a command file is console lines, one a line. `#` starts a comment:
+
+```text
+# Projects/Sandbox/Tests/Editor/EditScene.commands
+scene.open --scene=Scenes/Lights/LocalLights
+entity.create --name=Probe --location=[0, 150, 0]
+component.add --entity=Probe --component=PointLight
+property.set --entity=Probe --path=PointLight.Intensity --value=400.0
+prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
+edit.undo
+script.wait --frames=5
+capture.screenshot --file=EditScene/Viewport.png
+capture.screenshot --file=EditScene/History.png --panel=Scene.History
+```
+
+`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was.
+
+## 2. Run the editor hidden
+
+```sh
+SDL_VIDEO_DRIVER=offscreen Projects/Sandbox/Binaries/Development/SandboxEditor \
+    -RunFile=Projects/Sandbox/Tests/Editor/EditScene.commands -RunReport=Report.json
+```
+
+The editor opens the project with no window, runs one line a frame, each once the scene has loaded, and closes. The exit code is 0 when every line succeeded and 1 when one failed or the file could not be read. A line fails when the console answers it with an error. Pictures and the report go where the paths say, from the folder the editor runs in.
+
+## 3. Read the report
+
+`-RunReport` writes one line of JSON:
+
+```json
+{"file":"EditScene.commands","ok":false,
+ "lines":[{"line":"entity.create --name=Probe","ok":true,"message":"Created 'Probe'."},
+          {"line":"entity.fly","ok":false,"message":"Unknown command: entity.fly.\nType help."}],
+ "pictures":["EditScene/Viewport.png"],"error":null}
+```
+
+`ok` is false when any line failed; `message` is what the console printed for the line; `pictures` are the pictures saved; `error` says why the file could not run at all. An agent reads the pictures to see what it did.
+
+## 4. Keep it as a test
+
+A `.commands` file in a project's `Tests/Editor/` folder becomes a test, `<Project>Editor.Script.<Name>`, which fails with the first failed line:
+
+```sh
+ctest --test-dir Projects/Sandbox/Intermediate/Development -R Editor.Script
+```
+
+Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`.
+
+## Next
+
+- Commands, the palette and the history: [Editor](../Reference/Editor.md#command-files-and-pictures).
+- The same commands without a window: [the command-line tool](../Reference/Editor.md#the-command-line-tool).
