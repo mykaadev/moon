@@ -1,5 +1,6 @@
 # The crate field behind its 20 m wall, seen from a second camera at the wall's edge: the wall fills
-# one half and the field the other, so a copy culled by mistake shows as a missing crate or pillar
+# one half and the field the other. One near crate culled by mistake is about 750 pixels (0.33%),
+# so the limit is 0.2%: three runs on one machine match exactly
 [Golden]
 Scene = "3bf80474-df5b-488f-97e7-b2ed9d1c842f"
 Frames = 30
@@ -7,4 +8,4 @@ Width = 640
 Height = 360
 Exec = "camera Edge Camera"
 Tolerance = 6
-MaxDifferentPercent = 0.5
+MaxDifferentPercent = 0.2

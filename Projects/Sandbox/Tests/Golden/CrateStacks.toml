@@ -1,5 +1,7 @@
 # 200 stacks of ten crates with 3D bodies, five seconds after each was pushed: the stacks have
 # fallen and settled on the ground, none sunk into it or thrown away
+# Three runs on one machine match exactly; another compiler or GPU may order the physics' sums
+# differently, and the bodies then land elsewhere
 [Golden]
 Scene = "5ace483a-7fe6-4dfc-9dda-d8fcab98ad49"
 Frames = 300

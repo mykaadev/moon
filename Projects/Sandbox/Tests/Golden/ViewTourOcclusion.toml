@@ -1,5 +1,5 @@
 # The view tour at its eleventh view, occlusion: every copy seen last frame, as the camera and
-# the field stand still
+# the field stand still. Nothing is hidden here, so it guards that the view draws, not the culling
 [Golden]
 Scene = "2caee56a-ed2c-4040-ba73-2fbfe74a1e5c"
 Frames = 315

@@ -1,5 +1,6 @@
-# One of every Sandbox model on the ground, drawn from its cooked files: each model in its place,
-# with its materials
+# One of every Sandbox model on the ground, read from its source files, as every golden test
+# reads them: the large models in their places with their materials, and the scene's light. A
+# small model far off covers a few dozen pixels, so one gone or wrongly lit stays under the limit
 [Golden]
 Scene = "1622572d-be54-40a0-a307-a54e9a928ae5"
 Frames = 20

@@ -1,5 +1,7 @@
 # 3,000 crates with 2D bodies bouncing in a walled square with no gravity, seen from above: after two
 # seconds the bodies have spread from their grid, and none is outside the walls, which show
+# Three runs on one machine match exactly; another compiler or GPU may order the physics' sums
+# differently, and the bodies then land elsewhere
 [Golden]
 Scene = "579fdc60-9f52-4b1d-9fd1-b1a58fecb69c"
 Frames = 120

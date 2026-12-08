@@ -1,5 +1,6 @@
 # The view tour at its fifth view, levels of detail: the crates in full detail and the
-# sphere meshes in the color of a lower level
+# sphere meshes in the color of a lower level. Every sphere shows the same level, so it guards
+# that the view colors the levels, not that the level changes with distance
 [Golden]
 Scene = "2caee56a-ed2c-4040-ba73-2fbfe74a1e5c"
 Frames = 135
