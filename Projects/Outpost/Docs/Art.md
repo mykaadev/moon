@@ -14,7 +14,7 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | Parked rover | `Parked Rover` in the hangar is a static mesh on a hand-made box, 300 × 450 × 200 cm, wheels included; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
 | Collision from the art | every structure, vehicle, crate and fuel tank collides on the `COL_Box_` and `COL_Hull_` shapes exported with its art (`Collider3D` shape `Mesh`): the hangar's arch is ten slabs, a solar row one wedge down to the ground, the habitat a hull with its legs, stairs and the space under it |
-| Levels of detail | every mesh but the Earth has simpler `_LOD1` and `_LOD2` nodes, its finished mesh reduced to a half and a quarter of its triangles, whole or piece by piece, whichever strays least (the hangar's levels stray 1.8 and 7.4 cm instead of 35 and 100); the engine picks one per copy by its error in pixels, so `show lod` colors them |
+| Levels of detail | every mesh but the Earth has simpler `_LOD1` and `_LOD2` nodes, its finished mesh reduced to a half and a quarter of its triangles, piece by piece; the engine picks one per copy by its error in pixels, so `show lod` colors them |
 | Moving parts | the comms dish's `PART_Mount` and `PART_Dish`, and the habitat's `PART_Hatch`, which `Airlock`, a sensor in front of it, swings open while a collider on the `Vehicle` layer is inside |
 | Cameras | `Start Camera` (priority 10) is the view. `Hangar Camera`, `Earth Camera` and `Plan Camera` have lower priorities; `camera <name>` in the console, or `-Exec="camera Hangar Camera"`, switches to one |
 

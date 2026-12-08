@@ -971,36 +971,6 @@ def _BakeTree(M, Target, Channel="Color"):
     Emit.inputs["Strength"].default_value = 1.0
 
 
-def _FinalTree(M, Atlas):
-    """The export material: Principled BSDF reading the atlas's three images."""
-    Material = M.Material
-    Tree = Material.node_tree
-    Tree.nodes.clear()
-    G = Graph(Tree)
-    Out = G.Node("ShaderNodeOutputMaterial")
-    Bsdf = G.Node("ShaderNodeBsdfPrincipled")
-    G.Wire(Bsdf.outputs[0], Out.inputs["Surface"])
-    Img = G.Node("ShaderNodeTexImage")
-    Img.image = Atlas["Color"]
-    G.Wire(Img.outputs["Color"], Bsdf.inputs["Base Color"])
-    Data = G.Node("ShaderNodeTexImage")
-    Data.image = Atlas["Data"]
-    Split = G.Node("ShaderNodeSeparateColor")
-    G.Wire(Data.outputs["Color"], Split.inputs[0])
-    G.Wire(Split.outputs["Green"], Bsdf.inputs["Roughness"])
-    G.Wire(Split.outputs["Blue"], Bsdf.inputs["Metallic"])
-    Bumps = G.Node("ShaderNodeTexImage")
-    Bumps.image = Atlas["Normal"]
-    NormalMap = G.Node("ShaderNodeNormalMap")
-    G.Wire(Bumps.outputs["Color"], NormalMap.inputs["Color"])
-    G.Wire(NormalMap.outputs["Normal"], Bsdf.inputs["Normal"])
-    if M.Emission is not None:
-        Bsdf.inputs["Emission Color"].default_value = list(M.Emission) + [1.0]
-        Bsdf.inputs["Emission Strength"].default_value = M.Strength
-    else:
-        Bsdf.inputs["Emission Strength"].default_value = 0.0
-
-
 # ---------------------------------------------------------------------------------------------
 # Pattern coordinates in meters, for panel lines and cells
 # ---------------------------------------------------------------------------------------------
@@ -1060,13 +1030,6 @@ def _PatternUv(Object, Mapping):
 # Finish: apply, join, unwrap, bake, export
 # ---------------------------------------------------------------------------------------------
 
-def _Select(Objects, Active=None):
-    bpy.ops.object.select_all(action="DESELECT")
-    for O in Objects:
-        O.select_set(True)
-    bpy.context.view_layer.objects.active = Active or Objects[0]
-
-
 def _ScaleIslands(Objects):
     """In edit mode: scales each selected UV island about its center by its material's Density."""
     from bpy_extras import bmesh_utils
@@ -1112,7 +1075,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
         Groups.setdefault(P.Group, []).append(P.Object)
     Joined = []
     for Group, Objects in Groups.items():
-        _Select(Objects)
+        ExportCommon.Select(Objects)
         if len(Objects) > 1:
             bpy.ops.object.join()
         O = bpy.context.view_layer.objects.active
@@ -1127,7 +1090,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
         bmesh.ops.dissolve_degenerate(Bm, dist=1e-5, edges=Bm.edges)
         Bm.to_mesh(O.data)
         Bm.free()
-        _Select([O])
+        ExportCommon.Select([O])
         bpy.ops.object.material_slot_remove_unused()
 
     # Atlases: each material names one; islands inside an atlas share an even density
@@ -1136,7 +1099,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
         for Slot in O.material_slots:
             Used.add(Slot.material.name)
     AtlasIds = sorted(set(Mat.Registry[N].Atlas for N in Used))
-    _Select(Joined)
+    ExportCommon.Select(Joined)
     for O in Joined:
         O.data.uv_layers["UVMap"].active = True
         O.data.uv_layers["UVMap"].active_render = True
@@ -1235,15 +1198,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
             Img.save()
 
     # Three images per atlas: base color, roughness and metalness, normals
-    Images = {}
-    for Id in AtlasIds:
-        Suffix = "" if Id == AtlasIds[0] else "%d" % (Id + 1)
-        Set = {}
-        for Channel, Label, ColorSpace in (("Color", "BaseColor", "sRGB"), ("Data", "MetalRough", "Non-Color"), ("Normal", "Normal", "Non-Color")):
-            Image = bpy.data.images.new("T_%s_%s%s" % (Name, Label, Suffix), Size, Size, alpha=False, float_buffer=False)
-            Image.colorspace_settings.name = ColorSpace
-            Set[Channel] = Image
-        Images[Id] = Set
+    Images = {Id: ExportCommon.NewImages("T_" + Name, Size, "" if Id == AtlasIds[0] else "%d" % (Id + 1)) for Id in AtlasIds}
 
     Ground = None
     if GroundAo:
@@ -1255,24 +1210,14 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
         Ground = bpy.data.objects.new("BakeGround", GMesh)
         Scene.collection.objects.link(Ground)
 
-    Scene.render.engine = "CYCLES"
-    Scene.cycles.device = "CPU"
-    Scene.cycles.use_denoising = False
-    Scene.render.bake.margin = 6
-    Scene.render.bake.margin_type = "EXTEND"
-    Scene.render.bake.use_clear = True
-    Scene.render.bake.normal_space = "TANGENT"
-    _Select(Joined)
-    # The data and normals need fewer samples: they hold no contact shadow
-    for Channel, Type, Count in (("Color", "EMIT", Samples), ("Data", "EMIT", max(4, Samples // 3)), ("Normal", "NORMAL", 4)):
+    def Prepare(Channel):
+        print("[%s] baking %s into %d atlases of %d px" % (Name, Channel, len(Images), Size))
         for MName in Used:
             _BakeTree(Mat.Registry[MName], Images[Mat.Registry[MName].Atlas][Channel], Channel)
-        Scene.cycles.samples = Count
-        print("[%s] baking %s into %d atlases of %d px" % (Name, Channel, len(Images), Size))
-        bpy.ops.object.bake(type=Type, margin=6, use_clear=True)
-    for Set in Images.values():
-        for Image in Set.values():
-            if Debug:
+    ExportCommon.BakeImages(Joined, list(Images.values()), Prepare, Samples, 6)
+    if Debug:
+        for Set in Images.values():
+            for Image in Set.values():
                 Pixels = np.empty(Size * Size * 4, dtype=np.float32)
                 Image.pixels.foreach_get(Pixels)
                 Copy0 = bpy.data.images.new(Image.name + "_Debug", Size, Size)
@@ -1280,14 +1225,16 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
                 Copy0.filepath_raw = os.path.join(Debug, Image.name + ".png")
                 Copy0.file_format = "PNG"
                 Copy0.save()
-            Image.pack()
 
     if Ground is not None:
         bpy.data.objects.remove(Ground)
     for D in Decals:
         bpy.data.objects.remove(D.Empty)
     for MName in Used:
-        _FinalTree(Mat.Registry[MName], Images[Mat.Registry[MName].Atlas])
+        M = Mat.Registry[MName]
+        Set = Images[M.Atlas]
+        ExportCommon.FullMaterial(M.Material, Set["Color"], Set["Data"], Set["Normal"],
+                                  None if M.Emission is None else (M.Emission, M.Strength))
     for O in Joined:
         O.data.uv_layers.remove(O.data.uv_layers["Pattern"])
 
@@ -1296,7 +1243,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
     for Group, NodeName, Pivot, ParentGroup in Pieces:
         O = ByGroup[Group]
         Scene.cursor.location = Vector(Pivot)
-        _Select([O])
+        ExportCommon.Select([O])
         bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
         O.name = NodeName
         O.data.name = NodeName
@@ -1313,15 +1260,7 @@ def Finish(Name, Size=1024, Samples=24, Margin=0.004, GroundAo=True, Pieces=(), 
 
     print("[%s] %d lamps, %d collision shapes" % (Name, len(Lights), len(Collisions)))
 
-    os.makedirs(MESH_DIR, exist_ok=True)
-    Path = os.path.join(MESH_DIR, Name + ".glb")
-    _Select(Joined + Simpler + Lights + Collisions)
-    bpy.ops.export_scene.gltf(filepath=Path, export_format="GLB", export_apply=True, export_image_format="AUTO",
-                              use_selection=True, export_yup=True, export_materials="EXPORT", export_cameras=False,
-                              export_lights=True, export_import_convert_lighting_mode="RAW", export_tangents=True,
-                              export_extras=False)
-    print("[%s] exported %s" % (Name, Path))
-    return Path
+    return ExportCommon.ExportGlb(os.path.join(MESH_DIR, Name + ".glb"), Joined + Simpler + Lights + Collisions, Lights=True)
 
 
 def _ShadeLevel(Object):
