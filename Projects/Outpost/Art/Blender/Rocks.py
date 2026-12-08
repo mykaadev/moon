@@ -21,6 +21,7 @@ import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ExportCommon  # noqa: E402
 import GroundCommon as G  # noqa: E402
 
 # Lunar soil, the dust that settles on rock tops
@@ -428,8 +429,13 @@ def build(name, variant):
         bpy.data.objects.remove(high)
     triangles = G.triangle_count(low)
     print(f"GROUND ROCK {name} triangles {triangles} size {dimensions.round(3)} mean albedo {color.mean(axis=(0, 1)).round(3)}")
+
+    # Simpler levels of detail: the game mesh collapsed again to a half and a quarter of its
+    # triangles; the collapse keeps the UVs, so they share its image
+    angle = 40.0 if variant["kind"] in ("angular", "split", "blocky", "layered") else 60.0
+    levels = ExportCommon.SimplerLevels([low], (0.5, 0.25), lambda simpler: G.shade_by_angle(simpler, angle))
     glb = os.path.join(G.MESHES_DIR, f"{name}.glb")
-    G.export_glb(glb, [low])
+    G.export_glb(glb, [low] + levels)
     G.check_asset(glb, os.path.join(G.PREVIEWS_DIR, f"{name}.png"), view="object")
 
 

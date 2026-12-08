@@ -10,6 +10,16 @@ class FMeshesTest final
 public: // Functions
     FMeshesTest() = delete;
 
+    /** How far Point is from the nearest point of the line from A to B */
+    [[nodiscard]] static float GetSegmentDistance(const FVector& Point, const FVector& A, const FVector& B)
+    {
+        const FVector Along = B - A;
+        const float LengthSquared = Along.LengthSquared();
+        const float Share =
+            LengthSquared > 0.0f ? FMath::Clamp(FVector::DotProduct(Point - A, Along) / LengthSquared, 0.0f, 1.0f) : 0.0f;
+        return (A + Along * Share - Point).Length();
+    }
+
     /** How far along the line it meets the nearest triangle of Data, trying every one; unset when it meets none */
     [[nodiscard]] static TOptional<float> RaycastEvery(
         const FMeshData& Data, const FVector& Start, const FVector& Direction)
@@ -134,12 +144,11 @@ TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses o
 TEST_CASE(
     "Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
 {
-    // A triangle at X = 10 for the full mesh, and a smaller one at X = 5 facing it for a simpler level
+    // A triangle at X = 10 for the full mesh, and the same one at X = 5 for a simpler level
     FMeshData Mesh;
     Mesh.Vertices = {{.Position = {10.0f, -5.0f, -5.0f}}, {.Position = {10.0f, 5.0f, -5.0f}},
-        {.Position = {10.0f, 0.0f, 5.0f}}, {.Position = {5.0f, -1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
-        {.Position = {5.0f, 1.0f, -1.0f}, .Normal = {1.0f, 0.0f, 0.0f}},
-        {.Position = {5.0f, 0.0f, 1.0f}, .Normal = {1.0f, 0.0f, 0.0f}}};
+        {.Position = {10.0f, 0.0f, 5.0f}}, {.Position = {5.0f, -5.0f, -5.0f}}, {.Position = {5.0f, 5.0f, -5.0f}},
+        {.Position = {5.0f, 0.0f, 5.0f}}};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
     Mesh.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 1}};
     FMeshes::Finish(Mesh);
@@ -150,7 +159,7 @@ TEST_CASE(
     CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
-    // The simpler level lies 5 cm from the full mesh along its normals
+    // The simpler level lies 5 cm from the full mesh
     REQUIRE(Mesh.LodErrors.Num() == 2);
     CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
     CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
@@ -169,6 +178,42 @@ TEST_CASE(
     FMeshes::Finish(Spiked);
     REQUIRE(Spiked.LodErrors.Num() == 2);
     CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
+
+    // A corner past an edge the full mesh cuts off is measured to the nearest point of the full mesh, not to what lies
+    // beyond it: the simpler level's corner at (10, 10, 0) is the square root of 50 cm from the full triangle's long
+    // edge, while the large triangle 500 cm below lies straight along its normal
+    FMeshData Cut;
+    Cut.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}},
+        {.Position = {0.0f, 10.0f, 0.0f}}, {.Position = {-100.0f, -100.0f, -500.0f}},
+        {.Position = {100.0f, -100.0f, -500.0f}}, {.Position = {0.0f, 100.0f, -500.0f}},
+        {.Position = {10.0f, 10.0f, 0.0f}}};
+    Cut.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 6, 3, 4, 5};
+    Cut.Sections = {{.FirstIndex = 0, .IndexCount = 6}, {.FirstIndex = 6, .IndexCount = 6, .Lod = 1}};
+    FMeshes::Finish(Cut);
+    REQUIRE(Cut.LodErrors.Num() == 2);
+    CHECK(Cut.LodErrors[1] == doctest::Approx(FMath::Sqrt(50.0f)));
+
+    // A part's simpler level is measured against the part's own full level: the moving piece here lies 2 cm off,
+    // while the body's level matches it exactly
+    FMeshData Parted;
+    Parted.Vertices = {{.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}},
+        {.Position = {0.0f, 10.0f, 0.0f}}, {.Position = {0.0f, 0.0f, 2.0f}}, {.Position = {10.0f, 0.0f, 2.0f}},
+        {.Position = {0.0f, 10.0f, 2.0f}}};
+    Parted.Indices = {0, 1, 2, 3, 4, 5};
+    Parted.Parts = {{.Node = 0}};
+    Parted.Sections = {{.FirstIndex = 0, .IndexCount = 3}, {.FirstIndex = 0, .IndexCount = 3, .Lod = 1},
+        {.FirstIndex = 0, .IndexCount = 3, .Part = 0}, {.FirstIndex = 3, .IndexCount = 3, .Lod = 1, .Part = 0}};
+    FMeshes::Finish(Parted);
+    REQUIRE(Parted.LodErrors.Num() == 2);
+    CHECK(Parted.LodErrors[1] == doctest::Approx(2.0f));
+
+    // A part missing from a simpler level vanishes there, so the level is off by the part's whole size
+    FMeshData Dropped = Parted;
+    Dropped.LodErrors.Clear();
+    Dropped.Sections.Pop();
+    FMeshes::Finish(Dropped);
+    REQUIRE(Dropped.LodErrors.Num() == 2);
+    CHECK(Dropped.LodErrors[1] == doctest::Approx(FMath::Sqrt(200.0f)));
 
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
@@ -208,4 +253,46 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
     const FTransform Placed = FMeshes::GetNodeTransform(Mesh, FMeshes::FindNode(Mesh, "Hitch"));
     CHECK(Placed.Location.Equals(Body.TransformPosition(Hitch.Location), 0.001f));
     CHECK(FMeshes::GetNodeTransform(Mesh, -1).Location.Equals(FVector::Zero()));
+}
+
+TEST_CASE("The nearest point of a triangle lies on the corner, edge or face nearest to the point")
+{
+    const FVector A{0.0f, 0.0f, 0.0f};
+    const FVector B{10.0f, 0.0f, 0.0f};
+    const FVector C{0.0f, 10.0f, 0.0f};
+    const auto Closest = [&](const FVector& Point) { return FMeshes::GetClosestOnTriangle(Point, A, B, C); };
+
+    // Past each corner
+    CHECK(Closest({-5.0f, -5.0f, 3.0f}).Equals(A));
+    CHECK(Closest({15.0f, -2.0f, 3.0f}).Equals(B));
+    CHECK(Closest({-2.0f, 15.0f, 3.0f}).Equals(C));
+
+    // Beside each edge
+    CHECK(Closest({4.0f, -5.0f, 3.0f}).Equals({4.0f, 0.0f, 0.0f}));
+    CHECK(Closest({-5.0f, 4.0f, 3.0f}).Equals({0.0f, 4.0f, 0.0f}));
+    CHECK(Closest({8.0f, 8.0f, 3.0f}).Equals({5.0f, 5.0f, 0.0f}));
+
+    // Above the face
+    CHECK(Closest({2.0f, 3.0f, 7.0f}).Equals({2.0f, 3.0f, 0.0f}));
+
+    // A triangle without area is a line: its nearest point is the nearest point of its edges, wherever its corners lie
+    // along it
+    MRandomStream Random(11);
+    int32 Far = 0;
+    for (int32 Trial = 0; Trial < 2000; ++Trial)
+    {
+        const FVector Start{Random.FloatInRange(-50.0f, 50.0f), Random.FloatInRange(-50.0f, 50.0f), 0.0f};
+        const FVector Along{Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f), 0.5f};
+        const FVector First = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
+        const FVector Second = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
+        const FVector Third = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
+        const FVector Point{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f)};
+        const float Nearest = FMath::Min(FMath::Min(FMeshesTest::GetSegmentDistance(Point, First, Second),
+                                             FMeshesTest::GetSegmentDistance(Point, First, Third)),
+            FMeshesTest::GetSegmentDistance(Point, Second, Third));
+        const float Found = (FMeshes::GetClosestOnTriangle(Point, First, Second, Third) - Point).Length();
+        Far += Found > Nearest + 0.01f ? 1 : 0;
+    }
+    CHECK(Far == 0);
 }

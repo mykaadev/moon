@@ -279,11 +279,39 @@ def Build():
     C.TextDecal("Decal_Charger", "1 CHARGE", C.STENCIL_BLACK, (Cxp + 0.25, -1.3, 1.5), (1, 0, 0), 0.07, Depth=0.05)
 
     # ---- Outside: berms, a cable run and an electrical box
-    for Side in (-1, 1):
-        Berm("Berm%d" % Side, Side, BermMat, "Berms")
+    Berms = [Berm("Berm%d" % Side, Side, BermMat, "Berms") for Side in (-1, 1)]
     C.Box("PowerBox", (0.6, 0.35, 0.8), (Ri + 0.5, Y0 - 0.9, 0.5), (0, 0, 0), Equipment, "Shell", Bevel=0.02)
     C.Box("PowerBoxStand", (0.1, 0.1, 0.5), (Ri + 0.5, Y0 - 0.9, 0.25), (0, 0, 0), Frame, "Shell", Bevel=0.0)
     C.Box("PowerBoxLight", (0.1, 0.02, 0.05), (Ri + 0.62, Y0 - 1.08, 0.8), (0, 0, 0), Sign, "Lamps", Bevel=0.0)
+
+    # ---- Lamps: one wide downlight for each row of ceiling strips, and the flood over the door
+    for i, Y in enumerate((-5.25, -1.75, 1.75, 5.25)):
+        C.Lamp("CeilingLamp%d" % i, (0.0, Y, Zs + Ri - 0.4), (0, 0, -1), Candela=3200.0, Color=(0.92, 0.96, 1.0), Cone=130.0, Blend=0.6)
+    Down = (0.0, -math.sin(math.radians(18)), -math.cos(math.radians(18)))
+    C.Lamp("DoorFlood", (0.0, Hc[1] - 0.1, Hc[2] - 0.2), Down, Candela=8000.0, Color=(0.92, 0.96, 1.0), Cone=100.0, Blend=0.5)
+
+    # ---- Collision: the arch in ten slabs, the walls under it, the floor, the back wall, the apron,
+    # the jambs and berms beside the door, and the props inside along the walls
+    Slabs = 10
+    Inner, Outer = Ri, Ro + 0.1
+    for k in range(Slabs):
+        Mid = math.pi * (k + 0.5) / Slabs
+        R = (Inner + Outer) * 0.5
+        Width = 2.0 * Outer * math.tan(math.pi / (2 * Slabs)) + 0.05
+        C.CollisionBox("Arch%d" % k, (Width, Y1 - Y0 + 0.4, Outer - Inner), (R * math.cos(Mid), 0.0, Zs + R * math.sin(Mid)),
+                       (0, 90.0 - math.degrees(Mid), 0))
+    for Side in (-1, 1):
+        C.CollisionBox("StemWall%d" % Side, (0.55, Y1 - Y0 + 0.3, Zs + 0.08), (Side * (Ri + 0.22), 0.0, (Zs + 0.08) / 2 - 0.04))
+        C.CollisionBox("Jamb%d" % Side, (0.84, 0.46, Zs + 1.6), (Side * (Ri + 0.27), Y0 - 0.2, (Zs + 1.6) / 2))
+    C.CollisionBox("Floor", (2 * Ri, Y1 - Y0, 0.12), (0.0, 0.0, 0.06))
+    C.CollisionHull("BackWall", [(P[0], Y, P[1]) for P in Outline for Y in (Y1 - 0.02, Y1 + 0.24)])
+    C.CollisionHull("Apron", [(X, Y, Z) for (Y, Z) in ((Y0 - 1.6, -0.02), (Y0, -0.02), (Y0, 0.12), (Y0 - 1.1, 0.12)) for X in (-Ri - 0.2, Ri + 0.2)])
+    for B in Berms:
+        C.CollisionHull(B.name, [tuple(V.co) for V in B.data.vertices])
+    C.CollisionBox("Bench", (0.8, 2.6, 1.0), (Bx0 - 0.05, 2.2, 0.5))
+    C.CollisionBox("Rack", (1.0, 2.75, 2.5), (Rx, -2.3, 1.25))
+    C.CollisionBox("Charger", (0.5, 0.7, 1.6), (Cxp, -1.3, 0.8))
+    C.CollisionBox("PowerBox", (0.6, 0.35, 0.9), (Ri + 0.5, Y0 - 0.9, 0.45))
     C.TextDecal("Decal_Power", "PWR 2", C.STENCIL_BLACK, (Ri + 0.45, Y0 - 1.075, 0.62), (0, -1, 0), 0.1, Depth=0.05)
     C.Tube("PowerCable", [(Ri + 0.5, Y0 - 0.9, 0.1), (Ri + 0.5, Y0 - 1.4, 0.04), (Ri + 1.6, Y0 - 2.6, 0.04), (Ri + 4.0, Y0 - 3.0, 0.04)],
            0.035, Rubber, "Shell", 6)

@@ -11,9 +11,11 @@ The scene `Content/Scenes/Outpost` is a lunar outpost at dawn. This page is what
 | `Player Start` | transform only, by the base's center at (-4 m, 4 m), facing 28° |
 | `Terrain` | a `Terrain` component on `TerrainHeight.png`: the engine makes its chunk meshes and its height field collider as it starts, so **do not add a collider** at runtime |
 | Gravity | the scene's `Physics3DSettings` sets the Moon's: (0, 0, -162) cm/s² |
-| Parked rover | `Parked Rover` in the hangar is a static mesh with a box collider; the drivable rover is yours to spawn |
+| Parked rover | `Parked Rover` in the hangar is a static mesh on a hand-made box, 300 × 450 × 200 cm, wheels included; the drivable rover is yours to spawn |
 | Crates | the `Crate Stack` prefab's crates are dynamic bodies, so the rover can push them |
-| Collision from the art | the hangar, landing pad and light masts collide on their own triangles (`Collider3D` shape `Mesh`); crates and fuel tanks on the `COL_Box_` box exported with their art |
+| Collision from the art | every structure, vehicle, crate and fuel tank collides on the `COL_Box_` and `COL_Hull_` shapes exported with its art (`Collider3D` shape `Mesh`): the hangar's arch is ten slabs, a solar row one wedge down to the ground, the habitat a hull with its legs, stairs and the space under it |
+| Levels of detail | every mesh but the Earth has simpler `_LOD1` and `_LOD2` nodes, its finished mesh collapsed to a half and a quarter of its triangles; the engine picks one per copy by its error in pixels, so `show lod` colors them |
+| Moving parts | the comms dish's `PART_Mount` and `PART_Dish`, and the habitat's `PART_Hatch`, which `Airlock`, a sensor in front of it, swings open while a collider on the `Vehicle` layer is inside |
 | Cameras | `Start Camera` (priority 10) is the view. `Hangar Camera`, `Earth Camera` and `Plan Camera` have lower priorities; `camera <name>` in the console, or `-Exec="camera Hangar Camera"`, switches to one |
 
 A camera the game spawns with a priority above 10 takes over the view.
@@ -59,6 +61,8 @@ Every value is a physical unit.
 | Sun | 128,000 lux, white, 10° above the horizon from 150° | the solar constant at the Moon, with no atmosphere to tint or dim it. 10° gives low, long light; at 7° the ground was so much darker than the sun-facing walls that one exposure could not hold both |
 | Earthshine (sky light) | 2 nits, blue, over ground of color #6B6966 (about 15%) | a nearly full Earth gives about 6 lux at night on the Moon; 2 nits gives up-facing shade a trace of blue. The ground sends back its share of the sun: 0.15 × 128,000 lux × sin 10° / π ≈ 1,050 nits, which lights walls (half of it) and undersides; shadows on the ground see only the black sky, so they are nearly black, as on the real Moon |
 | Lamps | glTF emission × `Emissive Scale` | a light mast's lens with emission 20 is 13,660 nits, dimmer than sunlit white paint (~28,000). An LED floodlight is hundreds of thousands of nits, so masts get scale 20, the pad, lander and dish beacons 4 to 5 |
+| Mast floods | one glTF spot light per mast, 120,000 cd, 80° wide, aimed as the floods are; `Emissive Scale` brightens only the lenses, never the light | six LED floods of about 20,000 lm each in a 60° to 80° beam; at 15 m that is about 500 lux, nothing beside the sun but a clear pool in the shadows |
+| Hangar lamps | four 3,200 cd downlights, one per row of ceiling strips, and an 8,000 cd flood over the door, all glTF lights in `Hangar.glb` | about 150 to 300 lux on the floor, an ordinary hangar's light: from inside, the sunlit ground outside is 7 stops brighter |
 
 The Earth is `Earth.glb` (radius 1 m) scaled to 6,371 km, placed 384,400 km away, 14° up along 28°: its real angular size, about 1.9°. It is lit by the same sun, so its phase is right for the time of day. The far depth buffer and drawing relative to the eye keep it sharp at that distance; at 384,400 km a float's step is about 40 m, which nothing can see.
 

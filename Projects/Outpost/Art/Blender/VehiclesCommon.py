@@ -15,6 +15,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+import ExportCommon
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPOST = os.path.dirname(os.path.dirname(HERE))
 MESHES = os.path.join(OUTPOST, "Content", "Meshes")
@@ -84,6 +86,19 @@ def collision_box(name, size, loc=(0, 0, 0)):
     mesh.from_pydata(verts, [], faces)
     obj = bpy.data.objects.new(mesh.name, mesh)
     # out of the render, so the baked shading never sees it
+    obj.hide_render = True
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def collision_hull(name, points):
+    """The convex hull of points (meters) as a shape the game collides with, named COL_Hull_<name>: exported with
+    the asset, never drawn."""
+    bm = ExportCommon.HullBm(points)
+    mesh = bpy.data.meshes.new("COL_Hull_" + name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(mesh.name, mesh)
     obj.hide_render = True
     bpy.context.collection.objects.link(obj)
     return obj
@@ -1173,9 +1188,11 @@ def export_glb(objs, name):
     return path
 
 
-def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, prefix="", export=True, collision=()):
+def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, prefix="", export=True, collision=(),
+                 levels=(0.5, 0.25)):
     """Shades, unwraps, bakes and exports parts as Content/Meshes/<name>.glb.
-    `collision` lists COL_ objects exported beside the parts, untouched by the baking."""
+    `collision` lists COL_ objects exported beside the parts, untouched by the baking; `levels` gives the share of
+    the triangles each simpler level of detail keeps."""
     prepare(objs)
     assign_materials(objs, kinds, prefix)
     unwrap(objs)
@@ -1188,12 +1205,13 @@ def finish_asset(objs, kinds, name, atlas_size=1024, samples=32, ground=False, p
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
         merged = merge_by_material(objs, name)
-        export_glb(merged + list(collision), name)
+        export_glb(merged + ExportCommon.SimplerLevels(merged, levels, shade) + list(collision), name)
         return merged
     return objs
 
 
-def finish_groups(objs, kinds, name, groups, atlas_size=1024, samples=32, ground=False, export=True):
+def finish_groups(objs, kinds, name, groups, atlas_size=1024, samples=32, ground=False, export=True, collision=(),
+                  levels=(0.5, 0.25)):
     """Like finish_asset, with one color image for each group of material kinds."""
     prepare(objs)
     assign_materials(objs, kinds)
@@ -1211,7 +1229,7 @@ def finish_groups(objs, kinds, name, groups, atlas_size=1024, samples=32, ground
         bpy.data.objects.remove(t, do_unlink=True)
     if export:
         merged = merge_by_material(objs, name)
-        export_glb(merged, name)
+        export_glb(merged + ExportCommon.SimplerLevels(merged, levels, shade) + list(collision), name)
         return merged
     return objs
 
@@ -1229,11 +1247,13 @@ def clear_decals():
 def import_glb(path, loc=(0, 0, 0), rot_z=0.0):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
-    # collision pieces are listed, then left out of the numbers and the preview
-    for o in [o for o in new if o.name.startswith("COL_")]:
+    new, levels, shapes = ExportCommon.Split([o for o in bpy.data.objects if o not in before])
+    # collision pieces and simpler levels are listed, then left out of the numbers and the preview
+    for o in shapes:
         print("CHECK collision %s size=%.3f x %.3f x %.3f" % (o.name, *o.dimensions))
-        new.remove(o)
+        bpy.data.objects.remove(o, do_unlink=True)
+    for o in [o for level in levels.values() for o in level]:
+        print("CHECK level %s triangles=%d" % (o.name, sum(len(p.vertices) - 2 for p in o.data.polygons)))
         bpy.data.objects.remove(o, do_unlink=True)
     roots = [o for o in new if o.parent is None]
     from mathutils import Euler

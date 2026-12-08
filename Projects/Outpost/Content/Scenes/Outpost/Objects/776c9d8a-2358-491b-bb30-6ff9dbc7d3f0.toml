@@ -13,6 +13,4 @@ Mesh = "7c91b5fc-dee7-4831-94cc-3a8e0165fb7d"
 EmissiveScale = 5.0
 
 [Components.Collider3D]
-Shape = "Box"
-Size = [420.0, 420.0, 590.0]
-Offset = [0.0, 0.0, 295.0]
+Shape = "Mesh"

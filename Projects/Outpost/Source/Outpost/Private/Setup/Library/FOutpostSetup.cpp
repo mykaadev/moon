@@ -9,10 +9,7 @@ FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameSettings& S
     const MEntity Start = World.Find(Settings.PlayerStartName);
     if (!Start.IsValid())
     {
-        FTransform Fallback;
-        Fallback.Location = Settings.FallbackStart;
-        Fallback.Rotation = FRotator{.Pitch = 0.0f, .Yaw = Settings.FallbackYaw, .Roll = 0.0f}.ToQuat();
-        return Fallback;
+        return {};
     }
     const FTransform Placed = Start.ComputeWorldTransform();
     FTransform Result;
