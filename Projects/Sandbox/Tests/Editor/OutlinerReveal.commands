@@ -1,0 +1,17 @@
+# Selects from the console the way another panel does: the Outliner scrolls the line of the selected entity into
+# view, at the bottom of a long list, then back at the top. The scene is never saved
+scene.open --scene=Scenes/Lights/LocalLights
+entity.create --name=ZzBase --location=[0, 0, 0]
+entity.create --name=ZzMount --parent=ZzBase --location=[0, 0, 0]
+entity.create --name=ZzDish --parent=ZzMount --location=[0, 0, 0]
+script.expect --entity=ZzDish
+select ZzDish
+script.wait --frames=3
+capture.screenshot --file=OutlinerReveal/Bottom.png --panel=Scene.Outliner
+select Camera
+script.wait --frames=3
+capture.screenshot --file=OutlinerReveal/Top.png --panel=Scene.Outliner
+edit.undo
+edit.undo
+edit.undo
+script.expect --entity=ZzBase --missing

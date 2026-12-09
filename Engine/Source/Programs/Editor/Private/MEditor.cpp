@@ -482,7 +482,7 @@ TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const MCommandArgu
     TResult<FCommandResult> Result = Commands->Run(Id, Arguments, EChangeSource::Editor);
     if (Result.IsError())
     {
-        FLog::Warning(LogEditor, "{}", Result.GetError().Message);
+        // The commands already wrote the failure to the log
         SUI::Notify(EUINotify::Warning, Result.GetError().Message);
         return {};
     }

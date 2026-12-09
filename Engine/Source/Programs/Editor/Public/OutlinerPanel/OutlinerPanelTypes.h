@@ -41,9 +41,6 @@ struct FOutlinerLine final
     /** The place of its entity in the list's rows, or of its folder in the list's folders */
     int32 Index = 0;
 
-    /** How many roots a folder's line holds */
-    int32 Count = 0;
-
     /** True when the entity has children in the list, or the folder holds roots */
     bool bHasChildren = false;
 
@@ -134,9 +131,6 @@ struct FOutlinerFolderView final
 {
     /** The folder's name */
     FString Folder{};
-
-    /** How many roots it holds */
-    int32 Count = 0;
 
     /** True when it is selected */
     bool bSelected = false;

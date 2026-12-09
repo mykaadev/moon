@@ -53,7 +53,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     FOutlinerSteps::LinkRows(List);
 
     // The folders of the roots, when they group the list, then the lines to draw
-    if (Data.bShowFolders && !HasFilters(Data) && Data.Search.IsEmpty())
+    if (Data.bShowFolders && IsTree(Data))
     {
         List.Folders = FOutlinerSteps::GetRootFolders(List);
     }
@@ -64,7 +64,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
 void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
 {
     List.Lines.SetNum(0);
-    if (HasFilters(Data) || !Data.Search.IsEmpty())
+    if (!IsTree(Data))
     {
         // A search or a filter shows the matching entities in one flat list
         for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
@@ -83,7 +83,6 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
         List.Lines.Add({
             .bFolder = true,
             .Index = Folder,
-            .Count = Roots != nullptr ? Roots->Num() : 0,
             .bHasChildren = Roots != nullptr,
             .bFolded = bFolded,
         });
@@ -108,16 +107,27 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
 
 void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor)
 {
-    // A selection made elsewhere unfolds the way to its primary entity once; the user may fold or scroll away after
-    const bool bFollow = Editor.GetSelectionSerial() != Data.SeenSelection;
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    // A new selection unfolds the way to its primary entity once; the user may fold or scroll away after
     const MEntity Primary = Editor.GetSelection();
-    if (bFollow)
+    const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
+    Data.List = GatherList(Data, Editor);
+    Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelectedFolder()) : IndexNone;
+}
+
+bool FOutliner::Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary)
+{
+    if (Serial == Data.SeenSelection)
+    {
+        return false;
+    }
+    Data.SeenSelection = Serial;
+
+    // A flat list keeps the user's folds: unfolding there would show nothing and lose them
+    if (IsTree(Data))
     {
         UnfoldTo(Data, Primary);
     }
-    Data.List = GatherList(Data, Editor);
-    Data.RevealLine = bFollow ? FindLine(Data.List, Primary) : IndexNone;
+    return true;
 }
 
 void FOutliner::UnfoldTo(FOutlinerData& Data, MEntity Entity)
@@ -132,7 +142,10 @@ void FOutliner::UnfoldTo(FOutlinerData& Data, MEntity Entity)
         Data.FoldedEntities.Remove(Parent.GetNumber());
         Root = Parent;
     }
-    Data.FoldedFolders.Remove(FString(Root.GetFolder()));
+    if (Data.bShowFolders)
+    {
+        Data.FoldedFolders.Remove(FString(Root.GetFolder()));
+    }
 }
 
 int32 FOutliner::FindLine(const FOutlinerList& List, MEntity Entity)
@@ -145,6 +158,43 @@ int32 FOutliner::FindLine(const FOutlinerList& List, MEntity Entity)
         }
     }
     return IndexNone;
+}
+
+int32 FOutliner::FindSelectionLine(const FOutlinerList& List, MEntity Primary, FStringView Folder)
+{
+    if (Primary.IsValid() || Folder.IsEmpty())
+    {
+        return FindLine(List, Primary);
+    }
+    for (int32 Line = 0; Line < List.Lines.Num(); ++Line)
+    {
+        if (List.Lines[Line].bFolder && List.Folders[List.Lines[Line].Index] == Folder)
+        {
+            return Line;
+        }
+    }
+    return IndexNone;
+}
+
+TArray<MEntity> FOutliner::GetRange(const FOutlinerList& List, MEntity From, MEntity To)
+{
+    // The entities' lines between the two, in the order they are drawn, with To last
+    const int32 FromLine = FindLine(List, From);
+    const int32 ToLine = FindLine(List, To);
+    TArray<MEntity> Range;
+    if (FromLine != IndexNone && ToLine != IndexNone)
+    {
+        for (int32 Line = FMath::Min(FromLine, ToLine); Line <= FMath::Max(FromLine, ToLine); ++Line)
+        {
+            const FOutlinerLine& Shown = List.Lines[Line];
+            if (!Shown.bFolder && List.Rows[Shown.Index].Entity != To)
+            {
+                Range.Add(List.Rows[Shown.Index].Entity);
+            }
+        }
+    }
+    Range.Add(To);
+    return Range;
 }
 
 bool FOutliner::TakeReveal(FOutlinerData& Data, int32 Line)
@@ -186,7 +236,6 @@ FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor
     const FString& Folder = Data.List.Folders[Line.Index];
     return {
         .Folder = Folder,
-        .Count = Line.Count,
         .bSelected = Editor.GetSelectedFolder() == Folder,
         .bFolded = Line.bFolded,
     };
@@ -243,7 +292,7 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
 FStringView FOutliner::GetWorldTag(MEditor& Editor)
 {
     return Editor.IsPlaying() ? FStringView("Play world")
-                              : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
+                              : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView());
 }
 
 EUITone FOutliner::GetWorldTagTone(MEditor& Editor)
@@ -301,22 +350,7 @@ void FOutliner::Click(FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool
     }
     else
     {
-        // The entities' lines between the primary one and the clicked one, in the order they are drawn
-        const int32 From = FindLine(Data.List, Editor.GetSelection());
-        const int32 To = FindLine(Data.List, Entity);
-        TArray<MEntity> Range;
-        if (From != IndexNone && To != IndexNone)
-        {
-            for (int32 Line = FMath::Min(From, To); Line <= FMath::Max(From, To); ++Line)
-            {
-                const FOutlinerLine& Shown = Data.List.Lines[Line];
-                if (!Shown.bFolder && Data.List.Rows[Shown.Index].Entity != Entity)
-                {
-                    Range.Add(Data.List.Rows[Shown.Index].Entity);
-                }
-            }
-        }
-        Range.Add(Entity);
+        const TArray<MEntity> Range = GetRange(Data.List, Editor.GetSelection(), Entity);
         Editor.SelectMany(Range);
     }
     Data.SeenSelection = Editor.GetSelectionSerial();

@@ -159,7 +159,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     const FCommandDesc* const Command = Find(Id);
     if (Command == nullptr)
     {
-        return CountRun(Line, MakeError("There is no command '{}'.", Id));
+        return CountRun(Line, Source, MakeError("There is no command '{}'.", Id));
     }
 
     // The arguments must be inputs of the command, and the required inputs must be there
@@ -173,26 +173,26 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
         if (!bKnown)
         {
             return CountRun(
-                Line, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
+                Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
         }
     }
     for (const FCommandInput& Input : Command->Inputs)
     {
         if (Input.bRequired && Arguments.Find(Input.Name) == nullptr)
         {
-            return CountRun(Line, MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command)));
+            return CountRun(Line, Source, MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command)));
         }
     }
     if (Command->CanRun && !Command->CanRun())
     {
-        return CountRun(Line, MakeError("{} cannot run now.", Command->Title));
+        return CountRun(Line, Source, MakeError("{} cannot run now.", Command->Title));
     }
 
     // The function may register or remove commands, so it runs from a copy
     const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Function = Command->Run;
     if (!Command->bUndoable)
     {
-        return CountRun(Line, Function(Arguments));
+        return CountRun(Line, Source, Function(Arguments));
     }
     TResult<FCommandResult> Result = MakeError("");
     {
@@ -203,13 +203,14 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
             Transactions->AddCommand(Line);
         }
     }
-    return CountRun(Line, MoveTemp(Result));
+    return CountRun(Line, Source, MoveTemp(Result));
 }
 
-TResult<FCommandResult> MCommands::CountRun(FStringView Line, TResult<FCommandResult> Result)
+TResult<FCommandResult> MCommands::CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)
 {
+    // The console and the tools print their own errors; a failure in the editor's panels and menus warns in the log
     ++RunCount;
-    if (!Result.IsOk())
+    if (!Result.IsOk() && Source == EChangeSource::Editor)
     {
         FLog::Warning(LogCommands, "{}: {}", Line, Result.GetError().Message);
     }
@@ -221,11 +222,14 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     const TArray<FString> Words = FString(Line).Split(" ", true);
     if (Words.IsEmpty())
     {
-        return MakeError("The line has no command.");
+        return CountRun(Line, Source, MakeError("The line has no command."));
     }
     const TResult<MCommandArguments> Arguments =
         MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
-    ENGINE_RETURN_IF_ERROR(Arguments);
+    if (Arguments.IsError())
+    {
+        return CountRun(Line, Source, TResult<FCommandResult>(Arguments.GetError()));
+    }
     return Run(Words[0], *Arguments, Source);
 }
 

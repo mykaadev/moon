@@ -125,8 +125,9 @@ If there is no session, the editor opens the startup scene.
 - **The selection ring.** Each document keeps its last 20 selections. Previous Selection (Ctrl Alt Z) and Next Selection (Ctrl Alt Y) step through them, so a hand-built selection of 40 lights is never more than a key away.
 - **Undo.** Selecting on its own is not an undo step. Each undo record stores the selection before and after the change, and undo puts it back, so Ctrl Z shows you what it changed.
 - **Reveal.**
-  - When the selection changes from anywhere except the Outliner, the Outliner unfolds the primary's parents once and scrolls it to the middle if it is off-screen. If it is already visible, the list does not move.
-  - Reveal fires only on a change, so the user can scroll away freely.
+  - When the selection changes other than by a click on the Outliner's rows, the Outliner unfolds the primary's parents once and scrolls it to the middle if it is off-screen. If it is already visible, the list does not move. The Outliner's own + and menu commands reveal what they made. A selected folder is revealed the same way.
+  - Reveal fires only on a change, so the user can scroll away freely. Clicking again what is already selected is no change and does not scroll back.
+  - While a search or filter flattens the list, nothing unfolds, and Collapse All and Expand All are unavailable.
 - **Assets have their own selection.** The Content Browser's selection is a set of assets, separate from the entity selection. Selecting an asset never changes Details. "Use Selected" on asset fields reads it.
 - **One routine to go somewhere.** `Reveal(location)` is the only "go there" in the editor. A location is a document plus entity plus property path, or an asset, or a file and line.
   - For an entity, it activates the tab, selects the entity, reveals it in the Outliner, and scrolls Details to the property and flashes it.
@@ -813,6 +814,7 @@ These are small changes to today's code that ship first.
 | 1.9 | Declutter by the cut lists of `UILanguage.md`: the menu bar File · Edit · Entity · Window · Help with each item once; one way per action (palette, delete, create, Insights, history, configuration); no developer internals on screen (GUIDs, How Fields Map, C++ class names, the palette's JSON schema, the Outliner Id column); one Perspective control; empty panels say what to do in one line; the layout label stops changing the title bar | M | Main, menus, Details, Outliner, palette, viewport |
 | 1.10 | The navigation disc sets the view (owner, 2026-12-09): a click on an axis ball looks along it in orthographic; dragging the disc orbits freely and returns to perspective; any orbit from an orthographic view returns to perspective. The view menu loses its Top, Bottom, Left, Right, Front and Back list. The balls light on hover with the view's name as a tooltip. The move hint under the viewport ("right drag + WASD: fly...") goes; the keys live in the view label's tooltip | S | Editor3D, viewport |
 | 1.11 | The selection shows as an outline around what is selected, in the accent color, seen through what covers it at lower strength; the box around a selected mesh goes (it stays as a Show ▾ option, Bounds). Prefab instances keep the accent; a hovered entity gets a faint outline | M | Editor3D, viewport, renderer |
+| 1.12 | Board first: the Outliner's Show Folders and Sort Z to A live only in Filter › View, which the Outliner board does not show; the board gives them one home (⋯ or Filter), then the code follows. The empty-space menu matches its board (Paste · Select All) | S | Outliner |
 
 Exit test: 4.1 step 2, 4.7 steps 1–2, an `asset.open Meshes/Rover` without its extension, a click on each axis ball and a drag back to perspective, a selected rover outlined and not boxed, and the screenshots of every menu and the main frame next to the Main board with no item the cut lists remove.
 
@@ -822,7 +824,7 @@ Nothing in later phases starts before rows 2.1 and 2.2.
 
 | Row | What | Effort | Screens |
 |---|---|---|---|
-| 2.1 | `MEditorDocument` gains kind, asset id, editable/undo/dirty flags, the selection as entity ids with serial, source and ring, hidden and locked state, and view state per pane. `MTransactions::FRecord` stores selection before and after | L | all |
+| 2.1 | `MEditorDocument` gains kind, asset id, editable/undo/dirty flags, the selection as entity ids with serial, source and ring, hidden and locked state, and view state per pane. `MTransactions::FRecord` stores selection before and after. Unit tests of the serial: none for the same selection, one when only the folder changes, a clear on Play, Stop and a tab switch | L | all |
 | 2.2 | `FEditorDocumentContext` is passed to every panel. This mechanically replaces about 180 call sites of `GetShownWorld`, `GetSelection` and the like | L | all |
 | 2.3 | Per-view flags in `FRenderFrame`: producers tag shapes by category, and each view filters by its own flags. Games keep `show` as the default set | L | Viewport, documents |
 | 2.4 | Focus and key scopes: click-only focus, the routing order, the closed hover list, `CanRun` with a reason, key text from the registry. `HoldShortcuts` and ImGui keyboard navigation go | L | all |

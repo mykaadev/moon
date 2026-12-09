@@ -19,13 +19,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | Panel | Shows |
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
-| **Outliner** | the entities as a tree, with folders, search and filters. A selection made anywhere else unfolds its row once and scrolls it to the middle when it is out of sight; ⋯ › Columns adds Type and Id |
+| **Outliner** | the entities as a tree, with folders, search and filters. A new selection, from anywhere but a click on its rows, unfolds the way to the entity once and scrolls its row (or the selected folder's) to the middle when it is out of sight; while searching, the folds stay as they were. ⋯ › Columns adds Type and Id; ⋯ › Collapse All and Expand All fold the whole tree |
 | **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
 | **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
-| **History** | the undo history of the edit world. A command that fails prints a warning in the Output Log |
+| **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
@@ -110,6 +110,8 @@ property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
 ```
 
 A switch, such as `play.start --simulate`, is on when given alone or with any value but `false`. A menu item that a command can do runs that command, so the menu, the palette and the console never drift apart.
+
+A command that fails from a panel, menu or shortcut prints a warning in the Output Log; the console and the CLI print their own errors.
 
 A transaction keeps each touched entity's saved values before and after; undo puts the "before" back. An entity that undo brings back keeps its id, so references to it still work. The play world keeps no history.
 

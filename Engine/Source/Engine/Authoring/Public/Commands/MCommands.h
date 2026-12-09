@@ -98,6 +98,6 @@ private: // Variables
     uint64 RunCount = 0;
 
 private:
-    /** Counts a run and prints a warning when it failed, then hands Result back */
-    TResult<FCommandResult> CountRun(FStringView Line, TResult<FCommandResult> Result);
+    /** Counts a run and, when one from the editor failed, prints a warning; then hands Result back */
+    TResult<FCommandResult> CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
 };

@@ -6,6 +6,7 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Logging/Library/FLog.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
@@ -99,6 +100,43 @@ TEST_CASE("Commands check their inputs and whether they can run")
     CHECK_FALSE(Test.Commands.CanRun("entity.create"));
     CHECK(Test.Fail("entity.create").Contains("cannot run now"));
     CHECK(Test.Transactions.Num() == 0);
+}
+
+// Keeps the warnings written while it listens
+class FWarningListener final : public ILogListener
+{
+public: // Functions
+    //~ Begin ILogListener
+    void OnLogLine(const FLogLine& Line) override
+    {
+        if (Line.Level == ELogLevel::Warning)
+        {
+            Warnings.Add(Line.Message);
+        }
+    }
+    //~ End ILogListener
+
+public: // Variables
+    /** The warnings, oldest first */
+    TArray<FString> Warnings;
+};
+
+TEST_CASE("A command that fails from the editor warns once in the log; the console and tools print their own errors")
+{
+    FCommandTestWorld Test;
+    FWarningListener Listener;
+    FLog::AddListener(Listener);
+    (void)Test.Commands.RunLine("entity.rename --entity=Nope --name=Hero", EChangeSource::Editor);
+    (void)Test.Commands.RunLine("entity.create name", EChangeSource::Editor);
+    (void)Test.Commands.RunLine("entity.fly", EChangeSource::Console);
+    (void)Test.Commands.RunLine("entity.fly", EChangeSource::Tool);
+    (void)Test.Commands.RunLine("entity.create --name=Rock", EChangeSource::Editor);
+    FLog::RemoveListener(Listener);
+
+    REQUIRE(Listener.Warnings.Num() == 2);
+    CHECK(Listener.Warnings[0].StartsWith("entity.rename"));
+    CHECK(Listener.Warnings[1].StartsWith("entity.create name"));
+    CHECK(Test.Commands.GetRunCount() == 5);
 }
 
 TEST_CASE("A command with menus shows in each menu it names, in the order commands were registered")

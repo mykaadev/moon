@@ -25,7 +25,7 @@ Children = [2, 3]
 
 [[Node]]
 Id = 7
-Tabs = ["Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
 Active = "Assets.ContentBrowser"
 Docks = ["Bottom"]
 
@@ -54,5 +54,5 @@ Active = "Scene.Details"
 Docks = ["RightBottom", "Right"]
 
 [Panels]
-Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings", "Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings", "Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
 Closed = ["Debug.Stats", "Debug.Insights", "Scene.History"]

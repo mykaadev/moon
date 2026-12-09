@@ -45,8 +45,16 @@ TArray<FMenuItem> FOutliner::BuildMoreMenu(const FOutlinerData& Data)
     Items.Add(FMenus::Action("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
     Items.Add(FMenus::Action("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(FMenus::SubmenuEnd());
-    Items.Add(FMenus::Action("Collapse All", EOutlinerAction::FoldAll));
-    Items.Add(FMenus::Action("Expand All", EOutlinerAction::UnfoldAll));
+    if (IsTree(Data))
+    {
+        Items.Add(FMenus::Action("Collapse All", EOutlinerAction::FoldAll));
+        Items.Add(FMenus::Action("Expand All", EOutlinerAction::UnfoldAll));
+    }
+    else
+    {
+        Items.Add(FMenus::Unavailable("Collapse All", "Clear the search first"));
+        Items.Add(FMenus::Unavailable("Expand All", "Clear the search first"));
+    }
     return Items;
 }
 
@@ -117,7 +125,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
     return Items;
 }
 
-TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& Editor)
+TArray<FMenuItem> FOutliner::BuildEmptyMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Header("Outliner"));
@@ -125,8 +133,6 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& 
     const FString Sprite[] = {FString("entity.create --name=Sprite"), FString("component.add --component=Sprite")};
     Items.Add(FMenus::Lines(Editor, "entity.create", "Create Sprite", Sprite));
     Items.Add(FMenus::Paste(Editor, "Paste"));
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
     return Items;
 }
 

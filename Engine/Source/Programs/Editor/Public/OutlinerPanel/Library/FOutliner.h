@@ -27,10 +27,20 @@ public: // Functions
     // The list
 
     /**
-     * Gathers the list of this frame into Data. When the selection changed since the last frame, from anywhere but
-     * the Outliner, it first unfolds the way to the primary entity, and asks for its line to be scrolled into view
+     * Gathers the list of this frame into Data. When the selection changed since the last frame, other than by a click
+     * on the Outliner's rows, it first unfolds the way to the primary entity, and asks for the line of that entity, or
+     * of the selected folder, to be scrolled into view
      */
     static void Refresh(FOutlinerData& Data, class MEditor& Editor);
+
+    /**
+     * Takes the selection change Serial: true once for a change the list has not seen, and then, when the list shows
+     * a tree, unfolds the way to Primary
+     */
+    static bool Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary);
+
+    /** True when the list shows a tree: no search and no filter flatten it */
+    [[nodiscard]] static bool IsTree(const FOutlinerData& Data) { return !HasFilters(Data) && Data.Search.IsEmpty(); }
 
     /** The shown world's entities as rows, sorted and filtered by Data, with the folders, the lines and the counts */
     [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
@@ -41,11 +51,17 @@ public: // Functions
      */
     static void BuildLines(const FOutlinerData& Data, FOutlinerList& List);
 
-    /** Unfolds Entity's parents and the folder of its root, so its line shows */
+    /** Unfolds Entity's parents and, while folders show, the folder of its root, so its line shows */
     static void UnfoldTo(FOutlinerData& Data, MEntity Entity);
 
     /** The place of Entity's line in List's lines, or IndexNone when it has none */
     [[nodiscard]] static int32 FindLine(const FOutlinerList& List, MEntity Entity);
+
+    /** The place of Primary's line, or of Folder's line when Primary is not valid, or IndexNone */
+    [[nodiscard]] static int32 FindSelectionLine(const FOutlinerList& List, MEntity Primary, FStringView Folder);
+
+    /** The entities whose lines lie from From's to To's, folders skipped, To last: To alone when either has no line */
+    [[nodiscard]] static TArray<MEntity> GetRange(const FOutlinerList& List, MEntity From, MEntity To);
 
     /** True once when Line is the line to scroll into view */
     [[nodiscard]] static bool TakeReveal(FOutlinerData& Data, int32 Line);
@@ -79,7 +95,7 @@ public: // Functions
     /** Turns every filter off and clears the search */
     static void ClearFilters(FOutlinerData& Data);
 
-    /** The world the list shows, as its tag says it */
+    /** The tag of the world the list shows when it is not the scene's edit world, such as Play world, or empty */
     [[nodiscard]] static FStringView GetWorldTag(class MEditor& Editor);
 
     /** The tone of the world's tag */
@@ -131,7 +147,7 @@ public: // Functions
     /** The Filter menu */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
-    /** The More menu: the columns to show, and folding everything */
+    /** The ⋯ menu: the columns to show, and folding everything while the list is a tree */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);
 
     /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
@@ -141,7 +157,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildFolderMenu(const FOutlinerData& Data, class MEditor& Editor, FStringView Folder);
 
     /** The menu of the empty space */
-    [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
+    [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(class MEditor& Editor);
 
     /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
     [[nodiscard]] static FRunResult RunMenuItem(

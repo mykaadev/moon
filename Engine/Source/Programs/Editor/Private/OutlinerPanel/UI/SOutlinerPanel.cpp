@@ -94,14 +94,23 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
         SUI::EndPopupMenu();
     }
     SUI::SameLine();
+
+    // The search fills the width; a tag only when the list is not the edit world; + and ⋯ at the right end
     const FStringView WorldTag = FOutliner::GetWorldTag(Editor);
-    const float TagWidth = SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f);
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 2.0f - TagWidth - SUI::GetItemSpacing().X * 3.0f
+    const float TagWidth = WorldTag.IsEmpty() ? 0.0f
+                                              : SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f)
+            + SUI::GetItemSpacing().X;
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 2.0f - TagWidth - SUI::GetItemSpacing().X * 2.0f
         - SUI::GetPanelMargin());
     FString Search = FOutliner::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search name, type or id"))
     {
         FOutliner::SetSearch(Data, Search);
+    }
+    if (!WorldTag.IsEmpty())
+    {
+        SUI::SameLine();
+        SUI::Badge(WorldTag, FOutliner::GetWorldTagTone(Editor));
     }
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Plus, "Create entity", EUIButton::Secondary))
@@ -118,8 +127,6 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
         DrawMenu(FOutliner::BuildMoreMenu(Data));
         SUI::EndPopupMenu();
     }
-    SUI::SameLine();
-    SUI::Badge(WorldTag, FOutliner::GetWorldTagTone(Editor));
 }
 
 void SOutlinerPanel::DrawChips()
@@ -202,7 +209,7 @@ void SOutlinerPanel::DrawMenus()
     }
     if (SUI::BeginPopupMenu(EmptyMenuId))
     {
-        DrawMenu(FOutliner::BuildEmptyMenu(Data, Editor));
+        DrawMenu(FOutliner::BuildEmptyMenu(Editor));
         SUI::EndPopupMenu();
     }
 }
@@ -263,7 +270,7 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
         OpenMenu = FolderMenuId;
     }
     SUI::TableColumn();
-    if (SUI::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Show what it holds" : "Fold it"))
+    if (SUI::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Expand" : "Collapse"))
     {
         FOutliner::ToggleFolded(Data, FStringView(Folder.Folder));
     }
@@ -278,8 +285,8 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
     }
     if (FOutliner::AreIdsShown(Data))
     {
+        // A folder has no id
         SUI::TableColumn();
-        SUI::TextInFont(FString::Format("{}", Folder.Count), EUIFont::MonoSmall, EUITone::Dim);
     }
 }
 
@@ -334,7 +341,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     if (Row.bHasChildren)
     {
         if (SUI::IconButton(Row.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown,
-                Row.bFolded ? "Show its children" : "Fold its children"))
+                Row.bFolded ? "Expand" : "Collapse"))
         {
             FOutliner::ToggleFolded(Data, Row.Entity);
         }

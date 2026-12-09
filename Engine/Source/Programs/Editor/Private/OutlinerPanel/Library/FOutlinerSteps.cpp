@@ -138,17 +138,16 @@ int32 FOutlinerSteps::CountKind(const FOutlinerList& List, FStringView Kind)
 
 void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
+    // Every parent and every folder of a root, hidden folders too, so turning folders on shows them folded
+    Data.FoldedEntities.SetNum(0);
     for (const FOutlinerRow& Row : Data.List.Rows)
     {
         if (Data.List.Children.Find(Row.Entity.GetNumber()) != nullptr)
         {
-            Data.FoldedEntities.AddUnique(Row.Entity.GetNumber());
+            Data.FoldedEntities.Add(Row.Entity.GetNumber());
         }
     }
-    for (const FString& Folder : Data.List.Folders)
-    {
-        Data.FoldedFolders.AddUnique(Folder);
-    }
+    Data.FoldedFolders = GetRootFolders(Data.List);
 }
 
 void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree)

@@ -339,7 +339,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     }
     SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More actions", EUIButton::Secondary))
+    if (SUI::IconButton(EUIIcon::More, "More", EUIButton::Secondary))
     {
         SUI::OpenPopupMenu("ProjectActions");
     }

@@ -47,7 +47,7 @@ Docks = ["Center"]
 
 [[Node]]
 Id = 7
-Tabs = ["Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
 Active = "Assets.ContentBrowser"
 Docks = ["Bottom"]
 
