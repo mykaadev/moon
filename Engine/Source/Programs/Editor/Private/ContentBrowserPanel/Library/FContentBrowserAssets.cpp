@@ -106,6 +106,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
         "The details beside the tiles list what points at the asset"));
     Items.Add(FMenus::Action("Copy GUID", EContentAction::CopyId));
+    FMenus::AddExtensions(Items, Editor, "ContentBrowser.Context", MCommandArguments().Set("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
     FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {},

@@ -20,22 +20,38 @@
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
+    // The menu's own items, then those that modules add at its extension point, such as MainMenu.Tools
+    TArray<FMenuItem> Items;
+    FStringView Point;
     switch (Menu)
     {
     case EMainMenu::File:
-        return BuildFileMenu(Editor);
+        Items = BuildFileMenu(Editor);
+        Point = "MainMenu.File";
+        break;
     case EMainMenu::Edit:
-        return BuildEditMenu(Editor);
+        Items = BuildEditMenu(Editor);
+        Point = "MainMenu.Edit";
+        break;
     case EMainMenu::Entity:
-        return BuildEntityMenu(Editor);
+        Items = BuildEntityMenu(Editor);
+        Point = "MainMenu.Entity";
+        break;
     case EMainMenu::Build:
-        return BuildBuildMenu(Editor);
+        Items = BuildBuildMenu(Editor);
+        Point = "MainMenu.Build";
+        break;
     case EMainMenu::Tools:
-        return BuildToolsMenu(Editor);
+        Items = BuildToolsMenu(Editor);
+        Point = "MainMenu.Tools";
+        break;
     case EMainMenu::Help:
-        return BuildHelpMenu(Editor);
+        Items = BuildHelpMenu(Editor);
+        Point = "MainMenu.Help";
+        break;
     }
-    return {};
+    FMenus::AddExtensions(Items, Editor, Point);
+    return Items;
 }
 
 TArray<FMenuItem> FMainWindow::BuildViewItems(MEditor& Editor)
@@ -175,7 +191,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     FStatusBarView View{.State = FString("Ready"), .StateTone = EUITone::Accent};
     if (const MProjectBuildTask* const Build = FEditorBuilds::GetTask(Editor); Build != nullptr && Build->IsBuilding())
     {
-        View.State = FString::Format("Building {:.0f}%", Build->GetProgress() * 100.0f);
+        View.State = "Building";
     }
     else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
     {

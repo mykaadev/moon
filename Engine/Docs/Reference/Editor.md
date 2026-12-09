@@ -122,6 +122,75 @@ A transaction keeps each touched entity's saved values before and after; undo pu
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
 | Ctrl B, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
+| F9 | save a picture of the viewport, also while the game plays |
+
+### Command files and pictures
+
+A command file is console lines, one a line; `#` starts a comment:
+
+```text
+# Shots.commands
+scene.open --scene=Scenes/Arena
+entity.create --name=Rock --location=[0, 120, 0]
+script.wait --frames=10
+capture.screenshot --file=Saved/Shots/Arena.png
+capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
+```
+
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not); a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+
+`capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
+
+### Menus that modules extend
+
+A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. The editor and `<Project>CLI` call each module's `RegisterCommands` after their own:
+
+```cpp
+void RegisterCommands(MCommands& Commands) override
+{
+    Commands.Register({.Id = "sandbox.describe", .Title = "Describe Entity", ...,
+        .Inputs = {{.Name = "entity", .Type = "entity", .bRequired = true}},
+        .Menus = {"Outliner.Context", "Viewport.Context"}});
+}
+```
+
+| Extension point | Menu | Gives the inputs |
+| --- | --- | --- |
+| `MainMenu.File` ... `MainMenu.Help` | each menu of the bar | none |
+| `Outliner.Context` | right-click an entity | `entity`, `entities` |
+| `Viewport.Context` | right-click the viewport | `location`, and `entity` when one is selected |
+| `ContentBrowser.Context` | right-click an asset | `asset` |
+| `Details.Property` | right-click a property | `entity`, `path` |
+| `Panel.Tab` | right-click a panel's tab | `panel` |
+
+The menu passes only the inputs the command declares. The items go after the menu's own, before a destructive one such as Delete, each with a purple `plugin` badge; one whose required input the menu cannot give now stays visible, disabled, and says why.
+
+### Background tasks
+
+Work that takes many frames, such as a build, runs as a background task in the editor's one task list. Each task advances once a frame and says how far it got:
+
+```cpp
+FEditorTasks::Start(Editor.GetTaskData(), {
+    .Text = "Building Sandbox (Development)",
+    .Update = [&](FEditorTask& Task) {
+        Build.Update();
+        Task.Done = Build.GetSteps().Done;
+        Task.Total = Build.GetSteps().Total;
+        return Build.IsBuilding();
+    },
+    .Cancel = [&]() { Build.Cancel(); },
+});
+```
+
+The status bar shows the newest task as a strip after the scene name: a dot, its text, its steps as `12 / 340`, a thin bar and Cancel, with a `+2` tag when more run. A click on the strip lists every task in the same row widget, `SUI::TaskProgress`. While a build runs, the state chip just says `Building`; the strip is the one progress view. A task leaves the list once it has ended.
+
+| Command | Does |
+| --- | --- |
+| `task.list` | prints each task: its number, its text, its steps |
+| `task.cancel --id=3` | stops task 3; without `--id`, every task that can be stopped (none is fine) |
+| `script.wait --tasks` | holds a command file's next line until every task has ended; the line fails when a task failed |
+
+A task that fails prints why in the console. `build.cancel` is the short way to `task.cancel` the build: both stop it the same way.
 
 ## The command-line tool
 

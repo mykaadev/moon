@@ -4,6 +4,9 @@
 #include "Components/MComponentRegistry.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
+#include "Scripts/Data/FEditorScriptData.h"
+#include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
@@ -22,6 +25,60 @@ TEST_CASE("A build keeps its first compiler errors, and not its warnings or othe
     FEditorBuilds::ReadLines(Errors, Lines);
     REQUIRE(Errors.Num() == 1);
     CHECK(Errors[0].Contains("'Speed' was not declared"));
+}
+
+TEST_CASE("A background task advances each frame, shows its steps, stops on cancel and leaves the list when it ends")
+{
+    FEditorTaskData Data;
+    bool bStopped = false;
+    const int32 Counting = FEditorTasks::Start(Data, {
+                                                         .Text = "Counting",
+                                                         .Total = 3,
+                                                         .Update = [&bStopped](FEditorTask& Task)
+    {
+        ++Task.Done;
+        return !bStopped && Task.Done < Task.Total;
+    },
+                                                         .Cancel = [&bStopped]()
+    {
+        bStopped = true;
+    },
+                                                     });
+    const int32 Waiting = FEditorTasks::Start(Data, {.Text = "Waiting", .Update = [](FEditorTask&)
+    {
+        return true;
+    }});
+    CHECK(Waiting == Counting + 1);
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "0 / 3");
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[1]).IsEmpty());
+
+    CHECK(FEditorTasks::Advance(Data).IsEmpty());
+    CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "1 / 3");
+    CHECK(FEditorTasks::Describe(Data) == FString::Format("{}  Counting  1 / 3\n{}  Waiting  (cannot be stopped)", Counting, Waiting));
+
+    // Only a task that has a Cancel can be stopped; it leaves the list at its next update
+    CHECK(!FEditorTasks::Cancel(Data, Waiting).IsOk());
+    CHECK(!FEditorTasks::Cancel(Data, 99).IsOk());
+    REQUIRE(FEditorTasks::Cancel(Data, Counting).IsOk());
+    CHECK(bStopped);
+    CHECK(FEditorTasks::Advance(Data).IsEmpty());
+    REQUIRE(Data.Tasks.Num() == 1);
+    CHECK(Data.Tasks[0].Id == Waiting);
+
+    // A task that ends with an error says why
+    FEditorTasks::Start(Data, {.Text = "Failing", .Update = [](FEditorTask& Task)
+    {
+        Task.Error = "no compiler";
+        return false;
+    }});
+    const TArray<FString> Failures = FEditorTasks::Advance(Data);
+    REQUIRE(Failures.Num() == 1);
+    CHECK(Failures[0] == "'Failing' failed: no compiler");
+    CHECK(Data.Tasks.Num() == 1);
+
+    FEditorTasks::CancelAll(Data);
+    CHECK(Data.Tasks.IsEmpty());
+    CHECK(FEditorTasks::Describe(Data) == "No background tasks.");
 }
 
 TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one replaces it")
@@ -178,4 +235,27 @@ TEST_CASE("A mesh part's name picks from the parts of the mesh beside it, Body f
     CHECK(Picker.bMissing);
     CHECK(FProperties::Pick(*Part, Context, 0, {}));
     CHECK(Mesh.Part.IsEmpty());
+}
+
+TEST_CASE("A command file runs its lines trimmed, without blank lines and comments")
+{
+    const TArray<FString> Lines = FEditorScripts::ReadLines("# Shots\n\n  entity.create --name=Rock  \r\n"
+                                                            "   # a note\ncapture.screenshot --file=Rock.png\n");
+    REQUIRE(Lines.Num() == 2);
+    CHECK(Lines[0] == "entity.create --name=Rock");
+    CHECK(Lines[1] == "capture.screenshot --file=Rock.png");
+}
+
+TEST_CASE("A command file's report lists each line, the pictures saved and whether all succeeded")
+{
+    FEditorScriptData Data{.Path = "Shots.commands"};
+    Data.Records.Add({.Line = "entity.create --name=Rock", .Result = "Created \"Rock\"."});
+    Data.Pictures.Add("Saved/Rock.png");
+    CHECK(FEditorScripts::MakeReport(Data, {})
+        == R"({"file":"Shots.commands","ok":true,"lines":[{"line":"entity.create --name=Rock","ok":true,)"
+           R"("message":"Created \"Rock\"."}],"pictures":["Saved/Rock.png"],"error":null})");
+
+    Data.Records.Add({.Line = "entity.fly", .Result = "No command 'entity.fly'.", .bSucceeded = false});
+    CHECK(FEditorScripts::MakeReport(Data, {}).Contains(R"("ok":false,"lines")"));
+    CHECK(FEditorScripts::MakeReport({}, "No such file.").EndsWith(R"("error":"No such file."})"));
 }

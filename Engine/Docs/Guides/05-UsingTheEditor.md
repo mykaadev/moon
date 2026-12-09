@@ -1,6 +1,6 @@
 # 5. Using the Editor
 
-**Guide 5 of 11** · Previous: [4. Building and Running](04-BuildingAndRunning.md) · Next: [6. Your First Behavior](06-YourFirstBehavior.md)
+**Guide 5 of 12** · Previous: [4. Building and Running](04-BuildingAndRunning.md) · Next: [6. Your First Behavior](06-YourFirstBehavior.md)
 
 You will place an entity, move and change it, play the scene, and save it.
 

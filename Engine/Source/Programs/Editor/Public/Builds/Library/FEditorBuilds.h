@@ -4,11 +4,10 @@
 #include "CoreMinimal.h"
 
 // The editor's builds of its project: Build & Run builds the game and starts it, a restart
-// with a build builds the editor itself. Update follows the running build each frame, logging
-// the compiler's errors and warnings line by line
+// with a build builds the editor itself. Each build runs as a background task that follows it
+// each frame, logging the compiler's errors and warnings line by line
 //
 //     FEditorBuilds::Start(Editor, true);
-//     FEditorBuilds::Update(Editor);
 class FEditorBuilds final
 {
 public: // Functions
@@ -44,15 +43,15 @@ public: // Functions
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
 
-    /** Follows the running build: its lines go to the log, and its end to a notice; call it each frame */
-    static void Update(class MEditor& Editor);
-
     /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
-    /** Makes Started the latest build, with no errors yet */
-    static void Take(FEditorBuildData& Data, TUniquePtr<class MProjectBuildTask> Started);
+    /** Makes Started the latest build, with no errors yet, and follows it in a background task named Text */
+    static void Take(class MEditor& Editor, TUniquePtr<class MProjectBuildTask> Started, FString Text);
+
+    /** Follows the running build: its lines go to the log, and its end to a notice */
+    static void Update(class MEditor& Editor);
 
     /** Tells how the build that just ended went, or ends this editor when the new one has started */
     static void Finish(class MEditor& Editor);

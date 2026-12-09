@@ -9,6 +9,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "CommandsPanel/UI/SCommandsPanel.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Common/UI/SMenuList.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -30,6 +31,9 @@
 #include "SceneDialogs/UI/SSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
@@ -55,6 +59,11 @@ void MEditor::OnStart(MApplication& InApplication)
     CreatePanels();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
+    Application->GetUI().SetTabMenuExtension(
+        [this](FStringView PanelId)
+    {
+        SMenuList::DrawExtensions(*this, "Panel.Tab", MCommandArguments().Set("panel", PanelId));
+    });
     RegisterShortcutSettings();
     OpenFirstScene();
     ReadCommandLine();
@@ -109,6 +118,18 @@ void MEditor::ReadCommandLine()
     {
         Play();
     }
+
+    // -RunFile runs a command file, then closes the editor with exit code 1 when a line failed; -RunReport writes
+    // what each line did as JSON
+    if (const TOptional<FString> File = Application->GetCommandLine().GetValue("RunFile"))
+    {
+        const FString Report = Application->GetCommandLine().GetValue("RunReport").Get({});
+        if (const TResult<void> Started = FEditorScripts::Start(*this, File.GetValue(), true, Report); Started.IsError())
+        {
+            FLog::Error(LogEditor, "{}", Started.GetError().Message);
+            Application->RequestExit(1);
+        }
+    }
 }
 
 void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
@@ -122,8 +143,9 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    FEditorTasks::Update(*this);
+    FEditorScripts::Update(*this);
     RunShortcuts();
-    FEditorBuilds::Update(*this);
     FollowContentChanges();
     Toolbar->Draw();
     StatusBar->Draw();
@@ -171,7 +193,9 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
+    FEditorTasks::CancelAll(TaskData);
     FEditorBuilds::Unregister(*this);
+    InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {
         InApplication.GetSettings().Unregister(Name);
@@ -211,6 +235,7 @@ void MEditor::DestroyPanels()
     {
         Panels.RemoveAt(Panels.Num() - 1);
     }
+    Application->GetUI().SetTabMenuExtension(nullptr);
     StatusBar.Reset();
     Palette.Reset();
     Toolbar.Reset();

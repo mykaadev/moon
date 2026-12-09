@@ -17,6 +17,9 @@ struct FMenuItem final
     /** Its keys, shown at the right */
     FString Shortcut{};
 
+    /** A small tag after the label, such as plugin on an item that a module added; empty for none */
+    FString Badge{};
+
     /** Its tooltip; empty for none */
     FString Tooltip{};
 

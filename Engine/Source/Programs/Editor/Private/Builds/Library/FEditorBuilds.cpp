@@ -4,6 +4,8 @@
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
 
 void FEditorBuilds::Register(MEditor& Editor)
@@ -38,26 +40,62 @@ TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
     TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY,
         Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     ENGINE_RETURN_IF_ERROR(Started);
-    Take(Editor.GetBuildData(), Started.StealValue());
+    Take(Editor, Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectName(), GetConfiguration(Editor)));
     return {};
 }
 
 TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configuration)
 {
+    if (IsBuilding(Editor))
+    {
+        return MakeError("A build is running already.");
+    }
     TResult<TUniquePtr<MProjectBuildTask>> Started =
         MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), Configuration, EBuildTarget::Editor);
     ENGINE_RETURN_IF_ERROR(Started);
+    Take(Editor, Started.StealValue(), FString::Format("Building the editor ({}) to restart", Configuration));
     FEditorBuildData& Data = Editor.GetBuildData();
-    Take(Data, Started.StealValue());
     Data.Task->SetLaunchArguments({"-RestoreSession"});
     Data.bRestartAfterBuild = true;
     return {};
 }
 
-void FEditorBuilds::Take(FEditorBuildData& Data, TUniquePtr<MProjectBuildTask> Started)
+void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started, FString Text)
 {
+    FEditorBuildData& Data = Editor.GetBuildData();
     Data.Task = MoveTemp(Started);
     Data.Errors.SetNum(0);
+    Data.bRestartAfterBuild = false;
+
+    // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
+    // replaces it
+    const MProjectBuildTask* const Build = Data.Task.Get();
+    FEditorTasks::Start(Editor.GetTaskData(), {
+                                                  .Text = MoveTemp(Text),
+                                                  .Update = [&Editor, Build](FEditorTask& Task)
+    {
+        if (GetTask(Editor) != Build)
+        {
+            return false;
+        }
+        Update(Editor);
+        const FBuildSteps Steps = Build->GetSteps();
+        Task.Done = Steps.Done;
+        Task.Total = Steps.Total;
+        if (Build->GetState() == EBuildState::Failed)
+        {
+            Task.Error = Build->GetStatus();
+        }
+        return Build->IsBuilding();
+    },
+                                                  .Cancel = [&Editor, Build]()
+    {
+        if (GetTask(Editor) == Build)
+        {
+            Cancel(Editor);
+        }
+    },
+                                              });
 }
 
 void FEditorBuilds::Cancel(MEditor& Editor)
@@ -137,7 +175,11 @@ void FEditorBuilds::Finish(MEditor& Editor)
     switch (Data.Task->GetState())
     {
     case EBuildState::Failed:
-        FMainWindow::ShowBuildFailed(Editor);
+        // A command file is not there to answer the question; its task prints the failure instead
+        if (!FEditorScripts::IsRunning(Editor))
+        {
+            FMainWindow::ShowBuildFailed(Editor);
+        }
         break;
     case EBuildState::Canceled:
         break;

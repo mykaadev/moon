@@ -40,6 +40,13 @@ public: // Functions
     /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
     void RequestExit(int32 InExitCode = 0);
 
+    /** Saves this frame to the PNG file Path once it is drawn, its UI included: the whole window, or only the panel
+     *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved */
+    void SavePicture(FStringView Path, FStringView PanelId = {}, TFunction<void(TResult<void>)> OnSaved = {});
+
+    /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
+    void CancelPictures();
+
     /** The input devices and the actions they drive, for this frame */
     [[nodiscard]] MInput& GetInput() { return *Input; }
 
@@ -79,6 +86,9 @@ public: // Functions
 
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
+
+    /** The modules linked into the program that have startup code, in dependency order */
+    [[nodiscard]] const TArray<TUniquePtr<class MModule>>& GetModules() const { return Modules; }
 
     /** The benchmark that measures this run, or null when the run is not a benchmark */
     [[nodiscard]] class MBenchmark* GetBenchmark() { return Benchmark.Get(); }

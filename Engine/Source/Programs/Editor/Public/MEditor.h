@@ -10,7 +10,9 @@
 #include "MainWindow/Data/FMainWindowData.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
+#include "Scripts/Data/FEditorScriptData.h"
 #include "Settings/MSettings.h"
+#include "Tasks/Data/FEditorTaskData.h"
 #include "World/MWorld.h"
 
 // The editor of a project: it edits the open documents through undoable commands, and Play
@@ -195,6 +197,18 @@ public: // Functions
 
     /** The builds, to read: the latest one, its configuration and its errors */
     [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
+
+    /** The command file that runs, written by its library */
+    [[nodiscard]] FEditorScriptData& GetScriptData() { return ScriptData; }
+
+    /** The command file that runs */
+    [[nodiscard]] const FEditorScriptData& GetScriptData() const { return ScriptData; }
+
+    /** The background tasks, written by their library */
+    [[nodiscard]] FEditorTaskData& GetTaskData() { return TaskData; }
+
+    /** The background tasks */
+    [[nodiscard]] const FEditorTaskData& GetTaskData() const { return TaskData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -438,4 +452,10 @@ private: // Variables
 
     /** The builds */
     FEditorBuildData BuildData;
+
+    /** The command file that runs */
+    FEditorScriptData ScriptData;
+
+    /** The background tasks */
+    FEditorTaskData TaskData;
 };

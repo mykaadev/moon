@@ -148,6 +148,7 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 | R.95 | The vehicles' and props' stencils and printed panel lines as grooves in their normal images, as the structures' panel seams are: a height read from each decal's alpha in the vehicles' bake (moved out of R.90, which bakes them into the color only) | R.90 | ➖ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.96 | Tests for the pieces of R.89, R.92 and R.94 that need a whole program to reach: `WriteGameSettings` round trip and its errors on a project folder, `MTerrain::IsLoading` while chunks build, the editor's `IsLoading` false during Play, the test bench's cook only with `Assets/Loading`, and a project build's own modules left out of the reserved names (moved out of the R.82–R.94 reviews) | R.89, R.92, R.94 | ⬜ | ⬜ | ➖ | ⬜ | ➖ |
 | R.97 | Goldens that check what their scenes are for: `Assets/Loading`'s models laid out to fill the frame, so each covers more than the limit; `Views/ViewTour` at a view where two sphere levels show and at a frame where copies are hidden; `CullingAndLod/OcclusionWall` showing more of the field; or probes that count drawn copies and levels. Also the run-to-run spread of each golden on the Windows build (moved out of the R.93 reviews, which reworded the notes to what the pictures guard today) | R.93 | ⬜ | ➖ | ➖ | ⬜ | ➖ |
+| R.98 | Command-file pictures checked, not only saved: each `Tests/Editor` picture compared with a stored golden picture (size, not blank, within a tolerance), so a test sees a wrong viewport and not only a failed line | 8.10 | ➖ | ➖ | ➖ | ⬜ | ⬜ |
 | R.30 | Documentation of every system: how it works inside, with guides that lead to it; every technique on the Performance page explained where it lives (how it works, a picture, what it buys, its catch, how to see it in Insights), the Performance page linking to each | 4 | ➖ | ➖ | ➖ | ➖ | ⬜ |
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
@@ -165,9 +166,9 @@ Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build th
 | 8.5 | Import settings and reimport | 1.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.6 | Reference viewer, from an index of references | 1.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 | 8.7 | Curve editor, tilemap editor, HUD designer, data asset editor, material editor | 1.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 8.8 | Menu extension points, background tasks with progress | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, paint terrain, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line | 1.3 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
-| 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| 8.8 | Menu extension points, background tasks with progress | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line (painting terrain moved to R.59, with the terrain tool) | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ✅ | ✅ | ➖ | ✅ | ✅ |
 
 ### Phase 6: Atmosphere
 
@@ -204,7 +205,7 @@ Rows the review teams cut out of their work, each with the reason it waits. None
 | R.47 | Shadows from point and spot lights: a few lights per view, chosen by how much they light the view, draw into tiles of a shadow atlas, a point light as six faces; casters that stand still are kept between frames | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.48 | A light grid per view, shared later with the fog's cells: 64-pixel tiles by 32 slices of depth, each cell a mask of the lights that reach it, spots by the tight ball around their cone; each pixel walks only its cell's lights, so a view can hold more than 32. Ships with a Light Complexity view. Before 6.5 | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | R.50 | Packed vertex attributes: an octahedral normal and an snorm8 tangent, 48 to 28 bytes a vertex, measured on its own (moved out of R.18) | 2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
-| R.59 | Terrain editing in the editor: sculpting heights, painting layer weights and holes, saved back to the images (moved out of R.27) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| R.59 | Terrain editing in the editor: sculpting heights, painting layer weights and holes, saved back to the images (moved out of R.27); each brush stroke a command with undo, such as `terrain.sculpt` and `terrain.paint`, so command files and agents paint too (moved out of 8.9: the editor has no terrain tool yet) | 2 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | R.60 | Morphing between a terrain chunk's levels of detail, so a level change does not pop (moved out of R.27) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.61 | Scatter as one static instance list per mesh kind, for 100,000 meshes and more, reusing the diff by cell key (moved out of R.28; needs R.21) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | R.62 | Terrain chunks and scatter cells streamed by distance; planet chunks placed from double coordinates as roots, reaching the renderer only as world components or generated meshes (a Phase 7 prerequisite) | 2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |

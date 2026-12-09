@@ -1,0 +1,23 @@
+# Edits a scene the way a person does, one command a line, checks each edit and its undo, then
+# takes pictures. The scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Lights/LocalLights
+entity.create --name=Probe --location=[0, 150, 0]
+component.add --entity=Probe --component=PointLight
+property.set --entity=Probe --path=PointLight.Intensity --value=400.0
+prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
+entity.rename --entity=Marker --name=Crate
+script.expect --entity=Crate
+edit.undo
+script.expect --entity=Marker
+script.expect --entity=Crate --missing
+sandbox.describe --entity=Probe
+script.wait --frames=5
+capture.screenshot --file=EditScene/Viewport.png
+capture.screenshot --file=EditScene/History.png --panel=Scene.History
+# Undoing the rest takes the scene back to how it opened
+edit.undo
+edit.undo
+edit.undo
+edit.undo
+script.expect --entity=Marker --missing
+script.expect --entity=Probe --missing

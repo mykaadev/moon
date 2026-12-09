@@ -59,6 +59,9 @@ public: // Functions
     /** The output, oldest first */
     [[nodiscard]] const TArray<FConsoleLine>& GetLines() const { return Lines; }
 
+    /** How many lines were printed since the console started, the dropped and cleared ones included */
+    [[nodiscard]] uint64 GetPrintCount() const { return PrintCount; }
+
     /** The lines typed so far, newest first, without repeats */
     [[nodiscard]] const TArray<FString>& GetHistory() const { return History; }
 
@@ -96,6 +99,9 @@ private: // Variables
 
     /** The output, oldest first */
     TArray<FConsoleLine> Lines;
+
+    /** How many lines were printed */
+    uint64 PrintCount = 0;
 
     /** The typed lines, newest first */
     TArray<FString> History;

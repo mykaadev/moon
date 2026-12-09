@@ -22,7 +22,7 @@ void SUIDraw::Chip(FStringView Text, const FUIChipColors& Colors, float Rounding
     ImGui::Dummy(ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
 }
 
-bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone)
+bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone, FStringView Badge)
 {
     const FUIStyle& Style = SUI::GetStyle();
     const float Pitch = SUI::Scaled(Style.Metrics.RowHeight + 2.0f);
@@ -36,11 +36,19 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
         const SUIFontScope Scope(EUIFont::Small);
         NoteWidth = ImGui::CalcTextSize(FUIImGui::Begin(Note), FUIImGui::End(Note)).x;
     }
+    const float BadgePadding = SUI::Scaled(5.0f);
+    ImVec2 BadgeText(0.0f, 0.0f);
+    if (!Badge.IsEmpty())
+    {
+        const SUIFontScope Scope(EUIFont::Section);
+        BadgeText = ImGui::CalcTextSize(FUIImGui::Begin(Badge), FUIImGui::End(Badge));
+    }
+    const float BadgeWidth = Badge.IsEmpty() ? 0.0f : Gap + BadgeText.x + BadgePadding * 2.0f;
 
     // The row is as wide as its parts, so the menu grows to fit, and its highlight fills the menu
     const ImVec2 Start = ImGui::GetCursorScreenPos();
-    const float Right = Start.x + FMath::Max(ImGui::GetContentRegionAvail().x, MarkWidth + Gap + TitleWidth);
-    const float Width = MarkWidth + Gap + TitleWidth + (Note.IsEmpty() ? 0.0f : Gap * 3.0f + NoteWidth);
+    const float Right = Start.x + FMath::Max(ImGui::GetContentRegionAvail().x, MarkWidth + Gap + TitleWidth + BadgeWidth);
+    const float Width = MarkWidth + Gap + TitleWidth + BadgeWidth + (Note.IsEmpty() ? 0.0f : Gap * 3.0f + NoteWidth);
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     const ImGuiSelectableFlags Flags = static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SpanAvailWidth) | (bEnabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled);
     const bool bChosen = ImGui::Selectable("##Row", false, Flags, ImVec2(Width, Height));
@@ -61,6 +69,17 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
     }
     const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
     DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? FUIStyles::GetToneColor(Style, Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
+    if (!Badge.IsEmpty())
+    {
+        // A small purple tag after the title, such as the mark of an item that a module added
+        const SUIFontScope Scope(EUIFont::Section);
+        const ImVec2 Min(Start.x + MarkWidth + Gap + TitleWidth + Gap, Middle - BadgeText.y * 0.5f - SUI::Scaled(1.0f));
+        const ImVec2 Max(Min.x + BadgeText.x + BadgePadding * 2.0f, Middle + BadgeText.y * 0.5f + SUI::Scaled(1.0f));
+        const FUIChipColors Chip = FUIStyles::GetChipColors(Style, EUITone::Agent);
+        DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Chip.Background), SUI::Scaled(3.0f));
+        DrawList->AddText(ImVec2(Min.x + BadgePadding, Min.y + SUI::Scaled(1.0f)), FUIImGui::ToU32(bEnabled ? Chip.Text : Style.Colors.TextFaint),
+            FUIImGui::Begin(Badge), FUIImGui::End(Badge));
+    }
     if (!Note.IsEmpty())
     {
         const SUIFontScope Scope(EUIFont::Small);

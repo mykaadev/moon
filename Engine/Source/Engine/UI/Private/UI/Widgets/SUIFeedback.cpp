@@ -2,9 +2,14 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIDraw.h"
+#include "UI/Widgets/SUIScopes.h"
 
 #include <imgui_internal.h>
+
+// The shortest bar of a task progress row, in pixels before scaling
+static constexpr float TaskBarMinWidth = 120.0f;
 
 void SUI::Tooltip(FStringView Text)
 {
@@ -39,6 +44,65 @@ void SUI::ProgressBar(float Fraction, FStringView Overlay)
     ImGui::PushStyleColor(ImGuiCol_PlotHistogram, FUIImGui::ToVec4(GetStyle().Colors.Accent));
     ImGui::ProgressBar(FMath::Clamp(Fraction, 0.0f, 1.0f), ImVec2(FUIImGui::FillWidth, 0.0f), Overlay.IsEmpty() ? nullptr : Text.GetCStr());
     ImGui::PopStyleColor();
+}
+
+EUITaskClick SUI::TaskProgress(FStringView Id, FStringView Text, int32 Done, int32 Total, bool bCanCancel, float Width)
+{
+    // Measured first, so the bar takes what the parts leave of Width
+    const FUIColors& Colors = GetStyle().Colors;
+    const SUIFontScope Font(EUIFont::Small);
+    const FString Steps = Total > 0 ? FString::Format("{} / {}", Done, Total) : FString();
+    const float Gap = Scaled(10.0f);
+    const float DotEnd = Scaled(8.0f + 7.0f + 6.0f);
+    const float TextWidth = MeasureText(Text, EUIFont::Small);
+    const float StepsWidth = Steps.IsEmpty() ? 0.0f : MeasureText(Steps, EUIFont::MonoSmall) + Gap;
+    const float CancelWidth = bCanCancel ? MeasureText("Cancel", EUIFont::Small) + Scaled(12.0f) : 0.0f;
+    const float Parts = DotEnd + TextWidth + Gap + StepsWidth + Gap + CancelWidth + Scaled(4.0f);
+    const float BarWidth = FMath::Max(Scaled(TaskBarMinWidth), Width - Parts);
+    const SUICanvas Canvas(Id, {Parts + BarWidth, GetLineHeight(EUIFont::Small) + Scaled(4.0f)});
+    const FVector2 Size = Canvas.GetSize();
+    const float TextY = (Size.Y - GetLineHeight(EUIFont::Small)) * 0.5f;
+    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Raised, Scaled(3.0f));
+    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.PopupLine, 1.0f, Scaled(3.0f));
+
+    // A dot, the text and the steps in mono
+    Canvas.FillCircle({Scaled(11.5f), Size.Y * 0.5f}, Scaled(3.5f), Colors.Accent);
+    float X = DotEnd;
+    Canvas.Text({X, TextY}, Text, Colors.Text);
+    X += TextWidth + Gap;
+    if (!Steps.IsEmpty())
+    {
+        const SUIFontScope Mono(EUIFont::MonoSmall);
+        Canvas.Text({X, (Size.Y - GetLineHeight(EUIFont::MonoSmall)) * 0.5f}, Steps, Colors.TextFaint);
+        X += StepsWidth;
+    }
+
+    // The bar: 4 pixels of accent on its track
+    const float BarY = (Size.Y - Scaled(4.0f)) * 0.5f;
+    Canvas.FillRect({X, BarY}, {X + BarWidth, BarY + Scaled(4.0f)}, Colors.Line, Scaled(2.0f));
+    const float Fraction = Total > 0 ? FMath::Clamp(static_cast<float>(Done) / static_cast<float>(Total), 0.0f, 1.0f) : 0.0f;
+    if (Fraction > 0.0f)
+    {
+        Canvas.FillRect({X, BarY}, {X + BarWidth * Fraction, BarY + Scaled(4.0f)}, Colors.Accent, Scaled(2.0f));
+    }
+    X += BarWidth + Gap;
+
+    // Cancel at the end, lit while the mouse is over it
+    bool bOverCancel = false;
+    if (bCanCancel)
+    {
+        bOverCancel = Canvas.IsHovered() && Canvas.GetMousePosition().X >= X;
+        if (bOverCancel)
+        {
+            Canvas.FillRect({X, Scaled(2.0f)}, {X + CancelWidth, Size.Y - Scaled(2.0f)}, Colors.ControlActive, Scaled(3.0f));
+        }
+        Canvas.Text({X + Scaled(6.0f), TextY}, "Cancel", bOverCancel ? Colors.Text : Colors.TextMuted);
+    }
+    if (!Canvas.WasClicked())
+    {
+        return EUITaskClick::None;
+    }
+    return bOverCancel ? EUITaskClick::Cancel : EUITaskClick::Row;
 }
 
 void SUI::CommandLine(FStringView Command)

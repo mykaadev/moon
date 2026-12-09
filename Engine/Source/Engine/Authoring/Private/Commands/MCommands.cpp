@@ -129,6 +129,20 @@ const FCommandDesc* MCommands::Find(FStringView Id) const
     return nullptr;
 }
 
+TArray<const FCommandDesc*> MCommands::GetMenuCommands(FStringView Menu) const
+{
+    const FString Name(Menu);
+    TArray<const FCommandDesc*> Found;
+    for (const FCommandDesc& Command : Commands)
+    {
+        if (Command.Menus.Contains(Name))
+        {
+            Found.Add(&Command);
+        }
+    }
+    return Found;
+}
+
 bool MCommands::CanRun(FStringView Id) const
 {
     const FCommandDesc* const Command = Find(Id);

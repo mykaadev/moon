@@ -72,6 +72,13 @@ public: // Functions
     /** Paste, or Paste as Child with Parent: an item when the clipboard holds entities, otherwise one that says it does not */
     [[nodiscard]] static FMenuItem Paste(class MEditor& Editor, FStringView Label, FStringView Parent = {});
 
+    /**
+     * Adds the commands that modules put in the menu with the extension point Menu, such as Outliner.Context, after a
+     * separator and each with a plugin badge. Each gets those of Subject, such as --entity, that it takes as inputs
+     */
+    static void AddExtensions(
+        TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Menu, const MCommandArguments& Subject = {});
+
     /** Runs Item when it is a command or lines; nothing for the other kinds */
     [[nodiscard]] static FRunResult Run(class MEditor& Editor, const FMenuItem& Item);
 };

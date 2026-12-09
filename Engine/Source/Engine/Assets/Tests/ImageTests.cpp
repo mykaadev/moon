@@ -92,8 +92,9 @@ TEST_CASE("A cut-out's smaller sizes keep the share of pixels its cutoff keeps")
     REQUIRE(FImages::MakeMips(Solid, 0.5f).IsOk());
     REQUIRE(Solid.MipCount == 3);
     CHECK(Solid.Pixels.ContainsByPredicate([](uint8 Byte)
-    { return Byte != 255; })
-        == false);
+    {
+        return Byte != 255;
+    }) == false);
 }
 
 TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored otherwise")
@@ -169,4 +170,28 @@ TEST_CASE("A 16-bit gray PNG keeps its 16 bits, and a PNG saves and loads again"
     // Bytes that are no image are an error
     const uint8 Junk[] = {1, 2, 3, 4};
     CHECK(FImageFile::Decode(Junk, "Junk").IsError());
+}
+
+TEST_CASE("Cropping keeps the pixels of the area inside the image")
+{
+    // A 3x2 image whose pixels count up in their red channel
+    FImage Image{.Width = 3, .Height = 2};
+    for (int32 Index = 0; Index < 6; ++Index)
+    {
+        Image.Pixels.Append(TArray<uint8>{static_cast<uint8>(Index), 0, 0, 255});
+    }
+
+    const TResult<FImage> Middle = FImages::Crop(Image, 1, 0, 1, 2);
+    REQUIRE(Middle.IsOk());
+    CHECK(Middle->Width == 1);
+    CHECK(Middle->Height == 2);
+    CHECK(Middle->Pixels[0] == 1);
+    CHECK(Middle->Pixels[4] == 4);
+
+    // The part past the edge is left out, and an area beside the image fails
+    const TResult<FImage> Corner = FImages::Crop(Image, 2, 1, 5, 5);
+    REQUIRE(Corner.IsOk());
+    CHECK(Corner->Width == 1);
+    CHECK(Corner->Pixels[0] == 5);
+    CHECK(FImages::Crop(Image, 3, 0, 2, 2).IsError());
 }

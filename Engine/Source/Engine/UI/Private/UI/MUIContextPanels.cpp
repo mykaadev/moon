@@ -55,6 +55,26 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
 }
 
+FString MUIContext::FindPanelInFrontOf(FStringView Id) const
+{
+    const FUIPanel* const Panel = FindPanel(Id);
+    const ImGuiWindow* const Window =
+        Panel != nullptr ? ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr()) : nullptr;
+    if (Window == nullptr || Window->DockNode == nullptr || Window->DockNode->VisibleWindow == nullptr
+        || Window->DockNode->VisibleWindow == Window)
+    {
+        return {};
+    }
+    for (const FUIPanel& Other : Panels.GetPanels())
+    {
+        if (Other.bOpen && FUIDockTrees::GetWindowName(Other.Desc) == FStringView(Window->DockNode->VisibleWindow->Name))
+        {
+            return Other.Desc.Id;
+        }
+    }
+    return {};
+}
+
 void MUIContext::MovePanel(FStringView Id, EUIDock Dock)
 {
     PendingMoves.Add(FString(Id), Dock);
@@ -299,6 +319,10 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
+    if (TabMenuExtension)
+    {
+        TabMenuExtension(Id);
+    }
     ImGui::EndPopup();
 }
 
@@ -344,6 +368,19 @@ bool MUIContext::IsPanelShown(FStringView Id) const
     }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
     return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
+}
+
+bool MUIContext::FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const
+{
+    if (!IsPanelShown(Id))
+    {
+        return false;
+    }
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(FindPanel(Id)->Desc).GetCStr());
+    const ImVec2 Scale = ImGui::GetIO().DisplayFramebufferScale;
+    OutPosition = {Window->Pos.x * Scale.x, Window->Pos.y * Scale.y};
+    OutSize = {Window->Size.x * Scale.x, Window->Size.y * Scale.y};
+    return true;
 }
 
 uint32 MUIContext::GetDockSpaceId()

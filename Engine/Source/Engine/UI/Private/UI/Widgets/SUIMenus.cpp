@@ -108,9 +108,9 @@ void SUI::EndPopupMenu()
     ImGui::EndPopup();
 }
 
-bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled)
+bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge)
 {
-    return SUIDraw::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled);
+    return SUIDraw::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled, EUITone::Normal, Badge);
 }
 
 bool SUI::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled)

@@ -1,0 +1,407 @@
+#include "Scripts/Library/FEditorScripts.h"
+
+#include "Application/MApplication.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "Console/MConsole.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "MEditor.h"
+#include "Misc/Library/FSystem.h"
+#include "Platform/Library/FPlatformPaths.h"
+#include "Profiling/Library/FTrace.h"
+#include "Tasks/Library/FEditorTasks.h"
+#include "ViewportPanel/Library/FViewport.h"
+#include "World/MWorld.h"
+#include "Json/Library/FJsonWriter.h"
+
+static constexpr FLogCategory LogEditorScripts{"EditorScripts"};
+
+/** The seconds a line waits for the open documents to load; past them the line fails without running */
+static constexpr int32 MaxLoadSeconds = 60;
+
+/** The seconds a line waits for the background tasks to end; past them the line that asked fails */
+static constexpr int32 MaxTaskSeconds = 1800;
+
+void FEditorScripts::Register(MEditor& Editor)
+{
+    MCommands& Commands = Editor.GetCommands();
+    Commands.Register({
+        .Id = "script.run",
+        .Title = "Run a Command File",
+        .Category = "Script",
+        .Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
+                       "start with # are comments.",
+        .Inputs = {{.Name = "file", .Type = "FPath", .bRequired = true}},
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false, {}));
+        return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.Find("file"))};
+    },
+    });
+    Commands.Register({
+        .Id = "script.wait",
+        .Title = "Wait",
+        .Category = "Script",
+        .Description = "Makes the running command file wait before its next line: a number of frames, such as for an "
+                       "effect to settle, or with --tasks until every background task, such as a build, has ended. "
+                       "The line fails when a task it waited for failed.",
+        .Inputs =
+            {
+                {.Name = "frames", .Type = "int32", .Description = "The frames to wait"},
+                {.Name = "tasks", .Type = "bool", .Description = "Wait until every background task has ended"},
+            },
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        FEditorScriptData& Data = Editor.GetScriptData();
+        if (!Data.bInLine)
+        {
+            return MakeError("script.wait works only as a line of a command file.");
+        }
+        const bool bTasks = Arguments.IsOn("tasks");
+        const FString* const FramesText = Arguments.Find("frames");
+        if (FramesText == nullptr && !bTasks)
+        {
+            return MakeError("script.wait needs --frames=<n>, --tasks or both.");
+        }
+        TArray<FString> Waits;
+        if (FramesText != nullptr)
+        {
+            const TOptional<int32> Frames = FramesText->ToInt32();
+            if (!Frames.IsSet() || Frames.GetValue() < 0)
+            {
+                return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *FramesText);
+            }
+            Data.WaitFrames = Frames.GetValue();
+            Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
+        }
+        if (bTasks)
+        {
+            Data.bWaitForTasks = true;
+            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task",
+                "background tasks"));
+        }
+        return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
+    },
+    });
+    Commands.Register({
+        .Id = "script.expect",
+        .Title = "Expect",
+        .Category = "Script",
+        .Description = "Fails unless the open scene has an entity of that name, or with --missing has none: a check "
+                       "that the lines before it did what they should.",
+        .Inputs =
+            {
+                {.Name = "entity", .Type = "entity", .bRequired = true, .Description = "The entity's name or #number"},
+                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity"},
+            },
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Reference = *Arguments.Find("entity");
+        const bool bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), Reference).IsOk();
+        const bool bMissing = Arguments.IsOn("missing");
+        if (bFound && bMissing)
+        {
+            return MakeError("Expected no entity '{}', but there is one.", Reference);
+        }
+        if (!bFound && !bMissing)
+        {
+            return MakeError("Expected an entity '{}', but there is none.", Reference);
+        }
+        return FCommandResult{.Message = bFound ? FString::Format("'{}' is there, as expected.", Reference)
+                                                : FString::Format("'{}' is not there, as expected.", Reference)};
+    },
+    });
+    Commands.Register({
+        .Id = "capture.screenshot",
+        .Title = "Capture Screenshot",
+        .Category = "Capture",
+        .Description = "Saves a picture of the viewport, of another panel, or of the whole window with --panel=window, "
+                       "to a PNG file; left out, the file goes in the user's Screenshots folder.",
+        .Shortcut = "F9",
+        .Inputs =
+            {
+                {.Name = "file", .Type = "FPath", .Description = "left out: Screenshots/<Project> <time>.png"},
+                {.Name = "panel", .Type = "panel id | window", .Description = "left out: the viewport"},
+            },
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString* const File = Arguments.Find("file");
+        const FString* const Panel = Arguments.Find("panel");
+        const FStringView PanelId = Panel == nullptr ? FViewport::PanelId : Panel->View();
+        if (File != nullptr)
+        {
+            return SavePicture(Editor, *File, PanelId == "window" ? FStringView() : PanelId);
+        }
+        const TResult<FString> Path = MakePicturePath(Editor);
+        ENGINE_RETURN_IF_ERROR(Path);
+        return SavePicture(Editor, Path.GetValue(), PanelId == "window" ? FStringView() : PanelId);
+    },
+    });
+}
+
+TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath)
+{
+    FEditorScriptData& Data = Editor.GetScriptData();
+    if (Data.bRunning)
+    {
+        return MakeError("'{}' runs already: wait for it to end before running '{}'.", Data.Path, Path);
+    }
+    Data = FEditorScriptData{
+        .Path = FString(Path),
+        .ReportPath = FString(ReportPath),
+        .RunId = Data.RunId + 1,
+        .bExitWhenDone = bExitWhenDone,
+    };
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsError())
+    {
+        WriteReport(Data, Text.GetError().Message);
+        return Text.GetError();
+    }
+    Data.Lines = ReadLines(Text.GetValue());
+    Data.bRunning = true;
+    FLog::Info(LogEditorScripts, "Running {} lines of '{}'.", Data.Lines.Num(), Path);
+    return {};
+}
+
+void FEditorScripts::Update(MEditor& Editor)
+{
+    FEditorScriptData& Data = Editor.GetScriptData();
+    if (!Data.bRunning)
+    {
+        return;
+    }
+
+    // The last line stays open through its pictures and the waits it asked for, so what fails meanwhile is its error
+    if (Data.PicturesLeft > 0)
+    {
+        return;
+    }
+    if (Data.WaitFrames > 0)
+    {
+        --Data.WaitFrames;
+        return;
+    }
+    if (Data.bWaitForTasks)
+    {
+        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
+        {
+            return;
+        }
+        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        {
+            Editor.GetApplication().GetConsole().Print(
+                FString::Format("Background tasks still run after {} s.", MaxTaskSeconds), EConsoleTone::Error);
+        }
+        Data.bWaitForTasks = false;
+        Data.WaitStart = 0;
+    }
+    if (Data.bLineOpen)
+    {
+        CloseLine(Editor);
+    }
+    if (Data.NextLine >= Data.Lines.Num())
+    {
+        Finish(Editor);
+        return;
+    }
+
+    // Each line runs on a scene that is all there, as a person sees it
+    const FString& Line = Data.Lines[Data.NextLine];
+    if (Editor.GetApplication().IsLoading())
+    {
+        if (!HasWaited(Data, MaxLoadSeconds))
+        {
+            return;
+        }
+        ++Data.NextLine;
+        Data.WaitStart = 0;
+        Data.Records.Add({
+            .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
+            .Source = EChangeSource::Tool,
+            .Line = Line,
+            .Result = FString::Format("Did not run: the scene still loaded after {} s.", MaxLoadSeconds),
+            .bSucceeded = false,
+        });
+        FLog::Error(LogEditorScripts, "'{}' failed: {}", Line, Data.Records.Last().Result);
+        return;
+    }
+    Data.WaitStart = 0;
+
+    ++Data.NextLine;
+    MConsole& Console = Editor.GetApplication().GetConsole();
+    Data.ConsolePrintStart = Console.GetPrintCount();
+    Data.Records.Add({
+        .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
+        .Source = EChangeSource::Tool,
+        .Line = Line,
+    });
+    Data.bLineOpen = true;
+    Data.bInLine = true;
+    Console.Execute(Line);
+    Data.bInLine = false;
+}
+
+bool FEditorScripts::IsRunning(const MEditor& Editor)
+{
+    return Editor.GetScriptData().bRunning;
+}
+
+TArray<FString> FEditorScripts::ReadLines(FStringView Text)
+{
+    TArray<FString> Lines;
+    for (const FString& Line : FString(Text).Split("\n"))
+    {
+        const FString Trimmed = Line.TrimStartAndEnd();
+        if (!Trimmed.IsEmpty() && !Trimmed.StartsWith("#"))
+        {
+            Lines.Add(Trimmed);
+        }
+    }
+    return Lines;
+}
+
+TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView Path, FStringView PanelId)
+{
+    MApplication& Application = Editor.GetApplication();
+    FEditorScriptData& Data = Editor.GetScriptData();
+    const FString Saved = FString(Path);
+
+    // Only a picture a file's line asked for holds the file and goes in its report
+    const TOptional<int32> RunId = Data.bInLine ? TOptional<int32>(Data.RunId) : TOptional<int32>();
+    if (RunId.IsSet())
+    {
+        ++Data.PicturesLeft;
+    }
+    Application.SavePicture(Path, PanelId, [&Application, &Data, Saved, RunId](TResult<void> Result)
+    {
+        if (RunId.IsSet() && RunId.GetValue() == Data.RunId)
+        {
+            Data.PicturesLeft = FMath::Max(Data.PicturesLeft - 1, 0);
+            if (Result.IsOk())
+            {
+                Data.Pictures.Add(Saved);
+            }
+        }
+        Application.GetConsole().PrintResult(Result, FString::Format("Saved a picture to '{}'.", Saved));
+    });
+    return FCommandResult{.Message = FString::Format("Saving a picture to '{}'.", Path)};
+}
+
+void FEditorScripts::CloseLine(MEditor& Editor)
+{
+    FEditorScriptData& Data = Editor.GetScriptData();
+    const MConsole& Console = Editor.GetApplication().GetConsole();
+    const TArray<FConsoleLine>& Lines = Console.GetLines();
+    const int32 Printed = static_cast<int32>(
+        FMath::Min(Console.GetPrintCount() - Data.ConsolePrintStart, static_cast<uint64>(Lines.Num())));
+
+    // The output of the line, without the line itself, which the console prints as typed
+    FCommandRecord& Record = Data.Records.Last();
+    TArray<FString> Output;
+    for (int32 Index = Lines.Num() - Printed; Index < Lines.Num(); ++Index)
+    {
+        if (Lines[Index].Tone == EConsoleTone::Input)
+        {
+            continue;
+        }
+        Output.Add(Lines[Index].Text);
+        if (Lines[Index].Tone == EConsoleTone::Error)
+        {
+            Record.bSucceeded = false;
+        }
+    }
+    Record.Result = FString::Join(Output, " ");
+    Data.bLineOpen = false;
+    if (!Record.bSucceeded)
+    {
+        FLog::Error(LogEditorScripts, "'{}' failed: {}", Record.Line, Record.Result);
+    }
+}
+
+void FEditorScripts::Finish(MEditor& Editor)
+{
+    FEditorScriptData& Data = Editor.GetScriptData();
+    Data.bRunning = false;
+    int32 Failed = 0;
+    for (const FCommandRecord& Record : Data.Records)
+    {
+        Failed += Record.bSucceeded ? 0 : 1;
+    }
+    const FString Summary = FString::Format("Ran {} of '{}': {} failed.",
+        FString::FormatCount(Data.Records.Num(), "line", "lines"), Data.Path, Failed);
+    Editor.GetApplication().GetConsole().Print(Summary, Failed > 0 ? EConsoleTone::Error : EConsoleTone::Success);
+    if (Failed > 0)
+    {
+        FLog::Error(LogEditorScripts, "{}", Summary);
+    }
+    else
+    {
+        FLog::Info(LogEditorScripts, "{}", Summary);
+    }
+    WriteReport(Data, {});
+    if (Data.bExitWhenDone)
+    {
+        Editor.GetApplication().RequestExit(Failed > 0 ? 1 : 0);
+    }
+}
+
+FString FEditorScripts::MakeReport(const FEditorScriptData& Data, FStringView Error)
+{
+    bool bSucceeded = Error.IsEmpty();
+    TArray<FString> Lines;
+    for (const FCommandRecord& Record : Data.Records)
+    {
+        bSucceeded = bSucceeded && Record.bSucceeded;
+        const FJsonField Line[] = {
+            {"line", FJsonWriter::String(Record.Line)},
+            {"ok", FJsonWriter::Bool(Record.bSucceeded)},
+            {"message", FJsonWriter::String(Record.Result)},
+        };
+        Lines.Add(FJsonWriter::Object(Line));
+    }
+    TArray<FString> Pictures;
+    for (const FString& Picture : Data.Pictures)
+    {
+        Pictures.Add(FJsonWriter::String(Picture));
+    }
+    const FJsonField Report[] = {
+        {"file", FJsonWriter::String(Data.Path)},
+        {"ok", FJsonWriter::Bool(bSucceeded)},
+        {"lines", FJsonWriter::Array(Lines)},
+        {"pictures", FJsonWriter::Array(Pictures)},
+        {"error", Error.IsEmpty() ? FJsonWriter::Null() : FJsonWriter::String(Error)},
+    };
+    return FJsonWriter::Object(Report);
+}
+
+void FEditorScripts::WriteReport(const FEditorScriptData& Data, FStringView Error)
+{
+    if (Data.ReportPath.IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Data.ReportPath, MakeReport(Data, Error) + "\n");
+        Written.IsError())
+    {
+        FLog::Error(LogEditorScripts, "The report of '{}' cannot be written: {}", Data.Path, Written.GetError().Message);
+    }
+}
+
+TResult<FString> FEditorScripts::MakePicturePath(const MEditor& Editor)
+{
+    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+    ENGINE_RETURN_IF_ERROR(UserData);
+    return FPath::Combine(UserData.GetValue(),
+        FString::Format("Screenshots/{} {} {}.png", Editor.GetProjectName(), FSystem::GetLocalFileStamp(),
+            Editor.GetApplication().GetFrameCount()));
+}
+
+bool FEditorScripts::HasWaited(FEditorScriptData& Data, int32 Seconds)
+{
+    if (Data.WaitStart == 0)
+    {
+        Data.WaitStart = FSystem::GetMonotonicNanoseconds();
+    }
+    return FSystem::GetSecondsSince(Data.WaitStart) >= static_cast<double>(Seconds);
+}

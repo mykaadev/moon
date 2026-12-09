@@ -9,11 +9,14 @@
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "Modules/MModule.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/Library/FEditorScripts.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -26,6 +29,14 @@ void MEditor::RegisterCommands()
     RegisterProjectCommands();
     RegisterRestartCommands();
     RegisterWindowCommands();
+    FEditorScripts::Register(*this);
+    FEditorTasks::Register(*this);
+
+    // The commands of the modules linked into the editor, such as the project's own
+    for (const TUniquePtr<MModule>& Module : Application->GetModules())
+    {
+        Module->RegisterCommands(*Commands);
+    }
     RegisterConsoleCommands();
 }
 
@@ -527,9 +538,10 @@ void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
     const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
                                                             : TResult<FCommandResult>(Arguments.GetError());
+    // A failed command prints as an error, which also fails its line in a command file
     if (Result.IsError())
     {
-        Console.Print(Result.GetError().Message, EConsoleTone::Warning);
+        Console.Print(Result.GetError().Message, EConsoleTone::Error);
     }
     else if (!Result->Message.IsEmpty())
     {
@@ -552,7 +564,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         const TResult<MEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
         if (Entity.IsError())
         {
-            Console.Print(Entity.GetError().Message, EConsoleTone::Warning);
+            Console.Print(Entity.GetError().Message, EConsoleTone::Error);
             continue;
         }
         Found.Remove(*Entity);
@@ -617,12 +629,13 @@ void MEditor::RunShortcuts()
         return;
     }
 
-    // While the game has the keyboard, only the play controls listen, so Esc still stops it
+    // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
+    // picture of the game can be taken
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
     const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play") || (bOneHeld && Command.Shortcut == HeldShortcut)
+        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play" && Command.Category != "Capture") || (bOneHeld && Command.Shortcut == HeldShortcut)
             || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
         {
             continue;

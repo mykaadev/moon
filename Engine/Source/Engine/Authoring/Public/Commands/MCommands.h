@@ -35,6 +35,9 @@ public: // Functions
     /** The command with Id, or null */
     [[nodiscard]] const FCommandDesc* Find(FStringView Id) const;
 
+    /** The commands whose Menus name the extension point Menu, in the order they were registered */
+    [[nodiscard]] TArray<const FCommandDesc*> GetMenuCommands(FStringView Menu) const;
+
     /** Every command, in the order they were registered */
     [[nodiscard]] const TArray<FCommandDesc>& GetCommands() const { return Commands; }
 

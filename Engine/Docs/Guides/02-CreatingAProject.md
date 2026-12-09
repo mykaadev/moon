@@ -1,6 +1,6 @@
 # 2. Creating a Project
 
-**Guide 2 of 11** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Adding Content](03-AddingContent.md)
+**Guide 2 of 12** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Adding Content](03-AddingContent.md)
 
 You will make a new game project, build it, and learn what each of its folders is for.
 

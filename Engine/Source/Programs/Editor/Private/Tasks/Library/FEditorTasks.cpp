@@ -1,0 +1,144 @@
+#include "Tasks/Library/FEditorTasks.h"
+
+#include "Application/MApplication.h"
+#include "Commands/MCommandArguments.h"
+#include "Commands/MCommands.h"
+#include "Console/MConsole.h"
+#include "MEditor.h"
+
+static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
+
+void FEditorTasks::Register(MEditor& Editor)
+{
+    MCommands& Commands = Editor.GetCommands();
+    Commands.Register({
+        .Id = "task.list",
+        .Title = "List Background Tasks",
+        .Category = "Task",
+        .Description = "Prints each background task, such as a build: its number, what it does, how far it got and "
+                       "whether it can be stopped.",
+        .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        return FCommandResult{.Message = Describe(Editor.GetTaskData())};
+    },
+    });
+    Commands.Register({
+        .Id = "task.cancel",
+        .Title = "Cancel Background Task",
+        .Category = "Task",
+        .Description = "Stops the background task numbered --id; left out, stops every task that can be stopped.",
+        .Inputs = {{.Name = "id", .Type = "int32", .Description = "The task's number, as task.list prints it"}},
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        FEditorTaskData& Data = Editor.GetTaskData();
+        if (const FString* const Id = Arguments.Find("id"))
+        {
+            const TOptional<int32> Number = Id->ToInt32();
+            if (!Number.IsSet())
+            {
+                return MakeError("--id takes a task's number, as task.list prints it, not '{}'.", *Id);
+            }
+            ENGINE_RETURN_IF_ERROR(Cancel(Data, Number.GetValue()));
+            return FCommandResult{.Message = FString::Format("Canceled task {}.", Number.GetValue())};
+        }
+        return FCommandResult{
+            .Message = FString::Format("Canceled {}.", FString::FormatCount(CancelEach(Data), "task", "tasks"))};
+    },
+    });
+}
+
+int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)
+{
+    Task.Id = Data.NextId++;
+    const int32 Id = Task.Id;
+    Data.Tasks.Add(MoveTemp(Task));
+    return Id;
+}
+
+void FEditorTasks::Update(MEditor& Editor)
+{
+    for (const FString& Failure : Advance(Editor.GetTaskData()))
+    {
+        FLog::Error(LogEditorTasks, "{}", Failure);
+        Editor.GetApplication().GetConsole().Print(Failure, EConsoleTone::Error);
+    }
+}
+
+TArray<FString> FEditorTasks::Advance(FEditorTaskData& Data)
+{
+    TArray<FString> Failures;
+    for (int32 Index = 0; Index < Data.Tasks.Num();)
+    {
+        FEditorTask& Task = Data.Tasks[Index];
+        if (!Task.Update || Task.Update(Task))
+        {
+            ++Index;
+            continue;
+        }
+        if (!Task.Error.IsEmpty())
+        {
+            Failures.Add(FString::Format("'{}' failed: {}", Task.Text, Task.Error));
+        }
+        Data.Tasks.RemoveAt(Index);
+    }
+    return Failures;
+}
+
+TResult<void> FEditorTasks::Cancel(FEditorTaskData& Data, int32 Id)
+{
+    const FEditorTask* const Task = Data.Tasks.FindByPredicate([Id](const FEditorTask& Other)
+    {
+        return Other.Id == Id;
+    });
+    if (Task == nullptr)
+    {
+        return MakeError("No background task is numbered {}.", Id);
+    }
+    if (!Task->Cancel)
+    {
+        return MakeError("'{}' cannot be stopped.", Task->Text);
+    }
+    Task->Cancel();
+    return {};
+}
+
+void FEditorTasks::CancelAll(FEditorTaskData& Data)
+{
+    CancelEach(Data);
+    Data.Tasks.SetNum(0);
+}
+
+FString FEditorTasks::GetStepText(const FEditorTask& Task)
+{
+    return Task.Total > 0 ? FString::Format("{} / {}", Task.Done, Task.Total) : FString();
+}
+
+FString FEditorTasks::Describe(const FEditorTaskData& Data)
+{
+    if (Data.Tasks.IsEmpty())
+    {
+        return "No background tasks.";
+    }
+    TArray<FString> Lines;
+    for (const FEditorTask& Task : Data.Tasks)
+    {
+        const FString Steps = GetStepText(Task);
+        Lines.Add(FString::Format("{}  {}{}{}", Task.Id, Task.Text, Steps.IsEmpty() ? FString() : FString::Format("  {}", Steps),
+            Task.Cancel ? FString() : FString("  (cannot be stopped)")));
+    }
+    return FString::Join(Lines, "\n");
+}
+
+int32 FEditorTasks::CancelEach(const FEditorTaskData& Data)
+{
+    int32 Canceled = 0;
+    for (const FEditorTask& Task : Data.Tasks)
+    {
+        if (Task.Cancel)
+        {
+            Task.Cancel();
+            ++Canceled;
+        }
+    }
+    return Canceled;
+}

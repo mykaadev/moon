@@ -133,7 +133,12 @@ float MProjectBuildTask::GetProgress() const
     {
         return 1.0f;
     }
+    const FBuildSteps Steps = GetSteps();
+    return Steps.Total > 0 ? static_cast<float>(Steps.Done) / static_cast<float>(Steps.Total) : 0.0f;
+}
 
+FBuildSteps MProjectBuildTask::GetSteps() const
+{
     // The newest line that starts with "[step/steps]"
     const FStringView Text = Log.View();
     int32 End = Text.Len();
@@ -149,16 +154,16 @@ float MProjectBuildTask::GetProgress() const
         const int32 Close = Line.Find("]");
         if (Line.StartsWith("[") && Slash > 0 && Close > Slash)
         {
-            const TOptional<int64> Step = Line.Mid(1, Slash - 1).ToInt64();
-            const TOptional<int64> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt64();
+            const TOptional<int32> Step = Line.Mid(1, Slash - 1).ToInt32();
+            const TOptional<int32> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt32();
             if (Step.IsSet() && Steps.IsSet() && Steps.GetValue() > 0)
             {
-                return static_cast<float>(Step.GetValue()) / static_cast<float>(Steps.GetValue());
+                return {.Done = Step.GetValue(), .Total = Steps.GetValue()};
             }
         }
         End = Start > 0 ? Start - 1 : 0;
     }
-    return 0.0f;
+    return {};
 }
 
 void MProjectBuildTask::Cancel()
