@@ -205,7 +205,7 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
     return Items;
 }
 
-FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     // The viewer's own things last only while the editor runs
     if (Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
@@ -219,7 +219,7 @@ FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, co
         }
         return {};
     }
-    return FViewportMenus::RunMenuItem(Data.View, Editor, Item, Choice);
+    return FViewportMenus::RunMenuItem(Data.View, Editor, Item);
 }
 
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)

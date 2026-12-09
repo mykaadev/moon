@@ -350,17 +350,11 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
     Items.Add(FMenus::Separator());
 
     // An instance edits its prefab and can be unpacked
-    const FPrefabLinkComponent* const Link = bSelected ? Entity.Find<FPrefabLinkComponent>() : nullptr;
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
-    if (Prefab != nullptr && Prefab->Type == EAssetType::Prefab)
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),
-            FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));
-    }
+    FMenus::AddEditPrefab(Items, Editor, Entity);
     AddForSelection(FMenus::Command(Editor, "view.focus", {}, "Frame"));
     Items.Add(FMenus::Separator());
     AddForSelection(FMenus::Command(Editor, "prefab.create", OnEntity, "Make Prefab"));
-    if (Link != nullptr)
+    if (bSelected && Entity.Has<FPrefabLinkComponent>())
     {
         Items.Add(FMenus::Command(Editor, "prefab.unpack", OnEntity, "Unpack"));
     }

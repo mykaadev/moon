@@ -5,6 +5,7 @@
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
@@ -49,10 +50,17 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     const FString Reference = FWorldCommands::GetReference(Entity);
     Data.MoveTargets = Targets;
 
-    // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
+    // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Header(bMany ? FString::Format("{} selected", Targets.Num())
+    Items.Add(FMenus::Header(bMany ? FString::Format("{} entities", Targets.Num())
                                    : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
+    if (!bMany)
+    {
+        FMenus::AddEditPrefab(Items, Editor, Entity);
+    }
+    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Frame"));
+
+    Items.Add(FMenus::Separator());
     if (!bMany)
     {
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
@@ -60,24 +68,21 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     Items.Add(FMenus::Command(Editor, "entity.duplicate",
         bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
     Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
-    Items.Add(FMenus::Paste(Editor, "Paste as Child", Reference));
+    Items.Add(FMenus::Paste(Editor));
+    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
 
     Items.Add(FMenus::Separator());
-    FOutlinerSteps::AddCreateChildItems(Items, Editor, Reference);
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
-    FOutlinerSteps::AddPrefabItems(Items, Editor, Entity, Reference);
-
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
-    Items.Add(FMenus::Command(Editor, "entity.references", MCommandArguments().Set("entity", Reference)));
-    Items.Add(FMenus::Command(Editor, "entity.setActive",
-        MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"),
-        Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+    if (Entity.Has<FPrefabLinkComponent>())
+    {
+        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
+    }
+    else if (!bMany && MPrefabLibrary::IsSavedAsObject(Entity))
+    {
+        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab"));
+    }
     FMenus::AddExtensions(
         Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
-
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
     return Items;
 }
 
@@ -109,11 +114,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
 TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Header("Outliner"));
-    Items.Add(FMenus::Command(Editor, "entity.create", {}, "Create Entity"));
-    const FString Sprite[] = {FString("entity.create --name=Sprite"), FString("component.add --component=Sprite")};
-    Items.Add(FMenus::Lines(Editor, "entity.create", "Create Sprite", Sprite));
-    Items.Add(FMenus::Paste(Editor, "Paste"));
+    Items.Add(FMenus::Paste(Editor));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
     Items.Add(FMenus::Action("Unfold All", EOutlinerAction::UnfoldAll));

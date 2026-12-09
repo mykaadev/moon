@@ -204,20 +204,6 @@ TArray<FString> FOutlinerSteps::GetWorldFolders(MEditor& Editor)
     return Folders;
 }
 
-void FOutlinerSteps::AddCreateChildItems(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Reference)
-{
-    Items.Add(FMenus::SubmenuBegin("Create Child", !Editor.IsPlaying()));
-    const FString Empty[] = {FString::Format("entity.create --parent={}", Reference)};
-    Items.Add(FMenus::Lines(Editor, "entity.create", "Empty Entity", Empty));
-    const FString Sprite[] = {FString::Format("entity.create --parent={} --name=Sprite", Reference),
-        FString("component.add --component=Sprite")};
-    Items.Add(FMenus::Lines(Editor, "entity.create", "Sprite", Sprite));
-    Items.Add(FMenus::SubmenuBegin("From Prefab"));
-    FMenus::AddPrefabs(Items, Editor, FString::Format("--parent={}", Reference));
-    Items.Add(FMenus::SubmenuEnd());
-    Items.Add(FMenus::SubmenuEnd());
-}
-
 void FOutlinerSteps::AddMoveToFolderItems(
     TArray<FMenuItem>& Items, const FOutlinerData& Data, MEditor& Editor, MEntity Entity, FStringView Targets)
 {
@@ -242,31 +228,6 @@ void FOutlinerSteps::AddMoveToFolderItems(
     Items.Add(FMenus::Note("New folder"));
     Items.Add(FMenus::Field("Enemies", Data.NewFolder, EOutlinerAction::TypeNewFolder));
     Items.Add(FMenus::Action("Move to New Folder", EOutlinerAction::MoveToNewFolder, false, !Data.NewFolder.IsEmpty()));
-    Items.Add(FMenus::SubmenuEnd());
-}
-
-void FOutlinerSteps::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, FStringView Reference)
-{
-    Items.Add(FMenus::SubmenuBegin("Prefab"));
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
-    {
-        Items.Add(FMenus::Command(Editor, "content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()),
-            "Select Prefab Asset"));
-        Items.Add(FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference), "Revert Overrides"));
-        if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
-        {
-            Items.Add(FMenus::Command(Editor, "prefab.apply", MCommandArguments().Set("entity", Reference)));
-        }
-        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
-    }
-    else
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab from This"));
-        const FStringView Why = "This entity is not part of a prefab instance";
-        Items.Add(FMenus::Unavailable("Revert Overrides", Why));
-        Items.Add(FMenus::Unavailable("Apply Overrides to Prefab", Why));
-        Items.Add(FMenus::Unavailable("Unpack", Why));
-    }
     Items.Add(FMenus::SubmenuEnd());
 }
 

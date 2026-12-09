@@ -90,9 +90,9 @@ void SViewportPanel::SetView(EEditorView View)
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        return FViewportMenus::RunMenuItem(Data, Editor, Item, Choice);
+        return FViewportMenus::RunMenuItem(Data, Editor, Item);
     };
     SMenuList::DrawAndRun(Items, Run);
 }

@@ -10,7 +10,7 @@ A **prefab** is a saved entity, with its components, behaviors and children, tha
 
 ## 1. Make it
 
-Right-click the rock in the Outliner and choose **Prefab → Make Prefab from This**. The rock is saved as `Content/Prefabs/Rock/Rock.prefab`, and the rock in the scene becomes its first instance.
+Right-click the rock in the Outliner and choose **Make Prefab**. The rock is saved as `Content/Prefabs/Rock/Rock.prefab`, and the rock in the scene becomes its first instance.
 
 ## 2. Place instances
 
@@ -26,7 +26,7 @@ An instance saves only the values it changed ([how instances follow their prefab
 
 ## 4. Nest prefabs
 
-A prefab can hold instances of other prefabs. Open Rock's tab and drag a prefab, such as a crystal, from the Content Browser onto the rock: it goes under the rock, where you drop it. **Create Child → From Prefab** in the Outliner's right-click menu does the same. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
+A prefab can hold instances of other prefabs. Open Rock's tab and drag a prefab, such as a crystal, from the Content Browser onto the rock: it goes under the rock, where you drop it. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
 
 ![Moon Miner's LargeRock prefab in its tab, with a Crystal instance nested in it](../Images/Guide-Prefab.png)
 

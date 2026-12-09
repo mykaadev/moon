@@ -10,7 +10,7 @@
 // right-click and view menus
 //
 //     const TArray<FMenuItem> Items = FViewportMenus::BuildShowMenu(Data, Editor);
-//     (void)FViewportMenus::RunMenuItem(Data, Editor, Items[Chosen], Choice);
+//     (void)FViewportMenus::RunMenuItem(Data, Editor, Items[Chosen]);
 class FViewportMenus final
 {
 public: // Functions
@@ -43,28 +43,21 @@ public: // Functions
     /** Adds to Items the view modes, then the debug drawing by group, which every view shares and RunMenuItem runs */
     static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
-    /** The right-click menu: placing at the spot, the selection's transform, folders and the view */
+    /** The right-click menu: placing at the spot, then what the selection offers */
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** The view menu of the navigation gizmo */
+    /** The view menu: the views, then a camera from the view and the bookmarks */
     [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in one of the viewport's menus */
-    [[nodiscard]] static FRunResult RunMenuItem(
-        FViewportData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+    [[nodiscard]] static FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item);
 
 private:
     /** Adds the Place Here submenu, which places entities, lights and prefabs at At */
     static void AddPlaceItems(TArray<FMenuItem>& Items, class MEditor& Editor, const FString& At);
 
-    /** Adds Align to Grid and Reset Rotation for Selected */
-    static void AddTransformItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Selected);
-
-    /** Adds Group into Folder and Make Prefab from Selection */
-    static void AddFolderItems(TArray<FMenuItem>& Items, const FViewportData& Data, class MEditor& Editor, MEntity Selected);
-
-    /** Adds focus, piloting, camera from view and the bookmarks */
-    static void AddViewItems(TArray<FMenuItem>& Items, const FViewportData& Data, class MEditor& Editor, MEntity Selected);
+    /** Adds Edit on an instance, Frame, Pilot on a camera, Snap to Floor, and Unpack or Make Prefab for Selected */
+    static void AddSelectionItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Selected);
 
     /** Saves the shown things in the user's settings */
     static void SaveShown(const FViewportData& Data, class MEditor& Editor);

@@ -6,6 +6,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "OutlinerPanel/Library/FOutliner.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -13,7 +14,6 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
-#include "ViewportPanel/Library/FViewportGizmo.h"
 
 // The view modes the bar offers, in its order
 static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
@@ -207,23 +207,25 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
 
 TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // Where, and what is selected
+    // What the menu acts on: a header names the selection, empty ground has none
     TArray<FMenuItem> Items;
     const MEntity Selected = Editor.GetSelection();
     const FVector Point = Data.ContextPoint;
     const int32 SelectedCount = Editor.GetSelectedEntities().Num();
-    const FString What = SelectedCount > 1
-        ? FString::Format("{} selected", SelectedCount)
-        : (Selected.IsValid() ? FString(Selected.GetName()) : FString("nothing selected"));
-    Items.Add(FMenus::Header(FString::Format("At {:.0f}, {:.0f} \xC2\xB7 {}", Point.X, Point.Y, What)));
+    if (SelectedCount > 1)
+    {
+        Items.Add(FMenus::Header(FString::Format("{} entities", SelectedCount)));
+    }
+    else if (Selected.IsValid())
+    {
+        Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FOutliner::GetKind(Selected))));
+    }
 
     AddPlaceItems(Items, Editor, FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
-    Items.Add(FMenus::Separator());
-    AddTransformItems(Items, Editor, Selected);
-    Items.Add(FMenus::Separator());
-    AddFolderItems(Items, Data, Editor, Selected);
-    Items.Add(FMenus::Separator());
-    AddViewItems(Items, Data, Editor, Selected);
+    if (Selected.IsValid())
+    {
+        AddSelectionItems(Items, Editor, Selected);
+    }
     MCommandArguments Subject;
     Subject.Set("location", FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
     if (Selected.IsValid())
@@ -266,79 +268,27 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
     Items.Add(FMenus::SubmenuEnd());
 }
 
-void FViewportMenus::AddTransformItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Selected)
+void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Selected)
 {
-    Items.Add(FMenus::Command(Editor, "view.snapToFloor"));
-    const FTransformComponent* const Transform = Selected.IsValid() ? Selected.Find<FTransformComponent>() : nullptr;
-    if (Transform == nullptr)
-    {
-        Items.Add(FMenus::Unavailable("Align to Grid", "Select an entity with a transform first"));
-        Items.Add(FMenus::Unavailable("Reset Rotation", "Select an entity with a transform first"));
-        return;
-    }
+    // Editing its prefab, framing and piloting it, then snapping it down and making a prefab of it
     const FString Reference = FWorldCommands::GetReference(Selected);
-    const FVector Location = Transform->Local.Location;
-    const auto Snap = [](float Value)
+    Items.Add(FMenus::Separator());
+    FMenus::AddEditPrefab(Items, Editor, Selected);
+    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Frame"));
+    if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
     {
-        return FMath::Round(Value / FViewportGizmo::SnapLocation) * FViewportGizmo::SnapLocation;
-    };
-    const FString Align[] = {
-        FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference,
-            Snap(Location.X), Snap(Location.Y), Snap(Location.Z))};
-    FMenuItem AlignItem = FMenus::Lines(Editor, "property.set", "Align to Grid", Align);
-    AlignItem.Tooltip = FString::Format("Moves it to the nearest point of the {:.0f} cm grid", FViewportGizmo::SnapLocation);
-    Items.Add(MoveTemp(AlignItem));
-    Items.Add(FMenus::Command(Editor, "property.reset",
-        MCommandArguments().Set("entity", Reference).Set("path", "Transform.Local.Rotation"), "Reset Rotation"));
-}
-
-void FViewportMenus::AddFolderItems(TArray<FMenuItem>& Items, const FViewportData& Data, MEditor& Editor, MEntity Selected)
-{
-    Items.Add(FMenus::SubmenuBegin("Group into Folder", Selected.IsValid() && !Editor.IsPlaying()));
-    Items.Add(FMenus::Note("Folder name"));
-    Items.Add(FMenus::Field("Enemies", Data.GroupFolder, EViewportAction::TypeGroupFolder));
-    Items.Add(FMenus::Action("Group", EViewportAction::GroupIntoFolder, false, !Data.GroupFolder.IsEmpty()));
-    Items.Add(FMenus::SubmenuEnd());
-    if (Selected.IsValid() && MPrefabLibrary::IsSavedAsObject(Selected))
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.create",
-            MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)), "Make Prefab from Selection"));
+        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", Reference), "Pilot"));
     }
-    else
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "view.snapToFloor"));
+    if (Selected.Has<FPrefabLinkComponent>())
     {
-        Items.Add(FMenus::Unavailable("Make Prefab from Selection",
-            Selected.IsValid() ? "The selection is part of a prefab instance already: unpack it first"
-                               : "Select an entity first"));
+        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
     }
-}
-
-void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData& Data, MEditor& Editor, MEntity Selected)
-{
-    Items.Add(FMenus::Command(Editor, "view.focus"));
-    if (Selected.IsValid() && Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
+    else if (MPrefabLibrary::IsSavedAsObject(Selected))
     {
-        Items.Add(FMenus::Command(Editor, "view.pilot",
-            MCommandArguments().Set("entity", FWorldCommands::GetReference(Selected)),
-            FString::Format("Pilot '{}'", Selected.GetName())));
+        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab"));
     }
-    else
-    {
-        Items.Add(FMenus::Unavailable("Pilot Camera", "Select a camera entity first"));
-    }
-    Items.Add(FMenus::Command(Editor, "view.cameraFromView"));
-    Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetActiveFile().IsUntitled()));
-    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
-    {
-        Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
-    }
-    Items.Add(FMenus::SubmenuEnd());
-    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.Bookmarks, Editor.GetActiveFile().GetReference());
-    Items.Add(FMenus::SubmenuBegin("Go to Bookmark", !Slots.IsEmpty()));
-    for (const int32 Slot : Slots)
-    {
-        Items.Add(FMenus::Command(Editor, FString::Format("view.goToBookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
-    }
-    Items.Add(FMenus::SubmenuEnd());
 }
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
@@ -355,12 +305,32 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.plane", {}, "2D Plane"));
+
+    // The camera: one from this view, and the view's bookmarks
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "view.cameraFromView"));
+    Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetActiveFile().IsUntitled()));
+    for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
+    {
+        Items.Add(FMenus::Command(Editor, FString::Format("view.bookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
+    }
+    Items.Add(FMenus::SubmenuEnd());
+    const TArray<int32> Slots = FViewBookmarks::GetSlots(Data.Bookmarks, Editor.GetActiveFile().GetReference());
+    if (!Slots.IsEmpty())
+    {
+        Items.Add(FMenus::SubmenuBegin("Go to Bookmark"));
+        for (const int32 Slot : Slots)
+        {
+            Items.Add(FMenus::Command(Editor, FString::Format("view.goToBookmark{}", Slot), {}, FString::Format("Bookmark {}", Slot)));
+        }
+        Items.Add(FMenus::SubmenuEnd());
+    }
     return Items;
 }
 
-FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
+    if (Item.Kind != EMenuItemKind::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -382,16 +352,6 @@ FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, con
             // The debug drawing that is on lasts between runs
             Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
             Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
-        }
-        break;
-    case EViewportAction::TypeGroupFolder:
-        Data.GroupFolder = Choice.Value;
-        break;
-    case EViewportAction::GroupIntoFolder:
-        if (!Data.GroupFolder.IsEmpty())
-        {
-            (void)Editor.RunCommand("entity.move", MCommandArguments().Set("folder", Data.GroupFolder));
-            Data.GroupFolder.Clear();
         }
         break;
     }

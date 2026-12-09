@@ -288,8 +288,6 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::ShowReferences:
         Data.ReferencesAt = UINT64_MAX;
         break;
-    case EContentAction::CopyId:
-        return FContentBrowser::CopyId(Data);
     case EContentAction::Delete:
         FContentBrowser::AskDelete(Data);
         break;

@@ -113,9 +113,9 @@ void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
     }
     if (SUI::BeginPopupMenu("AssetViewer.Show"))
     {
-        const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
+        const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
         {
-            return FAssetViewer::RunMenuItem(Data, Editor, Item, Choice);
+            return FAssetViewer::RunMenuItem(Data, Editor, Item);
         };
         const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
         SMenuList::DrawAndRun(Items, Run);

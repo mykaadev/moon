@@ -69,8 +69,11 @@ public: // Functions
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
     static void AddPrefabs(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Where);
 
-    /** Paste, or Paste as Child with Parent: an item when the clipboard holds entities, otherwise one that says it does not */
-    [[nodiscard]] static FMenuItem Paste(class MEditor& Editor, FStringView Label, FStringView Parent = {});
+    /** Paste: an item when the clipboard holds entities, otherwise one that says it does not */
+    [[nodiscard]] static FMenuItem Paste(class MEditor& Editor);
+
+    /** Adds Edit and the prefab's name, which opens the prefab, when Entity is part of a prefab instance */
+    static void AddEditPrefab(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity);
 
     /**
      * Adds the commands that modules put in the menu with the extension point Menu, such as Outliner.Context, after a

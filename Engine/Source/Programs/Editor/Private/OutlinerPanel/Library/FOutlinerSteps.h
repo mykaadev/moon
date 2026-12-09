@@ -53,17 +53,10 @@ public: // Functions
     /** The folders that the shown world's entities are in, sorted */
     [[nodiscard]] static TArray<FString> GetWorldFolders(class MEditor& Editor);
 
-    /** Adds the Create Child submenu for the entity Reference */
-    static void AddCreateChildItems(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Reference);
-
     /** Adds the Move to Folder submenu, which moves Targets, for the menu of Entity */
     static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor,
         MEntity Entity, FStringView Targets);
 
-    /** Adds the Prefab submenu: the actions of Entity's instance, or making one */
-    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, FStringView Reference);
-
     /** Moves the entities of the last entity menu into the folder typed, then clears it */
     static void MoveToNewFolder(FOutlinerData& Data, class MEditor& Editor);
-
 };

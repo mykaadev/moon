@@ -204,7 +204,6 @@ enum class EContentAction : uint8
     Rename,
     Duplicate,
     ShowReferences,
-    CopyId,
     Delete,
     RowsCompact,
     RowsComfortable,

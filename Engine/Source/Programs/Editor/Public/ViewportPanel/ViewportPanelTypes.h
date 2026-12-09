@@ -368,6 +368,4 @@ enum class EViewportAction : uint8
 {
     ToggleShow,      // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,     // Value: the debug category
-    TypeGroupFolder, // The folder name typed in the Group field
-    GroupIntoFolder, // Moves the selection into the typed folder
 };

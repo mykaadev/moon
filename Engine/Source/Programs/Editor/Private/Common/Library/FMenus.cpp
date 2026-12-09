@@ -4,6 +4,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Rendering/MRenderAssets.h"
@@ -106,18 +107,24 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView W
     }
 }
 
-FMenuItem FMenus::Paste(MEditor& Editor, FStringView Label, FStringView Parent)
+FMenuItem FMenus::Paste(MEditor& Editor)
 {
     if (!SUI::GetClipboard().StartsWith("# Moon entities"))
     {
-        return Unavailable(Label, "The clipboard holds no entities: copy some first", "Ctrl V");
+        return Unavailable("Paste", "The clipboard holds no entities: copy some first", "Ctrl V");
     }
-    MCommandArguments Arguments;
-    if (!Parent.IsEmpty())
+    return Command(Editor, "edit.paste", {}, "Paste");
+}
+
+void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity)
+{
+    const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
+    if (Prefab != nullptr && Prefab->Type == EAssetType::Prefab)
     {
-        Arguments.Set("parent", Parent);
+        Items.Add(Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),
+            FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));
     }
-    return Command(Editor, "edit.paste", Arguments, Label);
 }
 
 void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)

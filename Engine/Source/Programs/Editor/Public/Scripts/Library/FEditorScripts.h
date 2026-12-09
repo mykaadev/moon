@@ -46,6 +46,9 @@ private:
     /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not */
     [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
 
+    /** The items of the menu Name: one of the main window's, Details for its More menu, or the selection's right-click menu in the Outliner or the Viewport */
+    [[nodiscard]] static TResult<TArray<struct FMenuItem>> BuildMenu(class MEditor& Editor, FStringView Name);
+
     /** Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved */
     static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId);
 

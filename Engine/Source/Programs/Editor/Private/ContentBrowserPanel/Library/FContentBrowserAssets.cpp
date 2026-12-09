@@ -51,10 +51,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         return Items;
     }
 
-    // What the menu is about, then opening, editing, creating, finding, and the delete last
+    // Opening, editing, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
-    Items.Add(FMenus::Header(FString::Format(
-        "{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
     if (Entry->Type == EAssetType::Scene)
     {
         Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
@@ -93,19 +91,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Action("Duplicate", EContentAction::Duplicate, false, bCanEdit, {}, "command: asset.duplicate"));
 
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Unavailable("Reimport",
-        "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet"));
-    Items.Add(FMenus::Unavailable("Reimport with New File\xE2\x80\xA6", "Reimport with import settings is not built yet"));
-    Items.Add(FMenus::SubmenuBegin("Create"));
-    Items.Add(FMenus::Unavailable("Sprite Sheet from This", "Sprite sheets are not built yet"));
-    Items.Add(FMenus::Unavailable("Tileset from This", "Tilemaps are not built yet"));
-    Items.Add(FMenus::Unavailable("Material Using This", "Materials are not built yet"));
-    Items.Add(FMenus::SubmenuEnd());
-
-    Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
         "The details beside the tiles list what points at the asset"));
-    Items.Add(FMenus::Action("Copy GUID", EContentAction::CopyId));
     FMenus::AddExtensions(Items, Editor, "ContentBrowser.Context", MCommandArguments().Set("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
@@ -135,7 +122,6 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
     case EContentAction::Rename:
     case EContentAction::Duplicate:
     case EContentAction::ShowReferences:
-    case EContentAction::CopyId:
     case EContentAction::Delete:
         return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
     case EContentAction::RowsCompact:

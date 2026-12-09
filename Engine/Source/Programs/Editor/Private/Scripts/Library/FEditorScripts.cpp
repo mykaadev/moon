@@ -9,10 +9,12 @@
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Misc/Library/FSystem.h"
+#include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "World/MWorld.h"
 #include "Json/Library/FJsonWriter.h"
 
@@ -95,7 +97,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Inputs =
             {
                 {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
-                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, or Details for its More menu"},
+                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details for its More menu, or Outliner or Viewport for the selection's right-click menu"},
                 {.Name = "item", .Type = "FString", .Description = "The item's label in --menu, such as Save All"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
             },
@@ -157,6 +159,29 @@ TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExi
     return {};
 }
 
+TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringView Name)
+{
+    if (Name.Equals("Details", ECaseSensitivity::Insensitive))
+    {
+        return FDetails::BuildMoreMenu(Editor);
+    }
+    if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
+    {
+        // The right-click menu of the selection, as a fresh panel would build it
+        if (!Editor.GetSelection().IsValid())
+        {
+            return MakeError("The {} menu needs a selection: select an entity first.", Name);
+        }
+        if (Name.Equals("Outliner", ECaseSensitivity::Insensitive))
+        {
+            FOutlinerData Data;
+            return FOutliner::BuildEntityMenu(Data, Editor, Editor.GetSelection());
+        }
+        return FViewportMenus::BuildContextMenu(FViewportData{}, Editor);
+    }
+    return FMainWindow::BuildMenuByName(Editor, Name);
+}
+
 TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandArguments& Arguments)
 {
     // What to look for: an entity of the open scene, or an item of a menu
@@ -169,9 +194,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         {
             return MakeError("script.expect --menu needs --item, such as --menu=File --item=Save All.");
         }
-        const TResult<TArray<FMenuItem>> Items = Menu->Equals("Details", ECaseSensitivity::Insensitive)
-            ? TResult<TArray<FMenuItem>>(FDetails::BuildMoreMenu(Editor))
-            : FMainWindow::BuildMenuByName(Editor, *Menu);
+        const TResult<TArray<FMenuItem>> Items = BuildMenu(Editor, *Menu);
         ENGINE_RETURN_IF_ERROR(Items);
         What = FString::Format("an item '{}' in {}", *Item, *Menu);
         for (const FMenuItem& Each : *Items)
