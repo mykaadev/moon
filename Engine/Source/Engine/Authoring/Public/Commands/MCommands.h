@@ -90,10 +90,12 @@ public: // Functions
         };
     }
 
-    /** Command and its inputs as a line to type, such as "entity.create <name> [--parent=<entity>]" */
+    /** Command and its inputs as a line to type, the input without a name first, such as
+     *  "entity.create [<name>] [--parent=<entity>]" */
     [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);
 
-    /** The input of Command that may be given without its name: its first required one; null when it has none */
+    /** The input of Command that may be given without its name: its first required one, or else its first input
+     *  unless that is a switch; null when there is none */
     [[nodiscard]] static const FCommandInput* FindPositionalInput(const FCommandDesc& Command);
 
 private: // Variables

@@ -454,6 +454,39 @@ void MEditor::RegisterWindowCommands()
     },
     });
     Commands->Register({
+        .Id = "asset.open",
+        .Title = "Open Asset",
+        .Category = "Asset",
+        .Description = "Opens an asset where it is edited: a scene in place of the open one, a prefab beside it, a "
+                       "mesh in the Asset Viewer.",
+        .Inputs = {{.Name = "asset",
+                       .Type = "asset",
+                       .bRequired = true,
+                       .Description = "The asset's name, its path in Content such as Meshes/Rover, or its id"},
+            {.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"}},
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        static constexpr EAssetType Openable[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Mesh};
+        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Arguments.Find("asset"), Openable);
+        ENGINE_RETURN_IF_ERROR(Entry);
+        const FString Id = Entry->Id.ToString();
+        MCommandArguments Inner;
+        if (Arguments.IsOn("discard"))
+        {
+            Inner.Set("discard", "true");
+        }
+        switch (Entry->Type)
+        {
+        case EAssetType::Scene:
+            return Commands->Run("scene.open", Inner.Set("scene", Id), EChangeSource::Editor);
+        case EAssetType::Prefab:
+            return Commands->Run("prefab.edit", Inner.Set("prefab", Id), EChangeSource::Editor);
+        default:
+            return Commands->Run("asset.view", MCommandArguments().Set("asset", Id), EChangeSource::Editor);
+        }
+    },
+    });
+    Commands->Register({
         .Id = "content.browse",
         .Title = "Browse to Asset",
         .Category = "View",

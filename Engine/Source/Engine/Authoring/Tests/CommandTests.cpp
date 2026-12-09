@@ -76,7 +76,7 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
         .Title = "Create Entity",
         .Category = "Entity",
         .Description = "",
-        .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true}, {.Name = "location", .Type = "FVector"}}};
+        .Inputs = {{.Name = "name", .Type = "text", .bRequired = true}, {.Name = "location", .Type = "vector"}}};
     const TArray<FString> Words = FString("--name=Big Rock --location=[1, 2, 3] --quiet").Split(" ", true);
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words, Create);
     REQUIRE(Arguments.IsOk());
@@ -91,7 +91,7 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
     CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
 }
 
-TEST_CASE("The first words give a command's first required input, and usage shows it that way")
+TEST_CASE("The first words give a command's first required input, and usage shows it first")
 {
     const FCommandDesc Open{.Id = "scene.open",
         .Title = "Open Scene",
@@ -103,9 +103,33 @@ TEST_CASE("The first words give a command's first required input, and usage show
     REQUIRE(Arguments.IsOk());
     CHECK(*Arguments->Find("scene") == "Big Arena");
     CHECK(Arguments->IsOn("discard"));
-    CHECK(MCommands::GetUsage(Open) == "scene.open [--discard=<bool>] <scene>");
+    CHECK(MCommands::GetUsage(Open) == "scene.open <scene> [--discard=<bool>]");
 
-    // A command without a required input takes nothing by position, and says how it is used
+    // An input given twice, by position and by name, is refused
+    const TArray<FString> Twice = FString("Arena --scene=Harbor").Split(" ", true);
+    const TResult<MCommandArguments> Doubled = MCommandArguments::Parse(Twice, Open);
+    REQUIRE(Doubled.IsError());
+    CHECK(Doubled.GetError().Message.Contains("scene is given twice"));
+
+    // Words after a named input continue its value, so the input without a name must come first
+    const TArray<FString> Late = FString("--discard Arena").Split(" ", true);
+    const TResult<MCommandArguments> Continued = MCommandArguments::Parse(Late, Open);
+    REQUIRE(Continued.IsOk());
+    CHECK(Continued->Find("scene") == nullptr);
+
+    // Without a required input, the first input that is not a switch takes the first words
+    const FCommandDesc Create{.Id = "entity.create",
+        .Title = "Create Entity",
+        .Category = "Entity",
+        .Description = "",
+        .Inputs = {{.Name = "name", .Type = "text"}, {.Name = "location", .Type = "vector"}}};
+    const TArray<FString> Rock = FString("Big Rock --location=[0, 120, 0]").Split(" ", true);
+    const TResult<MCommandArguments> Created = MCommandArguments::Parse(Rock, Create);
+    REQUIRE(Created.IsOk());
+    CHECK(*Created->Find("name") == "Big Rock");
+    CHECK(MCommands::GetUsage(Create) == "entity.create [<name>] [--location=<vector>]");
+
+    // A command whose only input is a switch takes nothing by position, and says how it is used
     const FCommandDesc Save{.Id = "file.saveAll",
         .Title = "Save All",
         .Category = "File",
@@ -122,7 +146,7 @@ TEST_CASE("Commands check their inputs and whether they can run")
     FCommandTestWorld Test;
     CHECK(Test.Fail("entity.fly").Contains("no command"));
     CHECK(Test.Fail("entity.rename --name=Hero").Contains("Nothing is selected"));
-    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("needs --name"));
+    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("needs <name>"));
     CHECK(Test.Fail("entity.rename --entity=Ship").Contains("Use: entity.rename"));
     CHECK(Test.Fail("entity.create --color=red").Contains("no input --color"));
     Test.bCanEdit = false;

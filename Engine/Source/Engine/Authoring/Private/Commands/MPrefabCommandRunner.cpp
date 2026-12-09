@@ -12,7 +12,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
                        "first instance. Instances under it nest in the prefab, and an instance's root makes a variant "
                        "of its prefab.",
         .Inputs = {Entity,
-            {.Name = "name", .Type = "FString", .Description = "The prefab's name; left out, the entity's"},
+            {.Name = "name", .Type = "text", .Description = "The prefab's name; left out, the entity's"},
             {.Name = "folder", .Type = "folder in Content", .Description = "Left out, Prefabs"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -27,7 +27,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
                        .bRequired = true,
                        .Description = "A prefab or a scene: its name, its path in Content such as Prefabs/Rock, or "
                                       "its id"},
-            {.Name = "location", .Type = "FVector"},
+            {.Name = "location", .Type = "vector"},
             {.Name = "parent", .Type = "entity"}},
         .bUndoable = true,
         .CanRun = CanEdit,

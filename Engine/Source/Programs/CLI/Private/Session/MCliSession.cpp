@@ -118,10 +118,12 @@ FString MCliSession::Help(FStringView Id) const
         {
             return FString::Format("There is no command '{}'. \"help\" lists them.", Id);
         }
-        TArray<FString> Lines{FString::Format("{} \xE2\x80\x94 {}", Command->Id, Command->Title), Command->Description};
+        TArray<FString> Lines{MCommands::GetUsage(*Command),
+            FString::Format("{} \xE2\x80\x94 {}", Command->Title, Command->Description)};
         for (const FCommandInput& Input : Command->Inputs)
         {
-            Lines.Add(FString::Format("  --{}{}  {}{}", Input.Name, Input.bRequired ? " (required)" : "", Input.Type, Input.Description.IsEmpty() ? FString() : FString::Format(": {}", Input.Description)));
+            Lines.Add(FString::Format("  --{}  {}{}", Input.Name, Input.Type,
+                Input.Description.IsEmpty() ? FString() : FString::Format(": {}", Input.Description)));
         }
         Lines.Add(Command->bUndoable ? FString("Undoable.") : FString("Not undoable."));
         return FString::Join(Lines, "\n");

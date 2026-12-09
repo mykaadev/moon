@@ -291,6 +291,6 @@ FCommandInput FWorldCommands::GetEntityInput()
 FCommandInput FWorldCommands::GetEntitiesInput()
 {
     return {.Name = "entities",
-        .Type = "TArray<entity>",
+        .Type = "entities",
         .Description = "The entities, separated by commas. Without it, the selection"};
 }

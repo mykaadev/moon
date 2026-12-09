@@ -102,14 +102,16 @@ console line  ─┤                   (before / after snapshots)
 CLI, script   ─┘
 ```
 
-A command is an id with `--name=value` inputs. The first required input can go first without its name:
+A command is an id with `--name=value` inputs. Its first required input, or else its first input that is not a switch, can go first without its name:
 
 ```text
 entity.create Rock --location=[0, 120, 0]
 property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
 scene.open ManyLights
-asset.view Meshes/Rover
+asset.open Meshes/Rover
 ```
+
+That input must come before any `--name`: words after `--name=value` continue its value, so `--name=Big Rock` is one name. `asset.open` opens any scene, prefab or mesh where it is edited.
 
 An asset input takes the asset's name, its path in Content with or without the extension, or its id. A name two assets share fails and lists both paths; a command that wants one kind, such as `scene.open`, only looks at assets of that kind. A wrong input fails with the command's usage, such as `Use: scene.open <scene> [--discard=<bool>]`.
 

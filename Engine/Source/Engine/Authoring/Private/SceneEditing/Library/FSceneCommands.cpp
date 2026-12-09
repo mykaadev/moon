@@ -34,7 +34,7 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Category = "Scene",
         .Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.",
         .Inputs = {{.Name = "name",
-            .Type = "FString",
+            .Type = "text",
             .bRequired = true,
             .Description = "Letters, digits, _ and -, starting with a letter"}},
         .CanRun = Context.CanEdit,

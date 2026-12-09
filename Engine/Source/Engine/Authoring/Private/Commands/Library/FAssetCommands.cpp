@@ -32,9 +32,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Category = "Asset",
         .Description = "Writes text into a new .toml file in a folder of Content and makes it a data asset with a new "
                        "id; a file of that name there already gets _2 after it.",
-        .Inputs = {{.Name = "name", .Type = "FString", .bRequired = true, .Description = "The file's name, without .toml"},
+        .Inputs = {{.Name = "name", .Type = "text", .bRequired = true, .Description = "The file's name, without .toml"},
             Folder,
-            {.Name = "text", .Type = "FString", .Description = "The file's TOML text; left out, an empty file"}},
+            {.Name = "text", .Type = "text", .Description = "The file's TOML text; left out, an empty file"}},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&FAssetFiles::Create, Context)});
     Commands.Register({.Id = "asset.rename",
@@ -44,7 +44,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
                        "it.",
         .Inputs = {Asset,
             {.Name = "name",
-                .Type = "FString",
+                .Type = "text",
                 .bRequired = true,
                 .Description = "The new name, without the extension"}},
         .CanRun = Context.CanEdit,

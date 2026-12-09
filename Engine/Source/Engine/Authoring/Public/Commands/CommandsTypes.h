@@ -11,7 +11,7 @@ struct FCommandInput final
     /** The name typed after --, such as "entity" */
     FString Name;
 
-    /** The kind of value, for people and tools, such as "FString" or "FVector" */
+    /** The kind of value, in words people read, such as "text", "vector" or "entity" */
     FString Type;
 
     /** True when the command fails without it */

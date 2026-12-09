@@ -119,10 +119,11 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Ship)) == "Ship");
     CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Arena)) == "Arena");
     CHECK(Registry.GetContentPath(*Registry.Find(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
+    CHECK(Registry.GetDisplayPath(*Registry.Find(Ship)) == "Content/Sprites/Ship");
 
     const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<EAssetType> Kind = {})
     {
-        const TResult<FAssetEntry> Entry = Registry.Resolve(Text, Kind);
+        const TResult<FAssetEntry> Entry = Kind.IsSet() ? Registry.Resolve(Text, *Kind) : Registry.Resolve(Text);
         INFO(Text);
         REQUIRE(Entry.IsOk());
         CHECK(Entry->Id == Wanted);
@@ -140,13 +141,18 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     Resolves("Arena", Arena);
     Resolves("Prefabs/Camera", Chase);
     Resolves("ChaseCamera", Chase);
+    Resolves("Chase Camera", Chase);
+    Resolves("Content/Prefabs/Camera/ChaseCamera", Chase);
 
     // An ambiguous name lists its matches; a wrong kind or a missing asset says so
     const TResult<FAssetEntry> Ambiguous = Registry.Resolve("Crate");
     REQUIRE(Ambiguous.IsError());
-    CHECK(Ambiguous.GetError().Message.Contains("Meshes/Crate.glb (Mesh)"));
-    CHECK(Ambiguous.GetError().Message.Contains("Prefabs/Crate/Crate.prefab (Prefab)"));
+    CHECK(Ambiguous.GetError().Message.Contains("Content/Meshes/Crate (mesh)"));
+    CHECK(Ambiguous.GetError().Message.Contains("Content/Prefabs/Crate/Crate (prefab)"));
+    static constexpr EAssetType Placeable[] = {EAssetType::Prefab, EAssetType::Scene};
+    CHECK(Registry.Resolve("Crate", Placeable)->Id == CratePrefab);
+    CHECK(Registry.Resolve("Ship", Placeable).GetError().Message.Contains("No prefab or scene is named 'Ship'"));
     CHECK(Registry.Resolve(Ship.ToString(), EAssetType::Scene).IsError());
     CHECK(Registry.Resolve("Rover").IsError());
-    CHECK(Registry.Resolve("Ship", EAssetType::Scene).GetError().Message.Contains("No Scene asset is named 'Ship'"));
+    CHECK(Registry.Resolve("Ship", EAssetType::Scene).GetError().Message.Contains("No scene is named 'Ship'"));
 }

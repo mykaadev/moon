@@ -31,7 +31,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Category = "Script",
         .Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
                        "start with # are comments.",
-        .Inputs = {{.Name = "file", .Type = "FPath", .bRequired = true}},
+        .Inputs = {{.Name = "file", .Type = "path", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false, {}));
@@ -47,7 +47,7 @@ void FEditorScripts::Register(MEditor& Editor)
                        "The line fails when a task it waited for failed.",
         .Inputs =
             {
-                {.Name = "frames", .Type = "int32", .Description = "The frames to wait"},
+                {.Name = "frames", .Type = "number", .Description = "The frames to wait"},
                 {.Name = "tasks", .Type = "bool", .Description = "Wait until every background task has ended"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
@@ -120,7 +120,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Shortcut = "F9",
         .Inputs =
             {
-                {.Name = "file", .Type = "FPath", .Description = "left out: Screenshots/<Project> <time>.png"},
+                {.Name = "file", .Type = "path", .Description = "left out: Screenshots/<Project> <time>.png"},
                 {.Name = "panel", .Type = "panel id | window", .Description = "left out: the viewport"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>

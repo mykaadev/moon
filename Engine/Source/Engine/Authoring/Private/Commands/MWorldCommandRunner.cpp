@@ -314,18 +314,18 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
     const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
     const FCommandInput Entity = FWorldCommands::GetEntityInput();
     const FCommandInput Entities = FWorldCommands::GetEntitiesInput();
-    const FCommandInput Name{.Name = "name", .Type = "FString", .bRequired = true};
+    const FCommandInput Name{.Name = "name", .Type = "text", .bRequired = true};
     Commands.Register({.Id = "entity.create",
         .Title = "Create Entity",
         .Category = "Entity",
         .Description = "Adds an entity with a transform to the world.",
         .Shortcut = "Ctrl Shift N",
         .Inputs = {{.Name = "name",
-                       .Type = "FString",
+                       .Type = "text",
                        .Description = "Its name; a number follows when another entity has it. Without it, \"Entity\""},
             {.Name = "parent", .Type = "entity", .Description = "The entity it goes under"},
             {.Name = "location",
-                .Type = "FVector",
+                .Type = "vector",
                 .Description = "Where it goes, such as [0, 120, 0]. Without it, the middle of the view"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -384,7 +384,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
                        "transform and are not part of the game.",
         .Inputs = {Entities,
             {.Name = "folder",
-                .Type = "FString",
+                .Type = "text",
                 .Description = "The folder, such as Enemies. Without it, the entities leave their folder"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -402,7 +402,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .Title = "Rename Folder",
         .Category = "Entity",
         .Description = "Renames an Outliner folder, for every entity in it.",
-        .Inputs = {{.Name = "folder", .Type = "FString", .bRequired = true}, Name},
+        .Inputs = {{.Name = "folder", .Type = "text", .bRequired = true}, Name},
         .bUndoable = true,
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::RenameFolder)});

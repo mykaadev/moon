@@ -162,7 +162,7 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
     Test.Run("scene.open Crater");
     CHECK(Test.World->GetEntityCount() == 2);
     CHECK(Test.Fail("asset.delete Crater").Contains("Crater is the open scene"));
-    CHECK(Test.Fail("scene.open Lander").Contains("No Scene asset is named 'Lander'"));
+    CHECK(Test.Fail("scene.open Lander").Contains("No scene is named 'Lander'"));
     CHECK(Test.Fail(FString::Format("asset.rename --asset={} --name=Bad/Name", Ship.ToString())).Contains("slashes"));
 }
 
@@ -173,6 +173,16 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     const FAssetEntry Copy = Test.Find("Sprites/Ship_2.png");
     CHECK(Copy.Id != Test.GetShipId());
     Test.Run("asset.duplicate --asset=Scenes/Arena");
+
+    // A name two assets share fails through a command too, and lists both
+    Test.Run("asset.move Sprites/Ship_2.png --folder=Sprites/Copies");
+    Test.Run("asset.rename Sprites/Copies/Ship_2 --name=Ship");
+    const FString Ambiguous = Test.Fail("asset.delete Ship");
+    CHECK(Ambiguous.Contains("Content/Sprites/Ship (texture)"));
+    CHECK(Ambiguous.Contains("Content/Sprites/Copies/Ship (texture)"));
+    CHECK(Test.Find("Sprites/Copies/Ship.png").Id == Copy.Id);
+    Test.Run("asset.rename Sprites/Copies/Ship.png --name=Ship_2");
+    Test.Run("asset.move Sprites/Copies/Ship_2 --folder=Sprites");
     CHECK(Test.Find("Scenes/Arena_2/Arena_2.scene").Id != Test.Find("Scenes/Arena").Id);
 
     CHECK(Test.Fail("asset.delete --asset=Sprites/Ship.png").Contains("2 references will break"));

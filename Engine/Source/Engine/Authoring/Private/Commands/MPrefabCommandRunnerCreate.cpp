@@ -154,13 +154,8 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
-    // A prefab first, then a scene of that name
-    TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("prefab"), EAssetType::Prefab);
-    if (const TResult<FAssetEntry> Scene = Context.Assets->Resolve(*Arguments.Find("prefab"), EAssetType::Scene);
-        Entry.IsError() && Scene.IsOk())
-    {
-        Entry = Scene;
-    }
+    static constexpr EAssetType Placeable[] = {EAssetType::Prefab, EAssetType::Scene};
+    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("prefab"), Placeable);
     ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);

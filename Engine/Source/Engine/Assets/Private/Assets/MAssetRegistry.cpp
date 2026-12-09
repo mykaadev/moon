@@ -112,8 +112,15 @@ FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 {
     const FString Content = FPath::Normalize(ContentDirectory);
     const FString Source = FPath::Normalize(Entry.SourcePath);
-    return Source.StartsWith(Content) && Source.Len() > Content.Len() ? FString(Source.View().Mid(Content.Len() + 1))
-                                                                      : Source;
+    const FString Prefix = FString::Format("{}/", Content);
+    return Source.StartsWith(Prefix, ECaseSensitivity::Insensitive) ? FString(Source.View().Mid(Prefix.Len())) : Source;
+}
+
+FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
+{
+    const FString Folder = FPath::GetDirectory(GetContentPath(Entry));
+    return Folder.IsEmpty() ? FString::Format("Content/{}", GetDisplayName(Entry))
+                            : FString::Format("Content/{}/{}", Folder, GetDisplayName(Entry));
 }
 
 FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
@@ -121,11 +128,25 @@ FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
     return FPath::GetBaseFileName(Entry.SourcePath);
 }
 
-TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TOptional<EAssetType> Kind) const
+FString MAssetRegistry::GetNoun(EAssetType Type)
 {
-    const FString Noun = Kind.IsSet() ? FString::Format("{} asset", FAssetTypes::GetName(Kind.GetValue())) : FString("asset");
+    return Type == EAssetType::InputActions ? FString("input actions") : FString(FAssetTypes::GetName(Type)).ToLower();
+}
 
-    // An id names one asset, which must be of the kind asked for
+TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const EAssetType> Kinds) const
+{
+    TArray<FString> Nouns;
+    for (const EAssetType Kind : Kinds)
+    {
+        Nouns.Add(GetNoun(Kind));
+    }
+    const FString Noun = Nouns.IsEmpty() ? FString("asset") : FString::Join(Nouns, " or ");
+    const auto IsWanted = [Kinds](EAssetType Type)
+    {
+        return Kinds.IsEmpty() || Kinds.Contains(Type);
+    };
+
+    // An id names one asset, which must be of a kind asked for
     if (const TOptional<FAssetId> Id = FAssetId::Parse(Text); Id.IsSet())
     {
         const FAssetEntry* const Entry = Find(Id.GetValue());
@@ -133,10 +154,9 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TOptional<EAssetT
         {
             return MakeError("No asset has the id {}.", Text);
         }
-        if (Kind.IsSet() && Entry->Type != Kind.GetValue())
+        if (!IsWanted(Entry->Type))
         {
-            return MakeError("{} is a {} asset, not a {}.", GetDisplayName(*Entry), FAssetTypes::GetName(Entry->Type),
-                Noun);
+            return MakeError("{} is a {}, not a {}.", GetDisplayName(*Entry), GetNoun(Entry->Type), Noun);
         }
         return *Entry;
     }
@@ -148,9 +168,9 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TOptional<EAssetT
         Wanted = FString(Wanted.View().Mid(FStringView("Content/").Len()));
     }
     TArray<FAssetEntry> Matches;
-    for (const FAssetEntry& Entry : GetEntries())
+    for (const auto& [Id, Entry] : Entries)
     {
-        if (Kind.IsSet() && Entry.Type != Kind.GetValue())
+        if (!IsWanted(Entry.Type))
         {
             continue;
         }
@@ -170,14 +190,14 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TOptional<EAssetT
     }
     if (Matches.IsEmpty())
     {
-        return MakeError("No {} is named '{}'. Give its name, its path in Content, or its id.",
-            Noun, Wanted);
+        return MakeError("No {} is named '{}'. Give its name, its path in Content, or its id.", Noun, Wanted);
     }
     TArray<FString> Paths;
     for (const FAssetEntry& Match : Matches)
     {
-        Paths.Add(FString::Format("{} ({})", GetContentPath(Match), FAssetTypes::GetName(Match.Type)));
+        Paths.Add(FString::Format("{} ({})", GetDisplayPath(Match), GetNoun(Match.Type)));
     }
+    Paths.Sort();
     return MakeError("'{}' names {} assets: {}. Give its path.", Wanted, Matches.Num(), FString::Join(Paths, ", "));
 }
 
@@ -186,8 +206,9 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, EAssetType Type, FStringView Wa
     const FString Name = FPath::GetBaseFileName(Path);
     if (!Wanted.Contains("/"))
     {
-        return Wanted.Equals(Name, ECaseSensitivity::Insensitive)
-            || Wanted.Equals(FPath::GetFileName(Path), ECaseSensitivity::Insensitive);
+        const FString Compact = FString(Wanted).Replace(" ", "");
+        return Compact.Equals(Name.Replace(" ", ""), ECaseSensitivity::Insensitive)
+            || Compact.Equals(FPath::GetFileName(Path).Replace(" ", ""), ECaseSensitivity::Insensitive);
     }
     const FString Folder = FPath::GetDirectory(Path);
     const FString WithoutExtension = Folder.IsEmpty() ? Name : FString::Format("{}/{}", Folder, Name);

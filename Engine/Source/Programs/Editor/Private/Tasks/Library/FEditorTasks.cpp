@@ -27,7 +27,7 @@ void FEditorTasks::Register(MEditor& Editor)
         .Title = "Cancel Background Task",
         .Category = "Task",
         .Description = "Stops the background task numbered --id; left out, stops every task that can be stopped.",
-        .Inputs = {{.Name = "id", .Type = "int32", .Description = "The task's number, as task.list prints it"}},
+        .Inputs = {{.Name = "id", .Type = "number", .Description = "The task's number, as task.list prints it"}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FEditorTaskData& Data = Editor.GetTaskData();
