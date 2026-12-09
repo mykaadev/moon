@@ -467,6 +467,11 @@ The owner found the grey redesign "missing color" and noisier than the earlier b
 - **Three text tiers, no more:** `Text` for names and values, `TextMuted` for labels, `TextFaint` for counts and hints. `TextQuiet` and `TextDim` are only for disabled things and the empty dash.
 - **Fewer words:** no captions under rows, no second line under a name unless it is the type line of a tile, no explanation text inside panels (tooltips hold it), no counts that do not help a choice.
 - Play's triangle is `Ok` and Stop's square is `Error`: the run state.
+- **Entity icons by main component:** mesh and scatter `#9FB8D8` (the Mesh kind), prefab instance `#8FD3E0`, lights `#F2CC8F`, camera `#C2A6F4`, terrain `#A9D18E`, area `#F2A27E`, route `#7FD1B9`, any other entity `#C5CAD3`. The icon keeps its color when the row is selected.
+- **Tokens to add:** `Folder` `#E6B061` (current folder in the tree `#F2CC8F`), used by every folder icon.
+- **Footers only while searching:** the Outliner and Content Browser show "15 of 65" or "8 results" while a search is active and nothing otherwise.
+- **No move hint in the viewport:** the keys live in the view label's tooltip (UX row 1.10).
+- **Fewer lines:** a line only under header rows, on splitters and at the folder tree's edge; nothing between a label and its value, under component headers or above footers.
 
 ### 7.4 Proposed size changes
 
