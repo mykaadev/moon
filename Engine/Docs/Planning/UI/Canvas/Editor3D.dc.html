@@ -184,12 +184,24 @@ input{font:inherit;color:inherit}
           </svg>
           <sc-for list="{{ p.v.items }}" as="o" hint-placeholder-count="20">
             <svg class="v3" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true" style="opacity: {{ o.op }}">
-              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onContextMenu="{{ o.ctx }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path d="{{ o.ol }}" fill="none" stroke="{{ accent }}" mask="{{ o.olMask }}" style="stroke-width: {{ o.olW }}; stroke-opacity: {{ o.olOp }}"></path>
             </svg>
           </sc-for>
           <svg class="v3" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <mask id="{{ p.v.selMaskId }}" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="4560">
+                <rect x="-2000" y="-2000" width="5000" height="4560" fill="white"></rect>
+                <path d="{{ p.v.selHull }}" fill="black"></path>
+              </mask>
+              <mask id="{{ p.v.hovMaskId }}" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="4560">
+                <rect x="-2000" y="-2000" width="5000" height="4560" fill="white"></rect>
+                <path d="{{ p.v.hovHull }}" fill="black"></path>
+              </mask>
+            </defs>
+            <path d="{{ p.v.selHull }}" fill="none" stroke="{{ accent }}" mask="{{ p.v.selMask }}" style="stroke-width: 4; stroke-opacity: 0.35"></path>
             <path d="{{ p.v.frames }}" fill="none" stroke="rgba(160,167,180,.55)" style="stroke-width: 1"></path>
             <path d="{{ p.v.selFrame }}" fill="none" stroke="{{ accent }}" style="stroke-width: 1.2"></path>
             <path d="{{ p.v.collision }}" fill="none" stroke="rgba(125,203,154,.6)" style="stroke-width: 1"></path>
@@ -209,7 +221,7 @@ input{font:inherit;color:inherit}
           </sc-for>
           <div aria-hidden="true" style="position: absolute; inset: 0; z-index: 2; border: 1px solid {{ p.edge }}; pointer-events: none"></div>
           <sc-if value="{{ p.corner }}" hint-placeholder-val="{{ false }}">
-            <button data-nodrag="1" onClick="{{ p.openCorner }}" aria-haspopup="true" title="View, mode and camera of this pane" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.cornerFg }}">{{ p.cornerText }}</button>
+            <button data-nodrag="1" onClick="{{ p.openCorner }}" aria-haspopup="true" title="{{ keysTip }}" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.cornerFg }}">{{ p.cornerText }}</button>
           </sc-if>
           <sc-if value="{{ p.legend }}" hint-placeholder-val="{{ false }}">
             <div style="position: absolute; right: 8px; bottom: 8px; width: 180px; padding: 6px 8px; border-radius: 3px; background: rgba(12,14,17,.88); border: 1px solid #2B303A; font-size: 11px; color: #A0A7B4">
@@ -218,20 +230,20 @@ input{font:inherit;color:inherit}
               <div style="display: flex; justify-content: space-between; margin-top: 3px"><span>{{ p.legendL }}</span><span>{{ p.legendR }}</span></div>
             </div>
           </sc-if>
-          <div data-nodrag="1" style="position: absolute; left: 6px; bottom: 6px; display: flex; align-items: flex-end; gap: 8px">
-            <div style="position: relative; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5)">
+          <div data-nodrag="1" style="position: absolute; left: 6px; bottom: 6px">
+            <div role="group" aria-label="Navigation disc" title="Drag: orbit" onMouseDown="{{ p.nav.down }}" style="position: relative; width: 80px; height: 80px; border-radius: 40px; background: {{ p.nav.discBg }}; cursor: {{ p.nav.cursor }}">
               <svg aria-hidden="true" viewBox="0 0 80 80" style="position: absolute; inset: 0; width: 80px; height: 80px; pointer-events: none">
                 <path d="{{ p.nav.lx }}" stroke="#EE6B6B" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.ly }}" stroke="#7DCB7A" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.lz }}" stroke="#6E9BF5" style="stroke-width: 2" fill="none"></path>
               </svg>
               <sc-for list="{{ p.nav.balls }}" as="b" hint-placeholder-count="6">
-                <button aria-label="{{ b.tip }}" title="{{ b.tip }}" onClick="{{ b.pick }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; background: {{ b.bg }}; border: 1.5px solid {{ b.color }}">{{ b.label }}</button>
+                <button aria-label="{{ b.aria }}" aria-pressed="{{ b.on }}" title="" onClick="{{ b.pick }}" onMouseEnter="{{ b.enter }}" onMouseLeave="{{ b.leave }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; cursor: pointer; background: {{ b.bg }}; border: 1.5px solid {{ b.ring }}; box-shadow: {{ b.glow }}; filter: {{ b.filter }}">{{ b.label }}</button>
               </sc-for>
+              <sc-if value="{{ p.nav.tipOn }}" hint-placeholder-val="{{ false }}">
+                <span role="tooltip" style="position: absolute; left: {{ p.nav.tipX }}px; top: {{ p.nav.tipY }}px; z-index: 5; display: flex; align-items: center; gap: 8px; height: 20px; padding: 0 6px; border-radius: 3px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 4px 12px rgba(0,0,0,.45); font-size: 11px; color: #E4E7EC; white-space: nowrap; pointer-events: none">{{ p.nav.tipText }}<span class="kbd">{{ p.nav.tipKey }}</span></span>
+              </sc-if>
             </div>
-            <sc-if value="{{ p.hint }}" hint-placeholder-val="{{ true }}">
-              <span style="margin-bottom: 4px; padding: 2px 6px; border-radius: 3px; background: rgba(12,14,17,.8); font-size: 11px; color: #858D9B; white-space: nowrap">Right-drag + WASD: fly · Alt-drag: orbit · Wheel: zoom</span>
-            </sc-if>
           </div>
         </div>
       </sc-for>
@@ -708,7 +720,7 @@ class Component extends DCLogic {
     query: '', collapsed: { fGround: true, fProps: true, fSetup: true, fSky: true, fVehicles: true, dish: true, habitat: true, hangar: true, cargoPad: true, cargoAir: true, cargoHangar: true, tanksHangar: true, tanksPad: true, hbay: true, mount: true },
     hidden: {}, locked: {}, inactive: {}, closed: {}, renaming: '', cols: { type: false, id: false },
     tool: 'move', space: 'World', pivot: 'own', snaps: { grid: true, rot: true, scale: false, surface: false }, gridIdx: 4, angIdx: 2, scaleIdx: 1,
-    panes: this.mkPanes(), layout: 'One', activePane: 0, flown: false,
+    panes: this.mkPanes(), layout: 'One', activePane: 0, navHov: '', hovEnt: '',
     pop: null, sub: '', popQuery: '', subQuery: '',
     prompt: false, promptOn: true, focus: 'viewport', side: true,
     playing: false, paused: false, gameKeys: false, fps: 0, frame: 0, preplay: null, timeScale: '1×',
@@ -724,7 +736,7 @@ class Component extends DCLogic {
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.toastT); }
 
   mkPanes() {
-    const mk = (o) => Object.assign({ view: 'Perspective', shade: 'Lit', yaw: 12, pitch: 13, dist: 5200, target: [-300, 300, 100], orthoH: 9000, fov: 90, speed: 4, pilot: '', marks: [], show: { grid: true, icons: true, frames: true, bounds: true, collision: false, pivot: false, sprites: true, ranges: false }, debug: {} }, o);
+    const mk = (o) => Object.assign({ view: 'Perspective', shade: 'Lit', yaw: 12, pitch: 13, dist: 5200, target: [-300, 300, 100], orthoH: 9000, fov: 90, speed: 4, pilot: '', marks: [], show: { grid: true, icons: true, frames: true, bounds: false, collision: false, pivot: false, sprites: true, ranges: false }, debug: {} }, o);
     return [mk({}), mk({ view: 'Top' }), mk({ view: 'Front', orthoH: 2600, target: [-300, 300, 500] }), mk({ view: 'Right', orthoH: 2600, target: [-300, 300, 500] })];
   }
 
@@ -1023,15 +1035,42 @@ class Component extends DCLogic {
       Right: [[0, -1, 0], [1, 0, 0], [0, 0, 1]], Left: [[0, 1, 0], [-1, 0, 0], [0, 0, 1]],
       Top: [[0, 0, -1], [0, 1, 0], [1, 0, 0]], Bottom: [[0, 0, 1], [0, -1, 0], [1, 0, 0]]
     };
-    if (fixed[cam.view]) { const [fw, rt, up] = fixed[cam.view]; return { fw, rt, up, ortho: true }; }
+    if (fixed[cam.view]) { const [fw, rt, up] = fixed[cam.view]; return { fw, rt, up, ortho: true, fixed: true }; }
     const { cross, norm } = this.vm();
     const rad = Math.PI / 180, yw = cam.yaw * rad, pt = cam.pitch * rad;
     const fw = [Math.cos(pt) * Math.cos(yw), Math.cos(pt) * Math.sin(yw), -Math.sin(pt)];
     const rt = norm(cross([0, 0, 1], fw));
-    return { fw, rt, up: cross(fw, rt), ortho: false };
+    return { fw, rt, up: cross(fw, rt), ortho: cam.view === 'Orthographic', fixed: false };
   }
 
-  render(ents, pv, o) {
+  // The perspective camera that looks the way an orthographic pane looks now: same direction, same picture size.
+  toPersp(pv) {
+    const B = this.basis(pv);
+    const deg = 180 / Math.PI;
+    const top = Math.abs(B.fw[2]) > 0.99;
+    const yaw = top ? Math.atan2(B.up[1], B.up[0]) * deg : Math.atan2(B.fw[1], B.fw[0]) * deg;
+    const pitch = top ? (B.fw[2] < 0 ? 85 : -10) : Math.asin(-B.fw[2]) * deg;
+    const half = Math.tan(Math.max(20, Math.min(120, Number(pv.fov) || 90)) / 2 * Math.PI / 180);
+    const dist = pv.view === 'Perspective' ? pv.dist : pv.orthoH * 485 / (560 * half);
+    return { view: 'Perspective', plane2d: false, pilot: '', yaw, pitch: Math.max(-10, Math.min(85, pitch)), dist: Math.max(100, Math.min(14000, dist)) };
+  }
+
+  // The keys that move the camera, shown in the tooltip of the view control and of each pane's view label.
+  keysTip() { return 'Right-drag + WASD: fly · Alt-drag: orbit · Wheel: zoom'; }
+
+  // Screen points of a convex outline around the given points (monotone chain), as an SVG path.
+  hullPath(pts) {
+    if (pts.length < 3) return '';
+    const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    P.forEach((q) => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+    P.slice().reverse().forEach((q) => { while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); });
+    const h = lo.slice(0, -1).concat(hi.slice(0, -1));
+    return h.length < 3 ? '' : 'M' + h.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L') + ' Z ';
+  }
+
+  render(ents, pv, o, idx) {
     const { dot, sub, add, mul, norm } = this.vm();
     const s = this.state;
     const rad = Math.PI / 180;
@@ -1085,6 +1124,9 @@ class Component extends DCLogic {
     };
 
     const items = [];
+    const uid = this._uid || (this._uid = Math.random().toString(36).slice(2, 8));
+    const selMaskId = 'e3dSel' + uid + (idx || 0), hovMaskId = 'e3dHov' + uid + (idx || 0);
+    let selHull = '', hovHull = '';
     let ground = '', groundFill = 'none';
     const collision = [], bounds = [];
     const boxEdges = (W, a, b, d) => {
@@ -1108,7 +1150,7 @@ class Component extends DCLogic {
       const [a, b, d] = h;
       const faces = [[N(1, 0, 0), [[a, -b, -d], [a, b, -d], [a, b, d], [a, -b, d]]], [N(-1, 0, 0), [[-a, -b, -d], [-a, -b, d], [-a, b, d], [-a, b, -d]]], [N(0, 1, 0), [[-a, b, -d], [-a, b, d], [a, b, d], [a, b, -d]]], [N(0, -1, 0), [[-a, -b, -d], [a, -b, -d], [a, -b, d], [-a, -b, d]]], [N(0, 0, 1), [[-a, -b, d], [a, -b, d], [a, b, d], [-a, b, d]]], [N(0, 0, -1), [[-a, -b, -d], [-a, b, -d], [a, b, -d], [a, -b, -d]]]];
       const depth = dot(sub(c, eye), fw);
-      const out = [];
+      const out = [], scr = [];
       let sw = 0.6, stroke = 'rgba(0,0,0,.3)';
       faces.forEach(([n, qd]) => {
         const wp = qd.map((v) => W(v[0], v[1], v[2]));
@@ -1117,6 +1159,7 @@ class Component extends DCLogic {
         if (!vis) return;
         const dpath = poly(wp);
         if (!dpath) return;
+        clip(wp.map(cs)).forEach((q) => scr.push(proj(q)));
         const pn = paint(e, n, depth);
         sw = pn.sw; stroke = pn.stroke;
         out.push({ d: dpath, fill: pn.fill });
@@ -1124,10 +1167,17 @@ class Component extends DCLogic {
       if (!out.length) return;
       while (out.length < 3) out.push({ d: '', fill: 'none' });
       const isSel = !!o.selSet[e.id];
+      const isHov = !isSel && !!(o.hovSet && o.hovSet[e.id]);
       const dim = o.dim(e);
+      const hull = isSel || isHov ? this.hullPath(scr) : '';
+      if (isSel) selHull += hull;
+      if (isHov) hovHull += hull;
       items.push({
         depth, d0: out[0].d, f0: out[0].fill, d1: out[1].d, f1: out[1].fill, d2: out[2].d, f2: out[2].fill,
-        stroke: isSel ? o.accent : stroke, sw: isSel ? 1.8 : sw, op: dim ? 0.35 : 1, cls: dim || s.locked[e.id] ? '' : 'hit',
+        stroke, sw, op: dim ? 0.35 : 1, cls: dim || s.locked[e.id] ? '' : 'hit',
+        ol: hull, olMask: isSel ? 'url(#' + selMaskId + ')' : (isHov ? 'url(#' + hovMaskId + ')' : 'none'), olW: isSel ? 4 : 3, olOp: isSel ? 1 : 0.5,
+        enter: () => { if (o.hover) o.hover(e); },
+        leave: () => { if (o.hover) o.hover(null); },
         pick: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); o.pick(e, ev); },
         dbl: (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); o.dbl(e); },
         ctx: (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); if (ev && ev.stopPropagation) ev.stopPropagation(); o.ctx(e, ev); }
@@ -1141,7 +1191,7 @@ class Component extends DCLogic {
     let grid = '', axisA = '', axisB = '', axisAColor = 'none', axisBColor = 'none';
     let step = o.gridStep;
     while (step < 400) step *= 2;
-    if (B.ortho) {
+    if (B.ortho && B.fixed) {
       while (step * S < 14) step *= 2;
       const halfW = 500 / S, halfH = 280 / S;
       const cr = dot(T, rt), cu = dot(T, up);
@@ -1220,21 +1270,39 @@ class Component extends DCLogic {
         });
       }
     }
-    return { items, ground, groundFill, grid, axisA, axisB, axisAColor, axisBColor, icons, giz, frames, selFrame, collision: collision.join(''), bounds: bounds.join(''), boundsColor: o.boundsAll ? '#A0A7B4' : o.accent, pivot, basis: B };
+    return { items, ground, groundFill, grid, axisA, axisB, axisAColor, axisBColor, icons, giz, frames, selFrame, collision: collision.join(''), bounds: bounds.join(''), boundsColor: '#A0A7B4', pivot, basis: B, selHull, hovHull, selMaskId, hovMaskId, selMask: 'url(#' + selMaskId + ')' };
   }
 
-  nav(B, setView) {
+  // The navigation disc: a click on a ball looks along that axis in orthographic; a drag on the disc orbits in perspective. A white ring marks the current view; glow and brightness mark the hovered ball.
+  nav(B, i, current, setView, startOrbit, dragging) {
     const { dot } = this.vm();
-    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back'], ['Y', [0, 1, 0], '#7DCB7A', 'Right'], ['Z', [0, 0, 1], '#6E9BF5', 'Top'], ['', [-1, 0, 0], '#EE6B6B', 'Front'], ['', [0, -1, 0], '#7DCB7A', 'Left'], ['', [0, 0, -1], '#6E9BF5', 'Bottom']];
+    const s = this.state;
+    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back', 'Ctrl Num 1'], ['Y', [0, 1, 0], '#7DCB7A', 'Right', 'Num 3'], ['Z', [0, 0, 1], '#6E9BF5', 'Top', 'Num 7'], ['', [-1, 0, 0], '#EE6B6B', 'Front', 'Num 1'], ['', [0, -1, 0], '#7DCB7A', 'Left', 'Ctrl Num 3'], ['', [0, 0, -1], '#6E9BF5', 'Bottom', 'Ctrl Num 7']];
     const pos = (a) => [40 + dot(a, B.rt) * 28, 40 - dot(a, B.up) * 28];
-    const balls = axes.map(([label, a, color, view]) => {
+    let tip = null;
+    const balls = axes.map(([label, a, color, view, key]) => {
       const p = pos(a);
       const neg = !label;
+      const hov = !dragging && s.navHov === i + ':' + view;
+      const on = current === view;
       const size = neg ? 11 : 15;
-      return { label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, bg: neg ? 'rgba(17,19,23,.9)' : color, depth: dot(a, B.fw), tip: view, pick: () => setView(view) };
+      if (hov) tip = { text: view, key, x: Math.round(p[0] + size / 2 + 4), y: Math.round(p[1] - size / 2 - 22) };
+      return {
+        label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, depth: dot(a, B.fw), tip: view, key, aria: view + ' (' + key + ')', on,
+        bg: neg && !hov && !on ? 'rgba(17,19,23,.9)' : color, ring: on ? '#FFFFFF' : color,
+        glow: hov ? '0 0 0 2px ' + color + '55, 0 0 8px ' + color : 'none', filter: hov ? 'brightness(1.2)' : 'none',
+        enter: () => { if (!this.drag) this.setState({ navHov: i + ':' + view }); },
+        leave: () => { if (this.state.navHov === i + ':' + view) this.setState({ navHov: '' }); },
+        pick: () => { if (this.moved) return; setView(view); }
+      };
     }).sort((p, q) => q.depth - p.depth);
     const line = (a) => { const p = pos(a); return 'M40,40 L' + p[0].toFixed(1) + ',' + p[1].toFixed(1); };
-    return { balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]) };
+    return {
+      balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]),
+      tipOn: !!tip, tipText: tip ? tip.text : '', tipKey: tip ? tip.key : '', tipX: tip ? tip.x : 0, tipY: tip ? tip.y : 0,
+      discBg: dragging ? 'rgba(38,42,51,.75)' : 'rgba(12,14,17,.5)', cursor: dragging ? 'grabbing' : 'grab',
+      down: startOrbit
+    };
   }
 
   // Undo: a snapshot of what an edit changes, taken before it
@@ -1770,8 +1838,9 @@ class Component extends DCLogic {
       return defs[0].map((v, i) => ({ label: v, mark: s[defs[1]] === i, run: () => this.setState({ [defs[1]]: i, snaps: Object.assign({}, s.snaps, { [which]: true }), pop: null }) }));
     }
     if (id === 'view') {
-      const views = [['Perspective', 'Num 5'], ['Top', 'Num 7'], ['Bottom', 'Ctrl Num 7'], ['Front', 'Num 1'], ['Back', 'Ctrl Num 1'], ['Right', 'Num 3'], ['Left', 'Ctrl Num 3']];
-      const out = [H('View')].concat(views.map(([v, k]) => ({ label: v, key: k, mark: pv.view === v && !pv.plane2d && !pv.pilot, run: () => setP({ view: v, plane2d: false, pilot: '' }) })));
+      const persp = pv.view === 'Perspective';
+      const out = [H('View'),
+        { label: 'Perspective', key: 'Num 5', mark: persp && !pv.plane2d && !pv.pilot, run: () => setP(persp ? { plane2d: false, pilot: '' } : this.toPersp(pv)) }];
       out.push({ label: '2D Plane', mark: !!pv.plane2d, run: () => setP({ view: 'Top', plane2d: true, pilot: '' }) });
       out.push(SEP, H('Mode'));
       ['Lit', 'Unlit', 'Wireframe', 'Lighting', 'Complexity'].forEach((md) => out.push({ label: md, mark: pv.shade === md, run: () => setP({ shade: md }) }));
@@ -2082,6 +2151,8 @@ class Component extends DCLogic {
     // Viewport panes
     const selSet = {};
     if (selEnt) { const mark = (id) => { selSet[id] = true; Object.keys(m).forEach((k) => { if (m[k].parent === id && !m[k].group) mark(k); }); }; mark(selEnt.id); }
+    const hovSet = {};
+    if (s.hovEnt && m[s.hovEnt] && !selSet[s.hovEnt] && !s.playing) { const mark = (id) => { hovSet[id] = true; Object.keys(m).forEach((k) => { if (m[k].parent === id && !m[k].group) mark(k); }); }; mark(s.hovEnt); }
     const inPrefab = {};
     if (ed) { pList.forEach((e) => { inPrefab[e.id] = true; }); }
     const instSub = {};
@@ -2092,8 +2163,13 @@ class Component extends DCLogic {
     const renderOpt = isMesh ? {
       selSet: {}, accent, hiddenBy: () => false, selEnt: null, gridStep: 100, boundsAll: true, dim: () => false, pick: () => {}, dbl: () => {}, ctx: () => {}
     } : {
-      selSet, accent, hiddenBy, selEnt, gridStep: gridV[s.gridIdx],
+      selSet, hovSet, accent, hiddenBy, selEnt, gridStep: gridV[s.gridIdx],
       dim: (e) => inPlace && !inPrefab[e.id],
+      hover: (e) => {
+        if (this.drag) return;
+        const id = !e ? '' : (s.editing ? e.id : this.chain(e.id)[0]);
+        if (id !== this.state.hovEnt) this.setState({ hovEnt: id });
+      },
       pick: (e) => this.pickPart(e),
       dbl: (e) => this.dblPart(e),
       ctx: (e, ev) => {
@@ -2110,9 +2186,18 @@ class Component extends DCLogic {
     const legends = { Complexity: [ramp3, 'Low', 'High'], 'Exposure False Color': ['linear-gradient(90deg, hsl(230,60%,46%), hsl(120,50%,42%), hsl(0,65%,48%))', 'Under', 'Over'], Draws: [hues, 'A color per draw', ''], Instances: [hues, 'A color per instanced draw', ''], Moved: [split2, 'Still', 'Moved'], 'Shadow Regions Redrawn': [split2, 'Kept', 'Redrawn'], 'Instances Uploaded': [split2, 'Kept', 'Uploaded'] };
     const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     const panes = isOther ? [] : s.panes.slice(0, n).map((pv, i) => {
-      const v = this.render(drawList, isMesh ? Object.assign({}, pv, { show: Object.assign({}, pv.show, { icons: false, frames: false }) }) : pv, renderOpt);
+      const v = this.render(drawList, isMesh ? Object.assign({}, pv, { show: Object.assign({}, pv.show, { icons: false, frames: false }) }) : pv, renderOpt, i);
       const setP = (patch, keep, extra) => this.setPane(i, patch, keep, extra);
-      const nav = this.nav(v.basis, (view) => setP({ view, plane2d: false, pilot: '' }, false, { activePane: i }));
+      const discDrag = !!(this.drag && this.drag.disc && this.drag.i === i);
+      const startOrbit = (ev) => {
+        if (ev.button !== 0 || pv.plane2d) return;
+        if (ev.preventDefault) ev.preventDefault();
+        const pane = ev.currentTarget.closest ? ev.currentTarget.closest('[role=region]') : null;
+        const cam = Object.assign({}, pv, { target: pv.target.slice() }, pv.view === 'Perspective' ? {} : this.toPersp(pv));
+        this.moved = false;
+        this.drag = { i, mode: 'orbit', disc: true, x: ev.clientX, y: ev.clientY, cam, w: pane ? pane.getBoundingClientRect().width || 1000 : 1000 };
+      };
+      const nav = this.nav(v.basis, i, pv.pilot || pv.plane2d ? '' : pv.view, (view) => setP({ view, plane2d: false, pilot: '' }, false, { activePane: i, navHov: '' }), startOrbit, discDrag);
       const lg = legends[pv.shade] || (this.optModes().indexOf(pv.shade) >= 0 ? [ramp3, 'Low', 'High'] : null);
       return {
         v, nav, aria: (isMesh ? doc.name + ' preview' : viewName(pv) + ' pane'),
@@ -2120,7 +2205,6 @@ class Component extends DCLogic {
         edge: n > 1 && i === ap ? accent : 'transparent',
         corner: n > 1, cornerText: viewName(pv) + ' · ' + shortMode(pv.shade), cornerFg: i === ap ? '#C5CAD3' : '#858D9B',
         openCorner: (ev) => this.openPop('view', ev, 250, { patch: { activePane: i } }),
-        hint: isScene && !s.flown && i === 0 && !v.basis.ortho,
         legend: !!lg, legendName: pv.shade, legendBg: lg ? lg[0] : 'none', legendL: lg ? lg[1] : '', legendR: lg ? lg[2] : '',
         down: (ev) => {
           const t = ev.target;
@@ -2129,7 +2213,8 @@ class Component extends DCLogic {
           this.moved = false;
           if (!mode) return;
           if (ev.button === 1 && ev.preventDefault) ev.preventDefault();
-          this.drag = { i, mode, x: ev.clientX, y: ev.clientY, cam: Object.assign({}, pv, { target: pv.target.slice() }), w: ev.currentTarget.getBoundingClientRect().width || 1000 };
+          const turns = mode === 'orbit' && v.basis.ortho && !pv.plane2d;
+          this.drag = { i, mode, x: ev.clientX, y: ev.clientY, cam: Object.assign({}, pv, { target: pv.target.slice() }, turns ? this.toPersp(pv) : {}), w: ev.currentTarget.getBoundingClientRect().width || 1000 };
         },
         move: (ev) => {
           const d = this.drag;
@@ -2143,10 +2228,10 @@ class Component extends DCLogic {
             const k = B.ortho ? (1000 / d.w) / (560 / d.cam.orthoH) : d.cam.dist / 700;
             const t = d.cam.target;
             patch = { target: [0, 1, 2].map((q) => t[q] - B.rt[q] * dx * k + B.up[q] * dy * k) };
-          } else patch = { yaw: d.cam.yaw + dx * 0.3, pitch: clamp(d.cam.pitch + dy * 0.2, -10, 85), pilot: '' };
-          setP(patch, true, d.mode === 'fly' && isScene && !this.state.flown ? { flown: true } : null);
+          } else patch = { view: 'Perspective', plane2d: false, dist: d.cam.dist, yaw: d.cam.yaw + dx * 0.3, pitch: clamp(d.cam.pitch + dy * 0.2, -10, 85), pilot: '' };
+          setP(patch, true, { activePane: i, navHov: '', hovEnt: '' });
         },
-        up: () => { this.drag = null; },
+        up: () => { const was = this.drag; this.drag = null; if (was && was.disc) this.setState({ navHov: '' }); },
         wheel: (ev) => {
           const t = ev.target;
           if (t && t.closest && t.closest('[data-nodrag]')) return;
@@ -2158,7 +2243,7 @@ class Component extends DCLogic {
         click: (ev) => {
           if (this.moved) { this.moved = false; return; }
           if (isMesh) return;
-          const extra = { activePane: i, gameKeys: s.playing, focus: 'viewport', flown: true };
+          const extra = { activePane: i, gameKeys: s.playing, focus: 'viewport' };
           if (ev.target === ev.currentTarget) this.setState(Object.assign(this.selPatch('', 'Viewport'), extra));
           else this.setState(extra);
         },
@@ -2429,7 +2514,7 @@ class Component extends DCLogic {
       lod: s.lod, openLod: op('lod', 140), lodBg: openBg('lod'),
       tools, editOff, editOpacity: editOff ? 0.45 : 1, space: s.space, openAxes: op('axes', 190), axesBg: openBg('axes'),
       axesTip: editOff ? 'Stop the game to edit.' : 'Axes and pivot (X switches World and Local)',
-      snaps, viewLabel, viewTip: 'View, mode, camera and panes' + (n > 1 ? ' of the active pane' : ''), viewBg: openBg('view'), openView: op('view', 250, { right: true }),
+      snaps, viewLabel, viewTip: this.keysTip(), keysTip: this.keysTip(), viewBg: openBg('view'), openView: op('view', 250, { right: true }),
       openShow: op('show', 200, { right: true }), showBg: openBg('show'), showTipPane: n > 1 ? ' of the active pane' : '', openMore: op('more', 230, { right: true }), moreBg: openBg('more'),
       viewAria: isMesh ? doc.name + ' preview' : 'Viewport', panes, paneCols, paneRows, noView: isOther, noViewText: isOther ? 'No preview yet. Open it from ⋯ › Open in Default App.' : '',
       fpsText: s.paused ? 'Paused' : s.fps + ' fps',
@@ -2546,11 +2631,12 @@ class Component extends DCLogic {
     if (alt && code === 'KeyH') { stop(); this.setState({ hidden: {}, msg: 'Show All.' }); return; }
     if (alt && /^Digit[1-4]$/.test(code)) { stop(); const p = { Digit1: { side: true, focus: 'outliner' }, Digit2: { side: true, focus: 'details' }, Digit3: { drawer: true, tab: 'output', focus: 'dock' }, Digit4: { drawer: true, tab: 'problems', focus: 'dock' } }[code]; this.setState(p); return; }
     if (typing || ctrl || alt) {
-      if (ctrl && code.indexOf('Numpad') === 0) { const v = { Numpad7: 'Bottom', Numpad1: 'Back', Numpad3: 'Left' }[code]; if (v) { stop(); this.setPane(s.activePane, { view: v, plane2d: false, pilot: '' }); } }
+      if (ctrl && !alt && !typing && code.indexOf('Numpad') === 0) { const v = { Numpad7: 'Bottom', Numpad1: 'Back', Numpad3: 'Left' }[code]; if (v) { stop(); this.setPane(s.activePane, { view: v, plane2d: false, pilot: '' }); } }
       return;
     }
     if (k === 'Pause') { if (s.playing) this.setState({ paused: !s.paused }); return; }
-    if (code.indexOf('Numpad') === 0) { const v = { Numpad5: 'Perspective', Numpad7: 'Top', Numpad1: 'Front', Numpad3: 'Right' }[code]; if (v) { stop(); this.setPane(s.activePane, { view: v, plane2d: false, pilot: '' }); } return; }
+    if (code === 'Numpad5') { stop(); this.setPane(s.activePane, this.toPersp(s.panes[s.activePane])); return; }
+    if (code.indexOf('Numpad') === 0) { const v = { Numpad7: 'Top', Numpad1: 'Front', Numpad3: 'Right' }[code]; if (v) { stop(); this.setPane(s.activePane, { view: v, plane2d: false, pilot: '' }); } return; }
     const lower = k.toLowerCase();
     if (k === 'Enter' && s.focus === 'dock' && s.assetSel) { const [type, , name] = s.assetSel.split(':'); this.openAsset(name, type); return; }
     if (k === 'Delete') { if (selId) this.deleteEnt(selId); return; }

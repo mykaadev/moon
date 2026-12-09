@@ -281,7 +281,7 @@ input{font:inherit;color:inherit}
     <sc-if value="{{ tb.isScene }}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; align-items: center; gap: 2px">
         <div style="position: relative; z-index: {{ tb.viewZ }}">
-          <button class="tb" onClick="{{ tb.toggleView }}" aria-haspopup="true" aria-expanded="{{ tb.viewOpen }}" title="View, mode, camera and panes of the active pane" style="gap: 0; color: #E4E7EC; background: {{ tb.viewBg }}">{{ tb.viewLabel }}<span class="car">▾</span></button>
+          <button class="tb" onClick="{{ tb.toggleView }}" aria-haspopup="true" aria-expanded="{{ tb.viewOpen }}" title="{{ tb.viewTip }}" style="gap: 0; color: #E4E7EC; background: {{ tb.viewBg }}">{{ tb.viewLabel }}<span class="car">▾</span></button>
           <sc-if value="{{ tb.viewOpen }}" hint-placeholder-val="{{ false }}">
             <div role="menu" aria-label="View" class="menu" style="position: absolute; right: 0; top: 23px; z-index: 50; width: 220px">
               <sc-for list="{{ tb.viewItems }}" as="i" hint-placeholder-count="10">
@@ -369,20 +369,34 @@ input{font:inherit;color:inherit}
   <div style="flex: 1 1 0; min-height: 0; display: flex; background: #0C0E11">
     <div aria-label="View" style="flex: 1; min-width: 0; position: relative; display: grid; grid-template-columns: {{ vw.cols }}; grid-template-rows: {{ vw.rows }}; gap: 1px; background: #0C0E11">
       <sc-for list="{{ vw.panes }}" as="p" hint-placeholder-count="1">
-        <div class="sky3d" onClick="{{ p.click }}" style="position: relative; min-width: 0; min-height: 0; overflow: hidden">
+        <div class="sky3d" onClick="{{ p.click }}" onMouseMove="{{ p.navMove }}" onMouseUp="{{ p.navUp }}" style="position: relative; min-width: 0; min-height: 0; overflow: hidden">
           <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <mask id="{{ p.maskId }}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000">
+                <rect x="-3000" y="-3000" width="7000" height="7000" fill="white"></rect>
+                <path d="{{ p.selFill }}" fill="black"></path>
+              </mask>
+              <mask id="{{ p.hovMaskId }}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000">
+                <rect x="-3000" y="-3000" width="7000" height="7000" fill="white"></rect>
+                <path d="{{ p.hovFill }}" fill="black"></path>
+              </mask>
+            </defs>
             <path d="{{ p.ground }}" fill="{{ p.groundFill }}" stroke="none" opacity="{{ p.groundOp }}"></path>
             <path d="{{ p.grid }}" fill="none" stroke="rgba(160,170,190,.12)" style="stroke-width: 1"></path>
           </svg>
           <sc-for list="{{ p.parts }}" as="o" hint-placeholder-count="6">
             <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="opacity: {{ o.op }}">
-              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
+              <path d="{{ o.hv }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.hvMask }}" opacity="0.5" style="stroke-width: 4"></path>
+              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path d="{{ o.ol }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.mask }}" style="stroke-width: 4"></path>
             </svg>
           </sc-for>
           <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="{{ p.selFill }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ p.maskUrl }}" opacity="0.35" style="stroke-width: 4"></path>
             <path d="{{ p.extra }}" fill="none" stroke="{{ p.extraFg }}" style="stroke-width: 1"></path>
+            <path d="{{ p.bounds }}" fill="none" stroke="#A0A7B4" stroke-dasharray="5 4" style="stroke-width: 1"></path>
             <path d="{{ p.pivot }}" fill="#111317" stroke="#E4E7EC" style="stroke-width: 1.5"></path>
             <path d="{{ p.gr }}" fill="none" stroke="#6E9BF5" style="stroke-width: 2"></path>
             <path d="{{ p.gx }}" fill="none" stroke="#EE6B6B" stroke-linecap="round" style="stroke-width: 2.5"></path>
@@ -391,18 +405,21 @@ input{font:inherit;color:inherit}
           </svg>
           <div aria-hidden="true" style="position: absolute; inset: 0; z-index: 2; border: 1px solid {{ p.edge }}; pointer-events: none"></div>
           <sc-if value="{{ p.showLabel }}" hint-placeholder-val="{{ false }}">
-            <button onClick="{{ p.labelClick }}" title="View, mode and camera of this pane" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.labelFg }}">{{ p.label }}</button>
+            <button onClick="{{ p.labelClick }}" title="{{ p.labelTip }}" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.labelFg }}">{{ p.label }}</button>
           </sc-if>
           <sc-if value="{{ p.showNav }}" hint-placeholder-val="{{ true }}">
-            <div style="position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5)">
+            <div role="group" aria-label="Navigation disc" title="{{ p.nav.title }}" onMouseDown="{{ p.navDown }}" style="position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5); cursor: {{ p.nav.cursor }}">
               <svg aria-hidden="true" viewBox="0 0 80 80" style="position: absolute; inset: 0; width: 80px; height: 80px; pointer-events: none">
                 <path d="{{ p.nav.lx }}" stroke="#EE6B6B" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.ly }}" stroke="#7DCB7A" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.lz }}" stroke="#6E9BF5" style="stroke-width: 2" fill="none"></path>
               </svg>
               <sc-for list="{{ p.nav.balls }}" as="b" hint-placeholder-count="6">
-                <button aria-label="{{ b.tip }}" title="{{ b.tip }}" onClick="{{ b.pick }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; background: {{ b.bg }}; border: 1.5px solid {{ b.color }}">{{ b.label }}</button>
+                <button aria-label="{{ b.aria }}" aria-pressed="{{ b.pressed }}" onClick="{{ b.pick }}" onMouseEnter="{{ b.enter }}" onMouseLeave="{{ b.leave }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; cursor: pointer; background: {{ b.bg }}; border: 1.5px solid {{ b.ring }}; box-shadow: {{ b.glow }}; filter: {{ b.filter }}">{{ b.label }}</button>
               </sc-for>
+              <sc-if value="{{ p.nav.tipOn }}" hint-placeholder-val="{{ false }}">
+                <span role="tooltip" style="position: absolute; left: {{ p.nav.tipX }}px; top: {{ p.nav.tipY }}px; z-index: 5; display: flex; align-items: center; gap: 8px; height: 20px; padding: 0 6px; border-radius: 3px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 4px 12px rgba(0,0,0,.45); font-size: 11px; color: #E4E7EC; white-space: nowrap; pointer-events: none">{{ p.nav.tipText }}<span class="kbd">{{ p.nav.tipKey }}</span></span>
+              </sc-if>
             </div>
           </sc-if>
         </div>
@@ -920,7 +937,7 @@ class Component extends DCLogic {
     sSaved: { 'i_air|cs4|Transform|Rotation': [0, 0, 40] }, sVals: {}, sUndo: [], sRedo: [],
     hidden: {}, open: { 'f:Props': true }, q: {}, qFocus: false, cols: { type: false, id: false }, focus: 'outliner',
     tool: 'W', space: 'World', pivot: 'Each Entity', snapOn: { grid: true, angle: true, scale: false, surface: false }, snapVal: { grid: 16, angle: 15, scale: 0.25 },
-    views: {}, cams: {}, pilot: null, bookmarks: [], flySpeed: 4, fov: 90,
+    views: {}, cams: {}, navHov: '', hovKey: '', pilot: null, bookmarks: [], flySpeed: 4, fov: 90,
     menu: '', sub: '', dq: '', addQ: '', pq: '',
     playing: false, paused: false, timeScale: 1, config: 'Development', building: null, buildRun: false,
     dock: 'cb', dockOn: true, maxView: false,
@@ -1294,7 +1311,32 @@ class Component extends DCLogic {
     const P = (w) => { const d = sub(w, eye); const z = Math.max(dot(d, fw), 1); return [500 + cam.f * dot(d, rt) / z, cy - cam.f * dot(d, up) / z]; };
     const fmt = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
     const L = norm([-0.35, -0.55, 1]);
+    // The screen silhouette of a box: the convex hull of its eight projected corners, always wound the same way so hulls fill as one shape.
+    const hull = (pts) => {
+      const q = pts.slice().sort((p, r) => p[0] - r[0] || p[1] - r[1]);
+      const turn = (o, a, b2) => (a[0] - o[0]) * (b2[1] - o[1]) - (a[1] - o[1]) * (b2[0] - o[0]);
+      const lo = [], hi = [];
+      q.forEach((p) => { while (lo.length > 1 && turn(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+      q.slice().reverse().forEach((p) => { while (hi.length > 1 && turn(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); });
+      return lo.slice(0, -1).concat(hi.slice(0, -1));
+    };
+    const corners = (b) => {
+      const cs = Math.cos(b.yaw * rad), sn = Math.sin(b.yaw * rad);
+      const a = b.s[0] / 2, bb = b.s[1] / 2, d = b.s[2] / 2;
+      return [[-a, -bb, -d], [a, -bb, -d], [a, bb, -d], [-a, bb, -d], [-a, -bb, d], [a, -bb, d], [a, bb, d], [-a, bb, d]].map((v) => [b.c[0] + v[0] * cs - v[1] * sn, b.c[1] + v[0] * sn + v[1] * cs, b.c[2] + v[2]]);
+    };
+    const silhouette = (b) => {
+      const w = corners(b);
+      if (w.some((v) => dot(sub(v, eye), fw) < NEAR)) return '';
+      return 'M' + hull(w.map(P)).map(fmt).join(' L') + ' Z';
+    };
+    const selD = [], hovD = [];
+    const hovKey = this.state.playing ? '' : this.state.hovKey;
     const parts = items.map((b, idx) => {
+      const sil = b.on || b.hit ? silhouette(b) : '';
+      if (b.on && sil) selD.push(sil);
+      const hov = !b.on && b.hit && !!b.hk && b.hk === hovKey;
+      if (hov && sil) hovD.push(sil);
       const cs = Math.cos(b.yaw * rad), sn = Math.sin(b.yaw * rad);
       const W = (x, y, z) => [b.c[0] + x * cs - y * sn, b.c[1] + x * sn + y * cs, b.c[2] + z];
       const Nn = (x, y, z) => [x * cs - y * sn, x * sn + y * cs, z];
@@ -1321,8 +1363,11 @@ class Component extends DCLogic {
       const wire = mode === 'Wireframe';
       return {
         d0: out[0].d, f0: out[0].f, d1: out[1].d, f1: out[1].f, d2: out[2].d, f2: out[2].f,
-        stroke: b.on ? accent : (wire ? '#9FB8D8' : 'rgba(0,0,0,.35)'), sw: b.on ? 2 : (wire ? 1 : 0.6),
-        op: b.op, cls: b.hit ? 'hit' : '', pick: b.pick || null, dbl: b.dbl || null, depth: dot(sub(b.c, eye), fw)
+        stroke: wire ? '#9FB8D8' : 'rgba(0,0,0,.35)', sw: wire ? 1 : 0.6,
+        ol: b.on ? sil : '', hv: hov ? sil : '', mask: 'url(#' + cam.maskId + ')', hvMask: 'url(#' + cam.hovMaskId + ')',
+        op: b.op, cls: b.hit ? 'hit' : '', pick: b.pick || null, dbl: b.dbl || null, depth: dot(sub(b.c, eye), fw),
+        enter: b.hit && b.hk ? () => { if (this.state.hovKey !== b.hk) this.setState({ hovKey: b.hk }); } : null,
+        leave: b.hit && b.hk ? () => { if (this.state.hovKey === b.hk) this.setState({ hovKey: '' }); } : null
       };
     }).sort((p, q) => q.depth - p.depth);
     const hz = cam.pitch >= 89 ? -3000 : (cam.pitch <= -89 ? 3000 : cy - cam.f * Math.tan(pt));
@@ -1338,7 +1383,7 @@ class Component extends DCLogic {
       return 'M' + fmt(P(a)) + ' L' + fmt(P(b)) + ' ';
     };
     for (let i = -R; i <= R; i += st) grid += line([tx - R, ty + i, 0], [tx + R, ty + i, 0]) + line([tx + i, ty - R, 0], [tx + i, ty + R, 0]);
-    const out = { parts, ground, grid, gx: '', gy: '', gz: '', gr: '', pivot: '', extra: '' };
+    const out = { parts, ground, grid, gx: '', gy: '', gz: '', gr: '', pivot: '', extra: '', bounds: '', sel: selD.join(' '), hov: hovD.join(' ') };
     if (gz) {
       const len = cam.pitch >= 89 || Math.abs(cam.pitch) < 1 ? 500 * cam.dist / cam.f * 0.12 : cam.dist * 0.1;
       const ax = gz.local ? this.rot([1, 0, 0], gz.yaw) : [1, 0, 0], ay = gz.local ? this.rot([0, 1, 0], gz.yaw) : [0, 1, 0];
@@ -1354,12 +1399,21 @@ class Component extends DCLogic {
       }
       if (gz.pivot) { const p = P(gz.pivotAt || gz.pos); out.pivot = 'M' + p[0].toFixed(1) + ',' + (p[1] - 6).toFixed(1) + ' l6,6 l-6,6 l-6,-6 Z'; }
     }
-    if (cam.extraBox) {
-      const b = cam.extraBox;
+    const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    const box = (b) => {
       const a = b.s[0] / 2, bb = b.s[1] / 2, d = b.s[2] / 2;
       const C = [[-a, -bb, -d], [a, -bb, -d], [a, bb, -d], [-a, bb, -d], [-a, -bb, d], [a, -bb, d], [a, bb, d], [-a, bb, d]].map((v) => P(add(b.c, v)));
-      const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-      out.extra = E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+      return E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+    };
+    if (cam.extraBox) out.extra = box(cam.extraBox);
+    if (cam.boundsBox) out.bounds = box(cam.boundsBox);
+    if (cam.bounds) {
+      items.filter((b) => b.on).forEach((b) => {
+        const w = corners(b);
+        if (w.some((v) => dot(sub(v, eye), fw) < NEAR)) return;
+        const C = w.map(P);
+        out.bounds += (out.bounds ? ' ' : '') + E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+      });
     }
     out.basis = { rt, up, fw };
     return out;
@@ -1416,7 +1470,7 @@ class Component extends DCLogic {
         const pose = this.pfPose(c.pf, e, get, [0, 0, 0], 0);
         if (sel === e.id) gz = { pos: pose.pos, yaw: pose.yaw };
         if (!e.box) return;
-        items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on: sel === e.id || sel === this.pfRoot(c.pf).id, op: 1, hit: true,
+        items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on: sel === e.id || sel === this.pfRoot(c.pf).id, op: 1, hit: true, hk: c.key + ':' + e.id,
           pick: (ev) => { this.stop(ev); this.setSel(c.key, e.id); }, dbl: (ev) => { this.stop(ev); this.frame(); } });
       });
       return { items, gz };
@@ -1439,8 +1493,9 @@ class Component extends DCLogic {
           if (!place && (selScene === n.id && !e.parent || selScene === n.id + '/' + e.id)) gz = { pos: pose.pos, yaw: pose.yaw };
           if (!e.box) return;
           const on = mine ? (selPlace === e.id || selPlace === root.id) : (!place && (selScene === n.id || selScene === n.id + '/' + e.id));
+          const inside = selScene === n.id || (!!selScene && selScene.indexOf(n.id + '/') === 0);
           items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on,
-            op: place && !mine ? 0.35 : 1, hit: !place || mine,
+            op: place && !mine ? 0.35 : 1, hit: !place || mine, hk: mine ? 'place:' + e.id : (place ? '' : 'outpost:' + (inside ? n.id + '/' + e.id : n.id)),
             pick: mine ? (ev) => { this.stop(ev); this.setSel('place', e.id); } : (place ? null : (ev) => { this.stop(ev); this.pickInstance(n.id, e.id); }),
             dbl: mine ? (ev) => { this.stop(ev); this.frame(); } : (place ? null : (ev) => { this.stop(ev); this.enter(n.id, e.id); }) });
         });
@@ -1452,7 +1507,7 @@ class Component extends DCLogic {
       if (!n.box) return;
       const sc = this.nodeVal(n, 'Transform', 'Scale');
       items.push({ c: [w[0], w[1], w[2] + n.box[2] * sc[2] / 2], s: n.box.map((v, i) => v * sc[i]), yaw: this.nodeVal(n, 'Transform', 'Rotation')[2], color: n.color,
-        on: !place && selScene === n.id, op: place ? 0.35 : 1, hit: !place,
+        on: !place && selScene === n.id, op: place ? 0.35 : 1, hit: !place, hk: place ? '' : 'outpost:' + n.id,
         pick: place ? null : (ev) => { this.stop(ev); this.setSel('outpost', n.id); }, dbl: place ? null : (ev) => { this.stop(ev); this.setSel('outpost', n.id); this.frameAt(w); } });
     });
     return { items, gz };
@@ -1879,7 +1934,7 @@ class Component extends DCLogic {
     const cams = this.D().scene.filter((n) => n.kind === 'camera');
     const MODES = ['Lit', 'Unlit', 'Wireframe', 'Lighting', 'Complexity'];
     const OPT = ['Draws', 'Instances', 'Instances Uploaded', 'Levels of Detail', 'Mip Levels', 'Moved', 'Occlusion', 'Shadow Cascades', 'Shadow Regions Redrawn'];
-    const viewKeys = [['Perspective', 'Num 5'], ['Top', 'Num 7'], ['Bottom', 'Ctrl Num 7'], ['Front', 'Num 1'], ['Back', 'Ctrl Num 1'], ['Right', 'Num 3'], ['Left', 'Ctrl Num 3'], ['2D Plane', '']];
+    const viewKeys = [['Perspective', 'Num 5'], ['2D Plane', '']];
     const myMarks = s.bookmarks.filter((b) => b.doc === c.doc);
     const viewItems = c.kind === 'mesh' ? [] : this.mk([{ head: 'View' }].concat(viewKeys.map(([v, k]) => ({ label: v, key: k, mark: radio(pane.view === v), run: () => setPane((vv, p) => { p.view = v; }) })),
       ['-', { head: 'Mode' }], MODES.map((m) => ({ label: m, mark: radio(pane.mode === m), run: () => setPane((vv, p) => { p.mode = m; }) })),
@@ -1910,7 +1965,7 @@ class Component extends DCLogic {
       canSave: c.kind !== 'mesh', saveTip: 'Save ' + saveName + ' (Ctrl S)', saveDirty: dirty, onSave: () => this.saveActive(),
       hasCrumb: crumbs.length > 0, crumbs, isScene: c.kind !== 'mesh', isMesh: c.kind === 'mesh', tools,
       spaceZ: this.zOf('space'), spaceOpen: s.menu === 'space', spaceBg: openBg('space'), toggleSpace: () => this.toggleMenu('space'), spaceLabel: s.space, spaceItems, snaps,
-      viewZ: this.zOf('view'), viewOpen: s.menu === 'view', viewBg: openBg('view'), toggleView: () => this.toggleMenu('view'), viewLabel: pane.view + ' · ' + pane.mode, viewItems,
+      viewZ: this.zOf('view'), viewOpen: s.menu === 'view', viewBg: openBg('view'), toggleView: () => this.toggleMenu('view'), viewLabel: pane.view + ' · ' + pane.mode, viewTip: this.navKeysTip(), viewItems,
       showZ: this.zOf('show'), showOpen: s.menu === 'show', showBg: openBg('show'), toggleShow: () => this.toggleMenu('show'), showItems,
       debugOpen: s.menu === 'show' && s.sub === 'Debug', debugBg: s.sub === 'Debug' ? '#262A33' : 'transparent', debugHover: () => { if (this.state.sub !== 'Debug') this.setState({ sub: 'Debug' }); }, debugToggle: () => this.setState({ sub: this.state.sub === 'Debug' ? '' : 'Debug' }),
       dq: s.dq, setDq: (ev) => this.setState({ dq: ev.target.value }), debugItems, debugEmpty: debugItems.length ? false : 'No match for "' + s.dq + '".',
@@ -1923,19 +1978,51 @@ class Component extends DCLogic {
     };
   }
 
-  // The navigation gizmo: six balls that turn the active pane to an axis view.
-  nav(B, setView) {
+  // The camera keys, shown in the tooltip of the view label instead of a hint under the viewport.
+  navKeysTip() { return 'Right-drag + WASD: fly · Alt-drag: orbit · Wheel: zoom'; }
+  // Orbits pane i of the active document by a mouse move on the navigation disc; an orthographic view turns back to perspective. 2D Plane never turns.
+  orbitPane(c, i, dx, dy) {
+    const vs = this.viewsOf(c.doc);
+    const pv = vs.list[i];
+    if (pv.view === '2D Plane') return;
+    const b = this.baseCam(c);
+    const from = pv.view === 'Perspective' ? b : this.camFor(c, pv.view);
+    const cam = Object.assign({}, b, { yaw: from.yaw - dx * 0.8, pitch: Math.max(-85, Math.min(85, from.pitch + dy * 0.6)) });
+    const v = JSON.parse(JSON.stringify(vs));
+    v.active = i; v.list[i].view = 'Perspective';
+    this.setState({ views: Object.assign({}, this.state.views, { [c.doc]: v }), cams: Object.assign({}, this.state.cams, { [c.doc]: cam }), menu: '', sub: '' });
+  }
+  // The navigation disc of pane i: a click on an axis ball looks along that axis in orthographic; dragging the disc orbits back to perspective. The current view's ball has a white ring; a hovered ball glows and shows its name and key.
+  nav(B, i, current, setView) {
+    const s = this.state;
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back'], ['Y', [0, 1, 0], '#7DCB7A', 'Right'], ['Z', [0, 0, 1], '#6E9BF5', 'Top'], ['', [-1, 0, 0], '#EE6B6B', 'Front'], ['', [0, -1, 0], '#7DCB7A', 'Left'], ['', [0, 0, -1], '#6E9BF5', 'Bottom']];
+    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back', 'Ctrl Num 1'], ['Y', [0, 1, 0], '#7DCB7A', 'Right', 'Num 3'], ['Z', [0, 0, 1], '#6E9BF5', 'Top', 'Num 7'], ['', [-1, 0, 0], '#EE6B6B', 'Front', 'Num 1'], ['', [0, -1, 0], '#7DCB7A', 'Left', 'Ctrl Num 3'], ['', [0, 0, -1], '#6E9BF5', 'Bottom', 'Ctrl Num 7']];
     const pos = (a) => [40 + dot(a, B.rt) * 28, 40 - dot(a, B.up) * 28];
-    const balls = axes.map(([label, a, color, view]) => {
+    const dragging = !!(this.navDrag && this.navDrag.moved);
+    let tip = null;
+    const balls = axes.map(([label, a, color, view, key]) => {
       const p = pos(a);
       const neg = !label;
       const size = neg ? 11 : 15;
-      return { label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, bg: neg ? 'rgba(17,19,23,.9)' : color, depth: dot(a, B.fw), tip: view + ' view', pick: (ev) => { this.stop(ev); setView(view); } };
+      const on = current === view;
+      const hov = !dragging && s.navHov === i + ':' + view;
+      if (hov) tip = { text: view, key, x: Math.round(p[0] + size / 2 + 4), y: Math.round(p[1] - size / 2 - 22) };
+      return {
+        label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, depth: dot(a, B.fw), aria: view + ' (' + key + ')', pressed: on,
+        bg: neg && !hov ? 'rgba(17,19,23,.9)' : color, ring: on ? '#E4E7EC' : color,
+        glow: hov ? '0 0 0 2px rgba(228,231,236,.25), 0 0 8px ' + color : 'none', filter: hov ? 'brightness(1.2)' : 'none',
+        enter: () => { if (!this.navDrag) this.setState({ navHov: i + ':' + view }); },
+        leave: () => { if (this.state.navHov === i + ':' + view) this.setState({ navHov: '' }); },
+        pick: (ev) => { this.stop(ev); if (this.navDragged) { this.navDragged = false; return; } setView(view); }
+      };
     }).sort((p, q) => q.depth - p.depth);
     const line = (a) => { const p = pos(a); return 'M40,40 L' + p[0].toFixed(1) + ',' + p[1].toFixed(1); };
-    return { balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]) };
+    const turns = current !== '2D Plane';
+    return {
+      balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]),
+      tipOn: !!tip, tipText: tip ? tip.text : '', tipKey: tip ? tip.key : '', tipX: tip ? tip.x : 0, tipY: tip ? tip.y : 0,
+      title: turns ? 'Drag: orbit' : '', cursor: turns ? 'grab' : 'default'
+    };
   }
 
   view(c, accent) {
@@ -1946,9 +2033,13 @@ class Component extends DCLogic {
     const short = (m) => ({ Wireframe: 'Wire' }[m] || m);
     const panes = vs.list.slice(0, n).map((pv, i) => {
       const cam = this.camFor(c, pv.view);
+      cam.maskId = 'pfe3-sel-' + i;
+      cam.hovMaskId = 'pfe3-hov-' + i;
+      cam.bounds = c.kind !== 'mesh' && !!pv.show.bounds;
       if (c.kind === 'mesh') {
         const b = this.meshBox(c.mesh);
-        if (s.meshView.collision || s.meshView.bounds) cam.extraBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * (s.meshView.collision ? 1.04 : 1.02)) };
+        if (s.meshView.collision) cam.extraBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * 1.04) };
+        if (s.meshView.bounds) cam.boundsBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * 1.02) };
       }
       const mode = c.kind === 'mesh' ? s.meshView.mode : pv.mode;
       const gz = r.gz && c.kind !== 'mesh' ? Object.assign({}, r.gz, { tool: s.tool, local: s.space === 'Local', pivot: pv.show.pivot }) : null;
@@ -1959,10 +2050,23 @@ class Component extends DCLogic {
       return {
         ground: scene && !wire ? out.ground : '', groundFill: mode === 'Unlit' ? '#2C2E33' : '#1E2024', groundOp: s.place ? 0.35 : 1,
         grid: pv.show.grid || c.kind === 'mesh' ? out.grid : '', parts: out.parts, gx: out.gx, gy: out.gy, gz: out.gz, gr: out.gr, pivot: out.pivot,
-        extra: out.extra, extraFg: s.meshView.collision ? '#7DCB7A' : '#A0A7B4',
-        showLabel: n > 1, label: pv.view + ' · ' + short(mode), labelFg: active ? '#E4E7EC' : '#858D9B', edge: n > 1 && active ? accent : 'transparent',
-        showNav: active, nav: this.nav(out.basis, (view) => this.setViews(c.doc, (v) => { v.active = i; v.list[i].view = view; })),
-        click: () => { const st = this.state; const up = {}; if (vs.active !== i) this.setViews(c.doc, (v) => { v.active = i; }); if (st.menu) { up.menu = ''; up.sub = ''; } if (this.selOf(c.key) !== null && c.kind !== 'mesh') Object.assign(up, this.selUp(c.key, null)); if (Object.keys(up).length) this.setState(up); },
+        extra: out.extra, extraFg: '#7DCB7A', bounds: out.bounds,
+        maskId: cam.maskId, maskUrl: 'url(#' + cam.maskId + ')', selFill: out.sel, hovMaskId: cam.hovMaskId, hovFill: out.hov,
+        showLabel: n > 1, label: pv.view + ' · ' + short(mode), labelTip: this.navKeysTip(), labelFg: active ? '#E4E7EC' : '#858D9B', edge: n > 1 && active ? accent : 'transparent',
+        showNav: true, nav: this.nav(out.basis, i, pv.view, (view) => { this.setViews(c.doc, (v) => { v.active = i; v.list[i].view = view; }); this.setState({ navHov: '' }); }),
+        navDown: (ev) => { this.stop(ev); this.navDrag = { x: ev.clientX, y: ev.clientY, moved: false }; this.navDragged = false; },
+        navMove: (ev) => {
+          const d = this.navDrag;
+          if (!d) return;
+          if (!(ev.buttons & 1)) { this.navDrag = null; return; }
+          const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+          if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+          if (!d.moved && this.state.navHov) this.setState({ navHov: '' });
+          d.moved = true; d.x = ev.clientX; d.y = ev.clientY;
+          this.orbitPane(c, i, dx, dy);
+        },
+        navUp: () => { if (this.navDrag) { this.navDragged = this.navDrag.moved; this.navDrag = null; } },
+        click: () => { if (this.navDragged) { this.navDragged = false; return; } const st = this.state; const up = {}; if (vs.active !== i) this.setViews(c.doc, (v) => { v.active = i; }); if (st.menu) { up.menu = ''; up.sub = ''; } if (this.selOf(c.key) !== null && c.kind !== 'mesh') Object.assign(up, this.selUp(c.key, null)); if (Object.keys(up).length) this.setState(up); },
         labelClick: (ev) => { this.stop(ev); this.setViews(c.doc, (v) => { v.active = i; }); this.setState({ menu: 'view', sub: '' }); }
       };
     });
@@ -2490,6 +2594,8 @@ class Component extends DCLogic {
     if (ev.altKey && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(ev.code) >= 0) { ev.preventDefault(); const n = Number(ev.code.slice(5)); this.setState(n === 1 ? { focus: 'outliner' } : n === 2 ? { focus: 'details' } : { dockOn: true, dock: n === 3 ? 'log' : 'prob', focus: n === 3 ? 'log' : 'prob' }); return; }
     if (k === 'F11') { ev.preventDefault(); this.setState({ maxView: !st.maxView }); return; }
     if (typing) return;
+    const numView = { Numpad5: ['Perspective', 'Perspective'], Numpad7: ['Top', 'Bottom'], Numpad1: ['Front', 'Back'], Numpad3: ['Right', 'Left'] }[ev.code];
+    if (numView && c.kind !== 'mesh' && !ev.altKey) { ev.preventDefault(); this.setViews(c.doc, (v) => { v.list[v.active].view = numView[ctrl ? 1 : 0]; }); return; }
     if (ctrl && ev.code === 'KeyZ') { ev.preventDefault(); this.undo(false); return; }
     if (ctrl && ev.code === 'KeyY') { ev.preventDefault(); this.undo(true); return; }
     if (ctrl && ev.code === 'KeyD') { ev.preventDefault(); this.duplicateSel(); return; }

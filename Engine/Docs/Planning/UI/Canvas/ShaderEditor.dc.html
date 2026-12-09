@@ -29,6 +29,14 @@ input{font:inherit;color:inherit}
 .src::selection{background:rgba(134,169,244,.3)}
 .src:focus-visible{outline:none}
 .doctab:hover{background:#1D2027}
+.checker{background-color:#2A2E36;background-image:repeating-conic-gradient(#343944 0 25%,transparent 0 50%);background-size:20px 20px}
+.seg:hover{background:#262A33 !important}
+.fld{height:20px;width:100%;min-width:0;border-radius:2px;background:#0F1115;border:1px solid #2B303A;padding:0 5px;outline:none;font-size:11.5px}
+.fld:focus{border-color:#86A9F4}
+.tbwrap{container-type:inline-size}
+.ovm{display:none}
+@container (max-width: 1260px){.ov{display:none !important}.ovm{display:inline-flex}}
+@container (max-width: 1000px){.ov2{display:none !important}}
 </style>
 </helmet>
 <div class="ui" style="width: 100%; height: 860px; min-height: 860px; background: #111317; display: flex; flex-direction: column">
@@ -36,50 +44,76 @@ input{font:inherit;color:inherit}
   <nav aria-label="Open documents" style="height: 30px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F; overflow-x: auto">
     <sc-for list="{{ docTabs }}" as="t" hint-placeholder-count="5">
       <a href="{{ t.href }}" class="doctab" aria-current="{{ t.current }}" style="display: flex; align-items: center; gap: 6px; padding: 0 12px; text-decoration: none; white-space: nowrap; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
-        <span style="width: 7px; height: 7px; border-radius: 2px; background: {{ t.color }}"></span>{{ t.label }}<span style="font-size: 10px; color: #6B7280">{{ t.kind }}</span>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ t.color }}"><path d="{{ t.icon }}"></path></svg>{{ t.label }}
       </a>
     </sc-for>
   </nav>
 
-  <div role="toolbar" aria-label="Shader tools" style="min-height: 34px; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; background: #15181D; border-bottom: 1px solid #23272F">
-    <button class="tb" onClick="{{ onCompile }}" title="Save and compile (Ctrl S)" style="background: {{ accent }}; color: #0D1220; font-weight: 600">
+  <div class="tbwrap" style="flex: none; position: relative; z-index: 6">
+  <div role="toolbar" aria-label="Shader tools" style="height: 34px; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F; white-space: nowrap">
+    <button class="tb" onClick="{{ onCompile }}" title="Save and compile (Ctrl S)" style="flex: none; background: {{ accent }}; color: #0D1220; font-weight: 600">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6"></path></svg>Save &amp; Compile
     </button>
-    <button class="tb" onClick="{{ onTypo }}" title="Removes a semicolon so you can see how errors look" style="border: 1px solid #2B303A">Insert a Typo</button>
-    <span style="width: 1px; height: 18px; background: #2B303A; margin: 0 4px"></span>
-    <span style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 3px; background: #2A2440; color: #C2B0F4; font-weight: 600">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"></path></svg>Shader
+    <span style="width: 1px; height: 18px; flex: none; background: #2B303A; margin: 0 4px"></span>
+    <span style="flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 3px; background: {{ shaderTint }}; color: {{ shaderKind }}; font-weight: 600">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ icShader }}"></path></svg>Shader
     </span>
-    <span class="mono" style="font-size: 11px; color: #A0A7B4">Shaders/Dissolve.hlsl</span>
-    <span class="mono" style="font-size: 10.5px; color: #6B7280">9a1d7c33…5e10</span>
-    <div style="flex: 1 1 20px"></div>
-    <sc-for list="{{ targets }}" as="t" hint-placeholder-count="3">
-      <span title="{{ t.tip }}" style="display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.mark }} {{ t.name }}</span>
-    </sc-for>
-    <label style="display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ live }}" onChange="{{ toggleLive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Compile as I type</label>
+    <span class="mono" title="Shaders/Dissolve.hlsl" style="flex: 0 1 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #A0A7B4">Shaders/Dissolve.hlsl</span>
+    <span class="mono ov2" style="flex: none; font-size: 10.5px; color: #6B7280">9a1d7c33…5e10</span>
+    <a class="tb" href="Assets.dc.html" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B)" style="flex: none; width: 20px; height: 20px; min-width: 20px; padding: 0; color: #C5CAD3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="M11 3a8 8 0 1 0 0 16a8 8 0 1 0 0-16z M21 21l-4.3-4.3"></path></svg></a>
+    <span style="width: 1px; height: 18px; flex: none; background: #2B303A; margin: 0 4px"></span>
+    <div role="radiogroup" aria-label="Preview shape" style="flex: none; display: flex; align-items: center; gap: 2px; padding: 1px; border-radius: 3px; background: #0F1115">
+      <sc-for list="{{ shapes }}" as="o" hint-placeholder-count="4">
+        <button role="radio" aria-checked="{{ o.on }}" aria-label="{{ o.label }}" title="{{ o.tip }}" onClick="{{ o.pick }}" style="width: 24px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ o.icon }}"></path></svg></button>
+      </sc-for>
+      <span style="position: relative; display: flex">
+        <button role="radio" aria-checked="{{ meshOn }}" aria-haspopup="menu" aria-expanded="{{ pickerOpen }}" title="{{ meshTip }}" onClick="{{ togglePicker }}" style="height: 20px; display: flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 2px; background: {{ meshBg }}; color: {{ meshFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #9FB8D8"><path d="{{ icMesh }}"></path></svg>{{ meshLabel }}</button>
+        <sc-if value="{{ pickerOpen }}" hint-placeholder-val="{{ false }}">
+          <div role="menu" aria-label="Meshes" style="position: absolute; left: 0; top: 24px; z-index: 20; width: 190px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.5)">
+            <div style="padding: 2px 6px 4px"><input class="fld" aria-label="Search meshes" placeholder="Search meshes" value="{{ meshQ }}" onChange="{{ setMeshQ }}"></div>
+            <sc-for list="{{ meshList }}" as="m" hint-placeholder-count="5">
+              <button role="menuitemradio" aria-checked="{{ m.on }}" title="{{ m.tip }}" onClick="{{ m.pick }}" class="hov" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; background: {{ m.bg }}; color: #E4E7EC">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #9FB8D8"><path d="{{ icMesh }}"></path></svg>{{ m.name }}
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </span>
+    </div>
+    <div role="radiogroup" aria-label="Preview light" style="flex: none; display: flex; gap: 1px; padding: 1px; margin-left: 8px; border-radius: 3px; background: #0F1115">
+      <sc-for list="{{ lights }}" as="o" hint-placeholder-count="2">
+        <button role="radio" aria-checked="{{ o.on }}" title="{{ o.tip }}" onClick="{{ o.pick }}" style="height: 20px; padding: 0 8px; border-radius: 2px; background: {{ o.bg }}; color: {{ o.fg }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+    <button class="tb" aria-pressed="{{ checker }}" aria-label="Checker background" title="Checker background" onClick="{{ toggleChecker }}" style="flex: none; width: 24px; height: 20px; min-width: 24px; padding: 0; margin-left: 8px; background: {{ checkerBg }}; color: {{ checkerFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 4h8v8H4z M12 12h8v8h-8z"></path></svg></button>
+    <div style="flex: 1 1 8px"></div>
+    <span class="ov" style="flex: none; display: flex; align-items: center; gap: 4px">
+      <sc-for list="{{ targets }}" as="t" hint-placeholder-count="3">
+        <span title="{{ t.tip }}" style="display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.mark }} {{ t.name }}</span>
+      </sc-for>
+    </span>
+    <label class="ov" title="Typing checks errors and parameters; the preview reloads on save" style="flex: none; display: flex; align-items: center; gap: 5px; color: #C5CAD3; padding: 0 6px"><input type="checkbox" checked="{{ live }}" onChange="{{ toggleLive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Check as I type</label>
+    <span class="ovm" style="position: relative; flex: none">
+      <button class="tb" aria-haspopup="menu" aria-expanded="{{ ovOpen }}" aria-label="More" title="More" onClick="{{ toggleOv }}" style="width: 24px; min-width: 24px; padding: 0">▾</button>
+      <sc-if value="{{ ovOpen }}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="More" style="position: absolute; right: 0; top: 26px; z-index: 20; width: 210px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.5)">
+          <div style="display: flex; gap: 4px; padding: 3px 8px">
+            <sc-for list="{{ targets }}" as="t" hint-placeholder-count="3">
+              <span title="{{ t.tip }}" style="display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.mark }} {{ t.name }}</span>
+            </sc-for>
+          </div>
+          <label class="hov" title="Typing checks errors and parameters; the preview reloads on save" style="height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; color: #C5CAD3"><input type="checkbox" checked="{{ live }}" onChange="{{ toggleLive }}" style="width: 13px; height: 13px; margin: 0; accent-color: {{ accent }}">Check as I type</label>
+        </div>
+      </sc-if>
+    </span>
+  </div>
   </div>
 
   <div style="flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; overflow: hidden">
 
-    <section aria-label="Shader files" style="flex: 0 1 200px; min-width: 160px; display: flex; flex-direction: column; background: #181B21; border-right: 1px solid #23272F">
-      <div style="height: 26px; flex: none; display: flex; align-items: center; padding: 0 10px; font-weight: 600; background: #15181D; border-bottom: 1px solid #23272F">Shaders</div>
-      <div class="scroll" style="flex: 1; min-height: 0">
-        <sc-for list="{{ files }}" as="f" hint-placeholder-count="7">
-          <div style="height: 22px; display: flex; align-items: center; gap: 6px; padding-left: {{ f.indent }}px; background: {{ f.bg }}; color: {{ f.fg }}; font-weight: {{ f.weight }}">
-            <span style="width: 7px; height: 7px; border-radius: 2px; flex: none; background: {{ f.color }}"></span>
-            <span class="{{ f.cls }}" style="font-size: {{ f.size }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.name }}</span>
-            <span style="margin-left: auto; padding-right: 8px; font-size: 10.5px; color: #6B7280">{{ f.uses }}</span>
-          </div>
-        </sc-for>
-      </div>
-    </section>
-
     <section aria-label="Code editor" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; background: #0F1115">
       <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F; color: #A0A7B4">
         <span style="color: #E4E7EC; font-weight: 600">Dissolve.hlsl{{ dirtyMark }}</span>
-        <span>HLSL · fragment stage</span>
-        <div style="flex: 1"></div>
-        <span class="mono" style="font-size: 10.5px">{{ lineCount }} lines · UTF-8 · spaces: 4</span>
       </div>
       <div class="scroll" style="flex: 1; min-height: 0">
         <div class="code" style="position: relative; height: {{ codeH }}px; min-width: {{ codeW }}px">
@@ -96,7 +130,53 @@ input{font:inherit;color:inherit}
       </div>
     </section>
 
-    <section aria-label="Reflection" style="flex: 0 1 330px; min-width: 260px; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+    <div style="flex: 0 1 460px; min-width: 320px; min-height: 0; display: flex; flex-direction: column; background: #181B21; border-left: 1px solid #23272F">
+    <section aria-label="Preview" style="flex: none; display: flex; flex-direction: column">
+      <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
+        <span style="font-weight: 600">Preview</span>
+        <span style="position: relative; display: flex">
+          <button class="tb" aria-haspopup="menu" aria-expanded="{{ withOpen }}" title="Preview with the shader's defaults or a material's values" onClick="{{ toggleWith }}" style="height: 20px; padding: 0 6px; font-size: 11px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ withColor }}"><path d="{{ withIcon }}"></path></svg>{{ withLabel }} ▾</button>
+          <sc-if value="{{ withOpen }}" hint-placeholder-val="{{ false }}">
+            <div role="menu" aria-label="Preview values" style="position: absolute; left: 0; top: 22px; z-index: 20; width: 180px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 8px 24px rgba(0,0,0,.5)">
+              <sc-for list="{{ withs }}" as="o" hint-placeholder-count="3">
+                <button role="menuitemradio" aria-checked="{{ o.on }}" title="{{ o.tip }}" onClick="{{ o.pick }}" class="hov" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 8px; text-align: left; background: {{ o.bg }}; color: #E4E7EC">
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ o.color }}"><path d="{{ o.d }}"></path></svg>{{ o.label }}
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </span>
+        <div style="flex: 1"></div>
+        <span title="{{ pvTip }}" style="display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: {{ pvFg }}"><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ pvFg }}"></span>{{ pvStatus }}</span>
+      </div>
+      <div title="Drag: orbit" onMouseDown="{{ orbitStart }}" onMouseMove="{{ orbitMove }}" onMouseUp="{{ orbitEnd }}" onMouseLeave="{{ orbitEnd }}" style="height: 300px; position: relative; overflow: hidden; user-select: none; cursor: grab; background-color: {{ previewBg }}; background-image: {{ previewImg }}; background-size: {{ previewSize }}">
+        <sc-if value="{{ showFloor }}" hint-placeholder-val="{{ true }}">
+          <div aria-hidden="true" style="position: absolute; left: -25%; right: -25%; bottom: 0; height: 52%; background-image: linear-gradient(#1C2029 1px, transparent 1px), linear-gradient(90deg, #1C2029 1px, transparent 1px); background-size: 48px 48px; background-position: {{ floorPos }}; transform: perspective(420px) rotateX(62deg); transform-origin: 50% 100%; opacity: .8"></div>
+        </sc-if>
+        <div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 300px; height: 330px; transform: translate(-50%, -50%) scale(.8)">
+          <div style="position: absolute; left: 40px; right: 40px; bottom: -6px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.45); filter: blur(8px)"></div>
+          <sc-for list="{{ layers }}" as="l" hint-placeholder-count="1">
+            <div style="position: absolute; left: 0; top: 0; width: 300px; height: 330px; perspective: 1000px; -webkit-mask: {{ l.mask }}; mask: {{ l.mask }}; -webkit-mask-composite: source-in; mask-composite: intersect; filter: {{ l.filter }}">
+              <sc-if value="{{ l.sphere }}" hint-placeholder-val="{{ true }}">
+                <div style="position: absolute; left: 0; top: 0; width: 300px; height: 300px; border-radius: {{ l.sphereRadius }}; background: {{ l.sphereBg }}; background-position: {{ l.spherePos }}; box-shadow: {{ l.glow }}; transform: {{ l.sphereXf }}"></div>
+              </sc-if>
+              <sc-if value="{{ l.solid }}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; left: {{ l.off }}px; top: {{ l.off }}px; width: {{ l.size }}px; height: {{ l.size }}px; transform-style: preserve-3d; transform: {{ l.xf }}">
+                  <sc-for list="{{ l.faces }}" as="q" hint-placeholder-count="6">
+                    <div style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; backface-visibility: {{ q.bfv }}; transform: {{ q.xf }}; background: {{ q.bg }}; background-position: {{ q.pos }}; box-shadow: {{ q.edge }}"></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ l.cyl }}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; left: {{ l.cylLeft }}px; top: {{ l.bodyTop }}px; width: {{ l.cylW }}px; height: {{ l.bodyH }}px; border-radius: {{ l.bodyRadius }}; background: {{ l.bodyBg }}; background-position: {{ l.bodyPos }}"></div>
+                <div style="position: absolute; left: {{ l.cylLeft }}px; top: {{ l.capTop }}px; width: {{ l.cylW }}px; height: {{ l.capH }}px; border-radius: 50%; background: {{ l.capBg }}"></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+    <section aria-label="Reflection" style="flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #23272F">
       <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
         <span style="font-weight: 600">Reflected parameters</span>
         <span style="color: {{ reflFg }}; font-size: 11px">{{ reflNote }}</span>
@@ -120,37 +200,64 @@ input{font:inherit;color:inherit}
         <div style="height: 24px; display: flex; align-items: center; padding: 0 10px; margin-top: 6px; background: #20242C; font-weight: 600">Used by</div>
         <sc-for list="{{ usedBy }}" as="u" hint-placeholder-count="2">
           <a href="{{ u.href }}" class="hov" style="height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 10px; text-decoration: none; color: #E4E7EC; background: {{ u.bg }}">
-            <span style="width: 7px; height: 7px; border-radius: 2px; background: #F2A27E"></span>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ matKind }}"><path d="{{ icMaterial }}"></path></svg>
             <span style="flex: 1">{{ u.name }}</span>
             <span style="font-size: 11px; color: {{ u.fg }}">{{ u.status }}</span>
           </a>
         </sc-for>
-        <div style="padding: 8px 10px; color: #858D9B; font-size: 11px; line-height: 1.45">Comments like <span class="mono" style="color: #E6B061">[Range(0, 1)]</span> become the Material editor's sliders, groups and defaults. A failed compile keeps the last good build running.</div>
       </div>
     </section>
+    </div>
   </div>
 
-  <section aria-label="Output" style="height: 170px; flex: none; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
-    <div style="height: 26px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #15181D; border-bottom: 1px solid #23272F">
-      <span style="font-weight: 600">Output</span>
-      <span style="font-size: 11px; color: {{ statusFg }}">{{ status }}</span>
+  <section aria-label="Output and Problems" style="height: 170px; flex: none; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #23272F">
+    <div style="height: 26px; flex: none; display: flex; align-items: stretch; gap: 8px; padding-right: 10px; background: #15181D; border-bottom: 1px solid #23272F">
+      <div role="tablist" aria-label="Bottom panel" style="display: flex; align-items: stretch">
+        <sc-for list="{{ bottomTabs }}" as="t" hint-placeholder-count="2">
+          <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 6px; padding: 0 12px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">{{ t.label }}<span style="font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 7px; background: {{ t.countBg }}; color: {{ t.countFg }}">{{ t.count }}</span></button>
+        </sc-for>
+      </div>
+      <span style="display: flex; align-items: center; font-size: 11px; color: {{ statusFg }}">{{ status }}</span>
     </div>
-    <div class="scroll mono" style="flex: 1; min-height: 0; font-size: 11px">
-      <sc-for list="{{ log }}" as="l" hint-placeholder-count="5">
-        <button class="hov" onClick="{{ l.go }}" disabled="{{ l.noLine }}" style="width: 100%; height: 20px; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; background: {{ l.bg }}; cursor: {{ l.cursor }}">
-          <span style="color: #5C6370">{{ l.t }}</span>
-          <span style="color: {{ l.fg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.msg }}</span>
-        </button>
-      </sc-for>
-    </div>
+    <sc-if value="{{ showOutput }}" hint-placeholder-val="{{ true }}">
+      <div class="scroll mono" style="flex: 1; min-height: 0; font-size: 11px">
+        <sc-for list="{{ log }}" as="l" hint-placeholder-count="5">
+          <button class="hov" onClick="{{ l.go }}" disabled="{{ l.noLine }}" style="width: 100%; height: 20px; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-align: left; background: {{ l.bg }}; cursor: {{ l.cursor }}">
+            <span style="color: #5C6370">{{ l.t }}</span>
+            <span style="color: {{ l.fg }}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.msg }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showProblems }}" hint-placeholder-val="{{ false }}">
+      <div class="scroll" style="flex: 1; min-height: 0">
+        <sc-for list="{{ problems }}" as="p" hint-placeholder-count="2">
+          <button class="hov" onClick="{{ p.go }}" title="Go to line {{ p.line }}" style="width: 100%; height: 22px; display: grid; grid-template-columns: 22px 150px minmax(0, 1fr); align-items: center; padding: 0 10px 0 4px; text-align: left; background: {{ p.bg }}">
+            <span style="width: 8px; height: 8px; border-radius: {{ p.radius }}; justify-self: center; background: {{ p.fg }}"></span>
+            <span class="mono" style="font-size: 11px; color: #A0A7B4">{{ p.where }}</span>
+            <span style="color: #E4E7EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ p.msg }}</span>
+          </button>
+        </sc-for>
+        <sc-if value="{{ noProblems }}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 10px; color: #858D9B">No problems.</div>
+        </sc-if>
+      </div>
+    </sc-if>
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1440,"height":860}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"source":{"editor":"select","default":"As saved","options":["As saved","With a typo"]},"$preview":{"width":1440,"height":860}}'>
 class Component extends DCLogic {
-  state = { code: this.initialCode(), savedCode: this.initialCode(), compiled: null, live: true, focusLine: 0, log: [], runs: 0 };
+  state = { code: this.initialCode(), savedCode: this.initialCode(), compiled: null, live: true, focusLine: 0, log: [], runs: 0, preview: null, reloadedAt: '', shape3: 'Sphere', mesh: 'Crate', picker: false, meshQ: '', light: 'Studio', checker: false, yaw: 35, pitch: 22, withMat: 'M_CoinDissolve', withOpen: false, ovOpen: false, bottom: 'Output' };
 
-  componentWillUnmount() { clearTimeout(this.deb); }
+  componentWillUnmount() { clearTimeout(this.deb); clearTimeout(this.demoT); }
+
+  // Board-only: the "source" prop shows the file as saved or with a missing semicolon, to show how errors look
+  applySource(source) {
+    const code = source === 'With a typo' ? this.initialCode().replace('float  EdgeWidth;', 'float  EdgeWidth') : this.initialCode();
+    this.setState({ code });
+    this.runCompile(code, true);
+  }
 
   initialCode() {
     return [
@@ -230,7 +337,7 @@ class Component extends DCLogic {
     return { ok: errors.length === 0, errors, warnings, params };
   }
 
-  runCompile(code) {
+  runCompile(code, save) {
     const s = this.state;
     const c = this.compile(code);
     const now = new Date();
@@ -240,13 +347,16 @@ class Component extends DCLogic {
     c.warnings.forEach((w) => entries.push({ t, msg: 'Dissolve.hlsl(' + w.line + '): warning: ' + w.msg, fg: '#E6B061', line: w.line }));
     if (c.ok) {
       entries.push({ t, msg: 'SPIR-V 12 ms · DXIL 19 ms · MSL 9 ms', fg: '#7DCB9A' });
-      entries.push({ t, msg: 'Reflected ' + c.params.length + ' parameters · hot reloaded M_SlimeGlow, M_CoinDissolve', fg: '#7DCB9A' });
+      entries.push({ t, msg: save ? 'Saved · preview, M_SlimeGlow and M_CoinDissolve reloaded' : 'Reflected ' + c.params.length + ' parameters · save to reload the preview', fg: '#7DCB9A' });
     } else {
-      entries.push({ t, msg: 'Build failed · materials keep the last good build', fg: '#EE7D86' });
+      entries.push({ t, msg: 'Build failed · the preview and materials keep the last good build', fg: '#EE7D86' });
     }
     const good = c.ok ? c : (s.compiled && s.compiled.ok ? s.compiled : this.lastGood || this.compile(this.initialCode()));
     if (c.ok) this.lastGood = c;
-    this.setState({ compiled: c, good, log: entries.reverse().concat(s.log).slice(0, 40), savedCode: c.ok ? code : s.savedCode, runs: s.runs + 1, focusLine: c.errors.length ? c.errors[0].line : 0 });
+    const next = { compiled: c, good, log: entries.reverse().concat(s.log).slice(0, 40), runs: s.runs + 1, focusLine: c.errors.length ? c.errors[0].line : 0 };
+    if (save) { next.savedCode = code; if (c.ok) { next.preview = c; next.reloadedAt = t; } }
+    if (!c.ok && save) next.bottom = 'Problems';
+    this.setState(next);
   }
 
   tokenize(line) {
@@ -278,6 +388,225 @@ class Component extends DCLogic {
     return out;
   }
 
+  previewValues(build, withMat) {
+    const nums = (d) => String(d).split(',').map((x) => parseFloat(x)).filter((x) => !isNaN(x));
+    const v = {};
+    build.params.forEach((p) => { if (p.type !== 'tex2D') v[p.name] = nums(p.def); });
+    const mats = {
+      M_SlimeGlow: { Tint: [0.45, 0.95, 0.55, 1], EmissionColor: [0.5, 1, 0.7], EmissionStrength: [0.35] },
+      M_CoinDissolve: { Tint: [1, 0.78, 0.3, 1], DissolveAmount: [0.42], EdgeWidth: [0.08], EdgeColor: [1, 0.55, 0.15] }
+    };
+    const m = mats[withMat] || {};
+    Object.keys(m).forEach((k) => { if (k in v) v[k] = m[k]; });
+    const get = (k, d) => (v[k] && v[k].length ? v[k] : d);
+    return {
+      tint: get('Tint', [1, 1, 1, 1]), emission: get('EmissionColor', [0, 0, 0]), strength: get('EmissionStrength', [0])[0],
+      amount: get('DissolveAmount', [0])[0], edge: get('EdgeWidth', [0.05])[0], edgeColor: get('EdgeColor', [1, 0.6, 0.2]),
+      outline: get('OutlineWidth', [0])[0], outlineColor: get('OutlineColor', [0, 0, 0, 1])
+    };
+  }
+
+  // The shared 3D preview (the same renderer as the Material editor): sphere, cube, plane, cylinder and meshes, lit from their normals
+  preview3(V, s) {
+    const okHex = (h) => /^#[0-9a-fA-F]{6}$/.test(h);
+    const n = (k) => { const x = Number(V[k]); return isFinite(x) ? x : 0; };
+    const rgb = (h) => { const v = parseInt((okHex(h) ? h : '#FFFFFF').slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+    const col = (c, k, a) => 'rgba(' + c.map((x) => Math.max(0, Math.min(255, Math.round(x * k)))).join(',') + ',' + (a === undefined ? 1 : a) + ')';
+    const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l); };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const yaw = s.yaw * Math.PI / 180, pitch = s.pitch * Math.PI / 180;
+    // Object space to view space, in the order of the CSS transform rotateX(-pitch) rotateY(yaw); y points down, z at the viewer
+    const toView = (v) => {
+      const x1 = v[0] * Math.cos(yaw) + v[2] * Math.sin(yaw), z1 = -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw);
+      return [x1, v[1] * Math.cos(-pitch) - z1 * Math.sin(-pitch), v[1] * Math.sin(-pitch) + z1 * Math.cos(-pitch)];
+    };
+    // Studio: a key light fixed to the view. Scene: the scene's sun, fixed in the world, so it moves as the view orbits
+    const studio = s.light !== 'Scene';
+    const swing = s.animate ? s.t : 0;
+    const L = studio ? norm([-0.55 + Math.sin(swing) * 0.5, -0.65, 0.55]) : norm(toView([Math.cos(swing + 0.4) * 0.8, -0.5, Math.sin(swing + 0.4) * 0.8]));
+    const H = norm([L[0], L[1], L[2] + 1]);
+    const lc = studio ? [1, 1, 1] : [1.08, 0.97, 0.84];
+    const amb = studio ? 0.3 : 0.14;
+    const base = rgb(V.BaseColor || '#FFFFFF');
+    const met = Math.min(1, Math.max(0, n('Metallic'))), rough = Math.min(1, Math.max(0, n('Roughness')));
+    const dk = 1 - met * 0.7;
+    const specC = met > 0.3 ? base.map((x) => Math.min(255, x * 1.35 + 40)) : [255, 255, 255];
+    const tint = (k) => 'rgb(' + base.map((x, i) => Math.max(0, Math.min(255, Math.round(x * k * dk * lc[i])))).join(',') + ')';
+    const shadeOf = (nv) => ({ k: amb + (1 - amb) * Math.max(0, dot(nv, L)), sp: (1 - rough) * Math.pow(Math.max(0, dot(nv, H)), 4 + (1 - rough) * 36) });
+    const gap = Math.max(10, Math.round(60 / Math.max(0.25, n('UVScale'))));
+    const planks = n('NormalStrength') > 0 ? 'repeating-linear-gradient(90deg, rgba(0,0,0,' + (0.1 * n('NormalStrength')).toFixed(2) + ') 0 2px, transparent 2px ' + gap + 'px)' : '';
+    const slide = (s.yaw * 1.6).toFixed(0) + 'px 0';
+    const es = n('EmissiveStrength');
+    const ec = rgb(V.EmissiveColor || '#000000');
+    const emis = es > 0 ? col(ec, 1, Math.min(0.55, es * 0.05)) : '';
+    const glow = es > 0 ? '0 0 ' + (es * 9).toFixed(0) + 'px ' + col(ec, 1, Math.min(0.9, 0.2 + es / 10)) + ', inset 0 0 0 999px ' + emis : 'none';
+    const layers = (list) => ({ bg: list.map((l) => l[0]).join(', '), pos: list.map((l) => l[1]).join(', ') });
+
+    const MESH = { Crate: ['cube', 1, 1, 1], Boulder01: ['blob', '46% 54% 42% 58% / 52% 44% 56% 48%'], Boulder02: ['blob', '58% 42% 50% 50% / 46% 56% 44% 54%'], FuelTank: ['cyl'], Habitat: ['cube', 1.45, 0.7, 0.9] };
+    const m = s.shape3 === 'Mesh' ? (MESH[s.mesh] || MESH.Crate) : [{ Sphere: 'sphere', Cube: 'cube', Plane: 'plane', Cylinder: 'cyl' }[s.shape3] || 'sphere'];
+    const g = m[0];
+
+    // Sphere and rounded meshes: the highlight follows the light; the texture slides as the view orbits
+    const hx = 50 + L[0] * 32, hy = 50 + L[1] * 32;
+    const sphere = layers([
+      ['radial-gradient(circle at ' + hx.toFixed(1) + '% ' + hy.toFixed(1) + '%, ' + col(specC, 1, 0.15 + (1 - rough) * 0.8) + ' 0%, ' + col(specC, 1, 0) + ' ' + (6 + rough * 42).toFixed(0) + '%)', '0 0'],
+      planks ? [planks, slide] : null,
+      ['radial-gradient(circle at ' + (hx + 6).toFixed(1) + '% ' + (hy + 7).toFixed(1) + '%, ' + tint(1.12) + ' 0%, ' + tint(0.72) + ' 45%, ' + tint(amb * 0.8) + ' 85%, #08090B 100%)', '0 0']
+    ].filter(Boolean));
+
+    // Cube, plane and box meshes: real 3D faces, each shaded from its normal
+    const size = g === 'plane' ? 250 : 190, h = size / 2;
+    const FACES = g === 'plane'
+      ? [['rotateX(90deg)', [0, -1, 0]]]
+      : [['translateZ(' + h + 'px)', [0, 0, 1]], ['rotateY(180deg) translateZ(' + h + 'px)', [0, 0, -1]], ['rotateY(90deg) translateZ(' + h + 'px)', [1, 0, 0]], ['rotateY(-90deg) translateZ(' + h + 'px)', [-1, 0, 0]], ['rotateX(90deg) translateZ(' + h + 'px)', [0, -1, 0]], ['rotateX(-90deg) translateZ(' + h + 'px)', [0, 1, 0]]];
+    const faces = FACES.map(([xf, nrm]) => {
+      let nv = toView(nrm);
+      if (g === 'plane' && nv[2] < 0) nv = nv.map((x) => -x);
+      const sh = shadeOf(nv);
+      const sp = Math.min(0.85, sh.sp);
+      const ly = layers([
+        sp > 0.01 ? ['linear-gradient(135deg, ' + col(specC, 1, sp) + ', ' + col(specC, 1, sp * 0.25) + ')', '0 0'] : null,
+        emis ? ['linear-gradient(' + emis + ', ' + emis + ')', '0 0'] : null,
+        planks ? [planks, '0 0'] : null,
+        ['linear-gradient(' + tint(sh.k * 1.04) + ', ' + tint(sh.k * 0.9) + ')', '0 0']
+      ].filter(Boolean));
+      return { xf, bg: ly.bg, pos: ly.pos, bfv: g === 'plane' ? 'visible' : 'hidden' };
+    });
+    const scale = g === 'cube' && m.length > 1 ? ' scale3d(' + m[1] + ', ' + m[2] + ', ' + m[3] + ')' : '';
+
+    // Cylinder: side shaded across its width, cap shaded from its normal, the texture slides as the view orbits
+    const cp = Math.max(0, Math.min(70, s.pitch)) * Math.PI / 180;
+    const R = 85, capH = Math.max(2, 2 * R * Math.sin(cp)), tall = s.shape3 === 'Mesh' ? 250 : 210;
+    const bodyH = tall * Math.cos(cp);
+    const capTop = (300 - bodyH - capH) / 2;
+    const across = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const x = -1 + i / 4, z = Math.sqrt(Math.max(0, 1 - x * x)); return [x, z * Math.sin(cp), z * Math.cos(cp)]; });
+    const body = layers([
+      ['linear-gradient(90deg, ' + across.map((nv, i) => col(specC, 1, Math.min(0.85, shadeOf(nv).sp)) + ' ' + (i * 12.5) + '%').join(', ') + ')', '0 0'],
+      planks ? [planks, slide] : null,
+      ['linear-gradient(90deg, ' + across.map((nv, i) => tint(shadeOf(nv).k) + ' ' + (i * 12.5) + '%').join(', ') + ')', '0 0']
+    ].filter(Boolean));
+    const capShade = shadeOf([0, -Math.cos(cp), Math.sin(cp)]);
+
+    return {
+      sphere: g === 'sphere' || g === 'blob', solid: g === 'cube' || g === 'plane', cyl: g === 'cyl',
+      sphereBg: sphere.bg, spherePos: sphere.pos, glow, sphereRadius: g === 'blob' ? m[1] : '50%', sphereXf: g === 'blob' ? 'translateY(34px) scale(1, 0.78)' : 'none',
+      faces, size, off: (300 - size) / 2, xf: 'rotateX(' + (-s.pitch) + 'deg) rotateY(' + s.yaw + 'deg)' + scale,
+      faceEdge: s.shape3 === 'Mesh' && s.mesh === 'Crate' ? 'inset 0 0 0 12px rgba(0,0,0,.22)' : 'inset 0 0 0 1px rgba(0,0,0,.25)',
+      wrapFilter: es > 0 && g !== 'sphere' && g !== 'blob' ? 'drop-shadow(0 0 ' + (es * 6).toFixed(0) + 'px ' + col(ec, 1, Math.min(0.9, 0.2 + es / 10)) + ')' : 'none',
+      cylLeft: 150 - R, cylW: 2 * R, capTop: capTop.toFixed(1), capH: capH.toFixed(1), bodyTop: (capTop + capH / 2).toFixed(1), bodyH: (bodyH + capH / 2).toFixed(1),
+      bodyRadius: '0 0 ' + R + 'px ' + R + 'px / 0 0 ' + (capH / 2).toFixed(1) + 'px ' + (capH / 2).toFixed(1) + 'px',
+      bodyBg: body.bg, bodyPos: body.pos,
+      capBg: 'radial-gradient(circle at 40% 40%, ' + col(specC, 1, Math.min(0.85, capShade.sp)) + ', transparent 70%), ' + tint(capShade.k),
+      floorPos: (s.yaw * 2).toFixed(0) + 'px 0'
+    };
+  }
+
+  // The shader's values as the shared preview's inputs, and the dissolve and outline drawn over it
+  previewLayers(pv, s) {
+    const hex = (a) => '#' + a.slice(0, 3).map((x) => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const holes = (r) => r <= 0 ? 'none' :
+      'radial-gradient(circle at 30% 40%, transparent ' + r.toFixed(1) + 'px, #000 ' + (r + 1).toFixed(1) + 'px) 0 0 / 40px 40px, ' +
+      'radial-gradient(circle at 70% 65%, transparent ' + (r * 0.75).toFixed(1) + 'px, #000 ' + (r * 0.75 + 1).toFixed(1) + 'px) 7px 11px / 27px 27px';
+    const r = pv.amount * 26;
+    const w = pv.outline;
+    const oc = hex(pv.outlineColor);
+    const outline = w > 0 ? ['drop-shadow(' + w + 'px 0 0 ' + oc + ')', 'drop-shadow(-' + w + 'px 0 0 ' + oc + ')', 'drop-shadow(0 ' + w + 'px 0 ' + oc + ')', 'drop-shadow(0 -' + w + 'px 0 ' + oc + ')'].join(' ') : '';
+    const layer = (V, mask, extra) => {
+      const p = this.preview3(V, s);
+      const filter = [extra, p.wrapFilter].filter((f) => f && f !== 'none').join(' ') || 'none';
+      return Object.assign(p, { mask, filter, faces: p.faces.map((q) => Object.assign(q, { edge: p.faceEdge })) });
+    };
+    const layers = [];
+    if (r > 0) {
+      const ec = hex(pv.edgeColor);
+      layers.push(layer({ BaseColor: ec, Metallic: 0, Roughness: 0.4, NormalStrength: 0, EmissiveColor: ec, EmissiveStrength: 3, UVScale: 1 }, holes(r), 'drop-shadow(0 0 6px ' + ec + ')'));
+    }
+    layers.push(layer({ BaseColor: hex(pv.tint), Metallic: 0, Roughness: 0.55, NormalStrength: 0, EmissiveColor: hex(pv.emission), EmissiveStrength: pv.strength * 2.5, UVScale: 1 }, holes(r > 0 ? r + pv.edge * 90 : 0), outline));
+    return layers;
+  }
+
+  previewVals(s, c, good, accent, ROW) {
+    const set = (patch) => () => this.setState(patch);
+    const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+    const IC = this.icons();
+    const MAT = '#C8D86C', SHADER = '#D48DE2';
+    const shapes = ['Sphere', 'Cube', 'Plane', 'Cylinder'].map((id) => {
+      const on = s.shape3 === id;
+      return { label: id, tip: id, icon: IC[id.toLowerCase()], on: on ? 'true' : 'false', bg: on ? hexA(accent, 0.22) : 'transparent', fg: on ? accent : '#C5CAD3', pick: set({ shape3: id, picker: false }) };
+    });
+    const meshOn = s.shape3 === 'Mesh';
+    const meshList = [['Crate', 'Meshes/Crate'], ['Boulder01', 'Meshes/Boulder01'], ['Boulder02', 'Meshes/Boulder02'], ['FuelTank', 'Meshes/FuelTank'], ['Habitat', 'Meshes/Habitat']]
+      .filter(([name]) => name.toLowerCase().includes(String(s.meshQ).trim().toLowerCase()))
+      .map(([name, path]) => { const on = meshOn && s.mesh === name; return { name, tip: path, on: on ? 'true' : 'false', bg: on ? '#2A2F39' : 'transparent', pick: set({ shape3: 'Mesh', mesh: name, picker: false }) }; });
+    const lights = [['Studio', 'Studio light, fixed to the view'], ['Scene', "The open scene's sun and sky"]].map(([label, tip]) => {
+      const on = s.light === label;
+      return { label, tip, on: on ? 'true' : 'false', bg: on ? '#2A2F39' : 'transparent', fg: on ? '#E4E7EC' : '#858D9B', pick: set({ light: label }) };
+    });
+    const withs = [['Defaults', IC.shader, SHADER, 'The defaults written in the shader'], ['M_SlimeGlow', IC.material, MAT, 'Values from M_SlimeGlow'], ['M_CoinDissolve', IC.material, MAT, 'Values from M_CoinDissolve']].map(([label, d, color, tip]) => {
+      const on = s.withMat === label;
+      return { label, d, color, tip, on: on ? 'true' : 'false', bg: on ? '#2A2F39' : 'transparent', pick: set({ withMat: label, withOpen: false }) };
+    });
+    const cur = withs.find((o) => o.label === s.withMat) || withs[0];
+    const build = s.preview || this._c0 || good;
+    const layers = this.previewLayers(this.previewValues(build, s.withMat), s);
+    const failed = !c.ok, unsaved = s.code !== s.savedCode;
+    const pvStatus = failed ? 'last good build' : (unsaved ? 'save to reload' : (s.reloadedAt ? 'reloaded ' + s.reloadedAt : 'up to date'));
+    const pvFg = failed ? '#E6B061' : (unsaved ? '#858D9B' : '#7DCB9A');
+    const pvTip = failed ? 'The preview keeps the last build that compiled' : (unsaved ? 'The preview reloads on save (Ctrl S)' : 'The preview shows the saved shader');
+
+    const problems = c.errors.map((e) => ({ kind: 'err', line: e.line, msg: e.msg })).concat(c.warnings.map((w) => ({ kind: 'warn', line: w.line, msg: w.msg }))).map((p, i) => ({
+      line: p.line, msg: p.msg, where: 'Dissolve.hlsl(' + p.line + ')', fg: p.kind === 'err' ? '#EE7D86' : '#E6B061', radius: p.kind === 'err' ? '4px' : '1px', bg: ROW[i % 2],
+      go: () => this.setState({ focusLine: p.line })
+    }));
+    const nErr = c.errors.length, nWarn = c.warnings.length;
+    const bottomTabs = [['Output', 'Output Log', '', 'transparent', '#858D9B'], ['Problems', 'Problems', nErr + nWarn ? String(nErr + nWarn) : '', nErr ? '#3A1A1E' : (nWarn ? '#3A2E1A' : 'transparent'), nErr ? '#F5A3AA' : '#E6B061']].map(([id, label, count, countBg, countFg]) => {
+      const on = s.bottom === id;
+      return { label, count, countBg, countFg, on: on ? 'true' : 'false', fg: on ? '#E4E7EC' : '#A0A7B4', bg: on ? '#181B21' : 'transparent', line: on ? accent : 'transparent', pick: set({ bottom: id }) };
+    });
+    return {
+      shapes, meshList, lights, withs, layers, pvStatus, pvFg, pvTip, icMesh: IC.mesh,
+      meshOn: meshOn ? 'true' : 'false', meshLabel: meshOn ? s.mesh + ' ▾' : 'Mesh ▾', meshTip: 'Any mesh: pick one, or drop one from the Content Browser',
+      meshBg: meshOn ? hexA(accent, 0.22) : 'transparent', meshFg: meshOn ? accent : '#C5CAD3',
+      pickerOpen: s.picker, togglePicker: () => this.setState({ picker: !s.picker, meshQ: '', withOpen: false, ovOpen: false }),
+      meshQ: s.meshQ, setMeshQ: (ev) => this.setState({ meshQ: ev.target.value }),
+      withOpen: s.withOpen, withLabel: cur.label, withIcon: cur.d, withColor: cur.color,
+      toggleWith: () => this.setState({ withOpen: !s.withOpen, picker: false, ovOpen: false }),
+      checker: s.checker ? 'true' : 'false', toggleChecker: () => this.setState({ checker: !s.checker }),
+      checkerBg: s.checker ? hexA(accent, 0.22) : 'transparent', checkerFg: s.checker ? accent : '#C5CAD3',
+      showFloor: !s.checker, floorPos: (s.yaw * 2).toFixed(0) + 'px 0',
+      previewBg: s.checker ? '#2A2E36' : '#0B0D11',
+      previewImg: s.checker ? 'repeating-conic-gradient(#343944 0 25%, transparent 0 50%)' : 'linear-gradient(#0B0D11, #10131A)',
+      previewSize: s.checker ? '20px 20px' : 'auto',
+      orbitStart: (ev) => {
+        if (!ev || ev.button !== 0) return;
+        this.drag = { x: ev.clientX, y: ev.clientY, yaw: s.yaw, pitch: s.pitch };
+        if (s.picker || s.withOpen || s.ovOpen) this.setState({ picker: false, withOpen: false, ovOpen: false });
+      },
+      orbitMove: (ev) => {
+        const d = this.drag;
+        if (!d || !ev) return;
+        this.setState({ yaw: Math.round(d.yaw + (ev.clientX - d.x) * 0.5), pitch: Math.max(-80, Math.min(80, Math.round(d.pitch + (ev.clientY - d.y) * 0.4))) });
+      },
+      orbitEnd: () => { this.drag = null; },
+      problems, noProblems: problems.length === 0, bottomTabs, showOutput: s.bottom === 'Output', showProblems: s.bottom === 'Problems'
+    };
+  }
+
+  // Kind and shape icons (Lucide strokes)
+  icons() {
+    return {
+      sphere: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M4 12c0 1.9 3.6 3.4 8 3.4s8-1.5 8-3.4',
+      cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+      plane: 'M3 14l9-5 9 5-9 5z',
+      cylinder: 'M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3z M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6',
+      mesh: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.3 7L12 12l8.7-5M12 22V12',
+      shader: 'M8 8l-4 4 4 4 M16 8l4 4-4 4 M13.5 6l-3 12',
+      material: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0 M8 9a5 5 0 0 1 5-2',
+      scene: 'M14.1 5.55a2 2 0 0 0 1.79 0l3.66-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.79 0l-4.21-2.1a2 2 0 0 0-1.79 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9l4.55-2.27a2 2 0 0 1 1.79 0zM15 5.76v15M9 3.24v15',
+      prefab: 'M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83zM2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17'
+    };
+  }
+
   renderVals() {
     const s = this.state;
     const accent = this.props.accent ?? '#86A9F4';
@@ -302,16 +631,16 @@ class Component extends DCLogic {
     });
     const maxLen = codeLines.reduce((m, l) => Math.max(m, l.length), 0);
 
-    const docTabs = [['Arena', 'Main.dc.html', '#86A9F4', 'scene'], ['Slime', 'PrefabEditor.dc.html', '#8FD3E0', 'prefab'], ['M_SlimeGlow', 'MaterialEditor.dc.html', '#F2A27E', 'material'], ['Dissolve', 'ShaderEditor.dc.html', '#C2A6F4', 'shader']].map(([label, href, color, kind]) => {
-      const on = href === 'ShaderEditor.dc.html';
-      return { label, href, color, kind, current: on ? 'page' : 'false', fg: on ? '#E4E7EC' : '#A0A7B4', bg: on ? '#15181D' : 'transparent', line: on ? accent : 'transparent' };
-    });
+    const IC = this.icons();
+    const MAT = '#C8D86C', SHADER = '#D48DE2';
+    const source = this.props.source ?? 'As saved';
+    if (this._source === undefined) this._source = 'As saved';
+    if (source !== this._source) { this._source = source; clearTimeout(this.demoT); this.demoT = setTimeout(() => this.applySource(source), 0); }
 
-    const fileDefs = [['2D', 8, 600, '', '#E6B061', '', 'header'], ['Sprite2D.hlsl', 20, 400, '3 materials', '#C2A6F4'], ['Dissolve.hlsl', 20, 600, '2 materials', '#C2A6F4', 'sel'], ['Water.hlsl', 20, 400, '1 material', '#C2A6F4'], ['Unlit.hlsl', 20, 400, '4 materials', '#C2A6F4'], ['3D', 8, 600, '', '#E6B061', '', 'header'], ['Lit.hlsl', 20, 400, '6 materials', '#C2A6F4'], ['ShadowDepth.hlsl', 20, 400, 'engine', '#C2A6F4'], ['Sky.hlsl', 20, 400, 'engine', '#C2A6F4'], ['Includes', 8, 600, '', '#E6B061', '', 'header'], ['Common.hlsli', 20, 400, '', '#858D9B'], ['Noise.hlsli', 20, 400, '', '#858D9B']];
-    const files = fileDefs.map(([name, indent, weight, uses, color, sel, header], i) => ({
-      name, indent, weight, uses, color, cls: header ? '' : 'mono', size: header ? '12px' : '11px',
-      bg: sel ? 'rgba(134,169,244,.22)' : (header ? '#20242C' : ROW[i % 2]), fg: sel ? '#E4E7EC' : (header ? '#E4E7EC' : '#C5CAD3')
-    }));
+    const docTabs = [['Arena', 'Main.dc.html', '#86A9F4', 'scene'], ['Slime', 'PrefabEditor.dc.html', '#8FD3E0', 'prefab'], ['M_SlimeGlow', 'MaterialEditor.dc.html', MAT, 'material'], ['Dissolve', 'ShaderEditor.dc.html', SHADER, 'shader']].map(([label, href, color, kind]) => {
+      const on = href === 'ShaderEditor.dc.html';
+      return { label, href, color, icon: IC[kind], current: on ? 'page' : 'false', fg: on ? '#E4E7EC' : '#A0A7B4', bg: on ? '#15181D' : 'transparent', line: on ? accent : 'transparent' };
+    });
 
     const byGroup = {};
     good.params.forEach((p) => { (byGroup[p.group] = byGroup[p.group] || []).push(p); });
@@ -325,17 +654,19 @@ class Component extends DCLogic {
       go: () => { if (l.line) this.setState({ focusLine: l.line }); }
     }));
 
-    const schedule = (code) => { clearTimeout(this.deb); this.deb = setTimeout(() => this.runCompile(code), 650); };
+    const schedule = (code) => { clearTimeout(this.deb); this.deb = setTimeout(() => this.runCompile(code, false), 650); };
 
     return {
-      accent, docTabs, files, lines, groups, usedBy, log,
+      accent, docTabs, lines, groups, usedBy, log, ...this.previewVals(s, c, good, accent, ROW),
+      matKind: MAT, icMaterial: IC.material, shaderKind: SHADER, shaderTint: '#372E41', icShader: IC.shader,
+      ovOpen: s.ovOpen, toggleOv: () => this.setState({ ovOpen: !s.ovOpen, picker: false, withOpen: false }),
       targets: [tgt('SPIR-V'), tgt('DXIL'), tgt('MSL')],
       code: s.code, lineCount: codeLines.length, codeH: codeLines.length * 18 + 16, codeW: Math.round(maxLen * 7.3 + 90),
       dirtyMark: s.code !== s.savedCode ? ' •' : '',
       live: s.live, toggleLive: () => this.setState({ live: !s.live }),
       onCode: (ev) => { const code = ev.target.value; this.setState({ code }); if (s.live) schedule(code); },
       onKey: (ev) => {
-        if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'S')) { ev.preventDefault(); this.runCompile(s.code); return; }
+        if ((ev.ctrlKey || ev.metaKey) && (ev.key === 's' || ev.key === 'S')) { ev.preventDefault(); this.runCompile(s.code, true); return; }
         if (ev.key === 'Tab') {
           ev.preventDefault();
           const el = ev.target, a = el.selectionStart, b = el.selectionEnd;
@@ -345,10 +676,9 @@ class Component extends DCLogic {
           if (s.live) schedule(code);
         }
       },
-      onCompile: () => this.runCompile(s.code),
-      onTypo: () => { const code = s.code.replace('float  EdgeWidth;', 'float  EdgeWidth'); this.setState({ code }); this.runCompile(code); },
+      onCompile: () => this.runCompile(s.code, true),
       reflNote: c.ok ? good.params.length + ' from the last build' : 'showing the last good build', reflFg: c.ok ? '#858D9B' : '#E6B061',
-      status: c.ok ? (c.warnings.length ? 'Compiled with ' + c.warnings.length + ' warning' + (c.warnings.length > 1 ? 's' : '') : 'Compiled · materials hot reloaded') : c.errors.length + ' error' + (c.errors.length > 1 ? 's' : '') + ' · click one to jump to its line',
+      status: c.ok ? (c.warnings.length ? 'Compiled with ' + c.warnings.length + ' warning' + (c.warnings.length > 1 ? 's' : '') : (s.code !== s.savedCode ? 'Compiled · save to reload the preview' : 'Compiled · preview and materials reloaded')) : c.errors.length + ' error' + (c.errors.length > 1 ? 's' : '') + ' · click one to jump to its line',
       statusFg: c.ok ? (c.warnings.length ? '#E6B061' : '#7DCB9A') : '#EE7D86'
     };
   }
