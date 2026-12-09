@@ -1,0 +1,35 @@
+# The menu bar holds each action once, in File, Edit, Entity, Window and Help; Build sits behind
+# Build & Run. The items the editor dropped stay gone
+scene.open --scene=Scenes/Lights/LocalLights
+script.expect --menu=File --item=Open Scene…
+script.expect --menu=File --item=Save All
+script.expect --menu=File --item=Save Scene as… --missing
+script.expect --menu=File --item=Set as Startup Scene --missing
+script.expect --menu=Edit --item=Undo History…
+script.expect --menu=Edit --item=Delete
+script.expect --menu=Edit --item=Settings…
+script.expect --menu=Edit --item=Run a Command… --missing
+script.expect --menu=Edit --item=Project Settings… --missing
+script.expect --menu=Edit --item=Editor Preferences… --missing
+script.expect --menu=Entity --item=Add Component…
+script.expect --menu=Entity --item=Create Entity --missing
+script.expect --menu=Entity --item=Delete Entities --missing
+script.expect --menu=Entity --item=Remove Component --missing
+script.expect --menu=Window --item=Outliner
+script.expect --menu=Window --item=Insights
+script.expect --menu=Window --item=History --missing
+script.expect --menu=Window --item=World Settings --missing
+script.expect --menu=Build --item=Build
+script.expect --menu=Build --item=Development
+script.expect --menu=Build --item=Build & Run --missing
+script.expect --menu=Help --item=About Moon
+script.expect --menu=Help --item=Getting Started --missing
+script.expect --menu=Help --item=Keyboard Shortcuts --missing
+script.expect --menu=Play --item=Play from Here
+script.expect --menu=Play --item=Simulate --missing
+# An instance offers to edit its prefab and to unpack it
+prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
+script.expect --menu=Entity --item=Edit Marker
+script.expect --menu=Entity --item=Unpack
+edit.undo
+script.expect --entity=Marker --missing

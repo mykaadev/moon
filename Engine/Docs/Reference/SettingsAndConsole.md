@@ -107,7 +107,7 @@ Application.GetConsole().RegisterCommand({
 
 ## Project Settings
 
-In the editor, **Edit → Project Settings…** shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. **Editor Preferences…** holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
+In the editor, **Edit → Settings…** shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. **Editor Preferences…** holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
 
 Code writes a layer the same way:
 

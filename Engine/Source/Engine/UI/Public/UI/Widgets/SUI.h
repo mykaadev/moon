@@ -429,14 +429,8 @@ public: // Functions
     /** Draws a check item for each registered panel, grouped by panel group. Choosing a closed panel opens it, an open panel behind another tab brings it to the front, and the panel in front closes */
     static void PanelMenuItems();
 
-    /** Draws the Layouts section of a Window menu: the presets and the user's saved layouts, Save Layout as, and Reset to Default */
+    /** Draws the items of a Layout menu: Default, the user's saved layouts, Save Layout As and Reset to Default */
     static void LayoutMenuItems();
-
-    /** "Layout: Name", with " · modified" after a change, for the end of a menu bar */
-    static void LayoutStatus();
-
-    /** The width that LayoutStatus takes, in pixels */
-    [[nodiscard]] static float GetLayoutStatusWidth();
 
     // Feedback
 

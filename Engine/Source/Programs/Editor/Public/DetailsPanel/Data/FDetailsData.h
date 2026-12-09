@@ -42,6 +42,9 @@ struct FDetailsData final
     /** True when the property menu opens next */
     bool bOpenPropertyMenu = false;
 
+    /** True when the menu of components to add opens next */
+    bool bOpenAddMenu = false;
+
     /** The name typed for the selected folder */
     FString FolderName{};
 

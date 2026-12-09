@@ -43,6 +43,9 @@ public: // Functions
     [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
 
 private:
+    /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not */
+    [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
+
     /** Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved */
     static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId);
 

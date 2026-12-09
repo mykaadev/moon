@@ -53,7 +53,7 @@ Press **Play** (**Alt P**). The game runs in the view, in its own copy of the sc
 
 ## 6. Undo and save
 
-**Ctrl Z** undoes and **Ctrl Y** redoes; **Tools → History** lists every step. Unsaved entities have a blue dot in the Outliner, and the toolbar's **Save** shows how many there are. Press **Ctrl S** to save them.
+**Ctrl Z** undoes and **Ctrl Y** redoes; **Edit → Undo History…** lists every step. Unsaved entities have a blue dot in the Outliner, and the toolbar's **Save** shows how many there are. Press **Ctrl S** to save them.
 
 Any action is one **Ctrl K** away: type its name.
 

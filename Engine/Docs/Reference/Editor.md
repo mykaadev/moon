@@ -12,7 +12,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | The camera | the editor's own: Top, Front, Right… or perspective | the game's camera, in an amber frame |
 | Changes | saved with **Save All** (Ctrl S); undo with Ctrl Z | gone at **Stop** |
 
-**Play** (Alt P) copies the edit world into a fresh play world and starts the game in it, as if it ran alone. The arrow beside it offers **Simulate** (the world runs, the game gets no controls, the view stays the editor's), **Play from Here**, and the time scale. **Eject** (F8) frees the view while the game plays; **Stop** (Esc) throws the play world away.
+**Play** (Alt P) copies the edit world into a fresh play world and starts the game in it, as if it ran alone. The arrow beside it offers **Play from Here** and the time scale; `play.start --simulate` runs the world without giving the game the controls, the view staying the editor's. **Eject** (F8) frees the view while the game plays; **Stop** (Esc) throws the play world away.
 
 ## The panels
 
@@ -31,7 +31,9 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **Instances** | where a prefab is used and what each instance overrides |
 | **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
 
-A blue dot at a row's left edge marks an unsaved entity or a changed value. **Window** reopens closed panels and switches layouts. Files changed by other programs reload by themselves.
+A blue dot at a row's left edge marks an unsaved entity or a changed value. Files changed by other programs reload by themselves.
+
+The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. A menu never shows an item that does nothing.
 
 In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
 
@@ -137,7 +139,7 @@ capture.screenshot --file=Saved/Shots/Arena.png
 capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
-`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not); a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not), and `script.expect --menu=File --item=Save All` the same for a menu item; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
@@ -156,7 +158,8 @@ void RegisterCommands(MCommands& Commands) override
 
 | Extension point | Menu | Gives the inputs |
 | --- | --- | --- |
-| `MainMenu.File` ... `MainMenu.Help` | each menu of the bar | none |
+| `MainMenu.File`, `.Edit`, `.Entity`, `.Window`, `.Help` | each menu of the bar | none |
+| `MainMenu.Build` | the menu beside Build & Run | none |
 | `Outliner.Context` | right-click an entity | `entity`, `entities` |
 | `Viewport.Context` | right-click the viewport | `location`, and `entity` when one is selected |
 | `ContentBrowser.Context` | right-click an asset | `asset` |

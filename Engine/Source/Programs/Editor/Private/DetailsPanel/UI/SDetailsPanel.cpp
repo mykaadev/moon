@@ -13,6 +13,11 @@ SDetailsPanel::SDetailsPanel(MEditor& InEditor)
 {
 }
 
+void SDetailsPanel::OpenAddMenu()
+{
+    Data.bOpenAddMenu = true;
+}
+
 TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
@@ -203,8 +208,9 @@ void SDetailsPanel::DrawToolBar()
     }
     SUI::Tooltip("Show only the values that differ from their defaults");
     SUI::SameLine();
-    if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus))
+    if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus) || Data.bOpenAddMenu)
     {
+        Data.bOpenAddMenu = false;
         SUI::OpenPopupMenu("AddComponent");
     }
     SUI::Tooltip("Add a component");

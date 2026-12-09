@@ -14,6 +14,7 @@
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Debug/MDebugDraw.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
@@ -76,7 +77,7 @@ void MEditor::CreatePanels()
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
     Viewport = AddPanel(MakeUnique<SViewportPanel>(*this));
     AddPanel(MakeUnique<SOutlinerPanel>(*this));
-    AddPanel(MakeUnique<SDetailsPanel>(*this));
+    Details = AddPanel(MakeUnique<SDetailsPanel>(*this));
     ContentBrowser = AddPanel(MakeUnique<SContentBrowserPanel>(*this));
     AssetViewer = AddPanel(MakeUnique<SAssetViewerPanel>(*this));
     AddPanel(MakeUnique<SHistoryPanel>(*this));
@@ -229,6 +230,7 @@ void MEditor::DestroyPanels()
     }
     SceneDialogs.Reset();
     Viewport = nullptr;
+    Details = nullptr;
     ContentBrowser = nullptr;
     AssetViewer = nullptr;
     while (!Panels.IsEmpty())
@@ -504,6 +506,12 @@ bool MEditor::HasUnsavedChanges() const
 void MEditor::OpenCommandPalette()
 {
     Palette->Open();
+}
+
+void MEditor::OpenAddComponentMenu()
+{
+    Application->GetUI().FocusPanel(FDetails::DetailsPanelId);
+    Details->OpenAddMenu();
 }
 
 MApplication& MEditor::GetApplication() const

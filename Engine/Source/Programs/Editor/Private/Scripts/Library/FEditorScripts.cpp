@@ -6,6 +6,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "MainWindow/Library/FMainWindow.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
@@ -87,28 +88,19 @@ void FEditorScripts::Register(MEditor& Editor)
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
-        .Description = "Fails unless the open scene has an entity of that name, or with --missing has none: a check "
-                       "that the lines before it did what they should.",
+        .Description = "Fails unless the open scene has an entity of that name, or a menu of the main window has an "
+                       "item of that name; with --missing, unless it has none: a check that the lines before it did "
+                       "what they should.",
         .Inputs =
             {
-                {.Name = "entity", .Type = "entity", .bRequired = true, .Description = "The entity's name or #number"},
-                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity"},
+                {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
+                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build or Play"},
+                {.Name = "item", .Type = "FString", .Description = "The item's label in --menu, such as Save All"},
+                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Reference = *Arguments.Find("entity");
-        const bool bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), Reference).IsOk();
-        const bool bMissing = Arguments.IsOn("missing");
-        if (bFound && bMissing)
-        {
-            return MakeError("Expected no entity '{}', but there is one.", Reference);
-        }
-        if (!bFound && !bMissing)
-        {
-            return MakeError("Expected an entity '{}', but there is none.", Reference);
-        }
-        return FCommandResult{.Message = bFound ? FString::Format("'{}' is there, as expected.", Reference)
-                                                : FString::Format("'{}' is not there, as expected.", Reference)};
+        return Expect(Editor, Arguments);
     },
     });
     Commands.Register({
@@ -162,6 +154,49 @@ TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExi
     Data.bRunning = true;
     FLog::Info(LogEditorScripts, "Running {} lines of '{}'.", Data.Lines.Num(), Path);
     return {};
+}
+
+TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    // What to look for: an entity of the open scene, or an item of a menu
+    FString What;
+    bool bFound = false;
+    if (const FString* const Menu = Arguments.Find("menu"))
+    {
+        const FString* const Item = Arguments.Find("item");
+        if (Item == nullptr)
+        {
+            return MakeError("script.expect --menu needs --item, such as --menu=File --item=Save All.");
+        }
+        const TResult<TArray<FMenuItem>> Items = FMainWindow::BuildMenuByName(Editor, *Menu);
+        ENGINE_RETURN_IF_ERROR(Items);
+        What = FString::Format("an item '{}' in {}", *Item, *Menu);
+        for (const FMenuItem& Each : *Items)
+        {
+            bFound = bFound || Each.Label == *Item;
+        }
+    }
+    else if (const FString* const Reference = Arguments.Find("entity"))
+    {
+        What = FString::Format("an entity '{}'", *Reference);
+        bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
+    }
+    else
+    {
+        return MakeError("script.expect needs --entity, or --menu with --item.");
+    }
+
+    const bool bMissing = Arguments.IsOn("missing");
+    if (bFound && bMissing)
+    {
+        return MakeError("Expected no {}, but there is one.", What);
+    }
+    if (!bFound && !bMissing)
+    {
+        return MakeError("Expected {}, but there is none.", What);
+    }
+    return FCommandResult{.Message = bFound ? FString::Format("There is {}, as expected.", What)
+                                            : FString::Format("There is no {}, as expected.", What)};
 }
 
 void FEditorScripts::Update(MEditor& Editor)

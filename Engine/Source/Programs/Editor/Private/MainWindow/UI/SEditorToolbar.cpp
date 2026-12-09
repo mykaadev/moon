@@ -1,7 +1,6 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
-#include "Application/UI/SViewMenu.h"
 #include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
@@ -19,22 +18,19 @@ void SEditorToolbar::Draw()
 {
     if (SUI::BeginMainMenuBar())
     {
-        // Moon and the project, then the menus
-        SUI::Icon(EUIIcon::Moon, EUITone::Accent);
+        // The crescent and the project, then the menus
+        SUI::Icon(EUIIcon::Moon, EUITone::Muted);
         SUI::SameLine(6.0f);
-        SUI::TextInFont("Moon", EUIFont::Strong);
-        SUI::SameLine(6.0f);
-        SUI::Text(Editor.GetProjectName(), EUITone::Faint);
+        SUI::TextInFont(Editor.GetProjectName(), EUIFont::Strong);
         SUI::SameLine(10.0f);
         DrawMenus();
 
         // The play controls sit in the middle of the room that the end of the bar leaves
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
-        const float PaletteWidth = SUI::Scaled(200.0f);
-        const float EndWidth = PaletteWidth + SUI::GetButtonWidth("Insights", EUIIcon::History)
-            + SUI::GetButtonWidth(Bar.Configuration) + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
-            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Package) + SUI::GetItemSpacing().X * 5.0f
-            + SUI::GetLayoutStatusWidth();
+        const float PaletteWidth = SUI::Scaled(240.0f);
+        const float EndWidth = PaletteWidth + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
+            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Build) + SUI::GetButtonWidth(Bar.Configuration)
+            + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(1.0f);
         DrawPlayControls(EndWidth);
         DrawBarEnd(Bar, EndWidth, PaletteWidth);
         SUI::EndMainMenuBar();
@@ -50,25 +46,6 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     DrawPaletteButton(PaletteWidth);
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
-    if (SUI::Button("Insights", EUIButton::Outline, EUIIcon::History))
-    {
-        Editor.GetApplication().GetUI().FocusPanel("Debug.Insights");
-    }
-    SUI::Tooltip("Open the profiler");
-    SUI::SameLine();
-    SUI::AlignMiddle(SUI::GetFieldHeight());
-    if (SUI::Button(Bar.Configuration, EUIButton::Outline))
-    {
-        SUI::OpenPopupMenu("Toolbar.Configuration");
-    }
-    SUI::Tooltip("The configuration that Build and Build & Run use");
-    if (SUI::BeginPopupMenu("Toolbar.Configuration"))
-    {
-        DrawMenu(FMainWindow::BuildConfigurationItems(Editor));
-        SUI::EndPopupMenu();
-    }
-    SUI::SameLine();
-    SUI::AlignMiddle(SUI::GetFieldHeight());
     {
         const SUIDisabledScope Disabled(!Bar.bCanSave);
         if (SUI::Button(Bar.SaveLabel, EUIButton::Outline, EUIIcon::Save))
@@ -77,39 +54,46 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
         }
     }
     SUI::Tooltip(Bar.SaveTooltip);
+
+    // Build & Run, and beside it the configuration that opens the build menu
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
-    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Primary, EUIIcon::Package))
+    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Build))
     {
         FMainWindow::PressBuild(Editor);
     }
     SUI::Tooltip(Bar.BuildTooltip);
-    SUI::SameLine();
-    SUI::LayoutStatus();
+    SUI::SameLine(1.0f);
+    SUI::AlignMiddle(SUI::GetFieldHeight());
+    if (SUI::Button(Bar.Configuration, EUIButton::Secondary))
+    {
+        SUI::OpenPopupMenu("Toolbar.Build");
+    }
+    SUI::Tooltip("Build (Ctrl Shift B) and configuration");
+    if (SUI::BeginPopupMenu("Toolbar.Build"))
+    {
+        DrawMenu(FMainWindow::BuildMenu(Editor, EMainMenu::Build));
+        SUI::EndPopupMenu();
+    }
 }
 
 void SEditorToolbar::DrawMenus()
 {
     DrawLibraryMenu("File", EMainMenu::File);
     DrawLibraryMenu("Edit", EMainMenu::Edit);
+    DrawLibraryMenu("Entity", EMainMenu::Entity);
 
-    // The panels and layouts, and the view's density and scale, are the UI's own items
+    // The panels, then the layouts, which are the UI's own items
     if (SUI::BeginMenu("Window"))
     {
-        SUI::PanelMenuItems();
-        SUI::LayoutMenuItems();
+        DrawMenu(FMainWindow::BuildMenu(Editor, EMainMenu::Window));
+        if (SUI::BeginMenu("Layout"))
+        {
+            SUI::LayoutMenuItems();
+            SUI::EndMenu();
+        }
         SUI::EndMenu();
     }
-    if (SUI::BeginMenu("View"))
-    {
-        SViewMenu::DrawItems(Editor.GetApplication());
-        SUI::Separator();
-        DrawMenu(FMainWindow::BuildViewItems(Editor));
-        SUI::EndMenu();
-    }
-    DrawLibraryMenu("Entity", EMainMenu::Entity);
-    DrawLibraryMenu("Build", EMainMenu::Build);
-    DrawLibraryMenu("Tools", EMainMenu::Tools);
     DrawLibraryMenu("Help", EMainMenu::Help);
 }
 
@@ -133,11 +117,12 @@ void SEditorToolbar::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SEditorToolbar::DrawPlayControls(float EndWidth)
 {
-    // The group sits in the middle of the bar
+    // The group sits in the middle of the bar; Step and Stop show only while the game plays
     const FPlayControlsView Play = FMainWindow::GetPlayControls(Editor);
     const float PlayWidth = FMath::Max(SUI::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), SUI::Scaled(66.0f));
     const float IconWidth = SUI::GetFieldHeight();
-    const float GroupWidth = PlayWidth + IconWidth * 3.0f + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(8.0f);
+    const float Icons = Play.bPlaying ? 3.0f : 1.0f;
+    const float GroupWidth = PlayWidth + (IconWidth + SUI::GetItemSpacing().X) * Icons + SUI::Scaled(8.0f);
     SUI::SameLine();
     SUI::AlignCenter(GroupWidth + EndWidth);
 
@@ -155,32 +140,32 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     {
         SUI::OpenPopupMenu("Toolbar.PlayOptions");
     }
-    SUI::Tooltip("Play options: simulate, play from here, eject, time scale");
+    SUI::Tooltip("Play options");
     if (SUI::BeginPopupMenu("Toolbar.PlayOptions"))
     {
         DrawMenu(FMainWindow::BuildPlayOptions(Editor));
         SUI::EndPopupMenu();
     }
-    SUI::SameLine(2.0f);
+    if (Play.bPlaying)
     {
-        const SUIDisabledScope Disabled(!Play.bCanStep);
-        SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
+        SUI::SameLine(2.0f);
         {
-            Editor.RunCommand("play.step");
+            const SUIDisabledScope Disabled(!Play.bCanStep);
+            SUI::AlignMiddle(SUI::GetFieldHeight());
+            if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
+            {
+                Editor.RunCommand("play.step");
+            }
         }
-    }
-    SUI::Tooltip("Step one frame");
-    SUI::SameLine(2.0f);
-    {
-        const SUIDisabledScope Disabled(!Play.bCanStop);
+        SUI::Tooltip(Play.bCanStep ? FStringView("Step One Frame") : FStringView("Step One Frame\nPause first."));
+        SUI::SameLine(2.0f);
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))
         {
             Editor.RunCommand("play.stop");
         }
+        SUI::Tooltip("Stop (Esc)");
     }
-    SUI::Tooltip("Stop and discard the play world (Esc)");
     SUI::EndFramedGroup(Colors.Field, Play.bPlaying ? FColor::FromHex(0x6B5326) : Colors.LineSoft);
 }
 
@@ -194,7 +179,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     Canvas.Text({SUI::Scaled(7.0f), TextTop},
-        FString::Format("{}  Run a command\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
+        FString::Format("{}  Search or run\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float KeysWidth = SUI::MeasureText("Ctrl K", EUIFont::MonoSmall);
@@ -205,7 +190,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     {
         Editor.OpenCommandPalette();
     }
-    SUI::Tooltip("Find any command by name and run it (Ctrl K)");
+    SUI::Tooltip("Search or Run (Ctrl K)");
 }
 
 void SEditorToolbar::DrawDialogs()

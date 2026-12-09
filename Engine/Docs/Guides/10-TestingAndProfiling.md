@@ -43,7 +43,7 @@ Projects/MyGame/Binaries/Debug/MyGameTests -tc="Oxygen*"
 
 ## 3. Find a slow frame
 
-Insights records every frame of Debug and Development builds. Open it with **Insights** in the editor's toolbar, or press **F1** in the game and choose **Window → Insights**.
+Insights records every frame of Debug and Development builds. Open it with **Window → Debug → Insights** in the editor, or press **F1** in the game and choose **Window → Insights**.
 
 ![Insights with a zone selected: frame graph, timeline, timers, and the zone's details](../Images/Guide-Insights.png)
 

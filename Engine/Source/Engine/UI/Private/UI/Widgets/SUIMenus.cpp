@@ -162,57 +162,34 @@ void SUI::PanelMenuItems()
 
 void SUI::LayoutMenuItems()
 {
+    // The program's own layout as Default, then the ones people saved
     MUIContext& Context = MUIContext::Get();
-    Separator();
-    SUIDraw::MenuSection("Layouts");
+    const FString Default = Context.GetDefaultLayout();
+    const FString Current = Context.GetLayoutName();
+    if (SUIDraw::MenuRow("Layout.Default", Current.Equals(Default, ECaseSensitivity::Insensitive) ? EUIMenuMark::Dot : EUIMenuMark::None,
+            "Default", "", true))
+    {
+        Context.ApplyLayout(Default);
+    }
     for (const FString& Name : Context.GetLayoutNames())
     {
-        const EUIMenuMark Mark = Name == Context.GetLayoutName() ? EUIMenuMark::Dot : EUIMenuMark::None;
-        if (SUIDraw::MenuRow(FString::Format("Layout.{}", Name), Mark, Name, FUILayouts::IsPreset(Name) ? "engine" : "yours", true))
+        if (FUILayouts::IsPreset(Name))
+        {
+            continue;
+        }
+        if (SUIDraw::MenuRow(FString::Format("Layout.{}", Name), Name == Current ? EUIMenuMark::Dot : EUIMenuMark::None, Name, "", true))
         {
             Context.ApplyLayout(Name);
         }
     }
-    if (MenuItem("Save Layout as…"))
+    Separator();
+    if (MenuItem("Save Layout As\xE2\x80\xA6"))
     {
         Context.OpenSaveLayoutDialog();
     }
-    if (MenuItem(FString::Format("Reset to {}", Context.GetDefaultLayout())))
+    if (MenuItem("Reset to Default"))
     {
         Context.ResetLayout();
-        Context.Notify(EUINotify::Info, FString::Format("Layout reset to {}.", Context.GetDefaultLayout()));
-    }
-}
-
-float SUI::GetLayoutStatusWidth()
-{
-    const MUIContext& Context = MUIContext::Get();
-    float Width = MeasureText("Layout:", EUIFont::Small) + Scaled(4.0f) + MeasureText(Context.GetLayoutName(), EUIFont::Small) + ImGui::GetStyle().ItemSpacing.x;
-    if (Context.IsLayoutModified())
-    {
-        Width += Scaled(4.0f) + MeasureText("· modified", EUIFont::Small);
-    }
-    return Width;
-}
-
-void SUI::LayoutStatus()
-{
-    const MUIContext& Context = MUIContext::Get();
-    const FString Name = Context.GetLayoutName();
-    const FStringView Modified = "· modified";
-    const float Width = GetLayoutStatusWidth();
-    const float Right = ImGui::GetWindowContentRegionMax().x;
-    if (ImGui::GetCursorPosX() < Right - Width)
-    {
-        ImGui::SetCursorPosX(Right - Width);
-    }
-    const SUIFontScope Scope(EUIFont::Small);
-    Text("Layout:", EUITone::Faint);
-    SameLine(Scaled(4.0f));
-    Text(Name);
-    if (Context.IsLayoutModified())
-    {
-        SameLine(Scaled(4.0f));
-        Text(Modified, EUITone::Faint);
+        Context.Notify(EUINotify::Info, "Layout reset to Default.");
     }
 }

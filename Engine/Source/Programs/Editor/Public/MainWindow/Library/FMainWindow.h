@@ -15,13 +15,10 @@ public: // Functions
     /** The items of the menu Menu */
     [[nodiscard]] static TArray<FMenuItem> BuildMenu(class MEditor& Editor, EMainMenu Menu);
 
-    /** The items the View menu adds after the UI's own */
-    [[nodiscard]] static TArray<FMenuItem> BuildViewItems(class MEditor& Editor);
+    /** The items of the menu named Name: File, Edit, Entity, Window, Help, Build or Play */
+    [[nodiscard]] static TResult<TArray<FMenuItem>> BuildMenuByName(class MEditor& Editor, FStringView Name);
 
-    /** The build configurations, for the bar's configuration menu */
-    [[nodiscard]] static TArray<FMenuItem> BuildConfigurationItems(class MEditor& Editor);
-
-    /** The play options beside Play: play in the viewport, simulate, play from here, eject, and the time scale */
+    /** The play options beside Play: play in the viewport, play from here, and the time scale */
     [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
 
     /** Runs what was chosen in one of the main window's menus */
@@ -33,7 +30,7 @@ public: // Functions
     /** Plays, or pauses while playing */
     static void PressPlay(class MEditor& Editor);
 
-    /** The end of the bar: save, configuration, build */
+    /** The end of the bar: Save, then Build & Run with the configuration */
     [[nodiscard]] static FToolbarView GetToolbar(class MEditor& Editor);
 
     /** Starts Build & Run, or cancels the running build */
@@ -74,15 +71,32 @@ private: // Functions
     /** The Edit menu; Undo and Redo name what they take back or make again */
     [[nodiscard]] static TArray<FMenuItem> BuildEditMenu(class MEditor& Editor);
 
-    /** The Entity menu */
+    /** The Entity menu, acting on the selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(class MEditor& Editor);
 
-    /** The Build menu, with the configurations */
+    /** The Window menu: the panels people work in, then Debug with the tools and the project's panels */
+    [[nodiscard]] static TArray<FMenuItem> BuildWindowMenu(class MEditor& Editor);
+
+    /** The menu of Build & Run: Build, the configurations and the restarts */
     [[nodiscard]] static TArray<FMenuItem> BuildBuildMenu(class MEditor& Editor);
 
-    /** The Tools menu: the palette and the tool panels */
-    [[nodiscard]] static TArray<FMenuItem> BuildToolsMenu(class MEditor& Editor);
+    /** The Help menu: the documents and About */
+    [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
-    /** The Help menu: the documents, the shortcuts, About */
-    [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu(class MEditor& Editor);
+    /** Adds an item that shows the panel Panel, checked while it is open, when the panel exists */
+    static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Panel);
+
+    /** Whether the panel Panel comes from the project rather than from the editor or the engine */
+    [[nodiscard]] static bool IsProjectPanel(FStringView Panel);
+
+private: // Variables
+    /** The panels people work in, after the Content Browser in the Window menu */
+    static constexpr FStringView WorkPanels[] = {"Scene.Outliner", "Scene.Details", "Debug.Output", "Debug.Problems"};
+
+    /** The engine's debug tools, first in Window, Debug */
+    static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
+
+    /** The editor's panels that other places open: the view, the scene list and settings, the history, the asset viewer */
+    static constexpr FStringView UnlistedPanels[] = {"Scene.Viewport", "Scene.Scenes", "Scene.WorldSettings",
+        "Scene.History", "Agent.Commands", "Scene.PrefabInstances", "Assets.Viewer", "Editor.ProjectSettings"};
 };

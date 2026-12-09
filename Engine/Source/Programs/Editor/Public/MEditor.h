@@ -225,6 +225,9 @@ public: // Functions
     /** Opens the command palette */
     void OpenCommandPalette();
 
+    /** Brings Details to the front with its menu of components to add open */
+    void OpenAddComponentMenu();
+
     /**
      * Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S
      * and D; call it each frame the keys belong to something else
@@ -410,6 +413,9 @@ private: // Variables
 
     /** The Viewport panel, one of the panels */
     class SViewportPanel* Viewport = nullptr;
+
+    /** The Details panel, one of the panels */
+    class SDetailsPanel* Details = nullptr;
 
     /** The Content Browser panel, one of the panels */
     class SContentBrowserPanel* ContentBrowser = nullptr;

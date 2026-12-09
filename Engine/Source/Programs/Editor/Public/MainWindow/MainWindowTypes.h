@@ -9,8 +9,8 @@ enum class EMainMenu : uint8
     File,
     Edit,
     Entity,
+    Window,
     Build,
-    Tools,
     Help,
 };
 
@@ -18,11 +18,10 @@ enum class EMainMenu : uint8
 enum class EMainWindowAction : uint8
 {
     NewScene,         // A new scene
-    OpenScene,        // Opens the scene in Value
     ShowOpenScene,    // The open-scene dialog
     SaveAll,          // Saves every open document
-    SaveSceneAs,      // The save-as dialog
     FocusPanel,       // Shows the panel whose id is Value
+    AddComponent,     // Opens the Details' menu of components to add
     SetConfiguration, // Sets the build configuration in Value: Debug, Development or Shipping
     OpenDocument,     // Opens the file at Value in the engine's folder
     ShowAbout,        // The About dialog

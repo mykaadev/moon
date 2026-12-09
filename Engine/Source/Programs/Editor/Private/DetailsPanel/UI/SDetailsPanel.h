@@ -18,6 +18,9 @@ public: // Functions
     /** The details of InEditor */
     explicit SDetailsPanel(class MEditor& InEditor);
 
+    /** Opens the menu of components to add under Add, in the next frame */
+    void OpenAddMenu();
+
 private:
     //~ Begin SEditorPanel
     [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
