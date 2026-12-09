@@ -811,8 +811,10 @@ These are small changes to today's code that ship first.
 | 1.7 | The transaction abort fix: a history destroyed with an open transaction cancels it | S | Viewport |
 | 1.8 | Delete the Commands panel. Outliner Id and Type columns off | S | Outliner, bottom dock |
 | 1.9 | Declutter by the cut lists of `UILanguage.md`: the menu bar File · Edit · Entity · Window · Help with each item once; one way per action (palette, delete, create, Insights, history, configuration); no developer internals on screen (GUIDs, How Fields Map, C++ class names, the palette's JSON schema, the Outliner Id column); one Perspective control; empty panels say what to do in one line; the layout label stops changing the title bar | M | Main, menus, Details, Outliner, palette, viewport |
+| 1.10 | The navigation disc sets the view (owner, 2026-12-09): a click on an axis ball looks along it in orthographic; dragging the disc orbits freely and returns to perspective; any orbit from an orthographic view returns to perspective. The view menu loses its Top, Bottom, Left, Right, Front and Back list. The balls light on hover with the view's name as a tooltip. The move hint under the viewport ("right drag + WASD: fly...") goes; the keys live in the view label's tooltip | S | Editor3D, viewport |
+| 1.11 | The selection shows as an outline around what is selected, in the accent color, seen through what covers it at lower strength; the box around a selected mesh goes (it stays as a Show ▾ option, Bounds). Prefab instances keep the accent; a hovered entity gets a faint outline | M | Editor3D, viewport, renderer |
 
-Exit test: 4.1 step 2, 4.7 steps 1–2, an `asset.open Meshes/Rover` without its extension, and the screenshots of every menu and the main frame next to the Main board with no item the cut lists remove.
+Exit test: 4.1 step 2, 4.7 steps 1–2, an `asset.open Meshes/Rover` without its extension, a click on each axis ball and a drag back to perspective, a selected rover outlined and not boxed, and the screenshots of every menu and the main frame next to the Main board with no item the cut lists remove.
 
 ### Phase 2: the document foundation
 
