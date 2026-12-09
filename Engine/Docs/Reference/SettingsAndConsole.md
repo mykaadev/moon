@@ -105,9 +105,9 @@ Application.GetConsole().RegisterCommand({
 | `audio.Volume`, `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | 1 | loudness, overall and per bus |
 | `debug.Show` | empty | the debug drawings that are on; the view mode is never saved |
 
-## Project Settings
+## Settings window
 
-In the editor, **Edit → Settings…** shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. **Editor Preferences…** holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
+In the editor, **Edit → Settings…** (Ctrl ,) shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. Its **Editor** group holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
 
 Code writes a layer the same way:
 

@@ -1,10 +1,11 @@
 # The right-click menus of an entity hold each action once: Frame, the edits and Move to Folder in
-# the Outliner; Frame, Snap to Floor and Make Prefab in the viewport. The dropped items stay gone
+# the Outliner; Frame, the edits, Snap to Floor and Make Prefab in the viewport, where empty ground
+# places and pastes instead. The dropped items stay gone
 scene.open --scene=Scenes/Lights/LocalLights
 entity.create --name=Probe --location=[0, 150, 0]
 script.expect --menu=Outliner --item=Frame
 script.expect --menu=Outliner --item=Rename
-script.expect --menu=Outliner --item=Paste
+script.expect --menu=Outliner --item=Paste --disabled
 script.expect --menu=Outliner --item=Delete
 script.expect --menu=Outliner --item=Move to Folder
 script.expect --menu=Outliner --item=Make Prefab
@@ -22,6 +23,12 @@ script.expect --menu=Viewport --item=Reset Rotation --missing
 script.expect --menu=Viewport --item=Group into Folder --missing
 script.expect --menu=Viewport --item=Pilot Camera --missing
 script.expect --menu=Viewport --item=Camera from View --missing
+script.expect --menu=Viewport --item=Delete
+script.expect --menu=Viewport --item=Duplicate
+script.expect --menu=Viewport --item=Place Here --missing
+script.expect --menu=ViewportGround --item=Place Here
+script.expect --menu=ViewportGround --item=Paste --disabled
+script.expect --menu=ViewportGround --item=Frame --missing
 edit.undo
 # An instance offers to edit its prefab and to unpack it, in both menus
 prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]

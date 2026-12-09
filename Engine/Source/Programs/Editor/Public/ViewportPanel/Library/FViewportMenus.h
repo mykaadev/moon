@@ -43,7 +43,7 @@ public: // Functions
     /** Adds to Items the view modes, then the debug drawing by group, which every view shares and RunMenuItem runs */
     static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
-    /** The right-click menu: placing at the spot, then what the selection offers */
+    /** The right-click menu: the selection's when an entity was hit, otherwise Place Here and Paste at the spot */
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** The view menu: the views, then a camera from the view and the bookmarks */
@@ -56,7 +56,7 @@ private:
     /** Adds the Place Here submenu, which places entities, lights and prefabs at At */
     static void AddPlaceItems(TArray<FMenuItem>& Items, class MEditor& Editor, const FString& At);
 
-    /** Adds Edit on an instance, Frame, Pilot on a camera, Snap to Floor, and Unpack or Make Prefab for Selected */
+    /** Adds Edit on an instance, Frame, Pilot on a camera, Duplicate, Copy, Paste, Delete, Snap to Floor, and Unpack or Make Prefab for Selected */
     static void AddSelectionItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Selected);
 
     /** Saves the shown things in the user's settings */

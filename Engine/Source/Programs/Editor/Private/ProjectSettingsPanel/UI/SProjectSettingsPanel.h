@@ -39,7 +39,7 @@ private:
     /** Draws a setting's value field: a check, choices or text */
     void DrawSettingField(const FSettingRowView& Row);
 
-    /** Draws the project file's General fields, or its Maps & Startup fields */
+    /** Draws the project file's General fields, or its Scenes & Startup fields */
     void DrawProjectFile(bool bGeneral);
 
     /** Draws the game settings that the project names, or the buttons that create a file of them */

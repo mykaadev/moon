@@ -4,9 +4,11 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
@@ -113,7 +115,7 @@ FMenuItem FMenus::Paste(MEditor& Editor)
     {
         return Unavailable("Paste", "The clipboard holds no entities: copy some first", "Ctrl V");
     }
-    return Command(Editor, "edit.paste", {}, "Paste");
+    return Command(Editor, "edit.paste");
 }
 
 void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity)
@@ -127,18 +129,37 @@ void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditor& Editor, MEntity En
     }
 }
 
+FMenuItem FMenus::ForSelection(FMenuItem Item, bool bSelected)
+{
+    if (!bSelected)
+    {
+        Item.bEnabled = false;
+        Item.Tooltip = "Select an entity first.";
+    }
+    return Item;
+}
+
+void FMenus::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, bool bCanMake)
+{
+    const MCommandArguments OnEntity = MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity));
+    if (Entity.Has<FPrefabLinkComponent>())
+    {
+        Items.Add(Command(Editor, "prefab.unpack", OnEntity));
+    }
+    else if (bCanMake && MPrefabLibrary::IsSavedAsObject(Entity))
+    {
+        Items.Add(Command(Editor, "prefab.create", OnEntity));
+    }
+}
+
 void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)
 {
     const TArray<const FCommandDesc*> Added = Editor.GetCommands().GetMenuCommands(Menu);
-    if (Added.IsEmpty())
-    {
-        return;
-    }
-    Items.Add(Separator());
+    bool bFirst = true;
     for (const FCommandDesc* const Desc : Added)
     {
         // Only the values of the subject that the command takes, so the arguments pass its checks; an input it needs
-        // and the menu cannot give leaves the item disabled
+        // and the menu cannot give leaves the item out
         MCommandArguments Arguments;
         FString Missing;
         for (const FCommandInput& Input : Desc->Inputs)
@@ -157,14 +178,17 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringVie
                 Missing = Input.Name;
             }
         }
-        FMenuItem Item = Command(Editor, Desc->Id, Arguments);
-        Item.Badge = "plugin";
         if (!Missing.IsEmpty())
         {
-            Item.bEnabled = false;
-            Item.Tooltip = FString::Format("Needs --{}, which this menu cannot give now: select one first", Missing);
+            continue;
         }
-        Item.Tooltip = FString::Format("{}\nAdded by a module to {}", Item.Tooltip, Menu);
+        if (bFirst)
+        {
+            Items.Add(Separator());
+            bFirst = false;
+        }
+        FMenuItem Item = Command(Editor, Desc->Id, Arguments);
+        Item.Badge = "plugin";
         Items.Add(MoveTemp(Item));
     }
 }

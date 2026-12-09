@@ -14,7 +14,7 @@ public: // Functions
     /** The section that the setting named Name belongs to: r is Rendering, p is Physics, ui is Appearance */
     [[nodiscard]] static FString GetSectionOf(FStringView Name);
 
-    /** True for the sections of Editor Preferences, which always go to the user's own file */
+    /** True for the sections of the Editor group, which always go to the user's own file */
     [[nodiscard]] static bool IsPreference(FStringView Section);
 
     /** True for a section with its own page instead of the settings list, such as Keyboard Shortcuts */

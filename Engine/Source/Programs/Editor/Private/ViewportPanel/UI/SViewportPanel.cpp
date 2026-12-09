@@ -407,6 +407,18 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
             Data.GetPane().View.SwitchView(Ball.View, Data.GetPane().PictureSize);
         }
     }
+    // While flying, the speed shows above the disc, so a turn of the wheel can be seen
+    if (Data.bFlying)
+    {
+        const SUIFontScope Small(EUIFont::MonoSmall);
+        const FString Speed = FViewportNavigation::GetFlySpeedLabel(Data);
+        const FVector2 SpeedMin{Center.X - Radius, Center.Y - Radius - SUI::GetLineHeight(EUIFont::MonoSmall) - SUI::Scaled(10.0f)};
+        const FVector2 SpeedMax{SpeedMin.X + SUI::MeasureText(Speed) + SUI::Scaled(12.0f),
+            SpeedMin.Y + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(4.0f)};
+        Canvas.FillRect(SpeedMin, SpeedMax, Colors.Chrome.WithAlpha(190), SUI::Scaled(3.0f));
+        Canvas.Text(SpeedMin + FVector2{SUI::Scaled(6.0f), SUI::Scaled(2.0f)}, Speed, Colors.TextMuted);
+    }
+
     // Split panes name their view beside the disc; one pane has only the bar's view control
     const bool bOverLabel = FViewport::GetPaneCount(Data) > 1
         && DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});

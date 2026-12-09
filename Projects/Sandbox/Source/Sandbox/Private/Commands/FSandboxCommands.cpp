@@ -44,6 +44,5 @@ void FSandboxCommands::Register(MCommands& Commands)
         const int32 Entities = Registry->GetTransactions().GetWorld().GetEntityCount();
         return FCommandResult{.Message = FString::Format("The scene holds {}.", FString::FormatCount(Entities, "entity", "entities"))};
     },
-        .Menus = {"MainMenu.Entity"},
     });
 }

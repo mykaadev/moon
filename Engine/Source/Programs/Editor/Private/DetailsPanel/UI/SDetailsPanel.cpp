@@ -41,7 +41,7 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightBottom,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
     {
         DrawWorldSettings();
@@ -66,7 +66,10 @@ void SDetailsPanel::Draw()
     {
         SUI::Message(EUITone::Warning, Banner);
     }
-    switch (FDetails::GetPage(Editor))
+    // A request to open Add that this page cannot honor is dropped, so it never opens later on another entity
+    const EDetailsPage Page = FDetails::GetPage(Editor);
+    Data.bOpenAddMenu = Data.bOpenAddMenu && Page == EDetailsPage::One;
+    switch (Page)
     {
     case EDetailsPage::Nothing:
         SUI::TextWrapped("Select an entity in the Outliner or the viewport.", EUITone::Faint);

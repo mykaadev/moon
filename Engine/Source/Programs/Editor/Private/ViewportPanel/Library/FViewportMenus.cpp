@@ -8,7 +8,6 @@
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
-#include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
@@ -207,30 +206,26 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
 
 TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // What the menu acts on: a header names the selection, empty ground has none
+    // A hit entity gets the selection's menu under a header that names it; empty ground places and pastes there
     TArray<FMenuItem> Items;
-    const MEntity Selected = Editor.GetSelection();
+    const MEntity Selected = Data.bContextOnEntity ? Editor.GetSelection() : MEntity();
     const FVector Point = Data.ContextPoint;
-    const int32 SelectedCount = Editor.GetSelectedEntities().Num();
-    if (SelectedCount > 1)
-    {
-        Items.Add(FMenus::Header(FString::Format("{} entities", SelectedCount)));
-    }
-    else if (Selected.IsValid())
-    {
-        Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FOutliner::GetKind(Selected))));
-    }
-
-    AddPlaceItems(Items, Editor, FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
-    if (Selected.IsValid())
-    {
-        AddSelectionItems(Items, Editor, Selected);
-    }
+    const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z);
     MCommandArguments Subject;
-    Subject.Set("location", FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z));
+    Subject.Set("location", At);
     if (Selected.IsValid())
     {
+        const int32 SelectedCount = Editor.GetSelectedEntities().Num();
+        Items.Add(FMenus::Header(SelectedCount > 1
+                ? FString::Format("{} entities", SelectedCount)
+                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FOutliner::GetKind(Selected))));
+        AddSelectionItems(Items, Editor, Selected);
         Subject.Set("entity", FWorldCommands::GetReference(Selected));
+    }
+    else
+    {
+        AddPlaceItems(Items, Editor, At);
+        Items.Add(FMenus::Paste(Editor));
     }
     FMenus::AddExtensions(Items, Editor, "Viewport.Context", Subject);
     return Items;
@@ -270,9 +265,8 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 
 void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Selected)
 {
-    // Editing its prefab, framing and piloting it, then snapping it down and making a prefab of it
+    // Editing its prefab, framing and piloting it, the clipboard and delete, then snapping it down and making a prefab
     const FString Reference = FWorldCommands::GetReference(Selected);
-    Items.Add(FMenus::Separator());
     FMenus::AddEditPrefab(Items, Editor, Selected);
     Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
@@ -280,15 +274,13 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
         Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", Reference), "Pilot"));
     }
     Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "entity.duplicate"));
+    Items.Add(FMenus::Command(Editor, "edit.copy"));
+    Items.Add(FMenus::Paste(Editor));
+    Items.Add(FMenus::Command(Editor, "entity.delete", {}, {}, EUITone::Error));
+    Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.snapToFloor"));
-    if (Selected.Has<FPrefabLinkComponent>())
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
-    }
-    else if (MPrefabLibrary::IsSavedAsObject(Selected))
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab"));
-    }
+    FMenus::AddPrefabItems(Items, Editor, Selected);
 }
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)

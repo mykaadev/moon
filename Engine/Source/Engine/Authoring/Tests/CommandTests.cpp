@@ -113,18 +113,18 @@ TEST_CASE("A command with menus shows in each menu it names, in the order comman
         .Category = "Game",
         .Description = "Inspects an entity",
         .Run = Answer,
-        .Menus = {"Outliner.Context", "MainMenu.Tools"}});
+        .Menus = {"Outliner.Context", "MainMenu.Entity"}});
     Test.Commands.Register({.Id = "game.report",
         .Title = "Report",
         .Category = "Game",
         .Description = "Reports on the scene",
         .Run = Answer,
-        .Menus = {"MainMenu.Tools"}});
+        .Menus = {"MainMenu.Entity"}});
 
-    const TArray<const FCommandDesc*> Tools = Test.Commands.GetMenuCommands("MainMenu.Tools");
-    REQUIRE(Tools.Num() == 2);
-    CHECK(Tools[0]->Id == "game.inspect");
-    CHECK(Tools[1]->Id == "game.report");
+    const TArray<const FCommandDesc*> Entity = Test.Commands.GetMenuCommands("MainMenu.Entity");
+    REQUIRE(Entity.Num() == 2);
+    CHECK(Entity[0]->Id == "game.inspect");
+    CHECK(Entity[1]->Id == "game.report");
     REQUIRE(Test.Commands.GetMenuCommands("Outliner.Context").Num() == 1);
     CHECK(Test.Commands.GetMenuCommands("Details.Property").IsEmpty());
 

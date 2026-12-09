@@ -1,5 +1,5 @@
 # Level design: the scene in the middle, the Outliner over the Details on the right, and
-# below them the content, the output, the commands and the problems, as tabs
+# below them the content, the output and the problems, as tabs
 #
 # A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
 # Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
@@ -25,7 +25,7 @@ Children = [2, 3]
 
 [[Node]]
 Id = 7
-Tabs = ["Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
 Active = "Assets.ContentBrowser"
 Docks = ["Bottom"]
 
@@ -43,16 +43,14 @@ Children = [4, 5]
 
 [[Node]]
 Id = 4
-Tabs = ["Scene.Outliner", "Scene.Scenes"]
-Active = "Scene.Outliner"
+Tabs = ["Scene.Outliner"]
 Docks = ["RightTop"]
 
 [[Node]]
 Id = 5
-Tabs = ["Scene.Details", "Scene.WorldSettings", "Scene.History"]
-Active = "Scene.Details"
+Tabs = ["Scene.Details"]
 Docks = ["RightBottom", "Right"]
 
 [Panels]
-Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Scenes", "Scene.Details", "Scene.WorldSettings", "Assets.ContentBrowser", "Debug.Output", "Agent.Commands", "Debug.Problems"]
-Closed = ["Debug.Stats", "Debug.Insights", "Scene.History"]
+Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Details", "Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
+Closed = ["Debug.Stats", "Debug.Insights", "Scene.WorldSettings", "Scene.Scenes", "Scene.History", "Agent.Commands", "Scene.PrefabInstances"]

@@ -1,11 +1,13 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
+#include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "UI/MUIContext.h"
 
 void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
 {
@@ -232,6 +234,12 @@ void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
     Data.Renaming = Editor.GetSelection();
     Data.RenameDraft = FString(Data.Renaming.IsValid() ? Data.Renaming.GetName() : FStringView());
     Data.bRenameFocus = Data.Renaming.IsValid();
+
+    // The name field is in the Outliner's row, so the Outliner comes to the front
+    if (Data.Renaming.IsValid())
+    {
+        Editor.GetApplication().GetUI().FocusPanel(PanelId);
+    }
 }
 
 bool FOutliner::CanRename(MEditor& Editor)

@@ -296,9 +296,6 @@ struct FDocumentTabView final
     /** The document's name, such as "Moon" or "Ship" */
     FString Name{};
 
-    /** How the view sees it, such as "top-down · ortho", or "prefab · isolated" */
-    FString Kind{};
-
     /** True for the document the panels show */
     bool bActive = false;
 

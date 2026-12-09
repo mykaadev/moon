@@ -53,7 +53,7 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
     {
         DrawScenes();

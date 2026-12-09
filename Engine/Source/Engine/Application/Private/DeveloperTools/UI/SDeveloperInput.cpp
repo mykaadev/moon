@@ -26,15 +26,15 @@ void SDeveloperInput::Start()
 {
     Application.GetUI().GetPanels().Register({
         .Id = FString(InputPanelId),
-        .Title = "Input",
+        .Title = "Input Monitor",
         .Group = "Debug",
         .Icon = EUIIcon::Play,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            DrawPanel();
-        },
+    {
+        DrawPanel();
+    },
     });
     Data.bStarted = true;
 }

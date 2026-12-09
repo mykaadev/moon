@@ -83,20 +83,9 @@ private: // Functions
     /** The Help menu: the documents and About */
     [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
-    /** Adds an item that shows the panel Panel, checked while it is open, when the panel exists */
+    /** Adds an item that shows or closes the panel Panel, checked while it is open, when the panel exists */
     static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Panel);
 
     /** Whether the panel Panel comes from the project rather than from the editor or the engine */
     [[nodiscard]] static bool IsProjectPanel(FStringView Panel);
-
-private: // Variables
-    /** The panels people work in, after the Content Browser in the Window menu */
-    static constexpr FStringView WorkPanels[] = {"Scene.Outliner", "Scene.Details", "Debug.Output", "Debug.Problems"};
-
-    /** The engine's debug tools, first in Window, Debug */
-    static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
-
-    /** The editor's panels that other places open: the view, the scene list and settings, the history, the asset viewer */
-    static constexpr FStringView UnlistedPanels[] = {"Scene.Viewport", "Scene.Scenes", "Scene.WorldSettings",
-        "Scene.History", "Agent.Commands", "Scene.PrefabInstances", "Assets.Viewer", "Editor.ProjectSettings"};
 };

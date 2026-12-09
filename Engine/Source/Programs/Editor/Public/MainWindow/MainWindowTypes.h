@@ -21,6 +21,7 @@ enum class EMainWindowAction : uint8
     ShowOpenScene,    // The open-scene dialog
     SaveAll,          // Saves every open document
     FocusPanel,       // Shows the panel whose id is Value
+    TogglePanel,      // Closes the panel whose id is Value when it is in front, otherwise shows it
     AddComponent,     // Opens the Details' menu of components to add
     SetConfiguration, // Sets the build configuration in Value: Debug, Development or Shipping
     OpenDocument,     // Opens the file at Value in the engine's folder

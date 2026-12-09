@@ -355,7 +355,7 @@ void MEditor::RegisterProjectCommands()
         .Title = "Build & Run",
         .Category = "Build",
         .Description = "Builds the game with the chosen configuration, then starts it in its own window.",
-        .Shortcut = "Ctrl B",
+        .Shortcut = "Ctrl F5",
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
@@ -513,6 +513,7 @@ void MEditor::RegisterWindowCommands()
         .Title = "Quit",
         .Category = "File",
         .Description = "Closes the editor.",
+        .Shortcut = "Ctrl Q",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FSceneDialogs::Quit(*this);
@@ -664,7 +665,7 @@ void MEditor::RunShortcuts()
             continue;
         }
 
-        // Saving and opening go through their dialogs, which ask for what they need
+        // Saving, opening and starting a scene go through their dialogs, which ask for what they need
         if (Command.Id == "file.saveAll")
         {
             FSceneDialogs::SaveAll(*this);
@@ -672,6 +673,10 @@ void MEditor::RunShortcuts()
         else if (Command.Id == "scene.open")
         {
             FSceneDialogs::ShowOpen(*this);
+        }
+        else if (Command.Id == "scene.new")
+        {
+            FSceneDialogs::New(*this);
         }
         else
         {

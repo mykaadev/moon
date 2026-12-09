@@ -6,7 +6,7 @@ The engine has one UI layer for everything that is not the game's own screens: t
 
 In a Debug or Development game, **F1** shows the panels over the game; in the editor they are docked around the viewport.
 
-`Application.GetUI()` is the `MUIContext`: it owns the ImGui context and its window backend, so ImGui is reached only through the UI layer. Each frame the application calls `BeginFrame`, the program builds its UI, and `EndFrame` draws the panels and dialogs on top and hands the result to the renderer. `-Layout=Debug` and `-ShowPanels=Debug.Insights,MyGame.Player` pick the panels a run starts with.
+`Application.GetUI()` is the `MUIContext`: it owns the ImGui context and its window backend, so ImGui is reached only through the UI layer. Each frame the application calls `BeginFrame`, the program builds its UI, and `EndFrame` draws the panels and dialogs on top and hands the result to the renderer. `-Layout=Insights` and `-ShowPanels=Debug.Insights,MyGame.Player` pick the panels a run starts with.
 
 ## A panel
 
@@ -85,7 +85,7 @@ The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `Text
 
 ## Docking and layouts
 
-A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Debug, Insights, Minimal); a program starts with one, which **Window → Layout** lists as **Default** beside the layouts you saved with **Save Layout As…**, and `-Layout=Debug` picks any. Right-click a tab to close it, close the other tabs of its stack, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
+A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Insights); a program starts with one, which **Window → Layout** lists as **Default** beside the layouts you saved with **Save Layout As…**, and `-Layout=Insights` picks any. Right-click a tab to close it, close the other tabs of its stack, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
 
 Inside, a layout becomes ImGui dock nodes and the dock nodes become a layout again in one private library, `FUIDockTrees`, which works on dock-node ids; `MUIContext` keeps only the state: the dock node of each dock position and the tabs of panels that are not registered (`FUIDockTree`).
 

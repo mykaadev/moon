@@ -166,7 +166,9 @@ void SUI::LayoutMenuItems()
     MUIContext& Context = MUIContext::Get();
     const FString Default = Context.GetDefaultLayout();
     const FString Current = Context.GetLayoutName();
-    if (SUIDraw::MenuRow("Layout.Default", Current.Equals(Default, ECaseSensitivity::Insensitive) ? EUIMenuMark::Dot : EUIMenuMark::None,
+    // Every preset is reached through Default, so a preset in use marks it
+    const bool bOnDefault = Current.Equals(Default, ECaseSensitivity::Insensitive) || FUILayouts::IsPreset(Current);
+    if (SUIDraw::MenuRow("Layout.Default", bOnDefault ? EUIMenuMark::Dot : EUIMenuMark::None,
             "Default", "", true))
     {
         Context.ApplyLayout(Default);

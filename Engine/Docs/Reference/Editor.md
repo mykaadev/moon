@@ -27,13 +27,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix; `No problems.` when there are none |
-| **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
+| **Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
-| **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
+| **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input Monitor** | the engine's [tool panels](ToolUI.md) |
 
 A blue dot at a row's left edge marks an unsaved entity; a value that differs from its default shows the reset arrow ↺. Files changed by other programs reload by themselves.
 
-The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. A menu never shows an item that does nothing.
+The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. An item that cannot run now is greyed, with the reason as its tooltip.
 
 In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
 
@@ -123,8 +123,9 @@ The Outliner's header is the search, the filter button (outlined while a filter 
 | --- | --- |
 | Ctrl Z, Ctrl Y | undo, redo |
 | Ctrl S | save everything that changed |
+| Ctrl N, Ctrl Q, Ctrl , | new scene, quit, Settings |
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
-| Ctrl B, Ctrl Shift B | build and run the game; build only |
+| Ctrl F5, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
 | F9 | save a picture of the viewport, also while the game plays |
 

@@ -158,7 +158,9 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         // One trace for both the menu's spot and the pick
         const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse);
         Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Pane.View.UnprojectToGround(Mouse, Pane.PictureSize);
-        if (const MEntity Hit = Pick(Data, Editor, Mouse, &Under); Hit.IsValid() && !Editor.IsSelected(Hit))
+        const MEntity Hit = Pick(Data, Editor, Mouse, &Under);
+        Data.bContextOnEntity = Hit.IsValid();
+        if (Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
         }
@@ -169,13 +171,6 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
 
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
-    const MEditorViewCamera& View = Data.GetPane().View;
-    const EEditorView Kind = View.GetPose().View;
-    const FString ViewKind = Kind == EEditorView::Top
-        ? FString("top-down \xC2\xB7 ortho")
-        : (View.GetPose().IsOrthographic()
-                  ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower())
-                  : FString("3D \xC2\xB7 perspective"));
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
     if (const MEntity Piloted =
             Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity();
@@ -203,7 +198,6 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         const bool bPrefab = File.IsPrefab();
         Strip.Tabs.Add({
             .Name = File.GetName(),
-            .Kind = bPrefab ? FString("prefab \xC2\xB7 isolated") : ViewKind,
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),

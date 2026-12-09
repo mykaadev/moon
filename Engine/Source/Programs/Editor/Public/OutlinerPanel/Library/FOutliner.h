@@ -119,7 +119,7 @@ public: // Functions
 
     // Renaming in place
 
-    /** Starts renaming the selected entity */
+    /** Starts renaming the selected entity, with the Outliner in front */
     static void StartRename(FOutlinerData& Data, class MEditor& Editor);
 
     /** True when the rename can start: an entity is selected and the game does not play */

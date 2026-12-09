@@ -57,7 +57,7 @@ TArray<FMenuItem> FDetails::BuildMoreMenu(MEditor& Editor)
     Items.Add(FMenus::Action("Collapse All", EDetailsAction::CollapseAll));
     Items.Add(FMenus::Action("Expand All", EDetailsAction::ExpandAll));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.delete", {}, "Delete", EUITone::Error));
+    Items.Add(FMenus::Command(Editor, "entity.delete", {}, {}, EUITone::Error));
     return Items;
 }
 

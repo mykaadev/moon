@@ -28,7 +28,7 @@ TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
 {
     return {FUIPanelDesc{
         .Id = FString(FProjectSettings::PanelId),
-        .Title = "Project Settings",
+        .Title = "Settings",
         .Group = "Editor",
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,
@@ -75,7 +75,7 @@ void SProjectSettingsPanel::DrawBar()
         FProjectSettings::SetSearch(Data, Search);
     }
     SUI::SameLine();
-    if (SUI::Button("Modified", FProjectSettings::IsModifiedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::Button("Not Default", FProjectSettings::IsModifiedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
     {
         FProjectSettings::ToggleModifiedOnly(Data);
     }
@@ -98,7 +98,7 @@ void SProjectSettingsPanel::DrawBar()
         FProjectSettings::SetTarget(Data, Layers[Target]);
     }
     SUI::SameLine();
-    SUI::TextInFont("Editor Preferences always go to your own file", EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont("Editor settings always go to your own file", EUIFont::Small, EUITone::Faint);
 }
 
 void SProjectSettingsPanel::DrawSections(float Height)

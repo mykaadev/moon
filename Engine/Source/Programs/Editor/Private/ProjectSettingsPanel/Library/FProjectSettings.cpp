@@ -11,10 +11,11 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
 {
     Editor.GetCommands().Register({
         .Id = "settings.open",
-        .Title = "Settings",
+        .Title = "Settings\xE2\x80\xA6",
         .Category = "Edit",
         .Description = "Opens Settings on a section, such as --section=Rendering or "
                        "--section=\"Keyboard Shortcuts\".",
+        .Shortcut = "Ctrl ,",
         .Inputs = {{.Name = "section", .Type = "FString", .Description = "The section to show; left out, General"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -32,7 +33,7 @@ void FProjectSettings::UnregisterCommands(MEditor& Editor)
 
 void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FStringView Section)
 {
-    // "Keyboard Shortcuts", "keyboard" and "\"Maps & Startup\"" all find their section
+    // "Keyboard Shortcuts", "keyboard" and "\"Scenes & Startup\"" all find their section
     const FString Wanted = FString(Section).Replace("\"", "").Replace(" ", "");
     for (const FSettingsSectionView& Candidate : GetSections(Data, Editor))
     {
@@ -62,7 +63,7 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     // The project file first, then one section for each area that has settings; the editor's own last
     TArray<FSettingsSectionView> Sections;
     Sections.Add({.Name = FString("General"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
-    Sections.Add({.Name = FString("Maps & Startup"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
+    Sections.Add({.Name = FString("Scenes & Startup"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
     TArray<FString> Areas;
     for (const FSettingInfo& Info : Editor.GetApplication().GetSettings().GetSettings())
     {
@@ -77,9 +78,9 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     {
         Sections.Add({.Name = Area, .Group = FString("Project"), .Icon = EUIIcon::Settings});
     }
-    Sections.Add({.Name = FString("Appearance"), .Group = FString("Editor Preferences"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Editor"), .Group = FString("Editor Preferences"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Keyboard Shortcuts"), .Group = FString("Editor Preferences"), .Icon = EUIIcon::Terminal});
+    Sections.Add({.Name = FString("Appearance"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
+    Sections.Add({.Name = FString("Editor"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
+    Sections.Add({.Name = FString("Keyboard Shortcuts"), .Group = FString("Editor"), .Icon = EUIIcon::Terminal});
     for (FSettingsSectionView& Section : Sections)
     {
         Section.bSelected = Data.Search.IsEmpty() && Section.Name == Data.Section;
@@ -103,7 +104,7 @@ ESettingsPage FProjectSettings::GetPage(const FProjectSettingsData& Data)
     {
         return ESettingsPage::General;
     }
-    if (Data.Section == "Maps & Startup")
+    if (Data.Section == "Scenes & Startup")
     {
         return ESettingsPage::MapsStartup;
     }

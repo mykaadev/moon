@@ -5,7 +5,6 @@
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
-#include "Prefabs/MPrefabLibrary.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
@@ -79,21 +78,14 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
     }
     Items.Add(FMenus::Command(Editor, "entity.duplicate",
-        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
+        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference)));
     Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
     Items.Add(FMenus::Paste(Editor));
-    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
+    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), {}, EUITone::Error));
 
     Items.Add(FMenus::Separator());
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
-    if (Entity.Has<FPrefabLinkComponent>())
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.unpack", MCommandArguments().Set("entity", Reference), "Unpack"));
-    }
-    else if (!bMany && MPrefabLibrary::IsSavedAsObject(Entity))
-    {
-        Items.Add(FMenus::Command(Editor, "prefab.create", MCommandArguments().Set("entity", Reference), "Make Prefab"));
-    }
+    FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(
         Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
     return Items;

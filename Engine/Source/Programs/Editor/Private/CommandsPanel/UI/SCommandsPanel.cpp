@@ -9,7 +9,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-
 SCommandsPanel::SCommandsPanel(MEditor& InEditor)
     : SEditorPanel(InEditor)
 {
@@ -24,7 +23,7 @@ TArray<FUIPanelDesc> SCommandsPanel::MakeTabs()
         .Group = "Scene",
         .Icon = EUIIcon::Terminal,
         .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
     {
         Draw();

@@ -6,12 +6,15 @@ script.expect --menu=File --item=Save All
 script.expect --menu=File --item=Save Scene as… --missing
 script.expect --menu=File --item=Set as Startup Scene --missing
 script.expect --menu=Edit --item=Undo History…
-script.expect --menu=Edit --item=Delete
-script.expect --menu=Edit --item=Settings…
+script.expect --menu=Edit --item=Delete --disabled --key=Del
+script.expect --menu=Edit --item=Copy --disabled
+script.expect --menu=File --item=New Scene --key=Ctrl N
+script.expect --menu=File --item=Quit --key=Ctrl Q
+script.expect --menu=Edit --item=Settings… --key=Ctrl ,
 script.expect --menu=Edit --item=Run a Command… --missing
 script.expect --menu=Edit --item=Project Settings… --missing
 script.expect --menu=Edit --item=Editor Preferences… --missing
-script.expect --menu=Entity --item=Add Component…
+script.expect --menu=Entity --item=Add Component… --disabled
 script.expect --menu=Entity --item=Create Entity --missing
 script.expect --menu=Entity --item=Delete Entities --missing
 script.expect --menu=Entity --item=Remove Component --missing
@@ -38,5 +41,6 @@ script.expect --menu=Play --item=Simulate --missing
 prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
 script.expect --menu=Entity --item=Edit Marker
 script.expect --menu=Entity --item=Unpack
+script.expect --menu=Entity --item=Make Prefab --missing
 edit.undo
 script.expect --entity=Marker --missing

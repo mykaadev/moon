@@ -56,7 +56,7 @@ MyGameEditor -Scene=Scenes/Arena                      # open another scene
 
 `-ExitAfterFrames`, `-Screenshot`, `-Benchmark` and `-Offscreen` (no window on screen) work in every program and make automated runs; `-Screenshot` needs `-ExitAfterFrames` to know which frame to save. `-Play` and `-Scene` belong to the editor.
 
-In the editor, **Ctrl B** builds and runs the game in its own window, and **Ctrl Alt R** rebuilds the editor and restarts it with the same scene, tabs and selection. Save first.
+In the editor, **Ctrl F5** builds and runs the game in its own window, and **Ctrl Alt R** rebuilds the editor and restarts it with the same scene, tabs and selection. Save first.
 
 ## 5. Add a module
 

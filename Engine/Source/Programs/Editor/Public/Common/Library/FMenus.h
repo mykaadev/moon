@@ -69,15 +69,22 @@ public: // Functions
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
     static void AddPrefabs(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Where);
 
+    /** Item as it is when bSelected, otherwise greyed with "Select an entity first." as its tooltip */
+    [[nodiscard]] static FMenuItem ForSelection(FMenuItem Item, bool bSelected);
+
     /** Paste: an item when the clipboard holds entities, otherwise one that says it does not */
     [[nodiscard]] static FMenuItem Paste(class MEditor& Editor);
 
     /** Adds Edit and the prefab's name, which opens the prefab, when Entity is part of a prefab instance */
     static void AddEditPrefab(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity);
 
+    /** Adds Unpack when Entity is an instance's root, otherwise Make Prefab when bCanMake and its object is saved */
+    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, bool bCanMake = true);
+
     /**
      * Adds the commands that modules put in the menu with the extension point Menu, such as Outliner.Context, after a
-     * separator and each with a plugin badge. Each gets those of Subject, such as --entity, that it takes as inputs
+     * separator and each with a plugin badge. Each gets those of Subject, such as --entity, that it takes as inputs;
+     * one that needs an input Subject lacks is left out
      */
     static void AddExtensions(
         TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Menu, const MCommandArguments& Subject = {});

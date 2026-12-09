@@ -13,6 +13,7 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Title = "New Scene",
         .Category = "Scene",
         .Description = "Starts an empty scene without a file. The undo history starts again.",
+        .Shortcut = "Ctrl N",
         .Inputs = {Discard},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&New, Context)});

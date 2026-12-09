@@ -1,18 +1,25 @@
 #include "MainWindow/Library/FMainWindow.h"
 
 #include "Application/MApplication.h"
+#include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "CommandsPanel/Library/FRecentCommands.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
+#include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "PrefabInstancesPanel/Library/FPrefabInstances.h"
+#include "ProblemsPanel/Library/FProblems.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -21,6 +28,17 @@
 #include "UI/MUIContext.h"
 #include "UI/MUIPanelRegistry.h"
 #include "UI/Widgets/SUI.h"
+#include "ViewportPanel/Library/FViewport.h"
+
+/** The panels people work in, after the Content Browser in the Window menu */
+static constexpr FStringView WorkPanels[] = {FOutliner::PanelId, FDetails::DetailsPanelId, "Debug.Output", FProblems::PanelId};
+
+/** The engine's debug tools, first in Window, Debug */
+static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
+
+/** The editor's panels that other places open: the view, the scene list and settings, the history, the asset viewer */
+static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId, FDetails::WorldSettingsPanelId,
+    FHistory::PanelId, FRecentCommands::PanelId, FPrefabInstances::PanelId, FAssetViewer::PanelId, FProjectSettings::PanelId};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
@@ -123,6 +141,16 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
     case EMainWindowAction::FocusPanel:
         Editor.GetApplication().GetUI().FocusPanel(Item.Value);
         break;
+    case EMainWindowAction::TogglePanel:
+        if (MUIContext& UI = Editor.GetApplication().GetUI(); UI.IsPanelShown(Item.Value))
+        {
+            UI.GetPanels().SetOpen(Item.Value, false);
+        }
+        else
+        {
+            UI.FocusPanel(Item.Value);
+        }
+        break;
     case EMainWindowAction::AddComponent:
         Editor.OpenAddComponentMenu();
         break;
@@ -170,16 +198,16 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     return {
-        .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
+        .SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(),
-                                         FString::FormatCount(Unsaved, "object", "objects"))
-                                   : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
+                                         FString::FormatCount(Unsaved, "object", "objects"), Editor.GetActiveFile().GetName())
+                                   : FString::Format("Save All (Ctrl S)\n{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
         .BuildTooltip = bBuilding ? FString("Stop the running build")
-                                  : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)",
+                                  : FString::Format("Build & Run (Ctrl F5)\nBuilds the game ({}) and starts it in its own window",
                                         FEditorBuilds::GetConfiguration(Editor)),
     };
 }
@@ -298,7 +326,7 @@ TArray<FMenuItem> FMainWindow::BuildFileMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     const bool bCanEdit = !Editor.IsPlaying();
-    Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit));
+    Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit, false, "Ctrl N"));
     Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, bCanEdit, false, "Ctrl O"));
     Items.Add(FMenus::Separator());
     Items.Add(Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
@@ -319,13 +347,14 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
                                : FString("Redo")));
     Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FHistory::PanelId));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "edit.copy", {}, "Copy"));
-    Items.Add(FMenus::Command(Editor, "edit.paste", {}, "Paste"));
-    Items.Add(FMenus::Command(Editor, "entity.duplicate", {}, "Duplicate"));
-    Items.Add(FMenus::Command(Editor, "outliner.rename", {}, "Rename"));
-    Items.Add(FMenus::Command(Editor, "entity.delete", {}, "Delete"));
+    const bool bSelected = Editor.GetSelection().IsValid();
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.copy"), bSelected));
+    Items.Add(FMenus::Paste(Editor));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.duplicate"), bSelected));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "outliner.rename"), bSelected));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.delete"), bSelected));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "settings.open", {}, "Settings\xE2\x80\xA6"));
+    Items.Add(FMenus::Command(Editor, "settings.open"));
     return Items;
 }
 
@@ -336,30 +365,29 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
     const MEntity Entity = Editor.GetSelection();
     const bool bSelected = Entity.IsValid();
     const MCommandArguments OnEntity = MCommandArguments().Set("entity", bSelected ? FWorldCommands::GetReference(Entity) : FString());
-    const auto AddForSelection = [&Items, bSelected](FMenuItem Item)
+    const bool bOne = bSelected && Editor.GetSelectedEntities().Num() == 1;
+    FMenuItem AddComponent = Action("Add Component\xE2\x80\xA6", EMainWindowAction::AddComponent, {}, bOne && !Editor.IsPlaying());
+    if (bSelected && !bOne)
     {
-        if (!bSelected)
-        {
-            Item.bEnabled = false;
-            Item.Tooltip = "Select an entity first.";
-        }
-        Items.Add(MoveTemp(Item));
-    };
-
-    AddForSelection(Action("Add Component\xE2\x80\xA6", EMainWindowAction::AddComponent, {}, !Editor.IsPlaying()));
+        AddComponent.Tooltip = "Select one entity.";
+    }
+    Items.Add(FMenus::ForSelection(MoveTemp(AddComponent), bSelected));
     Items.Add(FMenus::Separator());
 
     // An instance edits its prefab and can be unpacked
     FMenus::AddEditPrefab(Items, Editor, Entity);
-    AddForSelection(FMenus::Command(Editor, "view.focus"));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
     Items.Add(FMenus::Separator());
-    AddForSelection(FMenus::Command(Editor, "prefab.create", OnEntity, "Make Prefab"));
-    if (bSelected && Entity.Has<FPrefabLinkComponent>())
+    if (bSelected)
     {
-        Items.Add(FMenus::Command(Editor, "prefab.unpack", OnEntity, "Unpack"));
+        FMenus::AddPrefabItems(Items, Editor, Entity);
+    }
+    else
+    {
+        Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "prefab.create", OnEntity), false));
     }
     Items.Add(FMenus::Separator());
-    AddForSelection(FMenus::Command(Editor, "view.snapToFloor"));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.snapToFloor"), bSelected));
     return Items;
 }
 
@@ -425,7 +453,7 @@ void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FStrin
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     if (const FUIPanelDesc* const Desc = Panels.FindDesc(Panel))
     {
-        Items.Add(Action(Desc->Title, EMainWindowAction::FocusPanel, Panel, true, Panels.IsOpen(Panel)));
+        Items.Add(Action(Desc->Title, EMainWindowAction::TogglePanel, Panel, true, Panels.IsOpen(Panel)));
     }
 }
 

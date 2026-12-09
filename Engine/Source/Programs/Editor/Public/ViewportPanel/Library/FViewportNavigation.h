@@ -90,6 +90,9 @@ public: // Functions
     /** How to move in the view, as the view control's tooltip */
     [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
 
+    /** The fly speed, such as "10.0 m/s", shown while flying so the wheel's change can be seen */
+    [[nodiscard]] static FString GetFlySpeedLabel(const FViewportData& Data);
+
 private: // Functions
     /**
      * Flies the perspective view while the right button is held: WASD, E and Q move it, Delta in pixels looks around,

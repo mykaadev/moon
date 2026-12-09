@@ -98,9 +98,11 @@ void FEditorScripts::Register(MEditor& Editor)
         .Inputs =
             {
                 {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
-                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, or Outliner or Viewport for the selection's right-click menu"},
+                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty ground's"},
                 {.Name = "item", .Type = "FString", .Description = "The item's label in --menu, such as Save All"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
+                {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
+                {.Name = "key", .Type = "FString", .Description = "The keys the item shows, such as Ctrl S"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -195,6 +197,12 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
             FOutlinerData Data;
             return FOutliner::BuildEntityMenu(Data, Editor, Editor.GetSelection());
         }
+        FViewportData Data;
+        Data.bContextOnEntity = true;
+        return FViewportMenus::BuildContextMenu(Data, Editor);
+    }
+    if (Name.Equals("ViewportGround", ECaseSensitivity::Insensitive))
+    {
         return FViewportMenus::BuildContextMenu(FViewportData{}, Editor);
     }
     return FMainWindow::BuildMenuByName(Editor, Name);
@@ -215,9 +223,27 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         const TResult<TArray<FMenuItem>> Items = BuildMenu(Editor, *Menu);
         ENGINE_RETURN_IF_ERROR(Items);
         What = FString::Format("item '{}' in {}", *Item, *Menu);
+        const FMenuItem* Found = nullptr;
         for (const FMenuItem& Each : *Items)
         {
-            bFound = bFound || Each.Label == *Item;
+            Found = Found == nullptr && Each.Label == *Item ? &Each : Found;
+        }
+        bFound = Found != nullptr;
+
+        // A found item also has to be greyed or not, and show the keys, as asked
+        if (Found != nullptr && !Arguments.IsOn("missing"))
+        {
+            const bool bDisabled = Arguments.IsOn("disabled");
+            if (Found->bEnabled == bDisabled)
+            {
+                return MakeError("Expected the {} {}, but it is {}.", What, bDisabled ? "greyed" : "enabled",
+                    Found->bEnabled ? "enabled" : "greyed");
+            }
+            const FString* const Key = Arguments.Find("key");
+            if (Key != nullptr && Found->Shortcut != *Key)
+            {
+                return MakeError("Expected the {} to show {}, but it shows '{}'.", What, *Key, Found->Shortcut);
+            }
         }
     }
     else if (const FString* const Reference = Arguments.Find("entity"))
