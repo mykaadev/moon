@@ -6,9 +6,9 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Content Browser (UX spec)",
-      "w": 1280,
-      "x": 4400,
+      "title": "Content Browser (UI language)",
+      "w": 1440,
+      "x": 4560,
       "y": 4017
     },
     "Audit.dc.html": {
@@ -22,11 +22,11 @@
     },
     "Commands.dc.html": {
       "expand": "fill",
-      "h": 780,
+      "h": 900,
       "is_interactive": true,
-      "title": "Palette and Undo History (UX spec)",
-      "w": 1200,
-      "x": 5760,
+      "title": "Palette and Undo History (UI language)",
+      "w": 1440,
+      "x": 6080,
       "y": 4017
     },
     "Console.dc.html": {
@@ -42,7 +42,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Context menus and prompts (UX spec)",
+      "title": "Context menus and prompts (UI language)",
       "w": 1440,
       "x": 0,
       "y": 9177
@@ -67,9 +67,9 @@
     },
     "Editor3D.dc.html": {
       "expand": "fill",
-      "h": 960,
+      "h": 900,
       "is_interactive": true,
-      "title": "Scene document (UX spec)",
+      "title": "Scene document (UI language)",
       "w": 1440,
       "x": 1520,
       "y": 4017
@@ -121,10 +121,10 @@
     },
     "Inspector.dc.html": {
       "expand": "fill",
-      "h": 840,
+      "h": 900,
       "is_interactive": true,
-      "title": "Details (UX spec)",
-      "w": 1280,
+      "title": "Details (UI language)",
+      "w": 1440,
       "x": 3040,
       "y": 4017
     },
@@ -141,7 +141,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Editor — main frame (UX spec)",
+      "title": "Editor — main frame (UI language)",
       "w": 1440,
       "x": 0,
       "y": 4017
@@ -177,7 +177,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Window menu, documents and dock layout (UX spec)",
+      "title": "Window menu and dock layout (UI language)",
       "w": 1440,
       "x": 0,
       "y": 7877
@@ -195,7 +195,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Prefab document beside its scene (UX spec)",
+      "title": "Prefab edited in place (UI language)",
       "w": 1440,
       "x": 1520,
       "y": 5317
@@ -204,7 +204,7 @@
       "expand": "fill",
       "h": 900,
       "is_interactive": true,
-      "title": "Settings — one window (UX spec)",
+      "title": "Settings — one window (UI language)",
       "w": 1440,
       "x": 1520,
       "y": 7877
@@ -265,9 +265,9 @@
     },
     "StyleGuide.dc.html": {
       "expand": "fill",
-      "h": 2457,
+      "h": 2000,
       "is_interactive": true,
-      "title": "Moon UI language — tokens (implemented as FUIStyle)",
+      "title": "Moon UI language — tokens, rules, icons, words",
       "w": 1280,
       "x": 0,
       "y": 0
@@ -294,7 +294,7 @@
       "expand": "fill",
       "h": 2400,
       "is_interactive": true,
-      "title": "UI layer — widget library + feedback widgets (UX spec)",
+      "title": "UI layer — widget library (UI language)",
       "w": 1440,
       "x": 1360,
       "y": 0
@@ -306,16 +306,7 @@
       "is_interactive": true,
       "w": 1440,
       "h": 900,
-      "title": "Asset document — one shell for every asset kind (UX spec)"
-    },
-    "Documents.dc.html": {
-      "x": 8440,
-      "y": 4017,
-      "expand": "fill",
-      "is_interactive": true,
-      "w": 1440,
-      "h": 900,
-      "title": "Documents — tabs, splits, many open at once (UX spec)"
+      "title": "Asset editor — docked tab or floating window (UI language)"
     }
   },
   "createdOnFiles": {
@@ -428,7 +419,7 @@
       "size": 24,
       "text": "Editor layout — decided & open\n\nDecided: compact density, striped rows, viewport-first layout (Outliner over Details on the right), identity-only Outliner with filters, collapsible bottom drawer.\n\nOpen:\n• Docking: approved and on (ImGui v1.93.1-docking). Window menu, presets and the layout file format are on the Window-menu screen.\n• Play-in-editor: amber frame only, or tint the whole UI?\n• Gizmo colours follow the axes: X red, Y green, Z blue.",
       "w": 380,
-      "x": 7040,
+      "x": 7600,
       "y": 4017
     },
     "q2": {
@@ -444,7 +435,7 @@
       "size": 24,
       "text": "Discuss — Deep dives\n\n• Inspector: the dot + reset arrow means \"differs from the type default\", which is exactly what gets saved. Is that clear enough?\n• Should agent commands need approval by default, or only destructive ones?\n• Rename keeps the GUID; delete lists broken references first. Should delete be blocked or only warned?",
       "w": 380,
-      "x": 7960,
+      "x": 8520,
       "y": 4017
     },
     "q4": {
@@ -468,7 +459,7 @@
       "size": 24,
       "text": "Decided — one editor for 2D and 3D\n\n• There is no 2D mode. Every level is a 3D scene; 2D levels just use an orthographic camera.\n• Two first-class 2D setups (confirmed): top-down = XY plane seen from the Top view (Moon Miner); side view = YZ plane seen from the Front view.\n• Sprites and tilemaps carry their plane; each level sets its own 2D plane in World Settings.\n• The Editor shows all three: Mine_01 (top-down), Arena (side view), Courtyard (3D).\n• Same axes everywhere: X forward, Y right, Z up, 1 u = 1 cm.",
       "w": 380,
-      "x": 7500,
+      "x": 8060,
       "y": 4017
     },
     "q7": {
@@ -522,8 +513,7 @@
     "TestRunner.dc.html",
     "DebugDraw.dc.html",
     "Audit.dc.html",
-    "AssetDocument.dc.html",
-    "Documents.dc.html"
+    "AssetDocument.dc.html"
   ],
   "pages": [],
   "title": "Moon Engine — Interface Concepts"
