@@ -135,7 +135,7 @@ void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
     });
     RegisterViewCommand(Data, Editor, {
                                           .Id = "view.focus",
-                                          .Title = "Focus on Selection",
+                                          .Title = "Frame",
                                           .Category = "Viewport",
                                           .Description = "Moves the view smoothly until the selected entities fill it.",
                                           .Shortcut = "F",
@@ -149,7 +149,7 @@ void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
     RegisterViewCommand(Data, Editor,
         {
             .Id = "view.plane",
-            .Title = "2D Plane View",
+            .Title = "2D Plane",
             .Category = "Viewport",
             .Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from "
                            "the front for a side view.",

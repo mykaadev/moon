@@ -79,11 +79,6 @@ const FString& FPalette::GetInputs(FPaletteData& Data, const FCommandDesc& Comma
     return Data.Inputs;
 }
 
-FString FPalette::MakeLine(const FPaletteData& Data, const FCommandDesc& Command)
-{
-    return Data.Inputs.IsEmpty() || Data.InputsFor != Command.Id ? FString(Command.Id) : FString::Format("{} {}", Command.Id, Data.Inputs);
-}
-
 bool FPalette::CanRun(MEditor& Editor, const FCommandDesc& Command)
 {
     return Editor.GetCommands().CanRun(Command.Id);
@@ -119,33 +114,4 @@ FString FPalette::GetUnavailableReason(MEditor& Editor, const FCommandDesc& Comm
     }
     return FString(Editor.IsPlaying() && Command.bUndoable ? FStringView("Not while the game plays: Stop first.")
                                                            : FStringView("Not available now."));
-}
-
-FStringView FPalette::GetChangeLabel(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? FStringView("undoable") : FStringView("no document change");
-}
-
-EUITone FPalette::GetChangeTone(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? EUITone::Ok : EUITone::Muted;
-}
-
-FStringView FPalette::GetRunNote(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? FStringView("Runs on the selection when no entity is named, and lands in History")
-                             : FStringView("Runs at once");
-}
-
-EUITone FPalette::GetCategoryTone(FStringView Category)
-{
-    if (Category == "Entity")
-    {
-        return EUITone::Accent;
-    }
-    if (Category == "Property" || Category == "Component")
-    {
-        return EUITone::Prefab;
-    }
-    return Category == "Play" ? EUITone::Warning : EUITone::Muted;
 }

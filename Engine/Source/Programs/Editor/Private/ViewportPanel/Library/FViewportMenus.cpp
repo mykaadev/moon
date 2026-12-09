@@ -274,7 +274,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
     const FString Reference = FWorldCommands::GetReference(Selected);
     Items.Add(FMenus::Separator());
     FMenus::AddEditPrefab(Items, Editor, Selected);
-    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Frame"));
+    Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
     {
         Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", Reference), "Pilot"));
@@ -304,7 +304,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
         Items.Add(MoveTemp(Item));
     }
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "view.plane", {}, "2D Plane"));
+    Items.Add(FMenus::Command(Editor, "view.plane"));
 
     // The camera: one from this view, and the view's bookmarks
     Items.Add(FMenus::Separator());

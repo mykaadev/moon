@@ -44,12 +44,15 @@ public: // Functions
     /** True when the list has entities but none passes the search and the filters */
     [[nodiscard]] static bool IsNothingShown(const FOutlinerList& List) { return !List.Rows.IsEmpty() && List.Shown == 0; }
 
-    /** The foot's two texts */
-    [[nodiscard]] static FOutlinerFootView DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
+    /** What the panel says when the search and the filters leave nothing */
+    [[nodiscard]] static FString GetNoMatchMessage(const FOutlinerData& Data);
+
+    /** The foot, such as "15 of 65", while the search or a filter narrows the list; empty otherwise */
+    [[nodiscard]] static FString GetFootText(const FOutlinerData& Data, const FOutlinerList& List);
 
     // The bar
 
-    /** How many filters are on, shown on the Filter button */
+    /** How many filters are on, said by the filter button */
     [[nodiscard]] static int32 CountFilters(const FOutlinerData& Data);
 
     /** True when a filter is on, so the Filter button stands out */
@@ -57,15 +60,6 @@ public: // Functions
 
     /** Turns every filter off and clears the search */
     static void ClearFilters(FOutlinerData& Data);
-
-    /** The world the list shows, as its tag says it */
-    [[nodiscard]] static FStringView GetWorldTag(class MEditor& Editor);
-
-    /** The tone of the world's tag */
-    [[nodiscard]] static EUITone GetWorldTagTone(class MEditor& Editor);
-
-    /** The chips of the filters that are on, each an action that takes its filter off, then Clear All */
-    [[nodiscard]] static TArray<FMenuItem> GetChips(const FOutlinerData& Data);
 
     /** The search */
     [[nodiscard]] static const FString& GetSearch(const FOutlinerData& Data) { return Data.Search; }

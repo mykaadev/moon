@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 
 // The command palette (Ctrl K): a search over every command, the matches on the left, and the
-// chosen one on the right with its description, its inputs and the same command for the console
+// chosen one on the right with its description and the values it needs
 class SCommandPalette final
 {
 public: // Functions
@@ -18,7 +18,7 @@ public: // Functions
     void Draw();
 
 private:
-    /** Draws the search box that keeps the keyboard, and the keys' tag beside it, Width pixels wide in all */
+    /** Draws the search box that keeps the keyboard, Width pixels wide */
     void DrawSearch(float Width);
 
     /**
@@ -28,8 +28,8 @@ private:
     [[nodiscard]] bool DrawMatches(
         TArrayView<const struct FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size);
 
-    /** Draws the row of Command; true when it was clicked */
-    [[nodiscard]] bool DrawRow(const struct FCommandDesc& Command, bool bChosen, bool& bRun);
+    /** Draws the row of Command, the Index-th match; true when it was clicked, and bRun set on a double-click */
+    [[nodiscard]] bool DrawRow(const struct FCommandDesc& Command, int32 Index, bool bChosen, bool& bRun);
 
     /** Draws the chosen command's details, Width pixels wide */
     void DrawDetails(const struct FCommandDesc& Command, float Width);

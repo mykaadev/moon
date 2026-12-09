@@ -115,7 +115,9 @@ A switch, such as `play.start --simulate`, is on when given alone or with any va
 
 A transaction keeps each touched entity's saved values before and after; undo puts the "before" back. An entity that undo brings back keeps its id, so references to it still work. The play world keeps no history.
 
-**Ctrl K** opens the command palette: type part of a command's name, fill its inputs, press Enter. The palette shows the same line for the console, so anything you click can be typed or scripted.
+**Ctrl K** opens the command palette: type part of a command's name, fill its inputs if it asks for any, press Enter. A command has one name in the palette, the menus and the tooltips: `view.focus` is **Frame** everywhere.
+
+The Outliner's header is the search, the filter button (outlined while a filter is on) and **+**. The foot shows `15 of 65` only while the search or a filter narrows the list.
 
 | Keys | Does |
 | --- | --- |

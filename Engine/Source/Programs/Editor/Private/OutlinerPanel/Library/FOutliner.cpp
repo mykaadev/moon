@@ -126,17 +126,21 @@ FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)
     }
     return FString(Editor.IsPlaying()
             ? FStringView("The game's world is empty.")
-            : FStringView("The edit world is empty. Add an entity with +, or press Play to run the game."));
+            : FStringView("Add an entity with +."));
 }
 
-FOutlinerFootView FOutliner::DescribeFoot(MEditor& Editor, const FOutlinerList& List)
+FString FOutliner::GetNoMatchMessage(const FOutlinerData& Data)
 {
-    const int32 Entities = Editor.GetSelectedEntities().Num();
-    const int32 Selected = Entities > 0 ? Entities : (Editor.GetSelectedFolder().IsEmpty() ? 0 : 1);
-    return {
-        .Left = FString::Format("{} of {} entities \xC2\xB7 {} unsaved", List.Shown, List.Rows.Num(), List.Unsaved),
-        .Right = Selected > 0 ? FString::Format("{} selected", Selected) : FString("none selected"),
-    };
+    return Data.Search.IsEmpty() ? FString("No entity passes the filters.") : FString::Format("No match for \"{}\".", Data.Search);
+}
+
+FString FOutliner::GetFootText(const FOutlinerData& Data, const FOutlinerList& List)
+{
+    if (Data.Search.IsEmpty() && !HasFilters(Data))
+    {
+        return {};
+    }
+    return FString::Format("{} of {}", List.Shown, List.Rows.Num());
 }
 
 int32 FOutliner::CountFilters(const FOutlinerData& Data)
@@ -151,44 +155,6 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
     Data.bOnlyPrefabs = false;
     Data.HiddenKinds.SetNum(0);
     Data.Search.Clear();
-}
-
-FStringView FOutliner::GetWorldTag(MEditor& Editor)
-{
-    return Editor.IsPlaying() ? FStringView("Play world")
-                              : (Editor.GetActiveFile().IsPrefab() ? FStringView("Prefab") : FStringView("Edit world"));
-}
-
-EUITone FOutliner::GetWorldTagTone(MEditor& Editor)
-{
-    return Editor.IsPlaying() ? EUITone::Warning : EUITone::Muted;
-}
-
-TArray<FMenuItem> FOutliner::GetChips(const FOutlinerData& Data)
-{
-    TArray<FMenuItem> Chips;
-    if (!HasFilters(Data))
-    {
-        return Chips;
-    }
-    if (Data.bOnlyUnsaved)
-    {
-        Chips.Add(FMenus::Action("Unsaved \xC3\x97", EOutlinerAction::ToggleOnlyUnsaved));
-    }
-    if (Data.bOnlyProblems)
-    {
-        Chips.Add(FMenus::Action("Problems \xC3\x97", EOutlinerAction::ToggleOnlyProblems));
-    }
-    if (Data.bOnlyPrefabs)
-    {
-        Chips.Add(FMenus::Action("Prefab Instances \xC3\x97", EOutlinerAction::ToggleOnlyPrefabs));
-    }
-    for (const FString& Kind : Data.HiddenKinds)
-    {
-        Chips.Add(FMenus::Action(FString::Format("No {} \xC3\x97", Kind), EOutlinerAction::ToggleKind, false, true, Kind));
-    }
-    Chips.Add(FMenus::Action("Clear All", EOutlinerAction::ClearFilters));
-    return Chips;
 }
 
 FStringView FOutliner::GetLabelHeader(const FOutlinerData& Data)

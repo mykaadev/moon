@@ -82,7 +82,7 @@ TResult<TArray<FMenuItem>> FMainWindow::BuildMenuByName(MEditor& Editor, FString
 TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Command(Editor, "play.start", {}, "Play in Viewport"));
+    Items.Add(FMenus::Command(Editor, "play.start"));
     // Alt P plays in the viewport, so the key shows on that item only
     FMenuItem FromHere = FMenus::Command(Editor, "play.start", MCommandArguments().Set("here", "true"), "Play from Here");
     FromHere.Shortcut.Clear();
@@ -351,7 +351,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
     // An instance edits its prefab and can be unpacked
     FMenus::AddEditPrefab(Items, Editor, Entity);
-    AddForSelection(FMenus::Command(Editor, "view.focus", {}, "Frame"));
+    AddForSelection(FMenus::Command(Editor, "view.focus"));
     Items.Add(FMenus::Separator());
     AddForSelection(FMenus::Command(Editor, "prefab.create", OnEntity, "Make Prefab"));
     if (bSelected && Entity.Has<FPrefabLinkComponent>())
@@ -368,7 +368,7 @@ TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
     // The panels people work in, then the debug tools and the project's own panels
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     TArray<FMenuItem> Items;
-    FMenuItem Content = FMenus::Command(Editor, "content.toggle", {}, "Content Browser");
+    FMenuItem Content = FMenus::Command(Editor, "content.toggle");
     Content.bChecked = Panels.IsOpen(FContentBrowser::PanelId);
     Items.Add(MoveTemp(Content));
     for (const FStringView Panel : WorkPanels)
@@ -408,7 +408,7 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "editor.restart"));
-    Items.Add(FMenus::Command(Editor, "editor.rebuildRestart", {}, "Rebuild and Restart"));
+    Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
     return Items;
 }
 

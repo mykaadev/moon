@@ -31,9 +31,6 @@ private:
     /** Draws the bar: Filter and its menu, the search, + and the world's tag */
     void DrawBar(const FOutlinerList& List);
 
-    /** Draws the chips of the filters that are on */
-    void DrawChips();
-
     /** Draws the table of folders and entities */
     void DrawTable(const FOutlinerList& List);
 

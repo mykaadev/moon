@@ -14,6 +14,7 @@ script.expect --menu=Outliner --item=Focus in Viewport --missing
 script.expect --menu=Outliner --item=Show References --missing
 script.expect --menu=Outliner --item=Switch Off --missing
 script.expect --menu=Viewport --item=Frame
+script.expect --menu=Viewport --item=Focus on Selection --missing
 script.expect --menu=Viewport --item=Snap to Floor
 script.expect --menu=Viewport --item=Make Prefab
 script.expect --menu=Viewport --item=Align to Grid --missing

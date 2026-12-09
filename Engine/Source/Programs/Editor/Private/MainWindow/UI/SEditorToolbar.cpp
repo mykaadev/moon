@@ -157,7 +157,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
                 Editor.RunCommand("play.step");
             }
         }
-        SUI::Tooltip(Play.bCanStep ? FStringView("Step One Frame") : FStringView("Step One Frame\nPause first."));
+        SUI::Tooltip(Play.bCanStep ? FStringView("Step\nRuns the game for one frame.") : FStringView("Step\nPause first."));
         SUI::SameLine(2.0f);
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))

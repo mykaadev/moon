@@ -37,6 +37,11 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
     Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
     Items.Add(FMenus::Action("Show Id Column", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", EOutlinerAction::ToggleSort));
+    if (HasFilters(Data))
+    {
+        Items.Add(FMenus::Separator());
+        Items.Add(FMenus::Action("Clear Filters", EOutlinerAction::ClearFilters));
+    }
     return Items;
 }
 
@@ -58,7 +63,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
     }
-    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Frame"));
+    Items.Add(FMenus::Command(Editor, "view.focus"));
 
     Items.Add(FMenus::Separator());
     if (!bMany)

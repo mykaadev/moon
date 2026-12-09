@@ -26,6 +26,13 @@ script.expect --menu=Help --item=About Moon
 script.expect --menu=Help --item=Getting Started --missing
 script.expect --menu=Help --item=Keyboard Shortcuts --missing
 script.expect --menu=Play --item=Play from Here
+# Each item carries its command's own name, the one the palette shows
+script.expect --menu=Play --item=Play in Viewport
+script.expect --menu=Play --item=Play in Editor --missing
+script.expect --menu=Window --item=Content Browser
+script.expect --menu=Window --item=Show or Hide Content --missing
+script.expect --menu=Build --item=Rebuild and Restart
+script.expect --menu=Build --item=Rebuild and Restart Editor --missing
 script.expect --menu=Play --item=Simulate --missing
 # An instance offers to edit its prefab and to unpack it
 prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
