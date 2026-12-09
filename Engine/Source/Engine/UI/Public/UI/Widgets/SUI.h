@@ -480,6 +480,13 @@ public: // Functions
     /** Draws a progress bar that fills the width, Fraction from 0 to 1, with text on it */
     static void ProgressBar(float Fraction, FStringView Overlay = "");
 
+    /**
+     * Draws a background task as one row: a dot, Text, its steps as "Done / Total" in mono when Total is above 0, a thin
+     * bar of Done out of Total and Cancel when bCanCancel. The bar fills the row up to Width pixels, and is never shorter
+     * than its own minimum; Width 0 draws the shortest row
+     */
+    [[nodiscard]] static EUITaskClick TaskProgress(FStringView Id, FStringView Text, int32 Done, int32 Total, bool bCanCancel, float Width = 0.0f);
+
     /** Draws the command that does the same as an action in the UI, with a copy button. Every action that has one shows it */
     static void CommandLine(FStringView Command);
 

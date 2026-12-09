@@ -25,7 +25,7 @@ public: // Functions
     MFrameCapture& operator=(const MFrameCapture&) = delete;
 
     /** Asks for the next drawn frame to be saved to the PNG file Path: the whole window, or only the panel PanelId,
-     *  which is brought to the front first. OnSaved, when set, hears whether it was saved */
+     *  which is brought to the front first and sent back behind the tab it hid once saved. OnSaved, when set, hears whether it was saved */
     void AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved);
 
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
@@ -55,6 +55,9 @@ private: // Types
 
         /** The panel to cut out, or empty for the whole window */
         FString PanelId;
+
+        /** The panel that was in front of PanelId's dock, brought back once the picture is saved; empty for none */
+        FString HiddenPanelId;
 
         /** Hears whether the picture was saved; may be null */
         TFunction<void(TResult<void>)> OnSaved;

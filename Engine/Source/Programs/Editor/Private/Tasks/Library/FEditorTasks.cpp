@@ -108,11 +108,6 @@ void FEditorTasks::CancelAll(FEditorTaskData& Data)
     Data.Tasks.SetNum(0);
 }
 
-float FEditorTasks::GetFraction(const FEditorTask& Task)
-{
-    return Task.Total > 0 ? FMath::Clamp(static_cast<float>(Task.Done) / static_cast<float>(Task.Total), 0.0f, 1.0f) : 0.0f;
-}
-
 FString FEditorTasks::GetStepText(const FEditorTask& Task)
 {
     return Task.Total > 0 ? FString::Format("{} / {}", Task.Done, Task.Total) : FString();

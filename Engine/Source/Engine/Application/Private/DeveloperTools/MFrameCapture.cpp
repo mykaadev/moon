@@ -32,11 +32,13 @@ MFrameCapture::~MFrameCapture() = default;
 
 void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)
 {
+    FString HiddenPanelId;
     if (!PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(PanelId))
     {
+        HiddenPanelId = Application.GetUI().FindPanelInFrontOf(PanelId);
         Application.GetUI().FocusPanel(PanelId);
     }
-    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .OnSaved = MoveTemp(OnSaved)});
+    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .HiddenPanelId = MoveTemp(HiddenPanelId), .OnSaved = MoveTemp(OnSaved)});
 }
 
 void MFrameCapture::SavePictures()
@@ -64,6 +66,10 @@ void MFrameCapture::SavePictures()
         else
         {
             FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+        }
+        if (!Picture.HiddenPanelId.IsEmpty())
+        {
+            Application.GetUI().FocusPanel(Picture.HiddenPanelId);
         }
         if (Picture.OnSaved)
         {

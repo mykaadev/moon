@@ -17,13 +17,16 @@ entity.create --name=Probe --location=[0, 150, 0]
 component.add --entity=Probe --component=PointLight
 property.set --entity=Probe --path=PointLight.Intensity --value=400.0
 prefab.place --prefab=Prefabs/Editor/Marker --location=[0, 0, 200]
+entity.rename --entity=Marker --name=Crate
 edit.undo
+script.expect --entity=Marker
+script.expect --entity=Crate --missing
 script.wait --frames=5
 capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History
 ```
 
-`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `script.wait --tasks` holds the next line until every task has ended, and fails when one failed; `task.list` prints them.
+`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `script.expect` fails unless an entity of that name is there (or, with `--missing`, is not), so a file checks what its lines did. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `script.wait --tasks` holds the next line until every task has ended, and fails when one failed; `task.list` prints them.
 
 ## 2. Run the editor hidden
 
@@ -32,7 +35,7 @@ SDL_VIDEO_DRIVER=offscreen Projects/Sandbox/Binaries/Development/SandboxEditor \
     -RunFile=Projects/Sandbox/Tests/Editor/EditScene.commands -RunReport=Report.json
 ```
 
-The editor opens the project with no window, runs one line a frame, each once the scene has loaded, and closes. The exit code is 0 when every line succeeded and 1 when one failed or the file could not be read. A line fails when the console prints an error while it runs or during the waits it asks for. Pictures and the report go where the paths say, from the folder the editor runs in.
+The editor opens the project with no window, at 1920 x 1080 with the default layout so pictures look the same on every machine, runs one line a frame, each once the scene has loaded, and closes. The exit code is 0 when every line succeeded and 1 when one failed or the file could not be read. A line fails when the console prints an error while it runs or during the waits it asks for. Pictures and the report go where the paths say, from the folder the editor runs in.
 
 ## 3. Read the report
 
@@ -55,7 +58,7 @@ A `.commands` file in a project's `Tests/Editor/` folder becomes a test, `<Proje
 ctest --test-dir Projects/Sandbox/Intermediate/Development -R Editor.Script
 ```
 
-Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`.
+Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`, and a failure prints the report. The editor draws with the GPU even hidden, so these tests carry the label `Gpu`: `ctest -LE Gpu` skips them on a machine without one. Each has 120 s to finish.
 
 ## Next
 

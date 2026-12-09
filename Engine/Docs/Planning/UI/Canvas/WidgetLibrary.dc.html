@@ -212,7 +212,7 @@ SUI::Details(Entity);   // proposed: generated from MPROPERTY</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: visible">
-      <div class="sec">Menus with extension points<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #20242C; color: #A0A7B4">Proposed</span></div>
+      <div class="sec">Menus with extension points<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built</span></div>
       <div style="padding: 10px; position: relative; min-height: 60px">
         <button class="tb" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" style="border: 1px solid #2B303A">Right-click “Slime_01” ▾</button>
         <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -227,13 +227,21 @@ SUI::Details(Entity);   // proposed: generated from MPROPERTY</pre>
           </div>
         </sc-if>
       </div>
-      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUIMenus::Extend("Outliner.Context", "Prefabs", "prefab.revert");   // proposed
-SUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview");</pre>
+      <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">Commands.Register({.Id = "sandbox.describe", …,   // built: a command names its menus
+    .Menus = {"Outliner.Context", "Viewport.Context"}});</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">
-      <div class="sec">Notifications and background tasks<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #3A2E14; color: #F2CC8F">Partly built</span></div>
+      <div class="sec">Notifications and background tasks<div style="flex: 1"></div><span style="font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 9px; background: #16301F; color: #8FDCAB">Built</span></div>
       <div style="padding: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 10.5px; color: #858D9B">Background tasks live in the status bar, after the scene name: the newest as one row, a tag for how many more run; a click opens the list of every task in the same row</div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #121418; border-radius: 3px; font-size: 11px">
+          <span style="padding: 1px 7px; border-radius: 3px; background: #1F2A3D; color: #8DB4F2">Building</span>
+          <span style="color: #858D9B">LocalLights · 16 entities</span>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 2px 8px; border-radius: 3px; background: #1D2027; border: 1px solid #353B47"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{ accent }}"></span><span style="color: #E6E9EE">Building Sandbox (Development)</span><span class="mono" style="font-size: 10.5px; color: #6B7280">12 / 340</span><div style="width: 120px; height: 4px; border-radius: 2px; background: #2B303A"><div style="height: 4px; width: 4%; border-radius: 2px; background: {{ accent }}"></div></div><span style="color: #A0A7B4">Cancel</span></div>
+          <span style="padding: 1px 6px; border-radius: 3px; background: #262A33; color: #C5CAD3">+1</span>
+        </div>
+        <div style="font-size: 10.5px; color: #858D9B">Notices: a toast in the corner, errors with their details</div>
         <div style="display: flex; gap: 6px"><button class="tb" onClick="{{ startTask }}" style="border: 1px solid #2B303A">Start “Compile shaders”</button><button class="tb" onClick="{{ notifyErr }}" style="border: 1px solid #2B303A">Show an Error</button></div>
         <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="1">
           <div role="status" style="padding: 7px 9px; border-radius: 4px; background: #1D2027; border: 1px solid {{ t.border }}; display: flex; flex-direction: column; gap: 5px">
@@ -243,8 +251,8 @@ SUIMenus::Extend("Outliner.Context", "Plugins", "loot.preview");</pre>
         </sc-for>
       </div>
       <pre class="mono" style="margin: 0; padding: 8px 10px; background: #0F1115; border-top: 1px solid #23272F; font-size: 11px; color: #C5CAD3; white-space: pre-wrap">SUI::Notify(…);   // built: toasts owned by SUIContext
-SUITask Task("Compile shaders", Variants.Num());   // proposed: progress toast
-Task.Step();</pre>
+SUI::TaskProgress("Tasks.Strip", Task.Text, Task.Done, Task.Total, bCanCancel);   // built: one task row
+FEditorTasks::Start(Editor.GetTaskData(), {.Text = "Building Sandbox", .Update = …, .Cancel = …});</pre>
     </div>
 
     <div style="border-radius: 5px; background: #181B21; border: 1px solid #23272F; overflow: hidden">

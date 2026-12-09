@@ -43,7 +43,7 @@ public: // Functions
 
     /**
      * Adds the module's commands to Commands, which the editor's palette, console and command files run; a command
-     * with Menus also shows in those menus. Only the editor calls it, after its own commands
+     * with Menus also shows in those menus. The editor and the command-line tool call it, after their own commands
      */
     virtual void RegisterCommands(class MCommands& /*Commands*/) {}
 

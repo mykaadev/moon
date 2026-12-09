@@ -54,7 +54,6 @@ TEST_CASE("A background task advances each frame, shows its steps, stops on canc
 
     CHECK(FEditorTasks::Advance(Data).IsEmpty());
     CHECK(FEditorTasks::GetStepText(Data.Tasks[0]) == "1 / 3");
-    CHECK(FEditorTasks::GetFraction(Data.Tasks[0]) == doctest::Approx(1.0f / 3.0f));
     CHECK(FEditorTasks::Describe(Data) == FString::Format("{}  Counting  1 / 3\n{}  Waiting  (cannot be stopped)", Counting, Waiting));
 
     // Only a task that has a Cancel can be stopped; it leaves the list at its next update

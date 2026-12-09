@@ -26,6 +26,14 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;
 
+    // A command file runs at a fixed size with the default layout, so its pictures look the same on every machine
+    if (CommandLine.GetValue("RunFile").IsSet())
+    {
+        Desc->bScripted = true;
+        Desc->WindowWidth = 1920;
+        Desc->WindowHeight = 1080;
+    }
+
     // The editor opens the startup scene in its edit world; Play copies it into the play world
     const FAssetId StartupScene = Desc->StartupScene;
     Desc->StartupScene = FAssetId();

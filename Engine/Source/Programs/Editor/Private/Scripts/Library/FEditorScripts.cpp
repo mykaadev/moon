@@ -1,6 +1,7 @@
 #include "Scripts/Library/FEditorScripts.h"
 
 #include "Application/MApplication.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -10,6 +11,7 @@
 #include "Profiling/Library/FTrace.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "World/MWorld.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogEditorScripts{"EditorScripts"};
@@ -79,6 +81,34 @@ void FEditorScripts::Register(MEditor& Editor)
                 "background tasks"));
         }
         return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
+    },
+    });
+    Commands.Register({
+        .Id = "script.expect",
+        .Title = "Expect",
+        .Category = "Script",
+        .Description = "Fails unless the open scene has an entity of that name, or with --missing has none: a check "
+                       "that the lines before it did what they should.",
+        .Inputs =
+            {
+                {.Name = "entity", .Type = "entity", .bRequired = true, .Description = "The entity's name or #number"},
+                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity"},
+            },
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Reference = *Arguments.Find("entity");
+        const bool bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), Reference).IsOk();
+        const bool bMissing = Arguments.IsOn("missing");
+        if (bFound && bMissing)
+        {
+            return MakeError("Expected no entity '{}', but there is one.", Reference);
+        }
+        if (!bFound && !bMissing)
+        {
+            return MakeError("Expected an entity '{}', but there is none.", Reference);
+        }
+        return FCommandResult{.Message = bFound ? FString::Format("'{}' is there, as expected.", Reference)
+                                                : FString::Format("'{}' is not there, as expected.", Reference)};
     },
     });
     Commands.Register({

@@ -6,7 +6,6 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
-#include "Modules/MModule.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
 
@@ -24,7 +23,8 @@ TResult<void> MCliSession::Start()
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    MModule::RegisterAllTypes(MModule::CreateLinked(), Types);
+    Modules = MModule::CreateLinked();
+    MModule::RegisterAllTypes(Modules, Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 
@@ -47,9 +47,9 @@ TResult<void> MCliSession::Start()
             .Prefabs = Prefabs.Get(),
             .Meshes = Meshes.Get(),
             .GetSelection = [this]()
-            {
-                return Selection;
-            },
+    {
+        return Selection;
+    },
             .Select = Select,
         });
     const auto GetScene = [this]() -> MSceneDocument&
@@ -59,6 +59,12 @@ TResult<void> MCliSession::Start()
     FSceneCommands::Register(Commands, {.GetScene = GetScene, .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
+
+    // The commands of the linked modules, as in the editor
+    for (const TUniquePtr<MModule>& Module : Modules)
+    {
+        Module->RegisterCommands(Commands);
+    }
     return {};
 }
 
@@ -125,9 +131,9 @@ FString MCliSession::Help(FStringView Id) const
     TArray<FCommandDesc> Sorted = Commands.GetCommands();
     Sorted.Sort(
         [](const FCommandDesc& Left, const FCommandDesc& Right)
-        {
-            return Left.Category != Right.Category ? Left.Category < Right.Category : Left.Id < Right.Id;
-        });
+    {
+        return Left.Category != Right.Category ? Left.Category < Right.Category : Left.Id < Right.Id;
+    });
     for (const FCommandDesc& Command : Sorted)
     {
         if (Command.Category != Category)

@@ -92,6 +92,14 @@ enum class EUIConfirm : uint8
     Cancelled, // The user pressed Cancel or Escape
 };
 
+// What was clicked on a task progress row in the frame
+enum class EUITaskClick : uint8
+{
+    None,
+    Row,    // The row, away from Cancel
+    Cancel, // The row's Cancel
+};
+
 // Where a canvas over an area draws: under every panel, or into the panel being drawn
 enum class EUICanvasLayer : uint8
 {

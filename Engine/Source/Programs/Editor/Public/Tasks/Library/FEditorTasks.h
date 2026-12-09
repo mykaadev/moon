@@ -36,9 +36,6 @@ public: // Functions
     /** The running tasks, oldest first */
     [[nodiscard]] static const TArray<FEditorTask>& GetTasks(const FEditorTaskData& Data) { return Data.Tasks; }
 
-    /** How far Task got, from 0 to 1, or 0 while its steps are not known */
-    [[nodiscard]] static float GetFraction(const FEditorTask& Task);
-
     /** The steps of Task as "12 / 340", or empty while they are not known */
     [[nodiscard]] static FString GetStepText(const FEditorTask& Task);
 

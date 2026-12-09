@@ -15,11 +15,4 @@ public: // Functions
 
     /** Adds the commands to Commands */
     static void Register(class MCommands& Commands);
-
-private: // Functions
-    /** Says what the entity --entity holds: its children, its behaviors and where it is */
-    [[nodiscard]] static TResult<FCommandResult> Describe(class MCommands& Commands, const class MCommandArguments& Arguments);
-
-    /** Counts the entities of the open scene */
-    [[nodiscard]] static TResult<FCommandResult> Count(class MCommands& Commands);
 };

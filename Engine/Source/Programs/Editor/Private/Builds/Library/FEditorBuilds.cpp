@@ -79,7 +79,9 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
             return false;
         }
         Update(Editor);
-        Build->GetSteps(Task.Done, Task.Total);
+        const FBuildSteps Steps = Build->GetSteps();
+        Task.Done = Steps.Done;
+        Task.Total = Steps.Total;
         if (Build->GetState() == EBuildState::Failed)
         {
             Task.Error = Build->GetStatus();

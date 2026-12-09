@@ -461,6 +461,8 @@ function(engine_project Name)
                 COMMAND "${CMAKE_COMMAND}" "-DEditor=$<TARGET_FILE:${Name}Editor>" "-DCommands=${EditorScript}"
                     "-DOutput=${CMAKE_CURRENT_BINARY_DIR}/EditorScripts/${ScriptName}" -P "${ENGINE_CMAKE_DIR}/RunEditorScript.cmake"
                 ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
+            # They draw with the GPU even when hidden, so a machine without one skips them with ctest -LE Gpu
+            set_tests_properties(${Name}Editor.Script.${ScriptName} PROPERTIES TIMEOUT 120 LABELS Gpu)
         endforeach()
 
         # The command-line tool: the editor's commands without a window, as <Name>CLI

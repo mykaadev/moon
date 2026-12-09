@@ -141,7 +141,7 @@ class Component extends DCLogic {
         M('Move to Folder', '', '', { sub: [M('Enemies', '', 'entity.move'), M('Out of Its Folder', '', 'entity.move')] }),
         M('Prefab', '', '', { sep: true, disabled: true, why: 'Prefabs are not built yet: they come with the asset step of the roadmap' }),
         M('Focus in Viewport', 'F', 'view.focus', { sep: true }), M('Show References', 'Alt Shift R', 'entity.references'), M('Switch Off', '', 'entity.setActive'),
-        M('Preview Loot Drops', '', 'loot.preview', { plugin: true, sep: true, disabled: true, why: 'Waits for plugins: a plugin adds its own items here' }),
+        M('Describe Entity', '', 'sandbox.describe', { plugin: true, sep: true }),
         M('Delete', 'Del', 'entity.delete', { danger: true, sep: true })
       ] },
       content: { kind: 'menu', label: 'Content browser · asset', sub: 'right-click tiles_moon.png', ext: 'ContentBrowser.Context', header: 'tiles_moon.png · Texture', x: 120, y: 360, items: [

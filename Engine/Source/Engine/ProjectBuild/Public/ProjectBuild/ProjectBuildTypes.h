@@ -19,3 +19,13 @@ enum class EBuildTarget : uint8
     Game,   // <Project>, the game
     Editor, // <Project>Editor, the project's editor
 };
+
+// How far a build got, from the build tool's newest "[step/steps]" line; both 0 before the first
+struct FBuildSteps final
+{
+    /** The steps done */
+    int32 Done = 0;
+
+    /** The steps in all */
+    int32 Total = 0;
+};

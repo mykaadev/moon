@@ -191,7 +191,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     FStatusBarView View{.State = FString("Ready"), .StateTone = EUITone::Accent};
     if (const MProjectBuildTask* const Build = FEditorBuilds::GetTask(Editor); Build != nullptr && Build->IsBuilding())
     {
-        View.State = FString::Format("Building {:.0f}%", Build->GetProgress() * 100.0f);
+        View.State = "Building";
     }
     else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
     {

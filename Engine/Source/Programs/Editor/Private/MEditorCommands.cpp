@@ -538,9 +538,10 @@ void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
     const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
                                                             : TResult<FCommandResult>(Arguments.GetError());
+    // A failed command prints as an error, which also fails its line in a command file
     if (Result.IsError())
     {
-        Console.Print(Result.GetError().Message, EConsoleTone::Warning);
+        Console.Print(Result.GetError().Message, EConsoleTone::Error);
     }
     else if (!Result->Message.IsEmpty())
     {
@@ -563,7 +564,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         const TResult<MEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
         if (Entity.IsError())
         {
-            Console.Print(Entity.GetError().Message, EConsoleTone::Warning);
+            Console.Print(Entity.GetError().Message, EConsoleTone::Error);
             continue;
         }
         Found.Remove(*Entity);

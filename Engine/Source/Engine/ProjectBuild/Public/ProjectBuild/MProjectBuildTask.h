@@ -52,8 +52,8 @@ public: // Functions
     /** How far the build got, from 0 to 1, from the build tool's newest "[step/steps]" line */
     [[nodiscard]] float GetProgress() const;
 
-    /** The steps done and the steps in all, from the build tool's newest "[step/steps]" line; both 0 before the first */
-    void GetSteps(int32& OutDone, int32& OutTotal) const;
+    /** The steps done and the steps in all, from the build tool's newest "[step/steps]" line */
+    [[nodiscard]] FBuildSteps GetSteps() const;
 
     /**
      * The whole lines of Log after its first Taken characters, moving Taken past them; a last line with no line break yet

@@ -52,8 +52,11 @@ struct FApplicationDesc final
     /** True to read models from their cooked data when it is there. -NoCooked and golden-image tests turn it off, so the pixels never depend on what a machine has cooked */
     bool bReadCooked = true;
 
-    /** True for a run that a machine starts, a smoke test or a benchmark: it reads none of the user's settings and saves nothing */
-    [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet(); }
+    /** True for a run driven by a command file, which reads and saves no user settings either */
+    bool bScripted = false;
+
+    /** True for a run that a machine starts, a smoke test, a benchmark or a command file: it reads none of the user's settings and saves nothing */
+    [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet() || bScripted; }
 
     /** True when the last frame is saved: a screenshot or a golden-image test */
     [[nodiscard]] bool CapturesLastFrame() const { return !ScreenshotPath.IsEmpty() || Golden.IsSet(); }

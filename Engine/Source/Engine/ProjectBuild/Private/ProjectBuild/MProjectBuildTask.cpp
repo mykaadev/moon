@@ -133,17 +133,12 @@ float MProjectBuildTask::GetProgress() const
     {
         return 1.0f;
     }
-    int32 Done = 0;
-    int32 Total = 0;
-    GetSteps(Done, Total);
-    return Total > 0 ? static_cast<float>(Done) / static_cast<float>(Total) : 0.0f;
+    const FBuildSteps Steps = GetSteps();
+    return Steps.Total > 0 ? static_cast<float>(Steps.Done) / static_cast<float>(Steps.Total) : 0.0f;
 }
 
-void MProjectBuildTask::GetSteps(int32& OutDone, int32& OutTotal) const
+FBuildSteps MProjectBuildTask::GetSteps() const
 {
-    OutDone = 0;
-    OutTotal = 0;
-
     // The newest line that starts with "[step/steps]"
     const FStringView Text = Log.View();
     int32 End = Text.Len();
@@ -163,13 +158,12 @@ void MProjectBuildTask::GetSteps(int32& OutDone, int32& OutTotal) const
             const TOptional<int32> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt32();
             if (Step.IsSet() && Steps.IsSet() && Steps.GetValue() > 0)
             {
-                OutDone = Step.GetValue();
-                OutTotal = Steps.GetValue();
-                return;
+                return {.Done = Step.GetValue(), .Total = Steps.GetValue()};
             }
         }
         End = Start > 0 ? Start - 1 : 0;
     }
+    return {};
 }
 
 void MProjectBuildTask::Cancel()

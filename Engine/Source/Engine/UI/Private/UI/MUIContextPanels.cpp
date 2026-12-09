@@ -55,6 +55,26 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
 }
 
+FString MUIContext::FindPanelInFrontOf(FStringView Id) const
+{
+    const FUIPanel* const Panel = FindPanel(Id);
+    const ImGuiWindow* const Window =
+        Panel != nullptr ? ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr()) : nullptr;
+    if (Window == nullptr || Window->DockNode == nullptr || Window->DockNode->VisibleWindow == nullptr
+        || Window->DockNode->VisibleWindow == Window)
+    {
+        return {};
+    }
+    for (const FUIPanel& Other : Panels.GetPanels())
+    {
+        if (Other.bOpen && FUIDockTrees::GetWindowName(Other.Desc) == FStringView(Window->DockNode->VisibleWindow->Name))
+        {
+            return Other.Desc.Id;
+        }
+    }
+    return {};
+}
+
 void MUIContext::MovePanel(FStringView Id, EUIDock Dock)
 {
     PendingMoves.Add(FString(Id), Dock);

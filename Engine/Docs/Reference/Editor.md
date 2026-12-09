@@ -137,13 +137,13 @@ capture.screenshot --file=Saved/Shots/Arena.png
 capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
-`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not); a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
 
-`capture.screenshot` saves the viewport, any panel by its id (it comes to the front first), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
+`capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
 ### Menus that modules extend
 
-A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. The editor calls each module's `RegisterCommands` after its own:
+A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. The editor and `<Project>CLI` call each module's `RegisterCommands` after their own:
 
 ```cpp
 void RegisterCommands(MCommands& Commands) override
@@ -172,12 +172,17 @@ Work that takes many frames, such as a build, runs as a background task in the e
 ```cpp
 FEditorTasks::Start(Editor.GetTaskData(), {
     .Text = "Building Sandbox (Development)",
-    .Update = [&](FEditorTask& Task) { Build.Update(); Build.GetSteps(Task.Done, Task.Total); return Build.IsBuilding(); },
+    .Update = [&](FEditorTask& Task) {
+        Build.Update();
+        Task.Done = Build.GetSteps().Done;
+        Task.Total = Build.GetSteps().Total;
+        return Build.IsBuilding();
+    },
     .Cancel = [&]() { Build.Cancel(); },
 });
 ```
 
-The status bar shows the newest task as a strip: a dot, its text, its steps as `12 / 340`, a thin bar and Cancel, with `+2` when more run. A click on the strip lists every task, each with its own bar and Cancel. A task leaves the list once it has ended.
+The status bar shows the newest task as a strip after the scene name: a dot, its text, its steps as `12 / 340`, a thin bar and Cancel, with a `+2` tag when more run. A click on the strip lists every task in the same row widget, `SUI::TaskProgress`. While a build runs, the state chip just says `Building`; the strip is the one progress view. A task leaves the list once it has ended.
 
 | Command | Does |
 | --- | --- |

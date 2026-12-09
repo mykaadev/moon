@@ -67,6 +67,9 @@ public: // Functions
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
     [[nodiscard]] bool IsPanelInFront(FStringView Id) const;
 
+    /** The panel in front of the dock that holds the panel Id, or empty when Id floats or is in front itself */
+    [[nodiscard]] FString FindPanelInFrontOf(FStringView Id) const;
+
     /** The corner and size of the panel Id as last drawn, in pixels of the frame; false while it is not shown */
     [[nodiscard]] bool FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const;
 
