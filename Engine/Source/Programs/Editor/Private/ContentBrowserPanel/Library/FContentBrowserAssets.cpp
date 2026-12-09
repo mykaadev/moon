@@ -9,7 +9,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "UI/Widgets/SUI.h"
 
 FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
@@ -124,13 +123,10 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
     case EContentAction::ShowReferences:
     case EContentAction::Delete:
         return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
-    case EContentAction::RowsCompact:
-    case EContentAction::RowsComfortable:
     case EContentAction::TilesSmall:
     case EContentAction::TilesMedium:
     case EContentAction::TilesLarge:
-    case EContentAction::ToggleFilters:
-    case EContentAction::ToggleFilterChip:
+    case EContentAction::ToggleType:
     case EContentAction::ClearFilters:
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
         break;
@@ -150,7 +146,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     const FAssetEntry Entry = *Found;
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
-    // The kind, the name, a line about it, where it is, its id and the file that keeps the id
+    // The kind, the name, a line about it and where it is
     const FStringView TypeName = FAssetThumbnails::GetTypeName(Entry.Type);
     View.bHasAsset = true;
     View.TypeTag = FString(TypeName).ToUpper();
@@ -160,9 +156,6 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.MoreLine = Data.InfoMore;
     View.MoreTooltip = Data.InfoWarnings;
     View.Path = FAssetCommands::GetContentPath(Entry, Registry);
-    View.FullId = Entry.Id.ToString();
-    View.ShortId = View.FullId.Left(13);
-    View.MetaFile = FPath::GetFileName(FString::Format("{}.meta", Entry.SourcePath));
     View.Note = Data.Note;
     View.bNoteFailed = Data.bNoteFailed;
     View.bCanEdit = !Editor.IsPlaying();
@@ -267,10 +260,4 @@ void FContentBrowser::ConfirmDelete(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", MCommandArguments().Set("force", "true"));
     Data.bConfirmingDelete = false;
-}
-
-FRunResult FContentBrowser::CopyId(const FContentBrowserData& Data)
-{
-    SUI::CopyToClipboard(Data.Selected.ToString());
-    return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};
 }

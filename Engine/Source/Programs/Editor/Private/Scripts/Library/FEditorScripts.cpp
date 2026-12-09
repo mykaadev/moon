@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -97,7 +98,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Inputs =
             {
                 {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
-                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details for its More menu, or Outliner or Viewport for the selection's right-click menu"},
+                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, or Outliner or Viewport for the selection's right-click menu"},
                 {.Name = "item", .Type = "FString", .Description = "The item's label in --menu, such as Save All"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
             },
@@ -164,6 +165,14 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     if (Name.Equals("Details", ECaseSensitivity::Insensitive))
     {
         return FDetails::BuildMoreMenu(Editor);
+    }
+    if (Name.Equals("Content", ECaseSensitivity::Insensitive))
+    {
+        return FContentBrowser::BuildMoreMenu(FContentBrowserData{});
+    }
+    if (Name.Equals("ContentFilter", ECaseSensitivity::Insensitive))
+    {
+        return FContentBrowser::BuildFilterMenu(FContentBrowserData{}, Editor);
     }
     if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
     {

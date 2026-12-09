@@ -6,7 +6,7 @@
 #include "CoreMinimal.h"
 
 // The Content Browser panel (Assets.ContentBrowser). Along the top: the folder as a breadcrumb,
-// the search, the view options, Import… and a chip for each kind of asset. Then three columns,
+// the search, the filter, Import… and ⋯. Then three columns,
 // which bars between them resize: the folders of Content as a striped tree; the assets of the
 // folder as tiles; and the selected asset's details, actions and references
 class SContentBrowserPanel final : public SEditorPanel
@@ -21,6 +21,9 @@ public: // Functions
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 
+    /** The selected asset; not valid when none is */
+    [[nodiscard]] FAssetId GetSelected() const { return Data.Selected; }
+
 private:
     //~ Begin SEditorPanel
     [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
@@ -31,17 +34,14 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws the breadcrumb, the search, the view options, Import… and the kind chips */
+    /** Draws the breadcrumb, the search, the filter, Import… and ⋯ */
     void DrawToolBar();
 
     /** Draws the breadcrumb */
     void DrawCrumbs();
 
-    /** Draws the search, the view options and Import… */
+    /** Draws the search, the filter menu, Import… and the ⋯ menu */
     void DrawSearchAndImport();
-
-    /** Draws the row of kind chips */
-    void DrawFilterChips();
 
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<FMenuItem>& Items);
@@ -61,7 +61,7 @@ private:
     /** Draws the selected asset's kind, its name or the field that renames it, and the lines about it */
     void DrawDetailsHeader(const FContentDetailsView& Details);
 
-    /** Draws where the asset is, its id, the file that keeps the id, and the last command's note */
+    /** Draws where the asset is and the last command's note */
     void DrawIdentity(const FContentDetailsView& Details);
 
     /** Draws Rename, Duplicate, Move… and Delete, or the rename's buttons while it is typed */

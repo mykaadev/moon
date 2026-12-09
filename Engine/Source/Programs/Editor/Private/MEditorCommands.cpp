@@ -468,6 +468,29 @@ void MEditor::RegisterWindowCommands()
     },
     });
     Commands->Register({
+        .Id = "asset.copyid",
+        .Title = "Copy Asset Id",
+        .Category = "Asset",
+        .Description = "Puts an asset's id on the clipboard: the asset given, or the one selected in the Content Browser.",
+        .Inputs = {{.Name = "asset", .Type = "asset id or path"}},
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        FAssetId Id = ContentBrowser->GetSelected();
+        if (const FString* const Asset = Arguments.Find("asset"))
+        {
+            const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Asset, Application->GetAssetRegistry());
+            ENGINE_RETURN_IF_ERROR(Entry);
+            Id = Entry->Id;
+        }
+        if (!Id.IsValid())
+        {
+            return MakeError("Select an asset in the Content Browser, or give --asset.");
+        }
+        SUI::CopyToClipboard(Id.ToString());
+        return FCommandResult{.Message = FString("Copied the asset's id.")};
+    },
+    });
+    Commands->Register({
         .Id = "panel.show",
         .Title = "Show Panel",
         .Category = "View",
