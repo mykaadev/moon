@@ -90,8 +90,11 @@ public: // Functions
         };
     }
 
-    /** Command and its inputs as a line to type, such as "entity.create --name=<FString> [--parent=<entity>]" */
+    /** Command and its inputs as a line to type, such as "entity.create <name> [--parent=<entity>]" */
     [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);
+
+    /** The input of Command that may be given without its name: its first required one; null when it has none */
+    [[nodiscard]] static const FCommandInput* FindPositionalInput(const FCommandDesc& Command);
 
 private: // Variables
     /** The undo history */

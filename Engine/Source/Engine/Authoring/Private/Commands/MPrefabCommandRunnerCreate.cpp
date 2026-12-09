@@ -154,13 +154,14 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
-    const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("prefab"), *Context.Assets);
-    ENGINE_RETURN_IF_ERROR(Entry);
-    if (Entry->Type != EAssetType::Prefab && Entry->Type != EAssetType::Scene)
+    // A prefab first, then a scene of that name
+    TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("prefab"), EAssetType::Prefab);
+    if (const TResult<FAssetEntry> Scene = Context.Assets->Resolve(*Arguments.Find("prefab"), EAssetType::Scene);
+        Entry.IsError() && Scene.IsOk())
     {
-        return MakeError(
-            "{} is neither a prefab nor a scene.", FAssetCommands::GetContentPath(*Entry, *Context.Assets));
+        Entry = Scene;
     }
+    ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
     const TResult<FVector> Location = FWorldCommands::ReadLocation(Arguments, Context.GetNewLocation);
@@ -177,6 +178,6 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, *Root);
     return FCommandResult{.Message = FString::Format("Placed '{}', an instance of {}.", Root->GetName(),
-                              FAssetCommands::GetContentPath(*Entry, *Context.Assets)),
+                              MAssetRegistry::GetDisplayName(*Entry)),
         .Entity = *Root};
 }

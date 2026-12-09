@@ -13,9 +13,9 @@ static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
 void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)
 {
     const FCommandInput Asset{.Name = "asset",
-        .Type = "asset id or path",
+        .Type = "asset",
         .bRequired = true,
-        .Description = "The asset's id, or its path in Content such as Sprites/Ship.png"};
+        .Description = "The asset's name, its path in Content such as Sprites/Ship, or its id"};
     const FCommandInput Folder{.Name = "folder",
         .Type = "folder in Content",
         .Description = "Such as Sprites/Ships; left out, the top of Content"};
@@ -79,40 +79,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
                        "compresses its images, so loads read the result instead. Models already cooked as they are "
                        "now are skipped.",
         .Inputs = {{.Name = "asset",
-            .Type = "asset id or path",
-            .Description = "The model's id, or its path in Content; left out, every model"}},
+            .Type = "asset",
+            .Description = "The model's name, its path in Content, or its id; left out, every model"}},
         .Run = MCommands::Bind(&FAssetFiles::Cook, Context)});
-}
-
-FString FAssetCommands::GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets)
-{
-    const FString Content = FPath::Normalize(Assets.GetContentDirectory());
-    const FString Source = FPath::Normalize(Entry.SourcePath);
-    return Source.StartsWith(Content) && Source.Len() > Content.Len() ? FString(Source.View().Mid(Content.Len() + 1))
-                                                                      : Source;
-}
-
-TResult<FAssetEntry> FAssetCommands::FindAsset(FStringView Text, const MAssetRegistry& Assets)
-{
-    // An id, or a path in Content; a scene also answers to its folder, such as Scenes/Arena
-    if (const TOptional<FAssetId> Id = FAssetId::Parse(Text); Id.IsSet())
-    {
-        if (const FAssetEntry* const Entry = Assets.Find(Id.GetValue()))
-        {
-            return *Entry;
-        }
-        return MakeError("No asset has the id {}.", Text);
-    }
-    const FString Wanted = FPath::Normalize(Text);
-    for (const FAssetEntry& Entry : Assets.GetEntries())
-    {
-        const FString Path = GetContentPath(Entry, Assets);
-        if (Path == Wanted || (IsFolderAsset(Entry.Type) && FPath::GetDirectory(Path) == Wanted))
-        {
-            return Entry;
-        }
-    }
-    return MakeError("No asset is at '{}' in Content. Give its id, or its path such as Sprites/Ship.png.", Text);
 }
 
 bool FAssetCommands::IsFolderAsset(EAssetType Type)
@@ -136,7 +105,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         {
             continue;
         }
-        const FString Path = GetContentPath(Entry, *Context.Assets);
+        const FString Path = Context.Assets->GetContentPath(Entry);
         const bool bFolderAsset = IsFolderAsset(Entry.Type);
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {

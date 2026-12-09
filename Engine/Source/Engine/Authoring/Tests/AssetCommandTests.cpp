@@ -28,7 +28,10 @@ public: // Functions
         FWorldCommands::Register(Commands, {.Types = &Types});
         FSceneCommands::Register(Commands,
             {.GetScene = [this]() -> MSceneDocument&
-        { return Scene; },
+        {
+            return Scene;
+        },
+                .Assets = Registry.Get(),
                 .OnSceneAdded = [this]()
         {
             (void)FAssetImporter::ImportNewFiles(Content);
@@ -60,7 +63,9 @@ public: // Functions
             .Types = &Types,
             .ProjectFile = ProjectFile,
             .OnChanged = [this]()
-        { Rescan(); }};
+        {
+            Rescan();
+        }};
     }
 
     /** Runs Line and checks that it worked */
@@ -87,7 +92,7 @@ public: // Functions
     /** The asset at Path in Content */
     [[nodiscard]] FAssetEntry Find(FStringView Path) const
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(Path, *Registry);
+        const TResult<FAssetEntry> Entry = Registry->Resolve(Path);
         INFO(Path);
         REQUIRE(Entry.IsOk());
         return *Entry;
@@ -142,7 +147,7 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
 {
     FAssetCommandTest Test;
     const FAssetId Ship = Test.GetShipId();
-    CHECK(Test.Run("asset.rename --asset=Sprites/Ship.png --name=Lander").Message.Contains("keeps its id"));
+    CHECK(Test.Run("asset.rename Sprites/Ship --name=Lander").Message == "Renamed Ship to Lander.");
     CHECK(Test.Find("Sprites/Lander.png").Id == Ship);
     CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Test.Content, "Sprites/Ship.png.meta")));
 
@@ -154,9 +159,10 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
     const FAssetId Arena = Test.Find("Scenes/Arena").Id;
     Test.Run("asset.rename --asset=Scenes/Arena --name=Crater");
     CHECK(Test.Find("Scenes/Crater/Crater.scene").Id == Arena);
-    Test.Run("scene.open --scene=Scenes/Crater");
+    Test.Run("scene.open Crater");
     CHECK(Test.World->GetEntityCount() == 2);
-    CHECK(Test.Fail("asset.delete --asset=Scenes/Crater").Contains("open scene"));
+    CHECK(Test.Fail("asset.delete Crater").Contains("Crater is the open scene"));
+    CHECK(Test.Fail("scene.open Lander").Contains("No Scene asset is named 'Lander'"));
     CHECK(Test.Fail(FString::Format("asset.rename --asset={} --name=Bad/Name", Ship.ToString())).Contains("slashes"));
 }
 
@@ -206,7 +212,8 @@ TEST_CASE("Importing copies a file into Content with a new id")
     const FString Outside = FPath::Combine(Test.Project, "Rock.png");
     REQUIRE(FFileSystem::WriteTextFile(Outside, "not a real picture").IsOk());
     CHECK(Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside))
-            .Message.Contains("as Texture"));
+              .Message
+        == "Imported Rock (Texture).");
     CHECK(Test.Find("Sprites/Rocks/Rock.png").Id.IsValid());
     Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside));
     CHECK(Test.Find("Sprites/Rocks/Rock_2.png").Id != Test.Find("Sprites/Rocks/Rock.png").Id);

@@ -56,7 +56,7 @@ TResult<void> MCliSession::Start()
     {
         return *Scene;
     };
-    FSceneCommands::Register(Commands, {.GetScene = GetScene, .OnSceneAdded = Rescan});
+    FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
 
@@ -75,7 +75,7 @@ TResult<void> MCliSession::OpenScene(FStringView Reference, FAssetId StartupScen
     {
         if (const FAssetEntry* const Entry = Assets->Find(StartupScene))
         {
-            Wanted = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, *Assets));
+            Wanted = FPath::GetDirectory(Assets->GetContentPath(*Entry));
         }
     }
     if (Wanted.IsEmpty())

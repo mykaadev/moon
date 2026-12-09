@@ -23,9 +23,10 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
         .Description = "Places an instance of a prefab, or of a scene: its entities, which follow it, under a new root "
                        "named after the scene.",
         .Inputs = {{.Name = "prefab",
-                       .Type = "asset id or path",
+                       .Type = "asset",
                        .bRequired = true,
-                       .Description = "A prefab or a scene, such as Prefabs/Rock or Scenes/Arena"},
+                       .Description = "A prefab or a scene: its name, its path in Content such as Prefabs/Rock, or "
+                                      "its id"},
             {.Name = "location", .Type = "FVector"},
             {.Name = "parent", .Type = "entity"}},
         .bUndoable = true,

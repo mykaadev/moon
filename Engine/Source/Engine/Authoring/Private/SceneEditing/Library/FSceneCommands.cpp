@@ -1,5 +1,6 @@
 #include "SceneEditing/Library/FSceneCommands.h"
 
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -22,9 +23,9 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Description = "Loads a scene into the edit world, in place of the open one. The undo history starts again.",
         .Shortcut = "Ctrl O",
         .Inputs = {{.Name = "scene",
-                       .Type = "FString",
+                       .Type = "asset",
                        .bRequired = true,
-                       .Description = "The scene's folder in Content, such as Scenes/Arena"},
+                       .Description = "The scene's name, its path in Content such as Scenes/Arena, or its id"},
             Discard},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&Open, Context)});
@@ -44,9 +45,9 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Description = "Opens a prefab to change it with the same commands as a scene. Saving it updates every "
                        "instance that did not change a value itself.",
         .Inputs = {{.Name = "prefab",
-                       .Type = "FString",
+                       .Type = "asset",
                        .bRequired = true,
-                       .Description = "The prefab's folder in Content, such as Prefabs/Ship"},
+                       .Description = "The prefab's name, its path in Content such as Prefabs/Ship, or its id"},
             Discard},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&EditPrefab, Context)});
@@ -58,6 +59,17 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
                        "not change them.",
         .Shortcut = "Ctrl S",
         .Run = MCommands::Bind(&SaveAll, Context)});
+}
+
+TResult<FString> FSceneCommands::FindFolder(FStringView Text, EAssetType Kind, const FSceneCommandContext& Context)
+{
+    if (Context.Assets == nullptr)
+    {
+        return FString(Text);
+    }
+    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Text, Kind);
+    ENGINE_RETURN_IF_ERROR(Entry);
+    return FPath::GetDirectory(Context.Assets->GetContentPath(*Entry));
 }
 
 TResult<FCommandResult> FSceneCommands::New(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
@@ -72,7 +84,9 @@ TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments,
 {
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
-    const TResult<int32> Opened = Scene.Open(*Arguments.Find("scene"));
+    const TResult<FString> Folder = FindFolder(*Arguments.Find("scene"), EAssetType::Scene, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
+    const TResult<int32> Opened = Scene.Open(*Folder);
     ENGINE_RETURN_IF_ERROR(Opened);
     return FCommandResult{.Message = FString::Format("Opened {} ({} entities).", Scene.GetName(), *Opened)};
 }
@@ -97,12 +111,13 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
 TResult<FCommandResult> FSceneCommands::EditPrefab(
     const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
-    const FString Reference = *Arguments.Find("prefab");
+    const TResult<FString> Folder = FindFolder(*Arguments.Find("prefab"), EAssetType::Prefab, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
+    const FString& Reference = *Folder;
     MSceneDocument& Scene = Context.GetScene();
     if (!FFileSystem::IsFile(MSceneDocument::GetPrefabFile(Scene.GetContentDirectory(), Reference)))
     {
-        return MakeError(
-            "'{}' is not a prefab: give the prefab's folder in Content, such as Prefabs/Ship.", Reference);
+        return MakeError("'{}' is not a prefab: give the prefab's name, such as Ship.", Reference);
     }
 
     // A tool may open it beside the scene; otherwise it takes the scene document's place
@@ -112,7 +127,9 @@ TResult<FCommandResult> FSceneCommands::EditPrefab(
     }
     const TResult<int32> Opened = Context.OpenPrefab ? Context.OpenPrefab(Reference) : Scene.Open(Reference);
     ENGINE_RETURN_IF_ERROR(Opened);
-    const FString Name = Context.OpenPrefab ? FPath::GetFileName(Reference) : Scene.GetName();
+    const FString Name = Context.OpenPrefab
+        ? FPath::GetBaseFileName(MSceneDocument::GetPrefabFile(Scene.GetContentDirectory(), Reference))
+        : Scene.GetName();
     return FCommandResult{.Message = FString::Format("Editing the prefab {} ({} entities).", Name, *Opened)};
 }
 

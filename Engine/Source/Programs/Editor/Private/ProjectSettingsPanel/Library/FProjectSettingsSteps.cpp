@@ -130,7 +130,7 @@ FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView 
 }
 
 void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel,
-                                          TArray<FAssetChoiceView>& OutChoices)
+    TArray<FAssetChoiceView>& OutChoices)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
     const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
@@ -140,18 +140,18 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
     }
     else if (Entry != nullptr)
     {
-        OutLabel = FPath::GetFileName(Entry->SourcePath);
+        OutLabel = MAssetRegistry::GetDisplayName(*Entry);
     }
     else
     {
-        OutLabel = FString::Format("Missing \xC2\xB7 {}", Id.ToString().Left(8));
+        OutLabel = FString("Missing");
     }
     OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
     for (const FAssetEntry& Candidate : Registry.GetEntries())
     {
         if (Candidate.Type == Type)
         {
-            OutChoices.Add({.Id = Candidate.Id, .Label = FPath::GetFileName(Candidate.SourcePath), .bChosen = Candidate.Id == Id});
+            OutChoices.Add({.Id = Candidate.Id, .Label = MAssetRegistry::GetDisplayName(Candidate), .bChosen = Candidate.Id == Id});
         }
     }
 }
@@ -168,8 +168,8 @@ bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSe
         return Section == Data.Section;
     }
     return Info.Name.Contains(Data.Search, ECaseSensitivity::Insensitive)
-           || Info.Description.Contains(Data.Search, ECaseSensitivity::Insensitive)
-           || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
+        || Info.Description.Contains(Data.Search, ECaseSensitivity::Insensitive)
+        || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
 }
 
 void FProjectSettingsSteps::SetField(FSettingRowView& Row, FProjectSettingsData& Data, const FSettingInfo& Info, bool bEditing)

@@ -194,7 +194,8 @@ void SCommandPalette::DrawDetails(const FCommandDesc& Command, float Width)
     {
         SUI::SectionLabel("Inputs");
         SUI::SetNextWidth(Width - SUI::Scaled(24.0f));
-        if (SUI::TextField("Palette.Inputs", Inputs, "--name=value"))
+        if (SUI::TextField(
+                "Palette.Inputs", Inputs, MCommands::GetUsage(Command).Mid(Command.Id.Len()).TrimStartAndEnd()))
         {
             FPalette::SetInputs(Data, Inputs);
         }

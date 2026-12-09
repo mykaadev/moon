@@ -5,7 +5,6 @@
 #include "Assets/MAssetRegistry.h"
 #include "Common/Library/FProperties.h"
 #include "Components/MComponentRegistry.h"
-#include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
@@ -278,10 +277,11 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     View.bMissing = Asset.IsValid() && Entry == nullptr;
     View.Label = !Asset.IsValid()
         ? FString("None")
-        : (Entry != nullptr ? FPath::GetFileName(Entry->SourcePath)
-                            : FString::Format("Missing \xC2\xB7 {}", Asset.ToString().Left(8)));
-    View.Tooltip = View.bMissing ? FString("No asset has this id: it was deleted, or its .meta file is gone")
-                                 : FString("An asset, kept by its id, so it survives renames and moves");
+        : (Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Missing"));
+    View.Tooltip = View.bMissing ? FString("The asset was deleted, or its .meta file is gone.")
+        : Entry != nullptr
+        ? FString::Format("{}\nContent/{}", FAssetTypes::GetName(Entry->Type), Context.Assets->GetContentPath(*Entry))
+        : FString();
     View.Choices.Add(FString("None"));
     View.Chosen = Asset.IsValid() ? IndexNone : 0;
     const bool bPictured = static_cast<bool>(Context.DescribeAsset);
@@ -298,7 +298,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     for (const FAssetEntry& Candidate : GetAssetChoices(Property, Context))
     {
         View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
-        View.Choices.Add(FPath::GetFileName(Candidate.SourcePath));
+        View.Choices.Add(MAssetRegistry::GetDisplayName(Candidate));
         if (bPictured)
         {
             View.Thumbnails.Add(Context.DescribeAsset(Candidate));
@@ -360,7 +360,7 @@ TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Prope
     }
     Choices.Sort([](const FAssetEntry& A, const FAssetEntry& B)
     {
-        return FPath::GetFileName(A.SourcePath) < FPath::GetFileName(B.SourcePath);
+        return MAssetRegistry::GetDisplayName(A) < MAssetRegistry::GetDisplayName(B);
     });
     return Choices;
 }

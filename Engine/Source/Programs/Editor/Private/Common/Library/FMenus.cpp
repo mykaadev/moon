@@ -3,8 +3,6 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
@@ -96,8 +94,8 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView W
         ++Count;
         const FString Line = FString::Format("prefab.place --prefab={} {}", Entry.Id.ToString(), Where);
         FMenuItem Item = Lines(Editor, "prefab.place",
-            FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Registry)), TArrayView<const FString>(&Line, 1));
-        Item.Value = FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath));
+            MAssetRegistry::GetDisplayName(Entry), TArrayView<const FString>(&Line, 1));
+        Item.Value = FString::Format("Place {}", MAssetRegistry::GetDisplayName(Entry));
         Items.Add(MoveTemp(Item));
     }
     if (Count == 0)

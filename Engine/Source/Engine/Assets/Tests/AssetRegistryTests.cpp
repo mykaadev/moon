@@ -94,3 +94,59 @@ TEST_CASE("A reflected asset id saves as its GUID text and reads back")
     CHECK(Read.Texture == Value.Texture);
     CHECK(FPropertyText::Read(User, &Read, "Texture = \"not a guid\"").IsError());
 }
+
+TEST_CASE("An asset shows by its name and is found by its name, its path with or without extension, or its id")
+{
+    const MTemporaryDirectory Temporary;
+    const auto Add = [&Temporary](FStringView Path, FStringView Type)
+    {
+        const FAssetId Id = FAssetId::New();
+        Temporary.WriteFile(Path, "bytes");
+        Temporary.WriteFile(
+            FString::Format("{}.meta", Path), FString::Format("[Asset]\nId = \"{}\"\nType = \"{}\"\n", Id, Type));
+        return Id;
+    };
+    const FAssetId Ship = Add("Sprites/Ship.png", "Texture");
+    const FAssetId CrateMesh = Add("Meshes/Crate.glb", "Mesh");
+    const FAssetId CratePrefab = Add("Prefabs/Crate/Crate.prefab", "Prefab");
+    const FAssetId Arena = Add("Scenes/Arena/Arena.scene", "Scene");
+    const FAssetId Chase = Add("Prefabs/Camera/ChaseCamera.prefab", "Prefab");
+    const TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath());
+    REQUIRE(Created.IsOk());
+    const MAssetRegistry& Registry = *Created.GetValue();
+
+    // Names never show the extension; the path in Content keeps it
+    CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Ship)) == "Ship");
+    CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Arena)) == "Arena");
+    CHECK(Registry.GetContentPath(*Registry.Find(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
+
+    const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<EAssetType> Kind = {})
+    {
+        const TResult<FAssetEntry> Entry = Registry.Resolve(Text, Kind);
+        INFO(Text);
+        REQUIRE(Entry.IsOk());
+        CHECK(Entry->Id == Wanted);
+    };
+    Resolves("Sprites/Ship.png", Ship);
+    Resolves("Content/Sprites/Ship", Ship);
+    Resolves("ship", Ship);
+    Resolves("Ship.png", Ship);
+    Resolves(Ship.ToString(), Ship);
+    Resolves("Meshes/Crate", CrateMesh);
+    Resolves("Prefabs/Crate", CratePrefab);
+    Resolves("Prefabs/Crate/Crate", CratePrefab);
+    Resolves("Crate", CratePrefab, EAssetType::Prefab);
+    Resolves("Crate", CrateMesh, EAssetType::Mesh);
+    Resolves("Arena", Arena);
+    Resolves("Prefabs/Camera", Chase);
+    Resolves("ChaseCamera", Chase);
+
+    // An ambiguous name lists its matches; a wrong kind or a missing asset says so
+    const TResult<FAssetEntry> Ambiguous = Registry.Resolve("Crate");
+    REQUIRE(Ambiguous.IsError());
+    CHECK(Ambiguous.GetError().Message.Contains("Meshes/Crate.glb (Mesh)"));
+    CHECK(Ambiguous.GetError().Message.Contains("Prefabs/Crate/Crate.prefab (Prefab)"));
+    CHECK(Registry.Resolve(Ship.ToString(), EAssetType::Scene).IsError());
+    CHECK(Registry.Resolve("Rover").IsError());
+    CHECK(Registry.Resolve("Ship", EAssetType::Scene).GetError().Message.Contains("No Scene asset is named 'Ship'"));
+}

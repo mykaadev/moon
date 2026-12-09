@@ -54,7 +54,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     // What the menu is about, then opening, editing, creating, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
     Items.Add(FMenus::Header(FString::Format(
-        "{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
+        "{} \xC2\xB7 {}", MAssetRegistry::GetDisplayName(*Entry), FAssetThumbnails::GetTypeName(Entry->Type))));
     if (Entry->Type == EAssetType::Scene)
     {
         Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
@@ -169,11 +169,11 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.bHasAsset = true;
     View.TypeTag = FString(TypeName).ToUpper();
     View.Tone = FContentBrowserSteps::GetTone(Entry.Type);
-    View.Name = FPath::GetBaseFileName(Entry.SourcePath);
+    View.Name = MAssetRegistry::GetDisplayName(Entry);
     View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
     View.MoreLine = Data.InfoMore;
     View.MoreTooltip = Data.InfoWarnings;
-    View.Path = FAssetCommands::GetContentPath(Entry, Registry);
+    View.Path = FString::Format("Content/{}", Registry.GetContentPath(Entry));
     View.FullId = Entry.Id.ToString();
     View.ShortId = View.FullId.Left(13);
     View.MetaFile = FPath::GetFileName(FString::Format("{}.meta", Entry.SourcePath));
@@ -188,7 +188,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.bDeleteBreaks = !Data.References.IsEmpty();
     View.DeleteTitle = View.bDeleteBreaks
         ? FString::Format("{} will break", FString::FormatCount(Data.References.Num(), "reference", "references"))
-        : FString::Format("Delete {}?", FPath::GetFileName(Entry.SourcePath));
+        : FString::Format("Delete {}?", MAssetRegistry::GetDisplayName(Entry));
     View.DeleteText = View.bDeleteBreaks
         ? FString("They keep pointing at this id and show up in Problems until you fix them. The files go to the "
                   "project's Saved/Deleted folder, from where they can be put back.")
@@ -205,7 +205,9 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     {
         if (const FAssetEntry* const Used = Registry.Find(Dependency))
         {
-            View.Dependencies.Add({.Id = Dependency, .Path = FAssetCommands::GetContentPath(*Used, Registry)});
+            View.Dependencies.Add({.Id = Dependency,
+                .Name = MAssetRegistry::GetDisplayName(*Used),
+                .Path = FString::Format("Content/{}", Registry.GetContentPath(*Used))});
         }
     }
     return View;
@@ -220,7 +222,7 @@ void FContentBrowser::StartRename(FContentBrowserData& Data, MEditor& Editor)
     }
     Data.bRenaming = true;
     Data.bConfirmingDelete = false;
-    Data.Draft = FPath::GetBaseFileName(Entry->SourcePath);
+    Data.Draft = MAssetRegistry::GetDisplayName(*Entry);
 }
 
 void FContentBrowser::SetDraft(FContentBrowserData& Data, FStringView Text)

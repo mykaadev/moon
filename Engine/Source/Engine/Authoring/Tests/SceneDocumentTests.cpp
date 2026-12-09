@@ -24,12 +24,18 @@ public: // Functions
             {
                 .Types = &Types,
                 .GetSelection = [this]()
-        { return Selection; },
+        {
+            return Selection;
+        },
                 .Select = [this](MEntity Entity)
-        { Selection = Entity; },
+        {
+            Selection = Entity;
+        },
             });
         FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
-        { return Scene; }});
+        {
+            return Scene;
+        }});
     }
 
     ~FSceneDocumentTest() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
@@ -189,4 +195,16 @@ TEST_CASE("Scene problems leave out generated entities, which point at data made
     const TArray<FSceneProblem> Problems = FSceneProblems::Find(*Test.World, Test.Types, *Assets);
     REQUIRE(Problems.Num() == 1);
     CHECK(Problems[0].Entity == Authored);
+}
+
+TEST_CASE("A scene or prefab file may have another name than its folder")
+{
+    FSceneDocumentTest Test;
+    Test.Run("entity.create --name=Ship");
+    Test.Run("scene.saveAs Arena");
+    const FString Folder = FPath::Combine(Test.Content, "Scenes/Arena");
+    REQUIRE(FFileSystem::Move(FPath::Combine(Folder, "Arena.scene"), FPath::Combine(Folder, "Harbor.scene")).IsOk());
+    CHECK(MSceneDocument::GetSceneFile(Test.Content, "Scenes/Arena").EndsWith("Scenes/Arena/Harbor.scene"));
+    CHECK(MSceneDocument::GetPrefabFile(Test.Content, "Scenes/Arena").EndsWith("Scenes/Arena/Arena.prefab"));
+    CHECK(Test.Run("scene.open Scenes/Arena --discard").Message.Contains("Opened Harbor"));
 }

@@ -2,13 +2,11 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "DetailsPanel/Library/FDetailsSteps.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -87,8 +85,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
-        View.PrefabLabel = Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry))
-                                             : FString("Missing prefab");
+        View.PrefabLabel = Prefab != nullptr ? MAssetRegistry::GetDisplayName(*Prefab) : FString("Missing prefab");
         View.bPrefabMissing = Prefab == nullptr;
         View.PartOf = Root != Entity ? FString::Format("part of '{}'", Root.GetName()) : FString();
         View.bCanUsePrefab = !Editor.IsPlaying() && Prefab != nullptr;
@@ -333,7 +330,7 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
         FDetailsSteps::EndEdit(Data, Editor);
     }
     return {
-        .Heading = Scene.IsUntitled() ? FString("Untitled scene") : FString(Scene.GetReference()),
+        .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
         .Where = Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder")
                                     : FString::Format("Content/{}", Scene.GetReference()),
         .bPlaying = Editor.IsPlaying(),

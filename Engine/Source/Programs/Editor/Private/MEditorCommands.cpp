@@ -100,6 +100,7 @@ void MEditor::RegisterLibraryCommands()
     FSceneCommands::Register(*Commands,
         {
             .GetScene = GetScene,
+            .Assets = &Application->GetAssetRegistry(),
             .GetDocuments = GetOpenFiles,
             .CanEdit = CanEdit,
             .OnSceneAdded = OnFilesAdded,
@@ -319,7 +320,7 @@ void MEditor::RegisterRunCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         SimulatePrefab();
-        return FCommandResult{.Message = FString::Format("Simulating {}.", GetActiveFile().GetReference())};
+        return FCommandResult{.Message = FString::Format("Simulating {}.", GetActiveFile().GetName())};
     },
     });
 }
@@ -457,10 +458,13 @@ void MEditor::RegisterWindowCommands()
         .Title = "Browse to Asset",
         .Category = "View",
         .Description = "Shows an asset in the Content Browser, selected, with its references.",
-        .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
+        .Inputs = {{.Name = "asset",
+            .Type = "asset",
+            .bRequired = true,
+            .Description = "The asset's name, its path in Content such as Meshes/Crate, or its id"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssetRegistry());
+        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Arguments.Find("asset"));
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel("Assets.ContentBrowser");
         ContentBrowser->BrowseTo(Entry->Id);
@@ -535,7 +539,9 @@ void MEditor::RegisterConsoleCommands()
 
 void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
 {
-    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
+    const FCommandDesc* const Command = Commands->Find(Id);
+    const TResult<MCommandArguments> Arguments =
+        Command != nullptr ? MCommandArguments::Parse(Words, *Command) : TResult<MCommandArguments>(MCommandArguments());
     const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
                                                             : TResult<FCommandResult>(Arguments.GetError());
     // A failed command prints as an error, which also fails its line in a command file

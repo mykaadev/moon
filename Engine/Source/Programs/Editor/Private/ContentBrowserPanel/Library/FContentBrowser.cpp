@@ -5,7 +5,6 @@
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
 #include "UI/Library/FUIStyles.h"
@@ -251,7 +250,8 @@ float FContentBrowser::GetFolderRowHeight(const FContentBrowserData& Data)
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FContentTileView> Tiles;
-    for (const FAssetEntry& Entry : Editor.GetApplication().GetAssetRegistry().GetEntries())
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    for (const FAssetEntry& Entry : Registry.GetEntries())
     {
         // In the shown folder or under it, of the chosen kind, with the search in its name or id
         const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
@@ -259,19 +259,25 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
             || EntryFolder.StartsWith(FString::Format("{}/", Data.Folder));
         const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
         const bool bSearch = Data.Search.IsEmpty()
-            || FPath::GetFileName(Entry.SourcePath).Contains(Data.Search, ECaseSensitivity::Insensitive)
+            || MAssetRegistry::GetDisplayName(Entry).Contains(Data.Search, ECaseSensitivity::Insensitive)
             || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
         if (!bInFolder || !bType || !bSearch)
         {
             continue;
         }
         FContentTileView Tile{.Id = Entry.Id,
-            .Name = FPath::GetFileName(Entry.SourcePath),
+            .Name = MAssetRegistry::GetDisplayName(Entry),
             .TypeName = FString(FAssetThumbnails::GetTypeName(Entry.Type))};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
-        const FStringView Hint = FContentBrowserSteps::GetOpenHint(Entry.Type);
-        Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
+
+        // The name, its kind, its file in Content with the extension, then what a double click does
+        Tile.Tooltip =
+            FString::Format("{}\n{}\nContent/{}", Tile.Name, Tile.TypeName, Registry.GetContentPath(Entry));
+        if (const FStringView Hint = FContentBrowserSteps::GetOpenHint(Entry.Type); !Hint.IsEmpty())
+        {
+            Tile.Tooltip.Append(FString::Format("\n{}", Hint));
+        }
         Tiles.Add(MoveTemp(Tile));
     }
     return Tiles;
