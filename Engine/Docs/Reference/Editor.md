@@ -26,7 +26,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
 | **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
 | **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
-| **Problems** | references to missing assets or entities, with a fix |
+| **Problems** | references to missing assets or entities, with a fix; `No problems.` when there are none |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
 | **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
@@ -48,7 +48,7 @@ Prefabs open in tabs of their own above the viewport, each with its own world an
 
 ## The viewport in 3D
 
-A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar, or the label beside the axes at the bottom left, switches between **Perspective**, the flat views along each axis, and **2D Plane**; a click on an axis ball looks along it. A scene with meshes opens in perspective, through its game camera when it has one; any other opens on its 2D plane.
+A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar switches between **Perspective**, the flat views along each axis, and **2D Plane**; its tooltip lists the mouse moves, and a click on an axis ball looks along it. With two or four panes, each pane names its view beside its axes. A scene with meshes opens in perspective, through its game camera when it has one; any other opens on its 2D plane.
 
 ![A scene of meshes in perspective: the sun's badge and the camera's frustum, the move gizmo on a crate](../Images/Reference-Editor3D.png)
 

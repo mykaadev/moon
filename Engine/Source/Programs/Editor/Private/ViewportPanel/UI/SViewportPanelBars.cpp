@@ -197,7 +197,7 @@ void SViewportPanel::DrawToolBar()
     {
         SUI::OpenPopupMenu("Viewport.ViewSwitch");
     }
-    SUI::Tooltip("Perspective, or a view without perspective along an axis, or the scene's 2D plane");
+    SUI::Tooltip(FViewportNavigation::GetMoveHint(Data));
     if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
     {
         DrawMenu(FViewportMenus::BuildViewMenu(Data, Editor));

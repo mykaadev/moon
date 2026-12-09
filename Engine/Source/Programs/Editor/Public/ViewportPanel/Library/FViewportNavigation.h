@@ -87,7 +87,7 @@ public: // Functions
     /** The view's name with its menu's arrow */
     [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
 
-    /** How to move in the view; while flying, the speed */
+    /** How to move in the view, as the view control's tooltip */
     [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
 
 private: // Functions

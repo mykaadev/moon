@@ -84,26 +84,6 @@ FString FPalette::MakeLine(const FPaletteData& Data, const FCommandDesc& Command
     return Data.Inputs.IsEmpty() || Data.InputsFor != Command.Id ? FString(Command.Id) : FString::Format("{} {}", Command.Id, Data.Inputs);
 }
 
-FString FPalette::MakeSchema(const FCommandDesc& Command)
-{
-    int32 NameWidth = 0;
-    for (const FCommandInput& Input : Command.Inputs)
-    {
-        NameWidth = FMath::Max(NameWidth, Input.Name.Len());
-    }
-    FString Schema = FString::Format("{{\n  \"command\": \"{}\",\n  \"inputs\": {{", Command.Id);
-    for (int32 Index = 0; Index < Command.Inputs.Num(); ++Index)
-    {
-        const FCommandInput& Input = Command.Inputs[Index];
-        Schema.Append(FString::Format("\n    \"{}\": {:{}}{{ \"type\": \"{}\"{} }}{}", Input.Name, "",
-            NameWidth - Input.Name.Len(), Input.Type, Input.bRequired ? ", \"required\": true" : "",
-            Index + 1 < Command.Inputs.Num() ? "," : ""));
-    }
-    Schema.Append(Command.Inputs.IsEmpty() ? FStringView("},") : FStringView("\n  },"));
-    Schema.Append(FString::Format("\n  \"undoable\": {}\n}}", Command.bUndoable ? "true" : "false"));
-    return Schema;
-}
-
 bool FPalette::CanRun(MEditor& Editor, const FCommandDesc& Command)
 {
     return Editor.GetCommands().CanRun(Command.Id);

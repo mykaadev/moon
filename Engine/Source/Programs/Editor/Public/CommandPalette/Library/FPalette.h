@@ -48,9 +48,6 @@ public: // Functions
     /** The console line that runs Command with the typed arguments */
     [[nodiscard]] static FString MakeLine(const FPaletteData& Data, const struct FCommandDesc& Command);
 
-    /** The inputs of Command as JSON, as tools read them */
-    [[nodiscard]] static FString MakeSchema(const struct FCommandDesc& Command);
-
     /** True when Command can run now */
     [[nodiscard]] static bool CanRun(class MEditor& Editor, const struct FCommandDesc& Command);
 

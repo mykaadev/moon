@@ -101,7 +101,7 @@ bool SCommandPalette::DrawMatches(TArrayView<const FCommandDesc* const> Matches,
     if (Matches.IsEmpty())
     {
         SUI::Space(16.0f);
-        SUI::TextWrapped("No command matches. The console's help lists them all.", EUITone::Faint);
+        SUI::TextWrapped(FString::Format("No match for \"{}\".", FPalette::GetQuery(Data)), EUITone::Faint);
     }
     SUI::EndPanel();
     return bRun;
@@ -180,13 +180,6 @@ void SCommandPalette::DrawDetails(const FCommandDesc& Command, float Width)
     {
         SUI::TextInFont(Reason, EUIFont::Small, EUITone::Warning);
     }
-
-    SUI::Space(4.0f);
-    SUI::SectionLabel("Schema");
-    const float SchemaHeight = SUI::Scaled(150.0f);
-    SUI::BeginPanel("Palette.Schema", {Width - SUI::Scaled(24.0f), SchemaHeight}, EUISurface::Base, true);
-    SUI::TextInFont(FPalette::MakeSchema(Command), EUIFont::MonoSmall, EUITone::Muted);
-    SUI::EndPanel();
 
     // The inputs, then the same line for the console
     FString Inputs = FPalette::GetInputs(Data, Command);
