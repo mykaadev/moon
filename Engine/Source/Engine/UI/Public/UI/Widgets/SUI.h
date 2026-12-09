@@ -345,6 +345,9 @@ public: // Functions
     /** Scrolls the panel just enough to show the last widget, such as a row chosen with the arrow keys */
     static void KeepLastVisible();
 
+    /** Scrolls the panel so the last widget sits in its middle, unless all of it shows already, such as a row that the selection reveals */
+    static void RevealLast();
+
     /** Starts a property grid: labels on the left, values on the right, striped rows. When it returns true, fill it with Property, then call EndProperties */
     [[nodiscard]] static bool BeginProperties(FStringView Id);
 

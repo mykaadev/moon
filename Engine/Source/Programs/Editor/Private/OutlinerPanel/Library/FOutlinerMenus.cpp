@@ -34,8 +34,19 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Section("View"));
     Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
-    Items.Add(FMenus::Action("Show Id Column", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", EOutlinerAction::ToggleSort));
+    return Items;
+}
+
+TArray<FMenuItem> FOutliner::BuildMoreMenu(const FOutlinerData& Data)
+{
+    TArray<FMenuItem> Items;
+    Items.Add(FMenus::SubmenuBegin("Columns"));
+    Items.Add(FMenus::Action("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
+    Items.Add(FMenus::Action("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
+    Items.Add(FMenus::SubmenuEnd());
+    Items.Add(FMenus::Action("Collapse All", EOutlinerAction::FoldAll));
+    Items.Add(FMenus::Action("Expand All", EOutlinerAction::UnfoldAll));
     return Items;
 }
 
@@ -116,7 +127,6 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(const FOutlinerData& Data, MEditor& 
     Items.Add(FMenus::Paste(Editor, "Paste"));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
-    Items.Add(FMenus::Action("Unfold All", EOutlinerAction::UnfoldAll));
     return Items;
 }
 
@@ -146,6 +156,9 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
     case EOutlinerAction::ToggleFolders:
         Data.bShowFolders = !Data.bShowFolders;
         break;
+    case EOutlinerAction::ToggleTypes:
+        Data.bShowTypes = !Data.bShowTypes;
+        break;
     case EOutlinerAction::ToggleIds:
         Data.bShowIds = !Data.bShowIds;
         break;
@@ -154,6 +167,9 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::ToggleFolded:
         ToggleFolded(Data, Item.Value);
+        break;
+    case EOutlinerAction::FoldAll:
+        FOutlinerSteps::FoldAll(Data);
         break;
     case EOutlinerAction::UnfoldAll:
         Data.FoldedEntities.SetNum(0);

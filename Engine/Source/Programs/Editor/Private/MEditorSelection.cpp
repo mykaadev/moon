@@ -70,13 +70,8 @@ MEntity MEditor::GetSelectable(MEntity Entity)
 
 void MEditor::Select(MEntity Entity)
 {
-    Selected.SetNum(0);
     Entity = GetSelectable(Entity);
-    if (Entity.IsValid())
-    {
-        Selected.Add(Entity);
-    }
-    SelectedFolder.Clear();
+    SetSelection(Entity.IsValid() ? TArray<MEntity>{Entity} : TArray<MEntity>{}, {});
 }
 
 void MEditor::ToggleSelected(MEntity Entity)
@@ -86,24 +81,36 @@ void MEditor::ToggleSelected(MEntity Entity)
     {
         return;
     }
-    if (Selected.Remove(Entity) == 0)
+    TArray<MEntity> Entities = Selected;
+    if (Entities.Remove(Entity) == 0)
     {
-        Selected.Add(Entity);
+        Entities.Add(Entity);
     }
-    SelectedFolder.Clear();
+    SetSelection(MoveTemp(Entities), {});
 }
 
 void MEditor::SelectMany(TArrayView<const MEntity> Entities)
 {
-    Selected.SetNum(0);
+    TArray<MEntity> Selectable;
     for (const MEntity Entity : Entities)
     {
-        if (const MEntity Selectable = GetSelectable(Entity); Selectable.IsValid())
+        if (const MEntity Found = GetSelectable(Entity); Found.IsValid())
         {
-            Selected.AddUnique(Selectable);
+            Selectable.AddUnique(Found);
         }
     }
-    SelectedFolder.Clear();
+    SetSelection(MoveTemp(Selectable), {});
+}
+
+void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
+{
+    if (Entities == Selected && Folder == SelectedFolder)
+    {
+        return;
+    }
+    Selected = MoveTemp(Entities);
+    SelectedFolder = FString(Folder);
+    ++SelectionSerial;
 }
 
 void MEditor::DestroySelection()
@@ -126,7 +133,7 @@ void MEditor::DestroySelection()
             Entity.Destroy();
         }
     }
-    Selected.SetNum(0);
+    SetSelection({}, SelectedFolder);
 }
 
 bool MEditor::IsHiddenInEditor(MEntity Entity) const

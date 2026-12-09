@@ -7,7 +7,6 @@
 #include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "CommandsPanel/UI/SCommandsPanel.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Common/UI/SMenuList.h"
 #include "Components/Data/Components.h"
@@ -80,7 +79,6 @@ void MEditor::CreatePanels()
     ContentBrowser = AddPanel(MakeUnique<SContentBrowserPanel>(*this));
     AssetViewer = AddPanel(MakeUnique<SAssetViewerPanel>(*this));
     AddPanel(MakeUnique<SHistoryPanel>(*this));
-    AddPanel(MakeUnique<SCommandsPanel>(*this));
     AddPanel(MakeUnique<SProblemsPanel>(*this));
     AddPanel(MakeUnique<SPrefabInstancesPanel>(*this));
     AddPanel(MakeUnique<SProjectSettingsPanel>(*this));
@@ -277,7 +275,7 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
     Application->ResetWorld();
     Application->SetWorldRunning(true);
     bPaused = false;
-    Selected.SetNum(0);
+    SetSelection({}, SelectedFolder);
     TArray<FString> Objects;
     for (const MEntity Entity : FScene::GetObjectEntities(World))
     {
@@ -338,7 +336,7 @@ void MEditor::Stop()
         Application->SetWorldRunning(true);
         bSimulatingPrefab = false;
         bPaused = false;
-        Selected.SetNum(0);
+        SetSelection({}, SelectedFolder);
         FLog::Info(LogEditor, "Stopped the simulation; its world is gone.");
         return;
     }
@@ -357,7 +355,7 @@ void MEditor::Stop()
     bPaused = false;
     SetEjected(false);
     Application->SetPlayStart({});
-    Selected.SetNum(0);
+    SetSelection({}, SelectedFolder);
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
 
@@ -398,8 +396,7 @@ void MEditor::ActivateDocument(int32 Index)
     }
     ActiveDocument = Index;
     Commands->SetTransactions(Documents[Index]->GetTransactions());
-    Selected.SetNum(0);
-    SelectedFolder.Clear();
+    SetSelection({}, {});
     ++ActivationCount;
 }
 
@@ -466,7 +463,7 @@ void MEditor::ReopenSavedPrefabs()
             (void)File.Open(Reference);
             if (Index == ActiveDocument)
             {
-                Selected.SetNum(0);
+                SetSelection({}, SelectedFolder);
             }
         }
     }

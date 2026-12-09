@@ -44,7 +44,7 @@ struct FCommandResult final
     FAssetId Asset{};
 };
 
-// One run of a command, for the list of recent commands
+// One run of a command, as the report of a command file lists it
 struct FCommandRecord final
 {
     /** When it ran, in seconds on the trace clock (FTrace::Now) */

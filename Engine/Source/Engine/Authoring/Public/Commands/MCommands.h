@@ -58,14 +58,8 @@ public: // Functions
      *  the active one */
     void SetTransactions(MTransactions& InTransactions) { Transactions = &InTransactions; }
 
-    /** The latest runs, the oldest first, at most MaxRecentRuns */
-    [[nodiscard]] const TArray<FCommandRecord>& GetRecentRuns() const { return RecentRuns; }
-
     /** A number that grows with each command run, whether it worked or not */
     [[nodiscard]] uint64 GetRunCount() const { return RunCount; }
-
-    /** The most runs GetRecentRuns keeps */
-    static constexpr int32 MaxRecentRuns = 200;
 
     /** A command's Run that calls Method on Runner, which every copy of the Run shares */
     template <typename RunnerType>
@@ -100,13 +94,10 @@ private: // Variables
     /** The commands, in order */
     TArray<FCommandDesc> Commands;
 
-    /** The latest runs */
-    TArray<FCommandRecord> RecentRuns;
-
     /** How many commands ran */
     uint64 RunCount = 0;
 
 private:
-    /** Keeps a run in RecentRuns, and hands Result back */
-    TResult<FCommandResult> Remember(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
+    /** Counts a run and prints a warning when it failed, then hands Result back */
+    TResult<FCommandResult> CountRun(FStringView Line, TResult<FCommandResult> Result);
 };

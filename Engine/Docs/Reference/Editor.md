@@ -19,13 +19,13 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | Panel | Shows |
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
-| **Outliner** | the entities as a tree, with folders, search and filters |
+| **Outliner** | the entities as a tree, with folders, search and filters. A selection made anywhere else unfolds its row once and scrolls it to the middle when it is out of sight; ⋯ › Columns adds Type and Id |
 | **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
 | **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
-| **Commands**, **History** | the latest commands with who ran them; the undo history of the edit world |
+| **History** | the undo history of the edit world. A command that fails prints a warning in the Output Log |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |

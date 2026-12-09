@@ -25,8 +25,11 @@ struct FOutlinerData final
     /** Group the roots by folder */
     bool bShowFolders = true;
 
+    /** Show the Type column */
+    bool bShowTypes = false;
+
     /** Show the Id column */
-    bool bShowIds = true;
+    bool bShowIds = false;
 
     /** Sort the labels from Z to A */
     bool bDescending = false;
@@ -37,8 +40,14 @@ struct FOutlinerData final
     /** The names of the folded folders */
     TArray<FString> FoldedFolders{};
 
-    /** The entities' rows in the order they are drawn this frame, for a Shift click that selects a range */
-    TArray<MEntity> RowOrder{};
+    /** The list of this frame: its rows, and the lines in the order they are drawn */
+    FOutlinerList List{};
+
+    /** The selection change that the list followed last */
+    uint64 SeenSelection = 0;
+
+    /** The line to scroll into view when it is drawn in this frame, or IndexNone */
+    int32 RevealLine = IndexNone;
 
     /** The entity being renamed in place */
     MEntity Renaming{};

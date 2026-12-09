@@ -136,47 +136,39 @@ int32 FOutlinerSteps::CountKind(const FOutlinerList& List, FStringView Kind)
     return Count;
 }
 
-void FOutlinerSteps::AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, MEditor& Editor,
-    const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree)
+void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
+    for (const FOutlinerRow& Row : Data.List.Rows)
+    {
+        if (Data.List.Children.Find(Row.Entity.GetNumber()) != nullptr)
+        {
+            Data.FoldedEntities.AddUnique(Row.Entity.GetNumber());
+        }
+    }
+    for (const FString& Folder : Data.List.Folders)
+    {
+        Data.FoldedFolders.AddUnique(Folder);
+    }
+}
+
+void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree)
+{
+    const FOutlinerRow& Row = List.Rows[Index];
     if (bTree ? !Row.bNeeded : !Row.bMatches)
     {
         return;
     }
     const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
-    FOutlinerLine Line{.bFolder = false, .Depth = Depth};
-    Line.Entity = DescribeEntity(Data, Editor, Row, Children != nullptr);
-    Data.RowOrder.Add(Row.Entity);
-    const bool bFolded = Line.Entity.bFolded;
-    Lines.Add(MoveTemp(Line));
+    const bool bFolded = Data.FoldedEntities.Contains(Row.Entity.GetNumber());
+    List.Lines.Add({.Depth = Depth, .Index = Index, .bHasChildren = Children != nullptr, .bFolded = bFolded});
     if (!bTree || bFolded || Children == nullptr)
     {
         return;
     }
     for (const int32 Child : *Children)
     {
-        AddLine(Lines, Data, Editor, List.Rows[Child], List, Depth + 1, true);
+        AddLine(Data, List, Child, Depth + 1, true);
     }
-}
-
-FOutlinerEntityView FOutlinerSteps::DescribeEntity(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren)
-{
-    const MEntity Entity = Row.Entity;
-    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
-    View.Icon = Row.Kind == "Prefab"
-        ? EUIIcon::Prefab
-        : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
-    View.bSelected = Editor.IsSelected(Entity);
-    View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
-    View.bHidden = Editor.IsHiddenInEditor(Entity);
-    View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
-    View.bUnsaved = Row.bUnsaved;
-    View.bHasChildren = bHasChildren;
-    View.bFolded = Data.FoldedEntities.Contains(Entity.GetNumber());
-    View.bRenaming = Data.Renaming == Entity;
-    View.Problem = Row.Problem;
-    View.IdText = Data.bShowIds ? (Entity.GetId().IsValid() ? Entity.GetId().ToString().Left(8) : FString("\xE2\x80\x94")) : FString();
-    return View;
 }
 
 FString FOutlinerSteps::JoinReferences(TArrayView<const MEntity> Entities)

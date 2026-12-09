@@ -51,6 +51,11 @@ void SUI::KeepLastVisible()
     ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleEdgeY);
 }
 
+void SUI::RevealLast()
+{
+    ImGui::ScrollToItem(ImGuiScrollFlags_KeepVisibleCenterY);
+}
+
 bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
 {
     if (ImGui::GetIO().WantTextInput && !bWhileTyping)

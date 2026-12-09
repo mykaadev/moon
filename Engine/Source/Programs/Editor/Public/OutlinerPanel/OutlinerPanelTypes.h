@@ -29,6 +29,28 @@ struct FOutlinerRow final
     FString Problem{};
 };
 
+// One line of the list, in the order the panel draws them: a folder or an entity, Depth steps in
+struct FOutlinerLine final
+{
+    /** True for a folder's line, false for an entity's */
+    bool bFolder = false;
+
+    /** How many steps in the line is */
+    int32 Depth = 0;
+
+    /** The place of its entity in the list's rows, or of its folder in the list's folders */
+    int32 Index = 0;
+
+    /** How many roots a folder's line holds */
+    int32 Count = 0;
+
+    /** True when the entity has children in the list, or the folder holds roots */
+    bool bHasChildren = false;
+
+    /** True when what it holds is folded */
+    bool bFolded = false;
+};
+
 // The Outliner's list, gathered again each frame from the shown world
 struct FOutlinerList final
 {
@@ -40,6 +62,9 @@ struct FOutlinerList final
 
     /** The folders of the roots, sorted; empty while folders are not shown or the list is filtered */
     TArray<FString> Folders{};
+
+    /** The lines to draw, in order: the one flat list that drawing, ranges and reveals all walk */
+    TArray<FOutlinerLine> Lines{};
 
     /** How many entities pass the search and the filters */
     int32 Shown = 0;
@@ -120,22 +145,6 @@ struct FOutlinerFolderView final
     bool bFolded = false;
 };
 
-// One line of the list, in the order the panel draws them: a folder or an entity, Depth steps in
-struct FOutlinerLine final
-{
-    /** True for a folder's line, false for an entity's */
-    bool bFolder = false;
-
-    /** How many steps in the line is */
-    int32 Depth = 0;
-
-    /** The folder, on a folder's line */
-    FOutlinerFolderView Folder{};
-
-    /** The entity, on an entity's line */
-    FOutlinerEntityView Entity{};
-};
-
 // The Outliner's own menu actions, as menu items carry them
 enum class EOutlinerAction : uint8
 {
@@ -144,9 +153,11 @@ enum class EOutlinerAction : uint8
     ToggleOnlyPrefabs,  // Show only the entities of prefab instances, or all
     ToggleKind,         // Hide or show a kind; Value: the kind
     ToggleFolders,      // Group the roots by folder, or not
+    ToggleTypes,        // Show the Type column, or hide it
     ToggleIds,          // Show the Id column, or hide it
     ToggleSort,         // Sort the other way
     ToggleFolded,       // Fold a folder, or unfold it; Value: the folder
+    FoldAll,            // Fold every entity and folder
     UnfoldAll,          // Unfold every entity and folder
     ClearFilters,       // Turn every filter off and clear the search
     TypeNewFolder,      // Keep the new folder's name; Value: the text typed

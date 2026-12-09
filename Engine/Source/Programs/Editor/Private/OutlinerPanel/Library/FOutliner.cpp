@@ -52,57 +52,144 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     FOutlinerSteps::MarkRows(Data, Editor, List);
     FOutlinerSteps::LinkRows(List);
 
-    // The folders of the roots, when they group the list
+    // The folders of the roots, when they group the list, then the lines to draw
     if (Data.bShowFolders && !HasFilters(Data) && Data.Search.IsEmpty())
     {
         List.Folders = FOutlinerSteps::GetRootFolders(List);
     }
+    BuildLines(Data, List);
     return List;
 }
 
-TArray<FOutlinerLine> FOutliner::BuildLines(FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
+void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
 {
-    TArray<FOutlinerLine> Lines;
-    Data.RowOrder.SetNum(0);
+    List.Lines.SetNum(0);
     if (HasFilters(Data) || !Data.Search.IsEmpty())
     {
         // A search or a filter shows the matching entities in one flat list
-        for (const FOutlinerRow& Row : List.Rows)
+        for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
         {
-            FOutlinerSteps::AddLine(Lines, Data, Editor, Row, List, 0, false);
+            FOutlinerSteps::AddLine(Data, List, Index, 0, false);
         }
-        return Lines;
+        return;
     }
 
     // Folders first, with their roots; then the roots outside any folder, each with its children below
     const TMap<FString, TArray<int32>> FolderRoots = FOutlinerSteps::GetFolderRoots(List);
-    for (const FString& Folder : List.Folders)
+    for (int32 Folder = 0; Folder < List.Folders.Num(); ++Folder)
     {
-        const TArray<int32>* const Roots = FolderRoots.Find(Folder);
-        FOutlinerLine Line{.bFolder = true, .Depth = 0};
-        Line.Folder = {.Folder = Folder,
+        const TArray<int32>* const Roots = FolderRoots.Find(List.Folders[Folder]);
+        const bool bFolded = Data.FoldedFolders.Contains(List.Folders[Folder]);
+        List.Lines.Add({
+            .bFolder = true,
+            .Index = Folder,
             .Count = Roots != nullptr ? Roots->Num() : 0,
-            .bSelected = Editor.GetSelectedFolder() == Folder,
-            .bFolded = Data.FoldedFolders.Contains(Folder)};
-        const bool bFolded = Line.Folder.bFolded;
-        Lines.Add(MoveTemp(Line));
+            .bHasChildren = Roots != nullptr,
+            .bFolded = bFolded,
+        });
         if (bFolded || Roots == nullptr)
         {
             continue;
         }
         for (const int32 Root : *Roots)
         {
-            FOutlinerSteps::AddLine(Lines, Data, Editor, List.Rows[Root], List, 1, true);
+            FOutlinerSteps::AddLine(Data, List, Root, 1, true);
         }
     }
-    for (const FOutlinerRow& Row : List.Rows)
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
     {
+        const FOutlinerRow& Row = List.Rows[Index];
         if (!Row.Parent.IsValid() && (!Data.bShowFolders || Row.Entity.GetFolder().IsEmpty()))
         {
-            FOutlinerSteps::AddLine(Lines, Data, Editor, Row, List, 0, true);
+            FOutlinerSteps::AddLine(Data, List, Index, 0, true);
         }
     }
-    return Lines;
+}
+
+void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor)
+{
+    // A selection made elsewhere unfolds the way to its primary entity once; the user may fold or scroll away after
+    const bool bFollow = Editor.GetSelectionSerial() != Data.SeenSelection;
+    Data.SeenSelection = Editor.GetSelectionSerial();
+    const MEntity Primary = Editor.GetSelection();
+    if (bFollow)
+    {
+        UnfoldTo(Data, Primary);
+    }
+    Data.List = GatherList(Data, Editor);
+    Data.RevealLine = bFollow ? FindLine(Data.List, Primary) : IndexNone;
+}
+
+void FOutliner::UnfoldTo(FOutlinerData& Data, MEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return;
+    }
+    MEntity Root = Entity;
+    for (MEntity Parent = Entity.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+    {
+        Data.FoldedEntities.Remove(Parent.GetNumber());
+        Root = Parent;
+    }
+    Data.FoldedFolders.Remove(FString(Root.GetFolder()));
+}
+
+int32 FOutliner::FindLine(const FOutlinerList& List, MEntity Entity)
+{
+    for (int32 Line = 0; Line < List.Lines.Num(); ++Line)
+    {
+        if (!List.Lines[Line].bFolder && List.Rows[List.Lines[Line].Index].Entity == Entity)
+        {
+            return Line;
+        }
+    }
+    return IndexNone;
+}
+
+bool FOutliner::TakeReveal(FOutlinerData& Data, int32 Line)
+{
+    if (Line != Data.RevealLine)
+    {
+        return false;
+    }
+    Data.RevealLine = IndexNone;
+    return true;
+}
+
+FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor& Editor, const FOutlinerLine& Line)
+{
+    const FOutlinerRow& Row = Data.List.Rows[Line.Index];
+    const MEntity Entity = Row.Entity;
+    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
+    View.Icon = Row.Kind == "Prefab"
+        ? EUIIcon::Prefab
+        : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
+    View.bSelected = Editor.IsSelected(Entity);
+    View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
+    View.bHidden = Editor.IsHiddenInEditor(Entity);
+    View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
+    View.bUnsaved = Row.bUnsaved;
+    View.bHasChildren = Line.bHasChildren;
+    View.bFolded = Line.bFolded;
+    View.bRenaming = Data.Renaming == Entity;
+    View.Problem = Row.Problem;
+    if (Data.bShowIds)
+    {
+        View.IdText = Entity.GetId().IsValid() ? Entity.GetId().ToString().Left(8) : FString("\xE2\x80\x94");
+    }
+    return View;
+}
+
+FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor& Editor, const FOutlinerLine& Line)
+{
+    const FString& Folder = Data.List.Folders[Line.Index];
+    return {
+        .Folder = Folder,
+        .Count = Line.Count,
+        .bSelected = Editor.GetSelectedFolder() == Folder,
+        .bFolded = Line.bFolded,
+    };
 }
 
 FStringView FOutliner::GetKind(MEntity Entity)
@@ -201,48 +288,53 @@ void FOutliner::AddEntity(MEditor& Editor)
     Editor.AddEntity(Editor.GetViewCenter());
 }
 
-void FOutliner::Click(const FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
+void FOutliner::Click(FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
 {
+    // The Outliner made this change, so it does not scroll to it
     if (bCtrl)
     {
         Editor.ToggleSelected(Entity);
-        return;
     }
-    if (!bShift || !Editor.GetSelection().IsValid())
+    else if (!bShift || !Editor.GetSelection().IsValid())
     {
         Editor.Select(Entity);
-        return;
     }
-
-    // The rows between the primary one and the clicked one, in the order they are drawn
-    const int32 From = Data.RowOrder.Find(Editor.GetSelection());
-    const int32 To = Data.RowOrder.Find(Entity);
-    TArray<MEntity> Range;
-    if (From != IndexNone && To != IndexNone)
+    else
     {
-        for (int32 Shown = FMath::Min(From, To); Shown <= FMath::Max(From, To); ++Shown)
+        // The entities' lines between the primary one and the clicked one, in the order they are drawn
+        const int32 From = FindLine(Data.List, Editor.GetSelection());
+        const int32 To = FindLine(Data.List, Entity);
+        TArray<MEntity> Range;
+        if (From != IndexNone && To != IndexNone)
         {
-            if (Data.RowOrder[Shown] != Entity)
+            for (int32 Line = FMath::Min(From, To); Line <= FMath::Max(From, To); ++Line)
             {
-                Range.Add(Data.RowOrder[Shown]);
+                const FOutlinerLine& Shown = Data.List.Lines[Line];
+                if (!Shown.bFolder && Data.List.Rows[Shown.Index].Entity != Entity)
+                {
+                    Range.Add(Data.List.Rows[Shown.Index].Entity);
+                }
             }
         }
+        Range.Add(Entity);
+        Editor.SelectMany(Range);
     }
-    Range.Add(Entity);
-    Editor.SelectMany(Range);
+    Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
-void FOutliner::RightClick(MEditor& Editor, MEntity Entity)
+void FOutliner::RightClick(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
 {
     if (!Editor.IsSelected(Entity))
     {
         Editor.Select(Entity);
     }
+    Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
-void FOutliner::ClickFolder(MEditor& Editor, FStringView Folder)
+void FOutliner::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
     Editor.SelectFolder(Folder);
+    Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
 void FOutliner::ToggleHidden(MEditor& Editor, MEntity Entity)

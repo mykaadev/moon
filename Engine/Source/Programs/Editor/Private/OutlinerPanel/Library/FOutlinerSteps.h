@@ -37,13 +37,11 @@ public: // Functions
 
     // The lines
 
-    /** Adds the line of Row, Depth steps in, then its children's unless folded; bTree false for a flat list */
-    static void AddLine(TArray<FOutlinerLine>& Lines, FOutlinerData& Data, class MEditor& Editor,
-        const FOutlinerRow& Row, const FOutlinerList& List, int32 Depth, bool bTree);
+    /** Folds every entity with children and every folder of the list in Data */
+    static void FoldAll(FOutlinerData& Data);
 
-    /** How the panel draws Row */
-    [[nodiscard]] static FOutlinerEntityView DescribeEntity(
-        const FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row, bool bHasChildren);
+    /** Adds to List the line of its row Index, Depth steps in, then its children's unless folded; bTree false for a flat list */
+    static void AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree);
 
     // The menus
 
@@ -65,5 +63,4 @@ public: // Functions
 
     /** Moves the entities of the last entity menu into the folder typed, then clears it */
     static void MoveToNewFolder(FOutlinerData& Data, class MEditor& Editor);
-
 };

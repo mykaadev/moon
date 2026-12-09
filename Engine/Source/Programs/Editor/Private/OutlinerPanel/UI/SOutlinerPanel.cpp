@@ -9,6 +9,7 @@
 
 // The ids of the panels and of their menus
 static constexpr FStringView FilterMenuId = "Outliner.Filter";
+static constexpr FStringView MoreMenuId = "Outliner.More";
 static constexpr FStringView EntityMenuId = "Outliner.Entity";
 static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
@@ -64,7 +65,8 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
 void SOutlinerPanel::Draw()
 {
     // The rows reach the panel's edges; the bar and the foot keep the usual margin
-    const FOutlinerList List = FOutliner::GatherList(Data, Editor);
+    FOutliner::Refresh(Data, Editor);
+    const FOutlinerList& List = Data.List;
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
     DrawBar(List);
@@ -94,7 +96,7 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     SUI::SameLine();
     const FStringView WorldTag = FOutliner::GetWorldTag(Editor);
     const float TagWidth = SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f);
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() - TagWidth - SUI::GetItemSpacing().X * 2.0f
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 2.0f - TagWidth - SUI::GetItemSpacing().X * 3.0f
         - SUI::GetPanelMargin());
     FString Search = FOutliner::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search name, type or id"))
@@ -105,6 +107,16 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     if (SUI::IconButton(EUIIcon::Plus, "Create entity", EUIButton::Secondary))
     {
         FOutliner::AddEntity(Editor);
+    }
+    SUI::SameLine();
+    if (SUI::IconButton(EUIIcon::More, "More"))
+    {
+        SUI::OpenPopupMenu(MoreMenuId);
+    }
+    if (SUI::BeginPopupMenu(MoreMenuId))
+    {
+        DrawMenu(FOutliner::BuildMoreMenu(Data));
+        SUI::EndPopupMenu();
     }
     SUI::SameLine();
     SUI::Badge(WorldTag, FOutliner::GetWorldTagTone(Editor));
@@ -129,27 +141,38 @@ void SOutlinerPanel::DrawChips()
 
 void SOutlinerPanel::DrawTable(const FOutlinerList& List)
 {
-    // Visibility, label, type, id
+    // Visibility and label, then the columns added from the More menu; a header only when there are some
     const float FootHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f);
-    const FUIColumn Columns[] = {
+    TArray<FUIColumn> Columns = {
         {.Label = "", .Width = 22.0f},
         {.Label = FOutliner::GetLabelHeader(Data), .Width = 0.0f},
-        {.Label = "Type", .Width = 70.0f},
-        {.Label = "Id", .Width = FOutliner::AreIdsShown(Data) ? 66.0f : 1.0f},
     };
-    if (!SUI::BeginTable("Entities", Columns, SUI::GetAvailableSize().Y - FootHeight, true))
+    if (FOutliner::AreTypesShown(Data))
+    {
+        Columns.Add({.Label = "Type", .Width = 70.0f});
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        Columns.Add({.Label = "Id", .Width = 66.0f});
+    }
+    if (!SUI::BeginTable("Entities", Columns, SUI::GetAvailableSize().Y - FootHeight, Columns.Num() > 2))
     {
         return;
     }
-    for (const FOutlinerLine& Line : FOutliner::BuildLines(Data, Editor, List))
+    for (int32 Index = 0; Index < List.Lines.Num(); ++Index)
     {
+        const FOutlinerLine& Line = List.Lines[Index];
         if (Line.bFolder)
         {
-            DrawFolderRow(Line.Folder);
+            DrawFolderRow(FOutliner::DescribeFolder(Data, Editor, Line));
         }
         else
         {
-            DrawEntityRow(Line.Entity, Line.Depth);
+            DrawEntityRow(FOutliner::DescribeEntity(Data, Editor, Line), Line.Depth);
+        }
+        if (FOutliner::TakeReveal(Data, Index))
+        {
+            SUI::RevealLast();
         }
     }
     SUI::EndTable();
@@ -231,11 +254,11 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
     SUI::TableColumn();
     if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Folder), Folder.bSelected))
     {
-        FOutliner::ClickFolder(Editor, Folder.Folder);
+        FOutliner::ClickFolder(Data, Editor, Folder.Folder);
     }
     if (SUI::WasRightClicked())
     {
-        FOutliner::ClickFolder(Editor, Folder.Folder);
+        FOutliner::ClickFolder(Data, Editor, Folder.Folder);
         ContextFolder = Folder.Folder;
         OpenMenu = FolderMenuId;
     }
@@ -248,10 +271,16 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
     SUI::Icon(Folder.bFolded ? EUIIcon::Folder : EUIIcon::FolderOpen, EUITone::Warning);
     SUI::SameLine(6.0f);
     SUI::Text(Folder.Folder);
-    SUI::TableColumn();
-    SUI::Text("Folder", EUITone::Faint);
-    SUI::TableColumn();
-    SUI::TextInFont(FString::Format("{}", Folder.Count), EUIFont::MonoSmall, EUITone::Dim);
+    if (FOutliner::AreTypesShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::Text("Folder", EUITone::Faint);
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::TextInFont(FString::Format("{}", Folder.Count), EUIFont::MonoSmall, EUITone::Dim);
+    }
 }
 
 void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
@@ -265,7 +294,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     }
     if (SUI::WasRightClicked())
     {
-        FOutliner::RightClick(Editor, Row.Entity);
+        FOutliner::RightClick(Data, Editor, Row.Entity);
         ContextEntity = Row.Entity;
         OpenMenu = EntityMenuId;
     }
@@ -283,11 +312,17 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     SUI::TableColumn();
     DrawEntityLabel(Row, Depth);
 
-    // The type and the id
-    SUI::TableColumn();
-    SUI::Text(Row.Kind, EUITone::Muted);
-    SUI::TableColumn();
-    SUI::TextInFont(Row.IdText, EUIFont::MonoSmall, EUITone::Faint);
+    // The type and the id, when their columns show
+    if (FOutliner::AreTypesShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::Text(Row.Kind, EUITone::Muted);
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::TextInFont(Row.IdText, EUIFont::MonoSmall, EUITone::Faint);
+    }
 }
 
 void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth)

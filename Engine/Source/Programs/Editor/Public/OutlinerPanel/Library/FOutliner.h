@@ -26,14 +26,35 @@ public: // Functions
 
     // The list
 
-    /** The shown world's entities as rows, sorted and filtered by Data, with the folders and the counts */
+    /**
+     * Gathers the list of this frame into Data. When the selection changed since the last frame, from anywhere but
+     * the Outliner, it first unfolds the way to the primary entity, and asks for its line to be scrolled into view
+     */
+    static void Refresh(FOutlinerData& Data, class MEditor& Editor);
+
+    /** The shown world's entities as rows, sorted and filtered by Data, with the folders, the lines and the counts */
     [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
 
     /**
-     * The lines to draw, in order: a flat list while filtered, otherwise folders with their roots, then the other
-     * roots, each with its children unless folded. Keeps the entities' order for Shift clicks
+     * Fills the lines of List, in order: a flat list while filtered, otherwise folders with their roots, then the
+     * other roots, each with its children unless folded
      */
-    [[nodiscard]] static TArray<FOutlinerLine> BuildLines(FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
+    static void BuildLines(const FOutlinerData& Data, FOutlinerList& List);
+
+    /** Unfolds Entity's parents and the folder of its root, so its line shows */
+    static void UnfoldTo(FOutlinerData& Data, MEntity Entity);
+
+    /** The place of Entity's line in List's lines, or IndexNone when it has none */
+    [[nodiscard]] static int32 FindLine(const FOutlinerList& List, MEntity Entity);
+
+    /** True once when Line is the line to scroll into view */
+    [[nodiscard]] static bool TakeReveal(FOutlinerData& Data, int32 Line);
+
+    /** How the panel draws the entity's line Line of the list in Data */
+    [[nodiscard]] static FOutlinerEntityView DescribeEntity(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerLine& Line);
+
+    /** How the panel draws the folder's line Line of the list in Data */
+    [[nodiscard]] static FOutlinerFolderView DescribeFolder(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerLine& Line);
 
     /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
     [[nodiscard]] static FStringView GetKind(MEntity Entity);
@@ -76,6 +97,9 @@ public: // Functions
     /** The Label column's header, with the way the sort goes */
     [[nodiscard]] static FStringView GetLabelHeader(const FOutlinerData& Data);
 
+    /** True while the Type column shows */
+    [[nodiscard]] static bool AreTypesShown(const FOutlinerData& Data) { return Data.bShowTypes; }
+
     /** True while the Id column shows */
     [[nodiscard]] static bool AreIdsShown(const FOutlinerData& Data) { return Data.bShowIds; }
 
@@ -85,13 +109,13 @@ public: // Functions
     // What the user does to rows
 
     /** A click on Entity's row: alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the primary one to it */
-    static void Click(const FOutlinerData& Data, class MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift);
+    static void Click(FOutlinerData& Data, class MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift);
 
     /** A right click on Entity's row: it is selected, unless it is part of the selection already, so its menu acts on all of it */
-    static void RightClick(class MEditor& Editor, MEntity Entity);
+    static void RightClick(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);
 
     /** A click, or a right click, on Folder's row: the folder is selected */
-    static void ClickFolder(class MEditor& Editor, FStringView Folder);
+    static void ClickFolder(FOutlinerData& Data, class MEditor& Editor, FStringView Folder);
 
     /** Hides Entity in the editor's viewport, or shows it again */
     static void ToggleHidden(class MEditor& Editor, MEntity Entity);
@@ -106,6 +130,9 @@ public: // Functions
 
     /** The Filter menu */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
+
+    /** The More menu: the columns to show, and folding everything */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);
 
     /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);

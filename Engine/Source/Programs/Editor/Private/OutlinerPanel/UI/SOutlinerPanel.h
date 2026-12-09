@@ -5,13 +5,14 @@
 #include "OutlinerPanel/Data/FOutlinerData.h"
 
 // The Outliner panel (Scene.Outliner), as the Main board draws it: a Filter menu (show only
-// unsaved entities, entities with problems or prefab instances; types; folders and the Id
-// column), a search by name, type or id, and + to add an entity; chips for the filters on;
-// then a table with the visibility in the viewport, the label with its folder or parent
-// tree, the type and the id. A dot marks an unsaved entity and a sign an entity with a
-// problem. The foot counts what shows, what is unsaved and what is selected. A right-click
-// opens a menu of commands for an entity, a folder or the empty space; F2 renames the selected
-// entity in place. Beside it, the Scenes panel lists the project's scenes
+// unsaved entities, entities with problems or prefab instances; types; folders), a search by
+// name, type or id, + to add an entity, and a More menu (the Type and Id columns, folding
+// everything); chips for the filters on; then a table with the visibility in the viewport
+// and the label with its folder or parent tree. A dot marks an unsaved entity and a sign an
+// entity with a problem. A selection made elsewhere unfolds and scrolls to its row once. The
+// foot counts what shows, what is unsaved and what is selected. A right-click opens a menu of
+// commands for an entity, a folder or the empty space; F2 renames the selected entity in
+// place. Beside it, the Scenes panel lists the project's scenes
 class SOutlinerPanel final : public SEditorPanel
 {
 public: // Functions
@@ -28,7 +29,7 @@ private:
     /** Draws the panel */
     void Draw();
 
-    /** Draws the bar: Filter and its menu, the search, + and the world's tag */
+    /** Draws the bar: Filter and its menu, the search, +, the More menu and the world's tag */
     void DrawBar(const FOutlinerList& List);
 
     /** Draws the chips of the filters that are on */

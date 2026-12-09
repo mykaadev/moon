@@ -44,6 +44,7 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| The selection counts its changes but does not record where each came from; the Outliner tells its own changes apart by noting the count after it selects | `MEditor::SetSelection`, `FOutliner::Click` | the source kept with each change, with one selection per document (UX 2.2) |
 | A `Name` value, such as an `FInputSource`, shows read-only in Details: no component, behavior or data struct the editor shows holds one yet | `SPropertyGrid::DrawValue` | a text field that commits on Enter or lost focus and shows the error tone while the text is not a name |
 | An `.input` file is parsed again for each context and action it holds, since `FPropertyText::Read` takes text, not a parsed table; small files only | `FInputActionFile::Parse` | a `Read` that takes a parsed TOML table |
 | A Camera Path only flies a straight line at a steady speed | `MCameraPath` | a path of points with turns and its own timing |

@@ -114,14 +114,13 @@ public: // Functions
     void SelectMany(TArrayView<const MEntity> Entities);
 
     /** Selects the Outliner folder Folder instead of an entity */
-    void SelectFolder(FStringView Folder)
-    {
-        Selected.SetNum(0);
-        SelectedFolder = FString(Folder);
-    }
+    void SelectFolder(FStringView Folder) { SetSelection({}, Folder); }
 
     /** The selected Outliner folder, or empty */
     [[nodiscard]] const FString& GetSelectedFolder() const { return SelectedFolder; }
+
+    /** A number that grows each time the selection changes, so a panel can follow it by comparing */
+    [[nodiscard]] uint64 GetSelectionSerial() const { return SelectionSerial; }
 
     /** True when Entity, or one of its parents, is hidden in the editor's viewport */
     [[nodiscard]] bool IsHiddenInEditor(MEntity Entity) const;
@@ -259,6 +258,9 @@ private: // Functions
     /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
     [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
 
+    /** Selects Entities, the last one primary, or the folder Folder; counts a change when it differs from before */
+    void SetSelection(TArray<MEntity> Entities, FStringView Folder);
+
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
@@ -395,6 +397,9 @@ private: // Variables
 
     /** The selected Outliner folder */
     FString SelectedFolder;
+
+    /** How many times the selection changed */
+    uint64 SelectionSerial = 0;
 
     /** The numbers of the entities hidden in the editor's viewport */
     TArray<uint32> HiddenInEditor;
