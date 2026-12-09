@@ -107,7 +107,10 @@ find_program(ENGINE_LLD ld.lld)
 if(ENGINE_MOLD)
     target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=mold>")
 elseif(ENGINE_LLD)
-    target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=lld>" "$<$<CONFIG:Development>:-Wl,--warn-backrefs>")
+    # lld writes the program through a memory map by default; some file systems (the Linux NTFS
+    # driver among them) stall for minutes extending a large mapped file, so it writes it plainly
+    target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=lld>"
+        "$<$<NOT:$<CONFIG:Shipping>>:-Wl,--no-mmap-output-file>" "$<$<CONFIG:Development>:-Wl,--warn-backrefs>")
 endif()
 
 # Thin static libraries: an archive lists its object files instead of copying them, so making

@@ -29,7 +29,8 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     }
     // Every key the file may hold
     static constexpr FStringView Keys[] = {
-        "Scene", "Frames", "Width", "Height", "Exec", "Tolerance", "MaxDifferentPercent", "Probes", "ProbeTolerance"};
+        "Scene", "Frames", "Width", "Height", "Exec", "NeedsConsole", "Tolerance", "MaxDifferentPercent", "Probes",
+        "ProbeTolerance"};
     for (const auto& [Key, Node] : *Table)
     {
         const FStringView Name(Key.str().data(), static_cast<int32>(Key.str().size()));
@@ -41,7 +42,7 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
         if (!bKnown)
         {
             return MakeError("'{}' has the unknown key '{}'. A golden-image test takes Scene, Frames, Width, Height, "
-                             "Exec, Tolerance, MaxDifferentPercent, Probes and ProbeTolerance.",
+                             "Exec, NeedsConsole, Tolerance, MaxDifferentPercent, Probes and ProbeTolerance.",
                 FilePath, Name);
         }
     }
@@ -72,6 +73,7 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     Golden.MaxDifferentPercent =
         static_cast<float>((*Table)["MaxDifferentPercent"].value_or(static_cast<double>(Golden.MaxDifferentPercent)));
     Golden.Exec = FString((*Table)["Exec"].value_or(std::string()).c_str());
+    Golden.bNeedsConsole = (*Table)["NeedsConsole"].value_or(false);
     Golden.ProbeTolerance =
         static_cast<float>((*Table)["ProbeTolerance"].value_or(static_cast<double>(Golden.ProbeTolerance)));
     if (const toml::array* const Probes = (*Table)["Probes"].as_array())

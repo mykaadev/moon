@@ -431,9 +431,11 @@ function(engine_project Name)
     foreach(GoldenTest IN LISTS GoldenTests)
         get_filename_component(GoldenName "${GoldenTest}" NAME_WE)
 
-        # A test that runs console commands needs the console, which Shipping builds leave out
+        # A test that runs console commands, or whose scene does, needs the console, which Shipping
+        # builds leave out
         file(READ "${GoldenTest}" GoldenText)
-        if(CMAKE_BUILD_TYPE STREQUAL "Shipping" AND GoldenText MATCHES "(^|\n)Exec[ \t]*=")
+        if(CMAKE_BUILD_TYPE STREQUAL "Shipping"
+            AND GoldenText MATCHES "(^|\n)(Exec[ \t]*=|NeedsConsole[ \t]*=[ \t]*true)")
             continue()
         endif()
         _engine_add_test(${Name}Game.Golden.${GoldenName} COMMAND ${Name}Game "-Golden=${GoldenTest}" "-GoldenOutput=${CMAKE_CURRENT_BINARY_DIR}/Golden" ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")

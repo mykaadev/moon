@@ -6,5 +6,6 @@ Scene = "2caee56a-ed2c-4040-ba73-2fbfe74a1e5c"
 Frames = 135
 Width = 640
 Height = 360
+NeedsConsole = true
 Tolerance = 6
 MaxDifferentPercent = 0.5

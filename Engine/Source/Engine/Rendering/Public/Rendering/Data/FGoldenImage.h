@@ -25,6 +25,7 @@ struct FGoldenProbe final
 //     Width = 640
 //     Height = 360
 //     Exec = "show exposure"
+//     NeedsConsole = false
 //     Tolerance = 6
 //     MaxDifferentPercent = 0.5
 //     Probes = [{Pixel = [320, 180], Nits = 1650.0}]
@@ -49,6 +50,10 @@ struct FGoldenImage final
 
     /** Console commands run at the start, separated by ';' */
     FString Exec;
+
+    /** Whether the scene itself runs console commands, such as a tour through the view modes. Builds
+     *  without the console, like Shipping, leave such a test out */
+    bool bNeedsConsole = false;
 
     /** How far a channel of a pixel may be from the stored one, out of 255, and still match */
     int32 Tolerance = 6;
