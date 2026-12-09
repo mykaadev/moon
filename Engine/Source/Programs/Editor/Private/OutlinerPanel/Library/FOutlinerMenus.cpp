@@ -52,8 +52,8 @@ TArray<FMenuItem> FOutliner::BuildMoreMenu(const FOutlinerData& Data)
     }
     else
     {
-        Items.Add(FMenus::Unavailable("Collapse All", "Clear the search first"));
-        Items.Add(FMenus::Unavailable("Expand All", "Clear the search first"));
+        Items.Add(FMenus::Unavailable("Collapse All", "Clear the search and filters first"));
+        Items.Add(FMenus::Unavailable("Expand All", "Clear the search and filters first"));
     }
     return Items;
 }
