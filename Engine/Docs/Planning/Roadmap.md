@@ -170,6 +170,7 @@ Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build th
 | 8.8 | Menu extension points, background tasks with progress | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 8.9 | Editor commands: every editor action (open a scene, create an entity, add a component, set a property, place a prefab, save, undo, take a picture of the viewport or a panel) is a named command with undo, run from the console, a command file or the command line (painting terrain moved to R.59, with the terrain tool) | 1.3 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | 8.10 | The editor runs hidden for tests and scripts: open a project, run a command file, write pictures and a report, exit with a result | 8.9 | ✅ | ✅ | ➖ | ✅ | ✅ |
+| 8.11 | Materials and a preview to test them (owner, 2026-12-09): a material asset (a shader plus its values: colors, textures, numbers), imported glTF materials turned into such assets; the material editor and the shader editor show a live preview on a sphere, cube, plane, cylinder or any mesh from the Content Browser, under the scene's light or a fixed studio light, reloaded on save | 5.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
 
 ### Phase 6: Atmosphere
 

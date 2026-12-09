@@ -32,7 +32,7 @@ input{font:inherit;color:inherit}
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px; stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
         <h1 style="margin: 0; font-size: 18px; font-weight: 700">Moon UI language</h1>
       </div>
-      <p style="margin: 0; color: #A0A7B4; max-width: 640px">Dark graphite surfaces, one moonlight accent, and two typefaces. Every token below maps to an <span class="mono" style="font-size: 12px">ImGuiStyle</span> field, so the concepts on this canvas can be drawn by the engine as they are. <span style="color: #8FDCAB">Implemented as FUIStyle in the UI module (commit 168a608).</span> The UI language section below is the rule set every screen follows; it matches <span class="mono" style="font-size: 12px">Planning/UI/UILanguage.md</span>. Measured: every text colour passes 4.5:1 on panel, row, section, popup and field; faint text on hover is 4.3:1, allowed because hints and disabled text are exempt.</p>
+      <p style="margin: 0; color: #A0A7B4; max-width: 640px">Graphite surfaces, one moonlight accent, a hue per kind, two typefaces. Every token maps to <span class="mono" style="font-size: 11px; color: #C5CAD3">ImGuiStyle</span> or <span class="mono" style="font-size: 11px; color: #C5CAD3">FUIStyle</span>.</p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 10px">
       <div role="radiogroup" aria-label="Density" style="display: flex; gap: 2px; padding: 2px; border-radius: 6px; background: #0F1115">
@@ -50,23 +50,22 @@ input{font:inherit;color:inherit}
 
   <section aria-label="Principles" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px">
     <sc-for list="{{ principles }}" as="p" hint-placeholder-count="4">
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
-        <div style="font-weight: 600; margin-bottom: 4px">{{ p.t }}</div>
-        <div style="font-size: 12.5px; color: #A0A7B4">{{ p.d }}</div>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21">
+        <div style="font-weight: 600; margin-bottom: 2px">{{ p.t }}</div>
+        <div style="color: #A0A7B4">{{ p.d }}</div>
       </div>
     </sc-for>
   </section>
 
   <section aria-label="UI language" style="display: flex; flex-direction: column; gap: 12px">
-    <h2 class="sec" style="margin: 0">UI LANGUAGE · THE RULES EVERY SCREEN FOLLOWS · Planning/UI/UILanguage.md</h2>
+    <h2 class="sec" style="margin: 0">UI LANGUAGE</h2>
 
     <div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 12px">
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 8px">
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
           <span style="font-weight: 600">One row of chrome per document</span>
-          <span style="color: #858D9B; font-size: 11px">3 rows · 88 px above the picture (today 4–5 rows, ~140 px)</span>
           <span style="flex: 1"></span>
-          <button aria-pressed="{{ inPlace }}" onClick="{{ toggleInPlace }}" style="height: 20px; padding: 0 8px; border-radius: 3px; font-size: 11px; background: {{ inPlaceBg }}; color: {{ inPlaceFg }}; border: 1px solid #333944">Edit CrateStack in place (Ctrl E)</button>
+          <button aria-pressed="{{ inPlace }}" onClick="{{ toggleInPlace }}" title="Ctrl E" style="height: 20px; padding: 0 8px; border-radius: 3px; font-size: 11px; background: {{ inPlaceBg }}; color: {{ inPlaceFg }}; border: 1px solid #333944">Edit CrateStack</button>
           <div role="radiogroup" aria-label="Panes" style="display: flex; gap: 2px; padding: 2px; border-radius: 4px; background: #0F1115">
             <sc-for list="{{ paneSeg }}" as="d" hint-placeholder-count="2">
               <button role="radio" aria-checked="{{ d.on }}" onClick="{{ d.pick }}" style="height: 18px; padding: 0 8px; border-radius: 3px; font-size: 11px; background: {{ d.bg }}; color: {{ d.fg }}">{{ d.label }}</button>
@@ -77,7 +76,7 @@ input{font:inherit;color:inherit}
         <div style="display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px">
           <div style="border: 1px solid #2B303A; border-radius: 4px; overflow: hidden; font-size: 11.5px">
             <div aria-label="Main bar" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 8px; background: #0C0E11; border-bottom: 1px solid #2B303A">
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke: none; fill: {{ accent }}"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke: none; fill: #C5CAD3"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"></path></svg>
               <span style="font-weight: 600">Outpost</span>
               <span style="color: #A0A7B4">File&nbsp;&nbsp;Edit&nbsp;&nbsp;Entity&nbsp;&nbsp;Window&nbsp;&nbsp;Help</span>
               <span style="flex: 1"></span>
@@ -97,7 +96,7 @@ input{font:inherit;color:inherit}
             <div aria-label="Document toolbar" style="height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #2B303A">
               <span title="Save (Ctrl S)" style="position: relative; display: flex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #C5CAD3"><path d="{{ P.save }}"></path></svg><span style="position: absolute; right: -4px; top: -3px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></span>
               <sc-if value="{{ inPlace }}" hint-placeholder-val="{{ false }}">
-                <span aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 4px"><span style="color: #A0A7B4; text-decoration: underline dotted #4A505C">Outpost</span><span style="color: #6B7280">›</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FD3E0"><path d="{{ P.prefab }}"></path></svg><span style="color: #8FD3E0">CrateStack</span><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></span>
+                <span aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 4px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #86A9F4"><path d="{{ P.scene }}"></path></svg><span style="color: #A0A7B4">Outpost</span><span style="color: #858D9B">›</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #8FD3E0"><path d="{{ P.prefab }}"></path></svg><span style="color: #8FD3E0">CrateStack</span><span style="width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></span>
               </sc-if>
               <span style="display: flex; gap: 2px">
                 <sc-for list="{{ demoTools }}" as="t" hint-placeholder-count="4">
@@ -113,7 +112,7 @@ input{font:inherit;color:inherit}
               <span style="flex: 1"></span>
               <span title="View of the active pane" style="color: #C5CAD3">{{ activeView }} <span style="color: #858D9B">▾</span></span>
               <span title="Show" style="display: flex; align-items: center; gap: 2px; color: #C5CAD3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px"><path d="{{ P.eye }}"></path></svg><span style="color: #858D9B">▾</span></span>
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; stroke-width: 3; color: #A0A7B4"><path d="{{ P.more }}"></path></svg>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; stroke-width: 3; color: #C5CAD3"><path d="{{ P.more }}"></path></svg>
             </div>
             <div style="display: grid; grid-template-columns: minmax(0, 1fr) 170px; height: 150px">
               <div style="display: grid; grid-template-columns: {{ paneCols }}; gap: 1px; background: #2B303A">
@@ -132,8 +131,8 @@ input{font:inherit;color:inherit}
               <div aria-label="Side column" style="border-left: 1px solid #2B303A; background: #181B21; display: flex; flex-direction: column">
                 <div style="height: 26px; display: flex; align-items: center; gap: 4px; padding: 0 6px; border-bottom: 1px solid #23272F">
                   <span style="flex: 1; min-width: 0; height: 18px; display: flex; align-items: center; gap: 4px; padding: 0 5px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B; font-size: 10.5px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px"><path d="{{ P.search }}"></path></svg><span style="flex: 1; white-space: nowrap; overflow: hidden">Search entities</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px"><path d="{{ P.filter }}"></path></svg></span>
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #A0A7B4"><path d="{{ P.plus }}"></path></svg>
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; stroke-width: 3; color: #A0A7B4"><path d="{{ P.more }}"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #C5CAD3"><path d="{{ P.plus }}"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; stroke-width: 3; color: #C5CAD3"><path d="{{ P.more }}"></path></svg>
                 </div>
                 <div style="flex: 1">
                   <sc-for list="{{ demoRows }}" as="r" hint-placeholder-count="5">
@@ -142,7 +141,6 @@ input{font:inherit;color:inherit}
                     </div>
                   </sc-for>
                 </div>
-                <div style="height: 18px; padding: 0 6px; font-size: 10px; color: #858D9B; border-top: 1px solid #23272F; display: flex; align-items: center">{{ demoFoot }}</div>
               </div>
             </div>
           </div>
@@ -152,12 +150,11 @@ input{font:inherit;color:inherit}
             <span style="height: 29px; display: flex; align-items: center; border-left: 1px solid #333944; padding-left: 4px">28</span>
           </div>
         </div>
-        <div style="font-size: 11.5px; color: #A0A7B4">{{ demoNote }}</div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 6px">
         <sc-for list="{{ langRules }}" as="r" hint-placeholder-count="7">
-          <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 7px 10px; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
+          <div style="display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 7px 10px; border-radius: 5px; background: #181B21">
             <span class="mono" style="font-size: 11px; color: {{ accent }}">{{ r.n }}</span>
             <span><span style="font-weight: 600">{{ r.t }}</span> <span style="color: #A0A7B4">{{ r.d }}</span></span>
           </div>
@@ -166,8 +163,8 @@ input{font:inherit;color:inherit}
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 4px">
-        <span style="font-weight: 600; margin-bottom: 4px">Icon or text</span>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 0">
+        <span style="font-weight: 600; margin-bottom: 6px">Icon or text</span>
         <sc-for list="{{ iconRules }}" as="r" hint-placeholder-count="6">
           <div style="display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 26px; padding: 0 4px; background: {{ r.bg }}">
             <span style="display: flex; align-items: center; gap: 4px; color: #E4E7EC">
@@ -181,8 +178,8 @@ input{font:inherit;color:inherit}
         </sc-for>
       </div>
 
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
-        <div style="font-weight: 600; margin-bottom: 8px">One entity menu · Outliner and viewport</div>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21">
+        <div style="font-weight: 600; margin-bottom: 8px">Entity menu</div>
         <div role="menu" aria-label="Entity menu" style="width: 260px; padding: 4px 0; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.45)">
           <div style="padding: 2px 10px 4px; font-size: 11px; color: #858D9B">Cargo At The Pad · Prefab</div>
           <sc-for list="{{ entityMenu }}" as="i" hint-placeholder-count="12">
@@ -197,28 +194,23 @@ input{font:inherit;color:inherit}
             </sc-if>
           </sc-for>
         </div>
-        <div style="margin-top: 8px; font-size: 11.5px; color: #A0A7B4">Max ~12 items. Keys from the registry. No coordinates, no greyed items. Cut: Align to Grid, Reset Rotation, Group into Folder, Focus in Viewport, Prefab ▸, Switch Off.</div>
       </div>
 
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 2px">
-        <span style="font-weight: 600; margin-bottom: 6px">Words · one per concept</span>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 0">
+        <span style="font-weight: 600; margin-bottom: 6px">Words</span>
         <sc-for list="{{ words }}" as="w" hint-placeholder-count="10">
           <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; height: 22px; align-items: center; padding: 0 4px; background: {{ w.bg }}; font-size: 11.5px">
             <span style="color: #E4E7EC">{{ w.say }}</span>
             <span style="color: #858D9B; text-decoration: line-through; text-decoration-color: #5A2A30">{{ w.never }}</span>
           </div>
         </sc-for>
-        <div style="margin-top: 6px; font-size: 11.5px; color: #A0A7B4">Title Case labels. Tooltip = <span style="color: #E4E7EC">Move (W)</span>. Empty state = one line that says what to do.</div>
       </div>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 8px">
-        <div style="display: flex; align-items: center; gap: 10px">
-          <span style="font-weight: 600; flex: 1">Opening an asset · never side by side</span>
-        </div>
-        <div style="display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; align-items: center">
-          <span style="color: #A0A7B4">Open asset editors in</span>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center">
+          <span style="font-weight: 600">Open asset editors in</span>
           <div role="radiogroup" aria-label="Open asset editors in" style="display: flex; gap: 2px; padding: 2px; width: max-content; border-radius: 4px; background: #0F1115">
             <sc-for list="{{ openSeg }}" as="d" hint-placeholder-count="2">
               <button role="radio" aria-checked="{{ d.on }}" onClick="{{ d.pick }}" style="height: 20px; padding: 0 10px; border-radius: 3px; font-size: 11.5px; background: {{ d.bg }}; color: {{ d.fg }}">{{ d.label }}</button>
@@ -228,22 +220,21 @@ input{font:inherit;color:inherit}
         <div style="position: relative; height: 110px; border-radius: 4px; border: 1px solid #2B303A; background: #111317; overflow: hidden; font-size: 11px">
           <div style="height: 20px; display: flex; align-items: flex-end; gap: 2px; padding: 0 4px; border-bottom: 1px solid #2B303A">
             <sc-for list="{{ openTabs }}" as="t" hint-placeholder-count="2">
-              <span style="height: 17px; display: flex; align-items: center; padding: 0 8px; border-radius: 3px 3px 0 0; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</span>
+              <span style="height: 17px; display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 3px 3px 0 0; background: {{ t.bg }}; color: {{ t.fg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: {{ t.iconFg }}"><path d="{{ t.icon }}"></path></svg>{{ t.name }}</span>
             </sc-for>
           </div>
           <div style="position: absolute; inset: 21px 0 0 0; background: linear-gradient(#0B0D12 0 55%, #34373E 55% 100%)"></div>
           <sc-if value="{{ openWindow }}" hint-placeholder-val="{{ false }}">
             <div style="position: absolute; right: 14px; top: 30px; width: 150px; height: 70px; border-radius: 4px; border: 1px solid #353B47; background: #181B21; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
               <div style="height: 18px; display: flex; align-items: center; gap: 5px; padding: 0 6px; background: #15181D; border-bottom: 1px solid #2B303A; color: #E4E7EC"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #9FB8D8"><path d="{{ P.mesh }}"></path></svg>Rock02</div>
-              <div style="padding: 6px; color: #858D9B">toolbar · preview · Details</div>
+              <div style="position: absolute; inset: 19px 0 0 0; background: radial-gradient(circle at 50% 55%, #4A5568 0 18%, #20242C 19% 100%)"></div>
             </div>
           </sc-if>
         </div>
-        <div style="font-size: 11.5px; color: #A0A7B4">Drag a tab out to undock it; drag it back to dock. No split, no edge drops. Several scenes stay open as tabs.</div>
       </div>
 
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 4px">
-        <span style="font-weight: 600; margin-bottom: 4px">Panel header · search, one action, ⋯</span>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 0">
+        <span style="font-weight: 600; margin-bottom: 6px">Panel header</span>
         <sc-for list="{{ panelHeads }}" as="p" hint-placeholder-count="5">
           <div style="display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 24px; padding: 0 4px; background: {{ p.bg }}; font-size: 11.5px">
             <span style="color: #E4E7EC">{{ p.name }}</span>
@@ -254,15 +245,14 @@ input{font:inherit;color:inherit}
             </span>
           </div>
         </sc-for>
-        <div style="margin-top: 6px; font-size: 11.5px; color: #A0A7B4">Filters live in the search (funnel writes tokens). A foot line only for counts. No badges, no chip rows, no stacked toolbars.</div>
       </div>
 
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 2px">
-        <span style="font-weight: 600; margin-bottom: 6px">Cut · what the editor shows today</span>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 0">
+        <span style="font-weight: 600; margin-bottom: 6px">Cut</span>
         <sc-for list="{{ cuts }}" as="c" hint-placeholder-count="8">
           <div style="display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr); gap: 6px; min-height: 22px; align-items: center; padding: 0 4px; background: {{ c.bg }}; font-size: 11.5px">
             <span style="color: #858D9B">{{ c.today }}</span>
-            <span style="color: #6B7280">→</span>
+            <span style="color: #858D9B">→</span>
             <span style="color: #E4E7EC">{{ c.now }}</span>
           </div>
         </sc-for>
@@ -270,9 +260,9 @@ input{font:inherit;color:inherit}
     </div>
   </section>
 
-  <section aria-label="Colour tokens">
-    <h2 class="sec">COLOUR TOKENS · CONTRAST MEASURED ON PANEL #181B21</h2>
-    <div style="border-radius: 8px; border: 1px solid #23272F; overflow-x: auto">
+  <section aria-label="Color tokens">
+    <h2 class="sec">COLOR TOKENS · CONTRAST ON #181B21</h2>
+    <div style="border-radius: 6px; overflow-x: auto">
       <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12.5px">
         <thead>
           <tr style="background: #15181D; color: #858D9B; text-align: left">
@@ -287,7 +277,7 @@ input{font:inherit;color:inherit}
         <tbody>
           <sc-for list="{{ tokens }}" as="t" hint-placeholder-count="14">
             <tr style="background: {{ t.bg }}">
-              <td style="padding: 3px 10px"><span style="display: block; width: 28px; height: 16px; border-radius: 4px; background: {{ t.v }}; border: 1px solid #2B303A"></span></td>
+              <td style="padding: 3px 10px"><span style="display: block; width: 28px; height: 16px; border-radius: 3px; background: {{ t.v }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span></td>
               <td class="mono" style="padding: 6px 12px; font-size: 12px; color: #E4E7EC">{{ t.name }}</td>
               <td class="mono" style="padding: 6px 12px; font-size: 12px; color: #A0A7B4">{{ t.v }}</td>
               <td class="mono" style="padding: 6px 12px; font-size: 11.5px; color: #8FD3E0">{{ t.imgui }}</td>
@@ -300,10 +290,37 @@ input{font:inherit;color:inherit}
     </div>
   </section>
 
+  <section aria-label="Kind colors">
+    <h2 class="sec">KINDS · ICON, TILE AND TYPE LINE</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px">
+      <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="12">
+        <div title="{{ k.c }}" style="border-radius: 5px; background: #181B21; padding: 6px; display: flex; flex-direction: column; gap: 2px">
+          <div style="height: 58px; margin-bottom: 3px; border-radius: 3px; background: {{ k.tile }}; display: flex; align-items: center; justify-content: center">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px; color: {{ k.c }}"><path d="{{ k.d }}"></path></svg>
+          </div>
+          <div style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ k.name }}</div>
+          <div style="font-size: 11px; color: {{ k.c }}">{{ k.type }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-label="Entity icons">
+    <h2 class="sec">ENTITY ICONS · BY MAIN COMPONENT</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{ entityKinds }}" as="e" hint-placeholder-count="7">
+        <div style="height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 4px; background: #181B21">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: {{ e.c }}"><path d="{{ e.d }}"></path></svg>
+          <span>{{ e.name }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
   <div style="display: flex; flex-wrap: wrap; gap: 18px">
     <section aria-label="Typography" style="flex: 1 1 380px; min-width: 0">
-      <h2 class="sec">TYPE · TWO FONTS LOADED AT START, SCALED BY DISPLAY DPI</h2>
-      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; gap: 8px">
+      <h2 class="sec">TYPE</h2>
+      <div style="padding: 10px 12px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; gap: 8px">
         <sc-for list="{{ type }}" as="t" hint-placeholder-count="5">
           <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: baseline">
             <span class="mono" style="font-size: 11px; color: #858D9B">{{ t.spec }}</span>
@@ -315,7 +332,7 @@ input{font:inherit;color:inherit}
 
     <section aria-label="Style metrics" style="flex: 1 1 380px; min-width: 0">
       <h2 class="sec">METRICS · {{ densityName }}</h2>
-      <div style="padding: 6px 0; border-radius: 5px; background: #181B21; border: 1px solid #23272F">
+      <div style="padding: 6px 0; border-radius: 5px; background: #181B21">
         <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="8">
           <div style="display: flex; align-items: center; gap: 10px; height: 22px; padding: 0 4px; background: {{ m.bg }}">
             <span class="mono" style="flex: 1; font-size: 12px; color: #8FD3E0">{{ m.k }}</span>
@@ -327,8 +344,8 @@ input{font:inherit;color:inherit}
   </div>
 
   <section aria-label="Widgets">
-    <h2 class="sec">WIDGETS · LIVE, FOLLOWING DENSITY AND SCALE</h2>
-    <div style="padding: 12px; border-radius: 5px; background: #181B21; border: 1px solid #23272F; display: flex; flex-wrap: wrap; gap: 28px; font-size: {{ fs }}px">
+    <h2 class="sec">WIDGETS</h2>
+    <div style="padding: 12px; border-radius: 5px; background: #181B21; display: flex; flex-wrap: wrap; gap: 28px; font-size: {{ fs }}px">
 
       <div style="display: flex; flex-direction: column; gap: 10px">
         <span style="font-size: 11px; color: #858D9B">Buttons</span>
@@ -365,7 +382,7 @@ input{font:inherit;color:inherit}
         <div>
           <sc-for list="{{ tree }}" as="r" hint-placeholder-count="3">
             <button class="hov" onClick="{{ r.pick }}" style="width: 100%; height: {{ rowH }}px; display: flex; align-items: center; gap: 7px; padding-left: {{ r.indent }}px; text-align: left; background: {{ r.bg }}">
-              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: {{ r.iconFg }}"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"></path></svg>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: {{ r.iconFg }}"><path d="{{ r.icon }}"></path></svg>
               {{ r.name }}
             </button>
           </sc-for>
@@ -379,7 +396,6 @@ input{font:inherit;color:inherit}
           <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: #15292E; color: #8FD3E0">CLI</span>
           <span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 3px; background: #261F3A; color: #C2B0F4">Agent</span>
           <span style="font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #15292E; color: #8FD3E0">Prefab</span>
-          <span style="font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #2A2F39; color: #C5CAD3">not saved</span>
           <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #16301F; color: #8FDCAB">Built</span>
           <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #3A2E14; color: #F2CC8F">Playing</span>
           <span style="font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #3A1A1E; color: #F5A3AA">Failed</span>
@@ -389,11 +405,11 @@ input{font:inherit;color:inherit}
   </section>
 
   <section aria-label="Icons">
-    <h2 class="sec">ICONS · 24-UNIT GRID, 1.7 STROKE · MERGED INTO THE UI FONT AS GLYPHS</h2>
+    <h2 class="sec">ICONS · LUCIDE, IN THE UI FONT</h2>
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px">
       <sc-for list="{{ icons }}" as="i" hint-placeholder-count="16">
-        <div style="height: 74px; border-radius: 6px; background: #181B21; border: 1px solid #23272F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: #C5CAD3"><path d="{{ i.d }}"></path></svg>
+        <div style="height: 74px; border-radius: 5px; background: #181B21; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: {{ i.c }}"><path d="{{ i.d }}"></path></svg>
           <span style="font-size: 11px; color: #858D9B">{{ i.n }}</span>
         </div>
       </sc-for>
@@ -401,14 +417,14 @@ input{font:inherit;color:inherit}
   </section>
 
   <section aria-label="Applying the theme">
-    <h2 class="sec">APPLYING IT · THE WHOLE THEME IS ONE SMALL FUNCTION</h2>
-    <pre class="mono" style="margin: 0; padding: 16px; border-radius: 8px; background: #0F1115; border: 1px solid #23272F; font-size: 12px; line-height: 1.65; color: #C5CAD3; overflow-x: auto">{{ code }}</pre>
+    <h2 class="sec">APPLYING IT</h2>
+    <pre class="mono" style="margin: 0; padding: 16px; border-radius: 8px; background: #0F1115; font-size: 12px; line-height: 1.65; color: #C5CAD3; overflow-x: auto">{{ code }}</pre>
   </section>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#86A9F4","options":["#86A9F4","#E6B061","#7FD1B9","#C2A6F4"]},"$preview":{"width":1280,"height":2000}}'>
 class Component extends DCLogic {
-  state = { density: 'compact', scale: 1, speed: '500', vol: 70, chk: true, tab: 'Hierarchy', row: 1, inPlace: false, panes: 1, activePane: 0, openIn: 'Tab' };
+  state = { density: 'compact', scale: 1, speed: '500', vol: 70, chk: true, tab: 'Outliner', row: 1, inPlace: false, panes: 1, activePane: 0, openIn: 'Tab' };
 
   lum(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -442,15 +458,18 @@ class Component extends DCLogic {
       ['control.active', '#2A2F39', 'FUIStyle.ControlActive', 'Selected segment', false],
       ['on.accent', '#0D1220', 'FUIStyle.OnAccent', 'Text on accent buttons', false],
       ['text', '#E4E7EC', 'Text', 'Values, names, titles', true],
-      ['text.muted', '#A0A7B4', '—', 'Labels, descriptions', true],
-      ['text.faint', '#858D9B', 'TextDisabled', 'Hints, counts, disabled', true],
-      ['text.code', '#C5CAD3', 'FUIStyle.TextCode', 'Code, logs, mono values', true],
-      ['accent', accent, 'CheckMark, SliderGrab, TabSelectedOverline, NavCursor', 'Focus, selection, primary action, “modified” dot', true],
-      ['ok', '#7DCB9A', '—', 'Built, passed, connected', true],
-      ['warn / play', '#E6B061', '—', 'Warnings and the play-in-editor frame', true],
-      ['error', '#EE7D86', '—', 'Errors, destructive actions', true],
+      ['text.muted', '#A0A7B4', 'FUIStyle.TextMuted', 'Labels', true],
+      ['text.faint', '#858D9B', 'TextDisabled', 'Counts, hints, units, keys', true],
+      ['text.quiet', '#6B7280', 'FUIStyle.TextQuiet', 'Disabled items and hidden rows only', true],
+      ['text.dim', '#4A505C', 'FUIStyle.TextDim', 'The empty dash only', true],
+      ['text.code', '#C5CAD3', 'FUIStyle.TextCode', 'Code, logs, mono values, plain icons', true],
+      ['accent', accent, 'CheckMark, SliderGrab, TabSelectedOverline, NavCursor', 'Focus, selection, primary action, unsaved dot', true],
+      ['ok', '#7DCB9A', '—', 'Play, built, passed', true],
+      ['warn / play', '#E6B061', '—', 'Warnings and the playing frame', true],
+      ['error', '#EE7D86', '—', 'Stop, errors, Delete', true],
+      ['folder', '#E6B061', 'FUIStyle.Folder', 'Folder icons and tiles, everywhere', true],
       ['agent', '#C2B0F4', '—', 'Anything an AI agent did', true],
-      ['prefab', '#8FD3E0', '—', 'Prefab instances, specifiers in code', true],
+      ['prefab', '#8FD3E0', '—', 'Prefab instances and their ↺', true],
       ['axis.x / y / z', '#EE6B6B', 'gizmo draw list', 'X red (depth), Y green (right), Z blue (up)', true]
     ];
     const tokens = tok.map(([name, v, imgui, use, isText]) => {
@@ -481,10 +500,36 @@ class Component extends DCLogic {
 
     const seg = (list, key, fmt) => list.map((v) => ({ label: fmt(v), on: s[key] === v, bg: s[key] === v ? '#2A2F39' : 'transparent', fg: s[key] === v ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ [key]: v }) }));
 
-    const tabs = ['Hierarchy', 'Scenes', 'Search'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
-    const tree = [['Player', 6], ['Weapon', 24], ['Camera', 6], ['Ground', 6]].map(([name, indent], i) => ({ name, indent, bg: s.row === i ? hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#15181D'), iconFg: s.row === i ? accent : '#A0A7B4', pick: () => this.setState({ row: i }) }));
-
+    const tabs = ['Outliner', 'Content Browser', 'Output Log'].map((t) => ({ label: t, on: s.tab === t, fg: s.tab === t ? '#E4E7EC' : '#A0A7B4', line: s.tab === t ? accent : 'transparent', pick: () => this.setState({ tab: t }) }));
     const c = this.circ.bind(this);
+    const K = {
+      Scene: '#86A9F4', Prefab: '#8FD3E0', Texture: '#A9D18E', Flipbook: '#7FD1B9', Sound: '#C2A6F4', Font: '#C5CAD3',
+      Data: '#E6B061', Input: '#F2A27E', Widget: '#E58AB5', Style: '#D9C27E', Mesh: '#9FB8D8', Folder: '#E6B061', Camera: '#C2A6F4', Light: '#F2CC8F', Terrain: '#A9D18E', Plain: '#C5CAD3'
+    };
+    const mix = (h, t) => { const a = parseInt('15181D', 16), b = parseInt(h.slice(1), 16); const ch = (sh) => Math.round((a >> sh & 255) + ((b >> sh & 255) - (a >> sh & 255)) * t); return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')'; };
+    const D = {
+      scene: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15', prefab: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
+      mesh: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9', texture: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z' + c(9, 10, 2) + 'M21 16l-5-5-9 9',
+      flipbook: 'M4 6h12v12H4z M8 3h12v12', sound: 'M9 18V5l11-2v13' + c(6, 18, 3) + c(17, 16, 3), font: 'M4 20l6-16h2l6 16 M7 14h10',
+      data: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+      input: 'M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.2 2.2L9 15h6l1.8 2.2A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z',
+      widget: 'M3 4h18v16H3z M3 9h18 M9 9v11', style: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-.4-.2-.8-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8z' + c(7.5, 10.5, .5) + c(12, 7.5, .5) + c(16.5, 10.5, .5),
+      folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      camera: 'M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' + c(12, 12.5, 3.5),
+      light: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',
+      terrain: 'M3 20l6-10 4 6 3-4 5 8z', entity: c(12, 12, 8) + c(12, 12, 1.5)
+    };
+    const kinds = [
+      ['Outpost', 'Scene', D.scene], ['CrateStack', 'Prefab', D.prefab], ['Rock02', 'Mesh', D.mesh], ['Regolith', 'Texture', D.texture],
+      ['Flame', 'Flipbook', D.flipbook], ['Thrust', 'Sound', D.sound], ['JetBrainsMono-Bold', 'Font', D.font], ['Outpost', 'Data', D.data],
+      ['Outpost', 'Input', D.input], ['Hud', 'Widget', D.widget], ['Outpost', 'Style', D.style], ['Meshes', '', D.folder, 'Folder']
+    ].map(([name, type, d, key]) => { const col = K[key || type]; return { name, type, d, c: col, tile: mix(col, 0.16) }; });
+    const entityKinds = [
+      ['Habitat', 'Mesh', D.mesh], ['Rock Scatter', 'Mesh', D.mesh], ['Cargo At The Pad', 'Prefab', D.prefab], ['Hangar Camera', 'Camera', D.camera], ['Sun', 'Light', D.light],
+      ['Terrain', 'Terrain', D.terrain], ['Base', 'Folder', D.folder], ['Autopilot Route', 'Plain', D.entity]
+    ].map(([name, key, d]) => ({ name, d, c: K[key] }));
+    const tree = [['Parked Rover', 6, D.mesh, K.Mesh], ['Mount', 24, D.mesh, K.Mesh], ['Hangar Camera', 6, D.camera, K.Camera], ['Terrain', 6, D.terrain, K.Terrain]].map(([name, indent, icon, iconFg], i) => ({ name, indent, icon, iconFg, bg: s.row === i ? hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#15181D'), pick: () => this.setState({ row: i }) }));
+
     const icons = [
       ['Play', 'M7 5l12 7-12 7z'], ['Pause', 'M8 5v14M16 5v14'], ['Step', 'M6 5l9 7-9 7zM18 5v14'], ['Stop', 'M6 6h12v12H6z'],
       ['Select', 'M5 3l14 8-6 2-2 6z'], ['Move', 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3'],
@@ -497,7 +542,7 @@ class Component extends DCLogic {
       ['Read-only', 'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V7a4 4 0 0 1 8 0v4'], ['Reset', 'M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5'],
       ['Agent', 'M6 8h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM12 8V4M9 13v1M15 13v1'], ['Warning', 'M12 3l10 18H2zM12 10v5M12 18v.01'],
       ['Done', 'M5 12l5 5 9-10'], ['Package', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10']
-    ].map(([n, d]) => ({ n, d }));
+    ].map(([n, d]) => ({ n, d, c: ({ Play: '#7DCB9A', Stop: '#EE7D86', Prefab: K.Prefab, Scene: K.Scene, Folder: K.Folder, Sprite: K.Texture, Sound: K.Sound, Agent: '#C2B0F4', Warning: '#E6B061', Done: '#7DCB9A' })[n] || '#C5CAD3' }));
 
     const P = {
       search: c(11, 11, 6) + 'M20 20l-4.5-4.5', build: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
@@ -511,13 +556,13 @@ class Component extends DCLogic {
       light: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',
       folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
     };
-    const T = { scene: '#D7DCE6', prefab: '#8FD3E0', mesh: '#9FB8D8' };
+    const T = { scene: K.Scene, prefab: K.Prefab, mesh: K.Mesh };
     const inPlace = s.inPlace;
     const seg2 = (list, key, fmt) => list.map((v) => ({ label: fmt(v), on: s[key] === v, bg: s[key] === v ? '#2A2F39' : 'transparent', fg: s[key] === v ? '#E4E7EC' : '#A0A7B4', pick: () => this.setState({ [key]: v, activePane: 0 }) }));
     const demoTabs = [['Outpost', P.scene, T.scene, !inPlace], ['HangarBay', P.scene, T.scene, false], ['Rock02', P.mesh, T.mesh, false]].map(([name, icon, iconFg, dirty], i) => ({
       name, icon, iconFg, dot: dirty ? accent : 'transparent', bg: i === 0 ? '#15181D' : 'transparent', fg: i === 0 ? '#E4E7EC' : '#A0A7B4', line: i === 0 ? accent : 'transparent'
     }));
-    const demoTools = [['select', 'Select (Q)'], ['move', 'Move (W)'], ['rotate', 'Rotate (E)'], ['scale', 'Scale (R)']].map(([id, tip], i) => ({ d: P[id], tip, bg: i === 1 ? hexA(accent, 0.22) : 'transparent', fg: i === 1 ? accent : '#A0A7B4' }));
+    const demoTools = [['select', 'Select (Q)'], ['move', 'Move (W)'], ['rotate', 'Rotate (E)'], ['scale', 'Scale (R)']].map(([id, tip], i) => ({ d: P[id], tip, bg: i === 1 ? hexA(accent, 0.22) : 'transparent', fg: i === 1 ? accent : '#C5CAD3' }));
     const demoSnaps = [['Grid 16 cm ▾', true], ['Angle 15° ▾', true], ['Scale 0.25 ▾', false], ['Surface', false]].map(([label, on]) => ({ label, fg: on ? accent : '#858D9B', border: on ? hexA(accent, 0.45) : '#2B303A' }));
     const sceneBoxes = (top) => [
       [30, top ? 30 : 34, 22, top ? 22 : 26, '#C9CCD2', false], [63, top ? 28 : 42, 18, top ? 20 : 16, '#8A8E96', false], [14, 64, 10, 8, '#6E727A', false],
@@ -530,25 +575,22 @@ class Component extends DCLogic {
     const rowsOf = (list) => list.map(([name, icon, iconFg, indent, sel, fg], i) => ({ name, icon, iconFg, indent, fg: fg || '#E4E7EC', bg: sel ? hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#181B21') }));
     const demoRows = inPlace
       ? rowsOf([['CrateStack', P.prefab, T.prefab, 6, false, T.prefab], ['Crate 1', P.mesh, T.mesh, 18, true], ['Crate 2', P.mesh, T.mesh, 18], ['Crate 3', P.mesh, T.mesh, 18], ['Crate 4', P.mesh, T.mesh, 18]])
-      : rowsOf([['Base', P.folder, '#A0A7B4', 6], ['Habitat', P.mesh, T.mesh, 18], ['Comms Dish', P.mesh, T.mesh, 18], ['Cargo At The Pad', P.prefab, T.prefab, 18, true, T.prefab], ['Sun', P.light, '#A0A7B4', 6]]);
-    const demoNote = inPlace
-      ? 'Editing in place: the breadcrumb follows Save, the rest of Outpost is dimmed and cannot be picked, the Outliner shows only the prefab. Esc or “Outpost” returns; Ctrl S saves CrateStack.'
-      : (s.panes > 1 ? 'Two panes: each shows only a corner label. The toolbar’s view control and Show ▾ act on the active pane (accent edge). Click a pane to make it active.'
-        : 'One pane: nothing on the picture but the navigation gizmo. View, mode and Show live once, in the toolbar. Save is the toolbar’s first control.');
+      : rowsOf([['Base', P.folder, K.Folder, 6], ['Habitat', P.mesh, T.mesh, 18], ['Comms Dish', P.mesh, T.mesh, 18], ['Cargo At The Pad', P.prefab, T.prefab, 18, true, T.prefab], ['Sun', P.light, K.Light, 6]]);
     const langRules = [
-      ['One primary per area.', 'Everything else is quieter.'], ['One row of chrome per document.', 'No pane repeats a toolbar control.'],
-      ['One name, one icon, one place.', 'Each command sits in one menu.'], ['Icons for known tools.', 'Text for state and rare actions; the tooltip names the key.'],
-      ['Graphite plus one accent.', 'Status colors only for status; type colors only on type marks.'], ['No explaining in the UI.', 'Tooltips explain; empty states say what to do in one line.'],
-      ['Hidden, not greyed.', 'An unbuilt feature has no item.']
+      ['One primary per area.', ''], ['One row of chrome per document.', 'No pane repeats the toolbar.'],
+      ['One name, one icon, one place.', ''], ['Icons for known tools.', 'Text for state and rare actions.'],
+      ['Graphite, one accent, colored kinds.', 'Folders amber, status colored.'], ['No explaining in the UI.', 'Tooltips explain.'],
+      ['Hidden, not greyed.', '']
     ].map(([t, d], i) => ({ n: String(i + 1), t, d }));
     const ic = (d, fg) => ({ d, fg: fg || '#C5CAD3' });
     const iconRules = [
       [[ic(P.select), ic(P.move), ic(P.rotate), ic(P.scale)], '', '#E4E7EC', 'Known tools: icon only, tooltip “Move (W)”'],
       [[], 'Grid 16 cm ▾', '#E4E7EC', 'State: text, with its unit'],
       [[ic(P.build)], 'Build & Run', '#E4E7EC', 'Rare actions: text'],
-      [[ic(P.scene, T.scene), ic(P.prefab, T.prefab), ic(P.mesh, T.mesh)], '', '#E4E7EC', 'Kind marks: the type color, nowhere else'],
+      [[ic(P.folder, K.Folder), ic(P.scene, T.scene), ic(P.prefab, T.prefab), ic(P.mesh, T.mesh), ic(P.light, K.Light)], '', '#E4E7EC', 'Kinds: icon in the kind’s hue'],
+      [[ic('M7 5l12 7-12 7z', '#7DCB9A'), ic('M6 6h12v12H6z', '#EE7D86')], '', '#E4E7EC', 'Run state: Play green, Stop red'],
       [[ic(P.warning, '#E6B061')], '3', '#F2CC8F', 'Status: status icon + text'],
-      [[ic(P.reset, '#A0A7B4')], '', '#E4E7EC', 'One mark for a changed value: ↺ (prefab tone on instances)'],
+      [[ic(P.reset, '#A0A7B4'), ic(P.reset, T.prefab)], '', '#E4E7EC', 'Changed value: ↺, prefab tone on instances'],
       [[], 'Undo History…  Ctrl H', '#E4E7EC', 'Menus: text and key, no icons']
     ].map(([icons, text, textFg, rule], i) => ({ icons, text, textFg, rule, bg: i % 2 ? '#1C1F26' : 'transparent' }));
     const entityMenu = [['Edit CrateStack', 'Ctrl E'], ['Browse to Asset', 'Ctrl B'], ['Frame', 'F'], '-', ['Rename', 'F2'], ['Duplicate', 'Ctrl D'], ['Copy', 'Ctrl C'], ['Paste', 'Ctrl V'], ['Delete', 'Del', '#EE7D86'], '-', ['Select Same', '▸'], ['Visibility', '▸'], ['Move to Folder', '▸'], ['Make Prefab…', 'Ctrl Alt P'], ['Unpack', '']]
@@ -557,7 +599,7 @@ class Component extends DCLogic {
       .map(([say, never], i) => ({ say, never, bg: i % 2 ? '#1C1F26' : 'transparent' }));
     const openSeg = seg2(['Tab', 'Window'], 'openIn', (v) => v);
     const openWindow = s.openIn === 'Window';
-    const openTabs = (openWindow ? ['Outpost'] : ['Outpost', 'Rock02']).map((name, i, all) => ({ name, bg: i === all.length - 1 ? '#181B21' : 'transparent', fg: i === all.length - 1 ? '#E4E7EC' : '#A0A7B4' }));
+    const openTabs = (openWindow ? ['Outpost'] : ['Outpost', 'Rock02']).map((name, i, all) => ({ name, icon: i ? D.mesh : D.scene, iconFg: i ? K.Mesh : K.Scene, bg: i === all.length - 1 ? '#181B21' : 'transparent', fg: i === all.length - 1 ? '#E4E7EC' : '#A0A7B4' }));
     const part = (t, kind) => ({ t, bg: kind === 'field' ? '#0F1115' : (kind === 'action' ? '#252932' : 'transparent'), fg: kind === 'field' ? '#858D9B' : (kind === 'action' ? '#E4E7EC' : '#A0A7B4') });
     const panelHeads = [
       ['Outliner', [part('⌕ Search entities  ⧩', 'field'), part('+ ▾', 'action'), part('⋯')]],
@@ -617,16 +659,16 @@ class Component extends DCLogic {
       accent, tokens, metrics, type, tabs, tree, icons, code,
       P, inPlace, inPlaceBg: inPlace ? hexA(accent, 0.22) : '#252932', inPlaceFg: inPlace ? accent : '#E4E7EC', toggleInPlace: () => this.setState({ inPlace: !s.inPlace }),
       paneSeg: seg2([1, 2], 'panes', (v) => v === 1 ? 'One pane' : 'Two panes'), paneCols: s.panes === 1 ? '1fr' : '1fr 1fr', activeView: paneLabels[s.panes === 1 ? 0 : s.activePane],
-      demoTabs, demoTools, demoSnaps, demoPanes, demoRows, demoFoot: inPlace ? '5 entities · 1 selected' : '65 entities · 1 selected', demoNote,
+      demoTabs, demoTools, demoSnaps, demoPanes, demoRows, kinds, entityKinds,
       langRules, iconRules, entityMenu, words, openSeg, openWindow, openTabs, panelHeads, cuts,
       principles: [
-        { t: 'Compact, with room to breathe', d: '22 px rows and 20 px fields like a pro editor, but 8–12 px between groups so panels never feel crammed.' },
-        { t: 'Striped rows', d: 'Outliner, Details, logs and tables alternate #181B21 / #1C1F26, so long lists read like a table.' },
-        { t: 'One accent, one meaning', d: 'The accent marks focus, selection, the primary action and “differs from default”. Nothing decorative.' },
-        { t: 'Monospace means identity', d: 'Paths, GUIDs, commands and logs are always mono, so you can tell data you can copy from UI text.' },
-        { t: 'Who and what, always visible', d: 'Play mode, unsaved objects, warnings, and whether a change came from you, the CLI or an agent.' }
+        { t: 'Compact, room to breathe', d: '22 px rows, 20 px fields, 8–12 px between groups.' },
+        { t: 'Striped, not ruled', d: 'Rows alternate; spacing separates, not lines.' },
+        { t: 'One accent', d: 'Focus, selection, the primary action, the unsaved dot.' },
+        { t: 'Color means kind', d: 'Each kind keeps its hue. Folders amber. Play green.' },
+        { t: 'Three text tiers', d: 'Names, labels, hints. Nothing dimmer.' }
       ],
-      densities: seg(['compact', 'comfortable'], 'density', (v) => v === 'compact' ? 'Compact (default)' : 'Comfortable'),
+      densities: seg(['compact', 'comfortable'], 'density', (v) => v === 'compact' ? 'Compact' : 'Comfortable'),
       scales: seg([1, 1.25, 1.5], 'scale', (v) => Math.round(v * 100) + '%'),
       densityName: compact ? 'COMPACT' : 'COMFORTABLE',
       fs, fh: Math.round(M.fh * sc), px: Math.round(M.fp[0] * 1.4 * sc), rowH: Math.round(M.row * sc),

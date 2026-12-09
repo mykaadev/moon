@@ -40,8 +40,8 @@ input{font:inherit;color:inherit}
 .doctab .tabx{visibility:hidden}
 .doctab:hover .tabx,.doctab.on .tabx{visibility:visible}
 .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.lbl{font-size:10px;font-weight:600;letter-spacing:.06em;color:#6B7280;text-transform:uppercase}
-.unit{position:absolute;right:5px;top:3px;font-size:11px;color:#6B7280;pointer-events:none}
+.lbl{font-size:10px;font-weight:600;letter-spacing:.06em;color:#A0A7B4;text-transform:uppercase}
+.unit{position:absolute;right:5px;top:3px;font-size:11px;color:#858D9B;pointer-events:none}
 .sky3d{background:linear-gradient(#0B0D11,#10131A 60%,#0D0F13)}
 .sec{height:24px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#20242C;border-bottom:1px solid #15181D;font-weight:600}
 .seg{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0F1115;border:1px solid #2B303A}
@@ -94,11 +94,11 @@ input{font:inherit;color:inherit}
   <main aria-label="Documents" style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: #111317">
     <div role="tablist" aria-label="Open documents" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
       <sc-for list="{{ docTabs }}" as="t" hint-placeholder-count="2">
-        <div class="doctab {{ t.cls }}" style="position: relative; display: flex; align-items: center; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
+        <div class="doctab {{ t.cls }}" style="position: relative; display: flex; align-items: center; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">
           <button role="tab" aria-selected="{{ t.on }}" title="{{ t.tip }}" style="height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 12px; color: {{ t.fg }}; white-space: nowrap">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ t.iconFg }}"><path d="{{ t.iconD }}"></path></svg>
             <span>{{ t.label }}</span>
-            <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #6B7280"><path d="{{ I.lock }}"></path></svg></sc-if>
+            <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="{{ I.lock }}"></path></svg></sc-if>
           </button>
           <sc-if value="{{ t.canClose }}" hint-placeholder-val="{{ true }}">
             <button class="tabx hov" aria-label="Close {{ t.label }}" title="Close (Ctrl W)" style="width: 18px; height: 18px; margin-right: 5px; border-radius: 3px; display: flex; align-items: center; justify-content: center; color: #858D9B">
@@ -151,7 +151,7 @@ input{font:inherit;color:inherit}
           <path d="M400,330 L400,272" fill="none" stroke="#6E9BF5" style="stroke-width: 2.5"></path>
           <path d="M400,264 L394,276 L406,276 Z" fill="#6E9BF5" stroke="#6E9BF5" style="stroke-width: 1"></path>
         </svg>
-        <div style="position: absolute; left: 8px; bottom: 8px; display: flex; align-items: flex-end; gap: 8px">
+        <div style="position: absolute; left: 8px; bottom: 8px">
           <div style="position: relative; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5)">
             <svg aria-hidden="true" viewBox="0 0 80 80" style="position: absolute; inset: 0; width: 80px; height: 80px">
               <path d="M40,40 L62,43.8" stroke="#EE6B6B" style="stroke-width: 2" fill="none"></path>
@@ -162,7 +162,6 @@ input{font:inherit;color:inherit}
               <button aria-label="{{ b.tip }}" title="{{ b.tip }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; background: {{ b.bg }}; border: 1.5px solid {{ b.color }}">{{ b.label }}</button>
             </sc-for>
           </div>
-          <span style="margin-bottom: 4px; padding: 2px 6px; border-radius: 3px; background: rgba(12,14,17,.8); font-size: 11px; color: #858D9B">Right-drag + WASD: fly · Alt-drag: orbit · Wheel: zoom</span>
         </div>
       </div>
 
@@ -180,23 +179,21 @@ input{font:inherit;color:inherit}
           <div class="scroll" role="treegrid" aria-label="Outpost entities" style="flex: 1; min-height: 0">
             <sc-for list="{{ outRows }}" as="r" hint-placeholder-count="10">
               <div role="row" class="hov" style="display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; height: 22px; background: {{ r.bg }}">
-                <span style="width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; color: #6B7280"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.eye }}"></path></svg></span>
+                <span style="width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.eye }}"></path></svg></span>
                 <div style="display: flex; align-items: center; min-width: 0; padding-left: {{ r.indent }}px">
                   <span style="width: 14px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: #858D9B; opacity: {{ r.caretOpacity }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ r.caretRot }}deg)"><path d="{{ I.right }}"></path></svg></span>
                   <span style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding-right: 6px">
-                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #A0A7B4"><path d="{{ r.iconD }}"></path></svg>
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.iconFg }}"><path d="{{ r.iconD }}"></path></svg>
                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.name }}</span>
                   </span>
                 </div>
               </div>
             </sc-for>
           </div>
-          <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">65 entities · 1 selected</div>
         </section>
-        <div aria-hidden="true" style="height: 1px; flex: none; background: #23272F"></div>
         <section aria-label="Details" style="flex: 1 1 0; min-height: 0; display: flex; flex-direction: column">
           <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #A0A7B4"><path d="{{ I.mesh }}"></path></svg>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #9FB8D8"><path d="{{ I.mesh }}"></path></svg>
             <span style="flex: 1; min-width: 0; font-weight: 600">Habitat</span>
             <label title="Active&#10;When off, the entity does not run or draw in the game." style="display: flex; align-items: center; gap: 4px; color: #A0A7B4; font-size: 11px"><input type="checkbox" checked="{{ true }}" style="width: 12px; height: 12px; margin: 0; accent-color: {{ accent }}">Active</label>
             <button class="tb" aria-label="More" aria-haspopup="true" title="More" style="padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ I.more }}"></path></svg></button>
@@ -219,7 +216,7 @@ input{font:inherit;color:inherit}
                 </div>
                 <sc-for list="{{ c.fields }}" as="f" hint-placeholder-count="3">
                   <div style="display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 22px; align-items: center; min-height: 22px; background: {{ f.bg }}">
-                    <span style="padding-left: 12px; padding-right: 6px; height: 22px; display: flex; align-items: center; border-right: 1px solid #23272F; overflow: hidden; color: #A0A7B4; white-space: nowrap">{{ f.label }}</span>
+                    <span style="padding-left: 12px; padding-right: 6px; height: 22px; display: flex; align-items: center; overflow: hidden; color: #A0A7B4; white-space: nowrap">{{ f.label }}</span>
                     <div style="min-width: 0; padding: 1px 2px 1px 6px">
                       <sc-if value="{{ f.isVec }}" hint-placeholder-val="{{ true }}">
                         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px">
@@ -235,7 +232,7 @@ input{font:inherit;color:inherit}
                       <sc-if value="{{ f.isAsset }}" hint-placeholder-val="{{ false }}">
                         <div style="display: flex; gap: 2px">
                           <span style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 4px; padding: 0 5px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A">
-                            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #B4BCC8"><path d="{{ I.mesh }}"></path></svg>
+                            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px; color: #9FB8D8"><path d="{{ I.mesh }}"></path></svg>
                             <span style="flex: 1">{{ f.v }}</span><span class="car">▾</span>
                           </span>
                           <button class="tb" aria-label="Browse to {{ f.v }}" title="Browse to Asset (Ctrl B)" style="min-width: 20px; padding: 0; color: #A0A7B4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg></button>
@@ -262,7 +259,7 @@ input{font:inherit;color:inherit}
     <div style="height: 28px; flex: none; display: flex; align-items: stretch; gap: 2px; padding-right: 4px; background: #15181D; border-bottom: 1px solid #23272F">
       <div role="tablist" aria-label="Bottom dock" style="display: flex; align-items: stretch">
         <sc-for list="{{ dockTabs }}" as="t" hint-placeholder-count="3">
-          <button role="tab" aria-selected="{{ t.sel }}" title="{{ t.tip }}" style="display: flex; align-items: center; padding: 0 12px; font-weight: {{ t.weight }}; color: {{ t.fg }}; background: {{ t.bg }}; border-right: 1px solid #23272F; white-space: nowrap">{{ t.label }}</button>
+          <button role="tab" aria-selected="{{ t.sel }}" title="{{ t.tip }}" style="display: flex; align-items: center; padding: 0 12px; font-weight: {{ t.weight }}; color: {{ t.fg }}; background: {{ t.bg }}; white-space: nowrap">{{ t.label }}</button>
         </sc-for>
       </div>
       <div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; padding-left: 8px">
@@ -270,7 +267,7 @@ input{font:inherit;color:inherit}
         <button class="tb" aria-label="Forward" title="Forward (Alt Right)" style="min-width: 20px; padding: 0; opacity: .4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ I.right }}"></path></svg></button>
         <nav aria-label="Folder path" style="display: flex; align-items: center; gap: 1px; padding-left: 4px">
           <button class="tb" style="padding: 0 4px; color: #858D9B">Content</button>
-          <span aria-hidden="true" style="color: #6B7280">›</span>
+          <span aria-hidden="true" style="color: #858D9B">›</span>
           <button class="tb" style="padding: 0 4px; color: #E4E7EC">Meshes</button>
         </nav>
         <div style="flex: 1"></div>
@@ -288,7 +285,7 @@ input{font:inherit;color:inherit}
         <sc-for list="{{ cbFolders }}" as="d" hint-placeholder-count="9">
           <div class="hov" role="treeitem" aria-selected="{{ d.on }}" style="height: 22px; display: flex; align-items: center; padding-left: {{ d.indent }}px; background: {{ d.bg }}">
             <span style="width: 14px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: #858D9B; opacity: {{ d.caretOpacity }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ d.caretRot }}deg)"><path d="{{ I.right }}"></path></svg></span>
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: #A0A7B4"><path d="{{ I.folder }}"></path></svg>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: #E6B061"><path d="{{ I.folder }}"></path></svg>
             <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ d.name }}</span>
           </div>
         </sc-for>
@@ -297,12 +294,12 @@ input{font:inherit;color:inherit}
         <div class="scroll" role="listbox" aria-label="Meshes" style="flex: 1; min-height: 0; padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; align-content: start">
           <sc-for list="{{ tiles }}" as="a" hint-placeholder-count="10">
             <button class="hov" role="option" aria-selected="{{ a.sel }}" title="{{ a.name }} · Mesh" style="display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 4px; text-align: left; background: {{ a.bg }}; box-shadow: inset 0 0 0 1px {{ a.ring }}">
-              <span style="height: 52px; border-radius: 3px; background: rgb(46,50,56); box-shadow: inset 0 -2px 0 #B4BCC8; display: flex; align-items: center; justify-content: center; color: #B4BCC8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px; stroke-width: 1.5"><path d="{{ I.mesh }}"></path></svg></span>
-              <span class="clamp2" style="font-size: 11px; line-height: 1.25; min-height: 28px">{{ a.name }}</span>
+              <span style="height: 52px; border-radius: 3px; background: #2B323B; display: flex; align-items: center; justify-content: center; color: #9FB8D8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px; stroke-width: 1.5"><path d="{{ I.mesh }}"></path></svg></span>
+              <span style="font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ a.name }}</span>
+              <span style="font-size: 10px; line-height: 1.2; color: #9FB8D8">Mesh</span>
             </button>
           </sc-for>
         </div>
-        <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">20 items · 1 selected</div>
       </div>
     </div>
   </section>
@@ -326,20 +323,20 @@ input{font:inherit;color:inherit}
       </div>
 
       <div style="flex: 1 1 0; min-height: 0; display: flex; overflow: hidden">
-        <nav aria-label="Sections" class="scroll" style="flex: 0 0 184px; padding-bottom: 8px; background: #15181D; border-right: 1px solid #23272F">
+        <nav aria-label="Sections" class="scroll" style="flex: 0 0 184px; padding-bottom: 8px; background: #15181D">
           <sc-for list="{{ nav }}" as="n" hint-placeholder-count="14">
             <sc-if value="{{ n.header }}" hint-placeholder-val="{{ false }}"><div class="lbl" title="{{ n.tip }}" style="height: 24px; display: flex; align-items: flex-end; padding: 0 12px 4px">{{ n.label }}</div></sc-if>
             <sc-if value="{{ n.fold }}" hint-placeholder-val="{{ false }}">
               <button class="hov" onClick="{{ n.pick }}" aria-expanded="{{ n.expanded }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 4px; padding: 0 12px 0 6px; text-align: left; color: #C5CAD3">
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; color: #858D9B; transform: rotate({{ n.rot }})"><path d="{{ I.right }}"></path></svg>
                 <span style="flex: 1">{{ n.label }}</span>
-                <sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: #858D9B">{{ n.count }}</span></sc-if>
+                <sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Changed" style="width: 10px; height: 10px; flex: none; color: #858D9B"><path d="{{ I.reset }}"></path></svg></sc-if>
               </button>
             </sc-if>
             <sc-if value="{{ n.item }}" hint-placeholder-val="{{ true }}">
               <button class="hov" onClick="{{ n.pick }}" aria-current="{{ n.current }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 12px 0 {{ n.pad }}; text-align: left; background: {{ n.bg }}; color: {{ n.fg }}">
                 <span style="flex: 1">{{ n.label }}</span>
-                <sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><span title="Changed settings" style="font-size: 11px; color: #858D9B">{{ n.count }}</span></sc-if>
+                <sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Changed" style="width: 10px; height: 10px; flex: none; color: #858D9B"><path d="{{ I.reset }}"></path></svg></sc-if>
               </button>
             </sc-if>
           </sc-for>
@@ -352,8 +349,8 @@ input{font:inherit;color:inherit}
               <sc-for list="{{ keyGroups }}" as="g" hint-placeholder-count="3">
                 <div class="sec" title="{{ g.note }}">{{ g.label }}</div>
                 <sc-for list="{{ g.rows }}" as="k" hint-placeholder-count="6">
-                  <div style="background: {{ k.bg }}">
-                    <div style="height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 160px 22px 8px; align-items: center">
+                  <div style="position: relative; background: {{ k.bg }}">
+                                        <div style="height: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 160px 22px 8px; align-items: center">
                       <span style="padding-left: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{ k.labelFg }}">{{ k.label }}</span>
                       <button onClick="{{ k.capture }}" onKeyDown="{{ k.onKey }}" aria-label="Keys for {{ k.label }}: {{ k.key }}" title="Change Keys&#10;Click, then press the new keys. Esc cancels." style="height: 20px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: 11px; background: {{ k.keyBg }}; border: 1px solid {{ k.keyBorder }}; color: {{ k.keyFg }}">{{ k.key }}</button>
                       <span style="display: flex; justify-content: center">
@@ -383,10 +380,10 @@ input{font:inherit;color:inherit}
                 <sc-if value="{{ g.showPlain }}" hint-placeholder-val="{{ false }}"><div class="sec">{{ g.label }}</div></sc-if>
                 <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="6">
                   <div class="srow" style="position: relative; background: {{ r.bg }}">
-                    <div style="display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 22px 22px; align-items: center; min-height: 22px">
-                      <span title="{{ r.tip }}" style="display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px 0 12px; min-width: 0; border-right: 1px solid #23272F; color: {{ r.labelFg }}">
+                                        <div style="display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 22px 22px; align-items: center; min-height: 22px">
+                      <span title="{{ r.tip }}" style="display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px 0 12px; min-width: 0; color: {{ r.labelFg }}">
                         <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.label }}</span>
-                        <sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #6B7280"><path d="{{ I.lock }}"></path></svg></sc-if>
+                        <sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="{{ I.lock }}"></path></svg></sc-if>
                       </span>
                       <div style="display: flex; align-items: center; gap: 8px; padding: 1px 2px 1px 6px; min-width: 0">
                         <sc-if value="{{ r.isBool }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ r.label }}" checked="{{ r.bool }}" onChange="{{ r.setBool }}" style="width: 13px; height: 13px; margin: 0; display: block; accent-color: {{ accent }}"></sc-if>
@@ -444,7 +441,7 @@ input{font:inherit;color:inherit}
           </sc-if>
 
           <sc-if value="{{ hasFoot }}" hint-placeholder-val="{{ false }}">
-            <div role="status" style="flex: none; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px; border-top: 1px solid #23272F; background: #15181D; color: #A0A7B4; font-size: 11px; white-space: nowrap; overflow: hidden">
+            <div role="status" style="flex: none; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px; background: #15181D; color: #A0A7B4; font-size: 11px; white-space: nowrap; overflow: hidden">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: #7DCB9A"><path d="{{ I.check }}"></path></svg>
               <span>{{ footText }}</span>
               <span class="mono" style="color: #C5CAD3; overflow: hidden; text-overflow: ellipsis">{{ footFile }}</span>
@@ -510,7 +507,7 @@ class Component extends DCLogic {
   }
 
   // Asset kind marks: the kind icon and its type color
-  kinds() { return { scene: ['scene', '#D7DCE6'], data: ['braces', '#CFAE8B'] }; }
+  kinds() { return { scene: ['scene', '#86A9F4'], data: ['braces', '#E6B061'] }; }
 
   projectSecs() { return ['General', 'Startup Scene', 'Physics', 'Audio', 'Rendering', 'Logging', 'Debug']; }
   editorSecs() { return ['Appearance', 'Navigation', 'Editing', 'Keyboard Shortcuts']; }
@@ -590,7 +587,8 @@ class Component extends DCLogic {
     const ROW = ['#181B21', '#1C1F26'];
     const hab = 'rgba(134,169,244,.24)';
     const out = [['Base', 'folder', 0, true, true], ['Comms Dish', 'mesh', 1, true, false], ['Habitat', 'mesh', 1, true, false], ['Hangar', 'mesh', 1, true, false], ['Landing Pad', 'mesh', 1, false], ['Light Mast A', 'mesh', 1, false], ['Light Mast B', 'mesh', 1, false], ['Light Mast C', 'mesh', 1, false], ['Light Mast D', 'mesh', 1, false], ['Solar Array A', 'mesh', 1, false], ['Solar Array B', 'mesh', 1, false], ['Solar Array C', 'mesh', 1, false], ['Solar Array D', 'mesh', 1, false], ['Solar Array E', 'mesh', 1, false], ['Solar Array F', 'mesh', 1, false], ['Ground', 'folder', 0, true, false], ['Props', 'folder', 0, true, false], ['Setup', 'folder', 0, true, false], ['Sky', 'folder', 0, true, false], ['Vehicles', 'folder', 0, true, false], ['Autopilot Route', 'entity', 0, false]];
-    const outRows = out.map(([name, icon, depth, kids, open], i) => ({ name, iconD: I[icon], indent: 2 + depth * 14, caretOpacity: kids ? 1 : 0, caretRot: open ? 90 : 0, bg: name === 'Habitat' ? hab : ROW[i % 2] }));
+    const entFg = { folder: '#E6B061', mesh: '#9FB8D8', entity: '#C5CAD3' };
+    const outRows = out.map(([name, icon, depth, kids, open], i) => ({ name, iconD: I[icon], iconFg: entFg[icon], indent: 2 + depth * 14, caretOpacity: kids ? 1 : 0, caretRot: open ? 90 : 0, bg: name === 'Habitat' ? hab : ROW[i % 2] }));
     const vec = (label, vals, unit, mark) => ({ label, isVec: true, isAsset: false, isEnum: false, unit, unitPad: unit ? 6 + unit.length * 7 : 5, mark, parts: vals.map((v, k) => ({ v, a: ['X', 'Y', 'Z'][k], c: ['#EE6B6B', '#7DCB7A', '#6E9BF5'][k] })) });
     const comps = [
       { name: 'Transform', caretRot: 90, fields: [vec('Location', ['-1480', '-1030', '0'], 'cm', true), vec('Rotation', ['0', '0', '-95'], '°', true), vec('Scale', ['1', '1', '1'], '', false)] },
@@ -779,8 +777,8 @@ class Component extends DCLogic {
     });
 
     const docTabs = [
-      { cls: 'on', label: 'Outpost', on: 'true', iconD: I.scene, iconFg: '#D7DCE6', fg: '#E4E7EC', bg: '#111317', line: accent, ro: false, canClose: false, noClose: true, tip: 'Outpost · Scene' },
-      { cls: '', label: 'Crate', on: 'false', iconD: I.mesh, iconFg: '#B4BCC8', fg: '#A0A7B4', bg: 'transparent', line: 'transparent', ro: true, canClose: true, noClose: false, tip: 'Crate · Mesh · Read-only' }
+      { cls: 'on', label: 'Outpost', on: 'true', iconD: I.scene, iconFg: '#86A9F4', fg: '#E4E7EC', bg: '#111317', line: accent, ro: false, canClose: false, noClose: true, tip: 'Outpost · Scene' },
+      { cls: '', label: 'Crate', on: 'false', iconD: I.mesh, iconFg: '#9FB8D8', fg: '#A0A7B4', bg: 'transparent', line: 'transparent', ro: true, canClose: true, noClose: false, tip: 'Crate · Mesh · Read-only' }
     ];
     const tools = [['select', 'Select', 'Q'], ['move', 'Move', 'W'], ['rotate', 'Rotate', 'E'], ['scale', 'Scale', 'R']].map(([id, label, key]) => ({ label, key, d: I[id], on: id === 'move' ? 'true' : 'false', bg: id === 'move' ? hexA(accent, 0.22) : 'transparent', fg: id === 'move' ? accent : '#A0A7B4' }));
     const snaps = [['Grid', 'Grid 16 cm', true, 'Snap location to the grid. [ and ] step it; hold Ctrl while dragging to flip it.'], ['Angle', 'Angle 15°', true, 'Snap rotation'], ['Scale', 'Scale 0.25', false, 'Snap scale']].map(([name, label, on, tip]) => ({ name, label, on: on ? 'true' : 'false', fg: on ? accent : '#858D9B', tip }));
