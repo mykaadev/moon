@@ -134,10 +134,11 @@ enum class EOutlinerAction : uint8
     ToggleOnlyPrefabs,  // Show only the entities of prefab instances, or all
     ToggleKind,         // Hide or show a kind; Value: the kind
     ToggleFolders,      // Group the roots by folder, or not
+    ToggleTypes,        // Show the Type column, or hide it
     ToggleIds,          // Show the Id column, or hide it
-    ToggleSort,         // Sort the other way
     ToggleFolded,       // Fold a folder, or unfold it; Value: the folder
-    UnfoldAll,          // Unfold every entity and folder
+    CollapseAll,        // Fold every entity and folder that has something in it
+    ExpandAll,          // Unfold every entity and folder
     ClearFilters,       // Turn every filter off and clear the search
     TypeNewFolder,      // Keep the new folder's name; Value: the text typed
     MoveToNewFolder,    // Move the menu's entities into the new folder

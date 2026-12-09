@@ -117,7 +117,7 @@ A transaction keeps each touched entity's saved values before and after; undo pu
 
 **Ctrl K** opens the command palette: type part of a command's name, fill its inputs if it asks for any, press Enter. A command has one name in the palette, the menus and the tooltips: `view.focus` is **Frame** everywhere.
 
-The Outliner's header is the search, the filter button (outlined while a filter is on) and **+**. The foot shows `15 of 65` only while the search or a filter narrows the list.
+The Outliner's header is the search, the filter button (outlined while a filter is on), **+** and **⋯**. A row is the eye, the fold arrow, the icon and the name, sorted A to Z; **⋯** turns on the **Columns ▸** Type and Id, groups by folder, and has **Collapse All** and **Expand All**. The foot shows `15 of 65` only while the search or a filter narrows the list.
 
 | Keys | Does |
 | --- | --- |

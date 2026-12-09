@@ -67,8 +67,8 @@ public: // Functions
     /** Sets the search */
     static void SetSearch(FOutlinerData& Data, FStringView Text) { Data.Search = FString(Text); }
 
-    /** The Label column's header, with the way the sort goes */
-    [[nodiscard]] static FStringView GetLabelHeader(const FOutlinerData& Data);
+    /** True while the Type column shows */
+    [[nodiscard]] static bool AreTypesShown(const FOutlinerData& Data) { return Data.bShowTypes; }
 
     /** True while the Id column shows */
     [[nodiscard]] static bool AreIdsShown(const FOutlinerData& Data) { return Data.bShowIds; }
@@ -101,6 +101,9 @@ public: // Functions
     /** The Filter menu */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
+    /** The More menu: the columns, folders, and folding everything */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);
+
     /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);
 
@@ -108,7 +111,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildFolderMenu(const FOutlinerData& Data, class MEditor& Editor, FStringView Folder);
 
     /** The menu of the empty space */
-    [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(const FOutlinerData& Data, class MEditor& Editor);
+    [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(class MEditor& Editor);
 
     /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
     [[nodiscard]] static FRunResult RunMenuItem(

@@ -25,11 +25,11 @@ struct FOutlinerData final
     /** Group the roots by folder */
     bool bShowFolders = true;
 
-    /** Show the Id column */
-    bool bShowIds = true;
+    /** Show the Type column */
+    bool bShowTypes = false;
 
-    /** Sort the labels from Z to A */
-    bool bDescending = false;
+    /** Show the Id column */
+    bool bShowIds = false;
 
     /** The numbers of the folded entities */
     TArray<uint32> FoldedEntities{};

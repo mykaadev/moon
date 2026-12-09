@@ -48,7 +48,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
         }
     });
 
-    FOutlinerSteps::SortRows(List, SortNames, Data.bDescending);
+    FOutlinerSteps::SortRows(List, SortNames);
     FOutlinerSteps::MarkRows(Data, Editor, List);
     FOutlinerSteps::LinkRows(List);
 
@@ -155,11 +155,6 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
     Data.bOnlyPrefabs = false;
     Data.HiddenKinds.SetNum(0);
     Data.Search.Clear();
-}
-
-FStringView FOutliner::GetLabelHeader(const FOutlinerData& Data)
-{
-    return Data.bDescending ? FStringView("Label \xE2\x96\xBC") : FStringView("Label \xE2\x96\xB2");
 }
 
 void FOutliner::AddEntity(MEditor& Editor)

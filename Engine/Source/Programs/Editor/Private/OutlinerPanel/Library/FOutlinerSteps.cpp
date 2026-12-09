@@ -8,7 +8,7 @@
 #include "ProblemsPanel/Library/FProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 
-void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNames, bool bDescending)
+void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNames)
 {
     // Sorted through their places, so each name is lowered once
     TArray<int32> Order;
@@ -17,11 +17,11 @@ void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNa
         Order.Add(Index);
     }
     Order.Sort(
-        [&List, &SortNames, bDescending](int32 Left, int32 Right)
+        [&List, &SortNames](int32 Left, int32 Right)
     {
         if (SortNames[Left] != SortNames[Right])
         {
-            return bDescending ? SortNames[Left] > SortNames[Right] : SortNames[Left] < SortNames[Right];
+            return SortNames[Left] < SortNames[Right];
         }
         return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
     });
@@ -177,6 +177,19 @@ FOutlinerEntityView FOutlinerSteps::DescribeEntity(const FOutlinerData& Data, ME
     View.Problem = Row.Problem;
     View.IdText = Data.bShowIds ? (Entity.GetId().IsValid() ? Entity.GetId().ToString().Left(8) : FString("\xE2\x80\x94")) : FString();
     return View;
+}
+
+void FOutlinerSteps::CollapseAll(FOutlinerData& Data, MEditor& Editor)
+{
+    const FOutlinerList List = FOutliner::GatherList(Data, Editor);
+    for (const FOutlinerRow& Row : List.Rows)
+    {
+        if (Row.Parent.IsValid())
+        {
+            Data.FoldedEntities.AddUnique(Row.Parent.GetNumber());
+        }
+    }
+    Data.FoldedFolders = GetRootFolders(List);
 }
 
 FString FOutlinerSteps::JoinReferences(TArrayView<const MEntity> Entities)

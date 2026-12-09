@@ -11,8 +11,8 @@ public: // Functions
 
     // The list
 
-    /** Sorts the rows of List by their lowered names in SortNames, then by entity number, A to Z or Z to A */
-    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames, bool bDescending);
+    /** Sorts the rows of List A to Z by their lowered names in SortNames, then by entity number */
+    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
@@ -52,6 +52,9 @@ public: // Functions
 
     /** The folders that the shown world's entities are in, sorted */
     [[nodiscard]] static TArray<FString> GetWorldFolders(class MEditor& Editor);
+
+    /** Folds every entity that has children and every folder of the shown world */
+    static void CollapseAll(FOutlinerData& Data, class MEditor& Editor);
 
     /** Adds the Move to Folder submenu, which moves Targets, for the menu of Entity */
     static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor,

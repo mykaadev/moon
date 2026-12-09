@@ -174,6 +174,15 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     {
         return FContentBrowser::BuildFilterMenu(FContentBrowserData{}, Editor);
     }
+    if (Name.Equals("OutlinerMore", ECaseSensitivity::Insensitive))
+    {
+        return FOutliner::BuildMoreMenu(FOutlinerData{});
+    }
+    if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
+    {
+        const FOutlinerData Data;
+        return FOutliner::BuildFilterMenu(Data, Editor, FOutliner::GatherList(Data, Editor));
+    }
     if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
     {
         // The right-click menu of the selection, as a fresh panel would build it
@@ -205,7 +214,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         }
         const TResult<TArray<FMenuItem>> Items = BuildMenu(Editor, *Menu);
         ENGINE_RETURN_IF_ERROR(Items);
-        What = FString::Format("an item '{}' in {}", *Item, *Menu);
+        What = FString::Format("item '{}' in {}", *Item, *Menu);
         for (const FMenuItem& Each : *Items)
         {
             bFound = bFound || Each.Label == *Item;
@@ -213,7 +222,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else if (const FString* const Reference = Arguments.Find("entity"))
     {
-        What = FString::Format("an entity '{}'", *Reference);
+        What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
     }
     else
@@ -228,9 +237,9 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     if (!bFound && !bMissing)
     {
-        return MakeError("Expected {}, but there is none.", What);
+        return MakeError("Expected the {}, but there is none.", What);
     }
-    return FCommandResult{.Message = bFound ? FString::Format("There is {}, as expected.", What)
+    return FCommandResult{.Message = bFound ? FString::Format("The {} is there, as expected.", What)
                                             : FString::Format("There is no {}, as expected.", What)};
 }
 

@@ -9,6 +9,7 @@
 
 // The ids of the panels and of their menus
 static constexpr FStringView FilterMenuId = "Outliner.Filter";
+static constexpr FStringView MoreMenuId = "Outliner.More";
 static constexpr FStringView EntityMenuId = "Outliner.Entity";
 static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
@@ -77,8 +78,8 @@ void SOutlinerPanel::Draw()
 
 void SOutlinerPanel::DrawBar(const FOutlinerList& List)
 {
-    // The search, the filters, + for a new entity
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 2.0f - SUI::GetItemSpacing().X * 2.0f
+    // The search, the filters, + for a new entity, and More
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 3.0f - SUI::GetItemSpacing().X * 3.0f
         - SUI::GetPanelMargin());
     FString Search = FOutliner::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search entities"))
@@ -102,20 +103,34 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     {
         FOutliner::AddEntity(Editor);
     }
+    SUI::SameLine();
+    if (SUI::IconButton(EUIIcon::More, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu(MoreMenuId);
+    }
+    if (SUI::BeginPopupMenu(MoreMenuId))
+    {
+        DrawMenu(FOutliner::BuildMoreMenu(Data));
+        SUI::EndPopupMenu();
+    }
 }
 
 void SOutlinerPanel::DrawTable(const FOutlinerList& List)
 {
-    // Visibility, label, type, id
+    // Visibility and name, then the type and the id when More › Columns turns them on; no header row
     const bool bFoot = !FOutliner::GetFootText(Data, List).IsEmpty() || List.Rows.IsEmpty();
     const float FootHeight = bFoot ? SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f) : 0.0f;
-    const FUIColumn Columns[] = {
-        {.Label = "", .Width = 22.0f},
-        {.Label = FOutliner::GetLabelHeader(Data), .Width = 0.0f},
-        {.Label = "Type", .Width = 70.0f},
-        {.Label = "Id", .Width = FOutliner::AreIdsShown(Data) ? 66.0f : 1.0f},
-    };
-    if (!SUI::BeginTable("Entities", Columns, SUI::GetAvailableSize().Y - FootHeight, true))
+    TArray<FUIColumn> Columns = {{.Label = "", .Width = 22.0f}, {.Label = "Name", .Width = 0.0f}};
+    if (FOutliner::AreTypesShown(Data))
+    {
+        Columns.Add({.Label = "Type", .Width = 70.0f});
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        Columns.Add({.Label = "Id", .Width = 66.0f});
+    }
+    const FString TableId = FString::Format("Entities.{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
+    if (!SUI::BeginTable(TableId, Columns, SUI::GetAvailableSize().Y - FootHeight, false))
     {
         return;
     }
@@ -157,7 +172,7 @@ void SOutlinerPanel::DrawMenus()
     }
     if (SUI::BeginPopupMenu(EmptyMenuId))
     {
-        DrawMenu(FOutliner::BuildEmptyMenu(Data, Editor));
+        DrawMenu(FOutliner::BuildEmptyMenu(Editor));
         SUI::EndPopupMenu();
     }
 }
@@ -227,10 +242,16 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
     SUI::Icon(Folder.bFolded ? EUIIcon::Folder : EUIIcon::FolderOpen, EUITone::Warning);
     SUI::SameLine(6.0f);
     SUI::Text(Folder.Folder);
-    SUI::TableColumn();
-    SUI::Text("Folder", EUITone::Faint);
-    SUI::TableColumn();
-    SUI::TextInFont(FString::Format("{}", Folder.Count), EUIFont::MonoSmall, EUITone::Dim);
+    SUI::Tooltip(FString::Format("{} {}", Folder.Count, Folder.Count == 1 ? "entity" : "entities"));
+    if (FOutliner::AreTypesShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::Text("Folder", EUITone::Faint);
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        SUI::TableColumn();
+    }
 }
 
 void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
@@ -262,11 +283,17 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     SUI::TableColumn();
     DrawEntityLabel(Row, Depth);
 
-    // The type and the id
-    SUI::TableColumn();
-    SUI::Text(Row.Kind, EUITone::Muted);
-    SUI::TableColumn();
-    SUI::TextInFont(Row.IdText, EUIFont::MonoSmall, EUITone::Faint);
+    // The type and the id, when their columns show
+    if (FOutliner::AreTypesShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::Text(Row.Kind, EUITone::Muted);
+    }
+    if (FOutliner::AreIdsShown(Data))
+    {
+        SUI::TableColumn();
+        SUI::TextInFont(Row.IdText, EUIFont::MonoSmall, EUITone::Faint);
+    }
 }
 
 void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth)
