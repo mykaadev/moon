@@ -29,12 +29,12 @@ input{font:inherit;color:inherit}
 .fld:focus{border-color:#86A9F4}
 .srch{flex:1;min-width:0;height:20px;display:flex;align-items:center;gap:4px;padding:0 2px 0 6px;border-radius:3px;background:#0F1115;border:1px solid #2B303A;color:#858D9B}
 .srch input{flex:1;min-width:0;border:0;background:none;outline:none;font-size:12px}
-.unit{position:absolute;right:6px;top:3px;font-size:10px;color:#6B7280;pointer-events:none}
-.lbl{font-size:10px;font-weight:600;letter-spacing:.06em;color:#6B7280;text-transform:uppercase}
+.unit{position:absolute;right:6px;top:3px;font-size:10px;color:#858D9B;pointer-events:none}
+.lbl{font-size:10px;font-weight:600;letter-spacing:.06em;color:#A0A7B4;text-transform:uppercase}
 .scroll{overflow:auto}
 .scroll::-webkit-scrollbar{width:8px;height:8px}.scroll::-webkit-scrollbar-thumb{background:#2B303A;border-radius:4px}
 .checker{background-color:#171A20;background-image:repeating-conic-gradient(#1C2027 0 25%,transparent 0 50%);background-size:16px 16px}
-.doctab{position:relative;display:flex;align-items:center;height:100%;border-right:1px solid #1A1D23}
+.doctab{position:relative;display:flex;align-items:center;height:100%}
 .doctab:hover{background:#181B21 !important}
 .doctab .tabx{opacity:0}
 .doctab:hover .tabx,.doctab .tabx.on{opacity:1}
@@ -43,6 +43,7 @@ input{font:inherit;color:inherit}
 .v3{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .v3 path{vector-effect:non-scaling-stroke}
 .tile{text-decoration:none;color:inherit}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .tile:hover{background:#1F232B !important}
 .kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#858D9B;white-space:nowrap}
 .menu{position:absolute;padding:4px 0;border-radius:4px;background:#1D2027;border:1px solid #353B47;box-shadow:0 10px 28px rgba(0,0,0,.55)}
@@ -50,7 +51,6 @@ input{font:inherit;color:inherit}
 .mi:hover{background:#262A33 !important}
 .sep{height:1px;background:#2B303A;margin:4px 0}
 .crumb:hover{color:#E4E7EC !important}
-.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 </style>
 </helmet>
 <div class="ui" data-root="1" onKeyDown="{{ onKey }}" onMouseMove="{{ onRootMove }}" onMouseUp="{{ onRootUp }}" style="width: 100%; height: 900px; min-height: 900px; background: #111317; display: flex; flex-direction: column; position: relative; overflow: hidden">
@@ -97,7 +97,7 @@ input{font:inherit;color:inherit}
     </div>
   </header>
 
-  <div role="tablist" aria-label="Documents" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
+  <div role="tablist" aria-label="Documents" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11">
     <sc-for list="{{ mainTabs }}" as="t" hint-placeholder-count="4">
       <div class="doctab" onContextMenu="{{ t.menu }}" onMouseDown="{{ t.middle }}" style="background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">
         <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved" style="position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
@@ -105,7 +105,7 @@ input{font:inherit;color:inherit}
           <sc-if value="{{ t.playing }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Playing" style="width: 10px; height: 10px; color: #7DCB9A"><path d="{{ I.play }}"></path></svg></sc-if>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ t.kfg }}"><path d="{{ t.icon }}"></path></svg>
           <span>{{ t.name }}</span>
-          <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #6B7280"><path d="{{ I.lock }}"></path></svg></sc-if>
+          <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="{{ I.lock }}"></path></svg></sc-if>
         </button>
         <sc-if value="{{ t.closable }}" hint-placeholder-val="{{ true }}">
           <button class="tabx {{ t.xOn }}" aria-label="Close {{ t.name }}" title="Close (Ctrl W)" onClick="{{ t.close }}" style="width: 16px; height: 16px; margin-right: 6px; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="{{ I.close }}"></path></svg></button>
@@ -118,7 +118,7 @@ input{font:inherit;color:inherit}
     <section aria-label="{{ p.label }}" onClick="{{ p.focus }}" style="position: {{ p.pos }}; left: {{ p.left }}; top: {{ p.top }}; width: {{ p.width }}; height: {{ p.height }}; flex: {{ p.flex }}; z-index: {{ p.z }}; min-height: 0; display: flex; flex-direction: column; background: {{ p.bg }}; border: {{ p.border }}; border-radius: {{ p.radius }}; box-shadow: {{ p.shadow }}; overflow: hidden">
 
       <sc-if value="{{ p.isWin }}" hint-placeholder-val="{{ false }}">
-        <div role="tablist" aria-label="Window" onMouseDown="{{ p.dragStart }}" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F; cursor: move">
+        <div role="tablist" aria-label="Window" onMouseDown="{{ p.dragStart }}" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; cursor: move">
           <sc-for list="{{ p.tabs }}" as="t" hint-placeholder-count="1">
             <div class="doctab" onContextMenu="{{ t.menu }}" onMouseDown="{{ t.middle }}" style="cursor: default; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">
               <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved" style="position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
@@ -126,7 +126,7 @@ input{font:inherit;color:inherit}
                 <sc-if value="{{ t.playing }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Playing" style="width: 10px; height: 10px; color: #7DCB9A"><path d="{{ I.play }}"></path></svg></sc-if>
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ t.kfg }}"><path d="{{ t.icon }}"></path></svg>
                 <span>{{ t.name }}</span>
-                <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #6B7280"><path d="{{ I.lock }}"></path></svg></sc-if>
+                <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="{{ I.lock }}"></path></svg></sc-if>
               </button>
               <sc-if value="{{ t.closable }}" hint-placeholder-val="{{ true }}">
                 <button class="tabx {{ t.xOn }}" aria-label="Close {{ t.name }}" title="Close (Ctrl W)" onClick="{{ t.close }}" style="width: 16px; height: 16px; margin-right: 6px; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="{{ I.close }}"></path></svg></button>
@@ -136,7 +136,7 @@ input{font:inherit;color:inherit}
         </div>
       </sc-if>
 
-      <div role="toolbar" aria-label="{{ p.name }} tools" style="height: 28px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
+      <div role="toolbar" aria-label="{{ p.name }} tools" style="height: 28px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: #15181D">
         <sc-if value="{{ p.canSave }}" hint-placeholder-val="{{ true }}">
           <button class="tb" aria-label="Save" title="{{ p.saveTip }}" onClick="{{ p.save }}" style="position: relative; padding: 0 4px 0 8px">
             <sc-if value="{{ p.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved" style="position: absolute; left: 1px; top: 7px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
@@ -234,7 +234,7 @@ input{font:inherit;color:inherit}
             <div style="padding-left: 56px; font-size: 96px; line-height: 1">Aa</div>
             <sc-for list="{{ p.spec }}" as="z" hint-placeholder-count="3">
               <div style="display: flex; align-items: baseline; gap: 16px; white-space: nowrap; overflow: hidden">
-                <span style="width: 40px; flex: none; text-align: right; font-family: Inter, system-ui, sans-serif; font-weight: 400; font-size: 11px; color: #6B7280">{{ z.size }}</span>
+                <span style="width: 40px; flex: none; text-align: right; font-family: Inter, system-ui, sans-serif; font-weight: 400; font-size: 11px; color: #858D9B">{{ z.size }}</span>
                 <span style="font-size: {{ z.px }}px; line-height: 1.15">{{ z.text }}</span>
               </div>
             </sc-for>
@@ -268,7 +268,7 @@ input{font:inherit;color:inherit}
           <div class="scroll" role="list" aria-label="Actions in {{ p.name }}" style="flex: 1 1 0; min-width: 0; padding-bottom: 8px; background: #111317">
             <sc-for list="{{ p.ctx }}" as="g" hint-placeholder-count="3">
               <div>
-                <div style="height: 28px; display: flex; align-items: flex-end; gap: 8px; padding: 0 16px 6px"><span class="lbl">{{ g.name }}</span><span style="font-size: 11px; color: #6B7280">{{ g.note }}</span></div>
+                <div title="{{ g.note }}" style="height: 28px; display: flex; align-items: flex-end; padding: 0 16px 6px"><span class="lbl">{{ g.name }}</span></div>
                 <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
                   <div role="listitem" title="{{ r.tip }}" style="height: 22px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: {{ r.bg }}">
                     <span style="width: 160px; flex: none">{{ r.name }}</span>
@@ -291,8 +291,8 @@ input{font:inherit;color:inherit}
           <div style="flex: {{ p.sideFlex }}; min-width: 0; display: flex; flex-direction: column; background: #181B21">
 
             <sc-if value="{{ p.isScene }}" hint-placeholder-val="{{ false }}">
-              <section aria-label="Outliner" style="flex: 45 1 0; min-height: 0; display: flex; flex-direction: column; border-bottom: 1px solid #2B303A">
-                <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
+              <section aria-label="Outliner" style="flex: 45 1 0; min-height: 0; display: flex; flex-direction: column">
+                <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D">
                   <label class="srch">
                     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg>
                     <input aria-label="Search entities" placeholder="Search entities" title="Search entities (Ctrl F)" value="{{ p.outQ }}" onChange="{{ p.onOutQ }}">
@@ -304,7 +304,7 @@ input{font:inherit;color:inherit}
                 <div class="scroll" role="tree" aria-label="Entities" style="flex: 1; min-height: 0">
                   <sc-for list="{{ p.outRows }}" as="r" hint-placeholder-count="8">
                     <div role="treeitem" style="height: 22px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; background: {{ r.bg }}">
-                      <svg class="ic" viewBox="0 0 24 24" aria-label="Visible" style="width: 12px; height: 12px; color: #6B7280"><path d="{{ I.eye }}"></path></svg>
+                      <svg class="ic" viewBox="0 0 24 24" aria-label="Visible" style="width: 12px; height: 12px; color: #858D9B"><path d="{{ I.eye }}"></path></svg>
                       <span style="width: {{ r.indent }}px; flex: none"></span>
                       <sc-if value="{{ r.isFolder }}" hint-placeholder-val="{{ false }}">
                         <button aria-label="{{ r.foldLabel }}" aria-expanded="{{ r.open }}" onClick="{{ r.toggle }}" style="width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ r.rot }}deg)"><path d="{{ I.right }}"></path></svg></button>
@@ -316,17 +316,16 @@ input{font:inherit;color:inherit}
                   </sc-for>
                   <sc-if value="{{ p.outNone }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px; color: #858D9B">{{ p.outNoneText }}</div></sc-if>
                 </div>
-                <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">{{ p.outFoot }}</div>
               </section>
             </sc-if>
 
             <section aria-label="Details" style="flex: 55 1 0; min-height: 0; display: flex; flex-direction: column">
-              <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
+              <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; background: #15181D">
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px; color: {{ p.kfg }}"><path d="{{ p.kicon }}"></path></svg>
                 <span title="{{ p.nameTip }}" style="flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ p.name }}</span>
                 <button class="tb" aria-label="Details options" aria-haspopup="true" title="More" onClick="{{ p.openDet }}" style="padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ I.more }}"></path></svg></button>
               </div>
-              <div style="height: 28px; flex: none; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #23272F">
+              <div style="height: 28px; flex: none; display: flex; align-items: center; padding: 0 8px">
                 <label class="srch">
                   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg>
                   <input aria-label="Search properties" placeholder="Search properties" title="Search properties (Ctrl F)" value="{{ p.q }}" onChange="{{ p.onQ }}">
@@ -335,17 +334,16 @@ input{font:inherit;color:inherit}
               <div class="scroll" style="flex: 1; min-height: 0">
                 <sc-for list="{{ p.sections }}" as="c" hint-placeholder-count="3">
                   <div>
-                    <button class="hov" onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #20242C; border-bottom: 1px solid #15181D; font-weight: 600; text-align: left">
+                    <button class="hov" onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="width: 100%; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: #20242C; font-weight: 600; text-align: left">
                       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; color: #858D9B; transform: rotate({{ c.rot }}deg)"><path d="{{ I.right }}"></path></svg>
                       <span>{{ c.name }}</span>
-                      <span style="font-size: 11px; font-weight: 400; color: #858D9B">{{ c.count }}</span>
                     </button>
                     <sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}">
                       <sc-for list="{{ c.rows }}" as="r" hint-placeholder-count="3">
                         <div>
                           <sc-if value="{{ r.isGrid }}" hint-placeholder-val="{{ true }}">
                             <div style="display: grid; grid-template-columns: {{ r.cols }}; align-items: center; height: 22px; background: {{ r.bg }}">
-                              <span title="{{ r.tip }}" style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 24px; border-right: 1px solid #23272F; color: {{ r.labelFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.label }}</span>
+                              <span title="{{ r.tip }}" style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 24px; color: {{ r.labelFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.label }}</span>
                               <div style="padding: 0 4px 0 6px; min-width: 0; display: flex; align-items: center; gap: 4px">
                                 <sc-if value="{{ r.isFact }}" hint-placeholder-val="{{ true }}">
                                   <span class="{{ r.vCls }}" style="font-size: {{ r.vPx }}px; color: {{ r.vFg }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.v }}</span>
@@ -396,14 +394,12 @@ input{font:inherit;color:inherit}
                               <a class="hov" href="{{ r.href }}" title="{{ r.tip }}" style="height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 24px; text-decoration: none; color: #E4E7EC; background: {{ r.bg }}">
                                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>
                                 <span>{{ r.name }}</span>
-                                <span style="flex: 1; min-width: 0; text-align: right; font-size: 11px; color: #858D9B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.detail }}</span>
                               </a>
                             </sc-if>
                             <sc-if value="{{ r.noHref }}" hint-placeholder-val="{{ true }}">
                               <button class="hov" onClick="{{ r.open }}" title="{{ r.tip }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 24px; text-align: left; background: {{ r.bg }}">
                                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>
                                 <span>{{ r.name }}</span>
-                                <span style="flex: 1; min-width: 0; text-align: right; font-size: 11px; color: #858D9B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.detail }}</span>
                               </button>
                             </sc-if>
                           </sc-if>
@@ -422,24 +418,24 @@ input{font:inherit;color:inherit}
 
         <sc-if value="{{ p.refsOn }}" hint-placeholder-val="{{ false }}">
           <div role="dialog" aria-label="References" style="position: absolute; right: 8px; top: 6px; z-index: 20; width: 320px; border-radius: 4px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 10px 28px rgba(0,0,0,.55)">
-            <div style="height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; border-bottom: 1px solid #2B303A">
+            <div style="height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px">
               <span style="font-weight: 600">References</span>
               <span style="flex: 1"></span>
               <button class="tb" aria-label="Close" title="Close (Esc)" onClick="{{ p.refsClose }}" style="padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 11px; height: 11px"><path d="{{ I.close }}"></path></svg></button>
             </div>
             <sc-for list="{{ p.refsGroups }}" as="g" hint-placeholder-count="2">
               <div style="padding-bottom: 4px">
-                <div class="lbl" style="height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px">{{ g.title }}<span style="font-weight: 400">{{ g.count }}</span></div>
+                <div class="lbl" style="height: 22px; display: flex; align-items: center; padding: 0 8px">{{ g.title }}</div>
                 <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
                   <div>
                     <sc-if value="{{ r.hasHref }}" hint-placeholder-val="{{ false }}">
                       <a class="hov" href="{{ r.href }}" title="{{ r.tip }}" style="height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; text-decoration: none; color: #E4E7EC; background: {{ r.bg }}">
-                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>{{ r.name }}<span style="flex: 1; text-align: right; font-size: 11px; color: #858D9B">{{ r.detail }}</span>
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>{{ r.name }}
                       </a>
                     </sc-if>
                     <sc-if value="{{ r.noHref }}" hint-placeholder-val="{{ true }}">
                       <button class="hov" onClick="{{ r.open }}" title="{{ r.tip }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; text-align: left; background: {{ r.bg }}">
-                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>{{ r.name }}<span style="flex: 1; text-align: right; font-size: 11px; color: #858D9B">{{ r.detail }}</span>
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ r.kfg }}"><path d="{{ r.icon }}"></path></svg>{{ r.name }}
                       </button>
                     </sc-if>
                   </div>
@@ -454,21 +450,21 @@ input{font:inherit;color:inherit}
   </sc-for>
 
   <sc-if value="{{ dockOn }}" hint-placeholder-val="{{ true }}">
-    <section aria-label="Bottom dock" style="height: 288px; flex: none; display: flex; flex-direction: column; background: #181B21; border-top: 1px solid #2B303A">
-      <div role="tablist" aria-label="Bottom dock" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
+    <section aria-label="Bottom dock" style="height: 288px; flex: none; display: flex; flex-direction: column; background: #181B21">
+      <div role="tablist" aria-label="Bottom dock" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11">
         <sc-for list="{{ dockTabs }}" as="d" hint-placeholder-count="3">
-          <button role="tab" aria-selected="{{ d.on }}" onClick="{{ d.pick }}" title="{{ d.tip }}" style="display: flex; align-items: center; padding: 0 12px; color: {{ d.fg }}; background: {{ d.bg }}; box-shadow: inset 0 2px 0 {{ d.line }}; border-right: 1px solid #1A1D23">{{ d.label }}</button>
+          <button role="tab" aria-selected="{{ d.on }}" onClick="{{ d.pick }}" title="{{ d.tip }}" style="display: flex; align-items: center; padding: 0 12px; color: {{ d.fg }}; background: {{ d.bg }}; box-shadow: inset 0 2px 0 {{ d.line }}">{{ d.label }}</button>
         </sc-for>
       </div>
 
       <sc-if value="{{ dockCb }}" hint-placeholder-val="{{ true }}">
-        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 4px; background: #15181D; border-bottom: 1px solid #23272F">
+        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 4px; background: #15181D">
           <button class="tb" aria-label="Back" title="Back (Alt Left)" onClick="{{ cb.goBack }}" disabled="{{ cb.noBack }}" style="padding: 0; opacity: {{ cb.backOp }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ I.left }}"></path></svg></button>
           <button class="tb" aria-label="Forward" title="Forward (Alt Right)" onClick="{{ cb.goFwd }}" disabled="{{ cb.noFwd }}" style="padding: 0; opacity: {{ cb.fwdOp }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ I.right }}"></path></svg></button>
           <nav aria-label="Folder path" style="display: flex; align-items: center; gap: 2px; padding: 0 8px 0 4px; white-space: nowrap">
             <sc-for list="{{ cb.crumbs }}" as="b" hint-placeholder-count="2">
               <span style="display: flex; align-items: center; gap: 2px">
-                <sc-if value="{{ b.sep }}" hint-placeholder-val="{{ false }}"><span style="color: #6B7280">›</span></sc-if>
+                <sc-if value="{{ b.sep }}" hint-placeholder-val="{{ false }}"><span style="color: #858D9B">›</span></sc-if>
                 <button class="crumb" onClick="{{ b.go }}" style="height: 20px; padding: 0 4px; color: {{ b.fg }}">{{ b.label }}</button>
               </span>
             </sc-for>
@@ -490,7 +486,7 @@ input{font:inherit;color:inherit}
                 </sc-if>
                 <sc-if value="{{ f.noKids }}" hint-placeholder-val="{{ true }}"><span style="width: 14px; flex: none"></span></sc-if>
                 <button class="hov" onClick="{{ f.go }}" style="flex: 1; min-width: 0; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 2px; text-align: left; background: transparent">
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: #A0A7B4"><path d="{{ I.folder }}"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ cb.folderFg }}"><path d="{{ I.folder }}"></path></svg>
                   <span>{{ f.name }}</span>
                 </button>
               </div>
@@ -501,17 +497,19 @@ input{font:inherit;color:inherit}
               <div style="display: flex; min-width: 0">
                 <sc-if value="{{ t.isLink }}" hint-placeholder-val="{{ false }}">
                   <a class="tile" href="{{ t.href }}" title="{{ t.tip }}" style="flex: 1; min-width: 0; padding: 4px; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; position: relative; background: {{ t.bg }}; box-shadow: inset 0 0 0 1px {{ t.ring }}">
-                    <span style="height: 64px; border-radius: 3px 3px 0 0; display: flex; align-items: center; justify-content: center; background: {{ t.thumb }}; box-shadow: inset 0 -2px 0 {{ t.bar }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px; stroke-width: 1.3; color: {{ t.kfg }}"><path d="{{ t.icon }}"></path></svg></span>
-                    <span class="clamp2" style="font-size: 11px; line-height: 1.25; min-height: 27px">{{ t.name }}</span>
+                    <span style="height: 64px; border-radius: 3px; display: flex; align-items: center; justify-content: center; background: {{ t.thumb }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px; stroke-width: 1.3; color: {{ t.kfg }}"><path d="{{ t.icon }}"></path></svg></span>
+                    <span class="clamp2" style="font-size: 11px; line-height: 14px">{{ t.name }}</span>
+                    <sc-if value="{{ t.hasType }}" hint-placeholder-val="{{ true }}"><span style="margin-top: -4px; font-size: 11px; line-height: 14px; color: {{ t.kfg }}">{{ t.kind }}</span></sc-if>
                   </a>
                 </sc-if>
                 <sc-if value="{{ t.notLink }}" hint-placeholder-val="{{ true }}">
                   <button class="tile" role="option" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" onDoubleClick="{{ t.open }}" onKeyDown="{{ t.onKey }}" title="{{ t.tip }}" style="flex: 1; min-width: 0; padding: 4px; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; text-align: left; position: relative; background: {{ t.bg }}; box-shadow: inset 0 0 0 1px {{ t.ring }}">
                     <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span title="Unsaved" style="position: absolute; left: 1px; top: 33px; z-index: 1; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
-                    <span style="height: 64px; border-radius: 3px 3px 0 0; display: flex; align-items: center; justify-content: center; background: {{ t.thumb }}; box-shadow: inset 0 -2px 0 {{ t.bar }}">
+                    <span style="height: 64px; border-radius: 3px; display: flex; align-items: center; justify-content: center; background: {{ t.thumb }}">
                       <sc-if value="{{ t.showIcon }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px; stroke-width: 1.3; color: {{ t.kfg }}"><path d="{{ t.icon }}"></path></svg></sc-if>
                     </span>
-                    <span class="clamp2" style="font-size: 11px; line-height: 1.25; min-height: 27px">{{ t.name }}</span>
+                    <span class="clamp2" style="font-size: 11px; line-height: 14px">{{ t.name }}</span>
+                    <sc-if value="{{ t.hasType }}" hint-placeholder-val="{{ true }}"><span style="margin-top: -4px; font-size: 11px; line-height: 14px; color: {{ t.kfg }}">{{ t.kind }}</span></sc-if>
                   </button>
                 </sc-if>
               </div>
@@ -519,11 +517,10 @@ input{font:inherit;color:inherit}
             <sc-if value="{{ cb.none }}" hint-placeholder-val="{{ false }}"><div style="grid-column: 1 / -1; padding: 16px; color: #858D9B; text-align: center">{{ cb.noneText }}</div></sc-if>
           </div>
         </div>
-        <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">{{ cb.foot }}</div>
       </sc-if>
 
       <sc-if value="{{ dockLog }}" hint-placeholder-val="{{ false }}">
-        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
+        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D">
           <label class="srch">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg>
             <input aria-label="Search the log" placeholder="Search the log" title="Search the log (Ctrl F)" value="{{ logQ }}" onChange="{{ onLogQ }}">
@@ -535,7 +532,7 @@ input{font:inherit;color:inherit}
         <div class="scroll mono" style="flex: 1; min-height: 0; padding-top: 2px; font-size: 11px">
           <sc-for list="{{ logRows }}" as="l" hint-placeholder-count="4">
             <div style="height: 22px; display: flex; align-items: center; gap: 12px; padding: 0 8px; white-space: nowrap; background: {{ l.bg }}">
-              <span style="width: 52px; flex: none; text-align: right; color: #6B7280">{{ l.when }}</span>
+              <span style="width: 52px; flex: none; text-align: right; color: #858D9B">{{ l.when }}</span>
               <span style="width: 84px; flex: none; color: #858D9B">{{ l.cat }}</span>
               <span style="color: {{ l.fg }}; overflow: hidden; text-overflow: ellipsis">{{ l.text }}</span>
             </div>
@@ -545,7 +542,7 @@ input{font:inherit;color:inherit}
       </sc-if>
 
       <sc-if value="{{ dockProblems }}" hint-placeholder-val="{{ false }}">
-        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D; border-bottom: 1px solid #23272F">
+        <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 8px; background: #15181D">
           <label class="srch">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg>
             <input aria-label="Search problems" placeholder="Search problems" title="Search problems (Ctrl F)">
@@ -557,7 +554,7 @@ input{font:inherit;color:inherit}
     </section>
   </sc-if>
 
-  <footer aria-label="Status bar" style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #0C0E11; border-top: 1px solid #23272F; color: #A0A7B4; font-size: 11px; white-space: nowrap; overflow: hidden">
+  <footer aria-label="Status bar" style="height: 24px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #0C0E11; color: #A0A7B4; font-size: 11px; white-space: nowrap; overflow: hidden">
     <sc-if value="{{ stateChip }}" hint-placeholder-val="{{ false }}">
       <span style="flex: none; display: inline-flex; align-items: center; gap: 6px; height: 18px; padding: 0 6px; border-radius: 3px; background: {{ chipBg }}; color: {{ chipFg }}; font-weight: 600">{{ stateChip }}<sc-if value="{{ building }}" hint-placeholder-val="{{ false }}"><span style="width: 48px; height: 3px; border-radius: 2px; background: #333944; overflow: hidden"><span style="display: block; width: {{ taskPct }}%; height: 100%; background: {{ accent }}"></span></span></sc-if></span>
     </sc-if>
@@ -706,7 +703,7 @@ class Component extends DCLogic {
 
   kinds() {
     if (this.kindsC) return this.kindsC;
-    const c = { Mesh: '#B4BCC8', Texture: '#A9D18E', Data: '#CFAE8B', Scene: '#D7DCE6', Prefab: '#8FD3E0', Input: '#F2A27E', Widget: '#E58AB5', Style: '#D9C27E', Font: '#C5CAD3', Folder: '#A0A7B4' };
+    const c = { Scene: '#86A9F4', Prefab: '#8FD3E0', Texture: '#A9D18E', Flipbook: '#7FD1B9', Sound: '#C2A6F4', Font: '#C5CAD3', Data: '#E6B061', Input: '#F2A27E', Widget: '#E58AB5', Style: '#D9C27E', Mesh: '#9FB8D8', Folder: '#E6B061' };
     const out = {};
     Object.keys(c).forEach((k) => { out[k] = { fg: c[k], bg: this.mix('#15181D', c[k], 0.16), word: k }; });
     this.kindsC = out;
@@ -1601,8 +1598,8 @@ class Component extends DCLogic {
     const fact = (label, v, mono) => R({ isGrid: true, isFact: true, label, v: String(v), vCls: mono ? 'mono' : '', vPx: mono ? 11 : 12 });
     const user = ([tid, detail]) => {
       const t = A[tid];
-      return R({ isUser: true, name: t.name, kfg: K[t.kind].fg, icon: I[t.kind], detail, hasHref: !!t.href, noHref: !t.href, href: t.href || '#',
-        tip: 'Open ' + t.name + ' (' + K[t.kind].word + ')', open: () => this.openAsset(tid) });
+      return R({ isUser: true, name: t.name, kfg: K[t.kind].fg, icon: I[t.kind], detail: '', hasHref: !!t.href, noHref: !t.href, href: t.href || '#',
+        tip: 'Open ' + t.name + ' (' + K[t.kind].word + ') · ' + detail, open: () => this.openAsset(tid) });
     };
     const out = [];
     if (a.kind === 'Mesh') {
@@ -1626,7 +1623,6 @@ class Component extends DCLogic {
     } else if (isData) {
       this.dataFields().forEach(([g, rows]) => out.push([g, rows.map((f) => this.dataRow(id, f, key, R))]));
     } else if (a.kind === 'Scene') {
-      out.push(['Scene', [fact('Entities', 65, true), fact('Folders', 6, true)]]);
       out.push(['World Settings', [fact('Background', '#000000', true), fact('Origin Shift Distance', '200,000 cm', true)]]);
       out.push(['Physics 3D', [fact('Gravity', '0, 0, −162 cm/s²', true)]]);
     } else {
@@ -1643,7 +1639,7 @@ class Component extends DCLogic {
       const fk = id + '|' + name;
       const open = q ? true : !s.fold[fk];
       keep.forEach((r, n) => { r.bg = r.cur ? this.hexA(accent, 0.16) : ['#181B21', '#1C1F26'][n % 2]; });
-      res.push({ name, rows: keep, open, rot: open ? 90 : 0, count: name === 'Used By' || name === 'Materials' ? String(keep.length) : '',
+      res.push({ name, rows: keep, open, rot: open ? 90 : 0,
         toggle: () => this.setState({ fold: Object.assign({}, this.state.fold, { [fk]: open }) }) });
     });
     return res;
@@ -1653,7 +1649,7 @@ class Component extends DCLogic {
     const A = this.catalog(), K = this.kinds(), I = this.icons();
     const row = (tid, detail, i) => {
       const t = A[tid];
-      return { name: t.name, kfg: K[t.kind].fg, icon: I[t.kind], detail, hasHref: !!t.href, noHref: !t.href, href: t.href || '#', tip: 'Open ' + t.name,
+      return { name: t.name, kfg: K[t.kind].fg, icon: I[t.kind], hasHref: !!t.href, noHref: !t.href, href: t.href || '#', tip: 'Open ' + t.name + ' · ' + detail,
         bg: ['#1D2027', '#21252D'][i % 2], open: () => { this.setState({ refs: '' }); this.openAsset(tid); } };
     };
     let uses = a.uses || [];
@@ -1663,7 +1659,7 @@ class Component extends DCLogic {
     }
     const usedBy = (a.users || []).map(([tid, d], i) => row(tid, d, i));
     const usesRows = uses.map(([tid, d], i) => row(tid, d, i));
-    return [{ title: 'USED BY', count: String(usedBy.length), rows: usedBy, empty: !usedBy.length }, { title: 'USES', count: String(usesRows.length), rows: usesRows, empty: !usesRows.length }];
+    return [{ title: 'USED BY', rows: usedBy, empty: !usedBy.length }, { title: 'USES', rows: usesRows, empty: !usesRows.length }];
   }
 
   outRows(accent) {
@@ -1680,7 +1676,9 @@ class Component extends DCLogic {
     ];
     const roots = [['Autopilot Route', 'Entity'], ['World Settings', 'Entity']];
     const q = s.outQ.trim().toLowerCase();
-    const ent = (name, kind, indent) => ({ name, indent, isFolder: false, isLeaf: true, icon: I[kind], fg: kind === 'Prefab' ? '#8FD3E0' : '#A0A7B4', nameFg: kind === 'Prefab' ? '#8FD3E0' : '#E4E7EC', rot: 0, open: false, foldLabel: '', toggle: () => {} });
+    const K = this.kinds();
+    const FG = { Mesh: K.Mesh.fg, Prefab: K.Prefab.fg, Camera: '#C2A6F4', Light: '#F2CC8F', Sun: '#F2CC8F', Terrain: K.Texture.fg };
+    const ent = (name, kind, indent) => ({ name, indent, isFolder: false, isLeaf: true, icon: I[kind], fg: FG[kind] || '#C5CAD3', nameFg: kind === 'Prefab' ? '#8FD3E0' : '#E4E7EC', rot: 0, open: false, foldLabel: '', toggle: () => {} });
     let rows = [];
     if (q) {
       const tok = q.indexOf('t:') === 0 ? q.slice(2).trim() : '';
@@ -1689,7 +1687,7 @@ class Component extends DCLogic {
     } else {
       T.forEach(([folder, list]) => {
         const open = !!s.outOpen[folder];
-        rows.push({ name: folder, indent: 0, isFolder: true, isLeaf: false, icon: I.Folder, fg: '#A0A7B4', nameFg: '#E4E7EC', rot: open ? 90 : 0, open, foldLabel: (open ? 'Collapse ' : 'Expand ') + folder,
+        rows.push({ name: folder, indent: 0, isFolder: true, isLeaf: false, icon: I.Folder, fg: K.Folder.fg, nameFg: '#E4E7EC', rot: open ? 90 : 0, open, foldLabel: (open ? 'Collapse ' : 'Expand ') + folder,
           toggle: () => this.setState({ outOpen: Object.assign({}, this.state.outOpen, { [folder]: !open }) }) });
         if (open) list.forEach(([n, k]) => rows.push(ent(n, k, 14)));
       });
@@ -1760,7 +1758,7 @@ class Component extends DCLogic {
       modeLabel: '', openMode: () => {}, hasColl: false, collOn: false, collFg: '', toggleColl: () => {}, boundsOn: false, boundsFg: '', toggleBounds: () => {}, multiLod: false, lodLabel: '', openLod: () => {},
       tools: [], chips: [], spaceLabel: '', openSpace: () => {}, surfaceOn: false, surfaceFg: '', toggleSurface: () => {}, viewLabel: '', openView: () => {}, openShow: () => {},
       skyBg: 'none', playFrame: 'none', playing: false, fps: '',
-      outRows: [], outQ: '', onOutQ: () => {}, outNone: false, outNoneText: '', outFoot: '', openOutAdd: () => {}, openOutMore: () => {}, openOutFilter: () => {},
+      outRows: [], outQ: '', onOutQ: () => {}, outNone: false, outNoneText: '', openOutAdd: () => {}, openOutMore: () => {}, openOutFilter: () => {},
       texW: 0, texH: 0, texCss: 'none',
       spec: isFont ? this.fontSpec() : [], styles: isStyle ? this.styleRows() : [], ctx: isInput ? this.inputCtx() : [], wgW: 0, wgH: 0, nodes: []
     };
@@ -1789,7 +1787,7 @@ class Component extends DCLogic {
         surfaceOn: s.snap.surface, surfaceFg: s.snap.surface ? accent : '#858D9B', toggleSurface: () => this.setState({ snap: Object.assign({}, this.state.snap, { surface: !this.state.snap.surface }) }),
         viewLabel: s.sceneView + ' · ' + s.sceneMode, openView: pop('view', 230, 'right'), openShow: pop('show', 210, 'right'),
         outRows: rows, outQ: s.outQ, onOutQ: (ev) => this.setState({ outQ: ev.target.value }), outNone: !rows.length, outNoneText: 'No match for "' + s.outQ + '".',
-        outFoot: '65 entities', openOutAdd: pop('outadd', 160, 'below'), openOutMore: pop('outmore', 190, 'right'), openOutFilter: pop('outfilter', 160, 'below')
+        openOutAdd: pop('outadd', 160, 'below'), openOutMore: pop('outmore', 190, 'right'), openOutFilter: pop('outfilter', 160, 'below')
       });
     }
     if (isTexture) {
@@ -1847,9 +1845,9 @@ class Component extends DCLogic {
       const kk = K[x.kind] || K.Folder;
       const openIt = () => { if (x.isFolder) this.go(x.folder); else this.openAsset(x.id); };
       return {
-        name: x.name, kfg: kk.fg, bar: x.isFolder ? 'transparent' : kk.fg, icon: I[x.kind] || I.Folder, sel, dirty: !x.isFolder && this.isDirty(x.id),
+        name: x.name, kfg: kk.fg, kind: kk.word, hasType: !x.isFolder, icon: I[x.kind] || I.Folder, sel, dirty: !x.isFolder && this.isDirty(x.id),
         isLink: !!x.href, notLink: !x.href, href: x.href || '#',
-        thumb: x.kind === 'Texture' ? x.css : (x.isFolder ? '#1C1F26' : kk.bg), showIcon: x.kind !== 'Texture', tip: tipOf(x),
+        thumb: x.kind === 'Texture' ? x.css : kk.bg, showIcon: x.kind !== 'Texture', tip: tipOf(x),
         bg: sel ? this.hexA(accent, 0.2) : 'transparent', ring: flash ? accent : (sel ? this.hexA(accent, 0.5) : 'transparent'),
         pick: () => { if (x.isFolder) this.setState({ cbSel: x.id, flash: '' }); else this.selectTile(x.id); },
         open: openIt,
@@ -1873,11 +1871,10 @@ class Component extends DCLogic {
     });
     const segs = s.folder === 'Content' ? [] : s.folder.split('/');
     const crumbs = ['Content'].concat(segs).map((label, i, arr) => ({ label, sep: i > 0, fg: i === arr.length - 1 ? '#E4E7EC' : '#A0A7B4', go: () => this.go(i === 0 ? 'Content' : segs.slice(0, i).join('/')) }));
-    const selHere = tiles.filter((t) => t.sel).length;
     const cb = {
       query: s.cbQuery, placeholder: 'Search ' + (segs.length ? segs[segs.length - 1] : 'Content'), onQuery: (ev) => this.setState({ cbQuery: ev.target.value }),
       tree, crumbs, tiles, none: !tiles.length, noneText: rawQ ? 'No match for "' + rawQ + '".' : 'Drop files here to import.',
-      foot: tiles.length + (tiles.length === 1 ? ' item' : ' items') + (selHere ? ' · ' + selHere + ' selected' : ''),
+      folderFg: K.Folder.fg,
       backOp: s.back.length ? 1 : 0.4, fwdOp: s.fwd.length ? 1 : 0.4, noBack: !s.back.length, noFwd: !s.fwd.length,
       goBack: () => { const st = this.state; if (!st.back.length) return; const f = st.back[st.back.length - 1]; this.setState({ folder: f, back: st.back.slice(0, -1), fwd: st.fwd.concat([st.folder]), cbQuery: '', flash: '' }); },
       goFwd: () => { const st = this.state; if (!st.fwd.length) return; const f = st.fwd[st.fwd.length - 1]; this.setState({ folder: f, fwd: st.fwd.slice(0, -1), back: st.back.concat([st.folder]), cbQuery: '', flash: '' }); },

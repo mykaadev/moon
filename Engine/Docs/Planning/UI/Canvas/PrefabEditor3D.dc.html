@@ -39,14 +39,14 @@ input{font:inherit;color:inherit}
 .row:hover{background:#262A33 !important}
 .tile:hover{background:#1D2027 !important}
 .kbd{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#858D9B;white-space:nowrap}
-.lbl{height:20px;display:flex;align-items:center;padding:0 10px 0 28px;font-size:10px;font-weight:600;letter-spacing:.06em;color:#6B7280;text-transform:uppercase}
+.lbl{height:20px;display:flex;align-items:center;padding:0 10px 0 28px;font-size:10px;font-weight:600;letter-spacing:.06em;color:#858D9B;text-transform:uppercase}
 .car{color:#858D9B;margin-left:2px}
-.unit{position:absolute;right:5px;top:3px;font-size:10px;color:#6B7280;pointer-events:none}
+.unit{position:absolute;right:5px;top:3px;font-size:10px;color:#858D9B;pointer-events:none}
 .sky3d{background:linear-gradient(#0B0D11,#10131A 60%,#0D0F13)}
 .split{position:relative;flex:none;background:#23272F}
 .split .grip{position:absolute;z-index:2}
-.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .vw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .vw path{vector-effect:non-scaling-stroke}
 .vw .hit{pointer-events:visiblePainted;cursor:pointer}
 .menu{padding:4px 0;border-radius:4px;background:#1D2027;border:1px solid #353B47;box-shadow:0 10px 28px rgba(0,0,0,.55)}
@@ -162,13 +162,13 @@ input{font:inherit;color:inherit}
 
   <div role="tablist" aria-label="Open documents" style="height: 28px; flex: none; display: flex; align-items: stretch; background: #0C0E11; border-bottom: 1px solid #23272F">
     <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="1">
-      <div class="doctab" style="position: relative; display: flex; align-items: center; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}; border-right: 1px solid #1A1D23">
+      <div class="doctab" style="position: relative; display: flex; align-items: center; background: {{ t.bg }}; box-shadow: inset 0 2px 0 {{ t.line }}">
         <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span aria-label="Unsaved" title="Unsaved" style="position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
         <button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" onMouseDown="{{ t.middle }}" title="{{ t.tip }}" style="height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 12px; color: {{ t.fg }}; white-space: nowrap">
           <sc-if value="{{ t.playing }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Playing" style="width: 10px; height: 10px; color: #7DCB9A"><path d="{{ I.play }}"></path></svg></sc-if>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; color: {{ t.iconFg }}"><path d="{{ t.icon }}"></path></svg>
           <span>{{ t.name }}</span>
-          <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #6B7280"><path d="{{ I.lock }}"></path></svg></sc-if>
+          <sc-if value="{{ t.ro }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" role="img" aria-label="Read-only" style="width: 11px; height: 11px; color: #858D9B"><path d="{{ I.lock }}"></path></svg></sc-if>
         </button>
         <sc-if value="{{ t.closable }}" hint-placeholder-val="{{ false }}">
           <button class="tabx" aria-label="Close {{ t.name }}" title="Close (Ctrl W)" onClick="{{ t.close }}" style="width: 18px; height: 18px; margin-right: 5px; display: flex; align-items: center; justify-content: center; border-radius: 3px; color: #858D9B; visibility: {{ t.xVis }}">
@@ -191,7 +191,7 @@ input{font:inherit;color:inherit}
       <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 2px; height: 20px">
         <sc-for list="{{ tb.crumbs }}" as="c" hint-placeholder-count="2">
           <span style="display: flex; align-items: center; gap: 2px">
-            <sc-if value="{{ c.sep }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="padding: 0 2px; color: #6B7280">›</span></sc-if>
+            <sc-if value="{{ c.sep }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="padding: 0 2px; color: #858D9B">›</span></sc-if>
             <sc-if value="{{ c.link }}" hint-placeholder-val="{{ true }}">
               <button class="tb" onClick="{{ c.pick }}" title="{{ c.tip }}" style="padding: 0 4px; color: #A0A7B4">{{ c.name }}</button>
             </sc-if>
@@ -281,7 +281,7 @@ input{font:inherit;color:inherit}
     <sc-if value="{{ tb.isScene }}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; align-items: center; gap: 2px">
         <div style="position: relative; z-index: {{ tb.viewZ }}">
-          <button class="tb" onClick="{{ tb.toggleView }}" aria-haspopup="true" aria-expanded="{{ tb.viewOpen }}" title="View, mode, camera and panes of the active pane" style="gap: 0; color: #E4E7EC; background: {{ tb.viewBg }}">{{ tb.viewLabel }}<span class="car">▾</span></button>
+          <button class="tb" onClick="{{ tb.toggleView }}" aria-haspopup="true" aria-expanded="{{ tb.viewOpen }}" title="{{ tb.viewTip }}" style="gap: 0; color: #E4E7EC; background: {{ tb.viewBg }}">{{ tb.viewLabel }}<span class="car">▾</span></button>
           <sc-if value="{{ tb.viewOpen }}" hint-placeholder-val="{{ false }}">
             <div role="menu" aria-label="View" class="menu" style="position: absolute; right: 0; top: 23px; z-index: 50; width: 220px">
               <sc-for list="{{ tb.viewItems }}" as="i" hint-placeholder-count="10">
@@ -369,20 +369,34 @@ input{font:inherit;color:inherit}
   <div style="flex: 1 1 0; min-height: 0; display: flex; background: #0C0E11">
     <div aria-label="View" style="flex: 1; min-width: 0; position: relative; display: grid; grid-template-columns: {{ vw.cols }}; grid-template-rows: {{ vw.rows }}; gap: 1px; background: #0C0E11">
       <sc-for list="{{ vw.panes }}" as="p" hint-placeholder-count="1">
-        <div class="sky3d" onClick="{{ p.click }}" style="position: relative; min-width: 0; min-height: 0; overflow: hidden">
+        <div class="sky3d" onClick="{{ p.click }}" onMouseMove="{{ p.navMove }}" onMouseUp="{{ p.navUp }}" style="position: relative; min-width: 0; min-height: 0; overflow: hidden">
           <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <mask id="{{ p.maskId }}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000">
+                <rect x="-3000" y="-3000" width="7000" height="7000" fill="white"></rect>
+                <path d="{{ p.selFill }}" fill="black"></path>
+              </mask>
+              <mask id="{{ p.hovMaskId }}" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000">
+                <rect x="-3000" y="-3000" width="7000" height="7000" fill="white"></rect>
+                <path d="{{ p.hovFill }}" fill="black"></path>
+              </mask>
+            </defs>
             <path d="{{ p.ground }}" fill="{{ p.groundFill }}" stroke="none" opacity="{{ p.groundOp }}"></path>
             <path d="{{ p.grid }}" fill="none" stroke="rgba(160,170,190,.12)" style="stroke-width: 1"></path>
           </svg>
           <sc-for list="{{ p.parts }}" as="o" hint-placeholder-count="6">
             <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="opacity: {{ o.op }}">
-              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
-              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}"></path>
+              <path d="{{ o.hv }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.hvMask }}" opacity="0.5" style="stroke-width: 4"></path>
+              <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
+              <path d="{{ o.ol }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.mask }}" style="stroke-width: 4"></path>
             </svg>
           </sc-for>
           <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path d="{{ p.selFill }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ p.maskUrl }}" opacity="0.35" style="stroke-width: 4"></path>
             <path d="{{ p.extra }}" fill="none" stroke="{{ p.extraFg }}" style="stroke-width: 1"></path>
+            <path d="{{ p.bounds }}" fill="none" stroke="#A0A7B4" stroke-dasharray="5 4" style="stroke-width: 1"></path>
             <path d="{{ p.pivot }}" fill="#111317" stroke="#E4E7EC" style="stroke-width: 1.5"></path>
             <path d="{{ p.gr }}" fill="none" stroke="#6E9BF5" style="stroke-width: 2"></path>
             <path d="{{ p.gx }}" fill="none" stroke="#EE6B6B" stroke-linecap="round" style="stroke-width: 2.5"></path>
@@ -391,18 +405,21 @@ input{font:inherit;color:inherit}
           </svg>
           <div aria-hidden="true" style="position: absolute; inset: 0; z-index: 2; border: 1px solid {{ p.edge }}; pointer-events: none"></div>
           <sc-if value="{{ p.showLabel }}" hint-placeholder-val="{{ false }}">
-            <button onClick="{{ p.labelClick }}" title="View, mode and camera of this pane" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.labelFg }}">{{ p.label }}</button>
+            <button onClick="{{ p.labelClick }}" title="{{ p.labelTip }}" style="position: absolute; left: 6px; top: 5px; z-index: 3; height: 18px; padding: 0 5px; border-radius: 3px; font-size: 11px; color: {{ p.labelFg }}">{{ p.label }}</button>
           </sc-if>
           <sc-if value="{{ p.showNav }}" hint-placeholder-val="{{ true }}">
-            <div style="position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5)">
+            <div role="group" aria-label="Navigation disc" title="{{ p.nav.title }}" onMouseDown="{{ p.navDown }}" style="position: absolute; left: 6px; bottom: 6px; z-index: 3; width: 80px; height: 80px; border-radius: 40px; background: rgba(12,14,17,.5); cursor: {{ p.nav.cursor }}">
               <svg aria-hidden="true" viewBox="0 0 80 80" style="position: absolute; inset: 0; width: 80px; height: 80px; pointer-events: none">
                 <path d="{{ p.nav.lx }}" stroke="#EE6B6B" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.ly }}" stroke="#7DCB7A" style="stroke-width: 2" fill="none"></path>
                 <path d="{{ p.nav.lz }}" stroke="#6E9BF5" style="stroke-width: 2" fill="none"></path>
               </svg>
               <sc-for list="{{ p.nav.balls }}" as="b" hint-placeholder-count="6">
-                <button aria-label="{{ b.tip }}" title="{{ b.tip }}" onClick="{{ b.pick }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; background: {{ b.bg }}; border: 1.5px solid {{ b.color }}">{{ b.label }}</button>
+                <button aria-label="{{ b.aria }}" aria-pressed="{{ b.pressed }}" onClick="{{ b.pick }}" onMouseEnter="{{ b.enter }}" onMouseLeave="{{ b.leave }}" style="position: absolute; left: {{ b.x }}px; top: {{ b.y }}px; width: {{ b.size }}px; height: {{ b.size }}px; margin-left: {{ b.half }}px; margin-top: {{ b.half }}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111317; cursor: pointer; background: {{ b.bg }}; border: 1.5px solid {{ b.ring }}; box-shadow: {{ b.glow }}; filter: {{ b.filter }}">{{ b.label }}</button>
               </sc-for>
+              <sc-if value="{{ p.nav.tipOn }}" hint-placeholder-val="{{ false }}">
+                <span role="tooltip" style="position: absolute; left: {{ p.nav.tipX }}px; top: {{ p.nav.tipY }}px; z-index: 5; display: flex; align-items: center; gap: 8px; height: 20px; padding: 0 6px; border-radius: 3px; background: #1D2027; border: 1px solid #353B47; box-shadow: 0 4px 12px rgba(0,0,0,.45); font-size: 11px; color: #E4E7EC; white-space: nowrap; pointer-events: none">{{ p.nav.tipText }}<span class="kbd">{{ p.nav.tipKey }}</span></span>
+              </sc-if>
             </div>
           </sc-if>
         </div>
@@ -481,32 +498,32 @@ input{font:inherit;color:inherit}
               </div>
             </div>
             <sc-if value="{{ ol.hasPin }}" hint-placeholder-val="{{ true }}">
-              <div class="{{ ol.pin.cls }}" role="treeitem" aria-selected="{{ ol.pin.sel }}" onClick="{{ ol.pin.pick }}" onDoubleClick="{{ ol.pin.dbl }}" title="{{ ol.pin.tip }}" style="position: relative; height: 22px; flex: none; display: flex; align-items: center; padding-right: 8px; background: {{ ol.pin.bg }}; border-bottom: 1px solid #23272F">
+              <div class="{{ ol.pin.cls }}" role="treeitem" aria-selected="{{ ol.pin.sel }}" onClick="{{ ol.pin.pick }}" onDoubleClick="{{ ol.pin.dbl }}" title="{{ ol.pin.tip }}" style="position: relative; height: 22px; flex: none; display: flex; align-items: center; padding-right: 8px; background: {{ ol.pin.bg }}">
                 <sc-if value="{{ ol.pin.dirty }}" hint-placeholder-val="{{ false }}"><span aria-label="Unsaved" style="position: absolute; left: 1px; top: 8px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
-                <button aria-label="{{ ol.pin.eyeLabel }}" title="{{ ol.pin.eyeTip }}" onClick="{{ ol.pin.eye }}" style="width: 24px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: {{ ol.pin.eyeFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ ol.pin.eyeIcon }}"></path></svg></button>
+                <button class="{{ ol.pin.eyeCls }}" aria-label="{{ ol.pin.eyeLabel }}" title="{{ ol.pin.eyeTip }}" onClick="{{ ol.pin.eye }}" style="width: 24px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: {{ ol.pin.eyeFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ ol.pin.eyeIcon }}"></path></svg></button>
                 <span style="width: 14px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: #858D9B"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate(90deg)"><path d="{{ I.right }}"></path></svg></span>
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: #8FD3E0"><path d="{{ ol.pin.icon }}"></path></svg>
                 <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8FD3E0; font-style: {{ ol.pin.fs }}">{{ ol.pin.name }}</span>
                 <sc-if value="{{ ol.pin.colType }}" hint-placeholder-val="{{ false }}"><span style="width: 60px; flex: none; font-size: 11px; color: #858D9B">{{ ol.pin.colType }}</span></sc-if>
-                <sc-if value="{{ ol.pin.colId }}" hint-placeholder-val="{{ false }}"><span class="mono" style="width: 64px; flex: none; font-size: 11px; color: #6B7280">{{ ol.pin.colId }}</span></sc-if>
+                <sc-if value="{{ ol.pin.colId }}" hint-placeholder-val="{{ false }}"><span class="mono" style="width: 64px; flex: none; font-size: 11px; color: #858D9B">{{ ol.pin.colId }}</span></sc-if>
               </div>
             </sc-if>
             <div class="scroll" role="tree" aria-label="Entities" style="flex: 1; min-height: 0">
               <sc-for list="{{ ol.rows }}" as="r" hint-placeholder-count="8">
                 <div class="{{ r.cls }}" role="treeitem" aria-selected="{{ r.sel }}" onClick="{{ r.pick }}" onDoubleClick="{{ r.dbl }}" title="{{ r.tip }}" style="position: relative; height: 22px; display: flex; align-items: center; padding-right: 8px; background: {{ r.bg }}">
                   <sc-if value="{{ r.dirty }}" hint-placeholder-val="{{ false }}"><span aria-label="Unsaved" style="position: absolute; left: 1px; top: 8px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
-                  <button aria-label="{{ r.eyeLabel }}" title="{{ r.eyeTip }}" onClick="{{ r.eye }}" style="width: 24px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: {{ r.eyeFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ r.eyeIcon }}"></path></svg></button>
+                  <button class="{{ r.eyeCls }}" aria-label="{{ r.eyeLabel }}" title="{{ r.eyeTip }}" onClick="{{ r.eye }}" style="width: 24px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: {{ r.eyeFg }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ r.eyeIcon }}"></path></svg></button>
                   <span style="width: {{ r.indent }}px; flex: none"></span>
                   <button aria-label="{{ r.foldLabel }}" onClick="{{ r.fold }}" disabled="{{ r.noKids }}" style="width: 14px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: #858D9B; opacity: {{ r.caretOp }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ r.caretRot }}deg)"><path d="{{ I.right }}"></path></svg></button>
                   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: {{ r.iconFg }}"><path d="{{ r.icon }}"></path></svg>
                   <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: {{ r.fg }}; font-style: {{ r.fs }}">{{ r.name }}</span>
                   <sc-if value="{{ r.colType }}" hint-placeholder-val="{{ false }}"><span style="width: 60px; flex: none; font-size: 11px; color: #858D9B">{{ r.colType }}</span></sc-if>
-                  <sc-if value="{{ r.colId }}" hint-placeholder-val="{{ false }}"><span class="mono" style="width: 64px; flex: none; font-size: 11px; color: #6B7280">{{ r.colId }}</span></sc-if>
+                  <sc-if value="{{ r.colId }}" hint-placeholder-val="{{ false }}"><span class="mono" style="width: 64px; flex: none; font-size: 11px; color: #858D9B">{{ r.colId }}</span></sc-if>
                 </div>
               </sc-for>
               <sc-if value="{{ ol.empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 10px; color: #858D9B; text-align: center">{{ ol.empty }}</div></sc-if>
             </div>
-            <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B; white-space: nowrap; overflow: hidden">{{ ol.foot }}</div>
+            <sc-if value="{{ ol.foot }}" hint-placeholder-val="{{ false }}"><div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; font-size: 11px; color: #858D9B; white-space: nowrap; overflow: hidden">{{ ol.foot }}</div></sc-if>
           </section>
           <div class="split" aria-hidden="true" style="height: 1px"><div class="grip" title="Drag to resize" style="left: 0; right: 0; top: -2px; bottom: -2px; cursor: row-resize"></div></div>
         </sc-if>
@@ -537,7 +554,7 @@ input{font:inherit;color:inherit}
             </div>
           </div>
           <sc-if value="{{ dt.hasRow2 }}" hint-placeholder-val="{{ true }}">
-            <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 6px; border-bottom: 1px solid #23272F">
+            <div style="height: 28px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 6px">
               <label title="Search properties (Ctrl F)" style="flex: 1; min-width: 0; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 6px; border-radius: 3px; background: #0F1115; border: 1px solid #2B303A; color: #858D9B">
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg>
                 <input aria-label="Search properties" placeholder="Search properties" value="{{ dt.pq }}" onInput="{{ dt.setPq }}" style="flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 12px; color: #E4E7EC">
@@ -571,27 +588,26 @@ input{font:inherit;color:inherit}
             </div>
           </sc-if>
           <sc-if value="{{ dt.isInst }}" hint-placeholder-val="{{ false }}">
-            <div style="position: relative; z-index: {{ dt.inst.z }}; height: 24px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 6px; border-bottom: 1px solid #23272F">
+            <div style="position: relative; z-index: {{ dt.inst.z }}; height: 24px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 4px 0 6px">
               <button class="tb" onClick="{{ dt.inst.edit }}" title="{{ dt.inst.editTip }}" style="padding: 0 4px; gap: 6px; color: #8FD3E0; font-weight: 600">
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.prefab }}"></path></svg>{{ dt.inst.prefab }} ›
               </button>
               <div style="flex: 1"></div>
-              <button class="tb" onClick="{{ dt.inst.toggle }}" aria-haspopup="true" aria-expanded="{{ dt.inst.open }}" title="Overrides on this instance" style="gap: 0; color: {{ dt.inst.countFg }}">{{ dt.inst.count }}<span class="car">▾</span></button>
+              <sc-if value="{{ dt.inst.some }}" hint-placeholder-val="{{ true }}"><button class="tb" onClick="{{ dt.inst.toggle }}" aria-haspopup="true" aria-expanded="{{ dt.inst.open }}" title="Overrides on this instance" style="gap: 0; color: #8FD3E0">{{ dt.inst.count }}<span class="car">▾</span></button></sc-if>
               <sc-if value="{{ dt.inst.open }}" hint-placeholder-val="{{ false }}">
                 <div role="dialog" aria-label="Overrides" class="menu" style="position: absolute; left: 6px; right: 6px; top: 24px; z-index: 50">
                   <sc-for list="{{ dt.inst.rows }}" as="o" hint-placeholder-count="2">
                     <div style="display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px 0 10px">
                       <span title="{{ o.path }}" style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ o.path }}</span>
                       <span class="mono" style="font-size: 11px; color: #858D9B; white-space: nowrap">{{ o.from }}</span>
-                      <span aria-hidden="true" style="color: #6B7280">→</span>
+                      <span aria-hidden="true" style="color: #858D9B">→</span>
                       <span class="mono" style="font-size: 11px; color: #8FD3E0; white-space: nowrap">{{ o.to }}</span>
                       <button class="tb" onClick="{{ o.revert }}" title="Revert (follow {{ dt.inst.prefab }} again)" style="padding: 0 5px; font-size: 11px">Revert</button>
                       <button class="tb" onClick="{{ o.apply }}" title="Apply (write this value into {{ dt.inst.prefab }})" style="padding: 0 5px; font-size: 11px">Apply</button>
                     </div>
                   </sc-for>
-                  <sc-if value="{{ dt.inst.none }}" hint-placeholder-val="{{ false }}"><div style="height: 24px; display: flex; align-items: center; padding: 0 10px; color: #858D9B">No overrides.</div></sc-if>
                   <sc-if value="{{ dt.inst.some }}" hint-placeholder-val="{{ true }}">
-                    <div style="display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; padding: 4px 6px 0; border-top: 1px solid #2B303A">
+                    <div style="display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; padding: 0 6px">
                       <button class="tb" onClick="{{ dt.inst.revertAll }}" title="Revert every override on this instance" style="font-size: 11px">Revert All</button>
                       <button class="tb" onClick="{{ dt.inst.applyAll }}" title="Write every override into {{ dt.inst.prefab }}" style="font-size: 11px">Apply All</button>
                     </div>
@@ -634,13 +650,12 @@ input{font:inherit;color:inherit}
                         <button class="row" onClick="{{ f.pick }}" title="{{ f.tip }}" style="width: 100%; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; text-align: left; background: {{ f.bg }}">
                           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ f.iconFg }}"><path d="{{ f.icon }}"></path></svg>
                           <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.name }}</span>
-                          <span style="font-size: 11px; color: #858D9B">{{ f.where }}</span>
                           <span style="min-width: 72px; text-align: right; font-size: 11px; color: {{ f.countFg }}">{{ f.count }}</span>
                         </button>
                       </sc-if>
                       <sc-if value="{{ f.isProp }}" hint-placeholder-val="{{ true }}">
                         <div style="display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) 22px; align-items: center; min-height: 22px; background: {{ f.bg }}">
-                          <span title="{{ f.tip }}" style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 12px; border-right: 1px solid #23272F; overflow: hidden; color: #A0A7B4; white-space: nowrap; text-overflow: ellipsis">{{ f.label }}</span>
+                          <span title="{{ f.tip }}" style="height: 22px; display: flex; align-items: center; padding: 0 6px 0 12px; overflow: hidden; color: #A0A7B4; white-space: nowrap; text-overflow: ellipsis">{{ f.label }}</span>
                           <div style="min-width: 0; padding: 1px 2px 1px 6px">
                             <sc-if value="{{ f.isVec }}" hint-placeholder-val="{{ true }}">
                               <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px">
@@ -679,7 +694,7 @@ input{font:inherit;color:inherit}
                                   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px; color: {{ f.thumbFg }}"><path d="{{ f.thumbIcon }}"></path></svg>
                                   <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ f.v }}</span><span style="color: #858D9B">▾</span>
                                 </button>
-                                <button class="tb" onClick="{{ f.browse }}" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B)" style="width: 20px; padding: 0; color: #A0A7B4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg></button>
+                                <button class="tb" onClick="{{ f.browse }}" aria-label="Browse to Asset" title="Browse to Asset (Ctrl B)" style="width: 20px; padding: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 12px; height: 12px"><path d="{{ I.search }}"></path></svg></button>
                               </div>
                             </sc-if>
                           </div>
@@ -717,7 +732,7 @@ input{font:inherit;color:inherit}
             <nav aria-label="Folder path" style="min-width: 0; display: flex; align-items: center; gap: 1px; padding-left: 4px">
               <sc-for list="{{ cb.crumbs }}" as="c" hint-placeholder-count="2">
                 <span style="display: flex; align-items: center; gap: 1px">
-                  <sc-if value="{{ c.sep }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="color: #6B7280">›</span></sc-if>
+                  <sc-if value="{{ c.sep }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="color: #858D9B">›</span></sc-if>
                   <button class="tb" onClick="{{ c.pick }}" style="padding: 0 4px; color: {{ c.fg }}">{{ c.name }}</button>
                 </span>
               </sc-for>
@@ -825,11 +840,11 @@ input{font:inherit;color:inherit}
       <sc-if value="{{ dock.isCb }}" hint-placeholder-val="{{ true }}">
         <div onMouseDown="{{ dock.focusCb }}" style="flex: 1; min-height: 0; display: flex; flex-direction: column">
           <div style="flex: 1; min-height: 0; display: flex">
-            <div class="scroll" role="tree" aria-label="Folders" style="flex: 0 0 180px; border-right: 1px solid #23272F">
+            <div class="scroll" role="tree" aria-label="Folders" style="flex: 0 0 180px; padding-top: 4px; border-right: 1px solid #23272F">
               <sc-for list="{{ cb.tree }}" as="r" hint-placeholder-count="8">
                 <div class="{{ r.cls }}" role="treeitem" aria-selected="{{ r.on }}" aria-expanded="{{ r.open }}" onClick="{{ r.pick }}" style="height: 22px; display: flex; align-items: center; padding-left: {{ r.indent }}px; padding-right: 8px; background: {{ r.bg }}; cursor: pointer">
                   <button aria-label="{{ r.foldLabel }}" onClick="{{ r.fold }}" disabled="{{ r.noKids }}" style="width: 14px; height: 22px; flex: none; display: flex; align-items: center; justify-content: center; color: #858D9B; opacity: {{ r.caretOp }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 10px; height: 10px; transform: rotate({{ r.caretRot }}deg)"><path d="{{ I.right }}"></path></svg></button>
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: #A0A7B4"><path d="{{ I.folder }}"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 13px; height: 13px; margin-right: 6px; color: {{ r.iconFg }}"><path d="{{ I.folder }}"></path></svg>
                   <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.name }}</span>
                 </div>
               </sc-for>
@@ -840,17 +855,17 @@ input{font:inherit;color:inherit}
                   <span style="height: {{ cb.th }}px; border-radius: 3px; display: flex; align-items: center; justify-content: center; background: {{ t.thumbBg }}; color: {{ t.color }}">
                     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: {{ cb.iconPx }}px; height: {{ cb.iconPx }}px; stroke-width: 1.3"><path d="{{ t.icon }}"></path></svg>
                   </span>
-                  <span aria-hidden="true" style="height: 2px; margin-top: -2px; border-radius: 1px; background: {{ t.bar }}"></span>
                   <span style="position: relative; display: block; padding-left: {{ t.namePad }}px">
-                    <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span aria-label="Unsaved" style="position: absolute; left: 0; top: 5px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
-                    <span class="clamp2" style="font-size: 11px; line-height: 1.25; min-height: 27px">{{ t.name }}</span>
+                    <sc-if value="{{ t.dirty }}" hint-placeholder-val="{{ false }}"><span aria-label="Unsaved" style="position: absolute; left: 0; top: 4px; width: 6px; height: 6px; border-radius: 3px; background: {{ accent }}"></span></sc-if>
+                    <span class="clamp2" style="font-size: 11px; line-height: 1.25">{{ t.name }}</span>
+                    <sc-if value="{{ t.type }}" hint-placeholder-val="{{ true }}"><span style="display: block; font-size: 11px; line-height: 1.25; color: {{ t.color }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.type }}</span></sc-if>
                   </span>
                 </button>
               </sc-for>
               <sc-if value="{{ cb.empty }}" hint-placeholder-val="{{ false }}"><div style="grid-column: 1 / -1; padding: 16px; color: #858D9B; text-align: center">{{ cb.empty }}</div></sc-if>
             </div>
           </div>
-          <div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; border-top: 1px solid #23272F; font-size: 11px; color: #858D9B">{{ cb.foot }}</div>
+          <sc-if value="{{ cb.foot }}" hint-placeholder-val="{{ false }}"><div style="height: 22px; flex: none; display: flex; align-items: center; padding: 0 8px; font-size: 11px; color: #858D9B">{{ cb.foot }}</div></sc-if>
         </div>
       </sc-if>
 
@@ -858,7 +873,7 @@ input{font:inherit;color:inherit}
         <div onMouseDown="{{ dock.focusLog }}" class="scroll mono" style="flex: 1; min-height: 0; padding-top: 2px; font-size: 11px">
           <sc-for list="{{ lg.rows }}" as="r" hint-placeholder-count="4">
             <div style="height: 22px; display: flex; align-items: center; gap: 12px; padding: 0 10px; white-space: nowrap; background: {{ r.bg }}">
-              <span style="width: 56px; flex: none; color: #6B7280">{{ r.tm }}</span>
+              <span style="width: 56px; flex: none; color: #858D9B">{{ r.tm }}</span>
               <span style="width: 64px; flex: none; color: #858D9B">{{ r.cat }}</span>
               <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: {{ r.fg }}">{{ r.text }}</span>
             </div>
@@ -922,7 +937,7 @@ class Component extends DCLogic {
     sSaved: { 'i_air|cs4|Transform|Rotation': [0, 0, 40] }, sVals: {}, sUndo: [], sRedo: [],
     hidden: {}, open: { 'f:Props': true }, q: {}, qFocus: false, cols: { type: false, id: false }, focus: 'outliner',
     tool: 'W', space: 'World', pivot: 'Each Entity', snapOn: { grid: true, angle: true, scale: false, surface: false }, snapVal: { grid: 16, angle: 15, scale: 0.25 },
-    views: {}, cams: {}, pilot: null, bookmarks: [], flySpeed: 4, fov: 90,
+    views: {}, cams: {}, navHov: '', hovKey: '', pilot: null, bookmarks: [], flySpeed: 4, fov: 90,
     menu: '', sub: '', dq: '', addQ: '', pq: '',
     playing: false, paused: false, timeScale: 1, config: 'Development', building: null, buildRun: false,
     dock: 'cb', dockOn: true, maxView: false,
@@ -1116,14 +1131,15 @@ class Component extends DCLogic {
   }
   kindInfo(kind) {
     const P = this.icons();
-    const k = { mesh: [P.mesh, '#B4BCC8', 'Mesh'], part: [P.mesh, '#B4BCC8', 'Mesh'], airlock: [P.entity, '#A0A7B4', 'Entity'], camera: [P.camera, '#A0A7B4', 'Camera'], sun: [P.sun, '#A0A7B4', 'Light'],
-      sky: [P.light, '#A0A7B4', 'Light'], area: [P.entity, '#A0A7B4', 'Area'], scatter: [P.entity, '#A0A7B4', 'Scatter'], terrain: [P.mountain, '#A0A7B4', 'Terrain'], route: [P.entity, '#A0A7B4', 'Route'],
-      entity: [P.entity, '#A0A7B4', 'Entity'], inst: [P.prefab, '#8FD3E0', 'Prefab'], prefab: [P.prefab, '#8FD3E0', 'Prefab'], folder: [P.folder, '#A0A7B4', 'Folder'] }[kind] || [P.entity, '#A0A7B4', 'Entity'];
+    // The icon takes the color of the entity's main component: meshes as their asset, lights warm, cameras violet, terrain green.
+    const k = { mesh: [P.mesh, '#9FB8D8', 'Mesh'], part: [P.mesh, '#9FB8D8', 'Mesh'], airlock: [P.entity, '#C5CAD3', 'Entity'], camera: [P.camera, '#C2A6F4', 'Camera'], sun: [P.sun, '#F2CC8F', 'Light'],
+      sky: [P.light, '#F2CC8F', 'Light'], area: [P.entity, '#C5CAD3', 'Area'], scatter: [P.mesh, '#9FB8D8', 'Scatter'], terrain: [P.mountain, '#A9D18E', 'Terrain'], route: [P.entity, '#C5CAD3', 'Route'],
+      entity: [P.entity, '#C5CAD3', 'Entity'], inst: [P.prefab, '#8FD3E0', 'Prefab'], prefab: [P.prefab, '#8FD3E0', 'Prefab'], folder: [P.folder, '#E6B061', 'Folder'] }[kind] || [P.entity, '#C5CAD3', 'Entity'];
     return { icon: k[0], fg: k[1], type: k[2] };
   }
   assetKinds() {
     const P = this.icons();
-    return { Folder: [P.folder, '#A0A7B4'], Mesh: [P.mesh, '#B4BCC8'], Prefab: [P.prefab, '#8FD3E0'], Scene: [P.scene, '#D7DCE6'], Input: [P.gamepad, '#F2A27E'], Data: [P.braces, '#CFAE8B'],
+    return { Folder: [P.folder, '#E6B061'], Mesh: [P.mesh, '#9FB8D8'], Prefab: [P.prefab, '#8FD3E0'], Scene: [P.scene, '#86A9F4'], Input: [P.gamepad, '#F2A27E'], Data: [P.braces, '#E6B061'],
       Texture: [P.image, '#A9D18E'], Widget: [P.layout, '#E58AB5'], Style: [P.palette, '#D9C27E'], Font: [P.type, '#C5CAD3'] };
   }
   nodeComps(n) {
@@ -1295,7 +1311,32 @@ class Component extends DCLogic {
     const P = (w) => { const d = sub(w, eye); const z = Math.max(dot(d, fw), 1); return [500 + cam.f * dot(d, rt) / z, cy - cam.f * dot(d, up) / z]; };
     const fmt = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
     const L = norm([-0.35, -0.55, 1]);
+    // The screen silhouette of a box: the convex hull of its eight projected corners, always wound the same way so hulls fill as one shape.
+    const hull = (pts) => {
+      const q = pts.slice().sort((p, r) => p[0] - r[0] || p[1] - r[1]);
+      const turn = (o, a, b2) => (a[0] - o[0]) * (b2[1] - o[1]) - (a[1] - o[1]) * (b2[0] - o[0]);
+      const lo = [], hi = [];
+      q.forEach((p) => { while (lo.length > 1 && turn(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+      q.slice().reverse().forEach((p) => { while (hi.length > 1 && turn(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); });
+      return lo.slice(0, -1).concat(hi.slice(0, -1));
+    };
+    const corners = (b) => {
+      const cs = Math.cos(b.yaw * rad), sn = Math.sin(b.yaw * rad);
+      const a = b.s[0] / 2, bb = b.s[1] / 2, d = b.s[2] / 2;
+      return [[-a, -bb, -d], [a, -bb, -d], [a, bb, -d], [-a, bb, -d], [-a, -bb, d], [a, -bb, d], [a, bb, d], [-a, bb, d]].map((v) => [b.c[0] + v[0] * cs - v[1] * sn, b.c[1] + v[0] * sn + v[1] * cs, b.c[2] + v[2]]);
+    };
+    const silhouette = (b) => {
+      const w = corners(b);
+      if (w.some((v) => dot(sub(v, eye), fw) < NEAR)) return '';
+      return 'M' + hull(w.map(P)).map(fmt).join(' L') + ' Z';
+    };
+    const selD = [], hovD = [];
+    const hovKey = this.state.playing ? '' : this.state.hovKey;
     const parts = items.map((b, idx) => {
+      const sil = b.on || b.hit ? silhouette(b) : '';
+      if (b.on && sil) selD.push(sil);
+      const hov = !b.on && b.hit && !!b.hk && b.hk === hovKey;
+      if (hov && sil) hovD.push(sil);
       const cs = Math.cos(b.yaw * rad), sn = Math.sin(b.yaw * rad);
       const W = (x, y, z) => [b.c[0] + x * cs - y * sn, b.c[1] + x * sn + y * cs, b.c[2] + z];
       const Nn = (x, y, z) => [x * cs - y * sn, x * sn + y * cs, z];
@@ -1322,8 +1363,11 @@ class Component extends DCLogic {
       const wire = mode === 'Wireframe';
       return {
         d0: out[0].d, f0: out[0].f, d1: out[1].d, f1: out[1].f, d2: out[2].d, f2: out[2].f,
-        stroke: b.on ? accent : (wire ? '#8A919D' : 'rgba(0,0,0,.35)'), sw: b.on ? 2 : (wire ? 1 : 0.6),
-        op: b.op, cls: b.hit ? 'hit' : '', pick: b.pick || null, dbl: b.dbl || null, depth: dot(sub(b.c, eye), fw)
+        stroke: wire ? '#9FB8D8' : 'rgba(0,0,0,.35)', sw: wire ? 1 : 0.6,
+        ol: b.on ? sil : '', hv: hov ? sil : '', mask: 'url(#' + cam.maskId + ')', hvMask: 'url(#' + cam.hovMaskId + ')',
+        op: b.op, cls: b.hit ? 'hit' : '', pick: b.pick || null, dbl: b.dbl || null, depth: dot(sub(b.c, eye), fw),
+        enter: b.hit && b.hk ? () => { if (this.state.hovKey !== b.hk) this.setState({ hovKey: b.hk }); } : null,
+        leave: b.hit && b.hk ? () => { if (this.state.hovKey === b.hk) this.setState({ hovKey: '' }); } : null
       };
     }).sort((p, q) => q.depth - p.depth);
     const hz = cam.pitch >= 89 ? -3000 : (cam.pitch <= -89 ? 3000 : cy - cam.f * Math.tan(pt));
@@ -1339,7 +1383,7 @@ class Component extends DCLogic {
       return 'M' + fmt(P(a)) + ' L' + fmt(P(b)) + ' ';
     };
     for (let i = -R; i <= R; i += st) grid += line([tx - R, ty + i, 0], [tx + R, ty + i, 0]) + line([tx + i, ty - R, 0], [tx + i, ty + R, 0]);
-    const out = { parts, ground, grid, gx: '', gy: '', gz: '', gr: '', pivot: '', extra: '' };
+    const out = { parts, ground, grid, gx: '', gy: '', gz: '', gr: '', pivot: '', extra: '', bounds: '', sel: selD.join(' '), hov: hovD.join(' ') };
     if (gz) {
       const len = cam.pitch >= 89 || Math.abs(cam.pitch) < 1 ? 500 * cam.dist / cam.f * 0.12 : cam.dist * 0.1;
       const ax = gz.local ? this.rot([1, 0, 0], gz.yaw) : [1, 0, 0], ay = gz.local ? this.rot([0, 1, 0], gz.yaw) : [0, 1, 0];
@@ -1355,12 +1399,21 @@ class Component extends DCLogic {
       }
       if (gz.pivot) { const p = P(gz.pivotAt || gz.pos); out.pivot = 'M' + p[0].toFixed(1) + ',' + (p[1] - 6).toFixed(1) + ' l6,6 l-6,6 l-6,-6 Z'; }
     }
-    if (cam.extraBox) {
-      const b = cam.extraBox;
+    const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    const box = (b) => {
       const a = b.s[0] / 2, bb = b.s[1] / 2, d = b.s[2] / 2;
       const C = [[-a, -bb, -d], [a, -bb, -d], [a, bb, -d], [-a, bb, -d], [-a, -bb, d], [a, -bb, d], [a, bb, d], [-a, bb, d]].map((v) => P(add(b.c, v)));
-      const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-      out.extra = E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+      return E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+    };
+    if (cam.extraBox) out.extra = box(cam.extraBox);
+    if (cam.boundsBox) out.bounds = box(cam.boundsBox);
+    if (cam.bounds) {
+      items.filter((b) => b.on).forEach((b) => {
+        const w = corners(b);
+        if (w.some((v) => dot(sub(v, eye), fw) < NEAR)) return;
+        const C = w.map(P);
+        out.bounds += (out.bounds ? ' ' : '') + E.map(([i, j]) => 'M' + fmt(C[i]) + ' L' + fmt(C[j])).join(' ');
+      });
     }
     out.basis = { rt, up, fw };
     return out;
@@ -1417,7 +1470,7 @@ class Component extends DCLogic {
         const pose = this.pfPose(c.pf, e, get, [0, 0, 0], 0);
         if (sel === e.id) gz = { pos: pose.pos, yaw: pose.yaw };
         if (!e.box) return;
-        items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on: sel === e.id || sel === this.pfRoot(c.pf).id, op: 1, hit: true,
+        items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on: sel === e.id || sel === this.pfRoot(c.pf).id, op: 1, hit: true, hk: c.key + ':' + e.id,
           pick: (ev) => { this.stop(ev); this.setSel(c.key, e.id); }, dbl: (ev) => { this.stop(ev); this.frame(); } });
       });
       return { items, gz };
@@ -1440,8 +1493,9 @@ class Component extends DCLogic {
           if (!place && (selScene === n.id && !e.parent || selScene === n.id + '/' + e.id)) gz = { pos: pose.pos, yaw: pose.yaw };
           if (!e.box) return;
           const on = mine ? (selPlace === e.id || selPlace === root.id) : (!place && (selScene === n.id || selScene === n.id + '/' + e.id));
+          const inside = selScene === n.id || (!!selScene && selScene.indexOf(n.id + '/') === 0);
           items.push({ c: [pose.pos[0], pose.pos[1], pose.pos[2] + e.box[2] * pose.sc[2] / 2], s: e.box.map((v, i) => v * pose.sc[i]), yaw: pose.yaw, color: e.color, on,
-            op: place && !mine ? 0.35 : 1, hit: !place || mine,
+            op: place && !mine ? 0.35 : 1, hit: !place || mine, hk: mine ? 'place:' + e.id : (place ? '' : 'outpost:' + (inside ? n.id + '/' + e.id : n.id)),
             pick: mine ? (ev) => { this.stop(ev); this.setSel('place', e.id); } : (place ? null : (ev) => { this.stop(ev); this.pickInstance(n.id, e.id); }),
             dbl: mine ? (ev) => { this.stop(ev); this.frame(); } : (place ? null : (ev) => { this.stop(ev); this.enter(n.id, e.id); }) });
         });
@@ -1453,7 +1507,7 @@ class Component extends DCLogic {
       if (!n.box) return;
       const sc = this.nodeVal(n, 'Transform', 'Scale');
       items.push({ c: [w[0], w[1], w[2] + n.box[2] * sc[2] / 2], s: n.box.map((v, i) => v * sc[i]), yaw: this.nodeVal(n, 'Transform', 'Rotation')[2], color: n.color,
-        on: !place && selScene === n.id, op: place ? 0.35 : 1, hit: !place,
+        on: !place && selScene === n.id, op: place ? 0.35 : 1, hit: !place, hk: place ? '' : 'outpost:' + n.id,
         pick: place ? null : (ev) => { this.stop(ev); this.setSel('outpost', n.id); }, dbl: place ? null : (ev) => { this.stop(ev); this.setSel('outpost', n.id); this.frameAt(w); } });
     });
     return { items, gz };
@@ -1860,7 +1914,7 @@ class Component extends DCLogic {
     const openBg = (id) => s.menu === id ? '#262A33' : 'transparent';
     const tools = [['Q', 'Select', P.select], ['W', 'Move', P.move], ['E', 'Rotate', P.rotate], ['R', 'Scale', P.scale]].map(([k, label, icon]) => {
       const on = s.tool === k;
-      return { label, icon, on, tip: label + ' (' + k + ')', bg: on ? this.hexA(accent, 0.22) : 'transparent', fg: on ? accent : '#A0A7B4', pick: () => this.setState({ tool: k }) };
+      return { label, icon, on, tip: label + ' (' + k + ')', bg: on ? this.hexA(accent, 0.22) : 'transparent', fg: on ? accent : '#C5CAD3', pick: () => this.setState({ tool: k }) };
     });
     const snapDefs = [['grid', 'Grid', (v) => v + ' cm', [1, 2, 4, 8, 16, 32, 64, 128], 'Grid snap ([ and ] step it; Ctrl while dragging flips it)'], ['angle', 'Angle', (v) => v + '°', [5, 10, 15, 30, 45, 90], 'Rotation snap'],
       ['scale', 'Scale', (v) => String(v), [0.1, 0.25, 0.5, 1], 'Scale snap'], ['surface', 'Surface', null, null, 'Surface snap (dragged entities rest on what is below them)']];
@@ -1880,7 +1934,7 @@ class Component extends DCLogic {
     const cams = this.D().scene.filter((n) => n.kind === 'camera');
     const MODES = ['Lit', 'Unlit', 'Wireframe', 'Lighting', 'Complexity'];
     const OPT = ['Draws', 'Instances', 'Instances Uploaded', 'Levels of Detail', 'Mip Levels', 'Moved', 'Occlusion', 'Shadow Cascades', 'Shadow Regions Redrawn'];
-    const viewKeys = [['Perspective', 'Num 5'], ['Top', 'Num 7'], ['Bottom', 'Ctrl Num 7'], ['Front', 'Num 1'], ['Back', 'Ctrl Num 1'], ['Right', 'Num 3'], ['Left', 'Ctrl Num 3'], ['2D Plane', '']];
+    const viewKeys = [['Perspective', 'Num 5'], ['2D Plane', '']];
     const myMarks = s.bookmarks.filter((b) => b.doc === c.doc);
     const viewItems = c.kind === 'mesh' ? [] : this.mk([{ head: 'View' }].concat(viewKeys.map(([v, k]) => ({ label: v, key: k, mark: radio(pane.view === v), run: () => setPane((vv, p) => { p.view = v; }) })),
       ['-', { head: 'Mode' }], MODES.map((m) => ({ label: m, mark: radio(pane.mode === m), run: () => setPane((vv, p) => { p.mode = m; }) })),
@@ -1911,7 +1965,7 @@ class Component extends DCLogic {
       canSave: c.kind !== 'mesh', saveTip: 'Save ' + saveName + ' (Ctrl S)', saveDirty: dirty, onSave: () => this.saveActive(),
       hasCrumb: crumbs.length > 0, crumbs, isScene: c.kind !== 'mesh', isMesh: c.kind === 'mesh', tools,
       spaceZ: this.zOf('space'), spaceOpen: s.menu === 'space', spaceBg: openBg('space'), toggleSpace: () => this.toggleMenu('space'), spaceLabel: s.space, spaceItems, snaps,
-      viewZ: this.zOf('view'), viewOpen: s.menu === 'view', viewBg: openBg('view'), toggleView: () => this.toggleMenu('view'), viewLabel: pane.view + ' · ' + pane.mode, viewItems,
+      viewZ: this.zOf('view'), viewOpen: s.menu === 'view', viewBg: openBg('view'), toggleView: () => this.toggleMenu('view'), viewLabel: pane.view + ' · ' + pane.mode, viewTip: this.navKeysTip(), viewItems,
       showZ: this.zOf('show'), showOpen: s.menu === 'show', showBg: openBg('show'), toggleShow: () => this.toggleMenu('show'), showItems,
       debugOpen: s.menu === 'show' && s.sub === 'Debug', debugBg: s.sub === 'Debug' ? '#262A33' : 'transparent', debugHover: () => { if (this.state.sub !== 'Debug') this.setState({ sub: 'Debug' }); }, debugToggle: () => this.setState({ sub: this.state.sub === 'Debug' ? '' : 'Debug' }),
       dq: s.dq, setDq: (ev) => this.setState({ dq: ev.target.value }), debugItems, debugEmpty: debugItems.length ? false : 'No match for "' + s.dq + '".',
@@ -1924,19 +1978,51 @@ class Component extends DCLogic {
     };
   }
 
-  // The navigation gizmo: six balls that turn the active pane to an axis view.
-  nav(B, setView) {
+  // The camera keys, shown in the tooltip of the view label instead of a hint under the viewport.
+  navKeysTip() { return 'Right-drag + WASD: fly · Alt-drag: orbit · Wheel: zoom'; }
+  // Orbits pane i of the active document by a mouse move on the navigation disc; an orthographic view turns back to perspective. 2D Plane never turns.
+  orbitPane(c, i, dx, dy) {
+    const vs = this.viewsOf(c.doc);
+    const pv = vs.list[i];
+    if (pv.view === '2D Plane') return;
+    const b = this.baseCam(c);
+    const from = pv.view === 'Perspective' ? b : this.camFor(c, pv.view);
+    const cam = Object.assign({}, b, { yaw: from.yaw - dx * 0.8, pitch: Math.max(-85, Math.min(85, from.pitch + dy * 0.6)) });
+    const v = JSON.parse(JSON.stringify(vs));
+    v.active = i; v.list[i].view = 'Perspective';
+    this.setState({ views: Object.assign({}, this.state.views, { [c.doc]: v }), cams: Object.assign({}, this.state.cams, { [c.doc]: cam }), menu: '', sub: '' });
+  }
+  // The navigation disc of pane i: a click on an axis ball looks along that axis in orthographic; dragging the disc orbits back to perspective. The current view's ball has a white ring; a hovered ball glows and shows its name and key.
+  nav(B, i, current, setView) {
+    const s = this.state;
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back'], ['Y', [0, 1, 0], '#7DCB7A', 'Right'], ['Z', [0, 0, 1], '#6E9BF5', 'Top'], ['', [-1, 0, 0], '#EE6B6B', 'Front'], ['', [0, -1, 0], '#7DCB7A', 'Left'], ['', [0, 0, -1], '#6E9BF5', 'Bottom']];
+    const axes = [['X', [1, 0, 0], '#EE6B6B', 'Back', 'Ctrl Num 1'], ['Y', [0, 1, 0], '#7DCB7A', 'Right', 'Num 3'], ['Z', [0, 0, 1], '#6E9BF5', 'Top', 'Num 7'], ['', [-1, 0, 0], '#EE6B6B', 'Front', 'Num 1'], ['', [0, -1, 0], '#7DCB7A', 'Left', 'Ctrl Num 3'], ['', [0, 0, -1], '#6E9BF5', 'Bottom', 'Ctrl Num 7']];
     const pos = (a) => [40 + dot(a, B.rt) * 28, 40 - dot(a, B.up) * 28];
-    const balls = axes.map(([label, a, color, view]) => {
+    const dragging = !!(this.navDrag && this.navDrag.moved);
+    let tip = null;
+    const balls = axes.map(([label, a, color, view, key]) => {
       const p = pos(a);
       const neg = !label;
       const size = neg ? 11 : 15;
-      return { label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, bg: neg ? 'rgba(17,19,23,.9)' : color, depth: dot(a, B.fw), tip: view + ' view', pick: (ev) => { this.stop(ev); setView(view); } };
+      const on = current === view;
+      const hov = !dragging && s.navHov === i + ':' + view;
+      if (hov) tip = { text: view, key, x: Math.round(p[0] + size / 2 + 4), y: Math.round(p[1] - size / 2 - 22) };
+      return {
+        label, x: p[0].toFixed(1), y: p[1].toFixed(1), size, half: -size / 2, color, depth: dot(a, B.fw), aria: view + ' (' + key + ')', pressed: on,
+        bg: neg && !hov ? 'rgba(17,19,23,.9)' : color, ring: on ? '#E4E7EC' : color,
+        glow: hov ? '0 0 0 2px rgba(228,231,236,.25), 0 0 8px ' + color : 'none', filter: hov ? 'brightness(1.2)' : 'none',
+        enter: () => { if (!this.navDrag) this.setState({ navHov: i + ':' + view }); },
+        leave: () => { if (this.state.navHov === i + ':' + view) this.setState({ navHov: '' }); },
+        pick: (ev) => { this.stop(ev); if (this.navDragged) { this.navDragged = false; return; } setView(view); }
+      };
     }).sort((p, q) => q.depth - p.depth);
     const line = (a) => { const p = pos(a); return 'M40,40 L' + p[0].toFixed(1) + ',' + p[1].toFixed(1); };
-    return { balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]) };
+    const turns = current !== '2D Plane';
+    return {
+      balls, lx: line([1, 0, 0]), ly: line([0, 1, 0]), lz: line([0, 0, 1]),
+      tipOn: !!tip, tipText: tip ? tip.text : '', tipKey: tip ? tip.key : '', tipX: tip ? tip.x : 0, tipY: tip ? tip.y : 0,
+      title: turns ? 'Drag: orbit' : '', cursor: turns ? 'grab' : 'default'
+    };
   }
 
   view(c, accent) {
@@ -1947,9 +2033,13 @@ class Component extends DCLogic {
     const short = (m) => ({ Wireframe: 'Wire' }[m] || m);
     const panes = vs.list.slice(0, n).map((pv, i) => {
       const cam = this.camFor(c, pv.view);
+      cam.maskId = 'pfe3-sel-' + i;
+      cam.hovMaskId = 'pfe3-hov-' + i;
+      cam.bounds = c.kind !== 'mesh' && !!pv.show.bounds;
       if (c.kind === 'mesh') {
         const b = this.meshBox(c.mesh);
-        if (s.meshView.collision || s.meshView.bounds) cam.extraBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * (s.meshView.collision ? 1.04 : 1.02)) };
+        if (s.meshView.collision) cam.extraBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * 1.04) };
+        if (s.meshView.bounds) cam.boundsBox = { c: [0, 0, b[2] / 2], s: b.map((v) => v * 1.02) };
       }
       const mode = c.kind === 'mesh' ? s.meshView.mode : pv.mode;
       const gz = r.gz && c.kind !== 'mesh' ? Object.assign({}, r.gz, { tool: s.tool, local: s.space === 'Local', pivot: pv.show.pivot }) : null;
@@ -1960,10 +2050,23 @@ class Component extends DCLogic {
       return {
         ground: scene && !wire ? out.ground : '', groundFill: mode === 'Unlit' ? '#2C2E33' : '#1E2024', groundOp: s.place ? 0.35 : 1,
         grid: pv.show.grid || c.kind === 'mesh' ? out.grid : '', parts: out.parts, gx: out.gx, gy: out.gy, gz: out.gz, gr: out.gr, pivot: out.pivot,
-        extra: out.extra, extraFg: s.meshView.collision ? '#7DCB7A' : '#A0A7B4',
-        showLabel: n > 1, label: pv.view + ' · ' + short(mode), labelFg: active ? '#E4E7EC' : '#858D9B', edge: n > 1 && active ? accent : 'transparent',
-        showNav: active, nav: this.nav(out.basis, (view) => this.setViews(c.doc, (v) => { v.active = i; v.list[i].view = view; })),
-        click: () => { const st = this.state; const up = {}; if (vs.active !== i) this.setViews(c.doc, (v) => { v.active = i; }); if (st.menu) { up.menu = ''; up.sub = ''; } if (this.selOf(c.key) !== null && c.kind !== 'mesh') Object.assign(up, this.selUp(c.key, null)); if (Object.keys(up).length) this.setState(up); },
+        extra: out.extra, extraFg: '#7DCB7A', bounds: out.bounds,
+        maskId: cam.maskId, maskUrl: 'url(#' + cam.maskId + ')', selFill: out.sel, hovMaskId: cam.hovMaskId, hovFill: out.hov,
+        showLabel: n > 1, label: pv.view + ' · ' + short(mode), labelTip: this.navKeysTip(), labelFg: active ? '#E4E7EC' : '#858D9B', edge: n > 1 && active ? accent : 'transparent',
+        showNav: true, nav: this.nav(out.basis, i, pv.view, (view) => { this.setViews(c.doc, (v) => { v.active = i; v.list[i].view = view; }); this.setState({ navHov: '' }); }),
+        navDown: (ev) => { this.stop(ev); this.navDrag = { x: ev.clientX, y: ev.clientY, moved: false }; this.navDragged = false; },
+        navMove: (ev) => {
+          const d = this.navDrag;
+          if (!d) return;
+          if (!(ev.buttons & 1)) { this.navDrag = null; return; }
+          const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+          if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+          if (!d.moved && this.state.navHov) this.setState({ navHov: '' });
+          d.moved = true; d.x = ev.clientX; d.y = ev.clientY;
+          this.orbitPane(c, i, dx, dy);
+        },
+        navUp: () => { if (this.navDrag) { this.navDragged = this.navDrag.moved; this.navDrag = null; } },
+        click: () => { if (this.navDragged) { this.navDragged = false; return; } const st = this.state; const up = {}; if (vs.active !== i) this.setViews(c.doc, (v) => { v.active = i; }); if (st.menu) { up.menu = ''; up.sub = ''; } if (this.selOf(c.key) !== null && c.kind !== 'mesh') Object.assign(up, this.selUp(c.key, null)); if (Object.keys(up).length) this.setState(up); },
         labelClick: (ev) => { this.stop(ev); this.setViews(c.doc, (v) => { v.active = i; }); this.setState({ menu: 'view', sub: '' }); }
       };
     });
@@ -1976,10 +2079,10 @@ class Component extends DCLogic {
     const s = this.state;
     const sel = o.sel;
     return {
-      key: o.key, name: o.name, icon: o.icon, iconFg: o.iconFg, indent: o.depth * 14, hasKids: o.hasKids, noKids: !o.hasKids, caretRot: o.open ? 90 : 0, caretOp: o.hasKids ? 1 : 0, foldLabel: (o.open ? 'Fold ' : 'Unfold ') + o.name, dirty: !!o.dirty,
-      sel, cls: sel ? '' : 'row', bg: sel ? this.hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#181B21'),
-      fg: o.hidden || o.faint ? '#6B7280' : (o.prefabTone ? '#8FD3E0' : '#E4E7EC'), fs: o.inactive ? 'italic' : 'normal',
-      tip: o.tip, eyeIcon: o.hidden ? P.eyeOff : P.eye, eyeFg: o.hidden ? '#A0A7B4' : '#4A505C', eyeLabel: o.hidden ? 'Show ' + o.name : 'Hide ' + o.name, eyeTip: (o.hidden ? 'Show' : 'Hide') + ' (H) · Ctrl click isolates',
+      key: o.key, name: o.name, icon: o.icon, iconFg: o.hidden ? '#4A505C' : o.iconFg, indent: o.depth * 14, hasKids: o.hasKids, noKids: !o.hasKids, caretRot: o.open ? 90 : 0, caretOp: o.hasKids ? 1 : 0, foldLabel: (o.open ? 'Fold ' : 'Unfold ') + o.name, dirty: !!o.dirty,
+      sel, cls: sel ? 'olr' : 'row olr', bg: sel ? this.hexA(accent, 0.22) : (i % 2 ? '#1C1F26' : '#181B21'),
+      fg: o.hidden ? '#6B7280' : (o.faint ? '#858D9B' : (o.prefabTone ? '#8FD3E0' : '#E4E7EC')), fs: o.inactive ? 'italic' : 'normal',
+      tip: o.tip, eyeIcon: o.hidden ? P.eyeOff : P.eye, eyeFg: o.hidden ? '#A0A7B4' : '#858D9B', eyeCls: 'eye', eyeLabel: o.hidden ? 'Show ' + o.name : 'Hide ' + o.name, eyeTip: (o.hidden ? 'Show' : 'Hide') + ' (H) · Ctrl click isolates',
       colType: s.cols.type ? o.type : false, colId: s.cols.id ? (o.uid || '—') : false,
       pick: o.pick, dbl: o.dbl, fold: (ev) => { this.stop(ev); this.setState({ open: Object.assign({}, this.state.open, { [o.foldKey]: !o.open }) }); },
       eye: (ev) => { this.stop(ev); const h = Object.assign({}, this.state.hidden); const k = this.hiddenKey(o.doc, o.hid); if (ev && ev.ctrlKey) { o.siblings.forEach((x) => { if (x !== o.hid) h[this.hiddenKey(o.doc, x)] = true; }); h[k] = false; } else h[k] = !h[k]; this.setState({ hidden: h }); }
@@ -2002,7 +2105,7 @@ class Component extends DCLogic {
     const s = this.state; const P = this.icons();
     const q = s.q[c.key] || '';
     const sel = this.selOf(c.key);
-    let rows = [], pin = null, foot = '', total = 0;
+    let rows = [], pin = null, foot = false, total = 0;
     if (c.kind === 'prefab') {
       const ents = this.pfEnts(c.pf);
       const pKeys = Object.keys(s.pVals[c.pf] || {});
@@ -2022,7 +2125,7 @@ class Component extends DCLogic {
       const shown = kids.filter((e) => !q || this.matchQ(q, e.name, this.kindInfo(e.icon).type, this.isHidden(c.doc, e.id), false, pDirtyOf(e.id)));
       rows = shown.map((e, i) => mk(e, 1, i + 1));
       total = ents.length;
-      foot = (q ? shown.length + (shown.length === 1 ? ' match' : ' matches') : total + ' entities') + (sel ? ' · 1 selected' : '');
+      foot = q ? shown.length + ' of ' + kids.length : false;
       return { rows, pin, foot, empty: q && !shown.length ? 'No match for "' + q + '".' : false };
     }
     const nodes = this.sceneNodes();
@@ -2063,7 +2166,7 @@ class Component extends DCLogic {
         pick: () => this.setSel('outpost', n.id),
         dbl: () => { if (n.kind === 'inst') this.enter(n.id); else if (isChild) this.enter(x.inst.id, n.id.split('/')[1]); else if (n.kind === 'folder') this.setState({ open: Object.assign({}, this.state.open, { [n.id]: !x.open }) }); else { this.setState(this.selUp('outpost', n.id)); this.frameAt(this.nodeWorld(n)); } } }, accent, i);
     });
-    foot = (q ? matches + (matches === 1 ? ' match' : ' matches') : total + ' entities') + (sel && sel.indexOf('f:') !== 0 ? ' · 1 selected' : '');
+    foot = q ? matches + ' of ' + total : false;
     return { rows, pin: null, foot, empty: q && !matches ? 'No match for "' + q + '".' : false };
   }
   pfGetActive(pf, id) { const v = this.pGet(pf, id + '|Entity|Active'); return v === undefined ? true : v; }
@@ -2104,9 +2207,9 @@ class Component extends DCLogic {
           axes: isVec ? [0, 1, 2].map((a) => ({ label: label + ' ' + 'XYZ'[a], axis: 'XYZ'[a], v: this.fmtN(v[a]), color: ['#EE6B6B', '#7DCB7A', '#6E9BF5'][a], set: (ev) => { const n = this.num(ev.target.value); if (!isFinite(n)) return; const nv = v.slice(); nv[a] = n; set(nv); } })) : [],
           v: type === 'num' ? this.fmtN(v) : String(v), unit: u || '', unitPad: u ? 8 + 6 * u.length : 5, checked: !!v, off: opts.off || type === 'ro', boolTip: type === 'ro' ? 'Set by the game' : label,
           set: (ev) => { if (type === 'bool') set(ev.target.checked); else if (type === 'num') { const n = this.num(ev.target.value); if (isFinite(n)) set(n); } else set(ev.target.value); },
-          mod: !!mark, modFg: mark === 'override' ? '#8FD3E0' : '#A0A7B4', modTip: mark === 'override' ? 'Revert to the prefab value (' + this.fmtVal(opts.base(cn, label, f[2]), u) + ')' : 'Reset to default (' + this.fmtVal(def, u) + ')',
+          mod: !!mark, modFg: mark === 'override' ? '#8FD3E0' : '#C5CAD3', modTip: mark === 'override' ? 'Revert to the prefab value (' + this.fmtVal(opts.base(cn, label, f[2]), u) + ')' : 'Reset to default (' + this.fmtVal(def, u) + ')',
           reset: () => opts.reset(cn, label, def),
-          thumbFg: kd ? kd[1] : '#A0A7B4', thumbIcon: kd ? kd[0] : P.mesh, pickTip: 'Pick a mesh (Ctrl click opens it)',
+          thumbFg: kd ? kd[1] : '#9FB8D8', thumbIcon: kd ? kd[0] : P.mesh, pickTip: 'Pick a mesh (Ctrl click opens it)',
           browse: () => this.browseTo('Mesh', v)
         });
       });
@@ -2151,13 +2254,14 @@ class Component extends DCLogic {
 
   details(c, accent) {
     const s = this.state; const P = this.icons();
+    const kinds = this.assetKinds();
     const sel = this.selOf(c.key);
     const ROW = ['#181B21', '#1C1F26'];
     const base = {
-      icon: P.entity, iconFg: '#A0A7B4', name: '', nameRo: true, nameRw: false, nameTip: '', rename: null, hasActive: false, active: true, toggleActive: null,
+      icon: P.entity, iconFg: '#C5CAD3', name: '', nameRo: true, nameRw: false, nameTip: '', rename: null, hasActive: false, active: true, toggleActive: null,
       hasRow2: false, hasAdd: false, pq: s.pq, setPq: (ev) => this.setState({ pq: ev.target.value }), addZ: this.zOf('add'), addOpen: s.menu === 'add', addBg: s.menu === 'add' ? '#262A33' : 'transparent', toggleAdd: () => this.toggleMenu('add'),
       addQ: s.addQ, setAddQ: (ev) => this.setState({ addQ: ev.target.value }), addItems: [], addEmpty: false, addKey: null,
-      isInst: false, inst: { z: 'auto', open: false, rows: [], none: true, some: false, prefab: '', count: '', countFg: '#858D9B', edit: null, editTip: '', toggle: null, revertAll: null, applyAll: null },
+      isInst: false, inst: { z: 'auto', open: false, rows: [], some: false, prefab: '', count: '', edit: null, editTip: '', toggle: null, revertAll: null, applyAll: null },
       sections: [], empty: false
     };
     const moreZ = this.zOf('dmore');
@@ -2193,18 +2297,17 @@ class Component extends DCLogic {
       const users = [];
       Object.keys(this.D().prefabs).forEach((pf) => { const n = this.pfEnts(pf, true).filter((e) => this.schemaField(e, 'Static Mesh', 'Mesh') && this.pfVal(pf, e.id, 'Static Mesh', 'Mesh', true) === c.mesh).length; if (n) users.push([pf, n + (n === 1 ? ' entity' : ' entities'), () => this.openTab('pf:' + pf), P.prefab, '#8FD3E0']); });
       ((this.D().prefabUsers || {})[c.mesh] || []).forEach(([pf, n]) => users.push([pf, n + ' entity', () => this.browseTo('Prefab', pf), P.prefab, '#8FD3E0']));
-      this.sceneNodes().filter((n) => n.mesh === c.mesh && n.kind !== 'scatter').forEach((n) => users.push([n.name, 'Outpost', () => { this.setState({ tab: 'outpost' }); if (this.state.place) this.leave(n.id); else this.setSel('outpost', n.id); }, this.kindInfo(n.kind).icon, '#B4BCC8']));
-      sections.push(sec('Used By', users.map(([nm, cnt, pick, icon, fg], i) => useRow(nm, '', cnt, '#858D9B', i, pick, 'Show ' + nm, icon, fg)), String(users.length)));
+      this.sceneNodes().filter((n) => n.mesh === c.mesh && n.kind !== 'scatter').forEach((n) => users.push([n.name, 'Outpost', () => { this.setState({ tab: 'outpost' }); if (this.state.place) this.leave(n.id); else this.setSel('outpost', n.id); }, this.kindInfo(n.kind).icon, this.kindInfo(n.kind).fg]));
+      sections.push(sec('Used By', users.map(([nm, cnt, pick, icon, fg], i) => useRow(nm, '', cnt, '#858D9B', i, pick, 'Show ' + nm, icon, fg))));
       if (!users.length) sections[sections.length - 1].rows = [];
-      return withMore(Object.assign(base, { icon: P.mesh, iconFg: '#B4BCC8', name: c.mesh, nameTip: c.mesh + ' · Mesh · Read-only', sections, empty: users.length || info ? false : 'Not used yet.' }));
+      return withMore(Object.assign(base, { icon: P.mesh, iconFg: kinds.Mesh[1], name: c.mesh, nameTip: c.mesh + ' · Mesh · Read-only', sections, empty: users.length || info ? false : 'Not used yet.' }));
     }
 
     if (c.kind === 'prefab') {
       if (!sel) {
         const insts = this.instancesOf(c.pf);
-        const total = insts.reduce((a, n) => a + ovCount(n.id), 0);
-        const rows = insts.map((n, i) => { const k = ovCount(n.id); return useRow(n.name, 'Outpost', k ? k + (k === 1 ? ' override' : ' overrides') : 'None', k ? '#8FD3E0' : '#6B7280', i, () => this.revealInst(n.id), 'Select ' + n.name + ' in Outpost'); });
-        const sec = { fk: c.key + ':used', title: 'Used By', aside: insts.length + (insts.length === 1 ? ' instance' : ' instances') + (total ? ' · ' + total + (total === 1 ? ' override' : ' overrides') : ''), open: !s.fold[c.key + ':used'], chev: s.fold[c.key + ':used'] ? P.chevR : P.chevD, chevVis: 'visible', rows,
+        const rows = insts.map((n, i) => { const k = ovCount(n.id); return useRow(n.name, '', k ? k + (k === 1 ? ' override' : ' overrides') : '—', k ? '#8FD3E0' : '#4A505C', i, () => this.revealInst(n.id), 'Select ' + n.name + ' in Outpost'); });
+        const sec = { fk: c.key + ':used', title: 'Used By', aside: '', open: !s.fold[c.key + ':used'], chev: s.fold[c.key + ':used'] ? P.chevR : P.chevD, chevVis: 'visible', rows,
           toggle: () => this.setState({ fold: Object.assign({}, this.state.fold, { [c.key + ':used']: !this.state.fold[c.key + ':used'] }) }), hasMore: false, moreOpen: false, z: 'auto', toggleMore: null, items: [] };
         return withMore(Object.assign(base, { icon: P.prefab, iconFg: '#8FD3E0', name: c.pf, nameTip: c.pf + ' · Prefab', sections: [sec], empty: insts.length ? false : 'Not placed in any scene yet.' }));
       }
@@ -2221,17 +2324,13 @@ class Component extends DCLogic {
     // scene
     if (!sel) {
       const ws = this.sceneSettings();
-      const insts = this.sceneNodes().filter((n) => n.kind === 'inst').length;
       const opts = this.compOpts(c, 'ws', ws.comps, { canMore: false, off: s.playing });
       const secs = this.compSections(c, ws, opts, accent);
-      const facts = { fk: null, title: 'Scene', aside: '', open: true, chev: P.chevD, chevVis: 'hidden', toggle: null, hasMore: false, moreOpen: false, z: 'auto', toggleMore: null, items: [],
-        rows: [['Entities', '65'], ['Prefab Instances', String(insts)]].map(([l, v], i) => Object.assign(this.blankRow(), { isUse: false, isProp: true, isFact: true, isVec: false, isNum: false, isText: false, isBool: false, isEnum: false, isColor: false, isAsset: false, label: l, tip: l, v, bg: ROW[i % 2], mod: false, axes: [] })) };
-      return withMore(Object.assign(base, { icon: P.scene, iconFg: '#D7DCE6', name: 'Outpost', nameTip: 'Outpost · Scene', sections: [facts].concat(secs) }));
+      return withMore(Object.assign(base, { icon: P.scene, iconFg: kinds.Scene[1], name: 'Outpost', nameTip: 'Outpost · Scene', sections: secs }));
     }
     if (sel.indexOf('f:') === 0) {
       const n = this.node(sel);
-      const cnt = this.sceneNodes().filter((x) => x.parent === sel).length;
-      return withMore(Object.assign(base, { icon: P.folder, iconFg: '#A0A7B4', name: n ? n.name : '', nameTip: 'Folder', empty: cnt + (cnt === 1 ? ' entity' : ' entities') + '.' }));
+      return withMore(Object.assign(base, { icon: P.folder, iconFg: kinds.Folder[1], name: n ? n.name : '', nameTip: 'Folder' }));
     }
     if (sel.indexOf('/') > 0) {
       const [iid, eid] = sel.split('/');
@@ -2269,8 +2368,8 @@ class Component extends DCLogic {
           revert: () => this.sEdit({ [k]: null }, 'Revert ' + label), apply: () => this.applyOv(n, [k]) };
       });
       out.isInst = true;
-      out.inst = { z: this.zOf('ov'), open: s.menu === 'ov', rows, none: !rows.length, some: rows.length > 0, prefab: n.prefab, count: rows.length ? rows.length + (rows.length === 1 ? ' override' : ' overrides') : 'No overrides',
-        countFg: rows.length ? '#8FD3E0' : '#858D9B', edit: () => this.enter(n.id), editTip: 'Edit ' + n.prefab + ' (Ctrl E)', toggle: () => this.toggleMenu('ov'),
+      out.inst = { z: this.zOf('ov'), open: s.menu === 'ov' && rows.length > 0, rows, some: rows.length > 0, prefab: n.prefab, count: rows.length + (rows.length === 1 ? ' override' : ' overrides'),
+        edit: () => this.enter(n.id), editTip: 'Edit ' + n.prefab + ' (Ctrl E)', toggle: () => this.toggleMenu('ov'),
         revertAll: () => { const ch = {}; keys.forEach((k) => { ch[k] = null; }); this.sEdit(ch, 'Revert All on ' + n.name); }, applyAll: () => this.applyOv(n, keys) };
     }
     return withMore(out, ['-', { label: 'Delete', key: 'Del', danger: true, why: s.playing ? 'Stop the game to delete entities' : '', run: () => this.deleteSel() }]);
@@ -2319,7 +2418,7 @@ class Component extends DCLogic {
       const on = s.cbSel === id;
       const dirty = (a[1] === 'Prefab' && this.pDirty(a[0])) || (a[1] === 'Scene' && this.sDirty());
       return {
-        name: a[0], icon: k[0], color: k[1], bar: a[1] === 'Folder' ? 'transparent' : k[1], thumbBg: this.mix('#15181D', k[1], 0.16), on, dirty, namePad: dirty ? 9 : 0,
+        name: a[0], icon: k[0], color: k[1], type: a[1] === 'Folder' ? '' : a[1], thumbBg: this.mix('#15181D', k[1], 0.16), on, dirty, namePad: dirty ? 9 : 0,
         bg: on ? this.hexA(accent, 0.22) : 'transparent', ring: on ? this.hexA(accent, 0.6) : 'transparent', tip: a[0] + ' · ' + a[1] + (a[1] === 'Folder' ? '' : ' · Content/' + a[2] + '/' + a[0]),
         pick: (ev) => { this.stop(ev); this.setState({ cbSel: id, focus: 'cb' }); },
         open: (ev) => {
@@ -2331,7 +2430,6 @@ class Component extends DCLogic {
         }
       };
     });
-    const selCount = tiles.filter((t) => t.on).length;
     const typeTok = (label) => { const tk = 't:' + label.toLowerCase(); const on = toks.indexOf(tk) >= 0; return { label, key: tk, on, mark: on ? '✓' : '', pick: () => this.setState({ cbQ: on ? toks.filter((x) => x !== tk).join(' ') : (s.cbQ.trim() + ' ' + tk).trim() }) }; };
     return {
       folderName: s.folder,
@@ -2346,12 +2444,12 @@ class Component extends DCLogic {
       addItems: [['New Folder', 'Ctrl Shift N', () => { let nm = 'New Folder', k = 2; while (folders.some((f) => f[0] === nm)) nm = 'New Folder ' + k++; this.setState({ newFolders: this.state.newFolders.concat([[nm, this.state.folder]]), cbSel: 'Folder:' + nm, menu: '' }); }], ['Import…', '', () => this.setState({ menu: '' })]].map(([label, key, pick]) => ({ label, key, pick })),
       moreZ: this.zOf('cbmore'), moreOpen: s.menu === 'cbmore', toggleMore: () => this.toggleMenu('cbmore'),
       moreItems: this.mk([{ label: 'Tile Size', sub: ['Small', 'Medium', 'Large'].map((x) => ({ label: x, mark: s.tile === x ? '●' : '', run: () => this.setState({ tile: x }) })) }, { label: 'New Pinned Copy' }]),
-      tree: tree.map(([name, depth, hasKids, open]) => ({ name, indent: 4 + depth * 14, on: s.folder === name, open, cls: s.folder === name ? '' : 'row', bg: s.folder === name ? this.hexA(accent, 0.22) : 'transparent', pick: () => this.cbGo(name),
+      tree: tree.map(([name, depth, hasKids, open]) => ({ name, indent: 4 + depth * 14, on: s.folder === name, open, iconFg: '#E6B061', cls: s.folder === name ? '' : 'row', bg: s.folder === name ? this.hexA(accent, 0.22) : 'transparent', pick: () => this.cbGo(name),
         noKids: !hasKids, caretOp: hasKids ? 1 : 0, caretRot: open ? 90 : 0, foldLabel: (open ? 'Fold ' : 'Unfold ') + name,
         fold: (ev) => { this.stop(ev); this.setState({ cbFold: Object.assign({}, this.state.cbFold, { [name]: open }) }); } })),
       tiles, tw: dims[0], th: dims[1], iconPx: dims[2], clear: () => this.setState({ cbSel: '' }),
       empty: tiles.length ? false : (toks.length ? 'No match for "' + s.cbQ + '".' : 'Drop files here to import.'),
-      foot: list.length + (list.length === 1 ? ' item' : ' items') + (selCount ? ' · 1 selected' : '')
+      foot: toks.length ? tiles.length + ' results' : false
     };
   }
   outputLog() {
@@ -2393,7 +2491,7 @@ class Component extends DCLogic {
     });
     const tb = this.toolbar(c, accent);
     const vw = this.view(c, accent);
-    const ol = c.kind === 'mesh' ? { rows: [], pin: null, foot: '', empty: false } : this.outliner(c, accent);
+    const ol = c.kind === 'mesh' ? { rows: [], pin: null, foot: false, empty: false } : this.outliner(c, accent);
     const dt = this.details(c, accent);
     const placePf = s.place ? this.node(s.place).prefab : null;
     const olOut = Object.assign(ol, {
@@ -2414,7 +2512,7 @@ class Component extends DCLogic {
       moreZ: this.zOf('olmore'), moreOpen: s.menu === 'olmore', toggleMore: () => this.toggleMenu('olmore'),
       moreItems: this.mk([{ label: 'Columns', sub: [['type', 'Type'], ['id', 'Id']].map(([id, label]) => ({ label, mark: s.cols[id] ? '✓' : '', keep: true, run: () => this.setState({ cols: Object.assign({}, this.state.cols, { [id]: !this.state.cols[id] }) }) })) },
         '-', { label: 'Collapse All', run: () => this.setState({ open: {} }) }, { label: 'Expand All', run: () => { const o = {}; this.sceneNodes().forEach((n) => { o[n.id] = true; }); this.setState({ open: o }); } }, { label: 'New Pinned Copy' }]),
-      hasPin: !!ol.pin, pin: ol.pin || { cls: '', sel: false, pick: null, dbl: null, tip: '', bg: '', dirty: false, eyeLabel: '', eyeTip: '', eye: null, eyeFg: '', eyeIcon: '', icon: '', fs: 'normal', name: '', colType: false, colId: false }
+      hasPin: !!ol.pin, pin: ol.pin || { cls: '', sel: false, pick: null, dbl: null, tip: '', bg: '', dirty: false, eyeLabel: '', eyeTip: '', eye: null, eyeFg: '', eyeCls: 'eye', eyeIcon: '', icon: '', fs: 'normal', name: '', colType: false, colId: false }
     });
     const dtOut = Object.assign(dt, { focus: () => { if (this.state.focus !== 'details') this.setState({ focus: 'details' }); }, line: s.focus === 'details' ? accent : 'transparent', nameRw: !dt.nameRo,
       sections: dt.sections.map((sec) => Object.assign({ caretRot: sec.open ? 90 : 0 }, sec)) });
@@ -2496,6 +2594,8 @@ class Component extends DCLogic {
     if (ev.altKey && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(ev.code) >= 0) { ev.preventDefault(); const n = Number(ev.code.slice(5)); this.setState(n === 1 ? { focus: 'outliner' } : n === 2 ? { focus: 'details' } : { dockOn: true, dock: n === 3 ? 'log' : 'prob', focus: n === 3 ? 'log' : 'prob' }); return; }
     if (k === 'F11') { ev.preventDefault(); this.setState({ maxView: !st.maxView }); return; }
     if (typing) return;
+    const numView = { Numpad5: ['Perspective', 'Perspective'], Numpad7: ['Top', 'Bottom'], Numpad1: ['Front', 'Back'], Numpad3: ['Right', 'Left'] }[ev.code];
+    if (numView && c.kind !== 'mesh' && !ev.altKey) { ev.preventDefault(); this.setViews(c.doc, (v) => { v.list[v.active].view = numView[ctrl ? 1 : 0]; }); return; }
     if (ctrl && ev.code === 'KeyZ') { ev.preventDefault(); this.undo(false); return; }
     if (ctrl && ev.code === 'KeyY') { ev.preventDefault(); this.undo(true); return; }
     if (ctrl && ev.code === 'KeyD') { ev.preventDefault(); this.duplicateSel(); return; }
