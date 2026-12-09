@@ -457,14 +457,21 @@ From `FUIStyles.h` and `FUIStyle.h`. Compact is the default.
 
 Spacing between things sits on the 4 px grid (4, 8, 12, 16). Padding inside a control may use 2 px steps.
 
-### 7.3 Proposed changes
+### 7.3 Color and quiet (the owner, 2026-12-09)
+
+The owner found the grey redesign "missing color" and noisier than the earlier boards, which "felt more work focused". So color stays where it tells the user what a thing is, and text stays few:
+
+- **Kinds keep their color.** Every asset kind keeps the hue the editor already gives it (`FAssetThumbnails::GetTypeColor`, unchanged): Scene `#86A9F4`, Prefab `#8FD3E0`, Texture `#A9D18E`, Flipbook `#7FD1B9`, Sound `#C2A6F4`, Font `#C5CAD3`, Data `#E6B061`, Input `#F2A27E`, Widget `#E58AB5`, Style `#D9C27E`, Mesh `#9FB8D8`. It is used on the kind's icon, on its tile (the hue a sixth of the way from the panel's dark) and on its type line. Entity rows color their icon by the main component the same way (lights warm, cameras, meshes as their asset).
+- **Folders are amber** (`Folder` `#E6B061`, its own token, the same value as the earlier boards): the most familiar mark in a content tool. It is not a warning; the Warning status keeps its own place (Problems, toasts) and never sits next to a folder.
+- **Icons are colored by kind, never grey by default.** A grey icon means "disabled".
+- **Three text tiers, no more:** `Text` for names and values, `TextMuted` for labels, `TextFaint` for counts and hints. `TextQuiet` and `TextDim` are only for disabled things and the empty dash.
+- **Fewer words:** no captions under rows, no second line under a name unless it is the type line of a tile, no explanation text inside panels (tooltips hold it), no counts that do not help a choice.
+- Play's triangle is `Ok` and Stop's square is `Error`: the run state.
+
+### 7.4 Proposed size changes
 
 | Change | Reason |
 |---|---|
 | `GroupSpacing` 10 → 12 | The only outer spacing off the 4 px grid |
 | Add `ToolbarHeight` 28 and `TabRowHeight` 28 to `FUIMetrics` (Comfortable 32) | Chrome rows are sized by padding today and differ per screen; fixed heights line every document up |
 | `Prefab` tone only for prefabs; commands, CLI chips and code use `TextCode` | One color, one meaning: today the palette's command chips look like prefab instances |
-| Scene type color `#86A9F4` → `#D7DCE6` (in `FAssetThumbnails`) | It equals `Accent`, so a scene mark reads as selected |
-| Data type color `#E6B061` → `#CFAE8B` | It equals `Warning` |
-| Folder icons in `TextMuted`, not `EUITone::Warning` (Outliner, Content Browser, Details) | A folder is not a warning; amber is for status only |
-| Play's triangle in `Ok`, Stop's square in `Error` | Kept as the only status colors in the main bar: they show the run state |
