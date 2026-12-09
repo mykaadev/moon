@@ -20,7 +20,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters |
-| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
+| **Details** | the selected entity: name, **Active** and **⋯** (Copy Id, Collapse All, Expand All, Delete), its components, then its behaviors in the order they run; **Add** offers both, a component's **⋯** removes it. Right-click a value for Copy, Paste and Reset to Default (Revert to the prefab on an instance). A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
@@ -31,7 +31,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **Instances** | where a prefab is used and what each instance overrides |
 | **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
 
-A blue dot at a row's left edge marks an unsaved entity or a changed value. Files changed by other programs reload by themselves.
+A blue dot at a row's left edge marks an unsaved entity; a value that differs from its default shows the reset arrow ↺. Files changed by other programs reload by themselves.
 
 The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. A menu never shows an item that does nothing.
 

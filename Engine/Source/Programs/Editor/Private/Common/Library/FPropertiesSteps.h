@@ -15,9 +15,8 @@ public: // Functions
     /** True when Property of Object is at its default, or equals Base's */
     [[nodiscard]] static bool IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base);
 
-    /** True when Property shows with Context's search and filter; a struct whose name matches shows all of its properties */
-    [[nodiscard]] static bool IsShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object,
-        const FPropertyGridContext& Context);
+    /** True when Property shows with Context's search; a struct whose name matches shows all of its properties */
+    [[nodiscard]] static bool IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
 
     /** The entities an entity reference can pick: the world's authored ones that have the behavior it needs, if it needs one */
     [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);

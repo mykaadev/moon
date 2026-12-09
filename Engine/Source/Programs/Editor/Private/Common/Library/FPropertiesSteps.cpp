@@ -15,8 +15,7 @@ bool FPropertiesSteps::IsUnchanged(const FStructInfo& Struct, const FPropertyInf
     return Base != nullptr ? FReflection::IsEqual(Property, Object, Base) : FReflection::IsDefault(Struct, Property, Object);
 }
 
-bool FPropertiesSteps::IsShown(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object,
-    const FPropertyGridContext& Context)
+bool FPropertiesSteps::IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
 {
     if (!Property.bVisible || (!Context.HiddenProperty.IsEmpty() && Property.Name == Context.HiddenProperty))
     {
@@ -27,10 +26,8 @@ bool FPropertiesSteps::IsShown(const FStructInfo& Struct, const FPropertyInfo& P
         return FProperties::HasShown(
             *Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
     }
-    const bool bSearch = Context.Search.IsEmpty()
-        || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
+    return Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
         || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
-    return bSearch && (!Context.bChangedOnly || !IsUnchanged(Struct, Property, Object, Context.Base));
 }
 
 TArray<MEntity> FPropertiesSteps::GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
@@ -149,7 +146,6 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     FPropertyGridContext Inner = Context;
     Inner.HiddenProperty = {};
     Inner.Search = {};
-    Inner.bChangedOnly = false;
     Inner.Base = nullptr;
     AddRows(Rows, InnerId, InnerPrefix, *List.Element.Struct, Element, Inner, Depth + 1);
 }
@@ -247,7 +243,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
         bool bHeaderAdded = Category.IsEmpty();
         for (const FPropertyInfo& Property : Struct.Properties)
         {
-            if (Property.Category != Category || !IsShown(Struct, Property, Object, Context)
+            if (Property.Category != Category || !IsShown(Property, Object, Context)
                 || !IsConditionShown(Struct, Property, Object, PathPrefix, Context))
             {
                 continue;

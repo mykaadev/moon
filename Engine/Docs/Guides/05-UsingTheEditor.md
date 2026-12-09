@@ -39,7 +39,7 @@ Drag the gizmo's arrows or rings. The grid and angle buttons next to the tools s
 
 ## 4. Change it
 
-In **Details**, type a value or drag over a number. **Add** gives the entity more components or behaviors. A blue dot marks every value that differs from its default, and the reset arrow puts it back.
+In **Details**, type a value or drag over a number. **Add** gives the entity more components or behaviors. A value that differs from its default shows the reset arrow ↺, which puts it back.
 
 In the **Outliner**, click to select, press **F2** to rename, **Ctrl D** to duplicate and **Del** to delete.
 

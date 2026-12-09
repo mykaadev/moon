@@ -12,9 +12,6 @@ struct FDetailsData final
     /** The property search */
     FString Search{};
 
-    /** True while only changed values show */
-    bool bChangedOnly = false;
-
     /** The components that are folded, by their keys */
     TArray<FString> Folded{};
 

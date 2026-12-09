@@ -54,10 +54,19 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
 
 bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
-    // The label, with the changed mark; a right click opens the caller's menu, or an element's own
-    SUI::Property(Row.Label, Row.bChanged);
+    // The label; a changed value shows only by its reset button. A right click on it opens the caller's menu, or an
+    // element's own; it is read before the value's cell begins, which forgets the label
+    SUI::TableRow();
+    SUI::TableColumn();
+    SUI::Text(Row.Label, EUITone::Muted);
+    const bool bRightClicked = SUI::WasRightClicked();
+    if (!Row.Tooltip.IsEmpty())
+    {
+        SUI::Tooltip(Row.Tooltip);
+    }
+    SUI::TableColumn();
     const FString ElementMenuId = FString::Format("{}.Element", Row.Id);
-    if (SUI::WasRightClicked())
+    if (bRightClicked)
     {
         if (Row.ElementIndex != IndexNone)
         {
@@ -68,12 +77,7 @@ bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridCo
             Context.OnContextMenu(Row.Path);
         }
     }
-    const bool bChanged = Row.ElementIndex != IndexNone && DrawElementMenu(ElementMenuId, Row, OnBeforeEdit);
-    if (!Row.Tooltip.IsEmpty())
-    {
-        SUI::Tooltip(Row.Tooltip);
-    }
-    return bChanged;
+    return Row.ElementIndex != IndexNone && DrawElementMenu(ElementMenuId, Row, OnBeforeEdit);
 }
 
 void SPropertyGrid::DrawReadOnly(const FPropertyRowView& Row)
@@ -285,7 +289,7 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
 }
 
 bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
-                                const FPropertyEditFunction& OnBeforeEdit)
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     // The value's name, and a menu of what it can be
     const FPropertyInfo& Property = *Row.Property;

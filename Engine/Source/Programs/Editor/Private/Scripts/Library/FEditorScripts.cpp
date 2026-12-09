@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
@@ -94,7 +95,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Inputs =
             {
                 {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
-                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build or Play"},
+                {.Name = "menu", .Type = "FString", .Description = "File, Edit, Entity, Window, Help, Build, Play, or Details for its More menu"},
                 {.Name = "item", .Type = "FString", .Description = "The item's label in --menu, such as Save All"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
             },
@@ -168,7 +169,9 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         {
             return MakeError("script.expect --menu needs --item, such as --menu=File --item=Save All.");
         }
-        const TResult<TArray<FMenuItem>> Items = FMainWindow::BuildMenuByName(Editor, *Menu);
+        const TResult<TArray<FMenuItem>> Items = Menu->Equals("Details", ECaseSensitivity::Insensitive)
+            ? TResult<TArray<FMenuItem>>(FDetails::BuildMoreMenu(Editor))
+            : FMainWindow::BuildMenuByName(Editor, *Menu);
         ENGINE_RETURN_IF_ERROR(Items);
         What = FString::Format("an item '{}' in {}", *Item, *Menu);
         for (const FMenuItem& Each : *Items)

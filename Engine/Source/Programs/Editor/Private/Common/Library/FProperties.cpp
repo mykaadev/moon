@@ -44,7 +44,7 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        if (FPropertiesSteps::IsShown(Struct, Property, Object, Context))
+        if (FPropertiesSteps::IsShown(Property, Object, Context))
         {
             return true;
         }
@@ -89,7 +89,7 @@ bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContex
 }
 
 bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
-                       const FPropertyEditFunction& OnBeforeEdit)
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     if (!CanDrop(Row, Context, Payload))
     {

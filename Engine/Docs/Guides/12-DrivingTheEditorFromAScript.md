@@ -26,7 +26,7 @@ capture.screenshot --file=EditScene/Viewport.png
 capture.screenshot --file=EditScene/History.png --panel=Scene.History
 ```
 
-`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `script.expect` fails unless an entity of that name is there (or, with `--missing`, is not), so a file checks what its lines did. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `script.wait --tasks` holds the next line until every task has ended, and fails when one failed; `task.list` prints them.
+`help` in the console, or `SandboxCLI help`, lists every command and its inputs. `script.expect` fails unless an entity of that name is there (or, with `--missing`, is not), so a file checks what its lines did; `--menu=Edit --item=Delete` checks a menu item the same way, and `--menu=Details` reads Details' ⋯ menu. `file.saveAll` saves; a test leaves it out, so the project stays as it was. A line that starts a background task, such as `build.build`, returns at once: `script.wait --tasks` holds the next line until every task has ended, and fails when one failed; `task.list` prints them.
 
 ## 2. Run the editor hidden
 

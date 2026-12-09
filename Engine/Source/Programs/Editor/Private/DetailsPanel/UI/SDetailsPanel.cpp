@@ -81,12 +81,6 @@ void SDetailsPanel::Draw()
         DrawHeader();
         DrawToolBar();
         DrawComponents(FDetails::GetComponents(Data, Editor));
-        SUI::Space(6.0f);
-        if (SUI::Button("Delete Entity", EUIButton::Danger, EUIIcon::Delete))
-        {
-            FDetails::DeleteSelection(Editor);
-        }
-        SUI::Tooltip("Destroys the entity and its children");
         break;
     }
 
@@ -96,30 +90,24 @@ void SDetailsPanel::Draw()
 
 void SDetailsPanel::DrawMany()
 {
-    // How many, and which, then the components that every one of them has
+    // How many, with their names in the tooltip, then the components that every one of them has
     const FDetailsManyView Many = FDetails::GetMany(Editor);
-    SUI::Icon(EUIIcon::Entity, EUITone::Accent);
+    SUI::Text(Many.Title);
+    SUI::Tooltip(Many.Names);
     SUI::SameLine();
-    SUI::Heading(Many.Title);
-    SUI::TextInFont(Many.Names, EUIFont::Small, EUITone::Faint);
-    SUI::TextInFont("A change here goes to every one of them, as one step to undo.", EUIFont::Small, EUITone::Faint);
+    SUI::AlignRight(SUI::GetFieldHeight());
+    DrawMoreButton();
     DrawComponents(FDetails::GetSharedComponents(Data, Editor));
-    SUI::Space(6.0f);
-    if (SUI::Button(Many.DeleteLabel, EUIButton::Danger, EUIIcon::Delete))
-    {
-        FDetails::DeleteSelection(Editor);
-    }
-    SUI::Tooltip("Destroys every selected entity and their children");
 }
 
 void SDetailsPanel::DrawHeader()
 {
-    // The kind's icon, the name, and the Active switch
+    // The kind's icon, the name, the Active switch and the More menu
     const FDetailsHeaderView Header = FDetails::GetHeader(Editor);
     SUI::Icon(Header.Icon, EUITone::Accent);
     SUI::SameLine();
     const float SwitchWidth = SUI::MeasureText("Active") + SUI::GetFieldHeight() * 2.0f;
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetItemSpacing().X);
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f);
     FString Name = Header.Name;
     if (SUI::TextField("Name", Name, "Name"))
     {
@@ -132,23 +120,24 @@ void SDetailsPanel::DrawHeader()
         FDetails::SetActive(Editor, bActive);
     }
     SUI::Tooltip(Header.ActiveTooltip);
-
-    // The id, which can be copied, and where the entity is
-    SUI::TextInFont("Id", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    SUI::TextInFont(Header.IdText, EUIFont::MonoSmall, EUITone::Muted);
-    if (Header.bHasId)
-    {
-        SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
-        {
-            SMenuList::Notify(FDetails::CopyId(Editor));
-        }
-    }
-    SUI::TextInFont(Header.Place, EUIFont::Small, EUITone::Faint);
+    DrawMoreButton();
     if (Header.bPrefab)
     {
         DrawPrefabBar(Header);
+    }
+}
+
+void SDetailsPanel::DrawMoreButton()
+{
+    if (SUI::IconButton(EUIIcon::More, "More\nCopy Id, Collapse All, Expand All and Delete."))
+    {
+        SUI::OpenPopupMenu("Details.More");
+    }
+    if (SUI::BeginPopupMenu("Details.More"))
+    {
+        DrawMenu(FDetails::BuildMoreMenu(Editor));
+        SUI::EndPopupMenu();
     }
 }
 
@@ -192,21 +181,14 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
 
 void SDetailsPanel::DrawToolBar()
 {
-    // The search, Changed, and Add with its menu
-    const float ChangedWidth = SUI::GetButtonWidth("Changed");
+    // The search, and Add with its menu
     const float AddWidth = SUI::GetButtonWidth("Add", EUIIcon::Plus);
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - ChangedWidth - AddWidth - SUI::GetItemSpacing().X * 2.0f);
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - AddWidth - SUI::GetItemSpacing().X);
     FString Search = FDetails::GetSearch(Data);
     if (SUI::SearchBox("Properties", Search, "Search properties"))
     {
         FDetails::SetSearch(Data, Search);
     }
-    SUI::SameLine();
-    if (SUI::Button("Changed", FDetails::IsChangedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
-    {
-        FDetails::ToggleChangedOnly(Data);
-    }
-    SUI::Tooltip("Show only the values that differ from their defaults");
     SUI::SameLine();
     if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus) || Data.bOpenAddMenu)
     {
@@ -219,55 +201,6 @@ void SDetailsPanel::DrawToolBar()
         DrawMenu(FDetails::BuildAddMenu(Editor));
         SUI::EndPopupMenu();
     }
-
-    // How the markers in code turn into these fields
-    if (SUI::Button("How Fields Map \xE2\x80\xBA", EUIButton::Ghost))
-    {
-        SUI::OpenPopupMenu("Details.FieldMap");
-    }
-    if (SUI::BeginPopupMenu("Details.FieldMap"))
-    {
-        DrawFieldMap();
-        SUI::EndPopupMenu();
-    }
-}
-
-void SDetailsPanel::DrawFieldMap()
-{
-    struct FFieldMapRow
-    {
-        FStringView Code;
-        FStringView Field;
-    };
-    static constexpr FFieldMapRow Rows[] = {
-        {"MPROPERTY(EditAnywhere)", "a field that can be edited"},
-        {"MPROPERTY(VisibleAnywhere)", "a value behind a lock"},
-        {"Transient", "\"not saved\" beside it"},
-        {"Category(\"Look\")", "a CATEGORY \xC2\xB7 LOOK header"},
-        {"ClampMin and ClampMax", "a slider between them"},
-        {"FVector, FVector2", "X, Y, Z fields in red, green, blue"},
-        {"FQuat", "roll, pitch and yaw in degrees"},
-        {"FColor", "a swatch and its #RRGGBBAA text"},
-        {"an enum", "a menu of its values"},
-        {"FAssetId", "a menu of the project's assets"},
-        {"FEntityRef", "a menu of the scene's entities"},
-        {"a struct with MPROPERTY members", "its properties, indented"},
-    };
-    SUI::SectionLabel("How fields map");
-    if (SUI::BeginProperties("FieldMap"))
-    {
-        for (const FFieldMapRow& Row : Rows)
-        {
-            SUI::TableRow();
-            SUI::TableColumn();
-            SUI::TextInFont(Row.Code, EUIFont::MonoSmall, EUITone::Normal);
-            SUI::TableColumn();
-            SUI::Text(Row.Field, EUITone::Muted);
-        }
-        SUI::EndProperties();
-    }
-    SUI::TextInFont("A dot before a label marks a value that differs from its default; the arrow sets it back.",
-        EUIFont::Small, EUITone::Faint);
 }
 
 void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
@@ -299,28 +232,11 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
     {
         SUI::Text(View.NoMatchText, EUITone::Faint);
     }
-
-    // Components that reflection does not describe, by name
-    if (!View.Others.IsEmpty())
-    {
-        SUI::Separator();
-        SUI::SectionLabel("Other components");
-        for (const FString& Component : View.Others)
-        {
-            SUI::TextMono(Component, EUITone::Muted);
-        }
-        SUI::Tooltip("Mark a component's members with MPROPERTY and register it to show its values here.");
-    }
 }
 
 bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
 {
-    // A component with changed values has the changed mark at its left edge
     SUI::Separator();
-    if (Block.bChanged)
-    {
-        SUI::MarkRowChanged();
-    }
     if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
     {
         FDetails::ToggleFolded(Data, Block.Key);
@@ -338,22 +254,34 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
         SUI::SameLine(2.0f);
     }
     SUI::Heading(Block.DisplayName);
-    if (Block.bRemovable)
+    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Block);
+    if (Items.IsEmpty())
     {
-        SUI::SameLine();
-        SUI::AlignRight(SUI::GetFieldHeight());
-        if (SUI::IconButton(EUIIcon::Close, Block.RemoveTooltip))
-        {
-            FDetails::RemoveComponent(Editor, Block);
-            return false;
-        }
+        return true;
     }
-    return true;
+    SUI::SameLine();
+    SUI::AlignRight(SUI::GetFieldHeight());
+    if (SUI::IconButton(EUIIcon::More, FString::Format("More\nRemove {}.", Block.DisplayName)))
+    {
+        SUI::OpenPopupMenu("Details.Component");
+    }
+    bool bKept = true;
+    if (SUI::BeginPopupMenu("Details.Component"))
+    {
+        const auto Run = [this, &bKept](const FMenuItem& Item, const FMenuChoice&)
+        {
+            bKept = static_cast<EDetailsAction>(Item.Action) != EDetailsAction::RemoveComponent;
+            return FDetails::RunMenuItem(Data, Editor, Item);
+        };
+        SMenuList::DrawAndRun(Items, Run);
+        SUI::EndPopupMenu();
+    }
+    return bKept;
 }
 
 void SDetailsPanel::DrawFolder()
 {
-    // The folder's name, which renames it for every entity in it, and what it holds
+    // The folder's name, which renames it for every entity in it
     const FDetailsFolderView Folder = FDetails::GetFolder(Data, Editor);
     SUI::Icon(EUIIcon::FolderOpen, EUITone::Warning);
     SUI::SameLine();
@@ -363,9 +291,6 @@ void SDetailsPanel::DrawFolder()
     {
         FDetails::SetFolderName(Data, Name);
     }
-    SUI::TextInFont(Folder.CountLine, EUIFont::Small, EUITone::Faint);
-    SUI::Space(4.0f);
-    SUI::TextWrapped("Folders only organise the Outliner; they have no transform and are not part of the game.", EUITone::Muted);
     SUI::Space(4.0f);
     const SUIDisabledScope Disabled(!Folder.bCanRename);
     if (SUI::Button("Rename Folder", EUIButton::Secondary))

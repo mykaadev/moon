@@ -5,13 +5,12 @@
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
 
-// The Details panel (Scene.Details), as the Main board draws it: a banner while the game
-// plays; the selected entity's name, its Active switch and its id; a search over property
-// names, a Changed filter and Add; then each reflected component, foldable, with the changed
-// mark when its values differ from the defaults, its properties under their categories, and a
-// button that removes it. Several selected entities show the components they share, and a
-// selected Outliner folder its name. Beside it, World Settings (Scene.WorldSettings) edits the
-// open scene's settings. It only draws
+// The Details panel (Scene.Details): a banner while the game plays; the selected entity's name,
+// its Active switch and a More menu; a search over property names and Add; then each reflected
+// component, foldable, with its properties under their categories and a More menu that removes
+// it. Several selected entities show the components they share, and a selected Outliner folder
+// its name. Beside it, World Settings (Scene.WorldSettings) edits the open scene's settings. It
+// only draws
 class SDetailsPanel final : public SEditorPanel
 {
 public: // Functions
@@ -29,22 +28,22 @@ private:
     /** Draws Details */
     void Draw();
 
-    /** Draws the top for one entity: name, Active, id, place and prefab */
+    /** Draws the top for one entity: name, Active, More and prefab */
     void DrawHeader();
+
+    /** Draws the More button and its menu: Copy Id, Collapse All, Expand All and Delete */
+    void DrawMoreButton();
 
     /** Draws an instance's prefab, and what moves values between the two */
     void DrawPrefabBar(const FDetailsHeaderView& Header);
 
-    /** Draws the search, Changed, Add and How Fields Map */
+    /** Draws the search and Add */
     void DrawToolBar();
 
-    /** Draws how markers in code turn into fields */
-    void DrawFieldMap();
-
-    /** Draws the components of View, the property menu, and the components reflection does not describe */
+    /** Draws the components of View and the property menu */
     void DrawComponents(const FDetailsComponentsView& View);
 
-    /** Draws a component's fold, switch, name and remove button; false when it was removed */
+    /** Draws a component's fold, switch, name and More menu; false when it was removed */
     [[nodiscard]] bool DrawComponentHeader(const FDetailsComponentView& Block);
 
     /** Draws Details for several selected entities */
