@@ -810,8 +810,9 @@ These are small changes to today's code that ship first.
 | 1.6 | Opening anything never changes another dock's front tab and never marks the layout modified | S | all |
 | 1.7 | The transaction abort fix: a history destroyed with an open transaction cancels it | S | Viewport |
 | 1.8 | Delete the Commands panel. Outliner Id and Type columns off | S | Outliner, bottom dock |
+| 1.9 | Declutter by the cut lists of `UILanguage.md`: the menu bar File · Edit · Entity · Window · Help with each item once; one way per action (palette, delete, create, Insights, history, configuration); no developer internals on screen (GUIDs, How Fields Map, C++ class names, the palette's JSON schema, the Outliner Id column); one Perspective control; empty panels say what to do in one line; the layout label stops changing the title bar | M | Main, menus, Details, Outliner, palette, viewport |
 
-Exit test: 4.1 step 2, 4.7 steps 1–2, and an `asset.open Meshes/Rover` without its extension.
+Exit test: 4.1 step 2, 4.7 steps 1–2, an `asset.open Meshes/Rover` without its extension, and the screenshots of every menu and the main frame next to the Main board with no item the cut lists remove.
 
 ### Phase 2: the document foundation
 
