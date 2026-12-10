@@ -132,14 +132,47 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
 
-    // A mesh's import settings, saved to its .meta file as they change
-    if (Data.Type == EAssetType::Mesh
+    if (Data.Type == EAssetType::Mesh)
+    {
+        DrawImport(Width);
+    }
+    SUI::EndRegion();
+}
+
+void SAssetViewerPanel::DrawImport(float Width)
+{
+    static constexpr FStringView Name = "Import";
+    const bool bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
+    {
+        const SUICanvas Header("Facts.ImportHeader", {Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)});
+        DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
+    }
+    if (!bFolded
         && SPropertyGrid::Draw("Facts.Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import,
             {.Search = Data.Search}))
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
     }
-    SUI::EndRegion();
+}
+
+void SAssetViewerPanel::DrawSectionHeader(const SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width)
+{
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
+    const FVector2 Mouse = Canvas.GetMousePosition();
+    const bool bOver = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
+    Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bOver ? Colors.Hover : Colors.Section);
+    Canvas.Icon(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, {SUI::Scaled(12.0f), Top + RowHeight * 0.5f},
+        SUI::Scaled(10.0f), Colors.TextFaint);
+    {
+        const SUIFontScope Strong(EUIFont::Strong);
+        Canvas.Text({SUI::Scaled(FactIndent), Top + FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f)},
+            Name, Colors.Text);
+    }
+    if (bOver && Canvas.WasClicked())
+    {
+        FAssetViewer::ToggleFolded(Data, Name);
+    }
 }
 
 void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sections, float Width)
@@ -167,18 +200,7 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
     for (const FAssetFactSectionView& Section : Sections)
     {
         // The header, which a click folds or opens
-        const bool bOverHeader = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
-        Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bOverHeader ? Colors.Hover : Colors.Section);
-        Canvas.Icon(Section.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, {SUI::Scaled(12.0f), Top + RowHeight * 0.5f},
-            SUI::Scaled(10.0f), Colors.TextFaint);
-        {
-            const SUIFontScope Strong(EUIFont::Strong);
-            Canvas.Text({Indent, Top + TextTop}, Section.Name, Colors.Text);
-        }
-        if (bOverHeader && Canvas.WasClicked())
-        {
-            FAssetViewer::ToggleFolded(Data, Section.Name);
-        }
+        DrawSectionHeader(Canvas, Section.Name, Section.bFolded, Top, Width);
         Top += RowHeight;
         if (Section.bFolded)
         {

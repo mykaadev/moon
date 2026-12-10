@@ -15,7 +15,7 @@
 struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final
 {
     /** True when the mesh is cut into clusters, with levels of detail the GPU picks for each cluster */
-    MPROPERTY(EditAnywhere, Category("Import"),
+    MPROPERTY(EditAnywhere,
         Tooltip("Cut the mesh into clusters, with levels of detail the GPU picks for each cluster. For dense, still, "
                 "opaque meshes"))
     bool bSelene = false;
