@@ -1,5 +1,6 @@
 # The scripted run: the ship flies itself for 20 seconds, mines and dodges, with the mining range
-# shown; the seed is fixed, so the score, the ore and the rocks left are the same every time
+# shown; the seed is fixed, so the score, the ore and the rocks left are the same every time. At most
+# about 11 pixels may differ, so a changed digit in the HUD fails it
 [Golden]
 Scene = "1af80eda-4cca-4d64-a28b-51c32feb46f3"
 Frames = 1200
@@ -8,4 +9,4 @@ Height = 360
 Arguments = "-Play -Autopilot -Seed=1"
 Exec = "show mining.range"
 Tolerance = 6
-MaxDifferentPercent = 0.5
+MaxDifferentPercent = 0.005

@@ -1,5 +1,6 @@
 # A run 2.5 seconds in, the ship flying itself: the HUD's oxygen, ore, score and clock, the ship's
-# flame flipbook, the rocks and the base
+# flame flipbook, the rocks and the base. The early frame of the scripted run; at most about 11 pixels
+# may differ, so a wrong flame frame fails it
 [Golden]
 Scene = "1af80eda-4cca-4d64-a28b-51c32feb46f3"
 Frames = 150
@@ -7,4 +8,4 @@ Width = 640
 Height = 360
 Arguments = "-Play -Autopilot -Seed=1"
 Tolerance = 6
-MaxDifferentPercent = 0.5
+MaxDifferentPercent = 0.005

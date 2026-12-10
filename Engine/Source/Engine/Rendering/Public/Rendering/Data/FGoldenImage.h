@@ -26,6 +26,7 @@ struct FGoldenProbe final
 //     Height = 360
 //     Exec = "show exposure"
 //     NeedsConsole = false
+//     Arguments = "-Play"
 //     Tolerance = 6
 //     MaxDifferentPercent = 0.5
 //     Probes = [{Pixel = [320, 180], Nits = 1650.0}]
@@ -55,8 +56,8 @@ struct FGoldenImage final
      *  without the console, like Shipping, leave such a test out */
     bool bNeedsConsole = false;
 
-    /** The game's own command-line options the build runs the test with, such as -Play. Shipping builds
-     *  leave such a test out */
+    /** The game's own command-line options the test adds before the game starts, such as -Play. Shipping
+     *  builds leave such a test out */
     FString Arguments;
 
     /** How far a channel of a pixel may be from the stored one, out of 255, and still match */

@@ -18,6 +18,9 @@ public: // Functions
     /** Reads the arguments that main receives */
     [[nodiscard]] static MCommandLine Parse(int32 ArgumentCount, const char* const* Arguments);
 
+    /** Adds the arguments in Text, separated by spaces, after the ones already given, so they win */
+    void AddArguments(FStringView Text);
+
     /** True when -Name or -Name=Value was given */
     [[nodiscard]] bool HasFlag(FStringView Name) const;
 
@@ -43,6 +46,9 @@ private:
         /** True when the argument had an '=' */
         bool bHasValue = false;
     };
+
+    /** Adds one argument; text that does not start with '-' is ignored */
+    void AddArgument(FStringView Argument);
 
     /** The last entry called Name, or null */
     [[nodiscard]] const FEntry* Find(FStringView Name) const;

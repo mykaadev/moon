@@ -7,33 +7,45 @@ MCommandLine MCommandLine::Parse(int32 ArgumentCount, const char* const* Argumen
     // The first argument is the path of the program itself
     for (int32 Index = 1; Index < ArgumentCount; ++Index)
     {
-        FStringView Argument = Arguments[Index];
-        if (!Argument.StartsWith("-"))
-        {
-            continue;
-        }
-        Argument = Argument.RightChop(Argument.StartsWith("--") ? 2 : 1);
-
-        FEntry Entry;
-        const int32 EqualsIndex = Argument.FindChar('=');
-        if (EqualsIndex == IndexNone)
-        {
-            Entry.Name = FString(Argument);
-        }
-        else
-        {
-            Entry.Name = FString(Argument.Left(EqualsIndex));
-            Entry.Value = FString(Argument.RightChop(EqualsIndex + 1));
-            Entry.bHasValue = true;
-        }
-
-        if (!Entry.Name.IsEmpty())
-        {
-            CommandLine.Entries.Add(MoveTemp(Entry));
-        }
+        CommandLine.AddArgument(Arguments[Index]);
     }
 
     return CommandLine;
+}
+
+void MCommandLine::AddArguments(FStringView Text)
+{
+    for (const FString& Argument : FString(Text).Split(" ", true))
+    {
+        AddArgument(Argument.View());
+    }
+}
+
+void MCommandLine::AddArgument(FStringView Argument)
+{
+    if (!Argument.StartsWith("-"))
+    {
+        return;
+    }
+    Argument = Argument.RightChop(Argument.StartsWith("--") ? 2 : 1);
+
+    FEntry Entry;
+    const int32 EqualsIndex = Argument.FindChar('=');
+    if (EqualsIndex == IndexNone)
+    {
+        Entry.Name = FString(Argument);
+    }
+    else
+    {
+        Entry.Name = FString(Argument.Left(EqualsIndex));
+        Entry.Value = FString(Argument.RightChop(EqualsIndex + 1));
+        Entry.bHasValue = true;
+    }
+
+    if (!Entry.Name.IsEmpty())
+    {
+        Entries.Add(MoveTemp(Entry));
+    }
 }
 
 bool MCommandLine::HasFlag(FStringView Name) const
