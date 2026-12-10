@@ -6,7 +6,7 @@ You will learn how Moon picks, culls and draws meshes, by doing small experiment
 
 You need: the engine and the Sandbox built in Development (guide 4), and Insights (guide 10).
 
-This workbook grows with Selene. Part 0 works on today's renderer. Each step of [the plan](../Technical/Planning/Selene.md) adds a part when it lands. Each exercise has a goal, what to do, what to look for, and a question. The answers are at the end of each part: try first, then check.
+This workbook grows with Selene. Part 0 works on today's renderer. Each step of its plan adds a part when it lands. Each exercise has a goal, what to do, what to look for, and a question. The answers are at the end of each part: try first, then check.
 
 ```sh
 cd Projects/Sandbox

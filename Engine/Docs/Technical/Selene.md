@@ -1,6 +1,6 @@
 # Inside Selene
 
-Selene is Moon's virtual geometry: a mesh cut into clusters of triangles, with levels of detail the GPU picks for each cluster. It is built step by step, as [the plan](Planning/Selene.md) says. This page describes only what is built. To learn it by doing, read [Learning Selene](../Guides/13-LearningSelene.md).
+Selene is Moon's virtual geometry: a mesh cut into clusters of triangles, with levels of detail the GPU picks for each cluster. It is built step by step. This page describes only what is built. To learn it by doing, read [Learning Selene](../Guides/13-LearningSelene.md).
 
 Today that is step S.0, the ground work: a setting that marks a mesh, the library that will cut it, and a culling fix that clusters need.
 
@@ -18,7 +18,7 @@ Cull.slang      Seen |= 1                    one word per mesh, ready for parts 
 | meshoptimizer, tested on a square with a bump | the tree of levels and the error rule per cluster (S.2) |
 | the visibility word, safe for many writers, and a test that it is cleared | a Selene view mode: none yet; `show occlusion` shows the word |
 
-A mesh marked Selene imports and draws as before. Backlog.md lists this until S.1 reads the setting.
+A mesh marked Selene imports and draws as before. Step S.1 will read the setting.
 
 ## The import setting
 
@@ -103,4 +103,4 @@ There is no Selene view yet. `show occlusion` draws what the first pass drew in 
 
 ## Next
 
-[The plan](Planning/Selene.md) lists the steps; S.1 cuts a Selene mesh into clusters and culls them on the GPU. [Performance](Performance.md) has the numbers.
+Step S.1 cuts a Selene mesh into clusters and culls them on the GPU. [Performance](Performance.md) has the numbers.

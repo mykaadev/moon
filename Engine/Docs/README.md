@@ -76,7 +76,3 @@ How each part works. Look things up; no order.
 ## Tour
 
 A [walk through the engine's code](Tour/README.md), one route at a time, starting at `main()`.
-
-## Planning
-
-The [roadmap](Technical/Planning/Roadmap.md), the [backlog](Technical/Planning/Backlog.md), the [decisions](Technical/Planning/Decisions.md), the [Selene plan](Technical/Planning/Selene.md) (virtual geometry), and the [reviews](Technical/Planning/Reviews/README.md) of the engine by the teams that built Phase 5 and the Outpost sample.
