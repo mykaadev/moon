@@ -153,7 +153,7 @@ public: // Functions
     [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
 
     /** The edit world's undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const;
+    [[nodiscard]] class MTransactions& GetTransactions() const;
 
     /** The file of the document that the panels show: the scene, or an open prefab */
     [[nodiscard]] class MSceneDocument& GetActiveFile() const;

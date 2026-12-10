@@ -102,7 +102,8 @@ bool MCliSession::Run(FStringView Line)
         Print(Trimmed, false, Result.GetError().Message, FString());
         return false;
     }
-    Print(Trimmed, true, Result->Message, Result->Entity.IsValid() ? FString(Result->Entity.GetName()) : FString());
+    const MEntity Entity = FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), *Result);
+    Print(Trimmed, true, Result->Message, Entity.IsValid() ? FString(Entity.GetName()) : FString());
     return true;
 }
 

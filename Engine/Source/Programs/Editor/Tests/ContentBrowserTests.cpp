@@ -2,6 +2,7 @@
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
+#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 

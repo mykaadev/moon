@@ -70,7 +70,7 @@ TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arg
         {*Location, FQuat::Identity(), FVector::One()}, *Parent);
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, Entity);
-    return FCommandResult{.Message = FString::Format("Created '{}'.", Entity.GetName()), .Entity = Entity};
+    return FCommandResult{.Message = FString::Format("Created '{}'.", Entity.GetName()), .Entity = Entity.GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arguments)
@@ -81,7 +81,7 @@ TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arg
     GetTransactions().Modify(*Entity);
     Entity->SetName(*Arguments.Find("name"));
     return FCommandResult{
-        .Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = *Entity};
+        .Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = Entity->GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arguments)
@@ -141,7 +141,7 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
     const FString Message = Copies.Num() == 1
         ? FString::Format("Duplicated '{}' as '{}'.", (*Sources)[0].GetName(), Copies[0].GetName())
         : FString::Format("Duplicated {} entities.", Copies.Num());
-    return FCommandResult{.Message = Message, .Entity = Copies.Last()};
+    return FCommandResult{.Message = Message, .Entity = Copies.Last().GetNumber()};
 }
 
 TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
@@ -211,7 +211,7 @@ TResult<FCommandResult> MWorldCommandRunner::Show(const MCommandArguments& Argum
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     return FCommandResult{
-        .Message = FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
+        .Message = FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = Entity->GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments& Arguments)
@@ -222,7 +222,7 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
     {
         return FCommandResult{
             .Message = FString::Format("'{}' has no id, so nothing can point at it.", Target->GetName()),
-            .Entity = *Target};
+            .Entity = Target->GetNumber()};
     }
 
     // Every other authored entity's components, as they would be saved; a child's parent is not a reference
@@ -246,7 +246,7 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
     const FString Message = Places.IsEmpty()
         ? FString::Format("Nothing points at '{}'.", Target->GetName())
         : FString::Format("'{}' is referenced by {}.", Target->GetName(), FString::Join(Places, ", "));
-    return FCommandResult{.Message = Message, .Entity = *Target};
+    return FCommandResult{.Message = Message, .Entity = Target->GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArguments& Arguments)
@@ -263,7 +263,7 @@ TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArgument
     const FStringView Noun = Entities->Num() == 1 ? "entity" : "entities";
     const FString Message = Target.IsEmpty() ? FString::Format("Took {} {} out of their folder.", Entities->Num(), Noun)
                                              : FString::Format("Moved {} {} to {}.", Entities->Num(), Noun, Target);
-    return FCommandResult{.Message = Message, .Entity = (*Entities)[0]};
+    return FCommandResult{.Message = Message, .Entity = (*Entities)[0].GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& Arguments)
@@ -279,7 +279,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& 
     Entity->SetActive(Value == "true");
     return FCommandResult{
         .Message = FString::Format("Switched '{}' {}.", Entity->GetName(), Value == "true" ? "on" : "off"),
-        .Entity = *Entity};
+        .Entity = Entity->GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArguments& Arguments)

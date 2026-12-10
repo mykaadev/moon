@@ -205,7 +205,7 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Imported {} ({}).", FPath::GetBaseFileName(Target),
                               FAssetTypes::GetName(Type.GetValue())),
-        .Asset = Id.GetValue()};
+        .Asset = Id.GetValue().Guid};
 }
 
 TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
@@ -236,7 +236,7 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     }
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Created {}.", FPath::GetBaseFileName(Target)),
-        .Asset = Id.GetValue()};
+        .Asset = Id.GetValue().Guid};
 }
 
 TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
@@ -278,7 +278,7 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     NotifyChanged(Context);
     const FString Message = FString::Format(
         "Duplicated {} as {}.", MAssetRegistry::GetDisplayName(*Entry), FPath::GetBaseFileName(*NewSource));
-    return FCommandResult{.Message = Message, .Asset = Copy.Id};
+    return FCommandResult{.Message = Message, .Asset = Copy.Id.Guid};
 }
 
 TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry)

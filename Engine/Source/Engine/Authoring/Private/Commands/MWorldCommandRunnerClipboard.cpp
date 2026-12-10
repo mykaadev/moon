@@ -77,7 +77,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, First);
     return FCommandResult{
-        .Message = FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), .Entity = First};
+        .Message = FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), .Entity = First.GetNumber()};
 }
 
 void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)

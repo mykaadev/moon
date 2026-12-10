@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
+#include "Transactions/MTransactions.h"
 
 // The prefab commands, which share the registry and what the tool gives
 class MPrefabCommandRunner final
@@ -23,10 +24,10 @@ public: // Functions
 
 private: // Functions
     /** The world */
-    [[nodiscard]] MWorld& GetWorld() const { return Commands.GetTransactions().GetWorld(); }
+    [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }
 
     /** The undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
+    [[nodiscard]] MTransactions& GetTransactions() const { return MTransactions::FromCommands(Commands); }
 
     /** The entity that --entity names */
     [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments) const

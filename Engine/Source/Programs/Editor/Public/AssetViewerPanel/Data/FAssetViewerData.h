@@ -3,7 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "Meshes/Data/FMeshImportSettings.h"

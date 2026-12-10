@@ -306,7 +306,7 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
         return FCommandResult{.Message = "Nothing below the selection to rest on."};
     }
     const FString What = Resting.Num() == 1 ? FString::Format("'{}'", Resting[0].GetName()) : FString::Format("{} entities", Resting.Num());
-    return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0]};
+    return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0].GetNumber()};
 }
 
 void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
@@ -424,7 +424,7 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
         Create.Set("parent", FWorldCommands::GetReference(Root));
     }
     const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Create);
-    const MEntity Camera = Created.IsSet() ? Created->Entity : MEntity();
+    const MEntity Camera = Created.IsSet() ? FWorldCommands::GetResultEntity(Editor.GetTransactions().GetWorld(), *Created) : MEntity();
     if (!Camera.IsValid()
         || !Editor
             .RunCommand("component.add",
@@ -443,7 +443,7 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
     const MEntity Made[] = {Camera};
     EndEdit(Editor, Made);
     Editor.Select(Camera);
-    return FCommandResult{.Message = FString::Format("'{}' sees what the view sees.", Camera.GetName()), .Entity = Camera};
+    return FCommandResult{.Message = FString::Format("'{}' sees what the view sees.", Camera.GetName()), .Entity = Camera.GetNumber()};
 }
 
 void FViewportEdits::BeginEdit(MEditor& Editor, FStringView Title, TArrayView<const MEntity> Entities)

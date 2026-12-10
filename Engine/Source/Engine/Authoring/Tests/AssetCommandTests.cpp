@@ -219,14 +219,14 @@ TEST_CASE("A data asset is made from text, with its own id")
     const TResult<FCommandResult> Created = Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor);
     REQUIRE(Created.IsOk());
     const FAssetEntry Entry = Test.Find("Settings/Ship.toml");
-    CHECK(Entry.Id == Created->Asset);
+    CHECK(Entry.Id.Guid == Created->Asset);
     CHECK(Entry.Type == EAssetType::Data);
     const TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("MaxHealth = 250.0"));
 
     // A second file of that name goes beside it; text that is not TOML is refused
-    CHECK(Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor)->Asset != Entry.Id);
+    CHECK(Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor)->Asset != Entry.Id.Guid);
     CHECK(Test.Find("Settings/Ship_2.toml").Id.IsValid());
     Arguments.Set("text", "[Broken");
     const TResult<FCommandResult> Broken = Test.Commands.Run("asset.create", Arguments, EChangeSource::Editor);

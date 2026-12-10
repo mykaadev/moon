@@ -1,10 +1,11 @@
 #pragma once
 
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
+#include "Transactions/MTransactions.h"
 
 // The world's commands, which share the registry and what the tool gives. Every registered command holds the same
 // runner, which keeps the clipboard when the tool has none
@@ -29,10 +30,10 @@ private: // Functions
     static void RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
 
     /** The world */
-    [[nodiscard]] MWorld& GetWorld() const { return Commands.GetTransactions().GetWorld(); }
+    [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }
 
     /** The undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return Commands.GetTransactions(); }
+    [[nodiscard]] MTransactions& GetTransactions() const { return MTransactions::FromCommands(Commands); }
 
     /** The entity that --Input names, or the selection without it */
     [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const

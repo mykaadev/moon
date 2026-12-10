@@ -402,7 +402,7 @@ void MEditor::ActivateDocument(int32 Index)
         Stop();
     }
     ActiveDocument = Index;
-    Commands->SetTransactions(Documents[Index]->GetTransactions());
+    Commands->SetHistory(Documents[Index]->GetTransactions());
     SetSelection({}, {});
     ++ActivationCount;
 }
@@ -449,7 +449,7 @@ void MEditor::CloseDocument(int32 Index)
     }
     const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
     ActiveDocument = 0;
-    Commands->SetTransactions(Documents[0]->GetTransactions());
+    Commands->SetHistory(Documents[0]->GetTransactions());
     Documents.RemoveAt(Index);
     ActiveDocument = -1;
     ActivateDocument(Next);
@@ -478,9 +478,9 @@ void MEditor::ReopenSavedPrefabs()
 
 TOptional<FCommandResult> MEditor::RunCommandInScene(FStringView Id, const MCommandArguments& Arguments)
 {
-    Commands->SetTransactions(Documents[0]->GetTransactions());
+    Commands->SetHistory(Documents[0]->GetTransactions());
     TOptional<FCommandResult> Result = RunCommand(Id, Arguments);
-    Commands->SetTransactions(Documents[ActiveDocument]->GetTransactions());
+    Commands->SetHistory(Documents[ActiveDocument]->GetTransactions());
     return Result;
 }
 
