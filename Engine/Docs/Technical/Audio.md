@@ -1,132 +1,173 @@
 # Audio
 
-Behaviors play sounds through the world's **sound player**. A sound is an asset (`.wav` or `.ogg`), and a behavior names it with a **sound cue**: the sound and how loud it plays. Sounds can have a place in the world, so they pan left and right and fade with distance from the camera.
+The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, which belongs to the application.
 
-```
-MShipController
-├─ ThrustSound   Thrust.wav  · 0.45     a loop while the engine fires
-└─ BumpSound     Bump.wav    · 0.8      once per bump, louder when faster
-        │
-        ▼
-MSoundPlayer  (one per world, hears from the camera)  →  MAudio  →  speakers
-```
+## Play a sound
 
-## A sound cue
+### 1. Add the sound file
+
+Put the file in the `Content` folder of your project, for example `Content/Sounds/Hit.wav`. The editor makes it an [asset](Assets.md).
+
+### 2. Add a property
+
+A sound cue is a sound with its volume. Add one to your behavior:
 
 ```cpp
-/** A bump into a rock or a wall */
+#include "Audio/FSoundCue.h"
+
 MPROPERTY(EditAnywhere, Category("Sounds"))
-FSoundCue BumpSound{.Volume = 0.8f};
+FSoundCue HitSound{.Volume = 0.8f};
 ```
 
-In Details, a cue shows a picker that offers only sound assets, and a volume from 0 to 1. The prefab or scene saves both, so sounds are chosen and balanced in the editor, not in code.
+Then select the sound in **Details**.
 
-## Playing
-
-Find the sound player in `OnSetup`, then play cues when things happen:
+### 3. Play it
 
 ```cpp
-void MShipController::OnSetup()
-{
-    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
-}
+#include "Audio/MSoundPlayer.h"
 
-void MShipController::OnTouchBegin(const FTouch2D& Touch)
+if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
 {
-    const float Speed = GetEntity().Get<FBody2DComponent>().Velocity.Length();
-    Sounds->Play(BumpSound, Touch.Point, FMath::Clamp(Speed / 600.0f, 0.25f, 1.0f));
+    Sounds->Play(HitSound);
 }
 ```
 
-| Call | Does |
-| --- | --- |
-| `Play(Cue)` | plays it once, with no place, such as a menu click |
-| `Play(Cue, Position, VolumeScale)` | plays it once at a 2D position on the scene's plane, at its volume times `VolumeScale` |
-| `SetLooping(Handle, Cue, bOn)` | starts a loop while `bOn` is true and stops it when false; call it every step with the current state |
-| `Stop(Handle)` | stops a sound |
-| `SetMuted(bMuted)` | silences the world, such as on a title screen |
+You can play the same sound many times at once.
 
-A loop that follows a state, such as an engine's rumble:
+## Common tasks
+
+### Loop a sound
+
+For a sound that continues while something happens, such as an engine, keep a handle as a member. Then call `SetLooping` in each update:
 
 ```cpp
-Sounds->SetLooping(ThrustLoop, ThrustSound, bThrusting);   // ThrustLoop is an FSoundHandle member
+FSoundHandle EngineLoop{};   // a member of the behavior
+
+Sounds->SetLooping(EngineLoop, EngineSound, bThrust);
 ```
 
-Stop loops in `OnDisable` too, so a switched-off behavior goes quiet. A handle stays safe after its sound ends; calls on it then do nothing.
+`EngineSound` is an `FSoundCue`, and `Sounds` is an `MSoundPlayer*` member that you find in `OnSetup`. The loop starts when the last argument becomes true and stops when it becomes false. Also stop it in `OnDisable`, or it continues when the entity goes away:
 
-## Pausing and the world
+```cpp
+void MShip::OnDisable()
+{
+    if (Sounds != nullptr)
+    {
+        Sounds->SetLooping(EngineLoop, EngineSound, false);
+    }
+}
+```
 
-The world's sounds hold when the game pauses and go on when it resumes, and they stop when the world ends, such as when Play stops in the editor. Each sound loads once, the first time it plays: `MAudio::LoadSound` reads it from the asset registry and keeps it, and drops it when the registry reports its file changed.
+### Play a sound at a place
 
-## Distance
+Give a position, and the sound becomes quieter with distance. It also moves to the left or right speaker.
 
-A placed sound plays at full volume within 8 m of the camera, fades to silence at 40 m, and pans fully to one side 16 m to the left or right. The listener is the camera the world is seen through: the active camera with the highest priority, on an active entity.
+```cpp
+const FVector Location = GetEntity().ComputeWorldTransform().Location;
+Sounds->Play(HitSound, FScenePlane::Of(GetWorld()).ToPlane(Location));
+```
 
-## Volume settings
+The position is a point on the 2D plane of the scene, and `ToPlane` calculates it. The player hears the sound from the position of the camera.
 
-Every sound plays on a **bus**: `Effects` for the sound player's cues, plus `Music` and `UI`. The player can set each in the game's settings:
+To change how far sounds carry:
 
-| Setting | Changes |
+```cpp
+Application.GetAudio().SetHearing({.Near = 800.0f, .Far = 4000.0f, .PanWidth = 1600.0f});
+```
+
+A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to one side, it plays from only one speaker. These values are the defaults, in centimeters.
+
+### Play music
+
+Load the sound in your game class and play it as a loop on the `Music` bus:
+
+```cpp
+MAudio& Audio = Application.GetAudio();
+const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetAssetRegistry(), MusicId);
+if (Music.IsOk())
+{
+    MusicLoop = Audio.Play(Music.GetValue(), {.Volume = 0.6f, .bLoop = true, .Bus = "Music"});
+}
+```
+
+`MusicId` is an `FAssetId`, and `MusicLoop` is an `FSoundHandle` that you keep. Use the handle to change the music later:
+
+```cpp
+Audio.SetVolume(MusicLoop, 0.3f);
+Audio.SetPaused(MusicLoop, true);
+Audio.Stop(MusicLoop);
+```
+
+A handle stays safe after its sound ends. The calls then do nothing.
+
+### Let the player change the volume
+
+Each sound plays on a bus, which is a group with its own volume. The player can make the music quiet and keep the effects loud. To change a volume and save it for the next run:
+
+```cpp
+Application.SetUserSetting("audio.MusicVolume", "0.5");
+```
+
+| Bus | What plays on it |
 | --- | --- |
-| `audio.Volume` | every sound |
-| `audio.EffectsVolume`, `audio.MusicVolume`, `audio.UIVolume` | one bus |
+| `Effects` | Everything from `MSoundPlayer`, and the default for `MAudio` |
+| `Music` | Sounds that you play with `.Bus = "Music"` |
+| `UI` | Sounds that you play with `.Bus = "UI"` |
 
-All are from 0 (silent) to 1. For music or a sound outside any world, play it on the application's audio directly: `Application.GetAudio().Play(Sound, {.Volume = 0.5f, .bLoop = true, .Bus = "Music"})`.
+### Stop the sounds in a menu
 
-## Trying a sound
+`Sounds->SetPaused(true)` holds the sounds of the world, and `SetPaused(false)` continues them. `SetMuted(true)` stops them and prevents new ones.
 
-Open a sound from the editor's Content Browser (double-click or Enter) and press **Play** in the Asset Viewer to hear it.
+## Reference
 
-## How it works inside
+### Settings
 
-### From a cue to the speakers
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `audio.Volume` | `1` | The volume of all sounds, from 0 to 1 |
+| `audio.MusicVolume` | `1` | The volume of the `Music` bus |
+| `audio.EffectsVolume` | `1` | The volume of the `Effects` bus |
+| `audio.UIVolume` | `1` | The volume of the `UI` bus |
 
-```
-behavior   Sounds->Play(BumpSound, Touch.Point)
-   │
-MSoundPlayer    the world's: the sound found or loaded (once per world), the handle kept
-   │            Late group: the listener moved to the camera, finished handles dropped
-MAudio          the application's: one voice per playing sound, each with its own stream
-   │            after the world's update: loops refilled, loudness of placed sounds followed
-device          mixes the streams
-```
+### Sound parameters
 
-An `MSound` is the whole file decoded into memory: a `.wav` as it is, an `.ogg` decoded at once into 16-bit samples. Any number of voices can share one sound. When a sound starts, `MAudio::Play` makes an audio stream that converts the sound's format into the device's. It queues the samples on the stream and hands the stream to the device, which mixes every stream. A loop starts with two copies queued, so it never runs dry between two frames.
+`MAudio::Play` takes these values:
 
-A voice's loudness is its volume × its bus's volume × the master volume × its distance factor, set as the stream's gain. Changing the master or a bus volume sets every stream's gain at once.
+| Value | Default | Meaning |
+| --- | --- | --- |
+| `Volume` | `1` | From 0, silent, to 1, as recorded |
+| `bLoop` | `false` | Repeat until you stop it |
+| `Bus` | `"Effects"` | The group that sets its volume |
+| `Position` | not set | A place on the 2D plane of the scene |
 
-`MAudio::Update` runs every frame after the world's update, with the frame's real time. For each voice that is not paused:
+### File formats
 
-- a loop with less than one copy left queued gets another copy;
-- a placed sound's gain follows the listener;
-- a sound that played out is freed.
-
-With no audio device there are no streams. A voice then ends when its time passes its length, so a game behaves the same without sound.
-
-### Placed sounds
-
-`MSoundPlayer` moves the listener, each frame in the `Late` group, to the active camera with the highest priority, on the scene's plane. A placed sound gets a loudness from its distance and a side from how far it is to the left or right:
-
-```
-distance   0 m ──── 8 m ─────────────────── 40 m
-loudness   full     fades, gently near the end   silent
-
-side      −16 m ──────── 0 m ──────── +16 m
-          left only    both alike    right only
-```
-
-The two speakers keep the same total loudness as the sound crosses from side to side. The side is applied once, to a 32-bit stereo copy of the samples made when the sound starts. A loop makes it again at each repeat, from where the sound is then. So a placed loop's loudness follows it every frame, while its side changes only when it repeats.
-
-### A world's sounds
-
-Every game world makes a sound player; an editor's Edit world does not. It keeps the handles it started. Pausing the world takes their streams off the device, which keeps what they had queued until they go back on. `SetMuted(true)` stops them and plays nothing new. When the world ends, the player's destructor stops every one, so no sound outlives Play in the editor. Each sound asset loads the first time a cue names it, and the player keeps it for the world's life. A sound that fails to load is remembered as missing, with one warning.
-
-| Sounds decoded once, mixed by the device | |
+| Format | Use it for |
 | --- | --- |
-| What it buys | playing a sound reads no file and decodes nothing; copies of one sound share its samples; the device does the mixing, off the game's thread |
-| The catch | each sound sits decoded in memory (a minute of 16-bit stereo at 44.1 kHz is about 10 MB), so long music costs memory; a placed sound copies and converts its samples when it starts and at each repeat of a loop |
-| How to see it | a `-Benchmark` run reports the most sounds playing at once (`MostSounds`); each start is logged in the `Audio` category at Verbose level; no Insights counter |
+| `.wav` | Short effects |
+| `.ogg` (Vorbis) | Long sounds and music, because the files are smaller |
 
-## Next
+## Debug
 
-[Guide 7](../Guides/07-MakingThingsCollide.md) makes things touch; a touch is a good moment for a sound.
+- To hear a sound in the editor, open it from the **Content Browser** and click **Play**.
+- To see each sound in the log, type `log.Level Verbose` in the console.
+
+On a computer with no audio device, sounds are silent but start and end at the usual time. The game does not change.
+
+## Limits
+
+- Sound is 2D. In a 3D game, the height of a sound and the direction of the camera have no effect.
+- `MSoundPlayer` loops have no position. For a loop at a place, use `MAudio::Play` with a position. Then call `SetPosition` when the object moves.
+- The engine loads the whole file into memory, also for music.
+- When the application replaces the world, all sounds stop, also the music.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MAudio` | Loads and plays sounds through the audio device |
+| `MSoundPlayer` | Plays the sounds of one world |
+| `MSound` | One sound in memory |
+| `FSoundCue` | A sound and its volume, as a property |
+
+The module is in `Engine/Source/Engine/Audio`.

@@ -1,161 +1,240 @@
-# Scenes and prefabs
+# Scenes and Prefabs
 
-A **scene** is a saved world: the entities of one place in the game, such as a level or a menu, with their components and behaviors. A **prefab** is a group of entities set up once and placed many times: a rock with its crystal, a ship with its look. Both are folders of plain text files, and the editor opens both.
+A scene is a saved group of entities, such as a level or a menu. A prefab is an entity that you set up one time and use many times, such as a crate or an enemy. When you change the prefab, each copy changes also.
 
-![The LargeRock prefab open in a tab: its Crystal child is an instance of the Crystal prefab](Images/Reference-ScenesAndPrefabs.png)
+## Concepts
 
-## Files
-
-A scene is a folder with the scene file and one file per entity, named by the entity's id. A prefab is the same, with a `.prefab` file:
-
-```
-Content/Scenes/Moon/
-├─ Moon.scene                 the asset that names the scene
-└─ Objects/
-   ├─ 4a6bb735-….toml         Camera
-   └─ f0a2d511-….toml         World Settings
-```
-
-An object file holds the entity's id, name, parent and Outliner folder, then each component and behavior with only the values that differ from their defaults:
-
-```toml
-[Object]
-Id = "4a6bb735-2429-4601-bfd7-f4d40dcae323"
-Name = "Camera"
-Format = 1
-Folder = "Setup"
-
-[Components.Transform]
-
-[Components.Camera]
-ViewSize = 1500.0
-```
-
-A type is named without its prefix and the word Component: `FSpriteComponent` is `Sprite`, `MShipController` is `ShipController`. One file per entity keeps merges small when two people work on the same scene.
-
-## World Settings
-
-Each scene has one **World Settings** entity, edited in the editor's Details while nothing is selected. It holds the scene's plane (top-down or side), background color and sprite sort, the physics' gravity, and the settings that your game registers with `RegisterSceneSettings` ([World](World.md#a-subsystem)).
-
-The project's `StartupScene` is the scene the game opens first. Set it in Project Settings, or with `scene.setStartup`. Code adds another scene's entities to the world with `Application.LoadScene(SceneId)` ([loading a scene](#loading-a-scene)). Settings for the whole game, rather than one scene, go in the project's [game settings](Assets.md#game-settings) file.
-
-A scene file that names a field its type does not have, such as a misspelled `Wieght`, still loads: the value is skipped, with a warning that names the entity and the field. Entities a subsystem generates, such as scattered rocks, are never written to a scene file.
-
-## How an instance follows its prefab
-
-An instance stores only what it changed. The prefab gives every other value:
-
-```
-prefab Rock:        Sprite.Tint = grey     Sprite.Size = 64     Rock.BaseOre = 6
-instance Rock 2:    Sprite.Tint = orange
-──────────────────────────────────────────────────────────────────────────────
-Rock 2 in play:     Sprite.Tint = orange   Sprite.Size = 64     Rock.BaseOre = 6
-```
-
-Change the prefab's size and every instance grows. Change its tint and Rock 2 stays orange.
-
-| An instance holds only its changes | |
+| Term | Meaning |
 | --- | --- |
-| What it buys | one change to the prefab reaches every copy; small scene files: an untouched instance is one header |
-| The catch | a change to the prefab can change places you did not look at; an instance cannot delete what its prefab gives, so switch it off or unpack the instance |
-| How to see it | the Instances panel lists every value an instance changed |
+| Scene | A `.scene` file and the entities that load with it |
+| Prefab | A `.prefab` file with one root entity and its children |
+| Instance | A copy of a prefab in a scene or a game. It stays connected to the prefab |
+| Override | A value that you changed on one instance |
 
-In Details, an instance shows a **PREFAB** bar with **Revert** (back to the prefab's values), **Apply** (write this instance's changes into the prefab) and **Unpack** (make plain entities).
+## Make a prefab
 
-## Nesting
+1. In the editor, build an entity and its children.
+2. Right-click the entity in the **Outliner** and select **Make Prefab**.
 
-- A prefab can hold instances of other prefabs. Moon Miner's `LargeRock` holds a `Crystal`, and `Ship` holds `ShipLook`.
-- A prefab whose root is an instance of another prefab is a **variant** of it.
-- A scene can be placed in another scene, as an instance under a root named after it. Its World Settings stay behind.
+The editor saves the prefab in `Content/Prefabs`. Your entity is now its first instance. To place more, drag the prefab from the **Content Browser** into the viewport.
 
-## Editing a prefab
+## Spawn a prefab from code
 
-Double-click a prefab in the Content Browser, or run `prefab.edit Ship`. It opens in a tab of its own. **Simulate** in that tab runs its behaviors, physics and flipbooks; Stop puts it back. Save writes it, and the open scene's instances follow at once.
-
-To make a prefab, select an entity and run **Make Prefab** (`prefab.create`). To place one, drag it from the Content Browser into the viewport, or run `prefab.place --prefab=Prefabs/Rocks/LargeRock --location=[300, 0, 0]`.
-
-## Placing from code
+### 1. Make a property for the prefab
 
 ```cpp
-TResult<MEntity> Rock = Application.GetPrefabs().Instantiate(World, Settings.LargeRock);
-if (Rock.IsError()) { FLog::Error(LogGame, "{}", Rock.GetError().Message); }
+MPROPERTY(EditAnywhere, AssetType("Prefab"))
+FAssetId RockPrefab{};
 ```
 
-A prefab id in a settings struct or behavior is an `FAssetId` with `AssetType("Prefab")`, so Details offers only prefabs.
+You can now select the prefab in the editor.
 
-## How it works inside
+### 2. Make an instance
 
-### Loading a scene
+`MPrefabLibrary` makes the instances. Your game gets it from the application, with `Application.GetPrefabs()`.
 
-`FScene::Load(World, Types, SceneFile, Prefabs)` reads every `.toml` file of the scene's `Objects` folder, sorted by file name, so a scene loads in the same order on every machine:
+```cpp
+#include "Prefabs/MPrefabLibrary.h"
 
-```
-for each object file
-  [Object]                    plain entity: CreateEntity, then SetId(Id)
-                              Prefab = <id>: the whole instance made from the prefab, with this Id for its root
-  [Components.<Key>]          the part named Key found or added, its values read over the defaults
-  [Overrides.<path>...]       an instance only: the values it changed on its other entities
-then the parents              a parent may come in a later file
-then the world transforms     once, for every entity read
+const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
+ENGINE_RETURN_IF_ERROR(Rock);
+Rock->Edit<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
 ```
 
-A component starts with its defaults and the file sets only what it lists, which is why saving leaves the defaults out. After its tables, each entity is marked changed and its behaviors' `OnValidate` runs. Some problems stop the load: an object without a valid id, two objects with one id, or a `Format` newer than the engine's (1). Others only warn and go on: a type no one registered, a field its type does not have, a parent that is not in the scene, or an instance whose prefab cannot be made (it keeps only its own values).
+`Instantiate` returns the root of the instance, or an error, for example when the property is empty. Its behaviors start at the next step.
 
-`Application.LoadScene` first frees the mesh data nothing holds, then adds the scene's entities to the game world as they are: it does not empty the world. Then it sets the screen's clear color from World Settings' background. `FScene::GetSettings<T>(World)` finds the World Settings entity, the first one with an `FSceneSettingsComponent`, and returns a copy of its `T`, or `T`'s defaults. Each call searches, so read it once, such as in `OnStart`.
+To attach the instance to another entity, give that entity as the third argument.
 
-### Saving
+### Spawn from a behavior
 
-`FScene::WriteObject` writes one entity as text. First comes the header, then one table per part: components in the order they were registered, then behaviors in their own order. A plain entity writes only the values that differ from each type's defaults, and its name goes in the header. An instance's root is compared with its prefab instead:
+A behavior cannot get the application. Give the prefab library to a subsystem, and let your behaviors ask that subsystem:
+
+```cpp
+class MSpawner final : public MSubsystem
+{
+public: // Functions
+    MSpawner(MWorld& InWorld, MPrefabLibrary& InPrefabs)
+        : World(InWorld), Prefabs(InPrefabs)
+    {
+    }
+
+    TResult<MEntity> Spawn(FAssetId Prefab) { return Prefabs.Instantiate(World, Prefab); }
+
+private: // Variables
+    MWorld& World;
+    MPrefabLibrary& Prefabs;
+};
+```
+
+```cpp
+// In OnStart of the game
+MWorld& World = Application.GetWorld();
+World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetPrefabs());
+
+// In a behavior
+GetWorld().GetSubsystem<MSpawner>()->Spawn(RockPrefab);
+```
+
+[World](World.md) explains subsystems.
+
+## Load a scene
+
+The project file names the scene that opens first. To choose it, open **Edit > Settings > Scenes & Startup** in the editor and select **Startup Scene**.
+
+To go to another scene, empty the world and load the scene into it:
+
+```cpp
+Application.ResetWorld();
+const TResult<int32> Loaded = Application.LoadScene(NextScene);
+```
+
+`NextScene` is an `FAssetId`. To find it by name, call `Application.GetAssetRegistry().Resolve("Arena", EAssetType::Scene)` and use the `Id` of the result.
+
+**Caution:** do this only in `OnFixedUpdate` or `OnUpdate` of your game class. `ResetWorld` destroys all entities and the subsystems of the world, so a behavior must not call it. After the call, all the entity handles that you kept are invalid, and the game must add its subsystems again.
+
+Without `ResetWorld`, the entities of the new scene join the entities that are already there.
+
+## Common tasks
+
+### Change one instance
+
+Change a value on the instance, in **Details**. This makes an override: the instance keeps this value, and follows the prefab in all other values. You can override:
+
+- the values of components and behaviors
+- the name of an entity
+- if an entity is on or off.
+
+You can also add components and child entities to an instance.
+
+| To | Do this |
+| --- | --- |
+| Return one value to the value of the prefab | Right-click the property and select **Revert to**, followed by the name of the prefab |
+| Return the entity to the prefab | Select **Revert** in **Details** |
+| Give all your overrides to the prefab | Select **Apply** in **Details** |
+| See all instances and their overrides | Open the **Instances** panel |
+| Disconnect an instance from its prefab | Select **Unpack** in **Details** |
+
+You cannot delete an entity or a component that comes from the prefab. Turn the entity off instead.
+
+### Change the prefab
+
+Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override.
+
+### Put a prefab in a prefab
+
+Open a prefab and drag a different prefab into it. A ship prefab can contain a flame prefab, for example. When the flame changes, each ship gets the new flame.
+
+A prefab cannot contain itself.
+
+### Make a variant
+
+Place an instance, change it, then select **Make Prefab** on its root. The new prefab follows the first one, with your changes.
+
+### Put a scene in a scene
+
+Place a scene in the same way as a prefab. Its entities come below a new entity with the name of the scene, and its world settings do not come with it. This is a good way to build a large level from parts.
+
+### Add settings to each scene
+
+Make a struct for values that a scene holds one time, such as the length of a level. Register it in the module of your game:
+
+```cpp
+Types.RegisterSceneSettings<FLevelSettings>();
+```
+
+The editor shows it with the world settings, in **Details** when you select nothing. Read it in the game:
+
+```cpp
+const FLevelSettings Settings = FScene::GetSettings<FLevelSettings>(GetWorld());
+```
+
+If the scene has no such settings, you get the defaults of the struct.
+
+### Prevent a pause at the first spawn
+
+The library reads the files of a prefab at its first use. To read them before that, call `Prefabs.GetProblem(RockPrefab)` when the level starts. It returns the reason when the prefab cannot load.
+
+## Reference
+
+### Files
+
+A scene and a prefab have the same layout: a folder, with one file for each entity.
+
+```text
+Content/Scenes/Arena/
+├── Arena.scene
+├── Arena.scene.meta
+└── Objects/
+    ├── ea3b9f24-4ea5-42b4-83fe-a34c820cba11.toml
+    └── 5c1e02aa-9a1f-4c55-8f7e-0d2b6b1aa9f0.toml
+```
+
+Because each entity has its own file, two people can work on the same scene in version control. The `.meta` file holds the id of the [asset](Assets.md).
+
+An object file holds only the values that are different from the defaults:
 
 ```toml
 [Object]
-Id = "2e5bb463-…"
-Name = "Cargo At The Pad"
-Prefab = "7635a3fa-…"                         # the prefab asset
+Id = "ea3b9f24-4ea5-42b4-83fe-a34c820cba11"
+Name = "Rock"
+Format = 1
+Parent = "5c1e02aa-9a1f-4c55-8f7e-0d2b6b1aa9f0"
 
-[Components.Transform]                         # the root: what differs from the prefab's root
-Local.Location = [2121.5, 396.4, 0.0]
+[Components.Transform]
+Local.Location = [0.0, 120.0, 0.0]
 
-[Overrides.<path>]                             # another entity of the instance: name or switch, if changed
-[Overrides.<path>.Components.Sprite]           # and its values that differ from the prefab's
+[Components.Sprite]
 ```
 
-A part that differs in nothing gets no table. The other entities of an instance never get a file of their own. Entities that a subsystem generates are never written.
+The name of a component table is the name of the type without `F`, `M` and `Component`. A second behavior of the same type gets `-2` after its name.
 
-The editor keeps each object's text as it was last saved. **Save** writes every object to text again, writes only the files whose text changed (each one replaced whole, through a temporary file), and deletes the files of removed objects. The same comparison counts what is unsaved, again only after an edit.
-
-| Saved text as the unsaved check | |
+| `[Object]` key | Meaning |
 | --- | --- |
-| What it buys | a save touches only the files of changed objects, so version control shows small changes; no value needs a changed flag |
-| The catch | after each edit, the next count writes the whole scene to text again, which grows with the scene |
-| How to see it | the blue dot on the Outliner rows of unsaved objects; no Insights counter |
+| `Id` | The id of the entity. References to the entity use it |
+| `Name` | The name |
+| `Format` | The version of the file format |
+| `Parent` | The id of the parent. Not there when it has none |
+| `Folder` | The folder in the **Outliner** |
+| `bActive` | `false` when the entity is off |
+| `Prefab` | For an instance: the id of its prefab |
 
-### Instances
+An instance is one file, with only its overrides. The overrides of its child entities are in `Overrides` tables:
 
-The prefab library reads each prefab once, into a world of its own, and makes instances by copying from it:
-
+```toml
+[Overrides.91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03.Components.Sprite]
+Tint = "#FF8040FF"
 ```
-library: Rock's world, read once                 the game world
-Rock         path ""        ─── copy ───►        Rock 2       id R                    link {Rock, "",      R}
-└─ Crystal   path "c41f…"   ─── copy ───►        └─ Crystal   id Derive(R, "c41f…")   link {Rock, "c41f…", R}
-```
 
-Each entity of the prefab has a **path**: empty for the root, else the ids of the prefab's objects down to it, joined by `_`. `Instantiate` makes each copy's id from the instance's id and the entity's path (`FEntityId::Derive`), so it is the same every time the scene opens. It copies the parts with [`CopyParts`](Reflection.md#components-and-behaviors-in-tools), which also points references inside the prefab at their copies, and adds an `FPrefabLinkComponent` with the prefab, the path and the root's id. Then it sets the parents inside the instance, runs `OnValidate`, and puts the root under the parent it was given.
+### Functions
 
-Because the ids repeat, a reference from outside to the Crystal of Rock 2 still finds it, and an `[Overrides.<path>]` table finds its entity by id.
-
-The library reads a prefab's objects with `FScene::ReadObjects`, passing itself as the library, so a nested instance is made from its own prefab, also read only once. A prefab that holds itself, directly or through others, is found while it is still being read and reported. A scene placed as an instance loses its World Settings entity and gains a new root with a transform, named after the scene file; its top entities move under that root.
-
-`Forget()` drops every prefab read so far. The application calls it when any `.prefab`, `.scene` or `.toml` file changes on disk, and the editor when it saves a prefab or applies an instance to it. The next instance of each prefab reads its files again.
-
-Duplicate and paste copy with `FScene::CopyObjects`: a copied instance root makes a fresh instance and then takes the source's parts, so a copy keeps the changes of its source. Paste first reads the text into a world of its own, then copies from there. Copies and new instances take each entity's parts, values, name, folder and switch through one call, `FScene::CopyEntity(From, To, Types, Ids)`.
-
-| Prefabs read once, instances copied in memory | |
+| Function | Result |
 | --- | --- |
-| What it buys | placing the hundredth rock copies values in memory, with no file read and no text to parse |
-| The catch | each prefab read stays in memory, one small world each; any changed prefab or scene file makes the library forget them all; a broken prefab stays broken until then |
-| How to see it | the Instances panel lists what each instance changed; there is no counter of prefabs read |
+| `MPrefabLibrary::Instantiate` | Makes an instance and returns its root |
+| `MPrefabLibrary::FindInstanceRoot` | The root of the instance that an entity is part of |
+| `MPrefabLibrary::FindPath` | An entity of the prefab itself. Give an empty path for the root, for example to read a value before you spawn |
+| `MApplication::LoadScene` | Adds the entities of a scene to the world |
+| `MApplication::ResetWorld` | Replaces the world with an empty one |
+| `FScene::GetSettings` | The settings of the scene |
 
-## Next
+## How it works
 
-[Guide 8](../Guides/08-MakingAPrefab.md) makes a prefab and places it.
+1. At the first use of a prefab, the library reads its files into a small world of its own.
+2. `Instantiate` copies each entity from there into your world. It gives each one a new id, which it calculates from the id of the root. The ids are thus the same each time that a scene loads.
+3. A reference from one entity of the prefab to another becomes a reference in the new instance.
+4. When a file changes on disk, the library reads the prefab again at its next use.
+
+## Limits
+
+- One bad value in an object file, such as text in a number, stops the load of the whole scene. The log names the entity and the value.
+- The engine skips a component that no module registers, and the log shows a warning. If you then save that entity in the editor, its values are lost.
+- A prefab must have one root. Two entities without a parent give an error.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `FScene` | Reads, writes and copies entities as object files |
+| `MPrefabLibrary` | Reads prefabs and makes instances |
+| `FPrefabLinkComponent` | Connects an entity of an instance to its prefab |
+
+The code is in `Engine/Source/Engine/World`, in `Scenes` and `Prefabs`.

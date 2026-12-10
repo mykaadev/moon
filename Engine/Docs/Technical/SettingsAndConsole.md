@@ -1,152 +1,248 @@
-# Settings and the Console
+# Settings and Console
 
-A **setting** is a typed value that people change without rebuilding: VSync, the log level, the UI scale, the volume. Code registers it once and reads it; people change it in a file, on the command line, in the console or in Project Settings. The **console** is the line where people type a setting's name to see or change it, or run a command.
+A setting is a value with a name that you can change without a new build, such as `r.VSync`. You change it in a file, on the command line, or in the console while the game runs. The console also runs commands, such as `slomo 0.5`.
 
-Settings are for options and developer switches. Gameplay numbers, such as a ship's speed, are authored data on behaviors and scene settings instead.
+## Change a setting
 
-## Layers
+### In the console
 
-A setting's value comes from the highest layer that holds a valid value for it:
-
-```
-6  Console        typed while the program runs; gone when it quits
-5  Command line   -r.VSync=false
-4  User           <user data>/Engine/Settings/<Program>.toml   your machine only
-3  Platform       <Project>/Config/Platforms/Linux.toml
-2  Project        <Project>/Config/Project.toml                shared by the team
-1  Default        the code that registers it
-```
-
-Shipping builds and automated runs (`-ExitAfterFrames`, `-Benchmark`) do not read the user's file. A file that does not parse, or a value that does not fit, is reported once in the log and skipped, so the layers below decide.
-
-Files are TOML; the part of the name before the last dot is the table:
-
-```toml
-# Config/Project.toml
-[r]
-VSync = false
-
-[log]
-Level = "Warning"
-```
-
-## Registering and reading
-
-```cpp
-// In OnStart. Keep the handle: reading it is as cheap as reading a member
-GodMode = Application.GetSettings().Register<bool>({
-    .Name = "game.GodMode",
-    .Description = "Ignore damage and keep the oxygen full",
-    .bCheat = true,
-}, false);
-
-if (GodMode.Get()) { ... }
-```
-
-A setting holds a `bool`, `int32`, `float` or `FString`. Its name is `area.Name`, compared without regard to case.
-
-| `FSettingDesc` field | Means |
-| --- | --- |
-| `Description` | one line for the console and Project Settings |
-| `Options` | for text: the only values allowed |
-| `bReadOnly` | read once at registration; changes apply at the next start |
-| `bCheat` | Shipping builds keep the default, whatever the layers say |
-| `OnChanged` | runs after the value changes; use it to apply the change rather than checking every frame |
-
-## The console
-
-Press **`** in a Debug or Development build. Type a setting's name to see its value, its default and the layer it comes from; type the name and a value to change it for this run.
+1. Run the game and press the grave accent key, below Escape.
+2. Type the name of the setting and a value, then press Enter:
 
 ```text
 r.VSync false
-slomo 0.5
-show colliders
 ```
 
-| Command | Does |
-| --- | --- |
-| `help`, `cvars` | lists the commands; lists the settings with their values |
-| `reset <setting>` | drops the console's value |
-| `clear` | empties the output |
-| `stat fps`, `stat unit`, `stat none` | the frame-time overlay |
-| `show <category>` | turns a debug drawing on or off, such as `colliders`; a [view mode](Rendering3D.md#views) such as `show unlit` replaces the one on, and `show lit` goes back |
-| `slomo <scale>` | sets `p.TimeScale` |
-| `exposure auto`, `exposure <EV>` | makes the view camera's exposure automatic, or fixes it at an exposure value from -10 to 25 (cheat) |
-| `camera [name]` | views the world through the camera with that name; alone, lists the cameras (cheat) |
-| `trace.save`, `trace.open`, `trace.export`, `trace.live` | [Insights](Profiling.md) |
+The change ends when the game closes. The console is in Debug and Development builds only.
 
-A game adds its own:
+| Type this | To do this |
+| --- | --- |
+| `r.VSync` | Show the value, the default and where the value comes from |
+| `r.VSync false` | Change the value |
+| `reset r.VSync` | Remove the change |
+| `cvars r.` | List the settings that start with `r.` |
+| `help` | List the commands |
+
+Tab completes a name. The up and down arrow keys show the lines that you typed before.
+
+To see all settings in a table, open **Window > Debug > Console Variables** in the editor. Its button **Save Changes to User** keeps your console changes for the next run.
+
+### In a file
+
+Make `Config/Project.toml` in your project. The part before the dot is the table, and the part after the dot is the key:
+
+```toml
+[r]
+VSync = false
+
+[audio]
+MusicVolume = 0.5
+```
+
+In the editor, **Edit > Settings** writes these files for you. Select the file with **Write to**.
+
+### On the command line
+
+Write a dash, the name, an equals sign and the value:
+
+```sh
+Outpost -r.VSync=false -audio.Volume=0.2
+```
+
+A setting without a value gets `true`.
+
+### From code
 
 ```cpp
-Application.GetConsole().RegisterCommand({
-    .Name = "give ore",
-    .Arguments = "<count>",
-    .Description = "Add ore to the ship",
-    .bCheat = true,
-    .Run = [this](MConsole& Console, TArrayView<const FString> Arguments) { ... },
-});
+Application.SetUserSetting("audio.MusicVolume", "0.5");
 ```
 
-`-Exec="stat fps;show colliders"` on the command line runs console lines once the game has started. In the editor, the console also runs [editor commands](Editor.md#commands-and-undo).
+This changes the value and saves it in your user file. In a Shipping build, which has no user file, the change lasts until the game closes. For the options menu of a released game, also keep the values in a [save game](SaveGames.md), and set them again when the game starts.
 
-## The engine's settings
+## Which value wins
 
-| Setting | Default | Does |
+A setting can have a value in many places. The last one in this table wins:
+
+| Layer | Where | Who uses it |
 | --- | --- | --- |
-| `r.VSync` | true | waits for the display between frames |
-| `r.ShadowCache` | true | keeps the farthest shadow cascade over frames, drawing again only where its casters changed |
-| `r.OcclusionCulling` | true | skips meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass |
-| `r.LodError` | 1 | the most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes |
-| `p.FixedStepRate` | 60 | fixed steps per second (read-only) |
-| `p.MaxStepsPerFrame` | 5 | the most fixed steps one frame runs to catch up |
-| `p.TimeScale` | 1 | game speed; 0 pauses (cheat) |
-| `log.Level` | Info | the least important log lines written |
-| `ui.Density`, `ui.Scale` | Compact, 1 | the size of tool panels |
-| `audio.Volume`, `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | 1 | loudness, overall and per bus |
-| `debug.Show` | empty | the debug drawings that are on; the view mode is never saved |
+| Default | Your code | All |
+| Project | `Config/Project.toml` | The whole team |
+| Platform | `Config/Platforms/Linux.toml` or `Windows.toml` | All who run on this system |
+| User | A file on your computer | You only. Shipping builds and automated runs do not read it |
+| Command line | `-r.VSync=false` | This run only |
+| Console | Typed in the console | This run only |
 
-## Settings window
+The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Outpost.toml` and `OutpostEditor.toml`.
 
-In the editor, **Edit → Settings…** (Ctrl ,) shows every setting by section, with the layer its value comes from, and saves a change to the layer you pick: the project's file, the platform's or your own. Its **Editor** group holds the editor's own settings, such as **Keyboard Shortcuts**: each editor command's keys are a setting, `keys.<command>`. A session subsystem's settings show here too.
+## Add your own setting
 
-Code writes a layer the same way:
+Register the setting in `Startup` of the module of your game. Give the handle to the code that reads it. Here, a subsystem gets it:
 
 ```cpp
-Application.SetSetting("r.Bloom", "false", ESettingLayer::Project);   // sets it and saves Config/Project.toml
-Application.ResetSetting("r.Bloom", ESettingLayer::Project);          // takes it out and saves the file
-Application.SetUserSetting("editor.Grid", "true");                     // the user's file; a failure is a notice
+#include "Modules/FModuleContext.h"
+#include "Settings/MSettings.h"
+
+void Startup(const FModuleContext& Context) override
+{
+    const TSetting<float> SpawnRate = Context.Settings.Register<float>(
+        {.Name = "game.SpawnRate", .Description = "Enemies for each minute"}, 10.0f);
+
+    Context.Types.RegisterSubsystem<MSpawner>({
+        .Group = ETickGroup::PrePhysics,
+        .Create = [SpawnRate]() { return MakeUnique<MSpawner>(SpawnRate); },
+    });
+}
 ```
 
-A layer without a file, such as the user's in an automated run, keeps the change for this run only.
+The subsystem keeps the `TSetting<float>` as a member and reads it with `SpawnRate.Get()`. This is fast, so you can read it in each step. It always gives the newest value.
 
-The **Console Variables** panel lists every setting with what each layer holds.
+A setting can be a `bool`, an `int32`, a `float` or an `FString`. These fields describe it:
 
-## How it works inside
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `Name` | necessary | An area, a dot and a name. Use letters, digits and `_` |
+| `Description` | empty | One line of help |
+| `Options` | empty | For text: the values that you can give |
+| `bReadOnly` | `false` | Read the value one time, at the start. The console cannot change it |
+| `bCheat` | `false` | Shipping builds always use the default |
+| `OnChanged` | empty | A function that runs after each change. It does not run for the first value |
 
-`MSettings` keeps two things: the registered settings, each in an entry of its own, and six layers of text values, each a map from the lower-case name to the text.
+## Add your own command
 
+Register a command when the game starts, and remove it when the game stops. The editor starts and stops your game each time that you play, and two commands cannot have the same name.
+
+```cpp
+void MMyGame::OnStart(MApplication& Application)
+{
+    Application.GetConsole().RegisterCommand({
+        .Name = "give ore",
+        .Arguments = "<count>",
+        .Description = "Put ore in the hold of the ship",
+        .bCheat = true,
+        .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+        {
+            const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
+            if (!Count.IsSet())
+            {
+                Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
+                return;
+            }
+            AddOre(*Count);
+            Console.Print("Done.", EConsoleTone::Success);
+        },
+    });
+}
+
+void MMyGame::OnShutdown(MApplication& Application)
+{
+    Application.GetConsole().UnregisterCommand("give ore");
+}
 ```
-Layers (text, by lower-case name)          Entries (one block each, never moved)
-  Console       r.vsync = "false"   ─┐       r.vsync ─► Desc, Type, DefaultText
-  Command line                       │                  BoolValue = false ◄── TSetting<bool>
-  User          r.vsync = "maybe"    ├─ Resolve:        Source = Console
-  Platform                           │   highest layer
-  Project       r.vsync = "true"     │   whose text fits
-  Default       (the code's value)  ─┘
+
+A name can have more than one word. `Arguments` contains the words after the name. A Shipping build does not run a command with `bCheat`.
+
+## Add your own command-line argument
+
+Use an argument for something that only the start of the game reads, such as a seed. An argument has the form `-Name` or `-Name=Value`:
+
+```cpp
+const MCommandLine& CommandLine = Application.GetCommandLine();
+const bool bAutopilot = CommandLine.HasFlag("Autopilot");
+const TOptional<int64> Seed = CommandLine.GetInt("Seed");
+const TOptional<FString> Open = CommandLine.GetValue("Open");
 ```
 
-**Resolving.** When a layer changes (a file loads, the command line is read, the console sets or resets a value), the setting is resolved again: the layers are read from the top down, and the first text that is a valid value of the setting's type wins; text that does not fit, such as `"maybe"` for a bool, is passed over, so a lower layer decides. The winner is turned into the typed value, stored in the entry, and the layer it came from is kept for the console and Project Settings. When the value's text changed, `OnChanged` runs. A read-only setting resolves only as it registers; a cheat in a Shipping build never reads the layers.
+## Add game settings that designers change
 
-**Values before the setting.** Files and the command line are read as the program starts, before most code has registered its settings. Their values are kept by name anyway; when a setting registers, it reads them at once, and any that does not fit is reported then, once. Its first value does not run `OnChanged`.
+Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form.
 
-**Reading.** Each entry lives in its own block that never moves, so `TSetting` holds a pointer straight at the typed value. `Get` reads it: no lookup, no text, no lock.
+1. Write a struct with [properties](Reflection.md).
+2. Register it in `RegisterTypes` of your module: `Types.RegisterStruct<FMyGameSettings>();`
+3. Build the project and open the editor.
+4. Open **Edit > Settings > Scenes & Startup**.
+5. Select **Create My Game Settings**. This makes the file and names it in the project.
+6. Read it when the game starts:
 
-| Settings read through a handle | |
+```cpp
+const TResult<FMyGameSettings> Settings = Application.ReadGameSettings<FMyGameSettings>();
+ENGINE_RETURN_IF_ERROR(Settings);
+```
+
+## Reference
+
+### Engine settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `r.VSync` | `true` | Wait for the display between frames |
+| `r.LodError` | `1` | The error in pixels that a simpler mesh can have. `0` draws only full meshes |
+| `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
+| `r.ShadowCache` | `true` | Keep the far shadows from frame to frame |
+| `p.FixedStepRate` | `60` | Fixed steps in each second. Read at the start |
+| `p.MaxStepsPerFrame` | `5` | The most fixed steps in one frame |
+| `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
+| `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
+| `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
+| `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error` |
+| `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
+| `scatter.Density` | `1` | Multiplies the number of scattered objects on a [terrain](Terrain.md) |
+| `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
+| `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
+
+The editor adds its own settings, which start with `editor.` and `keys.`.
+
+### Console commands
+
+| Command | Effect |
 | --- | --- |
-| What it buys | reading a setting each frame costs as much as reading a member; text is parsed only when a layer changes, not when the value is read |
-| The catch | the main thread only; a handle is good until its setting is unregistered, and `Get` on an empty handle stops the program; code that reads a value once keeps an old value, so code that must react uses `OnChanged` |
-| How to see it | the **Console Variables** panel shows every setting with what each layer holds; typing a setting's name in the console prints its value, its default and the layer it comes from |
+| `help`, `cvars <prefix>`, `reset <setting>`, `clear` | Help with the console |
+| `stat fps`, `stat unit`, `stat none` | Show the frame rate, show the times of a frame, or hide both. Refer to [Profiling](Profiling.md) |
+| `show <name>` | Turn on or off a [view](Views.md), such as `colliders`. Alone, it lists them |
+| `slomo <scale>` | Change the speed of the game. `0.5` is half speed |
+| `camera <name>` | Look through a different camera. Alone, it lists them |
+| `exposure auto`, `exposure <value>` | Change the exposure of the camera |
+| `trace.save`, `trace.open`, `trace.export`, `trace.live` | Save and show [profiling](Profiling.md) traces |
 
-## Next
+`slomo`, `camera` and `exposure` are cheats.
 
-[Guide 10](../Guides/10-TestingAndProfiling.md) uses `-Exec` and the `stat` commands while profiling.
+### Command-line arguments
+
+| Argument | Effect |
+| --- | --- |
+| `-area.Name=Value` | Set a setting |
+| `-Project=File` | Use this `.project` file |
+| `-Scene=Arena` | Start in this scene. Give a name, a path or an id |
+| `-Exec="stat fps;show colliders"` | Run console commands at the start, with `;` between them |
+| `-Verbose` | Write more to the log |
+| `-ExitAfterFrames=60` | Stop after this number of frames |
+| `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
+| `-Offscreen` | Run without a window |
+| `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Performance](Performance.md) |
+| `-BenchmarkReport=File` | Write the result of the benchmark to this file |
+| `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
+| `-Validation` | Check the calls to the graphics card. Debug builds always do this |
+| `-NoCooked` | Read models from their source files |
+| `-ShowPanels=Id,Id` | Open these tool panels |
+| `-Layout=Name` | Start with this panel layout |
+| `-Trace=File` | Open a profiling trace |
+| `-Click=40:1200,300` | Click at frame 40, at this point. Needs `-ExitAfterFrames` |
+
+Capital letters in an argument name are not important, and `--Name` is the same as `-Name`.
+
+## Limits
+
+- If you write a wrong name in a file, the game gives no message. Use `cvars` to check the name.
+- `p.FixedStepRate` and other read-only settings change only when the game starts again.
+- Register each setting one time. If you register it in `OnStart` of your game, the second play in the editor stops with an error.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MSettings`, `TSetting` | Hold the layers and give the values |
+| `MConsole` | Runs commands and changes settings |
+| `MCommandLine` | Reads the arguments of the program |
+| `FApplicationSettings` | Registers the engine settings and loads the files |
+| `FApplicationCommandLine` | Applies the arguments of the engine |
+
+`MSettings` and `MCommandLine` are in `Engine/Source/Engine/Core`. The others are in `Engine/Source/Engine/Application`.
