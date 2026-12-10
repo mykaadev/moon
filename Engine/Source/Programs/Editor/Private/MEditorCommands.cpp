@@ -14,7 +14,6 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
-#include "Modules/MModule.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -37,12 +36,6 @@ void MEditor::RegisterCommands()
     RegisterWindowCommands();
     FEditorScripts::Register(*this);
     FEditorTasks::Register(*this);
-
-    // The commands of the modules linked into the editor, such as the project's own
-    for (const TUniquePtr<MModule>& Module : Application->GetModules())
-    {
-        Module->RegisterCommands(*Commands);
-    }
     RegisterConsoleCommands();
 }
 

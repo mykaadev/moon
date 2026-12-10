@@ -18,12 +18,13 @@ class MCommands final : public MRegistry
 {
 public: // Functions
     /** A registry with no history yet; an undoable command needs one to run */
-    MCommands() = default;
+    MCommands() { bRegistersAfterFreeze = true; }
 
     /** A registry whose undoable commands record into InHistory */
     explicit MCommands(MCommandHistory& InHistory)
         : History(&InHistory)
     {
+        bRegistersAfterFreeze = true;
     }
 
     MCommands(const MCommands&) = delete;

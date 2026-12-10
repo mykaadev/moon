@@ -17,8 +17,8 @@
 class MRegistries final
 {
 public: // Functions
-    /** Constructor */
-    MRegistries() = default;
+    /** Makes the registries Core owns, such as the commands */
+    MRegistries();
 
     /** Destroys every registry */
     ~MRegistries();

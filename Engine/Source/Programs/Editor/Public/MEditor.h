@@ -377,8 +377,8 @@ private: // Variables
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
 
-    /** The commands */
-    TUniquePtr<MCommands> Commands;
+    /** The application's commands, from OnStart to OnShutdown */
+    MCommands* Commands = nullptr;
 
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;

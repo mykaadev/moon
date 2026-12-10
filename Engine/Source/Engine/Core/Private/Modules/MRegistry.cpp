@@ -4,7 +4,7 @@
 
 void MRegistry::CheckRegister(FName Key, const FName* FoundKey, FStringView FoundModule) const
 {
-    ENGINE_CHECKF(Registries == nullptr || !Registries->IsFrozen(),
+    ENGINE_CHECKF(Registries == nullptr || bRegistersAfterFreeze || !Registries->IsFrozen(),
         "The module '{}' registers '{}' after the registries froze. Register it in the module's Register.", GetRegisteringModule(),
         Key.GetText());
     ENGINE_CHECKF(FoundKey == nullptr || !FoundKey->GetText().Equals(Key.GetText(), ECaseSensitivity::Insensitive),

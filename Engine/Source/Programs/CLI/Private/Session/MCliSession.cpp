@@ -28,6 +28,7 @@ TResult<void> MCliSession::Start()
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
     MModule::RegisterAllTypes(Modules, Types);
+    Commands.SetHistory(Transactions);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 
@@ -62,12 +63,6 @@ TResult<void> MCliSession::Start()
     FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
-
-    // The commands of the linked modules, as in the editor
-    for (const TUniquePtr<MModule>& Module : Modules)
-    {
-        Module->RegisterCommands(Commands);
-    }
     return {};
 }
 

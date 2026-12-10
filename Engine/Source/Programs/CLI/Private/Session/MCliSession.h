@@ -68,8 +68,8 @@ private: // Variables
     /** The world's undo history */
     MTransactions Transactions{*World, Types};
 
-    /** The editor's commands */
-    MCommands Commands{Transactions};
+    /** The editor's commands, which the registries own */
+    MCommands& Commands = Registries.Get<MCommands>();
 
     /** The project's assets */
     TUniquePtr<MAssetRegistry> Assets;

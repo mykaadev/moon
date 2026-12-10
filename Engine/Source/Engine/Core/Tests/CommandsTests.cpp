@@ -25,7 +25,7 @@ class MTestCommandModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.Add<MCommands>().Register({
+        Registries.Get<MCommands>().Register({
             .Id = "test.ping",
             .Title = "Ping",
             .Category = "Test",
@@ -77,4 +77,24 @@ TEST_CASE("The commands are a registry that modules fill in their Register")
     REQUIRE(Commands.Find("test.ping") != nullptr);
     CHECK(Commands.GetHistory() == nullptr);
     CHECK(Registries.IsFrozen());
+}
+
+TEST_CASE("The tools still add their commands once the registries froze")
+{
+    TArray<TUniquePtr<MModule>> Modules;
+    MRegistries Registries;
+    MModule::RegisterAll(Modules, Registries);
+
+    MCommands& Commands = Registries.Get<MCommands>();
+    Commands.Register({
+        .Id = "test.late",
+        .Title = "Late",
+        .Category = "Test",
+        .Description = "Added by a tool.",
+        .Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+    {
+        return FCommandResult{};
+    },
+    });
+    CHECK(Commands.Find("test.late") != nullptr);
 }

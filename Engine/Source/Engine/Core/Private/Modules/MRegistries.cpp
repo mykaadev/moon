@@ -1,5 +1,12 @@
 #include "Modules/MRegistries.h"
 
+#include "Commands/MCommands.h"
+
+MRegistries::MRegistries()
+{
+    Add<MCommands>();
+}
+
 MRegistries::~MRegistries()
 {
     // A registry made later may refer to an earlier one, so it goes first

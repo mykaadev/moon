@@ -32,6 +32,10 @@ protected:
     /** The module whose Register runs now, to keep with each desc; empty outside the modules' Register calls */
     [[nodiscard]] FStringView GetRegisteringModule() const;
 
+protected: // Variables
+    /** Whether descs may still be added after the registries froze, as the tools add theirs once they start */
+    bool bRegistersAfterFreeze = false;
+
 private:
     /** Sets Registries, the owner, when it makes the registry */
     friend class MRegistries;
