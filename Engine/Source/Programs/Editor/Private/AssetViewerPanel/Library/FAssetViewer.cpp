@@ -316,12 +316,30 @@ FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 
 void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
 {
+    if (!Data.Asset.IsValid())
+    {
+        return;
+    }
+
+    // An asset that went away leaves the viewer empty, its sound silent
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Asset);
+    if (Entry == nullptr)
+    {
+        Editor.GetApplication().GetAudio().Stop(Data.Hearing);
+        Data.Asset = FAssetId();
+        Data.Preview.Reset();
+        Data.References.Clear();
+        Data.FileBytes.Reset();
+        return;
+    }
+
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
-    if (!Data.Asset.IsValid() || Data.ReferencesAt == Changes)
+    if (Data.ReferencesAt == Changes)
     {
         return;
     }
     Data.ReferencesAt = Changes;
+    Data.FileBytes = FFileSystem::GetFileSize(Entry->SourcePath);
     Data.References = FAssetCommands::FindReferences(Data.Asset, Editor.GetAssetContext());
 }
 

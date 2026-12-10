@@ -79,7 +79,7 @@ public: // Functions
     /** Runs an item of the ⋯ menu on the shown asset */
     [[nodiscard]] static FRunResult RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
-    /** Reads again what points at the shown asset when something changed since it was last read */
+    /** Empties the viewer when its asset is gone, and reads again its file size and what points at it after a change */
     static void Refresh(FAssetViewerData& Data, class MEditor& Editor);
 
     /**

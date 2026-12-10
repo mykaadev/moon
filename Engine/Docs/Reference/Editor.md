@@ -226,7 +226,7 @@ asset.open Meshes/Lamp
 show colliders
 ```
 
-Double-click or Enter opens any asset; there is no other meaning per kind. A scene opens in the viewport and a prefab in a tab of its own; everything else opens in the viewer. To place an asset, drag it into the view or pick **Place in Scene**.
+Double-click or Enter opens any asset; there is no other meaning per kind. A scene opens in the viewport and a prefab in a tab of its own; everything else opens in the viewer. To place an asset, drag it into the view or pick **Place in Scene**. Enter is the Content Browser's own key, read only while it has the keyboard, so `asset.open` has no global shortcut. An asset deleted while shown leaves the viewer empty.
 
 The viewer opens as a tab beside the viewport. A texture shows its picture on a checker, a sound has **Play**, and other kinds say "No preview yet." A mesh is shown in a world of its own, at the origin, on a near-black backdrop. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. Every mesh gets the same fixed light, a sun and a sky with automatic exposure, so it looks the same whatever scene is open.
 
