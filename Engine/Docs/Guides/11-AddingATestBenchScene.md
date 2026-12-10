@@ -1,6 +1,6 @@
 # 11. Adding a Test Bench Scene
 
-**Guide 11 of 12** · Previous: [10. Testing and Profiling](10-TestingAndProfiling.md) · Next: [12. Driving the Editor from a Script](12-DrivingTheEditorFromAScript.md)
+**Guide 11 of 13** · Previous: [10. Testing and Profiling](10-TestingAndProfiling.md) · Next: [12. Driving the Editor from a Script](12-DrivingTheEditorFromAScript.md)
 
 You will add a scene to the Sandbox, the engine's test bench, give it a load and a benchmark, and keep its picture with a golden image.
 

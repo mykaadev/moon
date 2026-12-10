@@ -160,6 +160,22 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 
+### Selene: virtual geometry (owner, 2026-12-10, before the rest of Phase 8)
+
+The full plan, with what each step builds, its Sandbox scene, benchmark and views, is [Selene](Selene.md). The workbook [Learning Selene](../Guides/13-LearningSelene.md) gains exercises with each step.
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S.0 | Ground work: Performance.md's table measured again; meshoptimizer as a pinned dependency; the **Selene** import setting; occlusion's `Seen` set with an atomic OR on a cleared buffer | R.64 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| S.1 | Clusters of up to 128 triangles with spheres and cones; cluster pages; instances then clusters culled per view and cascade; one indirect draw; `show clusters`, `show clustercull`; Sandbox Selene/Clusters | S.0 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.2 | The tree of levels built at import; the error rule per cluster; the cut test; `_LODn` kept as the fallback; `show lod` per cluster, `show loderror`; Sandbox Selene/ClusterField | S.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| S.3 | A box tree over the groups, walked one level per dispatch; `show clustertree` | S.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.4 | Shadows by cluster with the camera's error; the kept far cascade with a fixed cut and regions by cluster; Sandbox Selene/ClusterShadows | S.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.5 | Temporal anti-aliasing with velocity from every path, off for orthographic views; `show velocity`; Sandbox Selene/Shimmer | S.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| S.6 | A visibility buffer and one material resolve for Selene meshes; `show overdraw`, `show triangles`; Sandbox Selene/MicroDetail | S.4 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.7 | A compute rasterizer for clusters of tiny triangles, with a hardware fallback; `show rasterpath` | S.6 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.8 | Streaming in pages, compression; `show pages`; Sandbox Selene/Planet | S.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+
 ### Phase 8: Editor (comes first, before Phase 6)
 
 Moved ahead of Atmosphere and Greenhollow on 2026-12-06: the teams that build them, people and agents alike, work faster with a fuller editor. Rows 8.9 and 8.10 let agents and tests drive the editor the way a person does.

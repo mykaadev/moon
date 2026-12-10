@@ -1,6 +1,6 @@
 # 10. Testing and Profiling
 
-**Guide 10 of 12** · Previous: [9. Reading Input](09-ReadingInput.md) · Next: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md)
+**Guide 10 of 13** · Previous: [9. Reading Input](09-ReadingInput.md) · Next: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md)
 
 You will test a game rule without a window, run the tests, and find a slow frame with Insights.
 

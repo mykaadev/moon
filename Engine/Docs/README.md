@@ -22,6 +22,7 @@ Short tasks, in order, each one or two screens.
 | 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test a rule, find a slow frame |
 | 11 | [Adding a Test Bench Scene](Guides/11-AddingATestBenchScene.md) | add a Sandbox scene with a load, a benchmark and a golden image |
 | 12 | [Driving the Editor from a Script](Guides/12-DrivingTheEditorFromAScript.md) | run the editor hidden on a command file, for tests and agents |
+| 13 | [Learning Selene](Guides/13-LearningSelene.md) | a workbook: experiments on levels of detail, culling and occlusion, growing with Selene |
 
 ## Topics
 
@@ -72,4 +73,4 @@ How each part works. Look things up; no order.
 
 ## Planning
 
-The [roadmap](Planning/Roadmap.md), the [backlog](Planning/Backlog.md), the [decisions](Planning/Decisions.md), and the [reviews](Planning/Reviews/README.md) of the engine by the teams that built Phase 5 and the Outpost sample.
+The [roadmap](Planning/Roadmap.md), the [backlog](Planning/Backlog.md), the [decisions](Planning/Decisions.md), the [Selene plan](Planning/Selene.md) (virtual geometry), and the [reviews](Planning/Reviews/README.md) of the engine by the teams that built Phase 5 and the Outpost sample.

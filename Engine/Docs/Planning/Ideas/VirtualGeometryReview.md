@@ -1,6 +1,6 @@
 # Selene (virtual geometry): the contrarian review and the choice
 
-**Status: research done (2026-12-07), waiting for the owner's pick.** The questions are in [VirtualGeometry.md](VirtualGeometry.md), the specialist's report in [VirtualGeometryResearch.md](VirtualGeometryResearch.md).
+**Status: decided 2026-12-10: the owner picked Option B, the full system. The plan is [Selene](../Selene.md); the correctness points below (B1 to B8) are part of it.** Research done 2026-12-07. The questions are in [VirtualGeometry.md](VirtualGeometry.md), the specialist's report in [VirtualGeometryResearch.md](VirtualGeometryResearch.md).
 
 ## The choice
 

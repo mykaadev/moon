@@ -1,6 +1,6 @@
 # 7. Making Things Collide
 
-**Guide 7 of 12** · Previous: [6. Your First Behavior](06-YourFirstBehavior.md) · Next: [8. Making a Prefab](08-MakingAPrefab.md)
+**Guide 7 of 13** · Previous: [6. Your First Behavior](06-YourFirstBehavior.md) · Next: [8. Making a Prefab](08-MakingAPrefab.md)
 
 You will give a ship and a wall bodies so they bump, add gravity, and make a pickup that a behavior removes when the ship touches it.
 
