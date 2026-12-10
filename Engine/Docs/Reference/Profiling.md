@@ -71,7 +71,17 @@ MyGame -Benchmark=60 -Offscreen
 
 Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. First the run waits, up to a minute, until `Application.IsLoading()` says nothing loads any more (textures, meshes, terrain chunks), counted from before the scene opens, with the game's clock standing still from the second frame (the first one runs, so it can ask for its assets), so the measured frames draw the whole scene and work that follows game time or fixed steps starts from the same state; then two seconds warm up. Neither is counted. A wait that gives up still measures, but the report says `AssetsLoaded = false` and the program exits with code 1. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
 
-The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, how long the run waited for the assets (`AssetWaitSeconds`) and whether they loaded, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights. `MBenchmark::ReadReport` reads a report back into an `FBenchmarkReport`, the same struct `WriteReport` writes.
+The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, how long the run waited for the assets (`AssetWaitSeconds`) and whether they loaded, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights, and add a `[Traced]` table: the median of each GPU zone (summed in a frame) and each counter (its last value in a frame) over those frames, so GPU time and triangle counts compare without opening Insights:
+
+```toml
+[Traced]
+"GPU.Frame" = 0.477
+"GPU.Shadows" = 0.204
+"Render.Occluded" = 118.000
+"Render.Triangles" = 62832.000
+```
+
+`Engine/CMake/CheckBenchmarkReport.cmake` runs a one-second benchmark of a scene and fails when one `[Traced]` value is below a minimum; `SandboxGame.OcclusionHides` uses it. `MBenchmark::ReadReport` reads a report back into an `FBenchmarkReport`, the same struct `WriteReport` writes.
 
 The Sandbox measures every one of its scenes, each in a program of its own without a window, and writes one report, `Report.md`, with each scene's report and trace beside it under `Projects/Sandbox/Saved/Benchmarks/<time>/`. Start it with `-Offscreen`: this program only waits on the scenes' programs and opens no scene itself:
 

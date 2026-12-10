@@ -208,7 +208,7 @@ A section is hidden when the box around its sphere, projected on screen, lies be
 
 The first pass draws what was likely visible, so the pyramid hides most of what was hidden before; the second catches what came into view. Nothing is read back to the CPU. A new view or a new scene counts everything as seen, so its first frame draws all in the first pass.
 
-The visibility word of each primitive is cleared to 0 before the first pass. The second pass sets it with an atomic OR when a section of the primitive is in view and not hidden, so sections of one mesh that disagree leave it seen, and what is out of view stays unseen with no write.
+The visibility word of each primitive is cleared to 0 before the first pass. The second pass sets it with an atomic OR when a section of the primitive is in view and not hidden; what is out of view stays unseen with no write. Today every section of a primitive tests the same sphere, so the sections agree and the OR draws the same as a plain write; it is there for parts with spheres of their own, which can disagree. `SandboxGame.OcclusionHides` fails when the word is never cleared.
 
 | Gives | Costs |
 | --- | --- |

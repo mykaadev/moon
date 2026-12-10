@@ -103,7 +103,7 @@ Type = "Mesh"
 bSelene = true
 ```
 
-**Selene** (off by default) marks a dense, still, opaque mesh for clusters with levels of detail the GPU picks per cluster. It is saved today, and the import reads it from Selene's first step on. A duplicate keeps the settings; a changed setting changes the cook key.
+**Selene** (off by default) marks a dense, still, opaque mesh for clusters with levels of detail the GPU picks per cluster. It is saved today, and the import reads it from Selene's first step on. A duplicate keeps the settings; a changed setting changes the cook key. A value that does not read, or a key with no setting of that name, keeps the asset with the default settings and logs a warning.
 
 ### Parts
 

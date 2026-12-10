@@ -215,7 +215,7 @@ S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in th
 
 1. In `Engine/Source/Engine/Rendering/Shaders/Cull.slang`, read `IsNewlySeen`. Find the one line that writes `Occlusion.Seen`.
 2. In `Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanCulling.cpp`, read `PrepareOcclusion`. Find the two `vkCmdFillBuffer` calls: one fills `Last` with 1, one fills `This` with 0.
-3. Take one crate with three sections. In the second pass, section 1 is hidden, section 2 is out of view, section 3 is in the open.
+3. Imagine each section had its own sphere, as clusters will in S.1. Take one crate with three sections. In the second pass, section 1 is hidden, section 2 is out of view, section 3 is in the open.
 
 **Questions:**
 - What is the crate's `Seen` word after the second pass? Does the order of the three threads matter?
@@ -250,7 +250,7 @@ S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in th
    ./Binaries/Development/Sandbox -Open=CullingAndLod/CrateField -Benchmark=20 -Offscreen
    ```
 2. Compare `AverageFps`, `OnePercentLowFps` and the `Median` of `[Milliseconds.Render]` with your notes from 0.8.
-3. Open the new `.mtrace` in Insights and compare `GPU.Meshes` and `Render.Occluded`.
+3. Run it again with `-BenchmarkReport=CrateField.toml` and open that file. Its `[Traced]` table holds the medians of the GPU zones and counters: compare `GPU.Culling`, `GPU.Meshes.Occlusion` and `Render.Occluded`.
 4. Run it once more. How much do two runs of the same code differ?
 
 **Question:** S.0 added a buffer fill to every frame. Why is it too small to see, and what is the smallest change you could trust from these runs?
@@ -259,8 +259,8 @@ S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in th
 
 **Goal:** see where the setting lives and what it changes.
 
-1. Open `Projects/Sandbox/Content/Meshes/CellCard.glb.meta` in a text editor. It has an `[Asset]` table only.
-2. Open the Sandbox's editor (`./Binaries/Development/SandboxEditor`) and double-click **CellCard** in the Content Browser, under **Meshes**. The Asset Viewer opens. Below **Used By**, find **Import** and its **Selene** box.
+1. Open `Projects/Sandbox/Content/Meshes/MaterialSpheres.glb.meta` in a text editor. It has an `[Asset]` table only. MaterialSpheres is dense and never moves, the kind of mesh Selene is for.
+2. Open the Sandbox's editor (`./Binaries/Development/SandboxEditor`) and double-click **MaterialSpheres** in the Content Browser, under **Meshes**. The Asset Viewer opens. Find **Triangles** under **Geometry**, then, below **Used By**, the **Import** section and its **Selene** box.
 3. Tick **Selene**. Look at the `.meta` file again: it has `[Import]` and `bSelene = true`.
 4. Untick it. The `[Import]` table is gone. Run `git status`: the file is as it was.
 5. In `Engine/Source/Engine/Assets/Private/Assets/Library/FCookedFile.cpp`, read `GetKey`.
@@ -292,7 +292,7 @@ S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in th
 `PrepareOcclusion` keeps two buffers of words. Each frame, one is `Last` (read by the first pass) and one is `This` (written by the second), and they swap.
 
 **Questions:**
-- What breaks if `This` is not filled with 0 before the first pass?
+- What breaks if `This` is not filled with 0 before the first pass? Which test fails?
 - What breaks if, instead, `Last` is filled with 0 every frame?
 
 ### Answers to Part S.0
@@ -300,13 +300,13 @@ S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in th
 <details>
 <summary>S0.1</summary>
 
-Today every section of a copy is tested against the copy's own sphere, so all threads of one copy reach the same answer, and the order of their writes did not matter. The fix matters once clusters each have their own sphere (S.1). The golden image guards the word now, so a later step cannot break it unseen.
+Today every section of a copy is tested against the copy's own sphere, so all threads of one copy reach the same answer, and the order of their writes did not matter. The one change: a copy in view with no section shown, between two levels of detail, now becomes unseen instead of keeping last frame's word. The fix matters once clusters each have their own sphere (S.1). The golden image guards the word now, so a later step cannot break it unseen.
 </details>
 
 <details>
 <summary>S0.2</summary>
 
-- 1. Section 3 sets it with the OR; sections 1 and 2 write nothing. The order does not matter: an OR of 1 gives 1 whatever came before, and nothing writes 0.
+- Section 3 sets it with the OR; sections 1 and 2 write nothing. The order does not matter: an OR of 1 gives 1 whatever came before, and nothing writes 0.
 - Yes: next frame this word is `Last`, it is 1, so the first pass draws the crate.
 - When the view or the scene is new and the old answers mean nothing. 1 counts everything as seen, so the first frame draws all of it in the first pass and builds a full depth pyramid. 0 would draw nothing in the first pass and send every copy through the second.
 </details>
@@ -320,7 +320,7 @@ Everything is orange: nothing is ever marked seen, so the first pass draws nothi
 <details>
 <summary>S0.4</summary>
 
-The fill writes 4 bytes per copy, about 40 KB for the crate field, in one GPU command: a few microseconds. Two runs of the same code differ by a few percent in frames per second; a change smaller than that difference cannot be told apart from noise. That is why the medians, not single frames, are compared.
+The fill writes 4 bytes per copy, about 40 KB for the crate field, in one GPU command: a few microseconds. Measured before and after S.0, `GPU.Culling` stayed 0.012 ms and `GPU.Meshes.Occlusion` 0.026 ms on CrateField, and the GPU frame moved from 0.47 to 0.48 ms, inside the 0.01 ms two runs of the same code differ by. A change smaller than that difference cannot be told apart from noise. That is why the medians, not single frames, are compared.
 </details>
 
 <details>
@@ -334,14 +334,14 @@ The fill writes 4 bytes per copy, about 40 KB for the crate field, in one GPU co
 <summary>S0.6</summary>
 
 - 16 × 16 × 2 = 512 triangles; 17 × 17 = 289 corners.
-- 512 / 128 = 4 clusters. The test checks only that there are at least 4 and that they keep all 512.
-- 16 × 4 = 64 corners on the border. A polygon with 64 corners needs at least 62 triangles, so the square cannot drop below 62. Half is 256, far above that.
+- 512 / 128 = 4 clusters. The test checks only that there are at least 4 and that they keep all 512. It also cuts the square twice and checks the clusters come out the same, as a cook must.
+- 16 × 4 = 64 corners on the border; the test checks that all 64 are still used after simplifying. A polygon with 64 corners needs at least 62 triangles, so the square cannot drop below 62. Half is 256, far above that. The inside rises in a bump, so removing corners there moves the surface: that is the error the test reads, above 0 and at most 0.05.
 - Neighbor groups share those edges. If one group moved a shared edge and the other did not, a crack would open between them when they draw at different levels.
 </details>
 
 <details>
 <summary>S0.7</summary>
 
-- `This` would keep the marks it had two frames ago and gain new ones: a copy, once seen, would stay seen forever. The first pass would draw everything ever seen, even behind the wall, and occlusion would save less and less as the camera moved.
+- `This` would keep the marks it had two frames ago and gain new ones: a copy, once seen, would stay seen forever. Worse, one of the two buffers starts filled with 1, so within two frames every copy counts as seen. The first pass draws everything, even behind the wall, and nothing is hidden. The golden image of S0.1 still passes, since from the edge everything is seen anyway. `SandboxGame.OcclusionHides` fails: it benchmarks OcclusionWall for a second and needs `Render.Occluded` of at least 10,000; without the fill it is 0.
 - The first pass would draw nothing every frame, as in S0.3: an empty pyramid, everything drawn in the second pass, and no copy hidden.
 </details>
