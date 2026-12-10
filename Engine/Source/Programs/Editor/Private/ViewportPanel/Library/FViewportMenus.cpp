@@ -285,18 +285,16 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
 {
+    // Perspective and the 2D plane; the navigation disc and the number pad keys give the views along the axes
     TArray<FMenuItem> Items;
-    for (const EEditorView Choice : MEditorViewCamera::Views)
-    {
-        const FString Name = Choice == EEditorView::Perspective
-            ? FString("Perspective")
-            : FString::Format("{} (orthographic)", MEditorViewCamera::GetName(Choice));
-        FMenuItem Item = FMenus::Command(Editor, FViewportCommands::GetViewCommandId(Choice), {}, Name);
-        Item.bChecked = Data.GetPane().View.GetPose().View == Choice;
-        Items.Add(MoveTemp(Item));
-    }
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "view.plane"));
+    const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
+    FMenuItem Perspective =
+        FMenus::Command(Editor, FViewportCommands::GetViewCommandId(EEditorView::Perspective), {}, "Perspective");
+    Perspective.bChecked = !Pose.IsOrthographic() && !Data.Piloted.IsValid();
+    Items.Add(MoveTemp(Perspective));
+    FMenuItem Plane = FMenus::Command(Editor, "view.plane");
+    Plane.bChecked = Pose.bPlane;
+    Items.Add(MoveTemp(Plane));
 
     // The camera: one from this view, and the view's bookmarks
     Items.Add(FMenus::Separator());

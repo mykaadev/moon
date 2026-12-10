@@ -192,7 +192,7 @@ void SViewportPanel::DrawToolBar()
     {
         SUI::OpenPopupMenu("Viewport.ViewSwitch");
     }
-    SUI::Tooltip(FViewportNavigation::GetMoveHint(Data));
+    SUI::Tooltip(FViewportNavigation::MoveKeys);
     if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
     {
         DrawMenu(FViewportMenus::BuildViewMenu(Data, Editor));

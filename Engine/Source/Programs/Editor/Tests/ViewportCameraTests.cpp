@@ -293,3 +293,102 @@ TEST_CASE("A smooth frame approaches its goal, ends exactly where an instant fra
     CHECK(Turned.GetFinalPose() == Turned.GetPose());
     CHECK_FALSE(Turned.GetPose().Target.Equals(Instant.GetPose().Target, 1.0f));
 }
+
+TEST_CASE("A view along an axis turned into perspective looks the same way and keeps how large the target shows")
+{
+    for (const EEditorView View : {EEditorView::Top, EEditorView::Bottom, EEditorView::Front, EEditorView::Back,
+             EEditorView::Right, EEditorView::Left})
+    {
+        CAPTURE(MEditorViewCamera::GetName(View));
+        MEditorViewCamera Camera;
+        Camera.MoveTo({.View = View, .Target = {100.0f, 200.0f, 0.0f}, .PixelsPerCentimeter = 0.5f});
+        const FEditorViewPose Flat = Camera.GetPose();
+        Camera.SwitchView(EEditorView::Perspective, TestPicture);
+        const FEditorViewPose& Turned = Camera.GetPose();
+        CHECK(FVector::DotProduct(Turned.GetForward(), Flat.GetForward()) > 0.999f);
+        CHECK(Turned.GetRight().Equals(Flat.GetRight(), 0.001f));
+        CHECK(Turned.Target.Equals(Flat.Target, 0.001f));
+        const float FocalPerHeight = 0.5f / FMath::Tan(FMath::DegreesToRadians(Camera.GetFieldOfView()) * 0.5f);
+        CHECK(Turned.Distance == doctest::Approx(FocalPerHeight * TestPicture.Y / 0.5f));
+    }
+}
+
+TEST_CASE("The 2D plane is a marked flat view that any other view leaves")
+{
+    MEditorViewCamera Camera;
+    Camera.ShowPlane(EEditorView::Front, TestPicture);
+    CHECK(Camera.GetPose().View == EEditorView::Front);
+    CHECK(Camera.GetPose().bPlane);
+    Camera.SwitchView(EEditorView::Front, TestPicture);
+    CHECK_FALSE(Camera.GetPose().bPlane);
+}
+
+TEST_CASE("The navigation disc rings the current view's ball and names each ball's view and key")
+{
+    FViewportData Data;
+    Data.GetPane().View.SwitchView(EEditorView::Top, TestPicture);
+    int32 Ringed = 0;
+    for (const FNavigationBall& Ball : FViewportNavigation::GetNavigation(Data))
+    {
+        Ringed += Ball.bCurrent ? 1 : 0;
+        if (Ball.View == EEditorView::Top)
+        {
+            CHECK(Ball.bCurrent);
+            CHECK(Ball.Name == "Top");
+            CHECK(Ball.Key == "7");
+        }
+        if (Ball.View == EEditorView::Back)
+        {
+            CHECK(Ball.Key == "Ctrl 1");
+        }
+    }
+    CHECK(Ringed == 1);
+
+    // Perspective and the 2D plane ring no ball
+    Data.GetPane().View.SwitchView(EEditorView::Perspective, TestPicture);
+    for (const FNavigationBall& Ball : FViewportNavigation::GetNavigation(Data))
+    {
+        CHECK_FALSE(Ball.bCurrent);
+    }
+    Data.GetPane().View.ShowPlane(EEditorView::Top, TestPicture);
+    for (const FNavigationBall& Ball : FViewportNavigation::GetNavigation(Data))
+    {
+        CHECK_FALSE(Ball.bCurrent);
+    }
+    CHECK(FViewportNavigation::GetViewLabel(Data).StartsWith("2D Plane"));
+}
+
+TEST_CASE("A click on a disc ball looks along its axis; a drag on the disc orbits in perspective")
+{
+    FViewportData Data;
+    Data.GetPane().PictureSize = TestPicture;
+    Data.GetPane().View.SwitchView(EEditorView::Perspective, TestPicture);
+
+    // A press and a release with no move between them
+    FViewportNavigation::PressDisc(Data, EEditorView::Right);
+    FViewportNavigation::DragDisc(Data, {.bClicked = true, .bDraggingLeft = true});
+    FViewportNavigation::DragDisc(Data, {});
+    CHECK_FALSE(Data.bDiscHeld);
+    CHECK(Data.GetPane().View.GetPose().View == EEditorView::Right);
+
+    // A drag from a ball turns the flat view into perspective and orbits it; letting go picks no view
+    const FVector Facing = Data.GetPane().View.GetPose().GetForward();
+    FViewportNavigation::PressDisc(Data, EEditorView::Top);
+    FViewportNavigation::DragDisc(Data, {.Delta = {1.0f, 0.0f}, .bDraggingLeft = true});
+    CHECK(Data.GetPane().View.GetPose().View == EEditorView::Right);
+    FViewportNavigation::DragDisc(Data, {.Delta = {20.0f, 0.0f}, .bDraggingLeft = true});
+    CHECK(Data.bOrbiting);
+    CHECK_FALSE(Data.GetPane().View.GetPose().IsOrthographic());
+    CHECK(FVector::DotProduct(Data.GetPane().View.GetPose().GetForward(), Facing) < 0.999f);
+    FViewportNavigation::DragDisc(Data, {});
+    CHECK_FALSE(Data.bOrbiting);
+    CHECK(Data.GetPane().View.GetPose().View == EEditorView::Perspective);
+
+    // The 2D plane never turns
+    Data.GetPane().View.ShowPlane(EEditorView::Top, TestPicture);
+    FViewportNavigation::PressDisc(Data, {});
+    FViewportNavigation::DragDisc(Data, {.Delta = {30.0f, 10.0f}, .bDraggingLeft = true});
+    FViewportNavigation::DragDisc(Data, {});
+    CHECK(Data.GetPane().View.GetPose().bPlane);
+    CHECK(Data.GetPane().View.GetPose().View == EEditorView::Top);
+}

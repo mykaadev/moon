@@ -65,7 +65,13 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
     Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
     Data.bFramed = false;
-    Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
+
+    // The mesh shows in perspective from above and aside, the view's own angles, until the user turns it
+    if (FEditorViewPose Pose = Data.View.GetPane().View.GetPose(); Pose.IsOrthographic())
+    {
+        Pose.View = EEditorView::Perspective;
+        Data.View.GetPane().View.MoveTo(Pose);
+    }
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
     return FCommandResult{.Message = FString::Format("Viewing {}.", MAssetRegistry::GetDisplayName(Entry))};
 }

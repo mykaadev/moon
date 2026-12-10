@@ -88,9 +88,12 @@ public: // Functions
 
     /**
      * Looks from NewView. Between perspective and orthographic, things at the target keep their size in a picture
-     * PictureSize pixels large
+     * PictureSize pixels large; from orthographic, perspective looks the same way
      */
     void SwitchView(EEditorView NewView, FVector2 PictureSize);
+
+    /** Looks at the scene's 2D plane from PlaneView, as SwitchView does, marked so an orbit never turns it */
+    void ShowPlane(EEditorView PlaneView, FVector2 PictureSize);
 
     /** Looks from NewPose at once, kept inside the view's limits */
     void MoveTo(const FEditorViewPose& NewPose);

@@ -202,16 +202,31 @@ void MEditorViewCamera::SwitchView(EEditorView NewView, FVector2 PictureSize)
     // A pixel at the target covers as much of the world before and after
     Goal.Reset();
     const float Height = PictureSize.Y;
-    if (Height >= 1.0f && Pose.IsOrthographic() && NewView == EEditorView::Perspective)
+    if (Pose.IsOrthographic() && NewView == EEditorView::Perspective)
     {
-        Pose.Distance = GetFocalPerHeight() * Height / Pose.PixelsPerCentimeter;
+        // Perspective looks the way the flat view looked: the yaw from its level right, the pitch from its forward
+        const FVector Forward = Pose.GetForward();
+        const FVector Right = Pose.GetRight();
+        Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Right.X, Right.Y));
+        Pose.Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Forward.Z, -1.0f, 1.0f)));
+        if (Height >= 1.0f)
+        {
+            Pose.Distance = GetFocalPerHeight() * Height / Pose.PixelsPerCentimeter;
+        }
     }
     else if (Height >= 1.0f && !Pose.IsOrthographic() && NewView != EEditorView::Perspective)
     {
         Pose.PixelsPerCentimeter = GetFocalPerHeight() * Height / Pose.Distance;
     }
     Pose.View = NewView;
+    Pose.bPlane = false;
     Pose = Clamp(Pose);
+}
+
+void MEditorViewCamera::ShowPlane(EEditorView PlaneView, FVector2 PictureSize)
+{
+    SwitchView(PlaneView, PictureSize);
+    Pose.bPlane = PlaneView != EEditorView::Perspective;
 }
 
 void MEditorViewCamera::MoveTo(const FEditorViewPose& NewPose)

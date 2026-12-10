@@ -114,11 +114,20 @@ struct FViewportData final
     /** True once the right button's hold moved the view, so letting go opens no menu */
     bool bFlew = false;
 
-    /** True while Alt and the left button orbit the perspective view */
+    /** True while Alt and the left button, or a drag on the navigation disc, orbit the perspective view */
     bool bOrbiting = false;
 
     /** The world point under the mouse when the orbit began, which the view turns around */
     FVector OrbitPivot{};
+
+    /** True while the left button, pressed on the navigation disc, is held */
+    bool bDiscHeld = false;
+
+    /** The view of the disc's ball the press began on; unset when it began on the disc's face */
+    TOptional<EEditorView> DiscBall{};
+
+    /** How far the mouse moved since the press on the disc, in pixels */
+    float DiscTravel = 0.0f;
 
     /** How fast the perspective view flies, in centimeters per second */
     float FlySpeed = 1000.0f;
