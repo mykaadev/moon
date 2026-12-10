@@ -28,6 +28,10 @@
   <a href="#-contributing">Contributing</a>
 </p>
 
+<p align="center">
+  <a href="https://discord.gg/pA5pJgSJb5"><img src="Engine/Docs/Images/Discord.png" width="480" alt="Join the moon Discord"></a>
+</p>
+
 ![Painted crates, lamps and rocks under moonlight, drawn by moon](Engine/Docs/Images/MoonlitYard.jpg)
 
 ## 👀 Summary
