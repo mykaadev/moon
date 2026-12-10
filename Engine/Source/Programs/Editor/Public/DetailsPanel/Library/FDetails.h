@@ -17,9 +17,6 @@ public: // Functions
     /** The id of the Details panel */
     static constexpr FStringView DetailsPanelId = "Scene.Details";
 
-    /** The id of the World Settings panel */
-    static constexpr FStringView WorldSettingsPanelId = "Scene.WorldSettings";
-
     /**
      * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
      * another selection
@@ -34,9 +31,6 @@ public: // Functions
 
     /** The line Details shows while the Asset Viewer is in front, which says where the asset's facts are */
     [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
-
-    /** The banner while the game plays, or empty */
-    [[nodiscard]] static FStringView GetPlayingBanner(class MEditor& Editor);
 
     // One entity
 
@@ -101,9 +95,9 @@ public: // Functions
     /** Gives the folder the typed name */
     static void RenameFolder(FDetailsData& Data, class MEditor& Editor);
 
-    // World Settings
+    // The open scene's settings, shown while nothing is selected
 
-    /** The top of World Settings, with the settings entity */
+    /** The scene's name and icon, with the settings entity */
     [[nodiscard]] static FWorldSettingsView GetWorldSettings(FDetailsData& Data, class MEditor& Editor);
 
     /** The settings entity's components, never filtered */

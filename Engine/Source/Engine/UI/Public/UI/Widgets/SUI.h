@@ -129,6 +129,9 @@ public: // Functions
     /** Draws a square icon button with a tooltip. True in the frame it is pressed */
     [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost);
 
+    /** Draws a quiet square icon button whose icon has IconColor. True in the frame it is pressed */
+    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor);
+
     /** Draws an entry of a sidebar: an icon and a label over the full width. True in the frame it is pressed */
     [[nodiscard]] static bool NavItem(EUIIcon Icon, FStringView Label, bool bSelected);
 
@@ -530,6 +533,9 @@ private: // Functions
 
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
+
+    /** Draws a square button of Kind with the icon centred in IconColor and a tooltip. True in the frame it is pressed */
+    [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor);
 
     /** Label with Icon in front of it, or Label alone when Icon is None */
     [[nodiscard]] static FString IconLabel(EUIIcon Icon, FStringView Label);

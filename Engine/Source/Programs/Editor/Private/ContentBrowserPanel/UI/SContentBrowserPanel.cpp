@@ -336,7 +336,6 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
     const FContentDetailsView Details = FContentBrowser::GetDetails(Data, Editor);
     if (!Details.bHasAsset)
     {
-        SUI::TextWrapped("Select an asset to rename, move or delete it.", EUITone::Faint);
         SUI::EndRegion();
         return;
     }

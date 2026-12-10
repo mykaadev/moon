@@ -280,8 +280,10 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
         SUI::MarkRowChanged();
     }
 
-    // Visible in the viewport: an eye that hides it there, in the editor only
-    if (SUI::IconButton(Row.bHidden ? EUIIcon::Hidden : EUIIcon::Visible, "Visible in viewport (editor only)"))
+    // Visible in the viewport: an eye that hides it there, in the editor only; a hidden row's eye stands out more
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    if (SUI::IconButton(Row.bHidden ? EUIIcon::Hidden : EUIIcon::Visible, "Visible in viewport (editor only)",
+            Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
     {
         FOutliner::ToggleHidden(Editor, Row.Entity);
     }
@@ -321,7 +323,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     {
         SUI::Indent(ArrowRoom);
     }
-    SUI::Icon(Row.Icon, Row.IconColor);
+    SUI::Icon(Row.Icon, Row.bHidden ? SUI::GetStyle().Colors.TextDim : Row.IconColor);
     SUI::SameLine(6.0f);
     if (Row.bRenaming)
     {

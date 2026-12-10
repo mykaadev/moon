@@ -158,17 +158,17 @@ struct FDetailsFolderView final
     bool bCanRename = false;
 };
 
-// The top of World Settings
+// The top of Details while nothing is selected: the open scene
 struct FWorldSettingsView final
 {
     /** The scene's name */
     FString Heading{};
 
-    /** Where the scene is kept */
+    /** Where the scene is kept, for the name's tooltip */
     FString Where{};
 
-    /** True while the game plays */
-    bool bPlaying = false;
+    /** The Scene kind's color, for its icon */
+    FColor IconColor{};
 
     /** The settings entity, or an invalid one when the world has none */
     MEntity Settings{};

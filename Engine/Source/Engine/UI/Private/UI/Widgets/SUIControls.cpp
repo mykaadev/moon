@@ -1,9 +1,9 @@
 #include "UI/Widgets/SUI.h"
 
-#include "UI/Widgets/SUIGlyphs.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUIDraw.h"
+#include "UI/Widgets/SUIGlyphs.h"
 
 bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
 {
@@ -104,12 +104,22 @@ bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Rese
 
 bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
 {
+    return DrawIconButton(Icon, Tooltip, Kind, FUIStyles::GetButtonColors(GetStyle(), Kind).Text);
+}
+
+bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor)
+{
+    return DrawIconButton(Icon, Tooltip, EUIButton::Ghost, IconColor);
+}
+
+bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor)
+{
     // The icon's own shape sits in the middle of the square, whatever room the font leaves around it
     const float Size = ImGui::GetFrameHeight();
     const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
-    SUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetButtonColors(GetStyle(), Kind).Text)));
+    SUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(IconColor)));
     SUI::Tooltip(Tooltip);
     return bPressed;
 }

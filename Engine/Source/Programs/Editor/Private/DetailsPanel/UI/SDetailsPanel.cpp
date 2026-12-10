@@ -34,19 +34,6 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
         Draw();
     },
     });
-    Tabs.Add({
-        .Id = FString(FDetails::WorldSettingsPanelId),
-        .OldIds = {"Level.WorldSettings"},
-        .Title = "World Settings",
-        .Group = "Scene",
-        .Icon = EUIIcon::Scene,
-        .DefaultDock = EUIDock::RightBottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
-    {
-        DrawWorldSettings();
-    },
-    });
     return Tabs;
 }
 
@@ -62,17 +49,13 @@ void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
 void SDetailsPanel::Draw()
 {
     FDetails::BeginFrame(Data, Editor);
-    if (const FStringView Banner = FDetails::GetPlayingBanner(Editor); !Banner.IsEmpty())
-    {
-        SUI::Message(EUITone::Warning, Banner);
-    }
     // A request to open Add that this page cannot honor is dropped, so it never opens later on another entity
     const EDetailsPage Page = FDetails::GetPage(Editor);
     Data.bOpenAddMenu = Data.bOpenAddMenu && Page == EDetailsPage::One;
     switch (Page)
     {
     case EDetailsPage::Nothing:
-        SUI::TextWrapped("Select an entity in the Outliner or the viewport.", EUITone::Faint);
+        DrawWorldSettings();
         break;
     case EDetailsPage::Folder:
         DrawFolder();
@@ -242,7 +225,6 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
 
 bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
 {
-    SUI::Separator();
     if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
     {
         FDetails::ToggleFolded(Data, Block.Key);
@@ -307,22 +289,17 @@ void SDetailsPanel::DrawFolder()
 
 void SDetailsPanel::DrawWorldSettings()
 {
-    // The open scene, then its settings entity's values
+    // The open scene, with where it is kept in its name's tooltip, then its settings entity's values
     const FWorldSettingsView View = FDetails::GetWorldSettings(Data, Editor);
-    SUI::Heading(View.Heading);
-    SUI::TextInFont(View.Where, EUIFont::Small, EUITone::Faint);
-    if (View.bPlaying)
-    {
-        SUI::Message(EUITone::Warning, "Playing: these are the play world's settings, and changes are gone when Play stops.");
-    }
+    SUI::Icon(EUIIcon::Scene, View.IconColor);
+    SUI::SameLine();
+    SUI::Text(View.Heading);
+    SUI::Tooltip(View.Where);
     if (!View.Settings.IsValid())
     {
-        SUI::TextWrapped("The world has no settings.", EUITone::Faint);
         return;
     }
     SUI::Space(4.0f);
     DrawComponents(FDetails::GetSettingsComponents(Data, Editor, View.Settings));
-    SUI::Space(4.0f);
-    SUI::TextInFont("Saved with the scene, in its World Settings object.", EUIFont::Small, EUITone::Faint);
     FDetails::EndSettingsFrame(Data, Editor, View.Settings, SUI::IsAnyItemActive());
 }

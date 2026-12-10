@@ -589,7 +589,7 @@ void MEditor::RegisterWindowCommands()
         .Id = "panel.show",
         .Title = "Show Panel",
         .Category = "View",
-        .Description = "Opens a panel and brings it to the front, such as --panel=Scene.WorldSettings.",
+        .Description = "Opens a panel and brings it to the front, such as --panel=Scene.History.",
         .Inputs = {{.Name = "panel", .Type = "panel id", .bRequired = true}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {

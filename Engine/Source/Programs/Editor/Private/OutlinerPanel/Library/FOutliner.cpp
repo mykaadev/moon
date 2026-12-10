@@ -219,7 +219,7 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
     View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
     View.bHidden = Editor.IsHiddenInEditor(Entity);
-    View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
+    View.NameTone = View.bHidden ? EUITone::Quiet : EUITone::Normal;
     View.bUnsaved = Row.bUnsaved;
     View.bHasChildren = Line.bHasChildren;
     View.bFolded = Line.bFolded;

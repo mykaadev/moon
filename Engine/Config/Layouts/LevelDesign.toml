@@ -53,4 +53,4 @@ Docks = ["RightBottom", "Right"]
 
 [Panels]
 Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Details", "Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
-Closed = ["Debug.Stats", "Debug.Insights", "Scene.WorldSettings", "Scene.Scenes", "Scene.History", "Scene.PrefabInstances"]
+Closed = ["Debug.Stats", "Debug.Insights", "Scene.Scenes", "Scene.History", "Scene.PrefabInstances"]

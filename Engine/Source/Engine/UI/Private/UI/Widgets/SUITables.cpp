@@ -228,7 +228,7 @@ bool SUI::WasDoubleClicked()
 bool SUI::BeginProperties(FStringView Id)
 {
     const FString Name(Id);
-    const ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_PadOuterX;
+    const ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_PadOuterX;
     if (!ImGui::BeginTable(Name.GetCStr(), 2, Flags))
     {
         return false;

@@ -35,7 +35,7 @@ A type is named without its prefix and the word Component: `FSpriteComponent` is
 
 ## World Settings
 
-Each scene has one **World Settings** entity, edited in the editor's World Settings tab. It holds the scene's plane (top-down or side), background color and sprite sort, the physics' gravity, and the settings that your game registers with `RegisterSceneSettings` ([World](World.md#a-subsystem)).
+Each scene has one **World Settings** entity, edited in the editor's Details while nothing is selected. It holds the scene's plane (top-down or side), background color and sprite sort, the physics' gravity, and the settings that your game registers with `RegisterSceneSettings` ([World](World.md#a-subsystem)).
 
 The project's `StartupScene` is the scene the game opens first. Set it in Project Settings, or with `scene.setStartup`. Code adds another scene's entities to the world with `Application.LoadScene(SceneId)` ([loading a scene](#loading-a-scene)). Settings for the whole game, rather than one scene, go in the project's [game settings](Assets.md#game-settings) file.
 

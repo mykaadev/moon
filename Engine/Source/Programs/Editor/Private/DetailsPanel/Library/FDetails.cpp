@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -55,13 +56,6 @@ FString FDetails::GetViewedAssetText(MEditor& Editor)
     const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Editor.FindViewedAsset());
     return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
-}
-
-FStringView FDetails::GetPlayingBanner(MEditor& Editor)
-{
-    return Editor.IsPlaying()
-        ? FStringView("Playing: changes here are made to the play world, and are gone when Play stops.")
-        : FStringView();
 }
 
 FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
@@ -297,9 +291,8 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
     }
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
-        .Where = Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder")
-                                    : FString::Format("Content/{}", Scene.GetReference()),
-        .bPlaying = Editor.IsPlaying(),
+        .Where = Scene.IsUntitled() ? FString("Not saved yet") : FString::Format("Content/{}", Scene.GetReference()),
+        .IconColor = FAssetThumbnails::GetTypeColor(EAssetType::Scene),
         .Settings = Settings,
     };
 }

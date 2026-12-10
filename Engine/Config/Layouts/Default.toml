@@ -58,5 +58,5 @@ Docks = ["RightTop"]
 
 [[Node]]
 Id = 9
-Tabs = ["Scene.Details", "Scene.WorldSettings"]
+Tabs = ["Scene.Details"]
 Docks = ["RightBottom", "Right"]

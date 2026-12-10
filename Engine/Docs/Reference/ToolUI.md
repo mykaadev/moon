@@ -59,6 +59,8 @@ Wrap game panels in `#if !ENGINE_BUILD_SHIPPING`: Shipping builds have no develo
 | Layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs`/`BeginTab`, `Splitter` |
 | Feedback | `Tooltip`, `Notify` (a message in the corner) |
 
+`IconButton` can take a color for its icon, such as a quiet eye on a row. `BeginProperties` draws no line between a label and its value: the striped rows separate them. Keep `Separator` for menus; inside a panel, spacing does the job.
+
 A label is also the widget's identity inside its panel; two widgets with the same label need `"Label##Unique"`.
 
 **Canvas.** For a graph, a timeline or a gizmo, `SUICanvas` takes a region and draws rectangles, lines and text in it, and reports the mouse. It clips what comes after it in its scope, so give it a block of its own:

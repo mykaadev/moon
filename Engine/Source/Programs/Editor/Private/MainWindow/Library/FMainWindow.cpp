@@ -35,8 +35,8 @@ static constexpr FStringView WorkPanels[] = {FOutliner::PanelId, FDetails::Detai
 /** The engine's debug tools, first in Window, Debug */
 static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
 
-/** The editor's panels that other places open: the view, the scene list and settings, the history, the asset viewer */
-static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId, FDetails::WorldSettingsPanelId,
+/** The editor's panels that other places open: the view, the scene list, the history, the asset viewer */
+static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId,
     FHistory::PanelId, FPrefabInstances::PanelId, FAssetViewer::PanelId, FProjectSettings::PanelId};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
