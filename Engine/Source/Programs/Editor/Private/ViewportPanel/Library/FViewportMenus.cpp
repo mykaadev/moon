@@ -94,7 +94,7 @@ void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
     Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
         {.Name = "editor.ViewportShow",
             .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"},
-        FString("Grid,Sprites,Icons,CameraFrames,Bounds"));
+        FString("Grid,Sprites,Icons,CameraFrames"));
     const FString& Shown = Data.ShowSetting.Get();
     for (const FViewportShownThing& Thing : ShownThings)
     {

@@ -38,6 +38,12 @@ public: // Functions
     /** What the mouse did over the picture, the gizmo first, then the navigation, then picking; true when the context menu opens */
     [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverNavigation);
 
+    /**
+     * Finds the entity a click would select, for its faint outline, when the mouse or the selection changed; none
+     * when the mouse is off the picture (bOverPicture false), over a gizmo, the selection, or while the view moves
+     */
+    static void UpdateHover(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverPicture);
+
     /** The tabs over the picture */
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
 

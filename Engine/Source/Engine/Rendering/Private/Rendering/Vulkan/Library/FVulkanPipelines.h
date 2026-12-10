@@ -21,6 +21,7 @@ enum class EBlend : uint8
     Add,       // Adds the color to what is there
     AlphaOver, // Straight alpha: the color by its alpha over what is there, kept by one minus alpha
     AlphaAdd,  // Straight alpha: the color by its alpha added to what is there
+    Max,       // Keeps the larger of the color and what is there, channel by channel
 };
 
 // How one pipeline is made: its shader file and entry points, the vertices it reads, how it blends

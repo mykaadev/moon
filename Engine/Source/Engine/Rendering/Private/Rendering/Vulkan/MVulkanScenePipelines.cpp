@@ -18,6 +18,10 @@
 #include "Shaders/Hzb.spv.h"
 #include "Shaders/Mesh.layout.h"
 #include "Shaders/Mesh.spv.h"
+#include "Shaders/Outline.layout.h"
+#include "Shaders/Outline.spv.h"
+#include "Shaders/OutlineMask.layout.h"
+#include "Shaders/OutlineMask.spv.h"
 #include "Shaders/Probe.layout.h"
 #include "Shaders/Probe.spv.h"
 #include "Shaders/Shadow.layout.h"
@@ -58,6 +62,10 @@ static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExpos
 static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
 static_assert(FShaderLayout::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
 static_assert(FShaderLayout::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(OutlineMaskLayout, "FPrimitive"));
+static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(OutlineMaskLayout, "FSection"));
+static_assert(FShaderLayout::Matches<FOutlineMaskConstants>(OutlineMaskLayout, "FOutlineMaskConstants"));
+static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
@@ -155,7 +163,8 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         return MakeError("Cannot create the 3D pipelines' layout.");
     }
     static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
-        FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants>);
+        FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants, FOutlineMaskConstants,
+        FOutlineConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
@@ -196,6 +205,11 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     Set(EScenePipeline::Probe, {.Shader = "Probe", .Spirv = ProbeSpirv, .Compute = "ProbeMain", .Label = "Probe"});
     Set(EScenePipeline::Shapes, {.Shader = "Shapes", .Spirv = ShapesSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Shapes"});
+    Set(EScenePipeline::OutlineMask, {.Shader = "OutlineMask", .Spirv = OutlineMaskSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Input = EVertexInput::Position, .Color = OutlineMaskFormat, .Blend = EBlend::Max,
+        .Label = "Outline mask"});
+    Set(EScenePipeline::Outline, {.Shader = "Outline", .Spirv = OutlineSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Outline"});
     Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
         .Label = "Sprites"});

@@ -359,7 +359,8 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
     return OutMin.X <= OutMax.X;
 }
 
-void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent)
+void FViewportScene::AddSelectionLines(
+    TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor BoundsColor)
 {
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     TArray<MEntity> Shown;
@@ -374,11 +375,40 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
     {
         return FindMeshBox(Assets, Entity, OutMin, OutMax);
     };
-    AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, FindBounds);
+    AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, BoundsColor, FindBounds);
+}
+
+FRenderOutline FViewportScene::MakeOutline(const FViewportData& Data, MEditor& Editor, FColor Accent)
+{
+    FRenderOutline Outline;
+    Outline.Color = Accent;
+    Outline.Scale = Data.Density;
+    if (Editor.IsViewingGame())
+    {
+        return Outline;
+    }
+    for (const MEntity Entity : Editor.GetSelectedEntities())
+    {
+        AddOutlined(Outline.Selected, Entity);
+    }
+    if (Data.HoveredEntity.IsValid() && !Editor.IsSelected(Data.HoveredEntity))
+    {
+        AddOutlined(Outline.Hovered, Data.HoveredEntity);
+    }
+    return Outline;
+}
+
+void FViewportScene::AddOutlined(TArray<uint32>& Numbers, MEntity Entity)
+{
+    Numbers.Add(Entity.GetNumber());
+    for (const MEntity Child : Entity.GetChildren())
+    {
+        AddOutlined(Numbers, Child);
+    }
 }
 
 void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
-    TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent,
+    TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, FColor BoundsColor,
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     const FViewportPane& Pane = Data.GetPane();
@@ -387,7 +417,12 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     const FDebugShape Style{.Kind = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
     if (Entities.Num() > MaxSelectionShapes)
     {
-        AddSelectionBox(Lines, Data, Entities, Style, FindMeshBounds);
+        if (Data.bShowBounds)
+        {
+            FDebugShape Bounds = Style;
+            Bounds.Color = BoundsColor;
+            AddSelectionBox(Lines, Entities, Bounds, FindMeshBounds);
+        }
         return;
     }
     const FCameraView Camera = Pane.View.GetCameraView();
@@ -409,7 +444,7 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
         FVector Max;
         if (Data.bShowBounds && FindMeshBounds(Entity, Min, Max))
         {
-            AddBox(Lines, World, Min, Max, Accent, Style.Thickness, Style.bOnTop);
+            AddBox(Lines, World, Min, Max, BoundsColor, Style.Thickness, Style.bOnTop);
         }
 
         // The main selection again over everything, faintly, so it is found behind walls
@@ -427,8 +462,8 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     }
 }
 
-void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data,
-    TArrayView<const MEntity> Entities, const FDebugShape& Style,
+void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<const MEntity> Entities,
+    const FDebugShape& Style,
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // Each entity's mesh box, or a meter around its place
@@ -441,7 +476,7 @@ void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewport
         FVector BoxMax = World.Location + FVector::One() * 50.0f;
         FVector LocalMin;
         FVector LocalMax;
-        if (Data.bShowBounds && FindMeshBounds(Entity, LocalMin, LocalMax))
+        if (FindMeshBounds(Entity, LocalMin, LocalMax))
         {
             World.TransformBox(LocalMin, LocalMax, BoxMin, BoxMax);
         }

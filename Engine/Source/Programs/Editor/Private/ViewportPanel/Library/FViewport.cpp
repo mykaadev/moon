@@ -166,6 +166,29 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     return false;
 }
 
+void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, bool bOverPicture)
+{
+    const bool bMoving = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle || Data.bFlying;
+    if (!bOverPicture || bMoving || Editor.IsPlaying() || Data.Drag.Part != EGizmoPart::None
+        || Data.Hovered != EGizmoPart::None)
+    {
+        Data.HoveredEntity = MEntity();
+        Data.HoverPixel.Reset();
+        return;
+    }
+
+    // Picking traces meshes, so it runs again only when the mouse moved or the selection changed
+    const FVector2 Mouse = Input.Mouse * Data.Density;
+    if (Data.HoverPixel.IsSet() && Data.HoverPixel.GetValue() == Mouse && Data.HoverSelection == Editor.GetSelectionSerial())
+    {
+        return;
+    }
+    Data.HoverPixel = Mouse;
+    Data.HoverSelection = Editor.GetSelectionSerial();
+    const MEntity Hit = MEditor::GetSelectable(Pick(Data, Editor, Mouse, nullptr));
+    Data.HoveredEntity = Hit.IsValid() && !Editor.IsSelected(Hit) ? Hit : MEntity();
+}
+
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};

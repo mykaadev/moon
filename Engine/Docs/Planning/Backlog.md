@@ -40,6 +40,11 @@
 | Modules outside Core still call the standard library where `FSystem`, `FMemory` and `FMath` now exist: clocks, sleeps and environment values in FCookedFile, FImageFile, FGltfFile, MAudio, MSound, FCook and MVulkanDevice; `std::memcpy` in FCookedFile and FImageFile; a few math calls (SInsights' `std::ceil`, MVulkanScene, FScatterRules' `frexp`/`ldexp`) | the Core cleanup moved only Core and the files it touched | each module's cleanup moves its calls onto the Core libraries |
 | The packed-bytes reader and writer of `.mtrace` files (`Put`, `Take`, `PutText`, `TakeText`, with bounds checks) is private to the trace recording, while FCookedFile and FImageFile copy values in and out by hand | one user so far | a shared Core library of packed values that all three use, made when the cooked and image files move over |
 | Six files outside Core still end a lambda with `} });` from an older formatter setting (MScatter, MTerrain, FAreas, MFlipbooks, FProjectSettings, FViewportScene) | the formatter no longer makes it, but formatting again does not undo it | each module's cleanup puts the closing braces on their own lines by hand |
+| The selection outline draws cut-out materials (leaves, fences) as whole cards, since its mask ignores alpha | the mask pass reads positions only, as the cheapest pass | the cut-out entry of the mask shader reading the base color's alpha, as shadows do |
+| The outline finds meshes by entity number, which the drop preview's entities share with the scene's, so a preview entity whose number matches a selected one is outlined too | the instance records carry only the number | the overlay bit in the outline's ids, as the mesh tracker's keys have it |
+| The hovered outline shows only in the active pane, and finding it traces meshes on the CPU each time the mouse moves | picking reuses the click's trace | an id read back from the outline mask or a GPU pick under the mouse |
+| Show ▸ Bounds draws the box solid, where the boards draw it dashed (5 4) | debug lines have no dash pattern | a dash length on `FDebugShape` lines |
+| A selected sprite shows its accent edges, not the silhouette outline meshes get | sprites draw outside the instance scene that the outline masks | sprites in the outline's mask pass |
 
 ## Shortcuts to evaluate
 

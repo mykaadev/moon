@@ -277,37 +277,35 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
         World.Each<FTransformComponent>(AddMarker);
     }
 
-    // The selected sprites' bounds
-    if (Data.bShowBounds)
+    // The selected sprites' edges in the accent: a sprite is its own flat outline
+    const FScenePlane Plane = FScenePlane::Of(World);
+    for (const MEntity Entity : Editor.GetSelectedEntities())
     {
-        const FScenePlane Plane = FScenePlane::Of(World);
-        for (const MEntity Entity : Editor.GetSelectedEntities())
+        const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
+        const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
+        if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
         {
-            const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
-            const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
-            if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
-            {
-                continue;
-            }
-            const float SpriteDepth = Plane.GetDepth(Transform->World.Location);
-            const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, *Sprite, *Transform);
-            for (int32 Index = 0; Index < 4; ++Index)
-            {
-                Marks.Lines.Add({
-                    .Kind = EDebugShape::Line3D,
-                    .From = Plane.FromPlane(Corners[Index], SpriteDepth),
-                    .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth),
-                    .Thickness = 1.5f * Data.Density,
-                    .bOnTop = true,
-                    .Color = Accent,
-                });
-            }
+            continue;
+        }
+        const float SpriteDepth = Plane.GetDepth(Transform->World.Location);
+        const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, *Sprite, *Transform);
+        for (int32 Index = 0; Index < 4; ++Index)
+        {
+            Marks.Lines.Add({
+                .Kind = EDebugShape::Line3D,
+                .From = Plane.FromPlane(Corners[Index], SpriteDepth),
+                .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth),
+                .Thickness = 1.5f * Data.Density,
+                .bOnTop = true,
+                .Color = Accent,
+            });
         }
     }
     return Marks;
 }
 
-FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor)
+FViewportOverlayView FViewportDrawing::GetOverlay(
+    const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor, FColor Muted)
 {
     const FViewportPane& Pane = Data.GetPane();
     ENGINE_TRACE_SCOPE("Editor.Overlay");
@@ -349,8 +347,8 @@ FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEd
         AddCameraFrames(Overlay, Data, Editor, Accent, Faint);
     }
 
-    // What the selection shows in 3D: a camera's frustum, a sun's direction, a mesh's box
-    FViewportScene::AddSelectionLines(Overlay.Lines, Data, Editor, Accent);
+    // What the selection shows in 3D: a camera's frustum, a sun's direction, a mesh's box with Bounds shown
+    FViewportScene::AddSelectionLines(Overlay.Lines, Data, Editor, Accent, Muted);
 
     // The gizmo of the tool on the selection: arrows, rings, or boxes, with the handle under the mouse or dragged lit
     const MEntity Selection = Editor.GetSelection();

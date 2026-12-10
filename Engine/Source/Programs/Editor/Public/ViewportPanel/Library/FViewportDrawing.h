@@ -9,7 +9,7 @@
 // say pixels
 //
 //     const TArray<FSpriteQuad> Quads = FViewportDrawing::GatherSprites(Data, Editor, FindTexture);
-//     const FViewportOverlayView Overlay = FViewportDrawing::GetOverlay(Data, Editor, Accent, Faint, GridColor);
+//     const FViewportOverlayView Overlay = FViewportDrawing::GetOverlay(Data, Editor, Accent, Faint, GridColor, Muted);
 class FViewportDrawing final
 {
 public: // Functions
@@ -46,10 +46,10 @@ public: // Functions
 
     /**
      * What the current pane draws over its picture while editing, apart from the marks: the grid in GridColor, camera
-     * frames and the selection's lines in the scene, the texts and the gizmo on the canvas
+     * frames and the selection's lines in the scene, with mesh bounds in Muted, the texts and the gizmo on the canvas
      */
     [[nodiscard]] static FViewportOverlayView GetOverlay(
-        const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor);
+        const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor, FColor Muted);
 
     /** What the picture says while the game plays */
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);

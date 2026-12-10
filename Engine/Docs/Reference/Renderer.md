@@ -27,13 +27,23 @@ A 3D scene runs these steps, all recorded into the frame's one command buffer. U
 send changes ─► cull ─────► shadows ─────► meshes ─────► pyramid, cull again ──► meshes ─► exposure ────► bloom
 Render.Upload   GPU.Culling GPU.Shadows    GPU.Meshes    GPU.Meshes.Occlusion              GPU.Exposure   GPU.Bloom
                                                          (occlusion culling only)
-then, inside the target:  tonemap ─► marks that test depth ─► 2D batches ─► marks on top
-                          GPU.Tonemap
+then, inside the target:  tonemap ─► marks that test depth ─► outline ─► 2D batches ─► marks on top
+                          GPU.Tonemap                        GPU.Outline
 ```
 
 `Render.Upload` is CPU time; the rest is GPU time. The scene's GPU zones up to bloom sit inside `GPU.Scene`, and every pass inside `GPU.Draw`, within `GPU.Frame`; `GPU.UI` draws the UI and `GPU.Copy` copies the frame into the window.
 
 Each step starts and ends its drawing on any image directly (Vulkan's dynamic rendering), with no render pass objects to set up. A scene with no meshes skips everything up to bloom: it clears its depth and draws its marks over the target's own background (`Render.Scenes.Empty` counts them).
+
+### The selection outline
+
+A tool outlines meshes by entity number through `FRenderFrame::Outline` (the editor: the selection with everything under it, and the entity under the mouse); games leave it empty and pay nothing.
+
+```cpp
+Frame.Outline = {.Selected = {Crate.GetNumber()}, .Hovered = {}, .Color = Accent, .Scale = Density};
+```
+
+After bloom, `GPU.Outline.Mask` draws the full-detail runs of those meshes into a small RGBA8 mask, kept with the largest value: one channel says a pixel is covered, the next whether the scene's depth shows it there. Inside the target, after the marks that test depth, one full-screen pass looks a few pixels around each pixel outside the mask and draws the accent where the mask's edge is near: full strength where the mesh is seen, 35 % where something covers it, half strength and thinner for the hovered one. The line lies only outside the mask, so touching meshes share one outline. Cut-out materials outline their whole cards.
 
 ### Two frames in flight
 

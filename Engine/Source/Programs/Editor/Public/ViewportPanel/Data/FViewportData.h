@@ -87,7 +87,7 @@ struct FViewportData final
     bool bShowSprites = true;
     bool bShowIcons = true;
     bool bShowCameraFrames = true;
-    bool bShowBounds = true;
+    bool bShowBounds = false;
 
     /** True while a prefab's origin, where an instance's place is, shows in its tab */
     bool bShowPivot = true;
@@ -107,6 +107,13 @@ struct FViewportData final
 
     /** The gizmo part under the mouse, lit to show that a press takes it */
     EGizmoPart Hovered = EGizmoPart::None;
+
+    /** The entity a click would select, outlined faintly; none over the selection, a gizmo or while the view moves */
+    MEntity HoveredEntity;
+
+    /** The mouse pixel and the editor's selection serial HoveredEntity was found for */
+    TOptional<FVector2> HoverPixel;
+    uint64 HoverSelection = 0;
 
     /** True while the right button flies the perspective view */
     bool bFlying = false;

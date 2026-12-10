@@ -4,6 +4,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanMeshPass.h"
+#include "Rendering/Vulkan/Library/FVulkanOutline.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanPostProcess.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
@@ -81,6 +82,12 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
         FVulkanPostProcess::DrawTonemap(Pass);
     }
     FVulkanShapes::Draw(Pass, 0, Pass.GetSlot().TestedShapes);
+
+    // The outline goes over the shapes that test depth, such as the grid
+    if (!IsEmpty(Scene))
+    {
+        FVulkanOutline::Draw(Pass);
+    }
 }
 
 void MVulkanScene::DrawForeground(
@@ -232,6 +239,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     FVulkanCulling::Finish(Pass, Instances, bDraws);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
+    FVulkanOutline::RecordMask(Pass, Instances);
     UploadShapes(Pass, Shadows);
 
     // What the tonemap and the shapes read, ready before the target's drawing starts

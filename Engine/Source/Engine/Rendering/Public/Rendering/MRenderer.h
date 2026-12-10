@@ -125,6 +125,9 @@ public: // Functions
      */
     void ResetInstances(int32 Scene);
 
+    /** Outlines the meshes Outline lists over the current scene; nothing without a scene */
+    void SetOutline(FRenderOutline Outline);
+
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
 

@@ -127,6 +127,9 @@ struct FDrawScene final
     /** The lines, points and billboards over the scene */
     TArray<FDrawShape> Shapes;
 
+    /** The meshes outlined over the scene; empty for none, which skips the outline's passes */
+    FRenderOutline Outline;
+
     /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
     TOptional<FVector2> ProbePixel;
 

@@ -73,16 +73,27 @@ public: // Functions
     /** The box around World's entities with meshes; a mesh not loaded yet counts as a meter around its place. False when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
 
-    /** Adds to Lines what the shown selection draws in the current pane: a camera's frustum, a sun's direction and a mesh's box */
-    static void AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent);
+    /**
+     * Adds to Lines what the shown selection draws in the current pane: a camera's frustum and a sun's direction in
+     * Accent, and with Bounds shown a mesh's box in BoundsColor
+     */
+    static void AddSelectionLines(
+        TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor BoundsColor);
 
     /**
-     * Adds to Lines what Entities draw when selected, Primary faintly on top in perspective; past 256 entities, one box
-     * around them all. FindMeshBounds gives an entity's own mesh box
+     * Adds to Lines what Entities draw when selected, Primary faintly on top in perspective; with Bounds shown, each
+     * mesh's box in BoundsColor, or past 256 entities one box around them all. FindMeshBounds gives an entity's own
+     * mesh box
      */
     static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
-        TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent,
+        TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, FColor BoundsColor,
         const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
+
+    /**
+     * What the renderer outlines in the current pane: the shown selection and everything under it, and the entity a
+     * click would select, faintly, with everything under it. Empty while the game's camera shows the world
+     */
+    [[nodiscard]] static FRenderOutline MakeOutline(const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
     /**
      * How far along Ray it meets a mesh placed at Transform: its box from BoundsMin to BoundsMax, then the triangles of
@@ -135,9 +146,12 @@ private:
     /** The CPU triangles of mesh Id, or null while not loaded; bWait reads them now instead of asking the loader */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
+    /** Adds the numbers of Entity and of everything under it to Numbers */
+    static void AddOutlined(TArray<uint32>& Numbers, MEntity Entity);
+
     /** Adds to Lines one box around all of Entities: their mesh boxes, else a meter around their places, in the look of Style */
-    static void AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data,
-        TArrayView<const MEntity> Entities, const FDebugShape& Style,
+    static void AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<const MEntity> Entities,
+        const FDebugShape& Style,
         const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
 
     /**

@@ -279,6 +279,28 @@ struct FRenderMesh final
     uint64 PartKey = 0;
 };
 
+// The meshes a tool outlines over the scene: a line hugging what is selected, fainter where something covers it, and a
+// faint one around what the mouse is over. Each list holds the numbers of the entities whose meshes it outlines
+//
+//     Frame.Outline = {.Selected = {Crate.GetNumber()}, .Color = Accent};
+struct FRenderOutline final
+{
+    /** The entities drawn with the full outline */
+    TArray<uint32> Selected;
+
+    /** The entities drawn with the faint outline */
+    TArray<uint32> Hovered;
+
+    /** The outline's color, in display values */
+    FColor Color = FColor::White();
+
+    /** Pixels per point of the display, which widens the lines */
+    float Scale = 1.0f;
+
+    /** True when nothing is outlined, so the scene skips the outline's passes */
+    [[nodiscard]] bool IsEmpty() const { return Selected.IsEmpty() && Hovered.IsEmpty(); }
+};
+
 // A texture loaded into GPU memory from an image, as the textures view lists it
 struct FResidentTexture final
 {

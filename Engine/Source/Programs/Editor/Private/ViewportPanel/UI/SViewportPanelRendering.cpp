@@ -157,6 +157,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
         FRenderFrames::AddDebugShapes(*Debug, World, Frame.DebugShapes);
         FPhysicsShapes::AddToFrame(Debug, World, 1.0f, Frame);
     }
+    Frame.Outline = FViewportScene::MakeOutline(Data, Editor, SUI::GetStyle().Colors.Accent);
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Data.DropPreview.Get());
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);

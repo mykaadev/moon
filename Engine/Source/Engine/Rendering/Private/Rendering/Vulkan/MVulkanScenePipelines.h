@@ -36,6 +36,9 @@ enum class EScenePipeline : uint8
 
     /** Lines, points and billboards over the scene */
     Shapes,
+    /** The outlined meshes into their mask, and the outline drawn from it over the target */
+    OutlineMask,
+    Outline,
 
     /** 2D sprites drawn over what is there, and 2D layers added to it */
     Sprites,
@@ -79,6 +82,9 @@ public: // Functions
 
     /** The format of depth: 1 at the near plane, toward 0 far away. Shadow maps use it too, 1 nearest the sun */
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
+
+    /** The format of the outline's mask: each outline's cover and whether the scene shows it */
+    static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;
 
     /** The bytes of push constants the layout takes */
     static constexpr uint32 PushConstantBytes = 128;
