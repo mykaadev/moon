@@ -16,6 +16,8 @@ When a stop's code was renamed or moved, the page keeps the stop's last good exc
 - **Stops to fix**: point them at the new place in `Content.py`.
 - **Stops whose code changed**: their text may need a word or two.
 
+The tour is documentation for visitors, so it speaks of the engine only. Naming another engine or a sample project also fails the check.
+
 Check before a push: `python3 Engine/Docs/Tour/Tour.py --check`
 
 ## Setting it up

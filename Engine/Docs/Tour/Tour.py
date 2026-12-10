@@ -15,13 +15,13 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from Content import FAM, ROUTES, S, TRUNK, UE
+from Content import FAMILIES, ROUTES, STOPS, TRUNK
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
 ALIASES = {
     'E': 'Engine/Source/Engine/',
     'P': 'Engine/Source/Programs/',
-    'O': 'Projects/Outpost/',
+    'T': 'Engine/Templates/Blank/',
     'C': 'Engine/CMake/',
 }
 LANGUAGES = {'cmake': 'cmake', 'txt': 'cmake', 'sh': 'sh', 'toml': 'toml', 'input': 'toml'}
@@ -33,6 +33,10 @@ KEYWORDS = set(
 TOKEN = re.compile(
     r'(?P<s>"(?:\\.|[^"\\\n])*")|(?P<c>//.*|/\*.*?\*/)|(?P<m>#\s*(?:define|include|if|endif|else)\b)'
     r'|(?P<n>\b\d[\w.]*\b)|(?P<w>[A-Za-z_]\w*)')
+
+
+# Names that do not belong in the tour: other engines, and the projects that only test this one
+BANNED = re.compile(r'\b\w*(unreal|unity3d|godot|outpost|moon ?miner|sandbox|rover)\w*', re.IGNORECASE)
 
 
 class Missing(Exception):
@@ -85,35 +89,34 @@ def colored(line, language):
 def build(previous):
     """Returns the tour, the problems, and the stops whose code changed since previous"""
     stops, problems, changed = {}, [], []
-    for key, stop in S.items():
+    for key, stop in STOPS.items():
         old = previous.get('stops', {}).get(key)
-        data = dict(t=stop['title'], x=stop['text'], u=stop['ue'])
-        if stop['body']:
-            data['b'] = stop['body']
-        if stop['src']:
-            try:
-                path, number, lines = excerpt(*stop['src'])
-                for text in stop['hi']:
-                    if not any(text in l for l in lines):
-                        problems.append(f'{key}: the excerpt no longer has "{text}", which the text talks about')
-                language = LANGUAGES.get(path.split('.')[-1], 'cpp')
-                data['f'], data['n'] = path, number
-                data['c'] = ''.join(
-                    f'<span class="l{" h" if any(h in l for h in stop["hi"]) else ""}"><b>{number + i}</b>'
-                    f'{colored(l, language)}\n</span>' for i, l in enumerate(lines))
-            except Missing as missing:
-                problems.append(f'{key}: {missing}')
-                if not old or 'c' not in old:
-                    continue
-                data.update({k: old[k] for k in ('f', 'n', 'c')})
+        data = dict(t=stop['title'], x=stop['text'])
+        try:
+            path, number, lines = excerpt(*stop['source'])
+            for text in stop['highlights']:
+                if not any(text in l for l in lines):
+                    problems.append(f'{key}: the excerpt no longer has "{text}", which the text talks about')
+            language = LANGUAGES.get(path.split('.')[-1], 'cpp')
+            data['f'], data['n'] = path, number
+            data['c'] = ''.join(
+                f'<span class="l{" h" if any(h in l for h in stop["highlights"]) else ""}"><b>{number + i}</b>'
+                f'{colored(l, language)}\n</span>' for i, l in enumerate(lines))
+        except Missing as missing:
+            problems.append(f'{key}: {missing}')
+            if not old or 'c' not in old:
+                continue
+            data.update({k: old[k] for k in ('f', 'n', 'c')})
         if old and plain(old.get('c', '')) != plain(data.get('c', '')):
             changed.append(f'{key}: {data["f"]}')
+        for word in {m.group() for m in BANNED.finditer(' '.join([stop['title'], stop['text'], plain(data['c'])]))}:
+            problems.append(f'{key}: says "{word}", which does not belong in the tour')
         stops[key] = data
     routes = []
-    for id, title, family, subtitle, summary, path, tryit in ROUTES:
-        routes.append(dict(id=id, t=title, f=family, s=subtitle, x=summary, p=[k for k in path if k in stops], y=tryit))
-        problems += [f'route {id}: there is no stop {k}' for k in path if k not in S]
-    return dict(stops=stops, routes=routes, trunk=TRUNK, fam=FAM, ue=UE), problems, changed
+    for id, title, family, subtitle, summary, path in ROUTES:
+        routes.append(dict(id=id, t=title, f=family, s=subtitle, x=summary, p=[k for k in path if k in stops]))
+        problems += [f'route {id}: there is no stop {k}' for k in path if k not in STOPS]
+    return dict(stops=stops, routes=routes, trunk=TRUNK, fam=FAMILIES), problems, changed
 
 
 def plain(code):
