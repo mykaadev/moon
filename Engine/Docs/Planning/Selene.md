@@ -80,7 +80,7 @@ Estimates are focused weeks and are guesses. The review expects more.
 - `show clusters` (a color per cluster) and `show clustercull` (culled by frustum, cone or pyramid in three colors).
 - Sandbox scene **Selene/Clusters**: a dense cliff wall with crates behind it under a low sun. Benchmark: camera and shadow triangles, cull ms, against the same mesh without Selene.
 - Only the cook builds clusters, so meshoptimizer stays out of games. A Selene mesh loaded with no cooked file draws the old way, with a warning once.
-- The visibility word is one per primitive today. Clusters need one per cluster of each drawn instance, with their own size, clear and remake rules; the per-primitive fill and the `bLastCleared` remake do not carry over.
+- The visibility word is one per primitive today. Clusters need one per cluster of each drawn instance, with their own size, clear and remake rules; the per-primitive fill and the `bLastCleared` remake do not carry over. A test with clusters of one mesh that disagree (one hidden, one seen) proves the atomic OR, which today's meshes cannot show.
 - The cook key gains a Selene builder version, with the pinned meshoptimizer commit in it, and hashes the parsed import settings rather than the `.meta` file's bytes, so line endings or key order do not cook again.
 - A changed `.meta` file reloads the mesh, so the Selene toggle shows at once; the GPU pages of the old mesh are freed only after the frames that use them.
 - The Selene/Clusters benchmark is the dense-mesh baseline, measured without Selene before the cluster path lands.
