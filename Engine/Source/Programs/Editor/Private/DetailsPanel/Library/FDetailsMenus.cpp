@@ -4,9 +4,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/MComponentRegistry.h"
 #include "DetailsPanel/Library/FDetailsSteps.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
-#include "Platform/Library/FPlatformShell.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "UI/Widgets/SUI.h"
 
@@ -42,6 +40,39 @@ bool FDetails::TakePropertyMenuRequest(FDetailsData& Data)
     return bOpen;
 }
 
+TArray<FMenuItem> FDetails::BuildMoreMenu(MEditor& Editor)
+{
+    // Copy Id for one entity with an id, the folds, and Delete; nothing while no entity is selected
+    TArray<FMenuItem> Items;
+    const MEntity Entity = Editor.GetSelection();
+    if (!Entity.IsValid())
+    {
+        return Items;
+    }
+    const bool bOne = Editor.GetSelectedEntities().Num() == 1;
+    if (bOne && Entity.GetId().IsValid())
+    {
+        Items.Add(FMenus::Action("Copy Id", EDetailsAction::CopyId));
+    }
+    Items.Add(FMenus::Action("Collapse All", EDetailsAction::CollapseAll));
+    Items.Add(FMenus::Action("Expand All", EDetailsAction::ExpandAll));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "entity.delete", {}, {}, EUITone::Error));
+    return Items;
+}
+
+TArray<FMenuItem> FDetails::BuildComponentMenu(const FDetailsComponentView& Block)
+{
+    TArray<FMenuItem> Items;
+    if (Block.bRemovable)
+    {
+        FMenuItem Remove = FMenus::Action("Remove", EDetailsAction::RemoveComponent, false, true, Block.Key);
+        Remove.Tone = EUITone::Error;
+        Items.Add(MoveTemp(Remove));
+    }
+    return Items;
+}
+
 TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
@@ -51,24 +82,16 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
         Items.Add(FMenus::Note(Target.GetError().Message));
         return Items;
     }
-    const FPropertyInfo& Property = *Target->Property;
-    const bool bStruct = Property.Kind == EPropertyKind::Struct;
-    const FString KindName = bStruct
-        ? Property.Struct->DisplayName
-        : (Property.Kind == EPropertyKind::Enum ? Property.Enum->Name
-                                                : FString(FReflection::GetKindName(Property.Kind)));
-    Items.Add(FMenus::Header(FString::Format("{} \xC2\xB7 {}", Data.ContextPath, KindName)));
 
+    // Copy and Paste, then back to the prefab's value on an instance, or to the default
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
-    Items.Add(FDetailsSteps::GetResetItem(Editor, *Target, Data.ContextPath, Reference));
-    if (!bStruct)
+    if (Target->Property->Kind != EPropertyKind::Struct)
     {
-        FDetailsSteps::AddValueItems(Items, Editor, Property, Data.ContextPath, Reference);
+        FDetailsSteps::AddValueItems(Items, Editor, *Target->Property, Data.ContextPath, Reference);
+        Items.Add(FMenus::Separator());
     }
-    Items.Add(FMenus::Separator());
-    FDetailsSteps::AddSourceItems(Items, Property);
-    Items.Add(FMenus::Separator());
-    Items.Add(FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference));
+    const TOptional<FMenuItem> Revert = FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference);
+    Items.Add(Revert.IsSet() ? Revert.GetValue() : FDetailsSteps::GetResetItem(Editor, *Target, Data.ContextPath, Reference));
     FMenus::AddExtensions(
         Items, Editor, "Details.Property", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath));
     return Items;
@@ -85,26 +108,27 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
     case EDetailsAction::AddComponent:
         FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), Item.Value, true);
         break;
+    case EDetailsAction::RemoveComponent:
+        FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), Item.Value, false);
+        break;
     case EDetailsAction::CopyValue:
         if (const TResult<FPropertyTarget> Target = FDetailsSteps::FindContext(Data, Editor); Target.IsOk())
         {
             SUI::CopyToClipboard(FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object)));
         }
         break;
-    case EDetailsAction::CopyPath:
-        SUI::CopyToClipboard(Data.ContextPath);
-        break;
-    case EDetailsAction::ShowSource:
-        if (const TResult<FPropertyTarget> Target = FDetailsSteps::FindContext(Data, Editor); Target.IsOk())
+    case EDetailsAction::CopyId:
+        SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
+        return {.Message = FString::Format("Copied the id of {}.", Editor.GetSelection().GetName()), .Kind = EUINotify::Success};
+    case EDetailsAction::CollapseAll:
+    case EDetailsAction::ExpandAll:
+        Data.Folded.SetNum(0);
+        if (static_cast<EDetailsAction>(Item.Action) == EDetailsAction::CollapseAll)
         {
-            const FPropertyInfo& Property = *Target->Property;
-            if (const TResult<void> Opened = FPlatformShell::OpenFile(Property.SourceFile); Opened.IsError())
+            for (const FComponentPart& Part : Editor.GetApplication().GetComponentTypes().GetParts(Editor.GetSelection()))
             {
-                return {.Message = Opened.GetError().Message, .Kind = EUINotify::Warning};
+                Data.Folded.Add(Part.Key);
             }
-            return {.Message = FString::Format("{} is declared at line {} of {}.", Property.Name, Property.SourceLine,
-                        FPath::GetFileName(Property.SourceFile)),
-                .Kind = EUINotify::Info};
         }
         break;
     }

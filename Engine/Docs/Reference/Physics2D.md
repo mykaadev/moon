@@ -64,7 +64,7 @@ To ask instead of listening, use the physics subsystem: `IsTouching(A, B)`, `Get
 | turning | degrees per second, counterclockwise |
 | gravity | centimeters per second squared |
 
-Bodies lie on the scene's plane, top-down or side ([Rendering](Rendering.md#cameras)). Gravity is set per scene in **World Settings → Physics 2D**: zero for a top-down game, about `(0, -980)` for a side view. `GravityScale` on a body changes how strongly it pulls that body. A body under a parent entity simulates in world space, and its local transform is written back relative to the parent.
+Bodies lie on the scene's plane, top-down or side ([Rendering](Rendering.md#cameras)). Gravity is set per scene in the World Settings panel, under **Physics 2D** (`panel.show --panel=Scene.WorldSettings`): zero for a top-down game, about `(0, -980)` for a side view. `GravityScale` on a body changes how strongly it pulls that body. A body under a parent entity simulates in world space, and its local transform is written back relative to the parent.
 
 The same history always gives the same result, so replays and tests repeat exactly.
 

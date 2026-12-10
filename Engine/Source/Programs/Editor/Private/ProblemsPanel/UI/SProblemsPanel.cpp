@@ -8,7 +8,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
     : SEditorPanel(InEditor)
 {
@@ -40,7 +39,7 @@ void SProblemsPanel::Draw()
     const TArray<FProblemView> Problems = FProblems::GetViews(Editor);
     if (Problems.IsEmpty())
     {
-        SUI::Message(EUITone::Ok, "No problems: every reference points at something that exists.");
+        SUI::Text("No problems.", EUITone::Faint);
         return;
     }
     for (const FProblemView& Problem : Problems)

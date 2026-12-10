@@ -26,15 +26,15 @@ void SDeveloperInput::Start()
 {
     Application.GetUI().GetPanels().Register({
         .Id = FString(InputPanelId),
-        .Title = "Input",
+        .Title = "Input Monitor",
         .Group = "Debug",
         .Icon = EUIIcon::Play,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            DrawPanel();
-        },
+    {
+        DrawPanel();
+    },
     });
     Data.bStarted = true;
 }
@@ -140,7 +140,7 @@ void SDeveloperInput::DrawEvents()
     }
     if (Data.Events.IsEmpty())
     {
-        SUI::LogLine("Press keys or buttons; what they do shows here.", EUITone::Faint);
+        SUI::LogLine("Press a key or a button to see its actions.", EUITone::Faint);
     }
     SUI::EndLog(false);
 }

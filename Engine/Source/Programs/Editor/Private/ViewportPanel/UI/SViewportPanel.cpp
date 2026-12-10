@@ -90,9 +90,9 @@ void SViewportPanel::SetView(EEditorView View)
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
 {
-    const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
+    const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        return FViewportMenus::RunMenuItem(Data, Editor, Item, Choice);
+        return FViewportMenus::RunMenuItem(Data, Editor, Item);
     };
     SMenuList::DrawAndRun(Items, Run);
 }
@@ -355,7 +355,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
         }
     }
 
-    // The view mode's legend, above the navigation disc and the line of hints beside it
+    // The view mode's legend, above the navigation disc
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     if (const FDebugCategory* const Mode = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr)
     {
@@ -407,13 +407,27 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
             Data.GetPane().View.SwitchView(Ball.View, Data.GetPane().PictureSize);
         }
     }
-    const bool bOverLabel = DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});
+    // While flying, the speed shows above the disc, so a turn of the wheel can be seen
+    if (Data.bFlying)
+    {
+        const SUIFontScope Small(EUIFont::MonoSmall);
+        const FString Speed = FViewportNavigation::GetFlySpeedLabel(Data);
+        const FVector2 SpeedMin{Center.X - Radius, Center.Y - Radius - SUI::GetLineHeight(EUIFont::MonoSmall) - SUI::Scaled(10.0f)};
+        const FVector2 SpeedMax{SpeedMin.X + SUI::MeasureText(Speed) + SUI::Scaled(12.0f),
+            SpeedMin.Y + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(4.0f)};
+        Canvas.FillRect(SpeedMin, SpeedMax, Colors.Chrome.WithAlpha(190), SUI::Scaled(3.0f));
+        Canvas.Text(SpeedMin + FVector2{SUI::Scaled(6.0f), SUI::Scaled(2.0f)}, Speed, Colors.TextMuted);
+    }
+
+    // Split panes name their view beside the disc; one pane has only the bar's view control
+    const bool bOverLabel = FViewport::GetPaneCount(Data) > 1
+        && DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});
     return (Mouse - Center).Length() <= Radius || bOverLabel;
 }
 
 bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
 {
-    // The view's name, which opens this pane's view menu, then how to move on the same line
+    // The view's name, which opens this pane's view menu
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FVector2 Mouse = Canvas.GetMousePosition();
     const FString Label = FViewportNavigation::GetViewLabel(Data);
@@ -427,16 +441,6 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
         bHovered ? Colors.Hover : Colors.Chrome.WithAlpha(205), SUI::Scaled(3.0f));
     Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
-    {
-        const SUIFontScope Small(EUIFont::MonoSmall);
-        const FString Hint = FViewportNavigation::GetMoveHint(Data);
-        const FVector2 HintMin{LabelMin.X + LabelWidth + SUI::Scaled(6.0f), LabelMin.Y + SUI::Scaled(2.0f)};
-        const FVector2 HintMax{HintMin.X + SUI::MeasureText(Hint) + SUI::Scaled(12.0f), LabelMin.Y + LabelHeight - SUI::Scaled(2.0f)};
-        Canvas.FillRect(HintMin, HintMax, Colors.Chrome.WithAlpha(170), SUI::Scaled(3.0f));
-        Canvas.Text({HintMin.X + SUI::Scaled(6.0f),
-                        FMath::Round(LabelMin.Y + (LabelHeight - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f)},
-            Hint, Colors.TextFaint);
-    }
     const FString MenuId = FString::Format("Viewport.Views{}", Data.CurrentPane);
     if (bHovered && Canvas.WasClicked())
     {

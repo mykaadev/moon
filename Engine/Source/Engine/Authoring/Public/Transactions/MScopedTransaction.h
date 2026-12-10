@@ -7,7 +7,7 @@
 
 // Begins a transaction and ends it when it goes out of scope
 //
-//     const MScopedTransaction Transaction(Transactions, "Delete Entities", EChangeSource::Editor);
+//     const MScopedTransaction Transaction(Transactions, "Delete", EChangeSource::Editor);
 class MScopedTransaction final
 {
 public: // Functions

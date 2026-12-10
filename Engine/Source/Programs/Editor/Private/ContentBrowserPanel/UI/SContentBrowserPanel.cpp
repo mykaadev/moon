@@ -90,10 +90,6 @@ void SContentBrowserPanel::DrawToolBar()
 {
     DrawCrumbs();
     DrawSearchAndImport();
-    if (FContentBrowser::IsFilterRowShown(Data))
-    {
-        DrawFilterChips();
-    }
 }
 
 void SContentBrowserPanel::DrawCrumbs()
@@ -118,24 +114,27 @@ void SContentBrowserPanel::DrawCrumbs()
 
 void SContentBrowserPanel::DrawSearchAndImport()
 {
+    // The search fills the row before the filter, Import… and ⋯
     SUI::SameLine(12.0f);
     const float ImportWidth = SUI::GetButtonWidth("Import\xE2\x80\xA6", EUIIcon::Plus);
-    SUI::SetNextWidth(
-        FMath::Max(SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f,
-            SUI::Scaled(80.0f)));
+    const float Spacing = SUI::GetItemSpacing().X;
+    SUI::SetNextWidth(FMath::Max(
+        SUI::GetAvailableSize().X - ImportWidth - SUI::GetFieldHeight() * 2.0f - Spacing * 3.0f, SUI::Scaled(80.0f)));
     FString Search = FContentBrowser::GetSearch(Data);
     if (SUI::SearchBox("Search", Search, "Search assets"))
     {
         FContentBrowser::SetSearch(Data, Search);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Settings, "View options: folder rows, tile size and filters", EUIButton::Ghost))
+    const int32 Filters = Data.TypeFilters.Num();
+    const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
+    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
-        SUI::OpenPopupMenu("Content.View");
+        SUI::OpenPopupMenu("Content.Filter");
     }
-    if (SUI::BeginPopupMenu("Content.View"))
+    if (SUI::BeginPopupMenu("Content.Filter"))
     {
-        DrawMenu(FContentBrowser::BuildViewMenu(Data));
+        DrawMenu(FContentBrowser::BuildFilterMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
     SUI::SameLine();
@@ -147,30 +146,15 @@ void SContentBrowserPanel::DrawSearchAndImport()
         }
     }
     SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
-}
-
-void SContentBrowserPanel::DrawFilterChips()
-{
-    // A chip for each chosen kind, in its color, filled while it filters
-    const TArray<FContentTypeChipView> Chips = FContentBrowser::GetTypeChips(Data, Editor);
-    for (int32 Index = 0; Index < Chips.Num(); ++Index)
+    SUI::SameLine();
+    if (SUI::IconButton(EUIIcon::More, "More\nTile Size.", EUIButton::Ghost))
     {
-        if (Index > 0)
-        {
-            SUI::SameLine(4.0f);
-        }
-        if (SUI::ToggleChip(Chips[Index].Label, Chips[Index].Label, Chips[Index].Color, Chips[Index].bOn))
-        {
-            FContentBrowser::ChooseType(Data, Chips[Index]);
-        }
+        SUI::OpenPopupMenu("Content.More");
     }
-    if (FContentBrowser::HasFilters(Data))
+    if (SUI::BeginPopupMenu("Content.More"))
     {
-        SUI::SameLine(8.0f);
-        if (SUI::Button("Clear##Filters", EUIButton::Ghost))
-        {
-            FContentBrowser::ClearFilters(Data);
-        }
+        DrawMenu(FContentBrowser::BuildMoreMenu(Data));
+        SUI::EndPopupMenu();
     }
 }
 
@@ -185,34 +169,29 @@ void SContentBrowserPanel::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SContentBrowserPanel::DrawFolders(float Width, float Height)
 {
-    // A striped tree: a line down each level, the folder's icon and name, and its count at the end
+    // A striped tree: a line down each level, then the folder's icon and name; its count is in the tooltip
     static constexpr float LevelStep = 14.0f;
-    const float RowHeight = FContentBrowser::GetFolderRowHeight(Data);
     SUI::BeginRegion("Folders", {Width, Height}, true);
     const FUIColumn Columns[] = {
         {.Label = "Folder", .Width = 0.0f},
-        {.Label = "Assets", .Width = 28.0f},
     };
     if (SUI::BeginTable("Folders", Columns, 0.0f, false))
     {
         for (const FContentFolderView& Folder : FContentBrowser::GetFolders(Data, Editor))
         {
-            SUI::TableRow(RowHeight);
+            SUI::TableRow();
             SUI::TableColumn();
             if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Path), Folder.bSelected))
             {
                 FContentBrowser::ShowFolder(Data, Folder.Path);
             }
+            SUI::Tooltip(FString::FormatCount(Folder.Count, "asset", "assets"));
             SUI::IndentGuides(Folder.Depth, LevelStep);
             SUI::Indent(static_cast<float>(Folder.Depth) * LevelStep);
             SUI::Icon(Folder.bSelected ? EUIIcon::FolderOpen : EUIIcon::Folder, EUITone::Warning);
             SUI::SameLine(5.0f);
             SUI::Text(Folder.Name, Folder.bSelected ? EUITone::Normal : EUITone::Muted);
             SUI::Unindent(static_cast<float>(Folder.Depth) * LevelStep);
-            SUI::TableColumn();
-            const FString Count = FString::Format("{}", Folder.Count);
-            SUI::AlignRight(SUI::MeasureText(Count, EUIFont::MonoSmall));
-            SUI::TextInFont(Count, EUIFont::MonoSmall, EUITone::Faint);
         }
         SUI::EndTable();
     }
@@ -326,7 +305,7 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
     const FContentDetailsView Details = FContentBrowser::GetDetails(Data, Editor);
     if (!Details.bHasAsset)
     {
-        SUI::TextWrapped("Select an asset to see its identity and references.", EUITone::Faint);
+        SUI::TextWrapped("Select an asset to rename, move or delete it.", EUITone::Faint);
         SUI::EndRegion();
         return;
     }
@@ -377,22 +356,11 @@ void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
 void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
 {
     SUI::Space(4.0f);
-    if (SUI::BeginProperties("Identity"))
+    if (SUI::BeginProperties("Place"))
     {
         SUI::Property("Path");
         SUI::TextInFont(Details.Path, EUIFont::MonoSmall, EUITone::Normal);
         SUI::Tooltip(Details.Path);
-        SUI::Property("GUID");
-        SUI::TextInFont(Details.ShortId, EUIFont::MonoSmall, EUITone::Normal);
-        SUI::Tooltip(Details.FullId);
-        SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::Copy, "Copy the id"))
-        {
-            SMenuList::Notify(FContentBrowser::CopyId(Data));
-        }
-        SUI::Property("Identity in");
-        SUI::TextInFont(Details.MetaFile, EUIFont::MonoSmall, EUITone::Muted);
-        SUI::Tooltip("The id lives in this file, which moves with the asset, so renames and moves keep every reference");
         SUI::EndProperties();
     }
     if (!Details.Note.IsEmpty())

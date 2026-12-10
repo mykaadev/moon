@@ -21,12 +21,6 @@ struct FContentBrowserData final
     /** Text that the shown names or ids must contain */
     FString Search{};
 
-    /** True while the row of filter chips shows */
-    bool bShowFilters = false;
-
-    /** The kinds that have a chip in the filter row */
-    TArray<EAssetType> FilterChips{};
-
     /** The selected asset */
     FAssetId Selected{};
 
@@ -83,9 +77,6 @@ struct FContentBrowserData final
 
     /** The width of the details, in pixels before scaling */
     float DetailsWidth = 270.0f;
-
-    /** True for taller folder rows */
-    bool bComfortableRows = false;
 
     /** How big the tiles are */
     EContentTileSize TileSize = EContentTileSize::Medium;

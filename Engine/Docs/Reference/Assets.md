@@ -24,7 +24,7 @@ Content/Sprites/
 
 ## Adding and changing assets
 
-Copy a file into `Content`, or use **Import…** in the Content Browser. The editor gives every new file its `.meta` file when it opens and while it runs; the Launcher does it too when it opens a project. Rename, move, duplicate and delete assets in the Content Browser, so their `.meta` files go with them and their ids stay. Tiles, menus, tabs and fields show an asset by its name, without the extension; a tile's tooltip gives its kind and its file in Content, such as `Content/Meshes/Crate.glb`; names wrap to two lines, and the kind under the name is drawn in its color.
+Copy a file into `Content`, or use **Import…** in the Content Browser. The editor gives every new file its `.meta` file when it opens and while it runs; the Launcher does it too when it opens a project. Rename, move, duplicate and delete assets in the Content Browser, so their `.meta` files go with them and their ids stay. Tiles, menus, tabs and fields show an asset by its name, without the extension; a tile's tooltip gives its kind and its file in Content, such as `Content/Meshes/Crate.glb`; names wrap to two lines, and the kind under the name is drawn in its color. The funnel beside its search shows only the kinds you check, ⋯ sets the tile size, and a folder's tooltip counts its assets. The palette's **Copy Asset Id** (`asset.copyid`) copies the selected asset's id.
 
 Double-click in the Content Browser opens what you'd expect: a texture or flipbook is placed in the scene as a sprite, a prefab opens in a tab, a scene opens, a sound plays. Drag a texture, flipbook or prefab into the viewport to place it under the mouse. **Show References** lists what uses an asset, and **Delete** asks first when something would break.
 
@@ -361,7 +361,7 @@ TopSpeed = 1200.0
 
 The file has one table, named after the struct without its `F`. `ReadGameSettings` reads the file at each call, so Play in the editor sees the last save. It fails when the project names no file or the file holds another struct's table, and warns about keys the struct does not have. A tool that knows the struct only while it runs names the file: `FindGameSettingsStruct(File)` says which registered struct it holds (or why it cannot read), `ReadGameSettings(File, Struct, Values)` reads it, and `WriteGameSettings(File, Struct, Values)` writes the table back with the values that differ from the defaults.
 
-**Project Settings → Maps & Startup** picks the file and edits its values through those two calls; with none picked, a **Create** button runs `asset.create`, which makes a data asset from text:
+**Settings → Scenes & Startup** picks the file and edits its values through those two calls; with none picked, a **Create** button runs `asset.create`, which makes a data asset from text:
 
 ```
 > asset.create --name=Ship --folder=Settings --text="[ShipGameSettings]"

@@ -20,7 +20,7 @@ public: // Functions
     /** Removes it */
     static void UnregisterCommands(class MEditor& Editor);
 
-    /** Shows the window on the section that Section names, such as "Rendering", "keyboard" or "\"Maps & Startup\"" */
+    /** Shows the window on the section that Section names, such as "Rendering", "keyboard" or "\"Scenes & Startup\"" */
     static void Show(FProjectSettingsData& Data, class MEditor& Editor, FStringView Section);
 
     // The bar

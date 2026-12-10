@@ -32,9 +32,6 @@ public: // Functions
     static void AddEditHooks(FDetailsData& Data, class MEditor& Editor, MEntity Entity,
         const struct FComponentPart& Part, FDetailsComponentView& Block);
 
-    /** The names of the components of Entity that reflection does not describe, without the engine's own bookkeeping */
-    [[nodiscard]] static TArray<FString> GetUndescribedComponents(class MEditor& Editor, MEntity Entity);
-
     /** True when every entity in Selected has the component Struct */
     [[nodiscard]] static bool HaveAll(
         const TArray<MEntity>& Selected, const TArray<struct FComponentType>& Types, const FStructInfo* Struct);
@@ -42,19 +39,16 @@ public: // Functions
     /** True when the selected entities hold different values at the property Path */
     [[nodiscard]] static bool IsMixed(const FDetailsData& Data, class MEditor& Editor, const FString& Path);
 
-    /** The property menu's Reset to Default, which names the default, for the property Target at Path of the entity Reference */
+    /** The property menu's Reset to Default for the property Target at Path of the entity Reference; its tooltip names the default */
     [[nodiscard]] static FMenuItem GetResetItem(
         class MEditor& Editor, const struct FPropertyTarget& Target, const FString& Path, const FString& Reference);
 
-    /** The property menu's Copy Value and Paste Value, for the property at Path of the entity Reference */
+    /** The property menu's Copy and Paste, for the property at Path of the entity Reference */
     static void AddValueItems(TArray<FMenuItem>& Items, class MEditor& Editor, const struct FPropertyInfo& Property,
         const FString& Path, const FString& Reference);
 
-    /** The property menu's Copy Property Path and Show in C++ Source */
-    static void AddSourceItems(TArray<FMenuItem>& Items, const struct FPropertyInfo& Property);
-
-    /** The property menu's Revert to Prefab Value, which names the prefab's value when it differs */
-    [[nodiscard]] static FMenuItem GetPrefabItem(const FDetailsData& Data, class MEditor& Editor,
+    /** The property menu's Revert to the instance's prefab, in place of Reset to Default; unset on an entity of no instance */
+    [[nodiscard]] static TOptional<FMenuItem> GetPrefabItem(const FDetailsData& Data, class MEditor& Editor,
         const struct FPropertyTarget& Target, const FString& Reference);
 
     /** The entity the property menu is about, its property, and the prefab's value of it */

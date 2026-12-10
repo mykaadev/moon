@@ -55,7 +55,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MPrefabCommandRunner::Revert)});
     Commands.Register({.Id = "prefab.unpack",
-        .Title = "Unpack Prefab",
+        .Title = "Unpack",
         .Category = "Prefab",
         .Description = "Makes an instance's entities plain entities, which no longer follow the prefab; the instances "
                        "it held stay instances.",

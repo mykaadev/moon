@@ -296,9 +296,6 @@ struct FDocumentTabView final
     /** The document's name, such as "Moon" or "Ship" */
     FString Name{};
 
-    /** How the view sees it, such as "top-down · ortho", or "prefab · isolated" */
-    FString Kind{};
-
     /** True for the document the panels show */
     bool bActive = false;
 
@@ -368,6 +365,4 @@ enum class EViewportAction : uint8
 {
     ToggleShow,      // Value: Grid, Sprites, Icons, CameraFrames or Bounds
     ToggleDebug,     // Value: the debug category
-    TypeGroupFolder, // The folder name typed in the Group field
-    GroupIntoFolder, // Moves the selection into the typed folder
 };

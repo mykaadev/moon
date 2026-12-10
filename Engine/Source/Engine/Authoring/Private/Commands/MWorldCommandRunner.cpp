@@ -168,7 +168,9 @@ TResult<FCommandResult> MWorldCommandRunner::List(const MCommandArguments&)
     TArray<FString> Lines;
     GetWorld().Each<FNameComponent>(
         [this, &Lines](MEntity Entity, const FNameComponent&)
-    { Lines.Add(DescribeEntity(Entity)); });
+    {
+        Lines.Add(DescribeEntity(Entity));
+    });
     Lines.Sort();
     return FCommandResult{
         .Message = Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n")};
@@ -339,7 +341,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Rename)});
     Commands.Register({.Id = "entity.delete",
-        .Title = "Delete Entities",
+        .Title = "Delete",
         .Category = "Entity",
         .Description = "Removes entities and their children.",
         .Shortcut = "Del",
@@ -349,7 +351,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Delete)});
     Commands.Register({.Id = "entity.duplicate",
-        .Title = "Duplicate Entity",
+        .Title = "Duplicate",
         .Category = "Entity",
         .Description = "Adds a copy of an entity and its registered components, under the same parent; without "
                        "--entity, a copy of each selected entity.",

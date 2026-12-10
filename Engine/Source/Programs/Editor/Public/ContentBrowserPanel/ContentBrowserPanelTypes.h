@@ -25,22 +25,6 @@ struct FContentCrumbView final
     bool bCurrent = false;
 };
 
-// A chip that shows only one kind of asset, or every kind
-struct FContentTypeChipView final
-{
-    /** The kind's name for people, such as "Sound" */
-    FString Label{};
-
-    /** The kind it filters by */
-    EAssetType Type = EAssetType::Texture;
-
-    /** The kind's color */
-    FColor Color{};
-
-    /** True while it filters */
-    bool bOn = false;
-};
-
 // A folder of Content, as the tree shows it
 struct FContentFolderView final
 {
@@ -132,15 +116,6 @@ struct FContentDetailsView final
     /** Its path in Content */
     FString Path{};
 
-    /** The start of its id */
-    FString ShortId{};
-
-    /** Its whole id */
-    FString FullId{};
-
-    /** The name of the file that keeps its id */
-    FString MetaFile{};
-
     /** The last command's message about it */
     FString Note{};
 
@@ -207,14 +182,10 @@ enum class EContentAction : uint8
     Rename,
     Duplicate,
     ShowReferences,
-    CopyId,
     Delete,
-    RowsCompact,
-    RowsComfortable,
     TilesSmall,
     TilesMedium,
     TilesLarge,
-    ToggleFilters,
-    ToggleFilterChip, // Value: the kind's name, as .meta files write it
+    ToggleType, // Value: the kind's name, as .meta files write it
     ClearFilters,
 };

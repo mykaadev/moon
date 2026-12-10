@@ -9,7 +9,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "UI/Widgets/SUI.h"
 
 FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
@@ -51,10 +50,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         return Items;
     }
 
-    // What the menu is about, then opening, editing, creating, finding, and the delete last
+    // Opening, editing, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
-    Items.Add(FMenus::Header(FString::Format(
-        "{} \xC2\xB7 {}", MAssetRegistry::GetDisplayName(*Entry), FAssetThumbnails::GetTypeName(Entry->Type))));
     if (Entry->Type == EAssetType::Scene)
     {
         Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
@@ -93,19 +90,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Action("Duplicate", EContentAction::Duplicate, false, bCanEdit, {}, "command: asset.duplicate"));
 
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Unavailable("Reimport",
-        "Assets load fresh from their files when the editor starts; reimport with import settings is not built yet"));
-    Items.Add(FMenus::Unavailable("Reimport with New File\xE2\x80\xA6", "Reimport with import settings is not built yet"));
-    Items.Add(FMenus::SubmenuBegin("Create"));
-    Items.Add(FMenus::Unavailable("Sprite Sheet from This", "Sprite sheets are not built yet"));
-    Items.Add(FMenus::Unavailable("Tileset from This", "Tilemaps are not built yet"));
-    Items.Add(FMenus::Unavailable("Material Using This", "Materials are not built yet"));
-    Items.Add(FMenus::SubmenuEnd());
-
-    Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
         "The details beside the tiles list what points at the asset"));
-    Items.Add(FMenus::Action("Copy GUID", EContentAction::CopyId));
     FMenus::AddExtensions(Items, Editor, "ContentBrowser.Context", MCommandArguments().Set("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
@@ -135,16 +121,12 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
     case EContentAction::Rename:
     case EContentAction::Duplicate:
     case EContentAction::ShowReferences:
-    case EContentAction::CopyId:
     case EContentAction::Delete:
         return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
-    case EContentAction::RowsCompact:
-    case EContentAction::RowsComfortable:
     case EContentAction::TilesSmall:
     case EContentAction::TilesMedium:
     case EContentAction::TilesLarge:
-    case EContentAction::ToggleFilters:
-    case EContentAction::ToggleFilterChip:
+    case EContentAction::ToggleType:
     case EContentAction::ClearFilters:
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
         break;
@@ -164,7 +146,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     const FAssetEntry Entry = *Found;
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
-    // The kind, the name, a line about it, where it is, its id and the file that keeps the id
+    // The kind, the name, a line about it and where it is
     const FStringView TypeName = FAssetThumbnails::GetTypeName(Entry.Type);
     View.bHasAsset = true;
     View.TypeTag = FString(TypeName).ToUpper();
@@ -174,9 +156,6 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.MoreLine = Data.InfoMore;
     View.MoreTooltip = Data.InfoWarnings;
     View.Path = FString::Format("Content/{}", Registry.GetContentPath(Entry));
-    View.FullId = Entry.Id.ToString();
-    View.ShortId = View.FullId.Left(13);
-    View.MetaFile = FPath::GetFileName(FString::Format("{}.meta", Entry.SourcePath));
     View.Note = Data.Note;
     View.bNoteFailed = Data.bNoteFailed;
     View.bCanEdit = !Editor.IsPlaying();
@@ -283,10 +262,4 @@ void FContentBrowser::ConfirmDelete(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", MCommandArguments().Set("force", "true"));
     Data.bConfirmingDelete = false;
-}
-
-FRunResult FContentBrowser::CopyId(const FContentBrowserData& Data)
-{
-    SUI::CopyToClipboard(Data.Selected.ToString());
-    return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};
 }

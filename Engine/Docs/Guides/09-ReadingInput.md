@@ -115,7 +115,7 @@ Register it, rebuild, add **Walker** to the player, and press **Play**.
 
 ## 4. Watch it
 
-Open **Tools → Input** in the editor, or press **F1** in the game and choose **Window → Input**. The panel shows each context with a box to turn it on or off, each action's live value, and what happened recently. Plug in a gamepad: the panel names it.
+Open **Window → Debug → Input** in the editor, or press **F1** in the game and choose **Window → Input**. The panel shows each context with a box to turn it on or off, each action's live value, and what happened recently. Plug in a gamepad: the panel names it.
 
 Moon Miner's `MShipController` reads Turn, Thrust, Brake and Mine this way, from `Content/Input/MoonMiner.input`.
 

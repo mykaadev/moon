@@ -122,7 +122,7 @@ The mouse is held from the frame after the request: the cursor hides and stays w
 
 ## Trying it
 
-Open the **Input** panel from the **Window** menu in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.
+Open the **Input Monitor** panel from **Window › Debug** in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.
 
 ## How it works inside
 

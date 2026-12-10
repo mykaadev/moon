@@ -288,8 +288,6 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::ShowReferences:
         Data.ReferencesAt = UINT64_MAX;
         break;
-    case EContentAction::CopyId:
-        return FContentBrowser::CopyId(Data);
     case EContentAction::Delete:
         FContentBrowser::AskDelete(Data);
         break;
@@ -304,23 +302,17 @@ void FContentBrowserSteps::RunViewAction(FContentBrowserData& Data, MEditor& Edi
     MApplication& Application = Editor.GetApplication();
     switch (Action)
     {
-    case EContentAction::ToggleFilters:
-        Data.bShowFilters = !Data.bShowFilters;
-        Application.SetUserSetting(FiltersSetting, Data.bShowFilters ? "true" : "false");
-        break;
-    case EContentAction::ToggleFilterChip:
+    case EContentAction::ToggleType:
         if (const TOptional<EAssetType> Type = FAssetTypes::FromName(Value))
         {
-            ToggleFilterChip(Data, Editor, Type.GetValue());
+            if (Data.TypeFilters.Remove(Type.GetValue()) == 0)
+            {
+                Data.TypeFilters.Add(Type.GetValue());
+            }
         }
         break;
     case EContentAction::ClearFilters:
         FContentBrowser::ClearFilters(Data);
-        break;
-    case EContentAction::RowsCompact:
-    case EContentAction::RowsComfortable:
-        Data.bComfortableRows = Action == EContentAction::RowsComfortable;
-        Application.SetUserSetting(RowsSetting, Data.bComfortableRows ? "Comfortable" : "Compact");
         break;
     case EContentAction::TilesSmall:
     case EContentAction::TilesMedium:
@@ -335,26 +327,4 @@ void FContentBrowserSteps::RunViewAction(FContentBrowserData& Data, MEditor& Edi
     default:
         break;
     }
-}
-
-void FContentBrowserSteps::ToggleFilterChip(FContentBrowserData& Data, MEditor& Editor, EAssetType Type)
-{
-    if (Data.FilterChips.Contains(Type))
-    {
-        Data.FilterChips.Remove(Type);
-        Data.TypeFilters.Remove(Type);
-    }
-    else
-    {
-        Data.FilterChips.Add(Type);
-    }
-    TArray<FString> Names;
-    for (const EAssetType Kind : ContentTypes)
-    {
-        if (Data.FilterChips.Contains(Kind))
-        {
-            Names.Add(FString(FAssetTypes::GetName(Kind)));
-        }
-    }
-    Editor.GetApplication().SetUserSetting(FilterChipsSetting, FString::Join(Names, ","));
 }

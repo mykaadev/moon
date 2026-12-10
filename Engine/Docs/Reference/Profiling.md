@@ -8,7 +8,7 @@
 
 | Where | How |
 | --- | --- |
-| the editor | **Insights** in the menu bar, or **Tools → Insights**: a tab like any panel |
+| the editor | **Window → Debug → Insights**: a tab like any panel |
 | a game | F1 shows the developer panels; **Window → Insights** |
 | on its own | `Engine/Binaries/Development/Insights`, or `-Trace=<file>` to open a saved trace |
 

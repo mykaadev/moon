@@ -36,14 +36,8 @@ public: // Functions
     /** Shows the folder at Path */
     static void ShowFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
 
-    /** The kind chips: each chosen kind the project has, or only the filters on while the row is hidden */
-    [[nodiscard]] static TArray<FContentTypeChipView> GetTypeChips(const FContentBrowserData& Data, class MEditor& Editor);
-
-    /** Turns the chip's filter on or off */
-    static void ChooseType(FContentBrowserData& Data, const FContentTypeChipView& Chip);
-
-    /** True when the row of filter chips shows: while filters are on in the view menu, or while a filter is on */
-    [[nodiscard]] static bool IsFilterRowShown(const FContentBrowserData& Data) { return Data.bShowFilters || !Data.TypeFilters.IsEmpty(); }
+    /** The filter menu: a check for each kind the project has, with its count, then Clear Filters while one is on */
+    [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
     /** Turns every filter off */
     static void ClearFilters(FContentBrowserData& Data) { Data.TypeFilters.SetNum(0); }
@@ -66,8 +60,8 @@ public: // Functions
     /** Opens the dialog that picks a file to import */
     static void Import(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** The view options menu: folder rows and tile sizes */
-    [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FContentBrowserData& Data);
+    /** The ⋯ menu: the tile size */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FContentBrowserData& Data);
 
     // The columns
 
@@ -87,9 +81,6 @@ public: // Functions
 
     /** The folders, as a tree in path order, with the shown one marked */
     [[nodiscard]] static TArray<FContentFolderView> GetFolders(const FContentBrowserData& Data, class MEditor& Editor);
-
-    /** How tall a folder row is, in pixels before scaling */
-    [[nodiscard]] static float GetFolderRowHeight(const FContentBrowserData& Data);
 
     /** The tiles of the assets that pass the folder and the filters, loading the pictures they need */
     [[nodiscard]] static TArray<FContentTileView> GetTiles(FContentBrowserData& Data, class MEditor& Editor);
@@ -115,12 +106,12 @@ public: // Functions
     /** The menu of the selected asset */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in the asset menu or the view menu */
+    /** Runs what was chosen in the asset, filter or ⋯ menu */
     [[nodiscard]] static FRunResult RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     // The selected asset
 
-    /** Its identity, what was said about the last change, its rename and delete, and what points at it and what it points at */
+    /** Its kind, name and path, what was said about the last change, its rename and delete, and what points at it and what it points at */
     [[nodiscard]] static FContentDetailsView GetDetails(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Starts typing a new name for the asset */
@@ -161,9 +152,6 @@ public: // Functions
 
     /** Takes the delete question back */
     static void CancelDelete(FContentBrowserData& Data) { Data.bConfirmingDelete = false; }
-
-    /** Puts the asset's id on the clipboard */
-    [[nodiscard]] static FRunResult CopyId(const FContentBrowserData& Data);
 
     /** Selects the asset Id, one that the selected one points at */
     static void SelectDependency(FContentBrowserData& Data, FAssetId Id) { Data.Selected = Id; }

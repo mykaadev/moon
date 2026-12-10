@@ -202,6 +202,7 @@ int32 SUI::FindKey(FStringView Name)
         {"Down", ImGuiKey_DownArrow},
         {"Left", ImGuiKey_LeftArrow},
         {"Right", ImGuiKey_RightArrow},
+        {",", ImGuiKey_Comma},
     };
     for (const FNamedKey& Named : NamedKeys)
     {

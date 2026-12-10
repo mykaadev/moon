@@ -49,7 +49,7 @@ void RegisterTypes(MComponentRegistry& Types) override
 
 ## 3. Use it in the editor
 
-1. Choose **Build → Rebuild and Restart Editor**.
+1. Choose **Rebuild and Restart** in the menu beside **Build & Run**.
 2. Drag a rock picture from the Content Browser into the view.
 3. In Details, press **Add → Drift**, and set **Velocity** Y to `100`.
 4. Press **Play**: the rock drifts to the right. Press **Stop**: it is back where you put it.

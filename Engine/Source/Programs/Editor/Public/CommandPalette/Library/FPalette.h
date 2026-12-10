@@ -3,7 +3,6 @@
 #include "CommandPalette/Data/FPaletteData.h"
 #include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
-#include "UI/Data/FUIStyle.h"
 
 // The command palette's logic: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it
@@ -45,29 +44,11 @@ public: // Functions
     /** Keeps the arguments typed for the chosen command */
     static void SetInputs(FPaletteData& Data, FStringView Text) { Data.Inputs = FString(Text); }
 
-    /** The console line that runs Command with the typed arguments */
-    [[nodiscard]] static FString MakeLine(const FPaletteData& Data, const struct FCommandDesc& Command);
-
-    /** The inputs of Command as JSON, as tools read them */
-    [[nodiscard]] static FString MakeSchema(const struct FCommandDesc& Command);
-
     /** True when Command can run now */
     [[nodiscard]] static bool CanRun(class MEditor& Editor, const struct FCommandDesc& Command);
 
     /** Why Command cannot run now, for people, or empty when it can */
     [[nodiscard]] static FString GetUnavailableReason(class MEditor& Editor, const struct FCommandDesc& Command);
-
-    /** Whether Command changes the document, as a badge says it: "undoable", or "no document change" */
-    [[nodiscard]] static FStringView GetChangeLabel(const struct FCommandDesc& Command);
-
-    /** The tone of the change badge: Ok for a command that changes the document */
-    [[nodiscard]] static EUITone GetChangeTone(const struct FCommandDesc& Command);
-
-    /** What running Command does, beside its Run button */
-    [[nodiscard]] static FStringView GetRunNote(const struct FCommandDesc& Command);
-
-    /** The tone of a category's name: Entity in the accent, Property and Component as prefab data, Play as a warning */
-    [[nodiscard]] static EUITone GetCategoryTone(FStringView Category);
 
     /** Runs Command with the typed arguments; an input left waiting for its value counts as not given */
     [[nodiscard]] static FRunResult Run(const FPaletteData& Data, class MEditor& Editor, const struct FCommandDesc& Command);
