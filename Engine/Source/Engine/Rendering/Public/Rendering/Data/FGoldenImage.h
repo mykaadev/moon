@@ -55,6 +55,10 @@ struct FGoldenImage final
      *  without the console, like Shipping, leave such a test out */
     bool bNeedsConsole = false;
 
+    /** The game's own command-line options the build runs the test with, such as -Play. Shipping builds
+     *  leave such a test out */
+    FString Arguments;
+
     /** How far a channel of a pixel may be from the stored one, out of 255, and still match */
     int32 Tolerance = 6;
 

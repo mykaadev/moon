@@ -33,6 +33,7 @@ Frames = 12
 Width = 320
 Height = 200
 Exec = "show exposure"
+Arguments = "-Play -Seed=1"
 Tolerance = 4
 MaxDifferentPercent = 1.5
 )",
@@ -44,6 +45,7 @@ MaxDifferentPercent = 1.5
     CHECK(Golden->Width == 320);
     CHECK(Golden->Height == 200);
     CHECK(Golden->Exec == "show exposure");
+    CHECK(Golden->Arguments == "-Play -Seed=1");
     CHECK(Golden->Tolerance == 4);
     CHECK(Golden->MaxDifferentPercent == doctest::Approx(1.5f));
 }

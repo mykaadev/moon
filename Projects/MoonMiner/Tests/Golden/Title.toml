@@ -1,0 +1,9 @@
+# The title screen a second in: the moon's rocks, the base and the ship as sprites, and the title
+# widget over them
+[Golden]
+Scene = "1af80eda-4cca-4d64-a28b-51c32feb46f3"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5
