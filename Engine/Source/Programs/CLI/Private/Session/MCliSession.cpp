@@ -3,12 +3,10 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "AssetImport/Library/FAssetImporter.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -45,24 +43,26 @@ TResult<void> MCliSession::Start()
     {
         Selection = Entity;
     };
-    FWorldCommands::Register(Commands,
-        {
-            .Types = &Types,
-            .Prefabs = Prefabs.Get(),
-            .Meshes = Meshes.Get(),
-            .GetSelection = [this]()
-    {
-        return Selection;
-    },
-            .Select = Select,
-        });
     const auto GetScene = [this]() -> MSceneDocument&
     {
         return *Scene;
     };
-    FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
-    FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
-    FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
+    const auto GetSelection = [this]()
+    {
+        return Selection;
+    };
+    FAuthoringCommands::RegisterAll(Commands,
+        {
+            .GetScene = GetScene,
+            .Assets = Assets.Get(),
+            .Types = &Types,
+            .Prefabs = Prefabs.Get(),
+            .Meshes = Meshes.Get(),
+            .ProjectFile = ProjectFile,
+            .OnFilesChanged = Rescan,
+            .GetSelection = GetSelection,
+            .Select = Select,
+        });
     return {};
 }
 

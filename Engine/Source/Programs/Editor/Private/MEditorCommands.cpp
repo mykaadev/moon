@@ -5,8 +5,7 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Console/MConsole.h"
@@ -17,7 +16,6 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Tasks/Library/FEditorTasks.h"
@@ -95,22 +93,20 @@ void MEditor::RegisterLibraryCommands()
         return OpenPrefabDocument(File);
     };
 
-    // The scene's commands, and the world's, which change the edit world only while the game does not play
-    FSceneCommands::Register(*Commands,
+    // The world and the documents change only while the game does not play; the registry scans the content folder
+    // again after files change
+    FAuthoringCommands::RegisterAll(*Commands,
         {
             .GetScene = GetScene,
             .Assets = &Application->GetAssetRegistry(),
-            .GetDocuments = GetOpenFiles,
-            .CanEdit = CanEdit,
-            .OnSceneAdded = OnFilesAdded,
-            .OpenPrefab = OpenPrefab,
-        });
-    FWorldCommands::Register(*Commands,
-        {
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->GetPrefabs(),
             .Meshes = &Application->GetRenderAssets().GetLoader(),
+            .ProjectFile = GetProjectFile(),
+            .GetDocuments = GetOpenFiles,
+            .OpenPrefab = OpenPrefab,
             .CanEdit = CanEdit,
+            .OnFilesChanged = OnFilesAdded,
             .GetSelection = GetSelectedEntity,
             .GetSelectedEntities = GetSelectedList,
             .Select = SelectEntity,
@@ -118,19 +114,6 @@ void MEditor::RegisterLibraryCommands()
             .GetNewLocation = GetViewMiddle,
             .GetClipboard = GetClipboardText,
             .SetClipboard = SetClipboardText,
-        });
-
-    // The asset commands change files; the registry scans the content folder again after each
-    FAssetCommands::Register(*Commands, GetAssetContext());
-    FPrefabCommands::Register(*Commands,
-        {
-            .Prefabs = &Application->GetPrefabs(),
-            .Assets = &Application->GetAssetRegistry(),
-            .Types = &Application->GetComponentTypes(),
-            .CanEdit = CanEdit,
-            .OnChanged = OnFilesAdded,
-            .Select = SelectEntity,
-            .GetNewLocation = GetViewMiddle,
         });
 }
 

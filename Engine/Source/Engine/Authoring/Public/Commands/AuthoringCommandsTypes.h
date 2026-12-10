@@ -137,3 +137,58 @@ struct FPrefabCommandContext final
     /** Where prefab.place puts an instance when --location is left out */
     TFunction<FVector()> GetNewLocation{};
 };
+
+// What every authoring command needs from the tool that runs them, given once. Every function may be null
+struct FAuthoringCommandContext final
+{
+    /** The scene document, which the scene commands change and the asset commands read */
+    TFunction<class MSceneDocument&()> GetScene{};
+
+    /** The project's assets */
+    const class MAssetRegistry* Assets = nullptr;
+
+    /** The registered components */
+    const class MComponentRegistry* Types = nullptr;
+
+    /** The project's prefabs */
+    class MPrefabLibrary* Prefabs = nullptr;
+
+    /** Reads meshes, for mesh.addparts; may be null, and then that command fails */
+    class MAssetLoader* Meshes = nullptr;
+
+    /** The project file, whose startup scene is a reference */
+    FString ProjectFile;
+
+    /** Every open document, which file.saveAll saves. Null: only the scene */
+    TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
+
+    /** Opens a prefab file as a tool shows it. Null: prefab.edit opens it in the scene document */
+    TFunction<TResult<int32>(FStringView)> OpenPrefab{};
+
+    /** False while the world, the documents and the assets must not change, such as while a game plays */
+    TFunction<bool()> CanEdit{};
+
+    /** Runs after files changed or a scene was added, so the registry can scan the content folder again */
+    TFunction<void()> OnFilesChanged{};
+
+    /** The entity that commands use when --entity is left out, such as the selected one */
+    TFunction<MEntity()> GetSelection{};
+
+    /** The entities that commands which take --entities use when it is left out. Null: the one GetSelection gives */
+    TFunction<TArray<MEntity>()> GetSelectedEntities{};
+
+    /** Told about the entity that a command made or placed, or an invalid one after a deletion */
+    TFunction<void(MEntity)> Select{};
+
+    /** Told about the entities that a command made together, the last one primary. Null: Select with the last one */
+    TFunction<void(TArrayView<const MEntity>)> SelectMany{};
+
+    /** Where new entities and prefab instances go when --location is left out */
+    TFunction<FVector()> GetNewLocation{};
+
+    /** The system clipboard's text, for edit.paste. Null: commands keep their own clipboard */
+    TFunction<FString()> GetClipboard{};
+
+    /** Puts text on the system clipboard, for edit.copy. Null: commands keep their own clipboard */
+    TFunction<void(FStringView)> SetClipboard{};
+};

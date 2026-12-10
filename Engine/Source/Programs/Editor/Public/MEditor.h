@@ -301,7 +301,7 @@ private: // Functions
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
 
-    /** Registers the scene, world, asset and prefab commands of the authoring libraries */
+    /** Registers every authoring command: the scene, world, asset and prefab ones */
     void RegisterLibraryCommands();
 
     /** Registers undo, redo and the command palette */
