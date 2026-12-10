@@ -1,14 +1,21 @@
 # Moon Miner content
 
-| Folder or file | What it holds |
+| Folder | Content |
 | --- | --- |
-| `GameData.toml` | The startup data of the game: the asset id of each sprite, prefab and font |
-| `Scenes/Moon/` | The startup scene, made in the editor: the camera and the `Moon Miner View` that frames the run, in the folder `Setup`, and the scene's World Settings. Each run makes the base, the ship, the rocks and the debris when it starts |
-| `Input/` | The input contexts, actions and bindings |
-| `Prefabs/` | `Crystal`, placed on every rock, and `Flame`, placed on the ship, made in the editor with prefab.create |
-| `Sprites/` | Original sprites, made for this game; `FlameSheet.png` is four frames made from `Flame.png`, which `Flame.flipbook` plays |
-| `UI/` | The HUD, title and game-over screens (`.widget`) and their style (`.style`) |
-| `Sounds/` | Original sounds, synthesized for this game; `Over.ogg` is Ogg Vorbis, the others WAV |
-| `Fonts/` | JetBrains Mono Bold, under the SIL Open Font License (`JetBrainsMono-OFL.txt`) |
+| `Scenes/Moon` | The startup scene: the camera, the settings of the view, and the World Settings with the rules |
+| `Prefabs` | The ship, the base, the debris, three sizes of rock, the crystal on each rock, and the flame |
+| `Input` | The input actions and their keys |
+| `UI` | The HUD, the title screen, the game-over screen, and their style |
+| `Sprites` | The images. `Flame.flipbook` plays the four frames of `FlameSheet.png` |
+| `Sounds` | The sounds. `Over.ogg` is Ogg Vorbis, and the others are WAV |
+| `Fonts` | JetBrains Mono Bold |
 
-Every asset has a `.meta` file next to it with its asset id. Keep the two files together when you move or rename one.
+Each asset has a `.meta` file beside it with its id. When you move or rename a file, move or rename its `.meta` file too.
+
+## Credits
+
+| Content | Source | License |
+| --- | --- | --- |
+| Sprites | Original, made for this game | |
+| Sounds | Original, synthesized for this game | |
+| JetBrains Mono Bold | JetBrains Mono | SIL Open Font License, `Fonts/JetBrainsMono-OFL.txt` |

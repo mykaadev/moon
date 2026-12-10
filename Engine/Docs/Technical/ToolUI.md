@@ -1,105 +1,223 @@
-# Tool UI
+# Tool Panels
 
-The engine has one UI layer for everything that is not the game's own screens: the editor, the Launcher, Insights and the debug panels a game adds. It is a set of widgets called through `SUI`, one style, and **panels** that dock, float and remember where they were. Because every tool uses it, every tool looks and behaves the same. A game's menus and HUD use [Game UI](GameUI.md) instead.
+A tool panel is a window for developers. Use one to see values while the game runs, or to change them. The same panel works in the editor and in the game, and players never see it. For the screens of the player, refer to [Game UI](GameUI.md).
 
-![Moon Miner with its developer panels: the game's own Moon Miner panel, the Output Log and Console Variables](Images/Reference-ToolUI.png)
+![Moon Miner with its developer panels open](Images/Reference-ToolUI.png)
 
-In a Debug or Development game, **F1** shows the panels over the game; in the editor they are docked around the viewport.
+## Make a panel
 
-`Application.GetUI()` is the `MUIContext`: it owns the ImGui context and its window backend, so ImGui is reached only through the UI layer. Each frame the application calls `BeginFrame`, the program builds its UI, and `EndFrame` draws the panels and dialogs on top and hands the result to the renderer. `-Layout=Insights` and `-ShowPanels=Debug.Insights,MyGame.Player` pick the panels a run starts with.
+### 1. Register it
 
-## A panel
+Give the panel an id and a function that draws it. Do this when your game starts:
 
 ```cpp
-// In OnStart
-Application.GetUI().GetPanels().Register({
-    .Id = "MoonMiner.Run",             // unique and stable: layouts refer to it
-    .Title = "Moon Miner",
-    .Group = "Moon Miner",             // its group in the Window menu
-    .Icon = EUIIcon::Moon,
-    .DefaultDock = EUIDock::Right,
-    .bOpenByDefault = true,
-    .Draw = [this]() { DrawDebugPanel(); },
-});
+#include "UI/MUIContext.h"
+#include "UI/Widgets/SUI.h"
 
-// In OnShutdown
-Application.GetUI().GetPanels().Unregister("MoonMiner.Run");
+#if !ENGINE_BUILD_SHIPPING
+    Application.GetUI().GetPanels().Register({
+        .Id = "MyGame.Debug",
+        .Title = "My Game",
+        .Group = "My Game",
+        .bOpenByDefault = true,
+        .Draw = [this]() { DrawDebugPanel(); },
+    });
+#endif
 ```
 
-`Draw` runs every frame while the panel is open. Widgets are **immediate**: call them each frame, and one that changes a value returns true in that frame.
+The `#if` removes the panel from the game that you give to players.
+
+### 2. Draw it
+
+The engine calls your function in each frame while the panel is visible. The function writes the whole panel each time, from top to bottom:
 
 ```cpp
-void MMoonMinerGame::DrawDebugPanel()
+void MMyGame::DrawDebugPanel()
 {
-    if (SUI::BeginProperties("Run"))
+    SUI::Text(FString::Format("Enemies: {}", EnemyCount));
+    SUI::Checkbox("Infinite health", bInfiniteHealth);
+    if (SUI::Button("Add an enemy"))
     {
-        SUI::Property("Oxygen");
-        SUI::Text(FString::Format("{:.1f}", Oxygen), Oxygen < 25.0f ? EUITone::Warning : EUITone::Normal);
-        SUI::Property("God mode");
-        SUI::Checkbox("##GodMode", bGodMode);
-        SUI::EndProperties();
-    }
-    if (SUI::Button("Restart Run", EUIButton::Primary, EUIIcon::Play))
-    {
-        RestartRun();
+        AddEnemy();
     }
 }
 ```
 
-Wrap game panels in `#if !ENGINE_BUILD_SHIPPING`: Shipping builds have no developer panels.
+There are no objects to create or callbacks to bind. `SUI::Button` draws the button and returns true in the frame when you click it. `SUI::Checkbox` changes your variable directly.
 
-## The widgets
+### 3. Remove it
 
-| Group | Widgets |
+Do this when the game ends:
+
+```cpp
+#if !ENGINE_BUILD_SHIPPING
+    Application.GetUI().GetPanels().Unregister("MyGame.Debug");
+#endif
+```
+
+### 4. Open it
+
+- In the editor, click **Play**. The panel is in **Window > Debug** while the game plays.
+- In the game, press **F1** to show the developer panels. Use the **Window** menu to open one.
+
+You can drag a panel by its tab to a different place. The engine saves the layout.
+
+## Common tasks
+
+### Show a list of values
+
+```cpp
+if (SUI::BeginProperties("Ship"))
+{
+    SUI::Property("Speed");
+    SUI::Text(FString::Format("{:.0f} cm/s", Speed));
+
+    SUI::Property("Shield");
+    SUI::ProgressBar(Shield / MaxShield);
+
+    SUI::EndProperties();
+}
+```
+
+### Change a number
+
+Use a number field inside a list of values. You drag the field to change the number, or double-click it to type.
+
+```cpp
+SUI::Property("Speed");
+SUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Max = 2000.0f, .Unit = "cm/s"});
+```
+
+### Show a table
+
+```cpp
+const FUIColumn Columns[] = {{.Label = "Name"}, {.Label = "Health", .Width = 60.0f}};
+if (SUI::BeginTable("Enemies", Columns))
+{
+    for (const FEnemy& Enemy : Enemies)
+    {
+        SUI::TableRow();
+        SUI::TableColumn();
+        SUI::Text(Enemy.Name);
+        SUI::TableColumn();
+        SUI::Text(FString::Format("{}", Enemy.Health));
+    }
+    SUI::EndTable();
+}
+```
+
+### Show a problem in color
+
+```cpp
+SUI::Text("Out of fuel", EUITone::Error);
+```
+
+The tones are `Normal`, `Muted`, `Faint`, `Accent`, `Ok`, `Warning` and `Error`.
+
+### Use two buttons with the same label
+
+The label is also the identity of a widget, so two equal labels conflict. Add `##` and a different word. The engine does not show the part after `##`.
+
+```cpp
+if (SUI::Button("Reset##Position"))
+{
+    Position = {};
+}
+if (SUI::Button("Reset##Speed"))
+{
+    Speed = 0.0f;
+}
+```
+
+### Draw a graph or a map
+
+Reserve an area with `SUICanvas`, and draw in it:
+
+```cpp
+#include "UI/Widgets/SUICanvas.h"
+
+SUICanvas Canvas("Map", {SUI::GetAvailableSize().X, SUI::Scaled(120.0f)});
+Canvas.FillRect({0.0f, 0.0f}, Canvas.GetSize(), SUI::GetStyle().Colors.RowAlt);
+Canvas.FillCircle(PlayerPoint, 4.0f, SUI::GetStyle().Colors.Accent);
+if (Canvas.WasClicked())
+{
+    MoveTo(Canvas.GetMousePosition());
+}
+```
+
+Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
+
+### Add a panel to the editor itself
+
+A panel that belongs to the editor, and not to a game, derives from `SEditorPanel`.
+
+1. Make a class that derives from `SEditorPanel`.
+2. Override `MakeTabs` to return the description of the panel.
+3. Add the class to `MEditor::CreatePanels`.
+
+Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Editor.md).
+
+## Reference
+
+### Panel description
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| `Id` | necessary | A name that no other panel has. The saved layout uses it, so do not change it |
+| `Title` | necessary | The text on the tab |
+| `Group` | `General` | The section of the **Window** menu |
+| `Icon` | none | The icon on the tab |
+| `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
+| `bOpenByDefault` | off | The panel is open the first time |
+| `bCanClose` | on | The user can close the panel |
+| `bEdgeToEdge` | off | Removes the space around the content |
+| `GetCount` | none | A function that returns a number to show on the tab |
+| `Draw` | necessary | The function that draws the panel |
+
+### Widgets
+
+All of these are functions of `SUI`.
+
+| To make | Use |
 | --- | --- |
-| Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Tag`, `Badge`, `Message` |
-| Buttons | `Button`, `IconButton`, `ToolButton`, `Checkbox`, `Switch`, `Segmented` |
-| Fields | `TextField`, `SearchBox`, `DragFloat`, `DragInt`, `SliderFloat`, `ColorField`, `CurveField` |
-| Lists | `BeginTable`/`TableRow`/`EndTable`, `SelectableRow`, `BeginProperties`/`Property`, `BeginLog`/`LogLine` |
-| Layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs`/`BeginTab`, `Splitter` |
-| Feedback | `Tooltip`, `Notify` (a message in the corner) |
+| Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Badge` |
+| A button | `Button`, `IconButton` |
+| A choice | `Checkbox`, `Switch`, `Segmented` |
+| A number | `DragFloat`, `DragInt`, `SliderFloat` |
+| A text field | `TextField`, `SearchBox` |
+| A color or a curve | `ColorField`, `CurveField` |
+| A layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs` |
+| A list | `BeginProperties`, `BeginTable`, `BeginLog` |
+| A menu | `BeginMenu`, `MenuItem` |
+| A message | `Tooltip`, `Notify`, `OpenConfirm` |
 
-`IconButton` can take a color for its icon, such as a quiet eye on a row. `BeginProperties` draws no line between a label and its value: the striped rows separate them. Keep `Separator` for menus; inside a panel, spacing does the job.
+Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
 
-A label is also the widget's identity inside its panel; two widgets with the same label need `"Label##Unique"`.
+### Settings
 
-**Canvas.** For a graph, a timeline or a gizmo, `SUICanvas` takes a region and draws rectangles, lines and text in it, and reports the mouse. It clips what comes after it in its scope, so give it a block of its own:
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ui.Scale` | `1` | The size of all panels |
+| `ui.Density` | `Compact` | `Compact` or `Comfortable` |
 
-```cpp
-{
-    SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, SUI::Scaled(80.0f)});
-    Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, SUI::GetStyle().Colors.Ok);
-}
-```
+## How it works
 
-A box is always given by its `Min` and `Max` corners. Given a place instead of an id, the same class covers an area of the window without taking room, under every panel or in the current one; games draw their screens with it:
+`SUI` draws with the Dear ImGui library, but the rest of the engine does not use that library directly. This keeps all panels in one style. Use only `SUI` and `SUICanvas` in your panels.
 
-```cpp
-SUICanvas Hud(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
-Hud.Text(Font, 22.0f, {20.0f, 20.0f}, "SCORE 480", FColor::White());
-```
+## Limits
 
-While a mouse button holds the canvas, the UI keeps the keyboard. `SUI::IsKeyDown("W")` reads a held key by its shortcut name, as the viewport's flight does.
+- The drawing function runs in each frame. Do not do slow work in it.
+- If two panels have the same id, the program stops with an error.
 
-## The style
+## Source
 
-The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette.
+| Type | Responsibility |
+| --- | --- |
+| `SUI` | The widgets |
+| `SUICanvas` | Draws shapes and reads the mouse |
+| `MUIPanelRegistry` | Holds all panels |
+| `MUIContext` | Owns the UI and its layouts |
+| `SDeveloperTools` | Shows the panels on top of a game |
+| `SEditorPanel` | The base of a panel of the editor |
 
-Color says what a thing is, never decorates. Folders are `Folder` amber (`FolderCurrent` for the one being shown), a kind of asset keeps its hue (`KindScene`, `KindMesh`…) on its icon, tile and type line, and an entity takes its kind's hue (`EntityLight`, `EntityCamera`, `EntityTerrain`, `EntityArea`, `Prefab`). Plain entities and sprites are grey (`EntityOther`); a disabled or hidden thing is `TextQuiet`:
-
-```cpp
-SUI::Icon(EUIIcon::Folder, SUI::GetStyle().Colors.Folder);
-SUI::Icon(FEntityIcons::GetIcon(Entity), FEntityIcons::GetColor(Entity));  // the editor's entity rows
-```
-
-Text has three tiers: `Text` for names and values, `TextMuted` for labels, `TextFaint` for counts, units, times, hints and section labels. `TextQuiet` is for disabled things (a greyed menu row, a row hidden in the viewport) and `TextDim` only for the empty dash. `FUIStyles` picks colors from a style: `GetToneColor`, `GetChipColors`, `GetSurfaceColor`, `GetButtonColors`. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
-
-## Docking and layouts
-
-A **layout** says where every panel goes: a tree of splits and tab stacks, plus floating panels. A panel the layout does not name goes to its `DefaultDock`. The engine ships presets (Default, Level design, Insights); a program starts with one, which **Window → Layout** lists as **Default** beside the layouts you saved with **Save Layout As…**, and `-Layout=Insights` picks any. Right-click a tab to close it, close the other tabs of its stack, move it to a side or float it. The layout and which panels are open are kept between runs, in the user's settings folder.
-
-Inside, a layout becomes ImGui dock nodes and the dock nodes become a layout again in one private library, `FUIDockTrees`, which works on dock-node ids; `MUIContext` keeps only the state: the dock node of each dock position and the tabs of panels that are not registered (`FUIDockTree`).
-
-## Next
-
-[Guide 10](../Guides/10-TestingAndProfiling.md) uses the Stats and Insights panels; [Editor](Editor.md) lists the editor's panels.
+The modules are in `Engine/Source/Engine/UI` and `Engine/Source/Engine/Application`.

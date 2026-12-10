@@ -1,140 +1,179 @@
-# Inside the Views
+# View Modes
 
-How the views work: what a view is, how a mode changes the picture, the colors of every mode, and why it is built this way. To use them, read [Views](Rendering3D.md#views) in Rendering in 3D first; for the frame around them, [Inside the Renderer](Renderer.md).
+A view mode changes how the picture looks, to show you one thing: the light, the triangles, the levels of detail.
+An overlay adds lines or text on top of the picture.
+Use them to find out why something looks wrong or draws slowly.
 
-```text
-show complexity          a mode: the picture is replaced
-show colliders           an overlay: shapes drawn over it
-show lit                 back to the lit scene
-```
+## Turn on a view
 
-## The data
+In the editor, click a mode in the bar at the top of the viewport: **Lit**, **Unlit**, **Wireframe**, **Lighting**, or **Complexity**. The **Show** menu has the rest, and all the overlays.
 
-Every view is an `FDebugCategory`, kept by `MDebugDraw`, a subsystem the application adds to its session outside Shipping builds, so the game and every editor world see the same list.
+In a game, press the `` ` `` key to open the console, and type a command:
 
-| Field | What |
-| --- | --- |
-| `Name` | what `show` and the setting `debug.Show` use: `complexity`, `colliders` |
-| `Label`, `Group` | the menu's name and section: **Complexity** under **View Mode**, **Static Colliders** under **Physics** |
-| `Color` | what an overlay's shapes are drawn in |
-| `bMode` | a mode: one at a time, never saved |
-| `Legend` | the colors the view draws and what each means, shown in the corner while it is on |
+| Command | Effect |
+|---|---|
+| `show` | Lists every mode and overlay |
+| `show complexity` | Goes to a mode |
+| `show lit` | Goes back to the normal picture |
+| `show probe` | Turns an overlay on or off |
+| `show all`, `show none` | Turns all overlays on or off |
 
-There are two kinds:
+To start a game in a mode, add `-Exec="show complexity"` to the command line.
 
-| | Overlay | Mode |
-| --- | --- | --- |
-| does | draws shapes over the picture | replaces the picture |
-| how many on | any number | exactly one; the first added, `lit`, is on until another is chosen |
-| saved | in `debug.Show` | never: every run starts Lit |
-| who adds one | any module or game, with `AddCategory` | the renderer, from its table of modes |
-| costs while off | nothing: a shape in a category that is off is never kept | nothing: the lit pipeline never changes |
+The modes that use a color scale show a legend at the bottom of the picture.
 
-An overlay's shapes go through `MDebugDraw` (`Line3D`, `Box`, `Text`...) and are drawn after the scene, always in Lit. A few of the renderer's overlays draw from its own data instead: the frame records that the overlay is on and the renderer draws it (light ranges, mesh parts, cascade volumes, frozen culling), or the UI draws it (the brightness probe, resident textures).
+A Shipping build has no view modes.
 
-## A frame in a mode
+## Which view to use
 
-```text
-MDebugDraw::GetMode()            "complexity"
-FRenderViews::FindMode           ESceneViewMode::Complexity          an unknown name gives Lit
-FRenderFrames::Build             Frame.Scene.ViewMode
-GetBackground                    black in Complexity, the usual clear color otherwise
-MRenderer::SetViewMode           the game's 2D drawing and sprites in the mode too
-                                 (back to Lit for the overlays, so they draw as usual)
-MVulkanScene::Record
-  FVulkanMeshPass::WriteConstants  ViewMode, and the mode's ramp: up to 8 colors
-  FVulkanMeshPass::GetPipeline     lit, debug, wire or complexity               GPU.Meshes
-  exposure                         only in Lit, Lighting and Exposure           GPU.Exposure
-  bloom                            only in Lit                                  GPU.Bloom
-  FVulkanPostProcess::GetTonemapMode  lit, false color, raw or display          GPU.Tonemap
-SViewOverlay::DrawLegend         the mode's legend in the corner
-```
+| Question | View |
+|---|---|
+| Why is this too dark or too bright? | `exposure`, `probe` |
+| Why does this shadow look bad? | `cascades` |
+| Why is the frame slow? | `complexity`, `draws`, `lod`, `occlusion` |
+| Is this texture too large? | `mips`, `textures` |
+| Why does something change each frame? | `moved`, `uploaded`, `shadow.regions` |
+| Are the parts of this model set up? | `parts` |
 
-The mode is a number in the scene constants, the same in C++ (`ESceneViewMode`) and in `DebugViews.slang`, which a test checks. The shaders read the ramp's colors from the constants, so a mode's colors live in one place, its row in `FRenderViews`, which also builds its legend.
+To measure how long a frame takes, see [Profiling](Profiling.md).
 
-## The debug pipelines
+## Basic modes
 
-Every mode but Lit and Exposure draws meshes through the mesh shader's second entry point, `FragmentDebug`. It runs the same surface code as the lit one (so cut-outs stay cut out) and then, instead of lighting, gathers what the views need into one `FDebugPixel` and hands it to `DebugColor`, a single switch over the mode:
+| Command | Shows |
+|---|---|
+| `show lit` | The normal picture |
+| `show unlit` | The base colors, with no light |
+| `show wireframe` | The edges of the triangles |
+| `show lighting` | The light alone, as if every surface were gray |
 
-```text
-FDebugPixel   BaseColor, Shade, Draw, Instance, MipLevel, Cascade, Region,
-              bMoved, Lod, bUploaded, bMovingCaster, bSecondPass
-```
+## Exposure False Color
 
-| Pipeline | Modes | Differs in |
-| --- | --- | --- |
-| lit (and cut-out lit) | Lit, Exposure False Color | the usual meshes |
-| "Meshes in a view mode" | Unlit, Lighting, Draws, Instances, Mips, Cascades, Shadow Regions, Moved, Lod, Uploaded, Occlusion | the debug entry point |
-| "Meshes' edges" | Wireframe | triangles filled as lines by the GPU |
-| "Meshes' layers" | Complexity | added together, no depth test |
-| "Sprites' layers" | Complexity, for sprites and 2D drawing | each sprite's color added, times its texture's coverage |
+`show exposure` shows how far each pixel is from middle gray, in stops. One stop is double or half the light.
 
-Culling, occlusion, levels of detail and the draw records are the same in every mode, so a view shows what the lit scene would draw. Most modes shade their flat color by how much the surface faces the eye, from 0.35 edge on to 1 head on, so shapes stay readable; the legend shows the head-on color.
+| Color | Meaning |
+|---|---|
+| Purple, indigo, blue | 5 to 3 stops too dark to see well |
+| Cyan, gray-green | 2 or 1 stops darker than middle gray |
+| Green | Middle gray |
+| Pink, yellow | 1 or 2 stops brighter than middle gray |
+| Orange, red, light pink | 3 to 5 stops brighter |
+| Near black, white | Detail is lost |
 
-| Gives | Costs |
-| --- | --- |
-| views cost nothing while off: the lit shader has no mode branch, so Outpost's benchmark frame stayed within noise (5.90 and 6.18 ms before, 6.00 ms twice after) | four more pipelines built at start; a new mode is an enum value, a shader number and a case, not a plugin |
+Aim for green on the thing that the player must look at.
 
-Wireframe draws the meshes again with the GPU's line fill, tested only against each other's lines, with no filled depth first:
+## Complexity
 
-| Gives | Costs |
-| --- | --- |
-| no CPU walk over the triangles: 3,000 Sandbox editor frames took 1.84 s against 1.78 s Lit (the old CPU lines took 2.24 s) | line width and look vary between GPUs; the device must offer non-solid fill; back edges show through |
+`show complexity` counts how many layers the GPU draws on each pixel.
 
-## How the tonemapper shows each mode
+| Color | Layers |
+|---|---|
+| Dark red | 1 |
+| Red | 4 |
+| Orange | 8 |
+| Yellow | 16 |
+| White | 64 or more |
 
-The meshes write the light image as usual; the tonemapper then shows it one of four ways:
+Large yellow or white areas are slow. Look for many sprites or meshes on top of each other.
 
-| Way | Modes | What it does |
-| --- | --- | --- |
-| lit | Lit, Lighting | bloom (Lit only), times the exposure, AgX or PBR Neutral |
-| false color | Exposure | each pixel's stops from middle gray, one color a stop, at this frame's exposure |
-| raw | Unlit, Wireframe | linear colors as they are, only encoded for the display |
-| display | every mode with a ramp | the colors as written, already in display space, clipped to 1 |
+## Levels of Detail
 
-Ramps are written in **display space**, the same 8-bit values the legend draws, so a swatch and a pixel match exactly: no tone curve bends them. Complexity relies on it, as layers add up in display values. Pixels where no mesh drew (alpha below one half) stay see-through, so the 2D drawing and the clear color show.
+`show lod` shows which version of a mesh the GPU uses.
 
-The exposure step runs only in the ways that read it (lit and false color); the others keep the last exposure, so going back to Lit does not flash. The brightness probe reads the scene's light only in Lit, Lighting and Exposure and says so in the others; the editor sends no point or spot lights in modes without light.
+| Color | Version |
+|---|---|
+| Red | The full mesh |
+| Orange | Level 1 |
+| Yellow | Level 2 |
+| Green | Level 3 |
+| Cyan, blue, violet, purple | Levels 4 to 7 |
 
-## Every mode
+A small, far mesh in red needs levels of detail. See [3D Rendering](Rendering3D.md).
 
-| `show` | Menu | Colors (display space) |
-| --- | --- | --- |
-| `lit` | Lit | the lit scene |
-| `unlit` | Unlit | each surface's base color, no light |
-| `wireframe` | Wireframe | the edges in one slate gray |
-| `lighting` | Lighting | the light alone, on fully rough middle-gray surfaces that give off nothing |
-| `complexity` | Complexity | each layer adds `#401405`: 1 dark red, 4 red, 8 orange, 16 yellow, 64 and more white |
-| `exposure` | Exposure False Color | one color a stop from −5 to +5, middle gray green; darker is `#1E0B2E`, brighter white |
-| `draws` | Draws | a hashed color per GPU draw, each channel at least a quarter bright |
-| `instances` | Instances | a hashed color per placed mesh, by its lasting number |
-| `mips` | Mip Levels | 0 red `#E04848`, orange, yellow, green, teal, blue, violet, 7+ purple `#B04FB0`; gray, no texture |
-| `cascades` | Shadow Cascades | 1 red `#DE3A2E`, 2 green, 3 blue, 4 yellow; gray past the shadows |
-| `shadow.regions` | Shadow Regions Redrawn | gray none, blue every frame, green kept, red redrawn, yellow `#E8B321` moving caster |
-| `moved` | Moved | moved this step red `#F2332A`; still in a gray that follows the base color's brightness |
-| `lod` | Levels of Detail | the mip colors: Full red, then each simpler level |
-| `uploaded` | Instances Uploaded | sent this frame orange `#F29E4C`; kept in gray |
-| `occlusion` | Occlusion | seen last frame blue `#4C8DF2`; found by the second test orange |
+## Mip Levels
 
-Sprites and 2D drawing follow the mode in Draws (a color per batch) and Complexity (their layers added); in the mesh-only modes they draw as usual.
+Each texture has smaller versions of itself, named mip levels. `show mips` shows which one the GPU uses.
 
-## The renderer's overlays
+| Color | Version |
+|---|---|
+| Red | Full size |
+| Orange, yellow, green | Half, quarter, and eighth size |
+| Cyan to purple | Smaller versions |
+| Gray | No texture |
 
-| `show` | Menu (group) | Drawn by |
-| --- | --- | --- |
-| `probe` | Brightness Probe (Light) | a GPU read of the light under the mouse, back a frame or two later: nits, EV and stops from middle gray |
-| `lights` | Light Ranges (Light) | three circles of each point light's ball; each spot light's cone rims and four lines to its outer rim |
-| `culling.freeze` | Frozen Culling (Rendering) | the frozen frustum in cyan, out to 100 m |
-| `shadow.volumes` | Cascade Volumes (Rendering) | each cascade's caster slice, from the cascades culling uses |
-| `parts` | Mesh Parts (Meshes) | a box per part: a color each, red when its mesh lacks it, orange when no entity draws it |
-| `textures` | Resident Textures (Rendering) | a list of the textures in GPU memory, largest first |
+If a texture is never red, even close to the camera, you can make the file smaller.
 
-**Frozen culling** keeps the view-projection and the eye (in universe coordinates, so a moved origin does not shift it) of the first frozen frame. Later frames cull with those planes, moved by how far the eye went, while drawing from the new eye. Each viewport keeps its own, and another world shown in its place freezes anew. Leaving the overlay drops it.
+## Shadow Cascades
 
-## Adding a view
+`show cascades` shows which shadow map each pixel uses: red is the first, then green, blue, and yellow. Gray has no shadow map.
 
-An overlay: add a category, draw to it. A mode: an `ESceneViewMode` value, the same number and a case in `DebugViews.slang`, and a row in `FRenderViews` with its ramp and labels; the compiler names the switches that miss it ([example](Rendering3D.md#adding-a-view)). Modes from modules outside the renderer, and a mode per editor pane, are planned.
+## Shadow Regions Redrawn
 
-## Next
+`show shadow.regions` shows how the engine updates the far shadows.
 
-[Rendering in 3D](Rendering3D.md#views) lists the views by what they show. [Performance](Performance.md#seeing-them) names the view of each technique.
+| Color | Meaning |
+|---|---|
+| Green | The engine kept this region |
+| Red | The engine drew this region again |
+| Yellow | A mesh that moves casts this shadow |
+| Blue | A close cascade, which the engine draws in every frame |
+| Gray | No shadow map |
+
+See [Shadows](Shadows.md).
+
+## Draws and Instances
+
+`show draws` gives one color to each GPU draw. Meshes or sprites with the same color draw together, which is fast.
+
+`show instances` gives one color to each mesh in the scene.
+
+## Occlusion
+
+`show occlusion` shows how the engine found each mesh.
+
+| Color | Meaning |
+|---|---|
+| Blue | The mesh was also visible in the last frame |
+| Orange | The mesh came into view in this frame |
+
+## Moved and Instances Uploaded
+
+These modes show the meshes that cost time because they change.
+
+| Command | Color | Meaning |
+|---|---|---|
+| `show moved` | Red | The mesh moved in this step |
+| `show uploaded` | Orange | The CPU sent the mesh to the GPU in this frame |
+| Both | Gray | The mesh did not change |
+
+## Overlays
+
+| Command | Name | Shows |
+|---|---|---|
+| `show probe` | **Brightness Probe** | The brightness under the mouse. Works in the Lit, Lighting, and Exposure modes |
+| `show lights` | **Light Ranges** | The range of each lamp, in orange |
+| `show culling.freeze` | **Frozen Culling** | Keeps the current set of visible meshes, so you can fly out and see what the engine skips |
+| `show shadow.volumes` | **Cascade Volumes** | The area of each shadow cascade |
+| `show parts` | **Mesh Parts** | The parts of models. Red is a name that is not in the model. Orange is a part that no entity draws |
+| `show textures` | **Resident Textures** | The textures in GPU memory, with the largest first |
+| `show colliders` | **Static Colliders** | Collision shapes that do not move |
+| `show bodies` | **Moving Bodies** | Physics bodies that move |
+| `show triggers` | **Triggers** | Areas that detect things |
+| `show contacts` | **Contacts** | Where bodies touch |
+| `show velocities` | **Velocities** | The speed and direction of each body |
+| `show areas` | **Areas** | Where the terrain is clear or has a hole |
+
+The viewport of the editor also has **Grid**, **Sprites**, **Icons**, **Camera frames**, and **Bounds**.
+
+The **Show** menu of the editor saves its overlays in the `debug.Show` setting. The console and the view modes change only this run.
+
+[2D Rendering](Rendering.md) shows how to add an overlay of your own.
+
+## Source
+
+| Type | Responsibility |
+|---|---|
+| `FRenderViews` | The list of modes and their legends |
+| `MDebugDraw` | Keeps which views are on |
+| `DebugViews.slang` | The colors |
+
+The renderer is in `Engine/Source/Engine/Rendering`.

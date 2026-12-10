@@ -1,65 +1,88 @@
 # Moon Miner
 
-Mine moon rocks, dodge debris, and bring the ore home before the oxygen runs out. A run lasts at most three minutes; the score is the ore that you bank. The rules and the tuning values are in the [one-page design](Docs/GameDesign.md).
+Moon Miner is a small 2D game. You fly a ship, mine moon rocks, and bring the ore to your base before the oxygen is empty. It is the 2D sample game of `moon`.
 
-![Moon Miner: the ship carries 11 ore next to a moon rock](Docs/Images/Play.png)
+![A ship near a moon rock, with the oxygen, ore and score at the top](Docs/Images/Play.png)
 
-It is the example game of the engine: it grows to use every engine feature, from behaviors and prefabs to physics, sounds, game UI and save games.
-
-## Play
+## Run it
 
 ```sh
 Engine/Build.sh --project Projects/MoonMiner --run
 ```
 
-Or open **MoonMiner** in the Launcher.
+You can also open **MoonMiner** in the Launcher.
 
-| Keyboard and mouse | Gamepad | Action |
+## Controls
+
+| Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
-| W or Up | right trigger or South (A) | thrust |
-| A / D or Left / Right | left stick | turn |
-| S or Down | left trigger or East (B) | brake |
-| Space, left mouse button, or F held a moment | West (X) | mine the rock in range |
-| Enter | Start or South (A) | start, or play again |
-| F1 | | developer overlay: menu bar, the Moon Miner panel, Stats, Output Log, Insights and Input (not in Shipping builds) |
-| ` | | the console (not in Shipping builds); `show colliders` draws the collision circles, `give ore 20` fills the hold |
-| Escape | Back | quit |
+| Thrust | `W` or `Up` | Right trigger or `South` (A) |
+| Turn | `A` and `D`, or `Left` and `Right` | Left stick |
+| Brake | `S` or `Down` | Left trigger or `East` (B) |
+| Mine the nearest rock | Hold `Space`, the left mouse button, or `F` | Hold `West` (X) |
+| Move in a menu | `W` and `S`, or `Up` and `Down` | D-pad up and down |
+| Start, or select a menu button | `Enter` | `Start` or `South` (A) |
+| Quit | `Escape` | `Back` |
+| Developer panels | `F1` | |
+| Console | `` ` `` | |
 
-Tips: the arrow at the screen edge points home. Rocks far from the base hold more ore. Ore in the ship is lost when the run ends; only banked ore counts.
+Shipping builds do not have the developer panels or the console.
 
-## Command-line options
+## How to play
+
+1. Press `Enter` to start a run.
+2. Fly near a rock and hold `Space` to take its ore.
+3. Fly back into the ring around the base. The base takes your ore and fills your oxygen.
+
+A run takes 3 minutes or less. The arrow at the edge of the screen points to the base. The [game design](Docs/GameDesign.md) has all the rules and values.
+
+## Command line
 
 | Option | Effect |
 | --- | --- |
-| `-Play` | start a run at once, without the title screen |
-| `-Seed=N` | the seed of the first run; the same seed gives the same field |
-| `-Autopilot` | the ship flies and mines by itself (not in Shipping builds) |
-| `-Rocks=N` | N rocks; the field grows with them, so they stay as far apart |
-| `-Debris=N` | N pieces of debris |
+| `-Play` | Start a run immediately, without the title screen |
+| `-Seed=N` | Set the seed of the first run. The same seed makes the same field |
+| `-Autopilot` | The ship plays by itself. Not in Shipping builds |
+| `-Rocks=N` | Set the number of rocks. The field grows with more rocks |
+| `-Debris=N` | Set the number of pieces of debris |
 
-With the options every game has, they make automated runs, for example a screenshot after ten seconds of play:
-
-```sh
-Projects/MoonMiner/Binaries/Debug/MoonMiner -Play -Autopilot -ExitAfterFrames=600 -Screenshot=Play.png
-```
-
-As a benchmark, the ship flies itself without running out of oxygen, run after run. On an RTX 4060, a Development build plays 5,000 rocks and 2,000 pieces of debris (12,000 entities) at about 105 frames per second:
+This command measures the speed of the game for 30 seconds, with the ship on its autopilot:
 
 ```sh
 Projects/MoonMiner/Binaries/Development/MoonMiner -Benchmark=30 -Rocks=5000 -Debris=2000
 ```
 
-## Code
+## Console commands
 
-| Folder | Holds |
+| Command | Effect |
 | --- | --- |
-| `Run/` | `MMiningRun`, the run as a world subsystem, and `FMiningRules`: start, score, oxygen, the end |
-| `Ship/`, `Rocks/`, `Debris/`, `Base/` | the behaviors on each kind of entity: `MShipController`, `MMiningLaser`, three `MThrusterFlame`s on the ship, `MRock`, `MDebris`, `MBase` |
-| `Look/` | the HUD and the screens |
-| `Records/` | the best score, kept in a save game |
-| `Autopilot/` | `FMiningAutopilot`: flies the ship for automated runs and tests |
-| `Tests/` | the rules against the numbers of the design |
+| `give ore 20` | Put 20 ore in the ship |
+| `show colliders` | Show the collision shapes |
 
-## Content
+## What it shows
 
-`Content/Scenes/Moon/Moon.scene` is the startup scene. Its **Mining Run** settings in World Settings name the prefabs that a run places and hold the rules' numbers. The sprites and sounds are original. The font is JetBrains Mono Bold, under the SIL Open Font License (`Content/Fonts/JetBrainsMono-OFL.txt`). Guide [3. Adding Content](../../Engine/Docs/Guides/03-AddingContent.md) shows how assets work.
+| Feature | Where to look |
+| --- | --- |
+| Behaviors | `MShipController`, `MMiningLaser`, `MRock`, `MDebris`, `MBase` |
+| A subsystem that holds the rules | `MMiningRun` |
+| Prefabs that the game spawns | `Content/Prefabs` |
+| 2D physics | The ship, the rocks and the debris |
+| Input actions | `Content/Input/MoonMiner.input` |
+| Game UI | `Content/UI` |
+| Save games | `MMoonMinerRecords`, which keeps the best score |
+
+## Where things are
+
+| Folder | Content |
+| --- | --- |
+| `Source/MoonMiner/Private/Game` | The game class: the title, the run and the end screen |
+| `Source/MoonMiner/Private/Run` | The run and its rules |
+| `Source/MoonMiner/Private/Ship` | The controls, the laser and the engine flames |
+| `Source/MoonMiner/Private/Rocks`, `Debris`, `Base` | One behavior for each kind of object |
+| `Source/MoonMiner/Private/Hud`, `Look` | The screens, the camera and the effects |
+| `Source/MoonMiner/Private/Records` | The best score |
+| `Source/MoonMiner/Private/Autopilot` | The pilot for tests and benchmarks |
+| `Source/MoonMiner/Tests` | The tests |
+| `Content` | The [assets](Content/README.md) |
+
+To change the game without code, open `Content/Scenes/Moon/Moon.scene` in the editor. The **Mining Run** group of its World Settings has the prefabs and the rules.

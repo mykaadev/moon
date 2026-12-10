@@ -2,9 +2,9 @@
 
 <!-- route {"id": "asset-load", "family": "content"} -->
 
-*How files load without a hitch.*
+*How files load while the game runs.*
 
-Worker threads read the files, and the main thread collects the results.
+Worker threads read the files, so the game does not stop to wait. The main thread collects the results.
 
 ## [main() of the game](02-Startup.md#main-of-the-game)
 
@@ -26,7 +26,7 @@ Worker threads read the files, and the main thread collects the results.
 
 <!-- stop {"id": "jobs", "file": "Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp", "from": "MJobSystem::MJobSystem(", "to": null, "mark": ["ThreadWorkerIndex = Index", "Wake.wait", "RunBatch(Batch)"], "checked": "884cc843ab56"} -->
 
-Each worker sleeps until there is work, takes the oldest job and runs it.
+Each worker thread sleeps until there is a job. Then it takes the oldest job and runs it.
 
 [`Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp`](../../Source/Engine/Core/Private/Jobs/MJobSystem.cpp)
 
@@ -58,7 +58,7 @@ Each worker sleeps until there is work, takes the oldest job and runs it.
 
 <!-- stop {"id": "mesh-request", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::RequestMeshData(", "to": null, "mark": ["Meshes.Find(Id)", "StartRead("], "checked": "9f35bf21f90c"} -->
 
-A request never waits. If the mesh is not loaded, reading begins and the caller carries on without it. Repeated requests read it once.
+A request returns immediately and does not wait for the file. If two entities ask for the same mesh, the engine reads it one time.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetLoader.cpp)
 
@@ -66,7 +66,7 @@ A request never waits. If the mesh is not loaded, reading begins and the caller 
 
 <!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindSourcePath", "ReadOnWorker", "Jobs->Start"], "checked": "93a14712efde"} -->
 
-Turns the id into a file path and gives the reading to a worker thread. The worker writes only to its own FMeshRead and never touches the loaded meshes.
+The engine finds the file of the mesh and gives the work to a worker thread. The worker writes to its own result, so it does not disturb the game.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetLoader.cpp)
 
@@ -74,7 +74,7 @@ Turns the id into a file path and gives the reading to a worker thread. The work
 
 <!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "FGltfFile::Load"], "checked": "6130e3d59147"} -->
 
-Reads the cooked copy, a fast version prepared ahead of time. Without one, it reads the original file.
+The worker first tries the cooked file, which is faster to read. If there is none, it reads the original glTF file.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetLoader.cpp)
 
@@ -82,7 +82,7 @@ Reads the cooked copy, a fast version prepared ahead of time. Without one, it re
 
 <!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "35d10f2c6be7"} -->
 
-Once a frame, the loader collects the finished reads. A failed read is logged, and the version loaded before it stays.
+The main thread takes the result from the worker, and the mesh is ready to draw. If a new version cannot be read, the old one stays.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetLoader.cpp)
 
@@ -90,6 +90,6 @@ Once a frame, the loader collects the finished reads. A failed read is logged, a
 
 <!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "27ae50bc7344"} -->
 
-When a file changes on disk, its asset joins a list of changed ids. Every cache reads the list and drops its old copy.
+When a file in the content folder changes, its asset goes on a list. Each cache reads the list and loads the new file.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)

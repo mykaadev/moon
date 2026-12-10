@@ -1,0 +1,160 @@
+# Architecture
+
+`moon` is a C++ game engine for 2D and 3D games. This page shows its parts, what a project contains, and what the engine does in each frame. Read it first, and then go to the page about the part that you need.
+
+## Layers
+
+The engine is a set of modules. A module is a folder of code that does one job, such as sound or physics. Each module uses only modules of its own layer and of the layers below it:
+
+```text
+ Your project     gameplay code, scenes, assets, settings
+ ----------------------------------------------------------------
+ Programs         Game         Editor         CLI
+ ----------------------------------------------------------------
+ Application      the window, the frame loop, the console
+ ----------------------------------------------------------------
+ Features         Rendering    GameUI     Input      Audio
+                  Physics2D    Physics3D  Terrain
+ ----------------------------------------------------------------
+ World            entities, components, behaviors, subsystems
+ ----------------------------------------------------------------
+ Base             Assets       Platform   UI         Projects
+ ----------------------------------------------------------------
+ Core             containers, strings, math, files, jobs
+```
+
+The editor and the CLI also use two modules that are not in a game: `Authoring`, which changes scenes and assets, and `ProjectBuild`, which builds projects. The CLI is the [command-line program](CommandLine.md) of a project.
+
+You can add modules to your project. Each module registers its own components, behaviors, subsystems and commands, and no central list names it. See [Modules](Modules.md).
+
+## A project
+
+A project is a folder. The folder of a game named `MyGame` contains:
+
+| File or folder | Contents |
+| --- | --- |
+| `MyGame.project` | The name of the project, and the scene that opens first |
+| `CMakeLists.txt`, `CMakePresets.json` | How to build the project. See [Build System](BuildSystem.md) |
+| `Source/` | Your code. Each folder with a `CMakeLists.txt` is a module |
+| `Content/` | Your scenes, models, pictures and sounds |
+| `Config/` | The settings of the project |
+| `Tests/` | The tests of the project |
+
+The build adds three folders that you can delete: `Binaries` for the programs, `Intermediate` for temporary files, and `Saved` for files such as reports.
+
+One build makes three programs, which all contain your code:
+
+| Program | Use |
+| --- | --- |
+| `MyGame` | Play the game |
+| `MyGameEditor` | Make scenes and play the game in a panel. See [Editor](Editor.md) |
+| `MyGameCLI` | Change scenes and assets from a terminal |
+
+A Shipping build makes only the game.
+
+## Where your code goes
+
+| Code | Put it in |
+| --- | --- |
+| How one thing acts, such as a door | A behavior. See [World](World.md) |
+| A system of one scene, such as a score | A scene subsystem. See [World](World.md) |
+| Data that designers change | A component or a property. See [Properties](Reflection.md) |
+| What exists before any scene, such as the input files | Your `MGame` class |
+
+`MGame` is the main class of your game. It has functions such as `OnStart`, `OnUpdate` and `OnShutdown`. One line tells the engine which class to use:
+
+```cpp
+IMPLEMENT_GAME(MMyGame)
+```
+
+Most of a game is in behaviors and subsystems, so this class usually stays small.
+
+## From main() to the first frame
+
+You do not write `main()`. The build makes one for each program, and it calls `RunGameProgram`:
+
+1. Read the command line and find the `.project` file.
+2. Read the [settings](SettingsAndConsole.md).
+3. Open the window, and start the renderer and the worker threads.
+4. Make a list of the files in `Content/`.
+5. Create each module, let it register its types, and start it. A module starts after the modules that it uses.
+6. Create the empty world and the UI.
+7. Create your `MGame`.
+8. Load the first scene and call `OnStart`.
+9. Run frames until something calls `RequestExit`.
+
+At the end, the engine calls `OnShutdown`, ends the world, and stops the modules in the opposite order.
+
+## One frame
+
+```text
+ 1  Input          Read the keyboard, mouse and gamepad.
+        |
+ 2  Fixed steps    Run 0 to 5 times, 60 times in each second of game time.
+        |              MGame::OnFixedUpdate
+        |              World: OnFixedUpdate of subsystems and behaviors, physics
+        |
+ 3  Update         Run one time.
+        |              MGame::OnUpdate
+        |              World: OnUpdate of subsystems and behaviors
+        |              Sound
+        |
+ 4  Draw           Finish the loads, then draw the world and the UI.
+        |
+ 5  Present        Give the picture to the display.
+```
+
+Fixed steps always advance the game by the same time, so physics acts the same at each frame rate. A slow frame runs more steps to catch up, and a fast frame can run none.
+
+### Inside the world
+
+A fixed step and an update use the same order:
+
+| Order | Group | What runs |
+| --- | --- | --- |
+| 1 | | `OnSetup`, `OnEnable` and `OnStart` of new behaviors |
+| 2 | `PrePhysics` | Your behaviors, unless you select a different group |
+| 3 | `Physics` | Physics, in fixed steps only |
+| 4 | `PostPhysics` | Code that reads the result of physics |
+| 5 | `Late` | Code that runs last, such as a camera |
+| 6 | | Destroy the entities that your code marked |
+
+In each group, subsystems run before behaviors.
+
+## Threads
+
+| Thread | Work |
+| --- | --- |
+| Main thread | All gameplay code, the world, the UI, and the list of things to draw |
+| Worker threads | Load assets, build terrain, run physics, and your own [jobs](Jobs.md) |
+| GPU | Draws the previous frame while the main thread prepares the next one |
+
+Use the world, its entities and the renderer only on the main thread. `FLog` works on all threads.
+
+## Find a part
+
+| To learn about | Read |
+| --- | --- |
+| Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
+| Files in `Content/` | [Assets](Assets.md) |
+| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
+| Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
+| Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
+| Strings, arrays, math and files | [Core Types](CoreTypes.md) |
+| Saves and settings | [Save Games](SaveGames.md), [Settings and Console](SettingsAndConsole.md) |
+| Speed | [Profiling](Profiling.md), [Performance](Performance.md) |
+
+## Source
+
+| Folder | Contents |
+| --- | --- |
+| `Engine/Source/Engine` | The modules of the engine |
+| `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the project browser |
+| `Engine/ThirdParty` | Code from other authors |
+| `Engine/CMake` | The build functions |
+| `Engine/Templates` | The files of a new project |
+| `Projects` | The sample games: `MoonMiner` in 2D, `Outpost` in 3D, and `Sandbox` with a scene for each feature |
+
+A module has a `Public` folder with the headers that other modules can use, a `Private` folder and a `Tests` folder.
+
+The class `MApplication`, in `Engine/Source/Engine/Application`, contains the start and the frame loop.

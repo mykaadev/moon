@@ -4,7 +4,7 @@
 
 *From a simulation step to a collision event.*
 
-Physics is a subsystem that runs inside each fixed step of the world.
+Physics runs in each fixed step of the world. It reads the entities, moves the bodies, and reports what touched.
 
 ## [main() of the game](02-Startup.md#main-of-the-game)
 
@@ -34,7 +34,7 @@ Physics is a subsystem that runs inside each fixed step of the world.
 
 <!-- stop {"id": "phys-sub", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::RegisterSubsystem(", "to": null, "mark": ["RegisterSubsystem<MPhysics3D>", "ETickGroup::Physics", ".UsedWith"], "checked": "dbbe5648f596"} -->
 
-Adds physics as a subsystem in the world's Physics group. UsedWith means that a world without bodies never creates a simulation.
+Physics joins the world as a subsystem. The world makes it only when an entity has a body or a collider.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 
@@ -58,7 +58,7 @@ Adds physics as a subsystem in the world's Physics group. UsedWith means that a 
 
 <!-- stop {"id": "phys-step", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "b3World_Step", "WriteToEntities", "FireEvents"], "checked": "e0286c49f579"} -->
 
-Copy changed entities in, simulate with Box3D, copy the results out, and report the collisions.
+One step reads the entities, simulates the bodies with the Box3D library, writes the results back, and reports the collisions.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 
@@ -66,7 +66,7 @@ Copy changed entities in, simulate with Box3D, copy the results out, and report 
 
 <!-- stop {"id": "phys-take", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::TakeFromEntities(", "to": null, "mark": ["WatchChanges", "TakeChanges", "TakeEntity(Entity"], "checked": "c253a6f1d78d"} -->
 
-The world lists the entities whose components changed, and physics takes only those.
+The world gives physics a list of the entities that changed. Physics reads only these, so a large scene that does not move costs little.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 
@@ -74,7 +74,7 @@ The world lists the entities whose components changed, and physics takes only th
 
 <!-- stop {"id": "phys-write", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::WriteBody(", "to": null, "mark": ["SetIfChanged", "Velocity"], "checked": "ace71a2e5a03"} -->
 
-Writes the simulation's result to the entity's transform and velocity. SetIfChanged leaves resting bodies untouched.
+Physics writes the new position and speed of a body to its entity. If a value is the same as before, physics does not write it.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 
@@ -82,7 +82,7 @@ Writes the simulation's result to the entity's transform and velocity. SetIfChan
 
 <!-- stop {"id": "phys-events", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3DEvents.cpp", "from": "void MPhysics3D::FireEvents(", "to": null, "mark": ["FireTouchBegin(World, Contact.A", "FireTouchEnd"], "checked": "3fe8987265f6"} -->
 
-Both sides of a collision are told once the simulation is done, so an event may safely move or destroy entities.
+After the simulation, physics tells both entities of each pair that they touched. At this time, your code can safely move or destroy them.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3DEvents.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3DEvents.cpp)
 
@@ -90,6 +90,6 @@ Both sides of a collision are told once the simulation is done, so an event may 
 
 <!-- stop {"id": "gate", "file": "Engine/Source/Engine/Physics3D/Tests/MPhysics3DTest.h", "from": "class MPhysics3DTestGate", "to": "void OnLeft(MEntity Other)", "mark": ["OnTouchBegin.Add", "OnTouchEnd.Add"], "checked": "8b1447a9b9ef"} -->
 
-A behavior from the engine's tests. It subscribes to its entity's touch events in OnSetup, then counts what enters and leaves.
+This behavior, from the tests of the engine, counts what enters and leaves an area. It listens to the touch events of its entity.
 
 [`Engine/Source/Engine/Physics3D/Tests/MPhysics3DTest.h`](../../Source/Engine/Physics3D/Tests/MPhysics3DTest.h)

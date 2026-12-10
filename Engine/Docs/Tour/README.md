@@ -1,6 +1,6 @@
 # The source tour
 
-A walk through the engine's own code. Every route starts at `main()` and ends at one part of the engine; each of its stops is one function, with what it does.
+The tour explains how the engine works, one function at a time. Select a route, and follow it from the start of the program to one part of the engine. Each stop on the route is a short text with a link to the code.
 
 ## Routes
 
@@ -16,10 +16,11 @@ A walk through the engine's own code. Every route starts at `main()` and ends at
 | Update | once a frame | [Play in the editor](12-PlayInTheEditor.md), [Undo](13-Undo.md), [Saving](14-Saving.md) |
 | Render | at the end of a frame | [Rendering a mesh](15-RenderingAMesh.md), [Background loading](16-BackgroundLoading.md) |
 
-The same tour, with the code beside the words, is on the portfolio's `/moon/` page.
+You can also read the tour in a web browser, on the `/moon/` page of the portfolio, with the code beside the text.
 
 ## Writing it
 
-Each route is one page, and each stop is one heading with a short text. The hidden comment under a heading names the lines of code the stop shows, so leave it in place. A heading that is a link is a stop another route already explains.
-
-Write for visitors: plain, short, and about the engine only.
+- Each route is one page. Each stop is one heading with 1 to 3 short sentences.
+- The hidden comment below a heading selects the lines of code that the stop shows. Keep it.
+- A heading that is a link goes to a stop that a different route explains.
+- Write for a visitor who does not know the engine. Write only about the engine.

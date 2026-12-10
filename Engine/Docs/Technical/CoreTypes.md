@@ -1,147 +1,308 @@
-# Core Types and Utilities
+# Core Types
 
-The Core module is what every other part of the engine stands on: containers, strings, results, math, logging, files and threads. Engine and game code use these types rather than the standard library's, so every API reads the same way and checks the same things. Include `CoreMinimal.h` to get the common ones.
-
-```
-Core
-├─ Containers   TArray · TArrayView · TMap · TSet · TStaticArray
-├─ Strings      FString · FStringView · FString::Format
-├─ Templates    TOptional · TFunction · TUniquePtr · TSharedPtr
-├─ Misc         TResult · FGuid · MCommandLine · FTerminal · ENGINE_CHECK · FSystem · FMemory · FBuild
-├─ Math         FVector · FVector2 · FQuat · FTransform · FPlane · FColor · FCurve · FMath · MRandomStream
-├─ Logging      FLog
-├─ FileSystem   FFileSystem · FPath · MFileWatcher
-├─ Toml         FTomlNode · FTomlWriter
-├─ Json         FJsonWriter
-├─ Binary       FBinary
-└─ Jobs         MJobSystem · MMutex · TAtomic
-```
-
-## An example
+`moon` has its own types for text, lists, errors and math, and all its functions use them. This page shows the ones that you use most. One line gives you almost all of them:
 
 ```cpp
-static constexpr FLogCategory LogRocks{"Rocks"};
+#include "CoreMinimal.h"
+```
 
-TResult<TArray<FString>> FRockList::Load(FStringView Path)
+## Names
+
+The first letter of a name tells you what the type is:
+
+| Prefix | Meaning | Example |
+| --- | --- | --- |
+| `F` | A struct of data, a simple value, or a group of static functions | `FVector`, `FString`, `FMath` |
+| `M` | A class that has state and functions | `MWorld`, `MBehavior` |
+| `S` | A class that draws UI | `SInsights` |
+| `T` | A template | `TArray` |
+| `E` | An enum | `ELogLevel` |
+| `I` | An interface | `ILogListener` |
+| `b` | A `bool` variable | `bEnabled` |
+
+Integers show their size: `int32`, `uint8`, `uint64`. Counts and indices are `int32`.
+
+## Arrays
+
+`TArray` is a list that can grow.
+
+```cpp
+TArray<int32> Scores;
+Scores.Add(30);
+Scores.Add(10);
+Scores.Sort();
+
+for (const int32 Score : Scores)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    ENGINE_RETURN_IF_ERROR(Text);
-    TArray<FString> Names;
-    for (const FString& Line : Text->Split("\n", true))
-    {
-        Names.Add(Line);
-    }
-    FLog::Info(LogRocks, "Read {} rocks from '{}'.", Names.Num(), Path);
-    return Names;
+    FLog::Info(LogGame, "{}", Score);
 }
 ```
 
-## The types
-
-| Type | Is | Notes |
-| --- | --- | --- |
-| `TArray<T>` | a growable array | `int32` indices, checked in Debug and Development; `IndexNone` (-1) for "not found" |
-| `TArrayView<T>` | a view of someone else's array | pass it instead of `const TArray&` when any contiguous list will do |
-| `TMap<K, V>`, `TSet<T>` | hash map and set | order is unspecified; keys need `GetTypeHash()` |
-| `TStaticArray<T, N>` | a fixed-size array, no heap | elements start at zero, or one each from braces: `TStaticArray<int32, 2> Steps = {3, 7}` (another number of values does not compile); returned by value in place of `float (&Out)[N]` |
-| `FString` | owned UTF-8 text | `FString::Format("{} has {}", Name, Score)`; `FString::FormatCount(12480, "triangle", "triangles")` is `"12,480 triangles"`; lengths count bytes |
-| `FStringView` | text someone else owns | cheap to pass by value; the text must outlive it |
-| `TOptional<T>` | a value or nothing | `IsSet()`, `GetValue()`, `Get(Fallback)`; return `{}` for nothing |
-| `TResult<T>` | a value or an `FError` | for anything that can fail: files, parsing, user input. Ignoring one is a warning |
-| `TFunction<R(Args)>` | any callable | calling an empty one is a checked error |
-| `TUniquePtr<T>`, `TSharedPtr<T>` | one owner; shared owners | `MakeUnique<T>(...)`, `MakeShared<T>(...)`; `TWeakPtr` watches without owning |
-| `FGuid` | a 128-bit random id | asset and entity ids; `FGuid::NewGuid()`, `FGuid::Parse(Text)`; `FGuid::FromHash(Hash)` for content named by its hash |
-| `FVector`, `FQuat`, `FTransform` | a position, a rotation, a placement | `A * B`, `GetAbs()`, `GetMin()`, `GetMax()` work per axis; `HalfSize.GetBoxCorner(0..7)`; `FQuat::FromTo(FVector::Up(), Normal)`; `Transform.InverseTransformPosition(Point)` |
-| `FPlane` | a unit normal and a distance, four floats as shaders read them | `Plane.GetDistance(Point)` is above 0 on the side the normal faces; `ViewProjection.GetViewPlanes()` gives a view's six, facing in |
-
-Error text is written for a person: `MakeError("'{}' is empty.", Path)`. `ENGINE_RETURN_IF_ERROR(Result)` returns a failed result's error to the caller and goes on when it succeeded; it takes a result or a call that returns one.
-
-## The utilities
-
-| Utility | Does |
+| Function | Effect |
 | --- | --- |
-| `FLog::Info`, `Warning`, `Error`, `Verbose` | writes `[   1.234] Rocks: Warning: …`; safe from any thread; Insights records it too |
-| `FLog::WarningOnChange(Category, Last, Message)` | a warning only when `Message` differs from `Last`, the caller's previous one, so a problem that stays is written once |
-| `ENGINE_CHECK(Expr)`, `ENGINE_CHECKF(Expr, Format, …)` | stops the program when code is wrong; compiled out of Shipping, so no side effects inside |
-| `FFileSystem` | `ReadTextFile`, `WriteTextFile` (through a temporary file, creating the folder when missing), `ListFiles`, `CreateDirectories`, `CopyFile`, `CopyDirectory`, `Move`, `Replace`, `DeleteFile`… all returning `TResult` |
-| `FPath` | `Combine`, `GetFileName`, `GetExtension` (`"png"`), `GetDottedExtension` (`".png"`), `GetDirectory`, `Normalize`, `ToDisplayPath` (the home folder as `~`); paths always use `/` |
-| `MFileWatcher` | reports files added, changed or removed under a folder |
-| `FTomlNode` | reads TOML: `FTomlNode::ReadFile(Path)`, then `(*Root)["Window"]["Width"].GetInteger().Get(1280)`; a missing key or a value of another type reads as empty, `GetItems()` and `GetKeys()` walk arrays and tables, `GetStrings()` and `GetNumbers()` read a whole array of one kind, `AtPath("Node[2].Name")` follows a path. `GetInteger` and `GetInt32` take only whole numbers (`GetInt32` only those that fit), `GetNumber` any number, `GetFloat` the float nearest the written text; `ParseValue("[1, 2]")` reads one value alone |
-| `FTomlWriter` | writes TOML in one style: `Table("Asset")`, `Line("Id", String(Id))`, quoting keys and strings only where needed |
-| `FBinary` | writes and reads any struct as bytes by reflection: `FBinary::Write(Bytes, Data)`, then `FBinary::FReader Reader{Bytes}; FBinary::Read(Reader, Copy)`, false on bytes cut short or a bool that is not 0 or 1 (numbers and enums are taken as they are, so a file guards its contents with a hash); numbers, enums, bools, `FString`, `TArray`, C arrays, `TStaticArray` and structs without bases. `FBinary::HashLayout<T>()` hashes the names, types and places of every member, so a file can refuse data of an older layout |
-| `MCommandLine` | `Application.GetCommandLine()`: `HasFlag("Play")`, `GetValue("Scene")`, `GetInt("Seed")` |
-| `FTerminal` | `WriteLine(Text, bError)` to standard output or error, `ReadLine()` from standard input; for command-line tools |
-| `FMath` | `Clamp`, `Lerp`, `IsNearlyEqual`, `DegreesToRadians`, `Sqrt`, `Sin`, `Tan`, `Pow`, `Cbrt`, `Log2`, `FloorToPowerOfTwo`, `IsFinite`, `RoundToInt`… (`Floor`, `Ceil`, `Round`, `Pow` and `Log10` also take `double`); bits: `CountBits`, `CountTrailingZeros`, `RotateLeft`, `BitCast<uint32>(Float)` |
-| `FSystem` | what the operating system says: `GetMonotonicNanoseconds()`, `GetUnixSeconds()`, `ToLocalTime(Seconds)` (its `DayNumber` counts calendar days), `GetLocalFileStamp()` (now as `2026-12-08 14-05-09`, for file names), `Sleep(Seconds)`, `YieldThread()`, `GetCurrentThreadId()`, `GetLogicalCoreCount()`, `GetEnvironmentValue("HOME")` |
-| `FMemory` | `Copy(To, From, Bytes)` and `Compare(A, B, Bytes)`, for packed data in files and GPU buffers |
-| `FBuild` | `GetConfigurationName()`: Debug, Development or Shipping, such as for a report's header |
-| `MRandomStream` | seeded random numbers: the same seed gives the same sequence everywhere |
-| `FCurve` | a value that changes over a range, edited as a graph in Details |
-| `GetArrayCount(Names)` | the number of elements of a built-in array as an `int32`, such as `static_assert(GetArrayCount(KeyNames) == static_cast<int32>(EKey::Count))` for a table with one entry per enum value |
-| `HashCombine`, `FHash` | `HashCombine(Seed, Hash)`; `FHash::Floats(Seed, Values)` and `FHash::Bytes(Seed, Bytes)` hash runs of values, for data named by its content; `Bytes` is XXH64, fast on whole files and the same on every machine |
-| `MJobSystem` | `Application.GetJobs()`: splits work over worker threads with `ParallelFor`; loading, decoding and physics use it. `Wait` helps with any queued job while it waits; `WaitOwn` runs only the awaited job's batches, for a wait that must not pick up unrelated long work |
-| `MMutex`, `TAtomic<T>` | for the rare data shared between threads |
+| `Add(Item)`, `AddUnique(Item)` | Add at the end. `AddUnique` adds only a new value |
+| `Num()`, `IsEmpty()` | The number of items, and if there are none |
+| `First()`, `Last()`, `Pop()` | The first item, the last item, or remove and return the last item |
+| `Find(Item)` | The index of the item, or `IndexNone` |
+| `Contains(Item)` | Tell if the item is in the array |
+| `FindByPredicate(Test)` | A pointer to the first item that passes the test, or null |
+| `RemoveAt(Index)` | Remove one item and keep the order |
+| `RemoveAtSwap(Index)` | Remove one item quickly. The last item takes its place |
+| `RemoveAll(Test)` | Remove all items that pass the test |
+| `Sort()`, `Sort(Compare)` | Put the items in order |
+| `Reserve(Count)` | Prepare the memory for this number of items |
 
-The Platform module wraps the operating system: `MWindow` (`Application.GetWindow()`: it starts and stops the platform layer, and gives its size, whether it is minimized and the UI scale of its display, and holds the mouse), `MFileDialog` (`Dialog.OpenFolder(Application.GetWindow())`, then `TakeResult()` each frame, without blocking), `MProcess` (runs a program and reads its output), `FPlatformPaths` (the program's and the user's folders, `GetExecutablePath()` to start another copy of the running program, and `GetExecutableFileName("MoonEditor")`, which adds `.exe` on Windows) and `FPlatformShell` (opens a file or a web page in the program the user chose).
+Debug and Development builds stop when an index is wrong.
 
-## Rules of thumb
+To give a function a list that it only reads, use `TArrayView<const T>`. To keep a fixed number of items, use `TStaticArray<T, 4>`.
 
-- **Checks are for bugs, `TResult` for life.** A missing file or a bad value from a person is an error to report, never a check.
-- **Gameplay stays on the main thread.** Jobs are for loading and heavy, independent work. Random numbers come from a seeded `MRandomStream`, so a run can be repeated exactly.
-- **Units:** centimeters and seconds; people read rotations in degrees (`FRotator`). Name the unit of every number in its comment.
+CAUTION: When an array changes, a pointer to one of its items can become invalid. Maps and sets have the same limit.
 
-## How it works inside
+## Maps and sets
 
-### Containers
+`TMap` finds a value by its key. `TSet` holds each value one time. Neither has an order.
 
-The containers are thin layers over the C++ standard library's, with engine names, `int32` sizes and index checks:
+```cpp
+TMap<FString, int32> Scores;
+Scores.Add("Ana", 120);
 
-```
-TArray<int32>          one block on the heap, items side by side
-  ┌────┬────┬────┬────┬────┬────┐
-  │ 10 │ 20 │ 30 │    │    │    │      Num 3, room for 6
-  └────┴────┴────┴────┴────┴────┘
-TMap<FString, int32>   buckets, each pointing to small blocks of one pair
-  [0] → ("Alice", 10)
-  [1]   ·
-  [2] → ("Bob", 7) → ("Eve", 3)
+if (const int32* const Score = Scores.Find("Ana"))
+{
+    FLog::Info(LogGame, "Ana has {}.", *Score);
+}
+
+for (const auto& [Name, Score] : Scores)
+{
+    FLog::Info(LogGame, "{}: {}", Name, Score);
+}
 ```
 
-A `TArray` keeps its items in one block. When it is full, `Add` takes a block twice as large and moves every item into it, so a pointer or reference into the array goes stale at the next `Add`: keep indices. `Reserve(N)` makes the room once when the count is known. `RemoveAt` shifts every later item down a place; `RemoveAtSwap` moves the last item into the gap instead, when the order does not matter. `[]` checks its index with `ENGINE_CHECKF` in Debug and Development; Shipping has no check.
+| Function | Effect |
+| --- | --- |
+| `Find(Key)` | A pointer to the value, or null |
+| `FindRef(Key)` | A copy of the value, or a default value |
+| `FindOrAdd(Key)` | The value, after it adds a default value if necessary |
+| `Contains(Key)`, `Remove(Key)` | Look for a key, or remove it |
 
-`TMap` and `TSet` hash a key (with its `GetTypeHash()` member, or the standard hash for numbers and pointers) to choose a bucket. Each pair sits in a block of its own, so the pointer `Find` returns stays good while other keys come and go, but a walk over a map jumps around memory. A `TStaticArray` lives inside its owner, with no heap at all.
+A key type of your own needs `operator==` and a `GetTypeHash()` function.
 
-### Strings
+## Strings
 
-An `FString` holds UTF-8 bytes: `Len()` counts bytes, so `"é"` is 2. An `FStringView` is a pointer and a length, so passing one copies nothing. `FString::Format` and `FLog` check the format against its arguments while compiling: a `{}` with no argument, or one that does not fit its argument, is a build error. `ToInt64()`, `ToInt32()`, `ToDouble()` and `ToFloat()` read a number only when the whole text is one, with no locale; `ToFloat` rounds once from the text, so a float written and read back is the same float; `FChar::GetHexValue` reads one hex digit.
+`FString` holds text in UTF-8.
 
-### Checks and results
-
-A failed `ENGINE_CHECK` logs `Check failed: <expression> (<file>:<line>).` and stops the program, so a debugger stops on the failing line. In Shipping the expression is not evaluated at all. A `TResult<T>` holds the value or the `FError` in the same space, with no heap and no exceptions, and the type is `[[nodiscard]]`, so an ignored result is a warning.
-
-### Logging
-
-```
-FLog::Warning(LogRocks, "Read {} rocks.", Count)
- ├─ below the minimum level (Info)?   stop: nothing is formatted
- ├─ format the text
- ├─ Insights: a message in the trace           (not in Shipping)
- ├─ under one lock:
- │   ├─ the console line: Info and Verbose to standard output, Warning and Error to standard error
- │   └─ each listener, such as the Output Log panel's history
- └─ done; the time in [   1.234] counts from the first line
+```cpp
+const FString Line = FString::Format("{} has {} points", Name, Score);
+const FString Time = FString::Format("{:.1f} s", Seconds);
 ```
 
-One lock keeps lines from two threads whole. A listener runs under that lock, so it only copies the line and returns.
+| Function | Effect |
+| --- | --- |
+| `Len()`, `IsEmpty()` | The length in bytes, and if there is no text |
+| `Contains`, `StartsWith`, `EndsWith` | Look for text |
+| `Left(Count)`, `Right(Count)`, `Mid(Start)` | Copy a part |
+| `Replace(From, To)` | Copy with other text in place of `From` |
+| `Split(Delimiter)`, `FString::Join(Parts, Separator)` | Divide the text, or put it together |
+| `ToUpper()`, `ToLower()`, `TrimStartAndEnd()` | Copy with a change |
+| `ToInt32()`, `ToFloat()` | Read a number. The result is empty if the text is not a number |
 
-### Files
+Use `FStringView` for a function parameter. It accepts an `FString` or text in quotes and does not copy it. Do not store it: the text must live longer than the view.
 
-`WriteTextFile` writes to a temporary file beside the target (`Rocks.txt.<guid>.tmp`) and then renames it over the target, so a crash or a full disk halfway through leaves the old file whole. On Linux, `MFileWatcher` asks the system to report every change in the folder and each folder under it, and `Poll` reads what came in since the last call; on other systems it compares each file's stamp, at most once a second. A file that came and went between two polls is not reported.
+## A value that can be empty
 
-### The job system
+`TOptional` holds a value or nothing.
 
-Loading, decoding and the physics' inner work run on worker threads; [Jobs](Jobs.md) shows how.
+```cpp
+TOptional<int32> FindScore(FStringView Name);
 
-## Next
+if (const TOptional<int32> Score = FindScore("Ana"); Score.IsSet())
+{
+    Show(Score.GetValue());
+}
 
-[Coding Standard](CodingStandard.md) gives the naming rules behind these types; [Guide 6](../Guides/06-YourFirstBehavior.md) uses them in a behavior.
+const int32 ScoreOrZero = FindScore("Ana").Get(0);
+```
+
+To return nothing, write `return {};`.
+
+## An operation that can fail
+
+`TResult` holds a value or an error message. Functions that read files or load assets return it.
+
+```cpp
+TResult<FString> ReadName(FStringView Path)
+{
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    ENGINE_RETURN_IF_ERROR(Text);
+    if (Text->IsEmpty())
+    {
+        return MakeError("'{}' is empty.", Path);
+    }
+    return *Text;
+}
+```
+
+`ENGINE_RETURN_IF_ERROR` gives the error to the caller and leaves the function. The caller examines the result:
+
+```cpp
+const TResult<FString> Name = ReadName("Name.txt");
+if (Name.IsError())
+{
+    FLog::Error(LogGame, "{}", Name.GetError().Message);
+    return;
+}
+Use(Name.GetValue());
+```
+
+A function with no value to return uses `TResult<void>` and ends with `return {};`. The compiler warns you if you ignore a result.
+
+## Pointers
+
+A smart pointer destroys its object when nothing needs it.
+
+| Type | Use | Make it with |
+| --- | --- | --- |
+| `TUniquePtr<T>` | One owner | `MakeUnique<T>(...)` |
+| `TSharedPtr<T>` | Many owners | `MakeShared<T>(...)` |
+| `TWeakPtr<T>` | Refers to a shared object but does not own it | A `TSharedPtr` |
+| `T*` | Refers to an object that other code owns | |
+
+```cpp
+TUniquePtr<FPathFinder> Finder = MakeUnique<FPathFinder>();
+Finder->FindPath(Start, End);
+
+TWeakPtr<FMap> Weak = SharedMap;
+if (const TSharedPtr<FMap> Map = Weak.Pin(); Map.IsValid())
+{
+    Map->Draw();
+}
+```
+
+Use `MoveTemp` to give a unique pointer to a new owner. To refer to an entity, use an `MEntity`. See [World](World.md).
+
+## Functions and events
+
+`TFunction` holds a function or a lambda:
+
+```cpp
+TFunction<int32(int32)> Double = [](int32 Value) { return Value * 2; };
+const int32 Four = Double(2);
+```
+
+`TBehaviorEvent` is a list of behavior functions that run when something occurs. The engine uses it for collisions, and you can add one to a component of your own:
+
+```cpp
+#include "World/TBehaviorEvent.h"
+
+TBehaviorEvent<int32> OnDamaged;
+
+// In the OnStart of a behavior
+Health.OnDamaged.Add(this, &MHealthBar::Show);
+
+// When the damage occurs
+Health.OnDamaged.Broadcast(World, 10);
+```
+
+When a behavior goes away, the event removes its function.
+
+## Math
+
+X is forward, Y is right and Z is up. One unit is 1 cm.
+
+```cpp
+const FVector ToTarget = Target - Location;
+const float Distance = ToTarget.Length();
+const FVector Direction = ToTarget.GetSafeNormal();
+const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f));
+```
+
+| Type | Use |
+| --- | --- |
+| `FVector`, `FVector2` | A point, a direction or a size |
+| `FQuat` | A rotation that code uses |
+| `FRotator` | A rotation for people: `Roll`, `Pitch` and `Yaw` in degrees |
+| `FTransform` | A `Location`, a `Rotation` and a `Scale` |
+| `FColor` | A color of the UI or a sprite, such as `FColor::FromHex(0xFF8000)` |
+| `FLinearColor` | A color that the renderer calculates with, in `Math/FLinearColor.h` |
+| `FMath` | `Clamp`, `Lerp`, `Min`, `Max`, `Abs`, `Sin`, `RoundToInt` and more |
+| `FEasing` | Curves for smooth animation, in `Math/Library/FEasing.h` |
+| `MRandomStream` | Random numbers. The same seed always gives the same numbers |
+
+Angles in `FMath` and `FQuat` are in radians. Use `FMath::DegreesToRadians`.
+
+```cpp
+MRandomStream Random(42);
+const float Size = Random.FloatInRange(0.5f, 2.0f);
+const bool bLucky = Random.Chance(0.1f);
+```
+
+## Files and paths
+
+```cpp
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+
+const FString Path = FPath::Combine(Folder, "Notes.txt");
+const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
+```
+
+| Function of `FFileSystem` | Effect |
+| --- | --- |
+| `ReadTextFile`, `WriteTextFile` | Read or write text |
+| `ReadBinaryFile`, `WriteBinaryFile` | Read or write bytes |
+| `Exists`, `IsFile`, `IsDirectory` | Examine a path |
+| `ListFiles(Directory, bRecursive)` | List the files in a folder |
+| `CreateDirectories`, `CopyFile`, `Move`, `DeleteFile` | Change files and folders |
+
+| Function of `FPath` | Result for `Art/Ship.png` |
+| --- | --- |
+| `GetFileName` | `Ship.png` |
+| `GetBaseFileName` | `Ship` |
+| `GetDirectory` | `Art` |
+
+Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`, in `Toml/FTomlNode.h`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
+
+## Logging
+
+Make a category for your game, and write messages to it:
+
+```cpp
+inline constexpr FLogCategory LogGame{"Game"};
+
+FLog::Info(LogGame, "Found {} coins.", Count);
+```
+
+```text
+[   1.234] Game: Found 3 coins.
+```
+
+| Function | Use for |
+| --- | --- |
+| `FLog::Verbose` | Details. They are hidden unless you use `-Verbose` or `log.Level` |
+| `FLog::Info` | Normal events |
+| `FLog::Warning` | A problem that the game can continue from |
+| `FLog::Error` | A failure |
+
+## Checks
+
+A check stops the program when your code has a mistake, and shows the file and the line:
+
+```cpp
+ENGINE_CHECK(Target != nullptr);
+ENGINE_CHECKF(Count > 0, "Count must be above 0, not {}.", Count);
+```
+
+Use checks only for mistakes in code. For a missing file or bad input, use `TResult`.
+
+CAUTION: Shipping builds do not run checks. Do not put code in a check that the game needs.
+
+## Source
+
+| Folder | Contents |
+| --- | --- |
+| `Containers` | `TArray`, `TMap`, `TSet` and others |
+| `Strings` | `FString` and `FStringView` |
+| `Templates` | `TOptional`, smart pointers and `TFunction` |
+| `Misc` | `TResult`, checks and `FGuid` |
+| `Math`, `FileSystem`, `Logging`, `Toml` | The types with these names |
+
+They are in `Engine/Source/Engine/Core/Public`. `TBehaviorEvent` is in `Engine/Source/Engine/World`.

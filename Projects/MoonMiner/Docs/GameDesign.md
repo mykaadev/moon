@@ -1,67 +1,68 @@
-# Moon Miner: one-page design
+# Moon Miner: game design
 
-**Pitch:** a small mining ship drifts around a field of moon rocks. Mine ore, dodge debris, and bring the ore home before the oxygen runs out. One run lasts at most three minutes; the score is the ore that you bank.
-
-**Purpose for the engine:** the first game of roadmap step 1. It needs sprites, text, a camera that follows the player, circle collision, game states, and content that is referenced by asset id. Since roadmap step 4, its ship, rocks and debris move on the engine's 2D physics, which bounces the ship off rocks and walls and finds the debris hits. It also plays sounds: the engine and the laser as loops, and a blip, a chime, a hit and a bump for ore, banking, debris and collisions.
-
-## Player experience
-
-Each run is a loop of greed and safety. Ore far from the base is richer, but the trip back costs oxygen. The player decides, again and again, "one more rock, or go home now?"
-
-## Controls
-
-| Key | Action |
-| --- | --- |
-| W or Up | Thrust forward |
-| A / D or Left / Right | Turn |
-| S or Down | Brake |
-| Space (held) | Mine the ore rock in range |
-| Enter | Start, or play again |
-| Escape | Quit |
+You have a small ship, a field of moon rocks, and not much oxygen. Rocks far from the base hold more ore, but the trip back uses oxygen. After each rock you decide: one more, or go home?
 
 ## Rules
 
-- **Ship:** turns and thrusts with inertia, so it drifts. Drag slowly stops it.
-- **Ore rocks:** drift slowly. Hold Space within mining range to take one ore at a time. A rock disappears when it has no ore left. Rocks farther from the base hold more ore.
-- **Debris:** small, fast pieces that cross the field. A hit costs oxygen and pushes the ship away.
-- **Oxygen:** goes down all the time. Thrust uses a little more.
-- **Base:** at the center of the world. Inside the base ring, oxygen refills and the carried ore is banked.
-- **End of a run:** oxygen reaches zero (carried ore is lost), or the three minutes are over (carried ore is lost too, only banked ore counts).
-- **Score:** banked ore × 10.
+- **Goal:** bring as much ore as you can to the base. Each ore gives 10 points.
+- **Ship:** it continues to move when you stop the engine, and becomes slower over time. It bounces off rocks and off the edge of the field.
+- **Rocks:** they move slowly. The laser takes ore from the nearest rock in range. A rock with no ore disappears.
+- **Debris:** it moves fast. A hit takes oxygen and pushes the ship away.
+- **Oxygen:** it goes down all the time, and faster while the engine is on.
+- **Base:** it is at the center of the field. Inside its ring, oxygen goes up and the base takes the ore from your ship.
+- **End:** a run ends when the oxygen or the time is at 0. Ore that is still in the ship is lost.
 
-## States
+## Screens
 
-```text
-Title ──Enter──► Playing ──oxygen 0 or time up──► Game Over ──Enter──► Playing
-```
+| Screen | Shows | Next |
+| --- | --- | --- |
+| Title | The field, behind the menu | `Enter` starts a run |
+| Run | Oxygen, ore, score, time, and an arrow to the base | The end of the oxygen or the time |
+| Game over | The score | `Enter` starts a new run |
 
-## Screen
+## Values
 
-- The camera follows the ship. The world is larger than the screen.
-- HUD: oxygen bar, carried ore, score, time left, and an arrow at the screen edge that points to the base when it is off screen.
+You find the values of the field and the rules in World Settings, below **Mining Run**. The values of the ship and the rocks are on their prefabs.
 
-## Tuning (first values)
+### Run
 
 | Value | Amount |
 | --- | --- |
-| World size | 8000 × 8000 cm, base at the center |
-| Ship thrust | 900 cm/s² |
-| Ship turn rate | 220 degrees/s |
-| Ship drag | 0.6 per second |
-| Ship top speed | 900 cm/s |
-| Mining range | 160 cm from the rock edge |
-| Mining rate | 1 ore every 0.35 s |
-| Oxygen | 100, −2.5 per second, −1.5 more per second while thrusting |
-| Debris hit | −12 oxygen |
-| Run length | 180 s |
-| Base ring radius | 350 cm |
+| Time | 180 s |
+| Points for each ore | 10 |
+| Oxygen at the start | 100 |
+| Oxygen use | 2.5 per second |
+| Added use while the engine is on | 1.5 per second |
+| Oxygen gain in the base | 30 per second |
+| Radius of the base | 350 cm |
 
-The tuning values are named constants in the game code until reflection exists. Then they move into authored data.
+### Ship
 
-## Content
+| Value | Amount |
+| --- | --- |
+| Thrust | 900 cm/s² |
+| Brake | 1200 cm/s² |
+| Top speed | 900 cm/s |
+| Turn rate | 220 degrees per second |
+| Drag without thrust | 0.6 per second |
+| Laser range | 160 cm from the edge of the rock |
+| Laser speed | 1 ore in 0.35 s |
 
-All art is original and simple: a ship, three rock sizes, an ore crystal, debris, and the base. The font is JetBrains Mono (SIL Open Font License). The game's data file names each sprite and the font by asset id.
+### Field
 
-## Out of scope
+| Value | Amount |
+| --- | --- |
+| Size | 8000 × 8000 cm |
+| Rocks | 40 |
+| Debris | 10 |
+| Distance between the base and the nearest rock | 900 cm or more |
+| Rock speed | 0 to 25 cm/s |
+| Debris speed | 300 to 550 cm/s |
+| Debris hit | 12 oxygen lost, and a push of 450 cm/s |
+| Time between hits | 1 s or more |
 
-Sound, menus beyond the title, saving high scores, controller input, and physics simulation beyond circles.
+| Rock | Radius | Ore near the base | Ore at the edge of the field |
+| --- | --- | --- | --- |
+| Small | 45 cm | 2 | 6 |
+| Medium | 75 cm | 4 | 12 |
+| Large | 105 cm | 6 | 18 |

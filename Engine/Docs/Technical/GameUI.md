@@ -1,14 +1,46 @@
 # Game UI
 
-A game's screens, such as its HUD, title and menus, are **widget** files: a tree of boxes, texts, bars, images and buttons, each anchored to a side of the screen. A **style** file holds their fonts and colors. The game fills in the changing parts, such as the score, and draws the screen each frame. Screens scale with the window, and their buttons work with keys, a gamepad and the mouse.
+The game UI is what the player sees on top of the game: the score, the health bar, the main menu. You describe each screen in a text file, and your code gives it the values to show. For panels that only developers see, refer to [Tool Panels](ToolUI.md).
 
-![Moon Miner's title screen, from Title.widget: texts, key hints and a two-button menu](Images/Reference-GameUI.png)
+![The title screen of Moon Miner, with its START button selected](Images/Reference-GameUI.png)
 
-## A widget file
+## Concepts
+
+| Term | Meaning |
+| --- | --- |
+| Screen | One `.widget` file, such as a HUD or a menu |
+| Widget | One item on a screen: a text, a bar, an image, a button or a panel |
+| Style | A font, a size and colors with a name. A `.style` file holds the styles |
+| Binding | A value that your code gives to the screen by name, such as `Score` |
+
+## Make a HUD
+
+### 1. Write the styles
+
+Put a font in your project, such as `Content/Fonts/Main.ttf`. Then make the file `Content/UI/Game.style`. Replace the id with the id of your font, which is in the file `Main.ttf.meta`.
+
+```toml
+[[Style]]
+Name = "Hud"
+Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"
+FontSize = 22
+Color = "#E4E7ECFF"
+
+[[Style]]
+Name = "Bar"
+Background = "#1C1F26FF"
+Fill = "#4FC3F7FF"
+```
+
+Colors are red, green, blue and alpha.
+
+### 2. Write the screen
+
+Make the file `Content/UI/Hud.widget`. Replace the id with the id of your style file.
 
 ```toml
 [Widget]
-Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"    # MoonMiner.style
+Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
 
 [[Node]]
 Name = "Score"
@@ -19,126 +51,228 @@ Style = "Hud"
 Text = "SCORE {Score}"
 
 [[Node]]
-Name = "OxygenFill"
+Name = "HealthBar"
 Kind = "Bar"
 Anchor = "TopLeft"
-Offset = [20, 44]
-Size = [256, 10]
-Value = "Oxygen"
-Color = "OxygenFill"
+Offset = [20, 20]
+Size = [260, 14]
+Style = "Bar"
+Value = "Health"
 ```
 
-| Key | Means |
-| --- | --- |
-| `Kind` | `Panel` (a box that holds others, the default), `Text`, `Bar`, `Image`, `Button` |
-| `Anchor` | where it keeps to in its parent: `TopLeft`, `Top`, … `BottomRight`, `Center`, or `Fill` |
-| `Offset`, `Size` | how far inward from the anchor, and how big |
-| `Parent` | the widget it sits in, by name |
-| `Style`, `Align` | its look from the style file; where its text sits: `Left`, `Center`, `Right` |
-| `Text` | its text; `{Name}` becomes the text the game binds to Name |
-| `Value` | a bar's fill, from 0 to 1, by the name of a bound number |
-| `Visible` | shows it only while a bound flag is on, or `!Name` while it is off |
-| `Color` | replaces its style's color with a bound color |
-| `Image` | the texture an image shows |
-| `Follow` | sits on a bound screen point instead of in its parent, kept to its `Anchor` around the point; hidden, with its children, while the point is not bound |
+Each `[[Node]]` is one widget. `Anchor` is the corner that it stays in, and `Offset` is the distance from that corner. `{Score}` and `Health` are bindings.
 
-Sizes and offsets are in units of a screen 720 tall (change it with `Height` under `[Widget]`), so a screen looks the same in any window: it is scaled to fill the picture's height.
+### 3. Load the screen
 
-A file that is not valid TOML, or a value of the wrong kind (a color that is not `#RRGGBBAA`, an `Image` or `Font` that is not an asset id), fails to load with the file, line or widget, and the reason: `Hud.widget:3: expected '='.` A screen being edited keeps its last good version until the file loads again.
-
-## A style file
-
-```toml
-[[Style]]
-Name = "Hud"
-Font = "f421e16c-6008-42ce-b551-ce51e5bc106c"   # a .ttf asset
-FontSize = 22
-Color = "#E4E7ECFF"
-```
-
-A style can also set `Background` (a box's color), `Fill` (a bar's color), and `FocusColor` and `FocusBackground` for a button that has the focus. Code can read a style's color with `GetStyleColor("Color.Danger")`, so the game's colors live in the file too.
-
-## Drawing a screen
-
-Load the screen once, then draw it from your game's `OnDrawUI`:
+Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
-TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), View.HudScreen);
+MPROPERTY(EditAnywhere, AssetType("Widget"))
+FAssetId HudScreen{};
+```
 
+Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen>` member:
+
+```cpp
+#include "GameUI/MWidgetScreen.h"
+
+TResult<TUniquePtr<MWidgetScreen>> Loaded =
+    MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), HudScreen);
+if (Loaded.IsError())
+{
+    FLog::Error(LogGame, "{}", Loaded.GetError().Message);
+    return;
+}
+Hud = Loaded.StealValue();
+```
+
+### 4. Draw it
+
+Override `OnDrawUI` in your game class. The engine calls it in each frame.
+
+```cpp
 void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     Bindings.Texts.Add("Score", FString::Format("{}", Score));
-    Bindings.Numbers.Add("Oxygen", Oxygen / MaxOxygen);
-    Bindings.Flags.Add("LowOxygen", Oxygen < 25.0f);
-    Hud->Draw(Canvas, Bindings);
+    Bindings.Numbers.Add("Health", Health / MaxHealth);
+    if (Hud.IsValid())
+    {
+        Hud->Draw(Canvas, Bindings);
+    }
 }
 ```
 
-`Draw` places the widgets with `FWidgetLayout` (which also finds buttons and styles), keeps the focus and the clicked button, then draws them. A changed `.widget` or `.style` file is read again on the next `Draw`.
+You can edit both files while the game runs. The screen changes when you save.
 
-`FWidgetKeys::Add(Bindings, Input)` adds a `Keys.<Action>` text for every input action, so a widget can say `"{Keys.Mine} to mine"` and follow the player's bindings ([Input](Input.md#key-hints)).
+## Common tasks
 
-## Following the world
+### Make a menu
 
-`OnDrawUI` also gets the view the picture was seen through, in the canvas's points, perspective included. It is unset when the world has no camera. Project a world point with it, and bind where it lands, in the canvas's points; a widget with `Follow` sits there, and hides while the point is unbound:
+Add buttons to a screen:
 
 ```toml
 [[Node]]
-Name = "BayMarker"
-Anchor = "Center"                  # centered on the point; Bottom would sit above it
-Size = [14, 14]
-Style = "BayMarker"
-Follow = "Bay"
+Name = "Play"
+Kind = "Button"
+Anchor = "Center"
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "PLAY"
+
+[[Node]]
+Name = "Quit"
+Kind = "Button"
+Anchor = "Center"
+Offset = [0, 40]
+Size = [240, 34]
+Align = "Center"
+Style = "Button"
+Text = "QUIT"
 ```
 
+The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected.
+
 ```cpp
-void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
+if (Input.WasActionPressed(MenuUpAction))
 {
-    FWidgetBindings Bindings;
-    if (View.IsSet())
+    Menu->MoveFocus(-1);
+}
+if (Input.WasActionPressed(MenuDownAction))
+{
+    Menu->MoveFocus(1);
+}
+
+FString Chosen = Menu->GetClickedButton();
+if (Input.WasActionPressed(MenuSelectAction))
+{
+    Chosen = Menu->GetFocusedButton();
+}
+if (Chosen == "Play")
+{
+    StartGame();
+}
+else if (Chosen == "Quit")
+{
+    Application.RequestExit();
+}
+```
+
+Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open.
+
+### Show or hide a widget
+
+Give the widget the name of a flag: `Visible = "LowHealth"`. Then set the flag in code:
+
+```cpp
+Bindings.Flags.Add("LowHealth", Health < 25.0f);
+```
+
+To hide the widget while the flag is true, write `"!LowHealth"`. When a widget is hidden, its children are hidden too.
+
+### Change a color from code
+
+Write `Color = "ScoreColor"` in the widget, and add the color to the bindings. To keep all colors in the style file, read the color from a style:
+
+```cpp
+Bindings.Colors.Add("ScoreColor", Hud->GetStyleColor("Good"));
+```
+
+### Put widgets in a box
+
+Make a `Panel` widget, then set `Parent` to its name in the other widgets. Their anchors are then the corners of the panel. A parent must come before its children in the file.
+
+To cover the whole screen, such as to make the game darker behind a menu, use `Anchor = "Fill"`.
+
+### Show the key for an action
+
+Write `{Keys.Jump}` in a text. Then add the keys of all actions to the bindings:
+
+```cpp
+#include "GameUI/Library/FWidgetKeys.h"
+
+FWidgetKeys::Add(Bindings, Input);
+```
+
+### Put a marker on an object
+
+Write `Follow = "Target"` in a widget. Then give the place of the object on the screen:
+
+```cpp
+if (View.IsSet())
+{
+    const FCameraPoint Point = View->Project(TargetLocation, Canvas.GetSize());
+    if (Point.Depth > 0.0f)
     {
-        const FCameraPoint Bay = View->Project(BayLocation, Canvas.GetSize());
-        if (Bay.Depth > 0.0f)                                  // in front of the camera
-        {
-            Bindings.Points.Add("Bay", Bay.Screen);
-        }
+        Bindings.Points.Add("Target", Point.Screen);
     }
-    Hud->Draw(Canvas, Bindings);
 }
 ```
 
-A followed widget is not kept inside the screen's edges.
+`Depth` is negative for an object behind the camera. Without a point, the widget is hidden.
 
-## Buttons and menus
+### Draw something special
 
-The buttons of a screen make a menu. The mouse focuses a button by hovering it and chooses it by clicking; keys and a gamepad move the focus with `MoveFocus(-1)` or `MoveFocus(1)`, from your own menu actions.
+For a shape that widgets cannot make, such as a compass, draw on `Canvas`:
 
 ```cpp
-const FString& Clicked = Menu.GetClickedButton();          // set during the last Draw
-if (Input.WasActionPressed(StartAction) || !Clicked.IsEmpty())
-{
-    const FString Chosen = Clicked.IsEmpty() ? Menu.GetFocusedButton() : Clicked;
-    if (Chosen == "Quit") { Application.RequestExit(); }
-}
+#include "UI/Widgets/SUICanvas.h"
+
+Canvas.FillRect({20.0f, 20.0f}, {120.0f, 40.0f}, FColor::White());
 ```
 
-## Drawing your own
+The two points are corners, measured from the top left of the picture. `SUICanvas` can also draw lines, circles, images and text.
 
-The canvas that `OnDrawUI` gets also draws directly, for what a widget file cannot say, such as an arrow that turns toward home. It is the same `SUICanvas` the tools draw with. Positions are in points from the game picture's top-left corner, and a box is given by its two corners:
+## Reference
 
-| Call | Draws or gives |
+### Widget keys
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Name` | necessary | The name of the widget |
+| `Kind` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image` or `Button` |
+| `Parent` | empty | The widget that contains this one. Empty is the whole screen |
+| `Anchor` | `"TopLeft"` | `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` or `Fill` |
+| `Offset` | `[0, 0]` | The distance from the anchor, toward the center |
+| `Size` | `[0, 0]` | Width and height. A text or a button without a size fits its words |
+| `Style` | empty | The name of a style |
+| `Text` | empty | The words, with bindings in braces |
+| `Align` | `"Left"` | `Left`, `Center` or `Right` |
+| `Value` | empty | The number that fills a bar, from 0 to 1 |
+| `Image` | empty | The id of a texture |
+| `Visible` | empty | The flag that shows the widget |
+| `Color` | empty | The color that replaces the color of the style |
+| `Follow` | empty | The point that the widget stays on |
+
+In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution.
+
+### Style keys
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Name` | necessary | The name of the style |
+| `Font` | empty | The id of a font |
+| `FontSize` | `24` | The height of the text, in units |
+| `Color` | white | The color of the text |
+| `Background` | transparent | The color behind the widget |
+| `Fill` | white | The color of the full part of a bar |
+| `FocusBackground` | `"#FFFFFF28"` | The color behind the focused button |
+| `FocusColor` | white | The text color of the focused button |
+
+## Debug
+
+- If a text does not appear, make sure that its style has a font.
+- If a text shows `{Score}`, your code did not add that binding.
+- If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
+
+## Source
+
+| Type | Responsibility |
 | --- | --- |
-| `FillRect(Min, Max, Color)` | a filled box |
-| `Line(From, To, Color, Thickness)` | a line, `Thickness` points wide (1 by default) |
-| `Image(TextureId, Min, Max, Tint, Angle)` | a texture, turned by `Angle` radians about its center |
-| `Text(Font, FontSize, Position, Text, Color)` | text in any font at any size; `MeasureText` gives its size |
-| `GetSize()`, `GetMousePosition()`, `IsHovered()`, `WasClicked()` | the picture's size and the mouse over it |
+| `MWidgetScreen` | Loads and draws one screen and holds its focus |
+| `FWidgetBindings` | The values that your code gives to a screen |
+| `FWidgetTree`, `FWidgetStyleSet` | The contents of a `.widget` and a `.style` file |
+| `SUICanvas` | Draws shapes and text |
 
-`Screen.GetScale(Canvas.GetSize().Y)` gives the points per widget unit, so your own drawing scales with the screen. The editor's play view calls `OnDrawUI` too.
-
-Edit `.widget` and `.style` files in a text editor; outside Shipping builds a screen reads them again when they change.
-
-## Next
-
-[Guide 9](../Guides/09-ReadingInput.md) reads input; its actions drive menus and fill key hints.
+The module is in `Engine/Source/Engine/GameUI`.

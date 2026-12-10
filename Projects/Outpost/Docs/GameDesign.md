@@ -1,58 +1,71 @@
-# Outpost: one-page design
+# Outpost: game design
 
-**Pitch:** a six-wheeled rover at a lunar base at dawn. Drive it around the base, and push the cargo crates that lie about into the hangar bay. The clock runs until the last crate is in.
-
-**Purpose for the engine:** the 3D showcase. It needs meshes, physical light, a height-field terrain, 3D physics with wheel joints, a camera that follows the player without passing through the ground, input on keyboard and gamepad, a HUD in the engine's UI widgets, prefabs, and a scene made by a level designer that the game code does not hard-code.
-
-## Player experience
-
-Driving should feel like the Moon: the rover is heavy but light on its feet. It rolls on long after the throttle is off, floats over bumps, drifts in hard turns, and takes a while to stop. Pushing a crate is a small puzzle: a crate tumbles if it is hit too fast, and slides off the nose in a turn.
-
-## Controls
-
-| Keyboard | Gamepad | Action |
-| --- | --- | --- |
-| W / S or Up / Down | right / left trigger | drive; brake, then reverse |
-| A / D or Left / Right | left stick | steer |
-| Space | East (B) | handbrake |
-| R | North (Y) | put the rover back on its wheels |
-| P | Start | photo mode on and off |
-| W A S D, Q / E, arrows, Left Shift | sticks, shoulders, right trigger | photo mode: fly, down / up, look, faster |
-| Escape | Back | quit |
+You drive a rover at a base on the Moon and push the cargo crates into the hangar, as fast as you can. The low gravity makes the rover slide and roll far, so you must drive with care.
 
 ## Rules
 
-- **Rover:** six wheels on suspension, each with its own motor. The front and rear pairs steer, the rear ones the other way, so it turns tightly. In a turn each motor runs at the speed of its own wheel's arc, so the wheels do not fight the turn. Steering narrows at speed. Throttle back while rolling forward brakes; once nearly stopped, it reverses.
-- **Cargo:** the crates of the scene's stacks, at the airlock and at the pad. A crate counts as delivered the moment it enters the hangar bay; it turns green and counts once. The stack already in the hangar is stock, not cargo.
-- **Props:** crates are loose and can be pushed and toppled. Buildings, fuel tanks in their racks, the lander, the landing pad and the boulders are solid. The small rocks are only for the eye: the rover drives through them.
-- **Clock:** runs from the start until the last crate is in, then stops and shows the time.
-- **Falling off:** a rover that falls out of the world goes back to its start. A rover on its side or roof is put back on its wheels with Reset.
+- **Goal:** push the 8 cargo crates into the hangar bay. Four are near the airlock, and four are near the landing pad.
+- **Delivery:** a crate counts when it goes into the bay. It becomes green, and counts one time only.
+- **Stock:** the crates that are in the hangar at the start do not count.
+- **Clock:** it starts with the game and stops after the last crate.
+- **Rover:** the front and rear wheels steer in opposite directions, so it turns in a small space. It steers less at high speed.
+- **Reset:** the rover stands up again on its wheels, where it is. If it falls out of the world, it goes back to its start.
+- **Obstacles:** the buildings, the tanks, the lander and the boulders do not move. The small rocks do not touch the rover.
 
 ## Screen
 
-- The camera follows behind the rover, swings round to its heading, and pulls in rather than pass through the ground or a building.
-- HUD: speed, distance to the base, a compass strip with the base and the bay marked, a marker over the bay, the cargo count and the clock, and the controls for the first seconds.
-- Photo mode hides the HUD.
+| Part | Shows |
+| --- | --- |
+| Compass | The direction of the base and the bay |
+| Marker | The position of the bay |
+| Text | The speed, the distance to the base, the number of crates, and the time |
+| Controls | The keys, for the first 20 seconds |
 
-## Tuning (first values)
+Photo mode removes all of these.
+
+## Values
+
+### Rover
+
+The values are on the **Rover** prefab.
 
 | Value | Amount |
 | --- | --- |
-| Gravity | 1.62 m/s² (the Moon's), from the scene's World Settings |
-| Rover mass | about 700 kg: body 486 kg, six wheels of 35 kg |
-| Wheel | radius 41 cm, suspension 1.6 Hz with damping 0.35 and 16 cm of travel |
-| Top speed | 500 cm/s (18 km/h); reverse 200 cm/s |
-| Acceleration | 0 to top speed in about 3.5 s: the Moon's grip, 1.62 m/s² times a friction of 1, is the limit |
-| Motor torque | 60 N·m a wheel; brakes 90 N·m, handbrake 250 N·m, rolling 3 N·m |
-| Steering | 28° at a standstill, down to 35 % of that at top speed, turning at 90°/s |
-| Crate | 101 × 108 × 101 cm; about 200 kg in the scene's stacks, 130 kg from `-Crates` |
-| Chase camera | 9.5 m behind, 3.8 m up, follows at 5 per second |
-| Photo mode | 9 m/s, 5 times that with Fast; turns at 80°/s |
-| Hangar bay | 11 × 9.5 m, inside the hangar from its back wall |
-| Autopilot | 85 % throttle on straights; within 12 m of a corner sharper than 60° it brakes to 150 cm/s, as a faster rover slides wide |
+| Mass | Approximately 700 kg: the body 486 kg, and six wheels of 35 kg |
+| Top speed | 500 cm/s forward, 200 cm/s in reverse |
+| Motor torque | 60 N·m for each wheel |
+| Brake torque | 90 N·m for each wheel |
+| Handbrake torque | 250 N·m for each wheel |
+| Rolling torque without throttle | 3 N·m for each wheel |
+| Steering angle | 28° when it stands still, 35% of that at top speed |
+| Steering speed | 90° per second |
+| Wheel radius | 41 cm |
+| Suspension | 1.6 Hz, damping 0.35, travel 16 cm |
 
-The rover's and the camera's numbers are on their behaviors in the prefabs; the setup's numbers are in the game settings (`Content/Settings/Outpost.toml`), and the crates' on the Crate Stack prefab.
+### Cargo and bay
 
-## Out of scope
+| Value | Amount |
+| --- | --- |
+| Crate size | 101 × 108 × 101 cm |
+| Crate mass in the scene | Approximately 200 kg |
+| Crate mass from `-Crates` | Approximately 130 kg |
+| Bay size | 11 × 9.5 × 3 m |
 
-Sound, menus, saving a best time, damage, fuel, and more jobs than one.
+### Camera
+
+The values are on the **Chase Camera** prefab.
+
+| Value | Amount |
+| --- | --- |
+| Distance behind the rover | 9.5 m |
+| Height | 3.8 m |
+| Speed that it follows with | 5 per second |
+| Speed in photo mode | 9 m/s, and 5 times more with `Left Shift` |
+| Turn speed in photo mode | 80° per second |
+
+### World
+
+| Value | Amount |
+| --- | --- |
+| Gravity | 1.62 m/s², as on the Moon. Set it in World Settings |
+| Time that the controls show | 20 s. Set it in `Content/Settings/Outpost.toml` |

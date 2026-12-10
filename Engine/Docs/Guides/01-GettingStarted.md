@@ -1,67 +1,73 @@
 # 1. Getting Started
 
-**Guide 1 of 13** · Next: [2. Creating a Project](02-CreatingAProject.md)
+**Guide 1 of 13** · Next: [Creating a Project](02-CreatingAProject.md)
 
-You will build the engine, open the Launcher, and play Moon Miner, the example game.
+In this guide, you build moon and play a sample game. You need about half an hour, and most of it is the computer's work.
 
-You need: Linux with GCC 16.2 or newer, CMake 3.30 or newer and Ninja. ccache and mold are optional and make rebuilds faster. On Windows, use the MinGW-w64 GCC from MSYS2 and `Engine\Build.bat` (not tested yet).
+The thirteen guides are one course. From guide 2 to guide 11, you make *CoinPilot*, a small 2D game. The player flies a ship and collects coins.
 
-## 1. Build the engine
+## Before you start
 
-From the repository root:
+You need a Linux computer with:
+
+- A graphics card and a driver that supports Vulkan, the graphics system that moon uses.
+- Git.
+- GCC 16.2 or newer, a C++ compiler.
+- CMake 3.30 or newer, and Ninja. These two tools run the build.
+
+You must also know basic C++. You do not need experience with a game engine.
+
+> [!NOTE]
+> Windows has a build script, `Engine\Build.bat`, but it is not tested. This course uses Linux.
+
+## 1. Download moon
+
+1. Open a terminal.
+2. Download moon and go into its folder:
 
 ```sh
-Engine/Build.sh
+git clone https://github.com/mykaadev/moon.git
+cd moon
 ```
 
-The first build takes a few minutes: it downloads the libraries the engine uses and compiles them once. Later builds only compile what changed.
+Stay in this folder. Each terminal command in the course starts from here.
 
-GCC is required because the engine uses C++26 reflection, which other compilers do not support yet.
+## 2. Build the Launcher
 
-## 2. Open the Launcher
+The **Launcher** is the program that makes, builds and opens your games.
+
+1. Build the Launcher and open it:
 
 ```sh
 Engine/Build.sh --run
 ```
 
-![The Launcher](Images/Guide-Launcher.png)
+The first build downloads some libraries and compiles the engine, so it takes several minutes. Later builds are much faster.
 
-The Launcher lists your projects. The first time, it finds the two in `Projects/`: **MoonMiner** and **Sandbox**. The Toolchain box at the bottom left checks your compiler, CMake and Ninja.
+When the build is complete, the Launcher opens. Its **Projects** page shows the sample games:
 
-## 3. Play Moon Miner
+![The Launcher with a list of projects on the left and the selected project's buttons on the right](Images/Guide-Launcher.png)
 
-Select **MoonMiner** and press **Build & Run**. The build output appears under **Output**; when it succeeds, the game starts.
+If the build stops, look at the **Toolchain** card or at the last lines in the terminal. Usually a tool is missing or too old.
 
-![Moon Miner](Images/Guide-MoonMiner.png)
+## 3. Play a sample
 
-| Key | Does |
-| --- | --- |
-| W or Up | thrust |
-| A / D or Left / Right | turn |
-| S or Down | brake |
-| Space | mine the rock in range |
-| Enter | start, or play again |
-| F1 | the developer overlay |
-| Escape | quit |
+1. Select **MoonMiner** in the list.
+2. Select **Development**. This is the usual kind of build: fast, and with the tools to find mistakes.
+3. Click **Build & Run**.
 
-Mine rocks, then fly home to bank the ore before the oxygen runs out.
+The **Output** area shows the build. Then the game opens:
 
-The same from the terminal:
+![A ship in space with a round base above it and two rocks below it](Images/Guide-MoonMiner.png)
 
-```sh
-Engine/Build.sh --project Projects/MoonMiner --run
-```
+4. Press `Enter` to start.
+5. Fly with `WASD`.
+6. Press `Escape` to leave.
 
-## 4. Open the editor
+## Result
 
-Select **MoonMiner** again and press **Open in Editor**. The Launcher builds the project's editor and opens its scene. [Guide 5](05-UsingTheEditor.md) shows how to use it.
-
-## 5. Work in an IDE
-
-Open a project folder, such as `Projects/MoonMiner`, in VS Code or CLion. Both read its `CMakePresets.json` and offer Debug, Development and Shipping. The game's code and the engine's code both show up.
-
-With VS Code and clangd, build once (`Engine/Build.sh Debug --project Projects/MoonMiner`) so clangd finds the code, then reload the window.
+You have a Launcher and a game that runs. Your computer is ready for the rest of the course.
 
 ## Next
 
-[2. Creating a Project](02-CreatingAProject.md) makes your own game. [Build System](../Technical/BuildSystem.md) explains the build in detail.
+[Guide 2: Creating a Project](02-CreatingAProject.md)
