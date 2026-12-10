@@ -190,3 +190,158 @@ So every run plays the same frames on every machine. Two runs then differ only i
 - Budget 3: E and F draw (0.6 ≤ 3 < 4 and 2.5 ≤ 3 < 4). Nothing else.
 - If a parent were less wrong than its child, a budget between them would draw neither (a hole) or both (overlap). Forcing errors to grow toward the root makes exactly one level true for each part.
 </details>
+
+## Part S.0: the ground work
+
+S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in the library that will cut meshes into clusters, and adds the setting that marks a mesh for Selene. [Inside Selene](../Reference/Selene.md) describes all three.
+
+### S0.1 See the word at work
+
+**Goal:** see the visibility word keep the first pass full.
+
+1. Open **CullingAndLod/OcclusionWall**. In the console, run `camera Edge Camera`, then `show occlusion`. The field shows beside the wall.
+2. Stand still. Everything is blue: each copy was seen last frame, so the first pass drew it.
+3. Run the golden-image test that guards this picture, from the repository's root:
+   ```sh
+   ctest --test-dir Projects/Sandbox/Intermediate/Development -R OcclusionWallSeen
+   ```
+4. Open `Projects/Sandbox/Tests/Golden/OcclusionWallSeen.png` and its `.toml` beside it. The `Exec` line is what you typed in step 1.
+
+**Question:** this picture was the same before S.0 and after. Why does the fix change nothing in today's scenes?
+
+### S0.2 Read the fix
+
+**Goal:** predict what the GPU writes, from the code.
+
+1. In `Engine/Source/Engine/Rendering/Shaders/Cull.slang`, read `IsNewlySeen`. Find the one line that writes `Occlusion.Seen`.
+2. In `Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanCulling.cpp`, read `PrepareOcclusion`. Find the two `vkCmdFillBuffer` calls: one fills `Last` with 1, one fills `This` with 0.
+3. Take one crate with three sections. In the second pass, section 1 is hidden, section 2 is out of view, section 3 is in the open.
+
+**Questions:**
+- What is the crate's `Seen` word after the second pass? Does the order of the three threads matter?
+- Next frame, does the first pass draw the crate?
+- When is `Last` filled with 1, and why 1 and not 0?
+
+### S0.3 Break it on purpose
+
+**Goal:** make a change to the shader, see what it breaks, and undo it.
+
+1. In `IsNewlySeen`, put `//` in front of this line:
+   ```slang
+   InterlockedOr(Occlusion.Seen[Section.Primitive], 1u);
+   ```
+2. Predict the colors of `show occlusion` before you look.
+3. Build: `Engine/Build.sh Development --project Projects/Sandbox`. Then, from `Projects/Sandbox`:
+   ```sh
+   SDL_VIDEO_DRIVER=offscreen ./Binaries/Development/Sandbox -Open=CullingAndLod/OcclusionWall \
+       -Exec="camera Edge Camera; show occlusion" -ExitAfterFrames=30 -Screenshot=NoSeen.png
+   ```
+4. Open `NoSeen.png`. Run the test of S0.1 again: it fails.
+5. Undo with `git checkout -- Engine/Source/Engine/Rendering/Shaders/Cull.slang`, build again, and run the test: it passes.
+
+**Question:** the picture has the same shapes as before. Only the colors changed. What did the frame lose, then?
+
+### S0.4 Measure against your baseline
+
+**Goal:** check that the fix costs nothing you can measure.
+
+1. Run the command of 0.8 again, on the same scene:
+   ```sh
+   ./Binaries/Development/Sandbox -Open=CullingAndLod/CrateField -Benchmark=20 -Offscreen
+   ```
+2. Compare `AverageFps`, `OnePercentLowFps` and the `Median` of `[Milliseconds.Render]` with your notes from 0.8.
+3. Open the new `.mtrace` in Insights and compare `GPU.Meshes` and `Render.Occluded`.
+4. Run it once more. How much do two runs of the same code differ?
+
+**Question:** S.0 added a buffer fill to every frame. Why is it too small to see, and what is the smallest change you could trust from these runs?
+
+### S0.5 Mark a mesh for Selene
+
+**Goal:** see where the setting lives and what it changes.
+
+1. Open `Projects/Sandbox/Content/Meshes/CellCard.glb.meta` in a text editor. It has an `[Asset]` table only.
+2. Open the Sandbox's editor (`./Binaries/Development/SandboxEditor`) and double-click **CellCard** in the Content Browser, under **Meshes**. The Asset Viewer opens. Below **Used By**, find **Import** and its **Selene** box.
+3. Tick **Selene**. Look at the `.meta` file again: it has `[Import]` and `bSelene = true`.
+4. Untick it. The `[Import]` table is gone. Run `git status`: the file is as it was.
+5. In `Engine/Source/Engine/Assets/Private/Assets/Library/FCookedFile.cpp`, read `GetKey`.
+
+**Questions:**
+- Why does the file hold `[Import]` only when a value differs from the default?
+- Which of these cook the mesh again: ticking **Selene**; adding a comment line to the `.meta` file; moving the `.glb` and its `.meta` to another folder?
+
+### S0.6 Cut a square
+
+**Goal:** run the library Selene will build on, and check its numbers by hand.
+
+1. Run its test:
+   ```sh
+   Engine/Binaries/Development/AuthoringTests -tc="meshoptimizer*"
+   ```
+2. Read `Engine/Source/Engine/Authoring/Tests/MeshoptimizerTests.cpp`. The square has `Cells = 16` quads along each side, two triangles each.
+
+**Questions (on paper):**
+- How many triangles and how many corners does the square have?
+- At most 128 triangles each: what is the fewest clusters it can cut into?
+- The simplify call locks the border. How many corners are on the border? If the inside could vanish entirely, what is the fewest triangles the square could keep?
+- Why does Selene lock the border when it simplifies a group of clusters?
+
+### S0.7 What breaks if
+
+**Goal:** reason about the double buffer without running it.
+
+`PrepareOcclusion` keeps two buffers of words. Each frame, one is `Last` (read by the first pass) and one is `This` (written by the second), and they swap.
+
+**Questions:**
+- What breaks if `This` is not filled with 0 before the first pass?
+- What breaks if, instead, `Last` is filled with 0 every frame?
+
+### Answers to Part S.0
+
+<details>
+<summary>S0.1</summary>
+
+Today every section of a copy is tested against the copy's own sphere, so all threads of one copy reach the same answer, and the order of their writes did not matter. The fix matters once clusters each have their own sphere (S.1). The golden image guards the word now, so a later step cannot break it unseen.
+</details>
+
+<details>
+<summary>S0.2</summary>
+
+- 1. Section 3 sets it with the OR; sections 1 and 2 write nothing. The order does not matter: an OR of 1 gives 1 whatever came before, and nothing writes 0.
+- Yes: next frame this word is `Last`, it is 1, so the first pass draws the crate.
+- When the view or the scene is new and the old answers mean nothing. 1 counts everything as seen, so the first frame draws all of it in the first pass and builds a full depth pyramid. 0 would draw nothing in the first pass and send every copy through the second.
+</details>
+
+<details>
+<summary>S0.3</summary>
+
+Everything is orange: nothing is ever marked seen, so the first pass draws nothing, the depth pyramid is empty, and the second pass finds every copy in view and draws it. The frame lost occlusion culling: with an empty pyramid nothing is hidden, so meshes behind the wall draw too. It also loses the frame-to-frame reuse, as every copy waits for the second pass.
+</details>
+
+<details>
+<summary>S0.4</summary>
+
+The fill writes 4 bytes per copy, about 40 KB for the crate field, in one GPU command: a few microseconds. Two runs of the same code differ by a few percent in frames per second; a change smaller than that difference cannot be told apart from noise. That is why the medians, not single frames, are compared.
+</details>
+
+<details>
+<summary>S0.5</summary>
+
+- A file with only the changed values stays short, reads clearly, and keeps a default that changes later in effect for every mesh that never set it.
+- Ticking **Selene** and adding a comment both cook again: the key hashes the whole `.meta` file's bytes, with the model's bytes, the cooked layout, the image quality and the import version. Moving both files does not: the path is not in the key, and the cooked file is found by its key.
+</details>
+
+<details>
+<summary>S0.6</summary>
+
+- 16 × 16 × 2 = 512 triangles; 17 × 17 = 289 corners.
+- 512 / 128 = 4 clusters. The test checks only that there are at least 4 and that they keep all 512.
+- 16 × 4 = 64 corners on the border. A polygon with 64 corners needs at least 62 triangles, so the square cannot drop below 62. Half is 256, far above that.
+- Neighbor groups share those edges. If one group moved a shared edge and the other did not, a crack would open between them when they draw at different levels.
+</details>
+
+<details>
+<summary>S0.7</summary>
+
+- `This` would keep the marks it had two frames ago and gain new ones: a copy, once seen, would stay seen forever. The first pass would draw everything ever seen, even behind the wall, and occlusion would save less and less as the camera moved.
+- The first pass would draw nothing every frame, as in S0.3: an empty pyramid, everything drawn in the second pass, and no copy hidden.
+</details>

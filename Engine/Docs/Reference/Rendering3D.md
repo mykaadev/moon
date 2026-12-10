@@ -18,6 +18,8 @@ The mesh loads on a worker the first time it is seen and draws once it is ready.
 
 Materials keep their glTF look, described under [Materials](#materials). Normals stay true under uneven scale: a sphere scaled to an egg is lit as an egg. Images draw with all their smaller sizes and 16× anisotropic filtering. Far away, a mesh draws its simpler [levels of detail](Renderer.md#levels-of-detail). Code that loads a mesh itself uses `Application.GetRenderAssets().LoadMesh(Id)`; the mesh's triangles, nodes, sockets and collision shapes are in [Assets](Assets.md#meshes).
 
+A mesh's **Selene** import setting, in the Asset Viewer, marks a dense, still, opaque mesh for clusters with levels of detail picked per cluster. Today it is saved and nothing reads it yet ([Inside Selene](Selene.md)).
+
 ## Materials
 
 A material is glTF's metal-and-roughness material, each image multiplying its factor:

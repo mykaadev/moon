@@ -2,7 +2,7 @@
 
 Selene is Moon's virtual geometry: meshes cut into small clusters of triangles, kept in a tree of levels of detail, and chosen cluster by cluster on the GPU each frame. Artists import a dense mesh, and the engine draws only the detail each pixel can show.
 
-**Status:** the owner chose the full system on 2026-12-10 (Option B in [the review](Ideas/VirtualGeometryReview.md)). Nothing is built yet. This page is the plan the teams build from. Each step writes its part of a reference page, Inside Selene (`Reference/Selene.md`, made by S.1), and adds exercises in [Learning Selene](../Guides/13-LearningSelene.md) when it lands.
+**Status:** the owner chose the full system on 2026-12-10 (Option B in [the review](Ideas/VirtualGeometryReview.md)). S.0, the ground work, is built. This page is the plan the teams build from. Each step writes its part of a reference page, Inside Selene ([`Reference/Selene.md`](../Reference/Selene.md), started by S.0), and adds exercises in [Learning Selene](../Guides/13-LearningSelene.md) when it lands.
 
 The research is in [VirtualGeometryResearch.md](Ideas/VirtualGeometryResearch.md), the contrarian review in [VirtualGeometryReview.md](Ideas/VirtualGeometryReview.md). The review's correctness points (B1 to B8) are part of this plan, not optional.
 
