@@ -4,6 +4,7 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "SceneEditing/ScenesTypes.h"
+#include "Transactions/MTransactions.h"
 
 // The document that a tool has open in its world, a scene or a prefab: its file, and each
 // object's text as it was last loaded or saved, so Save writes only the objects that changed and

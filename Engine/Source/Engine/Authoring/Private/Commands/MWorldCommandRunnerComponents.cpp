@@ -42,7 +42,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     const FString Message = Added == 0
         ? FString::Format("'{}' has an entity for each of its {} parts already.", Owner.GetName(), Data.Parts.Num())
         : FString::Format("Added {} part entities under '{}'.", Added, Owner.GetName());
-    return FCommandResult{.Message = Message, .Entity = Owner};
+    return FCommandResult{.Message = Message, .Entity = Owner.GetNumber()};
 }
 
 int32 MWorldCommandRunner::AddPartEntities(
@@ -98,7 +98,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments
     const FString Message = bAdd
         ? FString::Format("Added {} to '{}'.", Type->Struct->DisplayName, Entity->GetName())
         : FString::Format("Removed {} from '{}'.", MComponentRegistry::GetDisplayName(*Part), Entity->GetName());
-    return FCommandResult{.Message = Message, .Entity = *Entity};
+    return FCommandResult{.Message = Message, .Entity = Entity->GetNumber()};
 }
 
 TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringView Name,
@@ -168,7 +168,7 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
     FReflection::ResetToDefault(*Target->Owner, *Target->Property, Target->Object);
     MComponentRegistry::Validate(*Entity);
     GetWorld().RefreshTransforms();
-    return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = *Entity};
+    return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = Entity->GetNumber()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments& Arguments)
@@ -203,7 +203,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName())
                                     : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(),
                                           Old, FPropertyText::WriteValue(Property, Value));
-    return FCommandResult{.Message = Message, .Entity = *Entity};
+    return FCommandResult{.Message = Message, .Entity = Entity->GetNumber()};
 }
 
 TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property, const FString& Text) const

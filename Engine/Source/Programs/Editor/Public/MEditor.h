@@ -153,7 +153,7 @@ public: // Functions
     [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
 
     /** The edit world's undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const;
+    [[nodiscard]] class MTransactions& GetTransactions() const;
 
     /** The file of the document that the panels show: the scene, or an open prefab */
     [[nodiscard]] class MSceneDocument& GetActiveFile() const;
@@ -301,7 +301,7 @@ private: // Functions
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
 
-    /** Registers the scene, world, asset and prefab commands of the authoring libraries */
+    /** Registers every authoring command: the scene, world, asset and prefab ones */
     void RegisterLibraryCommands();
 
     /** Registers undo, redo and the command palette */
@@ -377,8 +377,8 @@ private: // Variables
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
 
-    /** The commands */
-    TUniquePtr<MCommands> Commands;
+    /** The application's commands, from OnStart to OnShutdown */
+    MCommands* Commands = nullptr;
 
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;
@@ -391,6 +391,9 @@ private: // Variables
 
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
+
+    /** The ids of the commands the modules registered before the editor started, which outlive it */
+    TArray<FString> ModuleCommands;
 
     /** The game while it plays */
     TUniquePtr<class MGame> Game;

@@ -48,19 +48,19 @@ Finds a project's modules, fills in the main() template, and links the game. The
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_order_module", "CreateModule${Module}", "file(WRITE"], "checked": "5c8371108c62"} -->
+<!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_order_module", "CreateModule${Module}", "file(WRITE"], "checked": "2dc0f1a948ce"} -->
 
-CMake writes the list. For each program, it walks the linked modules in dependency order and generates one line of C++ for each module with a startup file.
+CMake writes the list. For each program, it walks the linked modules in dependency order and generates one line of C++ for each module with a startup file. It also writes the order to a file, which a test checks: each module comes after every module it links.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
 ## The module list
 
-<!-- stop {"id": "linked", "file": "Engine/Source/Engine/World/Public/Modules/MModule.h", "from": "Makes one of each module", "to": "ShutdownAll(", "mark": ["CreateLinked()"], "checked": "70c87c30e556"} -->
+<!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each module", "to": "ShutdownAll(", "mark": ["CreateLinked()"], "checked": "5a32faacfe68"} -->
 
 CreateLinked makes every module of the program, with dependencies first. The build writes its body, so nothing is looked up at run time and no module can be missing. Only modules with startup code are listed.
 
-[`Engine/Source/Engine/World/Public/Modules/MModule.h`](../../Source/Engine/World/Public/Modules/MModule.h)
+[`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
 
 ## main() of the editor
 

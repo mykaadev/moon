@@ -66,13 +66,13 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
             .Message = FString::Format("Applied {} of '{}' to its prefab; {} other {} follow it where they did not "
                                        "change it.",
                 *Path, Entity->GetName(), Others, OthersNoun),
-            .Entity = *Entity};
+            .Entity = Entity->GetNumber()};
     }
     return FCommandResult{
         .Message = FString::Format("Applied '{}' to its prefab ({} {} written); {} other {} follow it where they did "
                                    "not change a value.",
             Root.GetName(), *Written, *Written == 1 ? "object" : "objects", Others, OthersNoun),
-        .Entity = Root};
+        .Entity = Root.GetNumber()};
 }
 
 TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const
@@ -156,14 +156,14 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
     }
     GetWorld().RefreshTransforms();
     return FCommandResult{
-        .Message = FString::Format("Reverted '{}' to its prefab's values.", Entity->GetName()), .Entity = *Entity};
+        .Message = FString::Format("Reverted '{}' to its prefab's values.", Entity->GetName()), .Entity = Entity->GetNumber()};
 }
 
 TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEntity Base, FStringView Path) const
 {
     const FCommandResult Reverted{
         .Message = FString::Format("Reverted {} of '{}' to the prefab's value.", Path, Entity.GetName()),
-        .Entity = Entity};
+        .Entity = Entity.GetNumber()};
     if (Path == "Name")
     {
         Entity.SetName(Base.GetName());
@@ -224,11 +224,11 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
     {
         return FCommandResult{.Message = FString::Format("Unpacked '{}': its {} {} no longer follow the prefab.",
                                   Root.GetName(), Plain, PlainNoun),
-            .Entity = Root};
+            .Entity = Root.GetNumber()};
     }
     return FCommandResult{
         .Message = FString::Format(
             "Unpacked '{}': {} {} no longer follow the prefab; {} stay part of the instances it held.", Root.GetName(),
             Plain, PlainNoun, Nested),
-        .Entity = Root};
+        .Entity = Root.GetNumber()};
 }

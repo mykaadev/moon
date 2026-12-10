@@ -158,12 +158,12 @@ capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 
 ### Menus that modules extend
 
-A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. The editor and `<Project>CLI` call each module's `RegisterCommands` after their own:
+A module puts an item in a menu by naming the menu's extension point in its command's `Menus`. It adds its commands in its `Register`, before the editor and `<Project>CLI` add their own:
 
 ```cpp
-void RegisterCommands(MCommands& Commands) override
+void Register(MRegistries& Registries) override
 {
-    Commands.Register({.Id = "sandbox.describe", .Title = "Describe Entity", ...,
+    Registries.Get<MCommands>().Register({.Id = "sandbox.describe", .Title = "Describe Entity", ...,
         .Inputs = {{.Name = "entity", .Type = "entity", .bRequired = true}},
         .Menus = {"Outliner.Context", "Viewport.Context"}});
 }

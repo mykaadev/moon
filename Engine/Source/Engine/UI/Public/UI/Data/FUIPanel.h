@@ -11,6 +11,9 @@ struct FUIPanel final
 
     /** True while the panel is open */
     bool bOpen = false;
+
+    /** The module that registered the panel, named when another registers the same id */
+    FString Module;
 };
 
 // The panels of one application, and which of them are open. It remembers the open state

@@ -9,10 +9,11 @@
 
 #include <imgui_impl_sdl3.h>
 
-TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, SDL_Window* Window, float DisplayScale)
+TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanelRegistry& Panels, SDL_Window* Window,
+    float DisplayScale)
 {
     IMGUI_CHECKVERSION();
-    TUniquePtr<MUIContext> Context(new MUIContext(Settings, DisplayScale));
+    TUniquePtr<MUIContext> Context(new MUIContext(Settings, Panels, DisplayScale));
     Context->ImGuiState = ImGui::CreateContext();
     ImGuiIO& Io = ImGui::GetIO();
     Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
@@ -38,8 +39,8 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, SDL_Wind
     return Context;
 }
 
-MUIContext::MUIContext(MSettings& InSettings, float InDisplayScale)
-    : Settings(&InSettings), DisplayScale(InDisplayScale)
+MUIContext::MUIContext(MSettings& InSettings, MUIPanelRegistry& InPanels, float InDisplayScale)
+    : Settings(&InSettings), DisplayScale(InDisplayScale), Panels(InPanels)
 {
     CurrentLayout.Name = "Default";
 }

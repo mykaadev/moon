@@ -4,7 +4,7 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Documents/MEditorDocument.h"
@@ -146,6 +146,10 @@ void MEditor::OnSceneFilesAdded()
 
 FAssetCommandContext MEditor::GetAssetContext()
 {
+    const auto GetScene = [this]() -> MSceneDocument&
+    {
+        return GetSceneDocument();
+    };
     const auto CanEdit = [this]()
     {
         return !IsPlaying();
@@ -155,14 +159,14 @@ FAssetCommandContext MEditor::GetAssetContext()
         OnSceneFilesAdded();
     };
 
-    return {
+    return FAuthoringCommands::MakeAssetContext({
+        .GetScene = GetScene,
         .Assets = &Application->GetAssetRegistry(),
-        .Scene = &GetSceneDocument(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
         .CanEdit = CanEdit,
-        .OnChanged = OnFilesAdded,
-    };
+        .OnFilesChanged = OnFilesAdded,
+    });
 }
 
 FString MEditor::GetProjectFile() const

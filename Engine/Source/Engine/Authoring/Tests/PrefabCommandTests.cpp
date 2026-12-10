@@ -77,6 +77,12 @@ public: // Functions
         return *Result;
     }
 
+    /** Runs Line, which must work, and gives the entity it is about */
+    MEntity RunEntity(FStringView Line)
+    {
+        return FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), Run(Line));
+    }
+
     /** The error that Line gives */
     FString Fail(FStringView Line)
     {
@@ -150,7 +156,7 @@ TEST_CASE("Making a prefab keeps references from the rest of the scene to its en
     Test.Types.Register<FPrefabTestAim>();
     Test.Run("entity.create --name=Rock");
     Test.Run("entity.create --name=Crystal --parent=Rock");
-    const MEntity Turret = Test.Run("entity.create --name=Turret").Entity;
+    const MEntity Turret = Test.RunEntity("entity.create --name=Turret");
     const FEntityId OldCrystal = Test.Find("Crystal").GetId();
     Turret.Add<FPrefabTestAim>({.Target = FEntityRef::To(Test.Find("Crystal"))});
 
@@ -169,8 +175,8 @@ TEST_CASE("Applying an instance reaches every other instance where it did not ch
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    const MEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
-    const MEntity Own = Test.Run("prefab.place --prefab=Prefabs/Rock").Entity;
+    const MEntity Placed = Test.RunEntity("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]");
+    const MEntity Own = Test.RunEntity("prefab.place --prefab=Prefabs/Rock");
     CHECK(Placed.GetName() == "Rock 2");
     CHECK(Placed.Get<FTransformComponent>().Local.Location.X == 300.0f);
     CHECK(MPrefabLibrary::GetInstanceEntities(Placed).Num() == 2);
@@ -196,7 +202,7 @@ TEST_CASE("Reverting and applying a child's place moves its world transform with
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    const MEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const MEntity Placed = Test.RunEntity("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]");
     const MEntity Child = Placed.FindChild("Crystal");
     REQUIRE(Child.IsValid());
     const FString Reference = FString::Format("#{}", Child.GetNumber());
@@ -222,7 +228,7 @@ TEST_CASE("A scene saves an instance as differences from its prefab, and opens i
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    const MEntity Placed = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
+    const MEntity Placed = Test.RunEntity("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]");
     Test.Run("scene.saveAs --name=Field");
     const FString Text = *FFileSystem::ReadTextFile(FScene::GetObjectFile(Test.Scene->GetSceneFile(), Placed.GetId()));
     CHECK(Text.Contains("Prefab = \""));
@@ -252,7 +258,7 @@ TEST_CASE("Duplicating and pasting an instance make new instances with their own
     Test.MakeRock();
     Test.Run(FString::Format("entity.rename --entity=#{} --name=Shard",
         MPrefabLibrary::GetInstanceEntities(Test.Find("Rock"))[1].GetNumber()));
-    const MEntity Copy = Test.Run("entity.duplicate --entity=Rock").Entity;
+    const MEntity Copy = Test.RunEntity("entity.duplicate --entity=Rock");
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Copy);
     REQUIRE(Members.Num() == 2);
     CHECK(Copy.GetId() != Test.Find("Rock").GetId());
@@ -260,7 +266,7 @@ TEST_CASE("Duplicating and pasting an instance make new instances with their own
     CHECK(Members[1].GetName() == "Shard");
 
     Test.Run("edit.copy --entities=Rock");
-    const MEntity Pasted = Test.Run("edit.paste").Entity;
+    const MEntity Pasted = Test.RunEntity("edit.paste");
     CHECK(MPrefabLibrary::GetInstanceEntities(Pasted).Num() == 2);
     CHECK(Pasted.GetId() != Copy.GetId());
     CHECK(Test.World->GetAuthoredEntities().Num() == 6);
@@ -294,7 +300,7 @@ TEST_CASE(
     // A variant of Rock: its root is an instance of Rock, so it follows Rock where it did not change a value
     Test.Run("property.set --entity=Rock --path=Sprite.Size --value=[20, 20]");
     Test.Run("prefab.create --entity=Rock --name=SmallRock");
-    const MEntity Small = Test.Run("prefab.place --prefab=Prefabs/SmallRock").Entity;
+    const MEntity Small = Test.RunEntity("prefab.place --prefab=Prefabs/SmallRock");
     CHECK(Small.Get<FSpriteComponent>().Size == FVector2{20.0f, 20.0f});
     CHECK(Small.Get<FSpriteComponent>().Tint == FColor::FromHex(0x0000FF));
     CHECK(MPrefabLibrary::GetInstanceEntities(Small).Num() == 2);
@@ -308,7 +314,7 @@ TEST_CASE(
     // The scene as an instance in another scene, saved and opened again
     Test.Run("scene.saveAs --name=Field");
     Test.Run("scene.new");
-    const MEntity Field = Test.Run("prefab.place --prefab=Scenes/Field").Entity;
+    const MEntity Field = Test.RunEntity("prefab.place --prefab=Scenes/Field");
     CHECK(Field.GetName() == "Field");
     const int32 Count = MPrefabLibrary::GetInstanceEntities(Field).Num();
     CHECK(Count > 5);
@@ -393,8 +399,8 @@ TEST_CASE("An instance lists what it holds differently from its prefab, and each
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    const MEntity Own = Test.Run("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]").Entity;
-    const MEntity Other = Test.Run("prefab.place --prefab=Prefabs/Rock").Entity;
+    const MEntity Own = Test.RunEntity("prefab.place --prefab=Prefabs/Rock --location=[300, 0, 0]");
+    const MEntity Other = Test.RunEntity("prefab.place --prefab=Prefabs/Rock");
     CHECK(FPrefabCommands::ListOverrides(Own, Test.Types, *Test.Prefabs).IsEmpty());
 
     Own.Edit<FSpriteComponent>().DrawOrder = 9;

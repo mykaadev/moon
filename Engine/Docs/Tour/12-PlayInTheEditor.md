@@ -48,11 +48,11 @@ The button runs a command by name. The shortcut, the command palette and scripts
 
 ## MCommands::Run
 
-<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Authoring/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["Find(Id)", "CanRun()", "MScopedTransaction", "Function(Arguments)"], "checked": "af6ece8f4140"} -->
+<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["Find(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "62346c2532ef"} -->
 
-Every action in the editor goes through here. It checks the inputs and whether the command may run now, then runs it. Undoable commands are wrapped in an undo step.
+Every action in the editor goes through here. It checks the inputs and whether the command may run now, then runs it. Undoable commands run between Begin and End of the undo history, as one undo step.
 
-[`Engine/Source/Engine/Authoring/Private/Commands/MCommands.cpp`](../../Source/Engine/Authoring/Private/Commands/MCommands.cpp)
+[`Engine/Source/Engine/Core/Private/Commands/MCommands.cpp`](../../Source/Engine/Core/Private/Commands/MCommands.cpp)
 
 ## The play.start command
 

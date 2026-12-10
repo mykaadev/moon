@@ -20,7 +20,7 @@ MEntity MEditor::AddEntity(const FVector& Location)
     {
         const TOptional<FCommandResult> Result = RunCommand("entity.create",
             MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
-        return Result.IsSet() ? Result->Entity : MEntity();
+        return Result.IsSet() ? FWorldCommands::GetResultEntity(GetTransactions().GetWorld(), *Result) : MEntity();
     }
 
     // The play world keeps no history

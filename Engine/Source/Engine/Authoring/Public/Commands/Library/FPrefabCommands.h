@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 

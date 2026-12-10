@@ -58,7 +58,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     }
     return FCommandResult{.Message = FString::Format("Made the prefab {}/{} with {} {}; '{}' is its first instance.",
                               Folder, Name, Entities.Num(), Entities.Num() == 1 ? "entity" : "entities", RootName),
-        .Entity = *Instance};
+        .Entity = Instance->GetNumber()};
 }
 
 TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const FString& Name,
@@ -174,5 +174,5 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     FWorldCommands::Select(Context.Select, *Root);
     return FCommandResult{.Message = FString::Format("Placed '{}', an instance of {}.", Root->GetName(),
                               MAssetRegistry::GetDisplayName(*Entry)),
-        .Entity = *Root};
+        .Entity = Root->GetNumber()};
 }

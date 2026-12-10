@@ -173,6 +173,6 @@ FRunResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEdi
         return {};
     }
     // The command's message names the file, which has _2 after it when one of that name was there already
-    const FRunResult Set = SetProjectAsset(Data, Editor, EProjectField::GameSettings, Created->Asset);
+    const FRunResult Set = SetProjectAsset(Data, Editor, EProjectField::GameSettings, FAssetId{Created->Asset});
     return Set.Message.IsEmpty() ? FRunResult{.Message = Created->Message} : Set;
 }

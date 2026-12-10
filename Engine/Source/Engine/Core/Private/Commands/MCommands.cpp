@@ -1,5 +1,4 @@
 #include "Commands/MCommands.h"
-#include "Transactions/MScopedTransaction.h"
 
 #include "Logging/Library/FLog.h"
 
@@ -89,53 +88,65 @@ FString MCommandArguments::ToString() const
     return Text;
 }
 
-MCommands::MCommands(MTransactions& InTransactions)
-    : Transactions(&InTransactions)
-{
-}
-
 void MCommands::Register(FCommandDesc Command)
 {
-    ENGINE_CHECKF(Find(Command.Id) == nullptr, "The command '{}' is registered twice.", Command.Id);
+    // The command kept under the same name hash, if any
+    const FName Key = FName::FromRuntime(Command.Id);
+    const int32* const Found = Indices.Find(Key.GetTypeHash());
+    if (Found == nullptr)
+    {
+        CheckRegister(Key, nullptr, FStringView());
+    }
+    else
+    {
+        const FName FoundKey = FName::FromRuntime(Commands[*Found].Id);
+        CheckRegister(Key, &FoundKey, Modules[*Found]);
+    }
     ENGINE_CHECKF(static_cast<bool>(Command.Run), "The command '{}' has nothing to run.", Command.Id);
+    Indices.Add(Key.GetTypeHash(), Commands.Num());
     Commands.Add(MoveTemp(Command));
+    Modules.Add(FString(GetRegisteringModule()));
 }
 
 bool MCommands::SetShortcut(FStringView Id, FStringView Shortcut)
 {
-    for (FCommandDesc& Command : Commands)
+    const int32 Index = FindIndex(Id);
+    if (Index < 0)
     {
-        if (Command.Id == Id)
-        {
-            Command.Shortcut = FString(Shortcut);
-            return true;
-        }
+        return false;
     }
-    return false;
+    Commands[Index].Shortcut = FString(Shortcut);
+    return true;
 }
 
 void MCommands::Unregister(FStringView Id)
 {
-    for (int32 Index = 0; Index < Commands.Num(); ++Index)
+    const int32 Index = FindIndex(Id);
+    if (Index < 0)
     {
-        if (Commands[Index].Id == Id)
-        {
-            Commands.RemoveAt(Index);
-            return;
-        }
+        return;
+    }
+    Commands.RemoveAt(Index);
+    Modules.RemoveAt(Index);
+
+    // The commands after it moved down by one
+    Indices.Remove(FName::FromRuntime(Id).GetTypeHash());
+    for (int32 Later = Index; Later < Commands.Num(); ++Later)
+    {
+        Indices.FindChecked(FName::FromRuntime(Commands[Later].Id).GetTypeHash()) = Later;
     }
 }
 
 const FCommandDesc* MCommands::Find(FStringView Id) const
 {
-    for (const FCommandDesc& Command : Commands)
-    {
-        if (Command.Id == Id)
-        {
-            return &Command;
-        }
-    }
-    return nullptr;
+    const int32 Index = FindIndex(Id);
+    return Index < 0 ? nullptr : &Commands[Index];
+}
+
+int32 MCommands::FindIndex(FStringView Id) const
+{
+    const int32* const Found = Indices.Find(FName::FromRuntime(Id).GetTypeHash());
+    return Found == nullptr ? -1 : *Found;
 }
 
 TArray<const FCommandDesc*> MCommands::GetMenuCommands(FStringView Menu) const
@@ -202,15 +213,14 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     {
         return CountRun(Line, Source, Function(Arguments));
     }
-    TResult<FCommandResult> Result = MakeError("");
+    ENGINE_CHECKF(History != nullptr, "The undoable command '{}' runs with no history. Give the commands one with SetHistory.", Id);
+    History->Begin(Command->Title, Source);
+    TResult<FCommandResult> Result = Function(Arguments);
+    if (Result.IsOk())
     {
-        const MScopedTransaction Transaction(*Transactions, Command->Title, Source);
-        Result = Function(Arguments);
-        if (Result.IsOk())
-        {
-            Transactions->AddCommand(Line);
-        }
+        History->AddCommand(Line);
     }
+    History->End();
     return CountRun(Line, Source, MoveTemp(Result));
 }
 

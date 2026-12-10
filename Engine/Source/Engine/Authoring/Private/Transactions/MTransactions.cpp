@@ -1,5 +1,6 @@
 #include "Transactions/MTransactions.h"
 
+#include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Profiling/Library/FTrace.h"
@@ -10,6 +11,15 @@ static constexpr FLogCategory LogTransactions{"Transactions"};
 MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
     : World(InWorld), Types(InTypes)
 {
+}
+
+MTransactions& MTransactions::FromCommands(const MCommands& Commands)
+{
+    MCommandHistory* const History = Commands.GetHistory();
+    ENGINE_CHECKF(History != nullptr, "The commands record into no history. Give them one with SetHistory.");
+    MTransactions* const Transactions = dynamic_cast<MTransactions*>(History);
+    ENGINE_CHECKF(Transactions != nullptr, "The commands record into a history that has no world. Give them a world's MTransactions.");
+    return *Transactions;
 }
 
 MTransactions::~MTransactions()

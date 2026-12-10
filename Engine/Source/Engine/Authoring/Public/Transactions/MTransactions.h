@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Commands/MCommandHistory.h"
 #include "CoreMinimal.h"
 #include "Transactions/TransactionsTypes.h"
 #include "World/MWorld.h"
@@ -19,20 +20,23 @@
 //
 // Transient properties and components that are not registered are not kept: undoing the
 // deletion of an entity brings back its registered components only.
-class MTransactions final
+class MTransactions final : public MCommandHistory
 {
 public: // Functions
     /** The history of InWorld's changes, keeping the components that InTypes lists */
     MTransactions(MWorld& InWorld, const class MComponentRegistry& InTypes);
 
     /** Ends the history; a transaction still open is dropped from it with a warning, its change left as it is */
-    ~MTransactions();
+    ~MTransactions() override;
+
+    /** The history that Commands record into; checks that it is a world's transactions */
+    [[nodiscard]] static MTransactions& FromCommands(const class MCommands& Commands);
 
     MTransactions(const MTransactions&) = delete;
     MTransactions& operator=(const MTransactions&) = delete;
 
     /** Starts a transaction. Inside one, Begin and End pairs join it, so several changes undo together */
-    void Begin(FStringView Title, EChangeSource Source);
+    void Begin(FStringView Title, EChangeSource Source) override;
 
     /** Keeps the state of Entity and its children before they change. Does nothing outside a transaction, or for an
      *  entity of another world */
@@ -42,10 +46,10 @@ public: // Functions
     void Created(MEntity Entity);
 
     /** Adds a command line to the open transaction, for History */
-    void AddCommand(FStringView Line);
+    void AddCommand(FStringView Line) override;
 
     /** Ends the outermost transaction: keeps it, unless nothing changed, and forgets the undone ones */
-    void End();
+    void End() override;
 
     /** True between Begin and its End */
     [[nodiscard]] bool IsOpen() const { return Depth > 0; }

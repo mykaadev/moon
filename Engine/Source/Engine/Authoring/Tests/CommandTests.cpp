@@ -50,6 +50,12 @@ public: // Functions
         return *Result;
     }
 
+    /** Runs Line, which must work, and gives the entity it is about */
+    MEntity RunEntity(FStringView Line)
+    {
+        return FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), Run(Line));
+    }
+
     /** The message of the error that Line gives */
     FString Fail(FStringView Line)
     {
@@ -245,14 +251,14 @@ TEST_CASE("A command with menus shows in each menu it names, in the order comman
 TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each one undoes")
 {
     FCommandTestWorld Test;
-    const MEntity Rock = Test.Run("entity.create --name=Rock --location=[0, 120, 0]").Entity;
+    const MEntity Rock = Test.RunEntity("entity.create --name=Rock --location=[0, 120, 0]");
     CHECK(Test.Selection == Rock);
     CHECK(Rock.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
-    const MEntity Copy = Test.Run("entity.duplicate").Entity;
+    const MEntity Copy = Test.RunEntity("entity.duplicate");
     REQUIRE(Copy.GetName() == "Rock 2");
     const FEntityId CopyId = Copy.GetId();
     CHECK(Copy.Get<FTransformComponent>().Local.Location == FVector{0.0f, 120.0f, 0.0f});
-    CHECK(Test.Run("entity.create --name=Rock 2").Entity.GetName() == "Rock 3");
+    CHECK(Test.RunEntity("entity.create --name=Rock 2").GetName() == "Rock 3");
     Test.Run("entity.rename --entity=Rock 3 --name=Pebble");
     CHECK(Test.World->Find("Pebble").IsValid());
 
@@ -285,8 +291,8 @@ TEST_CASE("Entity commands make, rename, duplicate and delete entities, and each
 TEST_CASE("Undoing a deletion brings back the entities, their ids, components and parents")
 {
     FCommandTestWorld Test;
-    const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
-    const MEntity Flame = Test.Run("entity.create --name=Flame --parent=Ship --location=[-40, 0, 0]").Entity;
+    const MEntity Ship = Test.RunEntity("entity.create --name=Ship");
+    const MEntity Flame = Test.RunEntity("entity.create --name=Flame --parent=Ship --location=[-40, 0, 0]");
     const FEntityId ShipId = Ship.GetId();
     const FEntityId FlameId = Flame.GetId();
     Test.Run("component.add --entity=Flame --component=Sprite");
@@ -330,7 +336,7 @@ TEST_CASE("Undoing a deletion brings back the entities, their ids, components an
 TEST_CASE("Undo finds an entity by its id even when another entity took its old storage slot")
 {
     FCommandTestWorld Test;
-    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    const MEntity Rock = Test.RunEntity("entity.create --name=Rock");
     const FEntityId RockId = Rock.GetId();
     Test.Run("entity.delete --entities=Rock");
 
@@ -348,7 +354,7 @@ TEST_CASE("Undo finds an entity by its id even when another entity took its old 
 TEST_CASE("Property commands check the value and its limits, and leave it alone when it is wrong")
 {
     FCommandTestWorld Test;
-    const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    const MEntity Ship = Test.RunEntity("entity.create --name=Ship");
     Test.Run("component.add --component=FSpriteComponent");
     FSpriteComponent& Sprite = Ship.Edit<FSpriteComponent>();
 
@@ -390,7 +396,7 @@ TEST_CASE("Behaviors are added, changed, switched off and removed as components 
 {
     FCommandTestWorld Test;
     Test.Types.Register<MCommandTestSpinner>();
-    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    const MEntity Rock = Test.RunEntity("entity.create --name=Rock");
     Test.Run("component.add --component=CommandTestSpinner");
     REQUIRE(Rock.FindBehavior<MCommandTestSpinner>() != nullptr);
 
@@ -441,7 +447,7 @@ TEST_CASE("A behavior checks its values after a command, a reset and an undo set
 {
     FCommandTestWorld Test;
     Test.Types.Register<MCommandTestOrbit>();
-    const MEntity Moon = Test.Run("entity.create --name=Moon").Entity;
+    const MEntity Moon = Test.RunEntity("entity.create --name=Moon");
     Test.Run("component.add --component=CommandTestOrbit");
     MCommandTestOrbit* Orbit = Moon.FindBehavior<MCommandTestOrbit>();
     REQUIRE(Orbit != nullptr);
@@ -469,7 +475,7 @@ TEST_CASE("An entity can have two behaviors of one type, each with its own key, 
 {
     FCommandTestWorld Test;
     Test.Types.Register<MCommandTestSpinner>();
-    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
+    const MEntity Rock = Test.RunEntity("entity.create --name=Rock");
     Test.Run("component.add --component=CommandTestSpinner");
     Test.Run("component.add --component=CommandTestSpinner");
     REQUIRE(Rock.GetBehaviors().Num() == 2);
@@ -496,7 +502,7 @@ TEST_CASE("An entity can have two behaviors of one type, each with its own key, 
     CHECK(dynamic_cast<MCommandTestSpinner*>(Rock.GetBehaviors()[1])->Speed == 30.0f);
 
     // A duplicate has both
-    const MEntity Copy = Test.Run("entity.duplicate --entity=Rock").Entity;
+    const MEntity Copy = Test.RunEntity("entity.duplicate --entity=Rock");
     REQUIRE(Copy.GetBehaviors().Num() == 2);
     CHECK(dynamic_cast<MCommandTestSpinner*>(Copy.GetBehaviors()[1])->Speed == 30.0f);
 }
@@ -504,7 +510,7 @@ TEST_CASE("An entity can have two behaviors of one type, each with its own key, 
 TEST_CASE("Changes inside one transaction undo together, and a transaction that changed nothing is not kept")
 {
     FCommandTestWorld Test;
-    const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    const MEntity Ship = Test.RunEntity("entity.create --name=Ship");
     {
         const MScopedTransaction Transaction(Test.Transactions, "Place Ship", EChangeSource::Editor);
         Test.Run("component.add --component=Sprite");
@@ -542,14 +548,14 @@ TEST_CASE("Changes inside one transaction undo together, and a transaction that 
 TEST_CASE("Folders group entities in the Outliner; moving and renaming them undoes")
 {
     FCommandTestWorld Test;
-    const MEntity Slime = Test.Run("entity.create --name=Slime").Entity;
-    const MEntity Bat = Test.Run("entity.create --name=Bat").Entity;
+    const MEntity Slime = Test.RunEntity("entity.create --name=Slime");
+    const MEntity Bat = Test.RunEntity("entity.create --name=Bat");
     Test.Run("entity.move --entities=Slime,Bat --folder=Enemies");
     CHECK(Slime.GetFolder() == "Enemies");
     CHECK(Bat.GetFolder() == "Enemies");
     Test.Run("folder.rename --folder=Enemies --name=Foes");
     CHECK(Slime.GetFolder() == "Foes");
-    CHECK(Test.Run("entity.duplicate --entity=Bat").Entity.GetFolder() == "Foes");
+    CHECK(Test.RunEntity("entity.duplicate --entity=Bat").GetFolder() == "Foes");
     CHECK(Test.Fail("folder.rename --folder=Nobody --name=X").Contains("No entity"));
     REQUIRE(Test.Transactions.Undo());
     REQUIRE(Test.Transactions.Undo());
@@ -561,8 +567,8 @@ TEST_CASE("Folders group entities in the Outliner; moving and renaming them undo
 TEST_CASE("An entity switched off stays in the world, and switching undoes")
 {
     FCommandTestWorld Test;
-    const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
-    const MEntity Flame = Test.Run("entity.create --name=Flame --parent=Ship").Entity;
+    const MEntity Ship = Test.RunEntity("entity.create --name=Ship");
+    const MEntity Flame = Test.RunEntity("entity.create --name=Flame --parent=Ship");
     Test.Run("entity.setActive --entity=Ship --active=false");
     CHECK_FALSE(Ship.IsActive());
     CHECK_FALSE(Flame.IsActive());
@@ -581,10 +587,11 @@ TEST_CASE("Copied entities paste with new ids and their children, and the paste 
     Test.Run("entity.create --name=Base");
     CHECK(Test.Run("edit.copy --entities=Ship").Message == "Copied 2 entities.");
     const FCommandResult Pasted = Test.Run("edit.paste --parent=Base");
+    const MEntity PastedEntity = FWorldCommands::GetResultEntity(*Test.World, Pasted);
     CHECK(Pasted.Message == "Pasted 2 entities.");
-    CHECK(Pasted.Entity.GetName() == "Ship 2");
-    CHECK(Pasted.Entity.GetParent().GetName() == "Base");
-    CHECK(Pasted.Entity.GetId() != FWorldCommands::FindEntity(*Test.World, "Ship")->GetId());
+    CHECK(PastedEntity.GetName() == "Ship 2");
+    CHECK(PastedEntity.GetParent().GetName() == "Base");
+    CHECK(PastedEntity.GetId() != FWorldCommands::FindEntity(*Test.World, "Ship")->GetId());
     CHECK(Test.World->GetEntityCount() == 5);
     REQUIRE(Test.Transactions.Undo());
     CHECK(Test.World->GetEntityCount() == 3);
@@ -602,8 +609,8 @@ TEST_CASE("A command's keys can change")
 TEST_CASE("Without --entities, commands act on every selected entity, and each undoes as one step")
 {
     FCommandTestWorld Test;
-    const MEntity Rock = Test.Run("entity.create --name=Rock").Entity;
-    const MEntity Ship = Test.Run("entity.create --name=Ship").Entity;
+    const MEntity Rock = Test.RunEntity("entity.create --name=Rock");
+    const MEntity Ship = Test.RunEntity("entity.create --name=Ship");
     (void)Test.Run("entity.create --name=Base");
     Test.SelectedEntities = {Rock, Ship};
 
@@ -652,7 +659,7 @@ TEST_CASE("property.set reaches an element of a list by its index, sets a whole 
 {
     FCommandTestWorld Test;
     Test.Types.Register<FCommandTestScatterComponent>();
-    const MEntity Scatter = Test.Run("entity.create --name=Scatter").Entity;
+    const MEntity Scatter = Test.RunEntity("entity.create --name=Scatter");
     Test.Run("component.add --component=CommandTestScatter");
     Test.Run("property.set --path=CommandTestScatter.Meshes --value=[{}, { Weight = 3.0 }]");
     REQUIRE(Scatter.Get<FCommandTestScatterComponent>().Meshes.Num() == 2);
@@ -681,7 +688,7 @@ TEST_CASE("property.set reaches an element of a list by its index, sets a whole 
 TEST_CASE("A generated child stays out of undo, duplication and the saved objects, and its source's edits undo")
 {
     FCommandTestWorld Test;
-    const MEntity Source = Test.Run("entity.create --name=Source").Entity;
+    const MEntity Source = Test.RunEntity("entity.create --name=Source");
     const MEntity Generated = Test.World->CreateEntity("Generated");
     Generated.Add<FGeneratedComponent>();
     Generated.Add<FTransformComponent>();

@@ -16,6 +16,7 @@
 #include "Profiling/Library/FTrace.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Tasks/Library/FEditorTasks.h"
+#include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "World/MWorld.h"
@@ -256,11 +257,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     else if (const FString* const Reference = Arguments.Find("entity"))
     {
         What = FString::Format("entity '{}'", *Reference);
-        bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
+        bFound = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference).IsOk();
     }
     else if (const FString* const Chosen = Arguments.Find("selected"))
     {
-        const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Chosen);
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Chosen);
         ENGINE_RETURN_IF_ERROR(Entity);
         What = FString::Format("entity '{}' selected", *Chosen);
         bFound = Editor.IsSelected(*Entity);

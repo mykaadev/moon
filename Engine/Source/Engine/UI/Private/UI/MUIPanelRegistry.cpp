@@ -3,11 +3,21 @@
 void MUIPanelRegistry::Register(FUIPanelDesc Desc)
 {
     ENGINE_CHECKF(!Desc.Id.IsEmpty(), "A panel needs an id.");
-    ENGINE_CHECKF(Panels.FindByPredicate([&Desc](const FUIPanel& Panel)
+    // The panel kept under the same name hash, if any
+    const FName Key = FName::FromRuntime(Desc.Id);
+    const FUIPanel* const Found = Panels.FindByPredicate([&Key](const FUIPanel& Panel)
     {
-        return Panel.Desc.Id == Desc.Id;
-    }) == nullptr,
-        "A panel with the id '{}' is already registered.", Desc.Id);
+        return FName::FromRuntime(Panel.Desc.Id).GetTypeHash() == Key.GetTypeHash();
+    });
+    if (Found == nullptr)
+    {
+        CheckRegister(Key, nullptr, FStringView());
+    }
+    else
+    {
+        const FName FoundKey = FName::FromRuntime(Found->Desc.Id);
+        CheckRegister(Key, &FoundKey, Found->Module);
+    }
 
     // A state saved under an old id counts for the panel
     const auto IsSavedIn = [&Desc](const TSet<FString>& Saved)
@@ -24,6 +34,7 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
     FUIPanel Panel;
     Panel.bOpen = IsSavedIn(SavedOpen) || (!IsSavedIn(SavedClosed) && Desc.bOpenByDefault);
     Panel.Desc = MoveTemp(Desc);
+    Panel.Module = FString(GetRegisteringModule());
     Panels.Add(MoveTemp(Panel));
     ++Revision;
 }
