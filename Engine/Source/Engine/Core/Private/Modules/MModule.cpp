@@ -1,6 +1,19 @@
 #include "Modules/MModule.h"
 
+#include "Modules/MRegistries.h"
+
 static constexpr FLogCategory LogModules{"Modules"};
+
+void MModule::RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, MRegistries& Registries)
+{
+    for (const TUniquePtr<MModule>& Module : Modules)
+    {
+        Registries.RegisteringModule = Module->GetName();
+        Module->Register(Registries);
+    }
+    Registries.RegisteringModule.Clear();
+    Registries.ValidateAndFreeze();
+}
 
 void MModule::RegisterAllTypes(const TArray<TUniquePtr<MModule>>& Modules, MComponentRegistry& Types)
 {

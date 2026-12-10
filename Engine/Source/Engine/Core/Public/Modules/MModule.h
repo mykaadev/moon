@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The startup code of a module. A module that registers types or starts services has one class
+// The startup code of a module. A module that registers descs, types or services has one class
 // derived from MModule, in its Private/M<Module>Module.cpp, declared there with IMPLEMENT_MODULE.
 // The build finds that file, and each program makes one of every module it links, in dependency
 // order: a module registers and starts after the modules it depends on, and shuts down before
@@ -23,6 +23,12 @@ public: // Functions
     /** Makes one of each module linked into the program that has startup code, in dependency order. The build writes it for each program */
     [[nodiscard]] static TArray<TUniquePtr<MModule>> CreateLinked();
 
+    /**
+     * Calls Register on each of Modules, in their order, then checks the registries and freezes them; every program
+     * calls it once, the command-line tool and tests too, before anything reads the registries
+     */
+    static void RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, class MRegistries& Registries);
+
     /** Registers the types of each of Modules with Types, in their order; a tool that makes worlds without an application passes CreateLinked() */
     static void RegisterAllTypes(const TArray<TUniquePtr<MModule>>& Modules, class MComponentRegistry& Types);
 
@@ -34,6 +40,9 @@ public: // Functions
 
     /** Destroys the module */
     virtual ~MModule() = default;
+
+    /** Adds the module's descs to Registries, found by type; it makes nothing and calls no service */
+    virtual void Register(class MRegistries& /*Registries*/) {}
 
     /** Registers the module's components, behaviors, scene settings and data structs. Every program calls it, tools without a window too, before any scene loads */
     virtual void RegisterTypes(class MComponentRegistry& /*Types*/) {}

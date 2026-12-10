@@ -6,6 +6,7 @@
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
@@ -57,6 +58,9 @@ private: // Variables
 
     /** The linked modules, such as the project's own, which add their types and commands */
     TArray<TUniquePtr<MModule>> Modules;
+
+    /** The registries the linked modules fill in their Register */
+    MRegistries Registries;
 
     /** The component types of the linked modules */
     MComponentRegistry Types;

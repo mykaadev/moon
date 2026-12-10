@@ -188,8 +188,8 @@ function(_engine_order_module Module)
 endfunction()
 
 # Writes each executable's list of modules: every module it links, directly or through others,
-# that has startup code, in dependency order. An executable that does not link the World module
-# has no modules to start and gets no list
+# that has startup code, in dependency order. An executable that does not link the Core module
+# has no modules and gets no list
 function(_engine_write_module_lists)
     get_property(Lists GLOBAL PROPERTY ENGINE_MODULE_LISTS)
     get_property(StartupModules GLOBAL PROPERTY ENGINE_STARTUP_MODULES)
@@ -205,7 +205,7 @@ function(_engine_write_module_lists)
             _engine_order_module(${Link})
         endforeach()
         get_property(Ordered GLOBAL PROPERTY ENGINE_MODULE_ORDER)
-        if(NOT "World" IN_LIST Ordered)
+        if(NOT "Core" IN_LIST Ordered)
             continue()
         endif()
 

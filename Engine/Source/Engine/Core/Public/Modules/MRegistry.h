@@ -1,0 +1,42 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Strings/FName.h"
+
+// The base of a registry that modules fill in their Register hook. Each registry keeps descs
+// by key and checks a new one the same way: no registration once the registries froze, and no
+// key twice. A duplicate names both modules
+//
+//     void MCommands::Register(FCommandDesc Desc)
+//     {
+//         const FCommandEntry* Found = Entries.Find(Desc.Name);
+//         CheckRegister(Desc.Name, Found ? &Found->Name : nullptr, Found ? Found->Module : FString());
+//         ...
+//     }
+class MRegistry
+{
+public: // Functions
+    /** Destructor */
+    virtual ~MRegistry() = default;
+
+    /** Checks, once every module registered, that each desc names only registered things; a check failure names the desc */
+    virtual void Validate(const class MRegistries& /*Registries*/) const {}
+
+protected:
+    /**
+     * Checks that a desc with Key may be added now: the registries are not frozen, and FoundKey, the key of the
+     * desc already kept under Key's hash, is null. FoundModule is the module that added that desc
+     */
+    void CheckRegister(FName Key, const FName* FoundKey, FStringView FoundModule) const;
+
+    /** The module whose Register runs now, to keep with each desc; empty outside the modules' Register calls */
+    [[nodiscard]] FStringView GetRegisteringModule() const;
+
+private:
+    /** Sets Registries, the owner, when it makes the registry */
+    friend class MRegistries;
+
+private: // Variables
+    /** The registries that own this one, which know the module registering now and whether they froze */
+    const class MRegistries* Registries = nullptr;
+};

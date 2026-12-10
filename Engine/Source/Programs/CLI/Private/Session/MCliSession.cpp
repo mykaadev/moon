@@ -26,6 +26,7 @@ TResult<void> MCliSession::Start()
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
     Modules = MModule::CreateLinked();
+    MModule::RegisterAll(Modules, Registries);
     MModule::RegisterAllTypes(Modules, Types);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
