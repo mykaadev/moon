@@ -1,6 +1,7 @@
 # The crate stacks five seconds in with the colliders view on: the static colliders, the ground,
 # drawn over the scene
-# Three runs on one machine match exactly; another compiler or GPU may order the physics' sums
+# Three runs of a Development build on one machine match exactly; Debug and Shipping are not
+# proven yet, and another compiler or GPU may order the physics' sums
 # differently, and the bodies then land elsewhere
 [Golden]
 Scene = "5ace483a-7fe6-4dfc-9dda-d8fcab98ad49"
