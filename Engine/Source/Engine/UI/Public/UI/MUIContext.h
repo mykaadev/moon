@@ -58,7 +58,7 @@ public: // Functions
     /** True while the panels are shown */
     [[nodiscard]] bool ArePanelsVisible() const { return bPanelsVisible; }
 
-    /** Opens the panel Id and brings it to the front of its dock, in the next frame */
+    /** Opens the panel Id and brings it to the front of its dock, in the next frame; opening it does not modify the layout */
     void FocusPanel(FStringView Id);
 
     /** True while the panel Id is open and can be seen: the front tab of its stack, or a window of its own */

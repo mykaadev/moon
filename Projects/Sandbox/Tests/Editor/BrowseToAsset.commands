@@ -1,0 +1,8 @@
+# Browse to Asset from a selected entity, as Ctrl B does: the Content Browser shows the folder of the card's mesh with
+# the mesh selected and scrolled into view. The scene is never changed
+scene.open --scene=Scenes/Lights/LocalLights
+select Card Near
+content.browse
+script.wait --frames=3
+capture.screenshot --file=BrowseToAsset/Mesh.png --panel=Assets.ContentBrowser
+capture.screenshot --file=BrowseToAsset/Window.png --panel=window

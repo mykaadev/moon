@@ -25,6 +25,7 @@ public: // Functions
     /** The history of InWorld's changes, keeping the components that InTypes lists */
     MTransactions(MWorld& InWorld, const class MComponentRegistry& InTypes);
 
+    /** Ends the history; a transaction still open is cancelled with a warning, and its change is not kept */
     ~MTransactions();
 
     MTransactions(const MTransactions&) = delete;

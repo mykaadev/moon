@@ -1,12 +1,15 @@
 #include "MEditor.h"
 
 #include "Application/MApplication.h"
+#include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "Modules/MModule.h"
@@ -355,7 +358,7 @@ void MEditor::RegisterProjectCommands()
         .Title = "Build & Run",
         .Category = "Build",
         .Description = "Builds the game with the chosen configuration, then starts it in its own window.",
-        .Shortcut = "Ctrl B",
+        .Shortcut = "Ctrl F5",
         .CanRun = CanBuild,
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
@@ -430,6 +433,15 @@ void MEditor::RegisterRestartCommands()
     });
 }
 
+FAssetId MEditor::FindBrowseTarget() const
+{
+    if (AssetViewer != nullptr && Application->GetUI().IsPanelInFront(FAssetViewer::PanelId) && AssetViewer->GetAsset().IsValid())
+    {
+        return AssetViewer->GetAsset();
+    }
+    return FContentBrowser::FindAssetOf(GetSelection());
+}
+
 void MEditor::RegisterWindowCommands()
 {
     Commands->Register({
@@ -456,11 +468,21 @@ void MEditor::RegisterWindowCommands()
         .Id = "content.browse",
         .Title = "Browse to Asset",
         .Category = "View",
-        .Description = "Shows an asset in the Content Browser, selected, with its references.",
-        .Inputs = {{.Name = "asset", .Type = "asset id or path", .bRequired = true}},
+        .Description = "Shows an asset in the Content Browser: its folder, with the asset selected and scrolled to. "
+                       "Without --asset, the Asset Viewer's asset while it is in front, else the selected entity's.",
+        .Shortcut = "Ctrl B",
+        .Inputs = {{.Name = "asset",
+            .Type = "asset id or path",
+            .Description = "left out: the Asset Viewer's asset while it is in front, else the selected entity's"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(*Arguments.Find("asset"), Application->GetAssetRegistry());
+        const FString* const Asset = Arguments.Find("asset");
+        if (Asset == nullptr && !FindBrowseTarget().IsValid())
+        {
+            return MakeError("Select an entity that uses an asset first.");
+        }
+        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
+            Asset != nullptr ? FStringView(*Asset) : FStringView(FindBrowseTarget().ToString()), Application->GetAssetRegistry());
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel("Assets.ContentBrowser");
         ContentBrowser->BrowseTo(Entry->Id);

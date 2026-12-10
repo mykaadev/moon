@@ -36,6 +36,11 @@ bool SUI::WantsKeyboard()
     return ImGui::GetIO().WantCaptureKeyboard;
 }
 
+bool SUI::IsPanelFocused()
+{
+    return ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+}
+
 bool SUI::WantsMouse()
 {
     return ImGui::GetIO().WantCaptureMouse;

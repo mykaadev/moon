@@ -139,6 +139,23 @@ TEST_CASE("A command that fails from the editor warns once in the log; the conso
     CHECK(Test.Commands.GetRunCount() == 5);
 }
 
+TEST_CASE("A history closed with a transaction still open cancels it with one warning")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MComponentRegistry Types;
+    FWarningListener Listener;
+    FLog::AddListener(Listener);
+    {
+        MTransactions Transactions{*World, Types};
+        Transactions.Begin("Move Rock", EChangeSource::Editor);
+        Transactions.Modify(World->CreateEntity("Rock"));
+    }
+    FLog::RemoveListener(Listener);
+
+    REQUIRE(Listener.Warnings.Num() == 1);
+    CHECK(Listener.Warnings[0].Contains("Move Rock"));
+}
+
 TEST_CASE("A command with menus shows in each menu it names, in the order commands were registered")
 {
     FCommandTestWorld Test;

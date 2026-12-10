@@ -101,6 +101,9 @@ public: // Functions
     /** Every selected entity that still exists, the primary one last */
     [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
 
+    /** The asset Browse to Asset shows when none is named: the Asset Viewer's while it is in front, else the selected entity's; none without one */
+    [[nodiscard]] FAssetId FindBrowseTarget() const;
+
     /** True when Entity is one of the selected entities */
     [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
 

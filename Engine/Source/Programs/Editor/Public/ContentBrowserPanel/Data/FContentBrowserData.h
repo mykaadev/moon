@@ -30,6 +30,15 @@ struct FContentBrowserData final
     /** The selected asset */
     FAssetId Selected{};
 
+    /** The places Back returns to, the latest last */
+    TArray<FContentPlace> BackPlaces{};
+
+    /** The places Forward returns to, the latest last */
+    TArray<FContentPlace> ForwardPlaces{};
+
+    /** True until the tiles scroll the selected asset into view, after a jump to it */
+    bool bRevealSelected = false;
+
     /** The sound being heard */
     FSoundHandle Hearing{};
 

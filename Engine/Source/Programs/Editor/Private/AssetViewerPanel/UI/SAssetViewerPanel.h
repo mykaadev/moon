@@ -19,6 +19,9 @@ public: // Functions
     /** Draws the mesh into the picture when the panel was drawn this frame; call it after the panels */
     void Render(class MRenderer& Renderer);
 
+    /** The shown asset; none before one is opened */
+    [[nodiscard]] FAssetId GetAsset() const { return Data.Asset; }
+
 private: // Functions
     //~ Begin SEditorPanel
     [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;

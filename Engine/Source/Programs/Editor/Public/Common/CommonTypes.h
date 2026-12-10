@@ -150,6 +150,9 @@ struct FPropertyGridContext final
 
     /** Told when the "Multiple Values" of a property is clicked, with its path, so its field shows from then on */
     TFunction<void(FStringView Path)> OnRevealMixed{};
+
+    /** Told when Browse to Asset beside an asset field is clicked, with the field's asset; null leaves the button out */
+    TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
 
 // What a row of the property grid is

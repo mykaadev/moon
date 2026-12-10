@@ -49,8 +49,8 @@ public: // Functions
     /** Puts the entity's id on the clipboard */
     [[nodiscard]] static FRunResult CopyId(class MEditor& Editor);
 
-    /** Selects the instance's prefab in the Content Browser */
-    static void SelectPrefabAsset(class MEditor& Editor);
+    /** Browse to Asset for the instance's prefab: the Content Browser shows it selected */
+    static void BrowseToPrefab(class MEditor& Editor);
 
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);

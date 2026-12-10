@@ -241,8 +241,6 @@ void FOutlinerSteps::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, M
     Items.Add(FMenus::SubmenuBegin("Prefab"));
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()),
-            "Select Prefab Asset"));
         Items.Add(FMenus::Command(Editor, "prefab.revert", MCommandArguments().Set("entity", Reference), "Revert Overrides"));
         if (!Editor.GetApplication().GetPrefabs().IsScene(Link->Prefab))
         {

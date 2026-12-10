@@ -87,6 +87,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     FOutlinerSteps::AddPrefabItems(Items, Editor, Entity, Reference);
 
     Items.Add(FMenus::Separator());
+    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
     Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
     Items.Add(FMenus::Command(Editor, "entity.references", MCommandArguments().Set("entity", Reference)));
     Items.Add(FMenus::Command(Editor, "entity.setActive",

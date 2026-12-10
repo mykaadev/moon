@@ -136,7 +136,7 @@ FRunResult FDetails::CopyId(MEditor& Editor)
     return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};
 }
 
-void FDetails::SelectPrefabAsset(MEditor& Editor)
+void FDetails::BrowseToPrefab(MEditor& Editor)
 {
     if (const FPrefabLinkComponent* const Link = Editor.GetSelection().Find<FPrefabLinkComponent>())
     {

@@ -30,8 +30,8 @@ public: // Functions
 
     /** Every kind of asset, in the order of the filter chips */
     static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook,
-                                                 EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
-                                                 EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
+        EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
+        EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
 
     /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
     [[nodiscard]] static FString GetFolderOf(class MEditor& Editor, const FAssetEntry& Entry);
@@ -42,8 +42,14 @@ public: // Functions
     /** What a double click on a tile of the kind Type does, for its tooltip; empty when it does nothing */
     [[nodiscard]] static FStringView GetOpenHint(EAssetType Type);
 
+    /** How many places Back keeps */
+    static constexpr int32 MaxPlaces = 50;
+
     /** Forgets what was being done to the asset, when another one is selected */
     static void ResetSelectionState(FContentBrowserData& Data);
+
+    /** Shows Place without recording a step: its folder, and its asset selected and scrolled to */
+    static void Show(FContentBrowserData& Data, const FContentPlace& Place);
 
     /** Runs an action of the asset menu on the selected asset */
     [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);

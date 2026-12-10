@@ -44,6 +44,8 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| The Content Browser's Back and Forward answer ◀ ▶ and Alt Left / Alt Right only; mouse buttons 4 and 5 do nothing, since the UI layer knows only the left, right and middle buttons | `SContentBrowserPanel::DrawCrumbs`, `EUIMouseButton` | the extra mouse buttons in the UI layer's input |
+| Browse to Asset without a named asset reads the Asset Viewer while it is the front tab, else the selected entity: there is no active document yet | `MEditor::FindBrowseTarget` | the active document (UX 2.1), whose asset it then is |
 | The selection counts its changes but does not record where each came from; the Outliner tells its own changes apart by noting the count after it selects | `MEditor::SetSelection`, `FOutliner::Click` | the source kept with each change, with one selection per document (UX 2.2) |
 | A `Name` value, such as an `FInputSource`, shows read-only in Details: no component, behavior or data struct the editor shows holds one yet | `SPropertyGrid::DrawValue` | a text field that commits on Enter or lost focus and shows the error tone while the text is not a name |
 | An `.input` file is parsed again for each context and action it holds, since `FPropertyText::Read` takes text, not a parsed table; small files only | `FInputActionFile::Parse` | a `Read` that takes a parsed TOML table |

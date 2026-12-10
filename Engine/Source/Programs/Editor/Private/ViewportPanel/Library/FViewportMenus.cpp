@@ -314,6 +314,7 @@ void FViewportMenus::AddFolderItems(TArray<FMenuItem>& Items, const FViewportDat
 
 void FViewportMenus::AddViewItems(TArray<FMenuItem>& Items, const FViewportData& Data, MEditor& Editor, MEntity Selected)
 {
+    Items.Add(FMenus::BrowseToAsset(Editor, Selected));
     Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.IsValid() && Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
     {

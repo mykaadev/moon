@@ -158,9 +158,9 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
         SUI::TextInFont(Header.PartOf, EUIFont::Small, EUITone::Faint);
     }
     const SUIDisabledScope Disabled(!Header.bCanUsePrefab);
-    if (SUI::Button("Select Asset", EUIButton::Ghost))
+    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
     {
-        FDetails::SelectPrefabAsset(Editor);
+        FDetails::BrowseToPrefab(Editor);
     }
     SUI::SameLine(4.0f);
     if (SUI::Button("Revert", EUIButton::Ghost))

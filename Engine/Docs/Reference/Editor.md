@@ -20,10 +20,10 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters. A new selection, from anywhere but a click on its rows, unfolds the way to the entity once and scrolls its row (or the selected folder's) to the middle when it is out of sight; while searching or filtering, the folds stay as they were. ⋯ › Columns adds Type and Id; ⋯ › Collapse All and Expand All fold the whole tree, and are unavailable while the list is searched or filtered |
-| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
+| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden. ⌕ beside an asset field browses to that asset |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
-| **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
+| **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go. ◀ ▶ (Alt Left, Alt Right) step back and forward through the folders and Browse to Asset jumps |
 | **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
 | **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
@@ -122,7 +122,8 @@ A transaction keeps each touched entity's saved values before and after; undo pu
 | Ctrl Z, Ctrl Y | undo, redo |
 | Ctrl S | save everything that changed |
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
-| Ctrl B, Ctrl Shift B | build and run the game; build only |
+| Ctrl B | Browse to Asset: the Content Browser shows the selected entity's asset, or the Asset Viewer's while it is in front |
+| Ctrl F5, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
 | F9 | save a picture of the viewport, also while the game plays |
 

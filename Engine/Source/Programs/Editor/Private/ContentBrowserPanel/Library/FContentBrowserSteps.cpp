@@ -223,6 +223,17 @@ void FContentBrowserSteps::ResetSelectionState(FContentBrowserData& Data)
     Data.Note.Clear();
 }
 
+void FContentBrowserSteps::Show(FContentBrowserData& Data, const FContentPlace& Place)
+{
+    if (Data.Selected != Place.Selected)
+    {
+        ResetSelectionState(Data);
+    }
+    Data.Folder = Place.Folder;
+    Data.Selected = Place.Selected;
+    Data.bRevealSelected = Place.Selected.IsValid();
+}
+
 FStringView FContentBrowserSteps::GetOpenHint(EAssetType Type)
 {
     switch (Type)

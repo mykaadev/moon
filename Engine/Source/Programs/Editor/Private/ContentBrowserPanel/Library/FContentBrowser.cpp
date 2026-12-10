@@ -4,8 +4,10 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
 #include "UI/Library/FUIStyles.h"
@@ -114,11 +116,78 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
     {
         return;
     }
-    Data.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
     Data.TypeFilters.SetNum(0);
     Data.Search.Clear();
-    Data.Selected = Id;
-    FContentBrowserSteps::ResetSelectionState(Data);
+    ShowPlace(Data, {.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry), .Selected = Id});
+}
+
+FAssetId FContentBrowser::FindAssetOf(MEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return {};
+    }
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    {
+        return Link->Prefab;
+    }
+    if (const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>())
+    {
+        return Mesh->Mesh;
+    }
+    if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
+    {
+        return Sprite->Texture;
+    }
+    if (const FFlipbookComponent* const Flipbook = Entity.Find<FFlipbookComponent>())
+    {
+        return Flipbook->Flipbook;
+    }
+    return {};
+}
+
+void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
+{
+    ShowPlace(Data, {.Folder = FString(Path), .Selected = Data.Selected});
+}
+
+void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place)
+{
+    const FContentPlace Current{.Folder = Data.Folder, .Selected = Data.Selected};
+    if (Place != Current)
+    {
+        Data.BackPlaces.Add(Current);
+        if (Data.BackPlaces.Num() > FContentBrowserSteps::MaxPlaces)
+        {
+            Data.BackPlaces.RemoveAt(0);
+        }
+        Data.ForwardPlaces.SetNum(0);
+    }
+    FContentBrowserSteps::Show(Data, Place);
+}
+
+void FContentBrowser::GoBack(FContentBrowserData& Data)
+{
+    if (Data.BackPlaces.IsEmpty())
+    {
+        return;
+    }
+    Data.ForwardPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    const FContentPlace Place = Data.BackPlaces.Last();
+    Data.BackPlaces.RemoveAt(Data.BackPlaces.Num() - 1);
+    FContentBrowserSteps::Show(Data, Place);
+}
+
+void FContentBrowser::GoForward(FContentBrowserData& Data)
+{
+    if (Data.ForwardPlaces.IsEmpty())
+    {
+        return;
+    }
+    Data.BackPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    const FContentPlace Place = Data.ForwardPlaces.Last();
+    Data.ForwardPlaces.RemoveAt(Data.ForwardPlaces.Num() - 1);
+    FContentBrowserSteps::Show(Data, Place);
 }
 
 TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& Data)
@@ -294,6 +363,16 @@ FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
         : FStringView("Nothing here matches the filter.");
 }
 
+bool FContentBrowser::TakeReveal(FContentBrowserData& Data, const FContentTileView& Tile)
+{
+    if (!Data.bRevealSelected || Tile.Id != Data.Selected)
+    {
+        return false;
+    }
+    Data.bRevealSelected = false;
+    return true;
+}
+
 void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
 {
     if (Data.Selected != Id)
@@ -301,4 +380,5 @@ void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
         FContentBrowserSteps::ResetSelectionState(Data);
     }
     Data.Selected = Id;
+    Data.bRevealSelected = false;
 }

@@ -3,6 +3,7 @@
 #include "Common/Data/FMenuItem.h"
 #include "CoreMinimal.h"
 #include "UI/MUIContext.h"
+#include "World/MEntity.h"
 
 // Builds the menu items that the editor's tools share, and runs the ones that run commands
 class FMenus final
@@ -33,6 +34,9 @@ public: // Functions
             .Action = static_cast<int32>(Action),
             .Value = FString(Value)};
     }
+
+    /** Browse to Asset for Entity's asset; unavailable, with the reason, when Entity is none or uses no asset */
+    [[nodiscard]] static FMenuItem BrowseToAsset(class MEditor& Editor, MEntity Entity);
 
     /** An item that cannot be chosen, with Why as its tooltip */
     [[nodiscard]] static FMenuItem Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});

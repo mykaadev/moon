@@ -12,6 +12,18 @@ enum class EContentTileSize : uint8
     Large,
 };
 
+// A place the Content Browser showed: Back and Forward return to it
+struct FContentPlace final
+{
+    /** The shown folder in Content; empty for Content itself */
+    FString Folder{};
+
+    /** The asset selected there */
+    FAssetId Selected{};
+
+    [[nodiscard]] bool operator==(const FContentPlace& Other) const = default;
+};
+
 // A step of the breadcrumb: Content, then each folder down to the shown one
 struct FContentCrumbView final
 {

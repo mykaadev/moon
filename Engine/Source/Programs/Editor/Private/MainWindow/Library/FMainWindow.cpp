@@ -349,6 +349,8 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "component.add"));
     Items.Add(FMenus::Command(Editor, "component.remove"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::BrowseToAsset(Editor, Editor.GetSelection()));
     return Items;
 }
 

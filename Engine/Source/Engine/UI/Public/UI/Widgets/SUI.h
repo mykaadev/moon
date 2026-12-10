@@ -333,6 +333,9 @@ public: // Functions
     /** True while the UI keeps the keyboard; false while keys go to the program, such as a game in a panel that passes keys */
     [[nodiscard]] static bool WantsKeyboard();
 
+    /** True while the panel being drawn, or a region inside it, has the keyboard focus, so its own keys apply */
+    [[nodiscard]] static bool IsPanelFocused();
+
     /** True while the mouse is over the UI, or the UI holds it for a drag; false while clicks go to the program */
     [[nodiscard]] static bool WantsMouse();
 

@@ -14,7 +14,11 @@ MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
 
 MTransactions::~MTransactions()
 {
-    ENGINE_CHECKF(Depth == 0, "A transaction was still open when its history was destroyed.");
+    // A history closed in the middle of a change, such as a drag cut short by closing its scene, drops that change
+    if (Depth > 0)
+    {
+        FLog::Warning(LogTransactions, "'{}' was cancelled: its history closed before it ended.", Open.Info.Title);
+    }
 }
 
 void MTransactions::Begin(FStringView Title, EChangeSource Source)
