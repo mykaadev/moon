@@ -5,10 +5,10 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "Common/Library/FAssetPlacement.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -446,6 +446,11 @@ FAssetId MEditor::FindViewedAsset() const
     }
     const FAssetId Asset = AssetViewer->GetAsset();
     return Application->GetAssetRegistry().Find(Asset) != nullptr ? Asset : FAssetId();
+}
+
+FAssetId MEditor::GetBrowsedAsset() const
+{
+    return ContentBrowser != nullptr ? ContentBrowser->GetSelected() : FAssetId();
 }
 
 TResult<FAssetId> MEditor::FindBrowseTarget() const

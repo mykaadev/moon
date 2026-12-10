@@ -298,7 +298,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     }
     if (Tile.bSelected)
     {
-        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, 1.0f, SUI::Scaled(4.0f));
+        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(2.0f), SUI::Scaled(4.0f));
     }
 
     // The picture of what the asset is

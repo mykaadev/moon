@@ -53,8 +53,8 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         .Id = "asset.view",
         .Title = "View Asset",
         .Category = "Asset",
-        .Description = "Opens an asset in the Asset Viewer: a mesh in a world of its own, a texture's picture, a "
-                       "sound with Play, and what any asset holds and what uses it.",
+        .Description = "Opens an asset other than a scene or prefab in the Asset Viewer: a mesh in a world of its own, "
+                       "a texture's picture, a sound with Play, and what any asset holds and what uses it.",
         .Inputs = {{.Name = "asset",
             .Type = "asset",
             .bRequired = true,
@@ -75,7 +75,10 @@ void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
 {
-    const TResult<FAssetEntry> Found = Editor.GetApplication().GetAssetRegistry().Resolve(Asset);
+    // Scenes and prefabs open where they are edited, so a name shared with one finds the other kind
+    static constexpr EAssetType Viewable[] = {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
+        EAssetType::Sound, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook, EAssetType::Mesh};
+    const TResult<FAssetEntry> Found = Editor.GetApplication().GetAssetRegistry().Resolve(Asset, Viewable);
     ENGINE_RETURN_IF_ERROR(Found);
     const FAssetEntry& Entry = Found.GetValue();
     const FString Name = MAssetRegistry::GetDisplayName(Entry);

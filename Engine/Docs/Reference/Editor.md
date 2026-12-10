@@ -133,7 +133,7 @@ The Outliner's header is the search, the filter button (outlined while a filter 
 | Ctrl S | save everything that changed |
 | Ctrl N, Ctrl Q, Ctrl , | new scene, quit, Settings |
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
-| Ctrl B | Browse to Asset: the Content Browser shows the selected entity's asset, or the Asset Viewer's while it is in front |
+| Ctrl B | Browse to Asset: the Content Browser shows the Asset Viewer's asset while it covers the viewport, else the selected entity's, else the open prefab's |
 | Ctrl F5, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
 | F9 | save a picture of the viewport, also while the game plays |
@@ -152,6 +152,8 @@ capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
 `script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not), and `script.expect --menu=File --item=Save All` the same for a menu item; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+
+`script.expect --browsed=Meshes/Rover` checks the Content Browser's selected asset, and `--document=CrateStack` the scene or prefab in front.
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
@@ -235,13 +237,15 @@ The column on the right holds the facts, by section; a section shows only when i
 | Asset | Type, Folder |
 | Geometry (mesh) | Triangles, Draws, Images, Nodes, Bounds, File Size |
 | LODs (mesh) | each level's triangles, when it has more than one |
-| Materials (mesh) | each slot's images; metal and roughness in the tooltip |
+| Materials (mesh) | each slot's images, neighboring slots with as many images in one row (`Slots 0 to 12`, `3 images each`); metal and roughness in the tooltip |
 | Collision (mesh) | the art's shapes, such as `1 box, 2 hulls` |
 | Warnings (mesh) | what the import left out, a row each |
 | Image (texture) | Size, File Size |
 | Used By | each scene, prefab or data file that points at it; the count is in the tooltip, and a click opens it |
 
-While the viewer is the front tab, Details does not show the scene's selection: it says the asset's details are beside its preview.
+While the viewer covers the viewport, Details says the asset's details are beside its preview; selecting an entity brings the viewport back. A floating or split-off viewer leaves Details on the selection.
+
+**⋯** at the right of the bar has **Browse to Asset**, **Copy Path**, **Show in File Manager** and **Open in Default App**. The Content Browser's right-click menu has **Open** (Enter) and **Place in Scene**, then **Show in File Manager**, **Rename** and **Duplicate**.
 
 **Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; the body, and each part, without pieces of its own shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them); a part's sit at its node. Nothing here needs a physics world.
 

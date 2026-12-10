@@ -179,6 +179,9 @@ public: // Functions
     /** A number that changes whenever the panels show another document or the document reopens, so views can follow */
     [[nodiscard]] uint64 GetDocumentSerial() const;
 
+    /** The asset selected in the Content Browser; none while it has no selection */
+    [[nodiscard]] FAssetId GetBrowsedAsset() const;
+
     /** Reopens each prefab tab that has no unsaved changes, after its files changed beside it, such as by prefab.apply */
     void ReopenSavedPrefabs();
 

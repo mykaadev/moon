@@ -1,7 +1,7 @@
 # Every kind opens the same way, and opening never places anything: a texture shows its picture in the Asset
 # Viewer, a sound and an input map open there too, and a mesh gets its preview. The scene keeps its entities
 scene.open --scene=Scenes/Rendering/LightReference
-asset.open --asset=Terrain/Tint.png
+asset.open Terrain/Tint
 script.wait --frames=3
 script.expect --entity=Tint --missing
 capture.screenshot --file=OpenAsset/Texture.png --panel=Assets.Viewer
@@ -9,6 +9,7 @@ asset.open --asset=Sounds/Hit.wav
 asset.open --asset=Input/Sandbox.input
 script.wait --frames=3
 capture.screenshot --file=OpenAsset/Input.png --panel=Assets.Viewer
-asset.open --asset=Meshes/CellCard.glb
+asset.open Meshes/CellCard
 script.wait --frames=5
+script.expect --entity=CellCard --missing
 capture.screenshot --file=OpenAsset/Mesh.png --panel=window
