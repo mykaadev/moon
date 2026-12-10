@@ -457,13 +457,15 @@ function(engine_project Name)
         _engine_add_test(${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
         # Command-file tests: each Tests/Editor/<Test>.commands drives the editor hidden, line by
-        # line; its pictures and report go into the build folder
+        # line; its pictures and report go into the build folder, and the report must equal
+        # Tests/Editor/Baselines/<Test>.json when that file exists
         file(GLOB EditorScripts CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Editor/*.commands")
         foreach(EditorScript IN LISTS EditorScripts)
             get_filename_component(ScriptName "${EditorScript}" NAME_WE)
             _engine_add_test(${Name}Editor.Script.${ScriptName}
                 COMMAND "${CMAKE_COMMAND}" "-DEditor=$<TARGET_FILE:${Name}Editor>" "-DCommands=${EditorScript}"
-                    "-DOutput=${CMAKE_CURRENT_BINARY_DIR}/EditorScripts/${ScriptName}" -P "${ENGINE_CMAKE_DIR}/RunEditorScript.cmake"
+                    "-DOutput=${CMAKE_CURRENT_BINARY_DIR}/EditorScripts/${ScriptName}"
+                    "-DBaseline=${CMAKE_CURRENT_SOURCE_DIR}/Tests/Editor/Baselines/${ScriptName}.json" -P "${ENGINE_CMAKE_DIR}/RunEditorScript.cmake"
                 ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen")
             # They draw with the GPU even when hidden, so a machine without one skips them with ctest -LE Gpu
             set_tests_properties(${Name}Editor.Script.${ScriptName} PROPERTIES TIMEOUT 120 LABELS Gpu)
