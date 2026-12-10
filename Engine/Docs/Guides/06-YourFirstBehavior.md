@@ -34,7 +34,7 @@ public: // Variables
 };
 ```
 
-`OnFixedUpdate` runs 60 times a second, so the rock moves the same on every computer ([how a frame runs its steps](../Reference/World.md#a-frame)). `MPROPERTY(EditAnywhere)` lets the editor show and change `Velocity`, and saves it with the scene ([how one marker reaches every tool](../Reference/Reflection.md#the-table-built-once)).
+`OnFixedUpdate` runs 60 times a second, so the rock moves the same on every computer ([how a frame runs its steps](../Technical/World.md#a-frame)). `MPROPERTY(EditAnywhere)` lets the editor show and change `Velocity`, and saves it with the scene ([how one marker reaches every tool](../Technical/Reflection.md#the-table-built-once)).
 
 ## 2. Register it
 
@@ -88,4 +88,4 @@ Engine/Build.sh --project Projects/MyGame --test
 
 ## Next
 
-[World](../Reference/World.md) explains entities, behaviors and subsystems. [7. Making Things Collide](07-MakingThingsCollide.md) gives the rock a body.
+[World](../Technical/World.md) explains entities, behaviors and subsystems. [7. Making Things Collide](07-MakingThingsCollide.md) gives the rock a body.

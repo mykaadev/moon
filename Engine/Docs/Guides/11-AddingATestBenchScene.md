@@ -70,5 +70,5 @@ Exec = "camera Edge Camera"
 
 ## Next
 
-- How the benchmark runs and what its report holds: [Profiling](../Reference/Profiling.md#benchmarks).
-- What each speed technique buys: [Performance](../Reference/Performance.md).
+- How the benchmark runs and what its report holds: [Profiling](../Technical/Profiling.md#benchmarks).
+- What each speed technique buys: [Performance](../Technical/Performance.md).

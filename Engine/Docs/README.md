@@ -30,35 +30,35 @@ How each part works. Look things up; no order.
 
 | Looking for | Page |
 | --- | --- |
-| entities, components, ECS, behaviors (scripts), subsystems, tick order | [World](Reference/World.md) |
-| scenes (levels), prefabs, instances, nesting | [Scenes and Prefabs](Reference/ScenesAndPrefabs.md) |
-| asset ids, importing, the Content Browser, asset references | [Assets](Reference/Assets.md) |
-| sprites, flipbooks (animation), cameras, draw order, debug drawing | [Rendering](Reference/Rendering.md) |
-| meshes, glTF, lights in lux and nits, exposure, tonemapping | [Rendering in 3D](Reference/Rendering3D.md) |
-| modules: what each owns, the one hook, the registries, editor modules | [Modules](Reference/Modules.md) |
-| how a frame is drawn: mesh pages, instances on the GPU, culling, occlusion, levels of detail | [Inside the Renderer](Reference/Renderer.md) |
-| how shadows are drawn: cascades, the kept far cascade, casters culled to the sun | [Inside the Shadows](Reference/Shadows.md) |
-| how light becomes a picture: the sky light, point and spot lights culled to 32, exposure on the GPU, tonemapping, bloom | [Inside Light and Exposure](Reference/Light.md) |
-| how the view modes and overlays work, and every mode's colors | [Inside the Views](Reference/Views.md) |
-| virtual geometry: clusters, levels of detail per cluster, the Selene import setting | [Inside Selene](Reference/Selene.md) |
-| bodies, colliders, collision, triggers (sensors), gravity | [2D Physics](Reference/Physics2D.md) |
-| 3D bodies, colliders, height fields, wheels, raycasts, large worlds | [3D Physics](Reference/Physics3D.md) |
-| terrain, height maps, chunks, holes, areas, scatter | [Terrain](Reference/Terrain.md) |
-| actions, keys, mouse, gamepad, rebinding in data | [Input](Reference/Input.md) |
-| sounds, music, volume | [Audio](Reference/Audio.md) |
-| HUD, menus, screens, buttons | [Game UI](Reference/GameUI.md) |
-| saving progress, high scores | [Save Games](Reference/SaveGames.md) |
-| settings, console variables, console commands | [Settings and Console](Reference/SettingsAndConsole.md) |
-| the editor, panels, commands, undo, the command-line tool | [Editor](Reference/Editor.md) |
-| profiling, Insights, slow frames, counters, benchmarks, the Sandbox test bench | [Profiling](Reference/Profiling.md) |
-| performance, optimization, tricks, quirks, instancing, culling, shadows cost, frames in flight | [Performance](Reference/Performance.md) |
-| `MPROPERTY`, `MSTRUCT`, editable and saved values | [Reflection](Reference/Reflection.md) |
-| debug panels and tool windows | [Tool UI](Reference/ToolUI.md) |
-| modules, projects, the Launcher, `Build.sh`, libraries | [Build System](Reference/BuildSystem.md) |
-| `TArray`, `FString`, logging, files, math | [Core Types](Reference/CoreTypes.md) |
-| worker threads, `ParallelFor`, waiting for work | [Jobs](Reference/Jobs.md) |
-| naming, comments, code layout | [Coding Standard](Reference/CodingStandard.md) |
-| which libraries may come in | [Licenses](Reference/Licenses.md) |
+| entities, components, ECS, behaviors (scripts), subsystems, tick order | [World](Technical/World.md) |
+| scenes (levels), prefabs, instances, nesting | [Scenes and Prefabs](Technical/ScenesAndPrefabs.md) |
+| asset ids, importing, the Content Browser, asset references | [Assets](Technical/Assets.md) |
+| sprites, flipbooks (animation), cameras, draw order, debug drawing | [Rendering](Technical/Rendering.md) |
+| meshes, glTF, lights in lux and nits, exposure, tonemapping | [Rendering in 3D](Technical/Rendering3D.md) |
+| modules: what each owns, the one hook, the registries, editor modules | [Modules](Technical/Modules.md) |
+| how a frame is drawn: mesh pages, instances on the GPU, culling, occlusion, levels of detail | [Inside the Renderer](Technical/Renderer.md) |
+| how shadows are drawn: cascades, the kept far cascade, casters culled to the sun | [Inside the Shadows](Technical/Shadows.md) |
+| how light becomes a picture: the sky light, point and spot lights culled to 32, exposure on the GPU, tonemapping, bloom | [Inside Light and Exposure](Technical/Light.md) |
+| how the view modes and overlays work, and every mode's colors | [Inside the Views](Technical/Views.md) |
+| virtual geometry: clusters, levels of detail per cluster, the Selene import setting | [Inside Selene](Technical/Selene.md) |
+| bodies, colliders, collision, triggers (sensors), gravity | [2D Physics](Technical/Physics2D.md) |
+| 3D bodies, colliders, height fields, wheels, raycasts, large worlds | [3D Physics](Technical/Physics3D.md) |
+| terrain, height maps, chunks, holes, areas, scatter | [Terrain](Technical/Terrain.md) |
+| actions, keys, mouse, gamepad, rebinding in data | [Input](Technical/Input.md) |
+| sounds, music, volume | [Audio](Technical/Audio.md) |
+| HUD, menus, screens, buttons | [Game UI](Technical/GameUI.md) |
+| saving progress, high scores | [Save Games](Technical/SaveGames.md) |
+| settings, console variables, console commands | [Settings and Console](Technical/SettingsAndConsole.md) |
+| the editor, panels, commands, undo, the command-line tool | [Editor](Technical/Editor.md) |
+| profiling, Insights, slow frames, counters, benchmarks, the Sandbox test bench | [Profiling](Technical/Profiling.md) |
+| performance, optimization, tricks, quirks, instancing, culling, shadows cost, frames in flight | [Performance](Technical/Performance.md) |
+| `MPROPERTY`, `MSTRUCT`, editable and saved values | [Reflection](Technical/Reflection.md) |
+| debug panels and tool windows | [Tool UI](Technical/ToolUI.md) |
+| modules, projects, the Launcher, `Build.sh`, libraries | [Build System](Technical/BuildSystem.md) |
+| `TArray`, `FString`, logging, files, math | [Core Types](Technical/CoreTypes.md) |
+| worker threads, `ParallelFor`, waiting for work | [Jobs](Technical/Jobs.md) |
+| naming, comments, code layout | [Coding Standard](Technical/CodingStandard.md) |
+| which libraries may come in | [Licenses](Technical/Licenses.md) |
 
 ## Words
 
@@ -73,6 +73,6 @@ How each part works. Look things up; no order.
 | asset | a file the game uses, known by an id that survives renames |
 | fixed step | the game's rule step, 60 times a second, the same on every computer |
 
-## Planning
+## Tour
 
-The [roadmap](Planning/Roadmap.md), the [backlog](Planning/Backlog.md), the [decisions](Planning/Decisions.md), the [Selene plan](Planning/Selene.md) (virtual geometry), and the [reviews](Planning/Reviews/README.md) of the engine by the teams that built Phase 5 and the Outpost sample.
+A [walk through the engine's code](Tour/README.md), one route at a time, starting at `main()`.

@@ -1,23 +1,25 @@
 # The source tour
 
-The portfolio's `/moon/` page walks a visitor through the engine's source. This folder makes its data.
+A walk through the engine's own code. Every route starts at `main()` and ends at one part of the engine; each of its stops is one function, with what it does.
 
-| File | What it is |
-|---|---|
-| `Content.py` | The words: stops, routes, the map |
-| `Tour.py` | Adds the code from the source and writes `tour.json` |
+## Routes
 
-## It updates itself
+| Starts at | When | Routes |
+| --- | --- | --- |
+| Before main() | the build | [From source to program](01-FromSourceToProgram.md) |
+| main() | the program starts | [Startup](02-Startup.md) |
+| MApplication::Create | assets, modules, world | [Modules](03-Modules.md), [Behaviors](04-Behaviors.md), [Assets and their editors](05-AssetsAndTheirEditors.md) |
+| MApplication::Run | the first scene, the editor | [Loading a scene](06-LoadingAScene.md), [The editor](07-TheEditor.md), [Editor panels](08-EditorPanels.md) |
+| RunFrame | again and again | [One frame](09-OneFrame.md) |
+| Input | at the start of a frame | [Input](10-Input.md) |
+| Fixed steps | 60 times a second | [Physics](11-Physics.md) |
+| Update | once a frame | [Play in the editor](12-PlayInTheEditor.md), [Undo](13-Undo.md), [Saving](14-Saving.md) |
+| Render | at the end of a frame | [Rendering a mesh](15-RenderingAMesh.md), [Background loading](16-BackgroundLoading.md) |
 
-On each push to `main`, `.github/workflows/Tour.yml` runs `Tour.py` and pushes the new `library/moon/tour.json` to the portfolio, which then rebuilds itself. Code and line numbers are always the real ones.
+The same tour, with the code beside the words, is on the portfolio's `/moon/` page.
 
-When a stop's code was renamed or moved, the page keeps the stop's last good excerpt and the run fails, so GitHub sends an email. The run's page lists:
+## Writing it
 
-- **Stops to fix**: point them at the new place in `Content.py`.
-- **Stops whose code changed**: their text may need a word or two.
+Each route is one page, and each stop is one heading with a short text. The hidden comment under a heading names the lines of code the stop shows, so leave it in place. A heading that is a link is a stop another route already explains.
 
-Check before a push: `python3 Engine/Docs/Tour/Tour.py --check`
-
-## Setting it up
-
-The run pushes with a deploy key: its public half is a deploy key with write access on the portfolio's repository, its private half is this repository's secret `PORTFOLIO_DEPLOY_KEY`. Without the secret, the run only checks the stops.
+Write for visitors: plain, short, and about the engine only.

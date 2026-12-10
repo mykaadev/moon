@@ -22,13 +22,13 @@ Drag **Rock.prefab** from the Content Browser into the view. The rock shows unde
 - **All, from an instance**: press **Apply**. The instance's values go into the prefab, and every instance follows, except where it changed that value itself.
 - **All, in the prefab**: double-click the prefab in the Content Browser. It opens in a tab of its own; change it, and save with **Ctrl S**.
 
-An instance saves only the values it changed ([how instances follow their prefab](../Reference/ScenesAndPrefabs.md#instances)). **Unpack** makes an instance plain entities again, which no longer follow the prefab. Press **Simulate** in a prefab's tab to watch it run, without playing the game.
+An instance saves only the values it changed ([how instances follow their prefab](../Technical/ScenesAndPrefabs.md#instances)). **Unpack** makes an instance plain entities again, which no longer follow the prefab. Press **Simulate** in a prefab's tab to watch it run, without playing the game.
 
 ## 4. Nest prefabs
 
 A prefab can hold instances of other prefabs. Open Rock's tab and drag a prefab, such as a crystal, from the Content Browser onto the rock: it goes under the rock, where you drop it. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
 
-![Moon Miner's LargeRock prefab in its tab, with a Crystal instance nested in it](../Images/Guide-Prefab.png)
+![Moon Miner's LargeRock prefab in its tab, with a Crystal instance nested in it](Images/Guide-Prefab.png)
 
 Moon Miner's three rocks each nest **Crystal**, and each changes only the crystal's size.
 
@@ -68,4 +68,4 @@ Moon Miner places its ship, rocks, debris and base this way, from its **Mining R
 
 ## Next
 
-[Scenes and Prefabs](../Reference/ScenesAndPrefabs.md) explains how they are saved. [9. Reading Input](09-ReadingInput.md) lets the player steer.
+[Scenes and Prefabs](../Technical/ScenesAndPrefabs.md) explains how they are saved. [9. Reading Input](09-ReadingInput.md) lets the player steer.

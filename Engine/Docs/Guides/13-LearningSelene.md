@@ -6,7 +6,7 @@ You will learn how Moon picks, culls and draws meshes, by doing small experiment
 
 You need: the engine and the Sandbox built in Development (guide 4), and Insights (guide 10).
 
-This workbook grows with Selene. Part 0 works on today's renderer. Each step of [the plan](../Planning/Selene.md) adds a part when it lands. Each exercise has a goal, what to do, what to look for, and a question. The answers are at the end of each part: try first, then check.
+This workbook grows with Selene. Part 0 works on today's renderer. Each step of its plan adds a part when it lands. Each exercise has a goal, what to do, what to look for, and a question. The answers are at the end of each part: try first, then check.
 
 ```sh
 cd Projects/Sandbox
@@ -193,7 +193,7 @@ So every run plays the same frames on every machine. Two runs then differ only i
 
 ## Part S.0: the ground work
 
-S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in the library that will cut meshes into clusters, and adds the setting that marks a mesh for Selene. [Inside Selene](../Reference/Selene.md) describes all three.
+S.0 draws nothing new. It fixes the visibility word that 0.6 found, brings in the library that will cut meshes into clusters, and adds the setting that marks a mesh for Selene. [Inside Selene](../Technical/Selene.md) describes all three.
 
 ### S0.1 See the word at work
 

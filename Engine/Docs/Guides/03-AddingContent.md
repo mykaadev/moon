@@ -36,7 +36,7 @@ Engine/Binaries/Development/Launcher -ImportContent=Projects/MyGame/MyGame.proje
 
 ## 3. Find them in the Content Browser
 
-![Dragging a prefab from the Content Browser into the view](../Images/Guide-DragAsset.png)
+![Dragging a prefab from the Content Browser into the view](Images/Guide-DragAsset.png)
 
 - The folder tree is on the left, the assets on the right, with their type under the name.
 - **Search assets** filters by name.
@@ -51,7 +51,7 @@ Flipbooks, prefabs and scenes drag in the same way.
 
 ## 5. Use the sound
 
-Sounds are not placed. A behavior holds them in a sound property, which you set in **Details** by picking the asset, and plays them from code. [Audio](../Reference/Audio.md) shows how.
+Sounds are not placed. A behavior holds them in a sound property, which you set in **Details** by picking the asset, and plays them from code. [Audio](../Technical/Audio.md) shows how.
 
 ## 6. Save
 
@@ -59,4 +59,4 @@ Press **Ctrl S**. The new sprite is saved with the scene.
 
 ## Next
 
-[Assets](../Reference/Assets.md) explains ids, `.meta` files and every asset type. For 3D models it lists the [node names](../Reference/Assets.md#meshes), how a model [loads on the workers](../Reference/Assets.md#inside-the-loader), and how `asset.cook` [makes loads faster](../Reference/Assets.md#cooking). A 16-bit grayscale `.png` can be a terrain's heights: [Terrain](../Reference/Terrain.md) turns it into ground with scattered rocks, and [Inside the terrain](../Reference/Terrain.md#inside-the-terrain) shows how. [4. Building and Running](04-BuildingAndRunning.md) covers the build.
+[Assets](../Technical/Assets.md) explains ids, `.meta` files and every asset type. For 3D models it lists the [node names](../Technical/Assets.md#meshes), how a model [loads on the workers](../Technical/Assets.md#inside-the-loader), and how `asset.cook` [makes loads faster](../Technical/Assets.md#cooking). A 16-bit grayscale `.png` can be a terrain's heights: [Terrain](../Technical/Terrain.md) turns it into ground with scattered rocks, and [Inside the terrain](../Technical/Terrain.md#inside-the-terrain) shows how. [4. Building and Running](04-BuildingAndRunning.md) covers the build.
