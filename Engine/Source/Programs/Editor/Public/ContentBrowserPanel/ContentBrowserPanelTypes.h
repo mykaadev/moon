@@ -206,11 +206,8 @@ struct FContentMoveChoiceView final
 // The Content Browser's own menu actions
 enum class EContentAction : uint8
 {
-    OpenScene,
-    EditPrefab,
+    Open,
     PlaceInScene,
-    PlaySound,
-    ViewAsset,
     OpenInApp,
     ShowInFolder,
     Rename,

@@ -39,9 +39,6 @@ public: // Functions
     /** The folders of Content that hold assets, with their counts, sorted by path */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(class MEditor& Editor);
 
-    /** What a double click on a tile of the kind Type does, for its tooltip; empty when it does nothing */
-    [[nodiscard]] static FStringView GetOpenHint(EAssetType Type);
-
     /** How many places Back keeps */
     static constexpr int32 MaxPlaces = 50;
 
@@ -60,17 +57,8 @@ public: // Functions
     /** Gives the kind Type a filter chip, or takes its chip and its filter away, and saves the chips */
     static void ToggleFilterChip(FContentBrowserData& Data, class MEditor& Editor, EAssetType Type);
 
-    /** Opens the asset Entry in the Asset Viewer, through asset.view; a failure is the note */
-    [[nodiscard]] static FRunResult ViewAsset(class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Opens the prefab Entry in a tab of its own, through prefab.edit */
-    static void EditPrefab(class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Plays the sound Entry once, ending the one heard before */
-    [[nodiscard]] static FRunResult PlaySound(FContentBrowserData& Data, class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Opens the scene Entry, asking first when work would be lost */
-    static void OpenScene(class MEditor& Editor, const FAssetEntry& Entry);
+    /** Opens the asset Entry through asset.open; a failure is the note */
+    [[nodiscard]] static FRunResult OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
 
     /** Opens Path with the system's program for it */
     [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);

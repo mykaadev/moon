@@ -34,7 +34,7 @@ void SContentBrowserPanel::OnStart()
 
 void SContentBrowserPanel::OnStop()
 {
-    FContentBrowser::Stop(Data, Editor);
+    FContentBrowser::Stop(Editor);
 }
 
 TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
@@ -251,6 +251,12 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
     const TArray<FContentTileView> Tiles = FContentBrowser::GetTiles(Data, Editor);
+
+    // Enter opens the selected asset while the panel has the keyboard, as a double click does
+    if (Data.Selected.IsValid() && SUI::IsPanelFocused() && SUI::IsShortcutPressed("Enter"))
+    {
+        SMenuList::Notify(FContentBrowser::Open(Editor, Data.Selected));
+    }
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
     {
         if (Index % Columns != 0)
@@ -259,7 +265,7 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         }
         if (DrawTile(Tiles[Index], TileWidth))
         {
-            SMenuList::Notify(FContentBrowser::Open(Data, Editor, Tiles[Index].Id));
+            SMenuList::Notify(FContentBrowser::Open(Editor, Tiles[Index].Id));
         }
         if (FContentBrowser::TakeReveal(Data, Tiles[Index]))
         {

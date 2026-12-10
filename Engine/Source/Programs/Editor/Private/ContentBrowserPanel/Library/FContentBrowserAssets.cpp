@@ -11,35 +11,11 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 
-FRunResult FContentBrowser::Open(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
+FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
+    // Every kind opens the same way; placing is a drag or Place in Scene
     const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Id);
-    if (Found == nullptr)
-    {
-        return {};
-    }
-    const FAssetEntry Entry = *Found;
-    if (Entry.Type == EAssetType::Mesh)
-    {
-        return FContentBrowserSteps::ViewAsset(Editor, Entry);
-    }
-    if (Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
-    {
-        FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
-    }
-    else if (Entry.Type == EAssetType::Prefab && !Editor.IsPlaying())
-    {
-        FContentBrowserSteps::EditPrefab(Editor, Entry);
-    }
-    else if (Entry.Type == EAssetType::Sound)
-    {
-        return FContentBrowserSteps::PlaySound(Data, Editor, Entry);
-    }
-    else if (Entry.Type == EAssetType::Scene && !Editor.IsPlaying())
-    {
-        FContentBrowserSteps::OpenScene(Editor, Entry);
-    }
-    return {};
+    return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : FRunResult{};
 }
 
 TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Data, MEditor& Editor)
@@ -55,10 +31,13 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     const bool bCanEdit = !Editor.IsPlaying();
     Items.Add(FMenus::Header(FString::Format(
         "{} \xC2\xB7 {}", FPath::GetFileName(Entry->SourcePath), FAssetThumbnails::GetTypeName(Entry->Type))));
+    const bool bEditedElsewhere = Entry->Type == EAssetType::Scene || Entry->Type == EAssetType::Prefab;
+    FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanEdit || !bEditedElsewhere, {},
+        bCanEdit || !bEditedElsewhere ? FStringView("command: asset.open") : FStringView("Stop playing to open it."));
+    Open.Shortcut = "Enter";
+    Items.Add(MoveTemp(Open));
     if (Entry->Type == EAssetType::Scene)
     {
-        Items.Add(FMenus::Action("Open Scene", EContentAction::OpenScene, false, bCanEdit));
-
         // A scene goes into another as an instance; not into itself
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {},
@@ -66,25 +45,16 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
                   : "Places this scene as an instance: its entities under a new root, without its World Settings. "
                     "command: prefab.place"));
     }
-    else if (Entry->Type == EAssetType::Mesh)
-    {
-        Items.Add(FMenus::Action("View Mesh", EContentAction::ViewAsset, false, true, {},
-            "Opens the mesh in the Asset Viewer, on its own, with its collision and sockets. command: asset.view"));
-        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
-            "Places the mesh in the middle of the view"));
-        Items.Add(FMenus::Action("Open in Default App", EContentAction::OpenInApp));
-    }
-    else if (Entry->Type == EAssetType::Sound)
-    {
-        Items.Add(FMenus::Action("Play Sound", EContentAction::PlaySound, false, true, {}, "Plays the sound once, to hear it"));
-    }
     else if (Entry->Type == EAssetType::Prefab)
     {
-        Items.Add(FMenus::Action("Edit Prefab", EContentAction::EditPrefab, false, bCanEdit, {},
-            "Opens the prefab in a tab of its own. command: prefab.edit"));
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
-    else
+    else if (Entry->Type == EAssetType::Mesh || Entry->Type == EAssetType::Texture || Entry->Type == EAssetType::Flipbook)
+    {
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
+            "Places it in the middle of the view"));
+    }
+    if (!bEditedElsewhere)
     {
         Items.Add(FMenus::Action("Open in Default App", EContentAction::OpenInApp));
     }
@@ -125,11 +95,8 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
     const EContentAction Action = static_cast<EContentAction>(Item.Action);
     switch (Action)
     {
-    case EContentAction::OpenScene:
-    case EContentAction::EditPrefab:
+    case EContentAction::Open:
     case EContentAction::PlaceInScene:
-    case EContentAction::PlaySound:
-    case EContentAction::ViewAsset:
     case EContentAction::OpenInApp:
     case EContentAction::ShowInFolder:
     case EContentAction::Rename:

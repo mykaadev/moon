@@ -5,8 +5,9 @@
 #include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 
-// The Asset Viewer panel: one mesh on its own in perspective, lit as the open scene, with its
-// collision, sockets, box and file report, under a bar with its name, warnings and Show menu
+// The Asset Viewer panel: one asset on its own under a bar with its name. A mesh is drawn in
+// perspective, lit as the open scene, with its collision, sockets, box and file report, its
+// warnings and a Show menu; a texture shows its picture and a sound has Play
 class SAssetViewerPanel final : public SEditorPanel
 {
 public: // Functions
@@ -32,7 +33,13 @@ private: // Functions
     /** Draws the panel: the bar, the picture, the words over it, and the mouse's work */
     void Draw();
 
-    /** Draws the bar: the asset's name, the chip that opens its warnings, and the Show menu */
+    /** Draws what is shown without a preview world: a texture's picture, or one line saying what to do */
+    void DrawFlat(const class SUICanvas& Canvas);
+
+    /** Draws a checker of two shades from Min to Max, behind a picture */
+    static void DrawChecker(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
+
+    /** Draws the bar: the asset's name, then a mesh's warnings chip and Show menu, or a sound's Play */
     void DrawBar(const struct FMeshData* Mesh);
 
     /** Orbits, pans and flies the view with the mouse; F fits the mesh again */

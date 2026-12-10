@@ -3,8 +3,10 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
@@ -13,6 +15,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/MRenderAssets.h"
+#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -33,11 +36,11 @@ static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
 void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
 {
     Editor.GetCommands().Register({
-        .Id = "asset.view",
-        .Title = "View Asset",
+        .Id = "asset.open",
+        .Title = "Open",
         .Category = "Asset",
-        .Description =
-            "Opens a mesh in the Asset Viewer, on its own: its collision, sockets and box, and what its file holds.",
+        .Description = "Opens an asset: a scene in the viewport, a prefab in a tab of its own, anything else in the "
+                       "Asset Viewer.",
         .Inputs = {{.Name = "asset",
             .Type = "asset id or path",
             .bRequired = true,
@@ -50,8 +53,9 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
     });
 }
 
-void FAssetViewer::Stop(FAssetViewerData& Data)
+void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 {
+    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
     Data.Preview.Reset();
 }
 
@@ -60,20 +64,57 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     const TResult<FAssetEntry> Found = FAssetCommands::FindAsset(Asset, Editor.GetApplication().GetAssetRegistry());
     ENGINE_RETURN_IF_ERROR(Found);
     const FAssetEntry& Entry = Found.GetValue();
-    if (Entry.Type != EAssetType::Mesh)
+    const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
+
+    // Scenes and prefabs open where they are edited, which play cannot share
+    if (Entry.Type == EAssetType::Scene || Entry.Type == EAssetType::Prefab)
     {
-        return MakeError("{} is not a mesh: the Asset Viewer shows meshes.", FPath::GetFileName(Entry.SourcePath));
+        if (Editor.IsPlaying())
+        {
+            return MakeError("Stop playing to open {}.", Name);
+        }
+        const FString Reference = FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry()));
+        if (Entry.Type == EAssetType::Scene)
+        {
+            FSceneDialogs::Open(Editor, Reference);
+            return FCommandResult{};
+        }
+        return Editor.GetCommands().Run("prefab.edit", MCommandArguments().Set("prefab", Reference), EChangeSource::Editor);
     }
 
-    // A world of its own with only the mesh, read for its collision, sockets and report
+    // Anything else in the viewer; a mesh in a world of its own, read for its collision, sockets and report
+    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
-    Data.Preview = MakePreview(Entry.Id, FPath::GetBaseFileName(Entry.SourcePath));
-    Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
-    Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
-    Data.bFramed = false;
-    Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
+    Data.Type = Entry.Type;
+    Data.Preview.Reset();
+    if (Entry.Type == EAssetType::Mesh)
+    {
+        Data.Preview = MakePreview(Entry.Id, Name);
+        Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
+        Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
+        Data.bFramed = false;
+        Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
+    }
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
-    return FCommandResult{.Message = FString::Format("Viewing {}.", FPath::GetFileName(Entry.SourcePath))};
+    return FCommandResult{.Message = FString::Format("Opened {}.", Name)};
+}
+
+FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
+{
+    MAudio& Audio = Editor.GetApplication().GetAudio();
+    Audio.Stop(Data.Hearing);
+    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Data.Asset);
+    if (!Sound.IsValid())
+    {
+        return {.Message = FString::Format("{} cannot be read.", GetTitle(Data, Editor)), .Kind = EUINotify::Warning};
+    }
+    Data.Hearing = Audio.Play(Sound);
+    return {};
+}
+
+TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
+{
+    return Data.Type == EAssetType::Texture ? FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Data.Asset) : nullptr;
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
@@ -225,5 +266,5 @@ FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, co
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
-    return Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString();
+    return Entry != nullptr ? FPath::GetBaseFileName(Entry->SourcePath) : FString();
 }

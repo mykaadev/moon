@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/Library/FAssetTypes.h"
+#include "Audio/MAudio.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "ViewportPanel/Data/FViewportData.h"
@@ -10,11 +12,17 @@
 // panel reads it to draw
 struct FAssetViewerData final
 {
-    /** The mesh asset shown; invalid before one is opened */
+    /** The asset shown; invalid before one is opened */
     FAssetId Asset{};
 
-    /** A world with only the asset's mesh, at the origin */
+    /** The kind of the asset shown */
+    EAssetType Type = EAssetType::Data;
+
+    /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
     TUniquePtr<MWorld> Preview;
+
+    /** The shown sound while it plays */
+    FSoundHandle Hearing{};
 
     /** The viewer's camera, picture size and navigation */
     FViewportData View{};

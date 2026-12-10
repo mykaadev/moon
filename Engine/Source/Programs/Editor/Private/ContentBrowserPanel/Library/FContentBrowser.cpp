@@ -68,10 +68,8 @@ void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
     }
 }
 
-void FContentBrowser::Stop(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowser::Stop(MEditor& Editor)
 {
-    // A sound still being heard ends with the panel
-    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
     for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
              FContentBrowserSteps::RowsSetting, FContentBrowserSteps::TilesSetting,
              FContentBrowserSteps::FiltersSetting, FContentBrowserSteps::FilterChipsSetting})
@@ -339,8 +337,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
             .TypeName = FString(FAssetThumbnails::GetTypeName(Entry.Type))};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
-        const FStringView Hint = FContentBrowserSteps::GetOpenHint(Entry.Type);
-        Tile.Tooltip = Hint.IsEmpty() ? Entry.SourcePath : FString::Format("{}\n{}", Entry.SourcePath, Hint);
+        Tile.Tooltip = Entry.SourcePath;
         Tiles.Add(MoveTemp(Tile));
     }
     return Tiles;

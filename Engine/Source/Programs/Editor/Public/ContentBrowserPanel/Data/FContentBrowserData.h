@@ -2,7 +2,6 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
-#include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "ContentBrowserPanel/ContentBrowserPanelTypes.h"
 #include "CoreMinimal.h"
@@ -38,9 +37,6 @@ struct FContentBrowserData final
 
     /** True until the tiles scroll the selected asset into view, after a jump to it */
     bool bRevealSelected = false;
-
-    /** The sound being heard */
-    FSoundHandle Hearing{};
 
     /** What points at the selected asset */
     TArray<FAssetReference> References{};

@@ -24,7 +24,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go. ◀ ▶ (Alt Left, Alt Right) step back and forward through the folders and Browse to Asset jumps |
-| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
+| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open --asset=Meshes/Rover`): a mesh with what its file holds, its collision, sockets and box; a texture's picture; a sound's Play |
 | **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -208,11 +208,13 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ## The Asset Viewer
 
 ```
-asset.view --asset=Meshes/Lamp.glb
+asset.open --asset=Meshes/Lamp
 show colliders
 ```
 
-The viewer opens as a tab beside the viewport and shows the mesh in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
+Double-click or Enter opens any asset; there is no other meaning per kind. A scene opens in the viewport and a prefab in a tab of its own; everything else opens in the viewer. To place an asset, drag it into the view or pick **Place in Scene**.
+
+The viewer opens as a tab beside the viewport. A texture shows its picture on a checker, a sound has **Play**, and other kinds say "No preview yet." A mesh is shown in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
 
 At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
 
@@ -285,7 +287,7 @@ Insights times the shared walk as `Editor.Marks` and each pane as `Editor.Overla
 The viewer owns a world with one entity, a transform and a static mesh, and asks the render assets for the mesh and the asset loader for its CPU data, which holds the nodes, sockets, collision pieces and import report. It draws with a world renderer of its own, so it never disturbs the viewport's GPU copies:
 
 ```
-asset.view ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
+asset.open ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
 each frame:  camera ─▶ frame lit by the edit world's suns, sky, exposure
              + shapes: colliders from the mesh data, sockets, box, grid
              ─▶ its own world renderer

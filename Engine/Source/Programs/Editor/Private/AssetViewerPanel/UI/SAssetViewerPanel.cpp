@@ -18,6 +18,9 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
 
+// The side of a square of the checker behind a picture, in UI pixels
+static constexpr float CheckerSide = 12.0f;
+
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : SEditorPanel(InEditor)
 {
@@ -34,7 +37,7 @@ void SAssetViewerPanel::OnStart()
 
 void SAssetViewerPanel::OnStop()
 {
-    FAssetViewer::Stop(Data);
+    FAssetViewer::Stop(Data, Editor);
     Picture.Reset();
     WorldRenderer.Reset();
 }
@@ -63,17 +66,16 @@ void SAssetViewerPanel::Draw()
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FVector2 Size = SUI::GetAvailableSize();
     const SUICanvas Canvas("AssetViewerPicture", Size);
+    if (!Data.Asset.IsValid() || !Data.Preview.IsValid())
+    {
+        DrawFlat(Canvas);
+        return;
+    }
     FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
     bDrawn = true;
     if (Picture.IsValid())
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
-    }
-    if (!Data.Asset.IsValid())
-    {
-        const FStringView Hint = "Double-click a mesh in the Content Browser, or run asset.view.";
-        Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint, Colors.TextFaint);
-        return;
     }
 
     // The words over it: the sockets' names, then the report
@@ -90,6 +92,42 @@ void SAssetViewerPanel::Draw()
     HandleMouse(Canvas);
 }
 
+void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
+{
+    // A texture's picture fitted in the middle, else one line saying what there is to do
+    const FVector2 Size = Canvas.GetSize();
+    const TSharedPtr<MTexture> Shown = FAssetViewer::FindPicture(Data, Editor);
+    if (Shown.IsValid() && Shown->GetSize().X > 0.0f && Shown->GetSize().Y > 0.0f)
+    {
+        const float Margin = SUI::Scaled(16.0f);
+        const float Scale = FMath::Min((Size.X - Margin * 2.0f) / Shown->GetSize().X, (Size.Y - Margin * 2.0f) / Shown->GetSize().Y);
+        const FVector2 Fitted = Shown->GetSize() * FMath::Max(Scale, 0.0f);
+        const FVector2 At{FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f)};
+        DrawChecker(Canvas, At, At + Fitted);
+        Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
+        return;
+    }
+    const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")
+                                                   : (Data.Type == EAssetType::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
+    Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint,
+        SUI::GetStyle().Colors.TextFaint);
+}
+
+void SAssetViewerPanel::DrawChecker(const SUICanvas& Canvas, FVector2 Min, FVector2 Max)
+{
+    // Squares of two shades, so see-through parts of a picture show
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float Side = SUI::Scaled(CheckerSide);
+    for (float Y = Min.Y; Y < Max.Y; Y += Side)
+    {
+        for (float X = Min.X; X < Max.X; X += Side)
+        {
+            const bool bLight = static_cast<int32>((X - Min.X) / Side + (Y - Min.Y) / Side) % 2 == 0;
+            Canvas.FillRect({X, Y}, {FMath::Min(X + Side, Max.X), FMath::Min(Y + Side, Max.Y)}, bLight ? Colors.Chrome : Colors.Base);
+        }
+    }
+}
+
 void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
 {
     const FString Title = FAssetViewer::GetTitle(Data, Editor);
@@ -103,6 +141,19 @@ void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
         {
             bShowWarnings = !bShowWarnings;
         }
+    }
+    if (Data.Type == EAssetType::Sound && Data.Asset.IsValid())
+    {
+        SUI::SameLine();
+        if (SUI::Button("Play", EUIButton::Ghost))
+        {
+            SMenuList::Notify(FAssetViewer::PlaySound(Data, Editor));
+        }
+        SUI::Tooltip("Plays the sound once");
+    }
+    if (!Data.Preview.IsValid())
+    {
+        return;
     }
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     SUI::SameLine();

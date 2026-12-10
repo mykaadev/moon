@@ -6,12 +6,13 @@
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FRenderFrame.h"
 
-// The Asset Viewer's library: one mesh on its own in a world of its own, lit by the open
-// scene's suns, sky and camera exposure, moved by the editor's perspective navigation, with its
-// collision, sockets and bounds drawn in the scene and what the file holds written over it. It
-// opens through the command asset.view
+// The Asset Viewer's library: one asset on its own. A mesh sits in a world of its own, lit by the
+// open scene's suns, sky and camera exposure, moved by the editor's perspective navigation, with
+// its collision, sockets and bounds drawn in the scene and what the file holds written over it; a
+// texture shows its picture and a sound plays. The command asset.open opens every kind: scenes
+// and prefabs where they are edited, the rest here
 //
-//     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Meshes/Rover.glb"));
+//     (void)Editor.GetCommands().Run("asset.open", MCommandArguments().Set("asset", "Meshes/Rover"));
 //     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false);
 class FAssetViewer final
 {
@@ -21,17 +22,23 @@ public: // Functions
     /** The id of the panel */
     static constexpr FStringView PanelId = "Assets.Viewer";
 
-    /** Registers asset.view, which opens the panel on an asset */
+    /** Registers asset.open, which opens an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Lets the preview world go */
-    static void Stop(FAssetViewerData& Data);
+    /** Stops the sound and lets the preview world go */
+    static void Stop(FAssetViewerData& Data, class MEditor& Editor);
 
     /**
-     * Shows the mesh asset Asset, a path in Content or an id, in a new preview world, and brings the panel to the
-     * front; an error for anything but a mesh
+     * Opens Asset, a path in Content or an id: a scene in the viewport and a prefab in a tab of its own, both refused
+     * while playing; anything else in the viewer, a mesh in a new preview world, with the panel brought to the front
      */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
+
+    /** Plays the shown sound once, stopping it first if it plays */
+    [[nodiscard]] static FRunResult PlaySound(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** The shown texture's picture; null for other kinds or before it is read */
+    [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** The preview world Open makes: only an entity named Name that shows the mesh asset Mesh, at the origin */
     [[nodiscard]] static TUniquePtr<MWorld> MakePreview(FAssetId Mesh, FStringView Name);
@@ -68,7 +75,7 @@ public: // Functions
     [[nodiscard]] static FRunResult RunMenuItem(
         FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
-    /** The name of the shown asset's file; empty before one is opened */
+    /** The shown asset's name, without extension; empty before one is opened */
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);
 
 private: // Functions

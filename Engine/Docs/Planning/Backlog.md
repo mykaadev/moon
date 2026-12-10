@@ -265,7 +265,10 @@
 | Camera and light fields have no edit conditions, and most engine numbers no units | `FCameraComponent`, the light components | one pass over the merged tree with R.13 and R.16 |
 | Generated entities suit moderate counts: one entity per scattered rock | `FGeneratedComponent`, `MScatter` | one entity with an instance list for large scatters (R.61) |
 | When nearly every transform moves in a step, updating only what changed costs more than the full pass did: 1.41 ms against 0.97 ms for 20,000 transforms | `MWorld::UpdateWorldTransforms` | a full pass when most transforms are listed, once real scenes are measured |
-| The asset viewer shows meshes only: no textures or flipbooks, and no normals or vertices views | `FAssetViewer::Open` | a viewer per kind when a tool needs one |
+| The asset viewer opens every kind, but only meshes, textures and sounds show something: fonts, styles, widgets, input maps, data and flipbooks say "No preview yet."; no normals or vertices views | `SAssetViewerPanel::DrawFlat` | a document per kind (UX 2.1) |
+| A texture in the asset viewer is drawn with the UI's smooth filtering, so small pixel art looks blurred when fitted large | `SAssetViewerPanel::DrawFlat` | a nearest-filter image draw in the UI layer |
+| A sound in the asset viewer has Play only: no waveform, no Loop, no Space key | `FAssetViewer::PlaySound` | the sound document (UX 2.1) |
+| Enter on a Content Browser tile cannot be driven by a headless run (scripted input is mouse only), so only the double-click path is checked by pictures | `SContentBrowserPanel::DrawTiles` | scripted keys in automated runs |
 | The asset viewer's report has no texture memory | `FEditorText::DescribeMesh` | the cooked sizes of R.31 |
 | Sockets are a toggle of the asset viewer only: no `show` view draws them on meshes in the viewport or in a game | `FAssetViewer::GetShapes` | an engine view of the shown meshes' sockets, if wanted |
 | The asset viewer holds a whole `FViewportData` (panes, tool, drag, drop preview) but uses only its camera, picture size and navigation flags | `FAssetViewerData::View` | navigation that takes only the camera and its flags |
