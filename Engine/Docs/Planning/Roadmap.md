@@ -166,7 +166,7 @@ The full plan, with what each step builds, its Sandbox scene, benchmark and view
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S.0 | Ground work: Performance.md's table measured again; meshoptimizer as a pinned dependency; the **Selene** import setting; occlusion's `Seen` set with an atomic OR on a cleared buffer | R.64 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| S.0 | Ground work: Performance.md's table measured again; meshoptimizer as a pinned dependency; the **Selene** import setting; occlusion's `Seen` set with an atomic OR on a cleared buffer. Built: the table holds five Sandbox scenes and Outpost, shadows 0.15 to 0.48 ms of every frame; meshoptimizer v1.3 as five files, linked by the authoring tools only; `bSelene` under `[Import]` in a mesh's `.meta`, edited in the Asset Viewer, read by nothing until S.1 (Backlog); the visibility word cleared each frame, with the OcclusionWallSeen golden image | R.64 | ✅ | ✅ | ➖ | ✅ | ✅ |
 | S.1 | Clusters of up to 128 triangles with spheres and cones; cluster pages; instances then clusters culled per view and cascade; one indirect draw; `show clusters`, `show clustercull`; Sandbox Selene/Clusters | S.0 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | S.2 | The tree of levels built at import; the error rule per cluster; the cut test; `_LODn` kept as the fallback; `show lod` per cluster, `show loderror`; Sandbox Selene/ClusterField | S.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | S.3 | A box tree over the groups, walked one level per dispatch; `show clustertree` | S.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
