@@ -16,7 +16,7 @@ public: // Functions
     /** Makes an empty registry that takes panels at any time */
     MUIPanelRegistry() { bRegistersAfterFreeze = true; }
 
-    /** Adds a panel. Checks that its id is new */
+    /** Adds a panel. Checks that its id is new, naming both modules otherwise */
     void Register(FUIPanelDesc Desc);
 
     /** Removes the panel Id. Does nothing when there is none */

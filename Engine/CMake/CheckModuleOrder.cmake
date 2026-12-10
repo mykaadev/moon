@@ -1,4 +1,5 @@
-# Fails when a program registers a module before a module it links, directly or through others.
+# Fails when a program registers a module before a module it links, directly or through others,
+# or when there is no module list to check.
 # Order is the file the build writes beside the module lists: ModuleLists holds Target|File pairs
 # of the generated lists, and Links_<Module> the engine modules each module links
 #
@@ -53,6 +54,9 @@ foreach(Entry IN LISTS ModuleLists)
     math(EXPR Checked "${Checked} + 1")
 endforeach()
 
+if(Checked EQUAL 0)
+    string(APPEND Failures "\n  no program has a module list to check")
+endif()
 if(Failures)
     message(FATAL_ERROR "CheckModuleOrder: modules out of order:${Failures}")
 endif()

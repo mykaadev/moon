@@ -29,7 +29,7 @@ public: // Functions
     /** Ends the history; a transaction still open is dropped from it with a warning, its change left as it is */
     ~MTransactions() override;
 
-    /** The history that Commands record into: every history the tools give commands is one of these */
+    /** The history that Commands record into; checks that it is a world's transactions */
     [[nodiscard]] static MTransactions& FromCommands(const class MCommands& Commands);
 
     MTransactions(const MTransactions&) = delete;

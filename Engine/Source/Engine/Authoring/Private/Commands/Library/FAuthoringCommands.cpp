@@ -30,15 +30,7 @@ void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringComman
             .GetClipboard = Context.GetClipboard,
             .SetClipboard = Context.SetClipboard,
         });
-    FAssetCommands::Register(Commands,
-        {
-            .Assets = Context.Assets,
-            .Scene = Context.GetScene ? &Context.GetScene() : nullptr,
-            .Types = Context.Types,
-            .ProjectFile = Context.ProjectFile,
-            .CanEdit = Context.CanEdit,
-            .OnChanged = Context.OnFilesChanged,
-        });
+    FAssetCommands::Register(Commands, MakeAssetContext(Context));
     FPrefabCommands::Register(Commands,
         {
             .Prefabs = Context.Prefabs,
@@ -49,4 +41,16 @@ void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringComman
             .Select = Context.Select,
             .GetNewLocation = Context.GetNewLocation,
         });
+}
+
+FAssetCommandContext FAuthoringCommands::MakeAssetContext(const FAuthoringCommandContext& Context)
+{
+    return {
+        .Assets = Context.Assets,
+        .Scene = Context.GetScene ? &Context.GetScene() : nullptr,
+        .Types = Context.Types,
+        .ProjectFile = Context.ProjectFile,
+        .CanEdit = Context.CanEdit,
+        .OnChanged = Context.OnFilesChanged,
+    };
 }

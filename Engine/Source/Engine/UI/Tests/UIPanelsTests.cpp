@@ -44,7 +44,7 @@ TEST_CASE("A panel that registers again keeps the state it had")
     CHECK(Registry.SaveState().Closed.Contains(FString("Game.Debug")));
 }
 
-TEST_CASE("The UI module makes the panel registry, which takes panels after the freeze")
+TEST_CASE("The UI module makes the panel registry, which takes panels after the freeze, owned by the program")
 {
     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     REQUIRE(Registries->IsFrozen());
@@ -52,4 +52,5 @@ TEST_CASE("The UI module makes the panel registry, which takes panels after the 
     MUIPanelRegistry& Panels = Registries->Get<MUIPanelRegistry>();
     Panels.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
     CHECK(Panels.IsOpen("Game.Debug"));
+    CHECK(Panels.Find("Game.Debug")->Module == "Program");
 }

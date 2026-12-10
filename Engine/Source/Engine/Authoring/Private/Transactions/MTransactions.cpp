@@ -17,7 +17,9 @@ MTransactions& MTransactions::FromCommands(const MCommands& Commands)
 {
     MCommandHistory* const History = Commands.GetHistory();
     ENGINE_CHECKF(History != nullptr, "The commands record into no history. Give them one with SetHistory.");
-    return static_cast<MTransactions&>(*History);
+    MTransactions* const Transactions = dynamic_cast<MTransactions*>(History);
+    ENGINE_CHECKF(Transactions != nullptr, "The commands record into a history that has no world. Give them a world's MTransactions.");
+    return *Transactions;
 }
 
 MTransactions::~MTransactions()

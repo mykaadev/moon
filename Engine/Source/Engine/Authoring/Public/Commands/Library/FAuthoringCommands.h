@@ -14,4 +14,7 @@ public: // Functions
 
     /** Registers the scene, world, asset and prefab commands in Commands, working on what Context gives */
     static void RegisterAll(MCommands& Commands, const FAuthoringCommandContext& Context);
+
+    /** The asset commands' context taken from Context, for tools that read references outside a command */
+    [[nodiscard]] static FAssetCommandContext MakeAssetContext(const FAuthoringCommandContext& Context);
 };
