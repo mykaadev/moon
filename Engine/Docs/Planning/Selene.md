@@ -10,13 +10,16 @@ The research is in [VirtualGeometryResearch.md](Ideas/VirtualGeometryResearch.md
 
 | Selene does | Selene does not |
 | --- | --- |
-| Still, opaque, rigid meshes: rocks, cliffs, buildings, props, mesh terrain | Skinned characters, wind-bent plants, particles |
-| Levels of detail made at import, with no hand-made `_LODn` nodes | Grass (G.3 stays its own system) |
-| Culling in small parts: a tall wall or a terrain chunk culls by cluster | Alpha cut-outs and glass: they stay in the forward pass |
-| Shadows that draw only the clusters each cascade needs | The farthest view of thousands of copies: impostors stay |
-| Meshes larger than memory, streamed in pages (last step) | |
+| Opaque meshes: rocks, cliffs, buildings, props, mesh terrain | Transparency: glass, water, particles (a pixel shows several surfaces) |
+| Cut-outs, moving vertices (wind), displacement and skinned meshes, as features (S.9 to S.12) | 2D sprites |
+| Levels of detail made at import, with no hand-made `_LODn` nodes | The farthest view of thousands of copies: impostors stay |
+| Culling in small parts: a tall wall or a terrain chunk culls by cluster | |
+| Crisp shadows that redraw only what changed: virtual shadow maps (S.4) | |
+| Meshes larger than memory, streamed in pages | |
 
-A mesh opts in with its import setting **Selene**. Every other mesh keeps today's path. Both paths draw into the same depth and the same views.
+The aim (owner, 2026-12-10): one system for nearly all geometry, crisp when possible, and **update only what is needed**: only the clusters each view sees, only the shadow pages that changed.
+
+A mesh opts in with its import setting **Selene**. Transparent and tiny meshes keep today's path. Both paths draw into the same depth and the same views.
 
 ## The idea in four pictures
 
@@ -52,6 +55,8 @@ Parents are always at least as wrong as their children, so exactly one level cov
 - **The CPU keeps the source mesh.** Picking, collision and the editor read the full mesh and its box tree. The cluster data lives on the GPU only.
 - **Deterministic cook.** The builder gives the same bytes for the same input, on any thread count. Its version is part of the cook key.
 - **Clusters stay in mesh space.** Origin shifts (R.62) need nothing new.
+- **Built for the features from the start.** The core leaves room for S.9 to S.12 so nothing is rebuilt later: clusters are drawn in **raster bins**, one per kind of material work (opaque, cut-out, moving vertices, displaced, skinned), each its own indirect draw and pipeline; a cluster's bounds can grow by a material's declared maximum offset; the vertex step can run material code. S.1 builds the opaque bin only, through this shape.
+- **Update only what is needed.** Nothing is drawn again unless it changed or newly shows: clusters are culled per view, shadow pages are kept until a caster in them moves.
 - **Performance is measured, not guessed.** Each step records its numbers in [Performance](../Reference/Performance.md) with what it gives and what it costs.
 - **No other engine's name** in code or docs.
 
@@ -92,12 +97,18 @@ Estimates are focused weeks and are guesses. The review expects more.
 - `show clustertree` draws the node boxes at a chosen depth.
 - Benchmark: **ClusterField** at ten times the copies; cull ms against cluster count.
 
-### S.4: Shadows by cluster (2 to 3 weeks)
+### S.4: Virtual shadow maps (5 to 7 weeks)
 
-- Each cascade culls clusters against its own volume, with the **camera's** per-cluster error, so a mesh's shadow has the shape it shows (review B3).
-- The kept far cascade keeps a cut that does not depend on the camera: one texel of the cascade. Its regions redraw by cluster bounds, not whole meshes.
-- `show shadow.regions` gains cluster colors.
-- Sandbox scene **Selene/ClusterShadows**: a sun sweep over ClusterField. Benchmark: shadow ms, regions redrawn.
+Shadows as crisp as the screen needs, drawn only where they changed. They replace the sun's cascades for every caster, Selene or not; the cascades and the kept far cascade go once these match them on every Sandbox and sample scene (no two shadow systems).
+
+- **One huge shadow map per light, in pages.** The sun's map is a set of clipmap levels around the camera, each a 16384 × 16384 virtual texture cut into 128 × 128 pages. Only pages that some visible pixel needs get real memory, from a shared physical pool.
+- **Marking.** After depth, a compute pass reads each visible pixel, picks the clipmap level whose texel matches the pixel's size on screen, and marks the page it falls in. So near ground gets fine pages and far ground coarse ones: crisp where you look.
+- **Kept pages.** A page that was drawn and whose casters did not move is kept from frame to frame. A moving caster, or a cluster whose cut changed, invalidates only the pages its bounds touch. A still scene draws almost no shadow pages after its first frames. Clipmap levels move in whole pages as the camera moves, so kept pages stay valid.
+- **Drawing pages.** Clusters are culled against each page that needs drawing, with the **camera's** per-cluster error so a mesh's shadow has the shape it shows (review B3); ordinary meshes draw into the same pages.
+- **Filtering:** a small filter over the page texels, and a contact-hardening blur later if wanted.
+- Views: `show shadow.pages` (cached, drawn this frame, not resident), `show shadow.levels` (the clipmap level each pixel reads), `show shadow.invalidated` (pages a moving caster dirtied).
+- Sandbox scenes **Selene/ClusterShadows** (a sun sweep over ClusterField) and **Selene/MovingShadows** (a few moving crates over a still cliff: only their pages redraw). Benchmark: shadow ms, pages drawn a frame, physical pool use.
+- Point and spot lights use the same pages later (a cube of virtual maps for a point light): row S.13.
 
 ### S.5: Temporal anti-aliasing (3 to 4 weeks)
 
@@ -128,6 +139,33 @@ Estimates are focused weeks and are guesses. The review expects more.
 - `show pages` (resident, requested, evicted). Sandbox scene **Selene/Planet**: fly from orbit to the ground. Benchmark: resident MB, requests a second.
 - Phase 7's bodies and G.4 mesh terrain build on this step.
 
+### S.9: Cut-outs on clusters (1 to 2 weeks)
+
+- Clusters of cut-out materials go to their own raster bin, which runs the alpha test while writing depth or the visibility buffer, and into shadow pages.
+- Fences and leaf cards become Selene meshes. `show rasterbins` colors each cluster by its bin.
+
+### S.10: Moving vertices (2 to 3 weeks)
+
+- A material may move its vertices (wind, a wobble, a flag) with code in its surface shader, and declares the largest distance it moves them.
+- Clusters of such materials go to the moving-vertices bin: their bounds grow by that distance, the vertex step runs the material's code, and they count as moving casters, so they invalidate only their own shadow pages.
+- Wind-bent plants become Selene meshes. Sandbox scene **Selene/Wind**.
+
+### S.11: Displacement (3 to 5 weeks)
+
+- **First, baked:** a height image applied at import makes the mesh denser before the tree of levels is built. It costs nothing at runtime, and the levels simplify it away with distance.
+- **Then, at runtime:** near clusters of displaced materials are split in compute into small triangles, about one a pixel, and moved by the height image each frame. Detail that changes at runtime or is too dense to store.
+- Bounds grow by the largest height. Sandbox scene **Selene/Displacement**: a rock face from a coarse mesh and a height image.
+
+### S.12: Skinned clusters (3 to 4 weeks)
+
+- Skinned meshes cut into clusters; each cluster's bounds come from the bones it uses, posed each frame; the vertex step skins it.
+- Levels of detail still apply: the error is measured in the bind pose and scaled with the bones.
+- Characters become Selene meshes. Sandbox scene **Selene/Crowd**: many walking figures.
+
+### S.13: Virtual shadow maps for point and spot lights (2 to 3 weeks)
+
+- The same pages for local lights: a spot light one virtual map, a point light six. Lights far away or small on screen get coarse pages or none.
+
 ## After Selene
 
 - **G.4 mesh terrain:** terrain cut into chunks, a graph per chunk with its outer edges locked, top levels merged across chunks, only touched chunks rebuilt after a sculpt stroke.
@@ -139,6 +177,8 @@ Estimates are focused weeks and are guesses. The review expects more.
 | --- | --- |
 | Graph quality is the hard part | meshoptimizer does the simplifying; the cut test checks every build |
 | Two drawing paths forever | the same fragment code and views; a Selene twin of each golden image |
+| Virtual shadow maps replace a shadow system that works | they ship beside the cascades until they match them on every scene; then the cascades go |
+| Features make the core complex | raster bins keep each feature in its own pipeline; S.1 builds the bin shape with one bin |
 | Shimmer without anti-aliasing | `r.LodError` stays at 2 pixels for Selene until S.5 |
 | Small gains on low-poly art | each step is measured on its own scene; the Selene setting stays off for small meshes |
 | GPU features missing on a device | each step that needs one has a fallback and says so in the log |
