@@ -91,7 +91,7 @@ Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your fir
 
 ## 🚧 Limits
 - moon is still being made, so things change often.
-- Windows has a build script, `Engine\Build.bat`, but it is not tested yet.
+- Windows has a build script, `Engine\Build.bat`, but it is not being actively tested, <i>I`m a linux user sorry guys</i>.
 
 ## 📚 Documentation
 - [Guides](https://mykaadev.github.io/moon/guides/) – Short steps, in order, from the first build to your own game.
