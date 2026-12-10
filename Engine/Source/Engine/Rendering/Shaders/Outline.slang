@@ -39,10 +39,11 @@ FScreenOutput VertexMain(uint Vertex : SV_VertexID)
 }
 
 // Strength of the line through a pixel Distance pixels from a mesh pixel, for a line Width pixels
-// wide, where the scene shows the mesh by Seen
+// wide, where the scene shows the mesh by Seen: full for the Width pixels next to the mesh, fading
+// over the pixel after them, so a slanted edge stays Width pixels thick
 float LineStrength(float Distance, float Width, float Seen)
 {
-    return saturate(Width + 0.5 - Distance) * lerp(CoveredStrength, 1.0, Seen);
+    return saturate(Width + 1.0 - Distance) * lerp(CoveredStrength, 1.0, Seen);
 }
 
 // The mask's pixels around this one: the strongest line of each outline that a mask pixel within

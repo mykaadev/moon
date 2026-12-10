@@ -192,7 +192,12 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
 
     // The gizmo takes the mouse first, then the navigation gizmo, then the camera and the selection
     const bool bOverNavigation = !bViewingGame && DrawNavigation(Canvas, Size);
-    return Index == Data.ActivePane && HandlePaneInput(Canvas, bOverNavigation);
+    const bool bOpenMenu = Index == Data.ActivePane && HandlePaneInput(Canvas, bOverNavigation);
+
+    // Any pane under the mouse marks what a click there would select
+    FViewport::UpdateHover(Data, Editor, FViewportNavigation::ReadInput(Canvas, Editor),
+        Canvas.IsHovered() && !bOverNavigation && !bViewingGame);
+    return bOpenMenu;
 }
 
 bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigation)
@@ -207,7 +212,6 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
         Editor.HoldShortcuts();
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
-    FViewport::UpdateHover(Data, Editor, Input, Canvas.IsHovered() && !bOverNavigation && !bViewingGame);
 
     // Flying, orbiting and panning in perspective hold the mouse, so it never stops at the screen's edge
     if (!bViewingGame)
@@ -331,7 +335,8 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FViewportOverlayView& Overlay = PaneRenders[Data.CurrentPane].Overlay;
-    Overlay = FViewportDrawing::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft, Colors.TextMuted);
+    Overlay = FViewportDrawing::GetOverlay(
+        Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft, Colors.TextMuted);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)

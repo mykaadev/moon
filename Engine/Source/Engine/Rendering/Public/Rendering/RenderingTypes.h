@@ -269,7 +269,7 @@ struct FRenderMesh final
     /** True when it moved this step */
     bool bMoved = false;
 
-    /** The number of the entity it draws, which colors it in the Instances view */
+    /** The number of the entity it draws, which colors it in the Instances view; every bit flipped for a mesh of the overlay world, so no scene entity shares it */
     uint32 Id = 0;
 
     /** The instance slot it fills in the renderer, the same from frame to frame while its entity draws */

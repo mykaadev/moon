@@ -160,7 +160,7 @@ TEST_CASE("With Bounds shown, a viewport selection past 256 entities is one neut
     const FColor Muted{160, 167, 180, 255};
 
     TArray<FDebugShape> Lines;
-    FViewportScene::AddEntityLines(Lines, Data, Entities, Entities[0], Accent, Muted, FindBounds);
+    FViewportScene::AddEntityLines(Lines, Data, Entities, Accent, Muted, FindBounds);
     REQUIRE(Lines.Num() == 12);
     CHECK(Lines[0].Color == Muted);
     float MinX = FMath::MaxFloat;
@@ -173,23 +173,23 @@ TEST_CASE("With Bounds shown, a viewport selection past 256 entities is one neut
     CHECK(MinX == doctest::Approx(-10.0f));
     CHECK(MaxX == doctest::Approx(29910.0f));
 
-    // Three selected in perspective: their boxes hidden by the scene, and the main one's again on top
+    // Three selected in perspective: their boxes hidden by the scene, and each again faintly on top
     Lines.Clear();
     FViewportScene::AddEntityLines(
-        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, Muted, FindBounds);
-    REQUIRE(Lines.Num() == 48);
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
+    REQUIRE(Lines.Num() == 72);
     int32 OnTop = 0;
     for (const FDebugShape& Line : Lines)
     {
         OnTop += Line.bOnTop ? 1 : 0;
     }
-    CHECK(OnTop == 12);
+    CHECK(OnTop == 36);
 
     // From above, all of them on top, once
     Lines.Clear();
     Data.GetPane().View.MoveTo({.View = EEditorView::Top});
     FViewportScene::AddEntityLines(
-        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, Muted, FindBounds);
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
     REQUIRE(Lines.Num() == 36);
     for (const FDebugShape& Line : Lines)
     {
@@ -200,9 +200,9 @@ TEST_CASE("With Bounds shown, a viewport selection past 256 entities is one neut
     Lines.Clear();
     Data.bShowBounds = false;
     FViewportScene::AddEntityLines(
-        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, Muted, FindBounds);
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
     CHECK(Lines.IsEmpty());
-    FViewportScene::AddEntityLines(Lines, Data, Entities, Entities[0], Accent, Muted, FindBounds);
+    FViewportScene::AddEntityLines(Lines, Data, Entities, Accent, Muted, FindBounds);
     CHECK(Lines.IsEmpty());
     CHECK_FALSE(FViewportData{}.bShowBounds);
 }

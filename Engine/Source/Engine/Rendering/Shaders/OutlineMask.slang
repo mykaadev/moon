@@ -17,14 +17,19 @@ struct FOutlineMaskConstants
     // 0 for the full outline, 1 for the faint one
     uint Group;
 
+    // The scene's primitives, each one's place and mesh
     FPrimitive* Primitives;
+
+    // The scene's sections, each a run of one primitive's triangles
     FSection* Sections;
 
     // The mask's size in pixels, the same as the scene's depth image
     float2 Size;
 
-    // The scene's depth image, and 1 for a view without perspective
+    // The scene's depth image
     uint DepthTexture;
+
+    // 1 for a view without perspective
     uint Orthographic;
 };
 

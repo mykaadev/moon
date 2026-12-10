@@ -13,7 +13,7 @@
 // markers in the world. Positions on the picture are in its pixels unless they say UI pixels
 //
 //     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, ESceneViewMode::Lit);
-//     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel);
+//     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel, true);
 //     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, World, MousePixel);
 class FViewportScene final
 {
@@ -29,15 +29,19 @@ public: // Functions
      */
     [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
 
-    /** The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity when none */
-    [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+    /**
+     * The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity
+     * when none. bWait reads triangles not yet loaded from disk; without it a mesh's box stands for them until they arrive
+     */
+    [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel, bool bWait);
 
     /**
      * The nearest visible mesh of World that Ray meets, leaving out the entities Ignored and everything under them;
-     * unset when it meets none. In the shown world, what the editor hides is left out too
+     * unset when it meets none. In the shown world, what the editor hides is left out too. bWait reads triangles not yet
+     * loaded from disk; without it a mesh's box stands for them until they arrive
      */
     [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(
-        class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored);
+        class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored, bool bWait);
 
     /**
      * Where something placed at Pixel in World lands: on the mesh under it, else on the ground, else on the plane
@@ -81,17 +85,18 @@ public: // Functions
         TArray<FDebugShape>& Lines, const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor BoundsColor);
 
     /**
-     * Adds to Lines what Entities draw when selected, Primary faintly on top in perspective; with Bounds shown, each
+     * Adds to Lines what Entities draw when selected, again faintly on top in perspective; with Bounds shown, each
      * mesh's box in BoundsColor, or past 256 entities one box around them all. FindMeshBounds gives an entity's own
      * mesh box
      */
     static void AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
-        TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent, FColor BoundsColor,
+        TArrayView<const MEntity> Entities, FColor Accent, FColor BoundsColor,
         const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds);
 
     /**
      * What the renderer outlines in the current pane: the shown selection and everything under it, and the entity a
-     * click would select, faintly, with everything under it. Empty while the game's camera shows the world
+     * click in this pane would select, faintly, with everything under it, unless it is terrain or more than 256
+     * entities. Empty while the game's camera shows the world
      */
     [[nodiscard]] static FRenderOutline MakeOutline(const FViewportData& Data, class MEditor& Editor, FColor Accent);
 
@@ -146,8 +151,11 @@ private:
     /** The CPU triangles of mesh Id, or null while not loaded; bWait reads them now instead of asking the loader */
     [[nodiscard]] static TSharedPtr<const FMeshData> GetPickData(class MEditor& Editor, FAssetId Id, bool bWait);
 
-    /** Adds the numbers of Entity and of everything under it to Numbers */
-    static void AddOutlined(TArray<uint32>& Numbers, MEntity Entity);
+    /** Adds the numbers of Entity and of everything under it to Numbers; false when Numbers would pass Limit */
+    static bool AddOutlined(TArray<uint32>& Numbers, MEntity Entity, int32 Limit);
+
+    /** True when an entity above Entity is selected */
+    [[nodiscard]] static bool HasSelectedParent(const class MEditor& Editor, MEntity Entity);
 
     /** Adds to Lines one box around all of Entities: their mesh boxes, else a meter around their places, in the look of Style */
     static void AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<const MEntity> Entities,

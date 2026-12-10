@@ -176,7 +176,7 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     CHECK(Lines[0].Color != Colliders);
 
     // The viewer's shapes: the collision, then the socket as a point on top with three axes and its name, then the box's twelve edges
-    const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(Mesh, &Debug, true, true);
+    const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(Mesh, &Debug, true, true, FColor::FromHex(0xA0A7B4));
     CHECK(Shapes.Num() == 6 + 5 + 12);
     int32 Points = 0;
     int32 Names = 0;
@@ -200,7 +200,7 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
     // Nothing with the colliders off, and no sockets or box
     MDebugDraw Hidden;
     FAssetViewerTest::ShowColliders(Hidden, false);
-    CHECK(FAssetViewer::GetShapes(Mesh, &Hidden, false, false).IsEmpty());
+    CHECK(FAssetViewer::GetShapes(Mesh, &Hidden, false, false, FColor::FromHex(0xA0A7B4)).IsEmpty());
 }
 
 TEST_CASE("The Asset Viewer decides pieces for the body and each part on its own, and draws a part's triangles at its node")

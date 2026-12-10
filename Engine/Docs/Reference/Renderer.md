@@ -43,7 +43,7 @@ A tool outlines meshes by entity number through `FRenderFrame::Outline` (the edi
 Frame.Outline = {.Selected = {Crate.GetNumber()}, .Hovered = {}, .Color = Accent, .Scale = Density};
 ```
 
-After bloom, `GPU.Outline.Mask` draws the full-detail runs of those meshes into a small RGBA8 mask, kept with the largest value: one channel says a pixel is covered, the next whether the scene's depth shows it there. Inside the target, after the marks that test depth, one full-screen pass looks a few pixels around each pixel outside the mask and draws the accent where the mask's edge is near: full strength where the mesh is seen, 35 % where something covers it, half strength and thinner for the hovered one. The line lies only outside the mask, so touching meshes share one outline. Cut-out materials outline their whole cards.
+After bloom, `GPU.Outline.Mask` draws the full-detail runs of those meshes into a mask the size of the view (RGBA8), kept with the largest value: one channel says a pixel is covered, the next whether the scene's depth shows it there. Inside the target, after the marks that test depth, one full-screen pass looks a few pixels around each pixel outside the mask and draws the accent where the mask's edge is near: full strength where the mesh is seen, 35 % where something covers it, half strength and thinner for the hovered one. The line lies only outside the mask, so touching meshes share one outline. Cut-out materials outline their whole cards.
 
 ### Two frames in flight
 

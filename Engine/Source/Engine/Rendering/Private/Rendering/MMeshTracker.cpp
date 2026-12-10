@@ -79,7 +79,9 @@ void MMeshTracker::GatherWorld(
         World.Each<FStaticMeshComponent, FTransformComponent>(
             [this, bOverlay, Alpha, &OutSets, &OutRemoved](MEntity Entity, const FStaticMeshComponent&,
                 const FTransformComponent&)
-            { Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved); });
+        {
+            Consider(Entity, bOverlay, Alpha, OutSets, OutRemoved);
+        });
     }
     else
     {
@@ -157,7 +159,7 @@ void MMeshTracker::Consider(
         .EmissiveScale = EmissiveScale,
         .Cell = Mesh->Cell,
         .bMoved = Transform->bMoved,
-        .Id = Number,
+        .Id = bOverlay ? ~Number : Number,
         .Slot = Slot,
         .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
     });

@@ -34,8 +34,7 @@
 static constexpr float SocketPixels = 7.0f;
 static constexpr float SocketAxisShare = 0.08f;
 
-// The color of the mesh's box, and of the sockets' points and names
-static constexpr FColor BoundsColor = FColor::FromHex(0x8F96A3);
+// The color of the sockets' points and names
 static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
 
 // Each collision shape's name, alone and many, in the order of its kinds
@@ -144,7 +143,8 @@ void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 
     }
     const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.bShowSockets, Data.bShowBounds) : TArray<FDebugShape>();
+    Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.bShowSockets, Data.bShowBounds, SUI::GetStyle().Colors.TextMuted)
+                                 : TArray<FDebugShape>();
 }
 
 void FAssetViewer::HandleInput(FAssetViewerData& Data, MEditor& Editor, const FViewportInput& Input, bool bFrame)
@@ -177,7 +177,8 @@ TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data,
     return Data.Asset.IsValid() ? Editor.GetApplication().GetRenderAssets().GetLoader().FindMeshData(Data.Asset) : nullptr;
 }
 
-TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugDraw* Debug, bool bSockets, bool bBounds)
+TArray<FDebugShape> FAssetViewer::GetShapes(
+    const FMeshData& Mesh, const MDebugDraw* Debug, bool bSockets, bool bBounds, FColor BoundsColor)
 {
     TArray<FDebugShape> Shapes;
     if (Debug != nullptr && Debug->IsShown(FPhysics3DDebug::Colliders))

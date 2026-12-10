@@ -19,6 +19,9 @@ public: // Functions
     /** Registers the setting that keeps the shown things between runs, and reads them into Data */
     static void LoadShown(FViewportData& Data, class MEditor& Editor);
 
+    /** Reads the shown things into Data when their setting's text changed, so a change made from the console shows at once */
+    static void ReadShown(FViewportData& Data);
+
     /** The view mode that every view draws, game and editor alike, such as "lit" or "wireframe"; empty without debug drawing */
     [[nodiscard]] static FStringView GetMode(class MEditor& Editor);
 

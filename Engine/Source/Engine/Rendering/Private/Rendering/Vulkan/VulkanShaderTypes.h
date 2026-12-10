@@ -338,8 +338,10 @@ struct FShapeConstants final
     float ViewportPosition[2];
     float ViewportSize[2];
 
-    /** The scene's depth image, and 1 for a view without perspective */
+    /** The scene's depth image */
     uint32 DepthTexture;
+
+    /** 1 for a view without perspective */
     uint32 Orthographic;
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
@@ -356,15 +358,19 @@ struct FOutlineMaskConstants final
     /** 0 for the full outline, 1 for the faint one */
     uint32 Group;
 
-    /** Where the primitives and the sections are */
+    /** Where the scene's primitives are, each one's place and mesh */
     VkDeviceAddress Primitives;
+
+    /** Where the scene's sections are, each a run of one primitive's triangles */
     VkDeviceAddress Sections;
 
     /** The mask's size in pixels */
     float Size[2];
 
-    /** The scene's depth image, and 1 for a view without perspective */
+    /** The scene's depth image */
     uint32 DepthTexture;
+
+    /** 1 for a view without perspective */
     uint32 Orthographic;
 };
 
