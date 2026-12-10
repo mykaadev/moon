@@ -5,7 +5,6 @@
 #include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 

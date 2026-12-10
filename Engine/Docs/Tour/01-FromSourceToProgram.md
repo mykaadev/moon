@@ -32,17 +32,17 @@ Names a module and the modules it depends on.
 
 ## engine_module
 
-<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "4ee18c787df8"} -->
+<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "eadbe85e279d"} -->
 
-Compiles the files of a module into a library and looks for a startup file. Files are found by folder, so adding one needs no change to the build.
+Compiles the files of a module into a library and looks for a startup file. Files are found by folder, so adding one needs no change to the build. Files under `Private/Developer/` are left out of Shipping builds, and `KIND Editor` marks a module only editors and command-line tools link.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
 ## engine_project
 
-<!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "7edbb2aab501"} -->
+<!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "be8cce5dd568"} -->
 
-Finds a project's modules, fills in the main() template, and links the game. The editor is built the same way, from the same modules.
+Finds a project's modules, fills in the main() template, and links the game with the runtime ones. The editor is built the same way, from all of them plus the engine's editor modules.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 

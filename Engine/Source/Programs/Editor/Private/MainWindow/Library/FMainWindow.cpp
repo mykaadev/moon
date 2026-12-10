@@ -20,7 +20,6 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Projects/Library/FProjects.h"
-#include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"

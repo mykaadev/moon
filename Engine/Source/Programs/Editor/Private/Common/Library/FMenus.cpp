@@ -10,7 +10,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 

@@ -47,6 +47,7 @@ Every engine module lives in `Engine/Source/Engine/<Name>` and uses only the mod
 | Application | the frame loop, the console, saves, benchmarks, the developer tools, profiling | everything above |
 | Authoring | editing commands, undo, asset import, cooking | World (tools only) |
 | ProjectBuild | building a project from a tool | Platform · Projects · Authoring (tools only) |
+| EditorFramework | what every editor module builds on (in `Engine/Source/Editor/`, editors only) | Application · Authoring |
 
 Games and programs link `Application`. A public folder name belongs to one module, so `#include "Rendering/MRenderer.h"` says where the file is.
 
@@ -56,6 +57,8 @@ Games and programs link `Application`. A public folder name belongs to one modul
 | `PRIVATE_DEPS` | what only its own sources use |
 | `TEST_DEPS` | what only its `Tests/` use, such as `Authoring` for `FPhysics3DContentCheck` |
 | `LINUX_DEPS`, `WINDOWS_DEPS` | dependencies on one platform |
+| `KIND Editor` | a tools-only module, such as `EditorFramework` in `Engine/Source/Editor/`: linked into every editor and command-line tool, never into a game; only another `KIND Editor` module may depend on it |
+| `Private/Developer/` | developer tools that games show too; their files are left out of Shipping builds |
 | `Tests/` | becomes `<Module>Tests`, run by `--test`; a new `Tests/` folder is found at the next build. The tests also see the module's `Private/` headers, so private libraries get tests too; in tests, a private header wins over a dependency's public header of the same path |
 
 Files are found by themselves: a new `.cpp` is built on the next build. So are modules: every folder `Engine/Source/<Group>/<Module>/` and every `<Project>/Source/<Module>/` that holds a `CMakeLists.txt` is added, so a new module is a new folder. A dependency name that matches nothing is reported with the module that asked for it.
@@ -90,7 +93,7 @@ Components and subsystems go to the type registry, debug categories to the debug
 
 ## Game projects
 
-A project's `CMakeLists.txt` calls `engine_project(MoonMiner)`. Each folder of `Source/` with a `CMakeLists.txt` is one of its gameplay modules, and the call builds three programs from them:
+A project's `CMakeLists.txt` calls `engine_project(MoonMiner)`. Each folder of `Source/` with a `CMakeLists.txt` is one of its modules, and the call builds three programs from them. The game links the runtime modules; the editor and the command-line tool link them all, the project's `KIND Editor` modules and every engine editor module too:
 
 | Program | Is |
 | --- | --- |
