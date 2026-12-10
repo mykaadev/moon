@@ -266,12 +266,12 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, false);
     ENGINE_RETURN_IF_ERROR(Entry);
-    const TResult<FString> NewSource = CopyBeside(*Entry);
-    ENGINE_RETURN_IF_ERROR(NewSource);
-
-    // The copy is a new asset, with an id of its own and the original's import settings
+    // The copy is a new asset, with an id of its own and the original's import settings. The
+    // .meta file is read first, so a failure leaves no copied file behind
     const TResult<FAssetMeta> Original = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry->SourcePath));
     ENGINE_RETURN_IF_ERROR(Original);
+    const TResult<FString> NewSource = CopyBeside(*Entry);
+    ENGINE_RETURN_IF_ERROR(NewSource);
     FAssetMeta Copy = Original.GetValue();
     Copy.Id = FAssetId::New();
     ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Copy, FAssetMetaFile::GetMetaPath(*NewSource)));

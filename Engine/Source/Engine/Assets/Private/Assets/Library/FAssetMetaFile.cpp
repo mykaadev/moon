@@ -7,7 +7,7 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
-TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
+TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* OutWarnings)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(MetaPath);
     ENGINE_RETURN_IF_ERROR(Text);
@@ -31,14 +31,27 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath)
         return MakeError("'{}': the Type '{}' is not an asset type. Use Texture, Font or Data.", MetaPath, *TypeName);
     }
     FAssetMeta Meta{.Id = Id.GetValue(), .Type = Type.GetValue()};
-    // A mesh's import settings, when it has any
+    // A mesh's import settings, when it has any. A bad value keeps the asset, with the defaults
     if (Meta.Type == EAssetType::Mesh && (*Root)["Import"].IsTable())
     {
+        TArray<FString> UnknownKeys;
+        FMeshImportSettings Import{};
         const TResult<void> Read =
-            FPropertyText::Read(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import, *Text, "Import");
+            FPropertyText::Read(FReflection::GetStruct<FMeshImportSettings>(), &Import, *Text, "Import", &UnknownKeys);
         if (Read.IsError())
         {
-            return MakeError("'{}': {}", MetaPath, Read.GetError().Message);
+            AddWarning(OutWarnings,
+                FString::Format("'{}': {}. The mesh uses the default import settings.", MetaPath, Read.GetError().Message));
+        }
+        else
+        {
+            Meta.Import = Import;
+        }
+        for (const FString& Key : UnknownKeys)
+        {
+            AddWarning(OutWarnings,
+                FString::Format("'{}': [Import] has no setting named '{}'. It is ignored and dropped on the next save.",
+                    MetaPath, Key));
         }
     }
     return Meta;
@@ -49,11 +62,14 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
     FString Text = FTomlWriter::Table("Asset", true);
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Meta.Id.ToString()));
     Text += FTomlWriter::Line("Type", FTomlWriter::String(FAssetTypes::GetName(Meta.Type)));
-    const FString Import = FPropertyText::Write(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import);
-    if (Meta.Type == EAssetType::Mesh && !Import.IsEmpty())
+    if (Meta.Type == EAssetType::Mesh)
     {
-        Text += FTomlWriter::Table("Import");
-        Text += Import;
+        const FString Import = FPropertyText::Write(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import);
+        if (!Import.IsEmpty())
+        {
+            Text += FTomlWriter::Table("Import");
+            Text += Import;
+        }
     }
     return FFileSystem::WriteTextFile(MetaPath, Text);
 }
@@ -66,4 +82,12 @@ FString FAssetMetaFile::GetMetaPath(FStringView SourcePath)
 bool FAssetMetaFile::IsMetaPath(FStringView Path)
 {
     return FPath::GetExtension(Path).Equals(FAssetMeta::FileExtension, ECaseSensitivity::Insensitive);
+}
+
+void FAssetMetaFile::AddWarning(TArray<FString>* OutWarnings, FString Message)
+{
+    if (OutWarnings != nullptr)
+    {
+        OutWarnings->Add(MoveTemp(Message));
+    }
 }

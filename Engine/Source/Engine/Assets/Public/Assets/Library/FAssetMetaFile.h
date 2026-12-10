@@ -9,8 +9,8 @@ class FAssetMetaFile final
 public: // Functions
     FAssetMetaFile() = delete;
 
-    /** Reads and validates a .meta file */
-    [[nodiscard]] static TResult<FAssetMeta> Load(FStringView MetaPath);
+    /** Reads and validates a .meta file. A mesh's [Import] that cannot be read, or holds keys it does not know, keeps the default settings and adds a message to OutWarnings */
+    [[nodiscard]] static TResult<FAssetMeta> Load(FStringView MetaPath, TArray<FString>* OutWarnings = nullptr);
 
     /** Writes Meta to MetaPath, and replaces the file when it exists */
     static TResult<void> Save(const FAssetMeta& Meta, FStringView MetaPath);
@@ -20,4 +20,8 @@ public: // Functions
 
     /** True when Path is a .meta file */
     [[nodiscard]] static bool IsMetaPath(FStringView Path);
+
+private: // Functions
+    /** Adds Message to OutWarnings, when the caller asked for warnings */
+    static void AddWarning(TArray<FString>* OutWarnings, FString Message);
 };

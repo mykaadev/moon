@@ -9,6 +9,7 @@
 //     Rock.glb.meta    [Asset]
 //                      Id = "f256abee-6782-4fcc-9404-10eaddb24792"
 //                      Type = "Mesh"
+//
 //                      [Import]
 //                      bSelene = true
 struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final

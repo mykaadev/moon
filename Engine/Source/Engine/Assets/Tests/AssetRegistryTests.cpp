@@ -50,6 +50,31 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     CHECK_FALSE(Read->Import.bSelene);
 }
 
+TEST_CASE("A mesh whose [Import] cannot be read keeps its id, with the default settings and a warning")
+{
+    const MTemporaryDirectory Temporary;
+    const FString MetaPath = FAssetMetaFile::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Rock.glb"));
+    const FAssetId Id = FAssetId::New();
+    const FString Header = FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n\n[Import]\n", Id);
+
+    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = \"yes\"\n").IsOk());
+    TArray<FString> Warnings;
+    const TResult<FAssetMeta> Bad = FAssetMetaFile::Load(MetaPath, &Warnings);
+    REQUIRE(Bad.IsOk());
+    CHECK(Bad->Id == Id);
+    CHECK_FALSE(Bad->Import.bSelene);
+    CHECK(Warnings.Num() == 1);
+
+    // A key it does not know is named, and the rest still reads
+    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = true\nbSlene = true\n").IsOk());
+    Warnings.Clear();
+    const TResult<FAssetMeta> Typo = FAssetMetaFile::Load(MetaPath, &Warnings);
+    REQUIRE(Typo.IsOk());
+    CHECK(Typo->Import.bSelene);
+    REQUIRE(Warnings.Num() == 1);
+    CHECK(Warnings[0].Contains("bSlene"));
+}
+
 TEST_CASE("The registry finds assets by id, also after a move")
 {
     const MTemporaryDirectory Temporary;
