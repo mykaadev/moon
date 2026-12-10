@@ -51,6 +51,10 @@ MEditor::~MEditor()
 void MEditor::OnStart(MApplication& InApplication)
 {
     Application = &InApplication;
+
+    // The panels are the editor's whole window, so a game playing inside it cannot hide them, as a game
+    // on its own may hide its developer panels
+    Application->GetUI().KeepPanelsShown(true);
     Documents.Add(MakeDocument());
     ActiveDocument = 0;
     Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());

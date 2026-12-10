@@ -52,8 +52,13 @@ public: // Functions
     /** The panels that the UI draws, docked or floating */
     [[nodiscard]] const MUIPanelRegistry& GetPanels() const { return Panels; }
 
-    /** Shows or hides all panels at once, for example with a developer key */
+    /** Shows or hides all panels at once, for example with a developer key; while the panels are kept
+     *  shown, a call to hide them does nothing */
     void SetPanelsVisible(bool bVisible);
+
+    /** Keeps the panels shown whatever asks to hide them, for a program whose panels are its whole
+     *  window, such as an editor with a game running inside it */
+    void KeepPanelsShown(bool bKeep);
 
     /** True while the panels are shown */
     [[nodiscard]] bool ArePanelsVisible() const { return bPanelsVisible; }
@@ -306,6 +311,9 @@ private: // Variables
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;
+
+    /** True while nothing may hide the panels */
+    bool bPanelsKeptShown = false;
 
     /** The layout to build in the next frame that draws panels */
     TOptional<FUILayout> PendingLayout;

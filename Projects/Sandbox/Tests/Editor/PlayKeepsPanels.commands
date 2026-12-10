@@ -1,0 +1,9 @@
+# Plays a test scene, whose game hides its developer panels when it runs on its own: inside the
+# editor the panels stay, while it plays and after Stop
+script.expect --panels
+play.start
+script.wait --frames=10
+script.expect --panels
+play.stop
+script.wait --frames=5
+script.expect --panels
