@@ -30,11 +30,14 @@ public: // Functions
     /** The folders of Content that hold assets, with their counts, sorted by path */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(class MEditor& Editor);
 
-    /** What a double click on a tile of the kind Type does, for its tooltip; empty when it does nothing */
-    [[nodiscard]] static FStringView GetOpenHint(EAssetType Type);
+    /** How many places Back keeps */
+    static constexpr int32 MaxPlaces = 50;
 
     /** Forgets what was being done to the asset, when another one is selected */
     static void ResetSelectionState(FContentBrowserData& Data);
+
+    /** Shows Place without recording a step: its folder and its asset selected, scrolled to when bReveal */
+    static void Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal);
 
     /** Runs an action of the asset menu on the selected asset */
     [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
@@ -42,17 +45,8 @@ public: // Functions
     /** Runs an action of the filter or ⋯ menu; Value names the kind for a filter */
     static void RunViewAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action, FStringView Value);
 
-    /** Opens the asset Entry in the Asset Viewer, through asset.view; a failure is the note */
-    [[nodiscard]] static FRunResult ViewAsset(class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Opens the prefab Entry in a tab of its own, through prefab.edit */
-    static void EditPrefab(class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Plays the sound Entry once, ending the one heard before */
-    [[nodiscard]] static FRunResult PlaySound(FContentBrowserData& Data, class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Opens the scene Entry, asking first when work would be lost */
-    static void OpenScene(class MEditor& Editor, const FAssetEntry& Entry);
+    /** Opens the asset Entry through asset.open; a failure is the note */
+    [[nodiscard]] static FRunResult OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
 
     /** Opens Path with the system's program for it */
     [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);

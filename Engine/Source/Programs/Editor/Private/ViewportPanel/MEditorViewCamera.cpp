@@ -211,7 +211,27 @@ void MEditorViewCamera::SwitchView(EEditorView NewView, FVector2 PictureSize)
         Pose.PixelsPerCentimeter = GetFocalPerHeight() * Height / Pose.Distance;
     }
     Pose.View = NewView;
+    Pose.bPlane = false;
     Pose = Clamp(Pose);
+}
+
+void MEditorViewCamera::TurnToPerspective(FVector2 PictureSize)
+{
+    // The yaw from the flat view's level right, the pitch from its forward
+    if (Pose.IsOrthographic())
+    {
+        const FVector Forward = Pose.GetForward();
+        const FVector Right = Pose.GetRight();
+        Pose.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Right.X, Right.Y));
+        Pose.Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Forward.Z, -1.0f, 1.0f)));
+    }
+    SwitchView(EEditorView::Perspective, PictureSize);
+}
+
+void MEditorViewCamera::ShowPlane(EEditorView PlaneView, FVector2 PictureSize)
+{
+    SwitchView(PlaneView, PictureSize);
+    Pose.bPlane = PlaneView != EEditorView::Perspective;
 }
 
 void MEditorViewCamera::MoveTo(const FEditorViewPose& NewPose)
@@ -254,6 +274,7 @@ FEditorViewPose MEditorViewCamera::Clamp(const FEditorViewPose& Unclamped)
     Kept.Pitch = FMath::Clamp(Unclamped.Pitch, -PitchLimit, PitchLimit);
     Kept.Distance = FMath::Clamp(Unclamped.Distance, MinimumDistance, MaximumDistance);
     Kept.PixelsPerCentimeter = FMath::Clamp(Unclamped.PixelsPerCentimeter, MinimumPixelsPerCentimeter, MaximumPixelsPerCentimeter);
+    Kept.bPlane = Unclamped.bPlane && Unclamped.IsOrthographic();
     return Kept;
 }
 

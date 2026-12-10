@@ -271,7 +271,7 @@ struct FPlayOverlayView final
     TArray<FString> Stats{};
 };
 
-// A ball of the navigation gizmo: its axis as the view sees it, its color and label, and the view it picks
+// A ball of the navigation disc: its axis as the view sees it, its color and label, and the view it picks
 struct FNavigationBall final
 {
     /** Its axis as the view sees it, from the gizmo's middle */
@@ -286,8 +286,11 @@ struct FNavigationBall final
     /** The axis's letter */
     FString Label{};
 
-    /** The view a click picks */
+    /** The view a click picks: the ball's own, or the opposite side for the current view's ball */
     EEditorView View = EEditorView::Top;
+
+    /** True for the ball of the view shown now, which is ringed */
+    bool bCurrent = false;
 };
 
 // The tab over the picture: the open scene and the kind of its view

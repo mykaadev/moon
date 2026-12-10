@@ -78,6 +78,60 @@ TEST_CASE("The Content Browser's second mesh line counts collision shapes, each 
     CHECK(Lines[1] == "1 collision shape \xC2\xB7 2 LODs: 2 / 1 triangles \xC2\xB7 2 warnings");
 }
 
+TEST_CASE("The Asset Viewer's facts column lists a mesh's geometry, levels, materials, collision and warnings")
+{
+    FMeshData Mesh = FAssetViewerTest::MakeTriangle();
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Points = {{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}}});
+    Mesh.Warnings = {"One."};
+    FAssetViewerData Data;
+    Data.FileBytes = 2048;
+    TArray<FAssetFactSectionView> Sections;
+    FAssetViewer::AddMeshFacts(Sections, Mesh, Data);
+    REQUIRE(Sections.Num() == 5);
+    CHECK(Sections[0].Name == "Geometry");
+    CHECK(Sections[0].Facts[0].Label == "Triangles");
+    CHECK(Sections[0].Facts[0].Value == "2");
+    CHECK(Sections[0].Facts.Last().Value == "2 KB");
+    CHECK(Sections[1].Name == "LODs");
+    CHECK(Sections[1].Facts[1].Value == "1 triangle");
+    CHECK(Sections[2].Name == "Materials");
+    CHECK(Sections[3].Facts[0].Value == "1 box, 1 hull");
+    CHECK(Sections[4].Facts[0].Label.IsEmpty());
+    CHECK(Sections[4].Facts[0].Value == "One.");
+}
+
+TEST_CASE("The Asset Viewer folds neighboring material slots that show as many images into one row")
+{
+    FMeshData Mesh = FAssetViewerTest::MakeTriangle();
+    Mesh.Materials.SetNum(0);
+    for (int32 Slot = 0; Slot < 3; ++Slot)
+    {
+        Mesh.Materials.Add({.BaseColorImage = 0});
+    }
+    Mesh.Materials.Add({});
+    TArray<FAssetFactSectionView> Sections;
+    FAssetViewer::AddMeshFacts(Sections, Mesh, FAssetViewerData());
+    const FAssetFactSectionView* const Materials = Sections.FindByPredicate([](const FAssetFactSectionView& Section)
+    {
+        return Section.Name == "Materials";
+    });
+    REQUIRE(Materials != nullptr);
+    REQUIRE(Materials->Facts.Num() == 2);
+    CHECK(Materials->Facts[0].Label == "Slots 0 to 2");
+    CHECK(Materials->Facts[0].Value == "1 image each");
+    CHECK(Materials->Facts[1].Label == "Slot 3");
+    CHECK(Materials->Facts[1].Value == "Color only");
+}
+
+TEST_CASE("File sizes read as bytes, kilobytes or megabytes")
+{
+    CHECK(FEditorText::FormatBytes(740) == "740 B");
+    CHECK(FEditorText::FormatBytes(84 * 1024) == "84 KB");
+    CHECK(FEditorText::FormatBytes(2 * 1024 * 1024 - 100 * 1024) == "1.9 MB");
+    CHECK(FEditorText::FormatBytes(1024 * 1024 - 1) == "1.0 MB");
+}
+
 TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")
 {
     const FAssetId Rock = FAssetId::New();

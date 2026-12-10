@@ -114,7 +114,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
                 const FString Place = bFolderAsset
                     ? FString::Format("{}{}{}", FPath::GetDirectory(Path), ObjectMark, Found.ObjectName)
                     : Path;
-                References.Add({Place, Found.Field});
+                References.Add({Place, Found.Field, Entry.Id});
             }
         }
     }

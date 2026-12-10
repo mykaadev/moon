@@ -1,0 +1,16 @@
+# Browse to Asset from a selected entity, as Ctrl B does: the Content Browser shows the folder of the card's mesh with
+# the mesh selected and scrolled into view, and the scene keeps the card. In a prefab tab with nothing selected, it
+# shows the prefab itself
+scene.open --scene=Scenes/Lights/LocalLights
+select Card Near
+content.browse
+script.wait --frames=3
+script.expect --browsed=Meshes/LitCard
+script.expect --entity=Card Near
+capture.screenshot --file=BrowseToAsset/Mesh.png --panel=Assets.ContentBrowser
+capture.screenshot --file=BrowseToAsset/Window.png --panel=window
+asset.open Prefabs/Editor/Marker
+script.wait --frames=3
+script.expect --document=Marker
+content.browse
+script.expect --browsed=Prefabs/Editor/Marker

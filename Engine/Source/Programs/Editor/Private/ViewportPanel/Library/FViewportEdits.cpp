@@ -20,11 +20,13 @@ static constexpr int32 PilotQuietFrames = 15;
 
 bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
 {
-    // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view flies or orbits
+    // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view
+    // flies or orbits, or the navigation disc is held
     const MEntity Entity = Editor.GetSelection();
     FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindToEdit<FTransformComponent>() : nullptr;
     const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select
-        && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting;
+        && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting
+        && !Data.bDiscHeld;
     FGizmoDrag& Drag = Data.Drag;
     if (!bUsable)
     {

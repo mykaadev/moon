@@ -185,6 +185,9 @@ struct FAssetReference final
 
     /** The field that holds it, such as "Sprite.Texture" */
     FString Field;
+
+    /** The asset whose file holds it; invalid for an untitled scene and the project file */
+    FAssetId Holder{};
 };
 
 // What the asset commands need from the tool that runs them

@@ -4,6 +4,7 @@
 #include "Common/Library/FMenus.h"
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
+#include "World/MEntity.h"
 
 // The Content Browser's library: the project's Content folder as a breadcrumb, kind chips,
 // folders and tiles; the selected asset's identity and references; and everything done to
@@ -19,13 +20,13 @@ public: // Functions
     /** Reads the columns and view options from the settings into Data */
     static void Start(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Removes the settings, and lets the pictures and sounds go */
-    static void Stop(FContentBrowserData& Data, class MEditor& Editor);
+    /** Removes the settings */
+    static void Stop(class MEditor& Editor);
 
     /** Each frame, before drawing: forgets a selected asset that is gone, and imports a file the dialog picked */
     [[nodiscard]] static FRunResult Update(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Shows the folder of the asset Id and selects it */
+    /** Shows the folder of the asset Id, selects it and scrolls to it, as a step Back can undo */
     static void BrowseTo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 
     // The bar
@@ -33,8 +34,23 @@ public: // Functions
     /** The breadcrumb: Content, then each folder down to the shown one */
     [[nodiscard]] static TArray<FContentCrumbView> GetCrumbs(const FContentBrowserData& Data);
 
-    /** Shows the folder at Path */
-    static void ShowFolder(FContentBrowserData& Data, FStringView Path) { Data.Folder = FString(Path); }
+    /** Shows the folder at Path, as a step Back can undo */
+    static void ShowFolder(FContentBrowserData& Data, FStringView Path);
+
+    /** Shows Place with its asset selected, scrolled to when bReveal; a new place is a step Back can undo */
+    static void ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal = true);
+
+    /** True when Back has a place to return to */
+    [[nodiscard]] static bool CanGoBack(const FContentBrowserData& Data) { return !Data.BackPlaces.IsEmpty(); }
+
+    /** True when Forward has a place to return to */
+    [[nodiscard]] static bool CanGoForward(const FContentBrowserData& Data) { return !Data.ForwardPlaces.IsEmpty(); }
+
+    /** Returns to the place shown before the last step */
+    static void GoBack(FContentBrowserData& Data);
+
+    /** Returns to the place Back left */
+    static void GoForward(FContentBrowserData& Data);
 
     /** The filter menu: a check for each kind the project has, with its count, then Clear Filters while one is on */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FContentBrowserData& Data, class MEditor& Editor);
@@ -97,11 +113,11 @@ public: // Functions
     /** A click on a tile selects its asset; a right click too, before its menu */
     static void Select(FContentBrowserData& Data, FAssetId Id);
 
-    /**
-     * A double click on a tile: places a texture as a sprite, views a mesh in the Asset Viewer, edits a prefab, plays a
-     * sound, opens a scene
-     */
-    [[nodiscard]] static FRunResult Open(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
+    /** True once for the selected tile after a jump to it, so the tiles scroll it into view */
+    [[nodiscard]] static bool TakeReveal(FContentBrowserData& Data, const FContentTileView& Tile);
+
+    /** Opens the asset Id, as a double click or Enter on its tile does, through asset.open; a failure is the note */
+    [[nodiscard]] static FRunResult Open(class MEditor& Editor, FAssetId Id);
 
     /** The menu of the selected asset */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FContentBrowserData& Data, class MEditor& Editor);

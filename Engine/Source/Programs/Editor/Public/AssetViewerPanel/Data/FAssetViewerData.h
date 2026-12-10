@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/Library/FAssetTypes.h"
+#include "Audio/MAudio.h"
+#include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "ViewportPanel/Data/FViewportData.h"
@@ -10,11 +13,17 @@
 // panel reads it to draw
 struct FAssetViewerData final
 {
-    /** The mesh asset shown; invalid before one is opened */
+    /** The asset shown; invalid before one is opened */
     FAssetId Asset{};
 
-    /** A world with only the asset's mesh, at the origin */
+    /** The kind of the asset shown */
+    EAssetType Type = EAssetType::Data;
+
+    /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
     TUniquePtr<MWorld> Preview;
+
+    /** The shown sound while it plays */
+    FSoundHandle Hearing{};
 
     /** The viewer's camera, picture size and navigation */
     FViewportData View{};
@@ -30,6 +39,21 @@ struct FAssetViewerData final
 
     /** True once the view was fitted to the mesh, after it loaded */
     bool bFramed = false;
+
+    /** The size of the asset's file in bytes; unset when it cannot be read */
+    TOptional<uint64> FileBytes{};
+
+    /** What points at the asset, read when it opens and again after each change */
+    TArray<FAssetReference> References{};
+
+    /** The change count References was read at */
+    uint64 ReferencesAt = 0;
+
+    /** The text the facts column is filtered by */
+    FString Search{};
+
+    /** The facts column's sections that are folded shut, by name */
+    TArray<FString> Folded{};
 
     /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
     TArray<FDebugShape> Shapes{};

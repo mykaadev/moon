@@ -1,5 +1,6 @@
 #include "Common/UI/SPropertyGrid.h"
 
+#include "Assets/MAssetRegistry.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FProperties.h"
 #include "Common/UI/SAssetThumbnail.h"
@@ -308,19 +309,26 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
     const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
+    // An asset field ends with Browse to Asset, which shows the asset in the Content Browser
+    const bool bBrowse = Property.Kind == EPropertyKind::AssetId && Context.OnBrowseAsset;
+    const float BrowseWidth = bBrowse ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
-    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width,
+    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width - BrowseWidth,
             Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
     {
         SUI::OpenPopupMenu(MenuId);
     }
-    if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, OnBeforeEdit))
-    {
-        return true;
-    }
     if (!Picker.Tooltip.IsEmpty())
     {
         SUI::Tooltip(Picker.Tooltip);
+    }
+    if (bBrowse)
+    {
+        DrawBrowseButton(Row, Context);
+    }
+    if (Drop.bDropped && FProperties::Drop(Row, Context, Drop.Payload, OnBeforeEdit))
+    {
+        return true;
     }
     bool bPicked = false;
     if (!Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
@@ -342,6 +350,19 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
         SUI::EndPopupMenu();
     }
     return bPicked;
+}
+
+void SPropertyGrid::DrawBrowseButton(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
+    const bool bKnown = Asset.IsValid() && Context.Assets != nullptr && Context.Assets->Find(Asset) != nullptr;
+    const SUIIdScope Scope(Row.Id);
+    SUI::SameLine();
+    const SUIDisabledScope Disabled(!bKnown);
+    if (SUI::IconButton(EUIIcon::Search, bKnown ? "Browse to Asset" : "No asset to browse to: pick one first."))
+    {
+        Context.OnBrowseAsset(Asset);
+    }
 }
 
 bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)

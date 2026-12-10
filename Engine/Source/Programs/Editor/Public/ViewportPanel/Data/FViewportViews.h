@@ -41,6 +41,10 @@ struct FEditorViewPose final
     MPROPERTY()
     float Distance = 3000.0f;
 
+    /** True while it looks at the scene's 2D plane: an orthographic view that an orbit never turns */
+    MPROPERTY()
+    bool bPlane = false;
+
     /** True when every value is the same */
     [[nodiscard]] bool operator==(const FEditorViewPose& Other) const = default;
 

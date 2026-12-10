@@ -1,6 +1,7 @@
 #include "Scripts/Library/FEditorScripts.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
@@ -13,6 +14,7 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
@@ -92,14 +94,16 @@ void FEditorScripts::Register(MEditor& Editor)
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
-        .Description = "Fails unless the open scene has an entity of that name, or a menu of the main window has an "
-                       "item of that name; with --missing, unless it has none: a check that the lines before it did "
-                       "what they should.",
+        .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
+                       "item of that name, the Content Browser has that asset selected, or that document is in front; "
+                       "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
                 {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
                 {.Name = "menu", .Type = "text", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty ground's"},
                 {.Name = "item", .Type = "text", .Description = "The item's label in --menu, such as Save All"},
+                {.Name = "browsed", .Type = "asset", .Description = "The asset the Content Browser has selected, such as Meshes/CellCard"},
+                {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
@@ -251,9 +255,21 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
     }
+    else if (const FString* const Asset = Arguments.Find("browsed"))
+    {
+        const TResult<FAssetEntry> Entry = Editor.GetApplication().GetAssetRegistry().Resolve(*Asset);
+        ENGINE_RETURN_IF_ERROR(Entry);
+        What = FString::Format("asset '{}' selected in the Content Browser", *Asset);
+        bFound = Editor.GetBrowsedAsset() == Entry->Id;
+    }
+    else if (const FString* const Document = Arguments.Find("document"))
+    {
+        What = FString::Format("document '{}' in front", *Document);
+        bFound = Editor.GetActiveFile().GetName() == *Document;
+    }
     else
     {
-        return MakeError("script.expect needs --entity, or --menu with --item.");
+        return MakeError("script.expect needs --entity, --browsed, --document, or --menu with --item.");
     }
 
     const bool bMissing = Arguments.IsOn("missing");

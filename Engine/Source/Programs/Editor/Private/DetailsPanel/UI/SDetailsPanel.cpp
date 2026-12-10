@@ -77,6 +77,9 @@ void SDetailsPanel::Draw()
     case EDetailsPage::Folder:
         DrawFolder();
         break;
+    case EDetailsPage::Asset:
+        SUI::TextWrapped(FDetails::GetViewedAssetText(Editor), EUITone::Faint);
+        break;
     case EDetailsPage::Many:
         DrawMany();
         break;
@@ -155,9 +158,9 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
         SUI::TextInFont(Header.PartOf, EUIFont::Small, EUITone::Faint);
     }
     const SUIDisabledScope Disabled(!Header.bCanUsePrefab);
-    if (SUI::Button("Select Asset", EUIButton::Ghost))
+    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
     {
-        FDetails::SelectPrefabAsset(Editor);
+        (void)Editor.RunCommand("content.browse");
     }
     SUI::SameLine(4.0f);
     if (SUI::Button("Revert", EUIButton::Ghost))

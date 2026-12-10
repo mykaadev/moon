@@ -4,6 +4,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
@@ -44,6 +45,18 @@ FMenuItem FMenus::Lines(MEditor& Editor, FStringView Id, FStringView Label, TArr
     }
     Item.Tooltip = Item.bEnabled ? FString::Join(Item.Lines, "\n") : FString("Not while the game plays: press Stop first");
     return Item;
+}
+
+FMenuItem FMenus::BrowseToAsset(MEditor& Editor, MEntity Entity)
+{
+    const FCommandDesc* const Desc = Editor.GetCommands().Find("content.browse");
+    const FStringView Keys = Desc != nullptr ? FStringView(Desc->Shortcut) : FStringView();
+    const TResult<FAssetId> Asset = FAssetPlacement::FindAssetOf(Entity);
+    if (Asset.IsError())
+    {
+        return Unavailable(Desc != nullptr ? FStringView(Desc->Title) : FStringView("Browse to Asset"), Asset.GetError().Message, Keys);
+    }
+    return Command(Editor, "content.browse", MCommandArguments().Set("asset", Asset->ToString()));
 }
 
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)

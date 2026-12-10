@@ -375,6 +375,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
     // An instance edits its prefab and can be unpacked
     FMenus::AddEditPrefab(Items, Editor, Entity);
+    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
     Items.Add(FMenus::Separator());
     if (bSelected)

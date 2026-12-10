@@ -162,6 +162,10 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         {
             return GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh);
         };
+        Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
+        {
+            (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", Asset.ToString()));
+        };
         const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
             ? Types.FindPart(PrefabSource, Part.Key)
             : TOptional<FComponentPart>();

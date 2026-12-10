@@ -20,8 +20,8 @@ public: // Functions
      * Moves the view by what the mouse and the keys did in a frame. In perspective the right button looks around and
      * flies with W, A, S, D, Q and E, faster with Shift, and the wheel then sets the speed; Alt and the left button
      * orbit around the point under the mouse; the middle button pans; the wheel zooms. The orthographic views pan with
-     * the right or middle button and zoom toward the mouse. World is the world the view shows, whose meshes an orbit
-     * turns around
+     * the right or middle button and zoom toward the mouse; Alt and the left button turn them into perspective, which
+     * orbits, except the 2D plane, which pans. World is the world the view shows, whose meshes an orbit turns around
      */
     static void Navigate(FViewportData& Data, class MEditor& Editor, MWorld& World, const FViewportInput& Input);
 
@@ -81,17 +81,29 @@ public: // Functions
     /** Moves the active pane's view to bookmark Slot of the active document, at once */
     static TResult<FCommandResult> GoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
 
-    /** The balls of the navigation gizmo, the far ones first, each at its offset from the middle in units of the gizmo's reach */
+    /**
+     * Holds the navigation disc after a press on it, on the ball of view Ball or on its face. Letting go without a drag
+     * looks along the ball's axis; a drag orbits in perspective
+     */
+    static void PressDisc(FViewportData& Data, TOptional<EEditorView> Ball);
+    /**
+     * Runs a frame of the held navigation disc: a drag past a few pixels turns the view into perspective and orbits it
+     * around the middle of the picture, except on the 2D plane; letting go without a drag on a ball looks along its axis
+     */
+    static void DragDisc(FViewportData& Data, const FViewportInput& Input);
+    /** Lets go of the navigation disc without picking a view, and ends its orbit */
+    static void ReleaseDisc(FViewportData& Data);
+    /** The balls of the navigation disc, the far ones first, each at its offset from the middle in units of the disc's reach */
     [[nodiscard]] static TArray<FNavigationBall> GetNavigation(const FViewportData& Data);
 
-    /** The view's name with its menu's arrow */
+    /** The view's name, or "2D Plane", with its menu's arrow */
     [[nodiscard]] static FString GetViewLabel(const FViewportData& Data);
-
-    /** How to move in the view, as the view control's tooltip */
-    [[nodiscard]] static FString GetMoveHint(const FViewportData& Data);
 
     /** The fly speed, such as "10.0 m/s", shown while flying so the wheel's change can be seen */
     [[nodiscard]] static FString GetFlySpeedLabel(const FViewportData& Data);
+
+    /** The keys that move the active pane's view, as the tooltip of the view's name: they differ in perspective, along an axis and on the 2D plane */
+    [[nodiscard]] static FStringView GetMoveKeys(const FViewportData& Data);
 
 private: // Functions
     /**

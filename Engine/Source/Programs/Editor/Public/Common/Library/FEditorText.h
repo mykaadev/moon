@@ -21,6 +21,15 @@ public: // Functions
      */
     [[nodiscard]] static TArray<FString> DescribeMesh(const struct FMeshData& Mesh);
 
+    /** Each level of detail's triangles in Mesh, the full mesh first; parts left out */
+    [[nodiscard]] static TArray<int32> CountLodTriangles(const struct FMeshData& Mesh);
+
+    /** How many images Mesh's materials show, each once */
+    [[nodiscard]] static int32 CountImages(const struct FMeshData& Mesh);
+
+    /** A size in bytes the way a person reads it, such as "740 B", "84 KB" or "1.9 MB" */
+    [[nodiscard]] static FString FormatBytes(uint64 Bytes);
+
     /** Text cut to 24 characters, with an ellipsis */
     [[nodiscard]] static FString Shorten(FStringView Text);
 };

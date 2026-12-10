@@ -169,7 +169,7 @@ void FViewportCommands::RegisterViews(FViewportData& Data, MEditor& Editor)
         RegisterViewCommand(Data, Editor,
             {
                 .Id = GetViewCommandId(ViewToSet),
-                .Title = FString::Format("{} View", MEditorViewCamera::GetName(ViewToSet)),
+                .Title = FString(MEditorViewCamera::GetName(ViewToSet)),
                 .Category = "Viewport",
                 .Description = ViewToSet == EEditorView::Perspective
                     ? FString("Looks at the scene in perspective: the right button looks and flies, Alt and the left "

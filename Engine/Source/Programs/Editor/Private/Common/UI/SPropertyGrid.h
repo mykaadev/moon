@@ -44,7 +44,10 @@ private:
 
     /** A value picked from a menu, such as an enum, an asset, an entity or a mesh's part: its name, and its menu when clicked */
     [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
-                                          const FPropertyEditFunction& OnBeforeEdit);
+        const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Draws Browse to Asset beside the asset field Row, unavailable while the field names no asset that exists */
+    static void DrawBrowseButton(const struct FPropertyRowView& Row, const struct FPropertyGridContext& Context);
 
     /**
      * Draws the right-click menu of an element row, MenuId, while it is open: remove the element, or move it up or

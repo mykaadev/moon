@@ -24,8 +24,10 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 
-// The navigation disc in the bottom-left corner: its radius, and its distance from the edges, in unscaled pixels
-static constexpr float NavigationRadius = 45.0f;
+// The navigation disc in the bottom-left corner: its radius, how far its balls reach from the middle, and its distance
+// from the edges, in unscaled pixels
+static constexpr float NavigationRadius = 40.0f;
+static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
@@ -81,11 +83,6 @@ FVector SViewportPanel::GetViewCenter() const
 void SViewportPanel::SetTool(EViewportTool Tool)
 {
     FViewport::SetTool(Data, Tool);
-}
-
-void SViewportPanel::SetView(EEditorView View)
-{
-    Data.GetPane().View.SwitchView(View, Data.GetPane().PictureSize);
 }
 
 void SViewportPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -368,14 +365,33 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
 
 bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
 {
-    // A disc with the three axes as the view sees them; a click on a ball looks along that axis
+    // A disc with the three axes as the view sees them; a click on a ball looks along that axis, a drag orbits
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Radius = SUI::Scaled(NavigationRadius);
     const FVector2 Center{SUI::Scaled(NavigationMargin) + Radius, Size.Y - SUI::Scaled(NavigationMargin) - Radius};
     const FVector2 Mouse = Canvas.GetMousePosition();
-    const float Reach = SUI::Scaled(32.0f);
-    Canvas.FillCircle(Center, Radius, Colors.Chrome.WithAlpha(140));
+    const float Reach = SUI::Scaled(NavigationReach);
+    const bool bOverDisc = Canvas.IsHovered() && (Mouse - Center).Length() <= Radius;
+    // The face lights while held, except on the 2D plane, which a drag never turns; a faint ring keeps it seen on dark pictures
+    const bool bHeld = Data.bDiscHeld && Data.CurrentPane == Data.ActivePane;
+    const bool bPlane = Data.GetPane().View.GetPose().bPlane;
+    Canvas.FillCircle(Center, Radius, bHeld && !bPlane ? Colors.Hover.WithAlpha(190) : Colors.Chrome.WithAlpha(140));
+    Canvas.StrokeCircle(Center, Radius, Colors.PopupLine.WithAlpha(120), 1.0f);
     const TArray<FNavigationBall> Balls = FViewportNavigation::GetNavigation(Data);
+    const auto GetBallRadius = [](const FNavigationBall& Ball)
+    {
+        return SUI::Scaled(Ball.bPositive ? 7.5f : 5.5f);
+    };
+
+    // The ball under the mouse is the nearest one there, drawn last
+    int32 HoveredBall = IndexNone;
+    for (int32 Index = 0; Index < Balls.Num() && Canvas.IsHovered() && !bHeld; ++Index)
+    {
+        if ((Mouse - (Center + Balls[Index].Offset * Reach)).Length() <= GetBallRadius(Balls[Index]) + SUI::Scaled(1.0f))
+        {
+            HoveredBall = Index;
+        }
+    }
     for (const FNavigationBall& Ball : Balls)
     {
         if (Ball.bPositive)
@@ -383,31 +399,52 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
             Canvas.Line(Center, Center + Ball.Offset * Reach, FViewportGizmo::GetAxisColor(Ball.Color), 2.0f);
         }
     }
-    for (const FNavigationBall& Ball : Balls)
+    for (int32 Index = 0; Index < Balls.Num(); ++Index)
     {
+        const FNavigationBall& Ball = Balls[Index];
         const FVector2 Position = Center + Ball.Offset * Reach;
-        const float BallRadius = SUI::Scaled(Ball.bPositive ? 8.0f : 6.0f);
-        const bool bHovered = (Mouse - Position).Length() <= BallRadius;
-        const FColor Color = FViewportGizmo::GetAxisColor(Ball.Color);
+        const float BallRadius = GetBallRadius(Ball);
+        const bool bHovered = Index == HoveredBall;
+        const FColor Axis = FViewportGizmo::GetAxisColor(Ball.Color);
+        const FColor Color = bHovered ? FColor::Lerp(Axis, FColor::White(), 0.2f) : Axis;
+
+        // A hovered ball glows in its color; a negative one fills
+        if (bHovered)
+        {
+            Canvas.FillCircle(Position, BallRadius + SUI::Scaled(4.0f), Axis.WithAlpha(50));
+            Canvas.StrokeCircle(Position, BallRadius + SUI::Scaled(1.0f), Axis.WithAlpha(85), SUI::Scaled(2.0f));
+        }
+        Canvas.FillCircle(Position, BallRadius, Ball.bPositive || bHovered || Ball.bCurrent ? Color : Colors.Base.WithAlpha(230));
+        Canvas.StrokeCircle(Position, BallRadius, Ball.bCurrent ? FColor::White() : Color, 1.5f);
         if (Ball.bPositive)
         {
-            Canvas.FillCircle(Position, BallRadius, Color.WithAlpha(bHovered ? 255 : 230));
             const SUIFontScope Font(EUIFont::Small);
             Canvas.Text(Position
-                    - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f,
-                        SUI::GetLineHeight(EUIFont::Small) * 0.5f},
-                Ball.Label, FColor{17, 19, 23, 255});
-        }
-        else
-        {
-            Canvas.FillCircle(Position, BallRadius, FColor{17, 19, 23, 230});
-            Canvas.StrokeCircle(Position, BallRadius, Color, bHovered ? 2.0f : 1.5f);
-        }
-        if (bHovered && Canvas.WasClicked())
-        {
-            Data.GetPane().View.SwitchView(Ball.View, Data.GetPane().PictureSize);
+                    - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f, SUI::GetLineHeight(EUIFont::Small) * 0.5f},
+                Ball.Label, Colors.Base);
         }
     }
+
+    // A press on the disc holds it until the button lets go
+    if (bOverDisc && Canvas.WasClicked())
+    {
+        FViewportNavigation::PressDisc(
+            Data, HoveredBall != IndexNone ? TOptional<EEditorView>(Balls[HoveredBall].View) : TOptional<EEditorView>{});
+    }
+
+    // The hovered ball names the view it picks and its key; the face says it drags, except on the 2D plane
+    if (HoveredBall != IndexNone)
+    {
+        const FNavigationBall& Ball = Balls[HoveredBall];
+        const float BallRadius = GetBallRadius(Ball);
+        DrawNavigationTip(Canvas, Center + Ball.Offset * Reach + FVector2{BallRadius + SUI::Scaled(4.0f), -BallRadius},
+            MEditorViewCamera::GetName(Ball.View), MEditorViewCamera::GetShortcut(Ball.View));
+    }
+    else if (bOverDisc && !bHeld && !bPlane)
+    {
+        DrawNavigationTip(Canvas, Mouse + FVector2{SUI::Scaled(12.0f), -SUI::Scaled(10.0f)}, "Drag: orbit", "");
+    }
+
     // While flying, the speed shows above the disc, so a turn of the wheel can be seen
     if (Data.bFlying)
     {
@@ -424,6 +461,34 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     const bool bOverLabel = FViewport::GetPaneCount(Data) > 1
         && DrawViewLabel(Canvas, {Center.X + Radius + SUI::Scaled(8.0f), Center.Y});
     return (Mouse - Center).Length() <= Radius || bOverLabel;
+}
+
+void SViewportPanel::DrawNavigationTip(const SUICanvas& Canvas, FVector2 BottomLeft, FStringView Text, FStringView Key)
+{
+    // A small box above BottomLeft, kept inside the picture: the words, then the key in a key cap
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const SUIFontScope Font(EUIFont::Small);
+    const float Pad = SUI::Scaled(6.0f);
+    const float Height = SUI::Scaled(20.0f);
+    const float LineHeight = SUI::GetLineHeight(EUIFont::Small);
+    const float TextWidth = SUI::MeasureText(Text);
+    const float KeyWidth = Key.IsEmpty() ? 0.0f : SUI::MeasureText(Key) + SUI::Scaled(8.0f);
+    const float Width = Pad * 2.0f + TextWidth + (Key.IsEmpty() ? 0.0f : SUI::Scaled(8.0f) + KeyWidth);
+    const FVector2 Min{FMath::Round(FMath::Max(FMath::Min(BottomLeft.X, Canvas.GetSize().X - Width), 0.0f)),
+        FMath::Round(FMath::Max(BottomLeft.Y - Height, 0.0f))};
+    const FVector2 Max = Min + FVector2{Width, Height};
+    const float TextY = Min.Y + (Height - LineHeight) * 0.5f;
+    Canvas.FillRect(Min, Max, Colors.Raised, SUI::Scaled(3.0f));
+    Canvas.StrokeRect(Min, Max, Colors.PopupLine, 1.0f, SUI::Scaled(3.0f));
+    Canvas.Text({Min.X + Pad, TextY}, Text, Colors.Text);
+    if (!Key.IsEmpty())
+    {
+        const FVector2 KeyMin{Min.X + Pad + TextWidth + SUI::Scaled(8.0f), Min.Y + SUI::Scaled(3.0f)};
+        const FVector2 KeyMax{KeyMin.X + KeyWidth, Max.Y - SUI::Scaled(3.0f)};
+        Canvas.FillRect(KeyMin, KeyMax, Colors.Control, SUI::Scaled(2.0f));
+        Canvas.StrokeRect(KeyMin, KeyMax, Colors.ControlLine, 1.0f, SUI::Scaled(2.0f));
+        Canvas.Text({KeyMin.X + SUI::Scaled(4.0f), TextY}, Key, Colors.TextMuted);
+    }
 }
 
 bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
@@ -446,6 +511,10 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
     if (bHovered && Canvas.WasClicked())
     {
         SUI::OpenPopupMenu(MenuId);
+    }
+    if (bHovered)
+    {
+        SUI::Tooltip(FViewportNavigation::GetMoveKeys(Data));
     }
     if (SUI::BeginPopupMenu(MenuId))
     {

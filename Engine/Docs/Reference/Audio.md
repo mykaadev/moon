@@ -75,7 +75,7 @@ All are from 0 (silent) to 1. For music or a sound outside any world, play it on
 
 ## Trying a sound
 
-Double-click a sound in the editor's Content Browser to hear it, or pick **Play Sound** from its menu.
+Open a sound from the editor's Content Browser (double-click or Enter) and press **Play** in the Asset Viewer to hear it.
 
 ## How it works inside
 

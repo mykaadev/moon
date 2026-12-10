@@ -34,9 +34,6 @@ public: // Functions
     /** Chooses the tool */
     void SetTool(EViewportTool Tool);
 
-    /** Chooses the active pane's view */
-    void SetView(EEditorView View);
-
 private:
     //~ Begin SEditorPanel
     [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
@@ -90,8 +87,11 @@ private:
     /** Draws the banner, the frame and the stats while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
 
-    /** Draws the navigation gizmo and the view label at the bottom left; true when the mouse is on them */
+    /** Draws the navigation disc and the view label at the bottom left; true when the mouse is on them */
     [[nodiscard]] bool DrawNavigation(const class SUICanvas& Canvas, FVector2 Size);
+
+    /** Draws a small tooltip on the picture whose bottom-left corner is at BottomLeft: Text, then Key in a key cap when given */
+    void DrawNavigationTip(const class SUICanvas& Canvas, FVector2 BottomLeft, FStringView Text, FStringView Key);
 
     /** Draws the view's name, which opens the pane's view menu, from LeftMiddle; true when the mouse is on the name */
     [[nodiscard]] bool DrawViewLabel(const class SUICanvas& Canvas, FVector2 LeftMiddle);
