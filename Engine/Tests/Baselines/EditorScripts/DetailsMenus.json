@@ -1,0 +1,73 @@
+{
+  "error": null,
+  "file": "Projects/Sandbox/Tests/Editor/DetailsMenus.commands",
+  "lines": [
+    {
+      "line": "scene.open --scene=Scenes/Lights/LocalLights",
+      "message": "Opened the scene LocalLights (16 entities).",
+      "ok": true
+    },
+    {
+      "line": "entity.create --name=Probe --location=[0, 150, 0]",
+      "message": "Created 'Probe'.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --entity=Probe",
+      "message": "The entity 'Probe' is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Copy Id",
+      "message": "The item 'Copy Id' in Details is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Collapse All",
+      "message": "The item 'Collapse All' in Details is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Expand All",
+      "message": "The item 'Expand All' in Details is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Delete",
+      "message": "The item 'Delete' in Details is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Copy GUID --missing",
+      "message": "There is no item 'Copy GUID' in Details, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=New Pinned Copy --missing",
+      "message": "There is no item 'New Pinned Copy' in Details, as expected.",
+      "ok": true
+    },
+    {
+      "line": "edit.undo",
+      "message": "Undid Create Entity.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --entity=Probe --missing",
+      "message": "There is no entity 'Probe', as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Copy Id --missing",
+      "message": "There is no item 'Copy Id' in Details, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=Details --item=Delete --missing",
+      "message": "There is no item 'Delete' in Details, as expected.",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "pictures": []
+}

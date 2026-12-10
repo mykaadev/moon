@@ -1,0 +1,43 @@
+{
+  "error": null,
+  "file": "Projects/Sandbox/Tests/Editor/PlayKeepsPanels.commands",
+  "lines": [
+    {
+      "line": "script.expect --panels",
+      "message": "The panels shown is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "play.start",
+      "message": "Playing Sandbox.",
+      "ok": true
+    },
+    {
+      "line": "script.wait --frames=10",
+      "message": "Waiting for 10 frames.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --panels",
+      "message": "The panels shown is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "play.stop",
+      "message": "Stopped.",
+      "ok": true
+    },
+    {
+      "line": "script.wait --frames=5",
+      "message": "Waiting for 5 frames.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --panels",
+      "message": "The panels shown is there, as expected.",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "pictures": []
+}

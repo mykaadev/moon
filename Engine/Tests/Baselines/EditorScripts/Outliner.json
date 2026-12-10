@@ -1,0 +1,58 @@
+{
+  "error": null,
+  "file": "Projects/Sandbox/Tests/Editor/Outliner.commands",
+  "lines": [
+    {
+      "line": "scene.open --scene=Scenes/Lights/LocalLights",
+      "message": "Opened the scene LocalLights (16 entities).",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Columns",
+      "message": "The item 'Columns' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Type",
+      "message": "The item 'Type' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Id",
+      "message": "The item 'Id' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Show Folders",
+      "message": "The item 'Show Folders' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Collapse All",
+      "message": "The item 'Collapse All' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerMore --item=Expand All",
+      "message": "The item 'Expand All' in OutlinerMore is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerFilter --item=Show Folders --missing",
+      "message": "There is no item 'Show Folders' in OutlinerFilter, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerFilter --item=Show Id Column --missing",
+      "message": "There is no item 'Show Id Column' in OutlinerFilter, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --menu=OutlinerFilter --item=Sort Z to A --missing",
+      "message": "There is no item 'Sort Z to A' in OutlinerFilter, as expected.",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "pictures": []
+}

@@ -1,0 +1,76 @@
+{
+  "error": null,
+  "file": "Projects/Sandbox/Tests/Editor/BrowseToAsset.commands",
+  "lines": [
+    {
+      "line": "scene.open --scene=Scenes/Lights/LocalLights",
+      "message": "Opened the scene LocalLights (16 entities).",
+      "ok": true
+    },
+    {
+      "line": "select Card Near",
+      "message": "Selected 1 entity.",
+      "ok": true
+    },
+    {
+      "line": "content.browse",
+      "message": "Showing LitCard in the Content Browser.",
+      "ok": true
+    },
+    {
+      "line": "script.wait --frames=3",
+      "message": "Waiting for 3 frames.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --browsed=Meshes/LitCard",
+      "message": "The asset 'Meshes/LitCard' selected in the Content Browser is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --entity=Card Near",
+      "message": "The entity 'Card Near' is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "capture.screenshot --file=BrowseToAsset/Mesh.png --panel=Assets.ContentBrowser",
+      "message": "Saving a picture to 'BrowseToAsset/Mesh.png'. Saved a picture to 'BrowseToAsset/Mesh.png'.",
+      "ok": true
+    },
+    {
+      "line": "capture.screenshot --file=BrowseToAsset/Window.png --panel=window",
+      "message": "Saving a picture to 'BrowseToAsset/Window.png'. Saved a picture to 'BrowseToAsset/Window.png'.",
+      "ok": true
+    },
+    {
+      "line": "asset.open Prefabs/Editor/Marker",
+      "message": "Editing the prefab Marker (1 entities).",
+      "ok": true
+    },
+    {
+      "line": "script.wait --frames=3",
+      "message": "Waiting for 3 frames.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --document=Marker",
+      "message": "The document 'Marker' in front is there, as expected.",
+      "ok": true
+    },
+    {
+      "line": "content.browse",
+      "message": "Showing Marker in the Content Browser.",
+      "ok": true
+    },
+    {
+      "line": "script.expect --browsed=Prefabs/Editor/Marker",
+      "message": "The asset 'Prefabs/Editor/Marker' selected in the Content Browser is there, as expected.",
+      "ok": true
+    }
+  ],
+  "ok": true,
+  "pictures": [
+    "BrowseToAsset/Mesh.png",
+    "BrowseToAsset/Window.png"
+  ]
+}

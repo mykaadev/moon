@@ -60,6 +60,8 @@ ctest --test-dir Projects/Sandbox/Intermediate/Development -R Editor.Script
 
 Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`, and a failure prints the report. The editor draws with the GPU even hidden, so these tests carry the label `Gpu`: `ctest -LE Gpu` skips them on a machine without one. Each has 120 s to finish.
 
+The Sandbox's reports are saved in `Engine/Tests/Baselines/EditorScripts/`; [its README](../../Tests/Baselines/README.md) shows how to compare new reports with them after a change.
+
 ## Next
 
 - Commands, the palette and the history: [Editor](../Reference/Editor.md#command-files-and-pictures).

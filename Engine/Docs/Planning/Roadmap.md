@@ -166,7 +166,7 @@ Every module owns its feature and adds it through one hook, as [Modules](../Refe
 
 | # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M.1 | Baselines: Moon Miner golden images and scripted run, the missing view-mode and collider goldens, the editor command-file reports saved | — | ➖ | ➖ | ⬜ | ⬜ | ➖ |
+| M.1 | Baselines: Moon Miner golden images and scripted run, the missing view-mode and collider goldens, the editor command-file reports saved | — | ➖ | ➖ | ✅ | ✅ | ➖ |
 | M.2 | Module base in Core: `MModule` with the `Register` hook, `MRegistries`, `FName`, frozen registries, duplicate checks, `MCommands` and the panel registry in the registries, module classes for every engine module | — | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | M.3 | Window events: UI and Input listen to the window; Input stops pumping events for UI | M.2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
 | M.4 | UI vocabulary: icon and hue names, panel desc fields, layout presets as files, frozen panel ids | M.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
