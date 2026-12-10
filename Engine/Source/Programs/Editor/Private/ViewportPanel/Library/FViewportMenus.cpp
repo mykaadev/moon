@@ -286,7 +286,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // Perspective and the 2D plane; the navigation disc and the number pad keys give the views along the axes
+    // Perspective and the 2D plane; the navigation disc and the number keys give the views along the axes
     TArray<FMenuItem> Items;
     const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
     FMenuItem Perspective =

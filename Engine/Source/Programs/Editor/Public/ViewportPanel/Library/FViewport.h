@@ -65,8 +65,8 @@ public: // Functions
     /** Sets the picture pixel whose light the next picture reads; unset for none */
     static void SetProbePixel(FViewportData& Data, TOptional<FVector2> Pixel) { Data.ProbePixel = Pixel; }
 
-    /** Makes pane Index the one the commands and keys act on */
-    static void ActivatePane(FViewportData& Data, int32 Index) { Data.ActivePane = Index; }
+    /** Makes pane Index the one the commands and keys act on; another pane's held navigation disc lets go */
+    static void ActivatePane(FViewportData& Data, int32 Index);
 
     /** What dropping the dragged asset Payload on the view would do, such as "Place Arrow.png"; empty when the view cannot take it */
     [[nodiscard]] static FString DescribeDrop(class MEditor& Editor, FStringView Payload);

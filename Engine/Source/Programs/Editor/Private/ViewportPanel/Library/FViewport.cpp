@@ -131,8 +131,8 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
     }
 
-    // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit instead in perspective
-    const bool bOrbitClick = Input.bAlt && !Pane.View.GetPose().IsOrthographic() && !bViewingGame;
+    // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit or pan instead
+    const bool bOrbitClick = Input.bAlt && !bViewingGame;
     if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
         if (bViewingGame)
@@ -217,6 +217,15 @@ EViewportLayout FViewport::GetLayout(int64 Panes)
     return Panes >= 4 ? EViewportLayout::Four : (Panes == 2 ? EViewportLayout::Two : EViewportLayout::One);
 }
 
+void FViewport::ActivatePane(FViewportData& Data, int32 Index)
+{
+    if (Index != Data.ActivePane)
+    {
+        FViewportNavigation::ReleaseDisc(Data);
+    }
+    Data.ActivePane = Index;
+}
+
 EViewportLayout FViewport::ReadLayout(FStringView Panes)
 {
     return GetLayout(FString(Panes).ToInt64().Get(1));
@@ -233,6 +242,7 @@ void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout 
         FViewportPane Pane{.View = Data.Panes[0].View};
         FEditorViewPose Pose = Data.Panes[0].View.GetPose();
         Pose.View = Count == 2 ? EEditorView::Front : NewViews[Data.Panes.Num()];
+        Pose.bPlane = false;
         Pane.View.MoveTo(Pose);
         Pane.View.SetFieldOfView(MEditorViewCamera::DefaultFieldOfView);
         Data.Panes.Add(Pane);

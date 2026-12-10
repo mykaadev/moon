@@ -126,8 +126,8 @@ struct FViewportData final
     /** The view of the disc's ball the press began on; unset when it began on the disc's face */
     TOptional<EEditorView> DiscBall{};
 
-    /** How far the mouse moved since the press on the disc, in pixels */
-    float DiscTravel = 0.0f;
+    /** How far the mouse moved since the left press on the disc, or with Alt in a flat view, in pixels */
+    float PressTravel = 0.0f;
 
     /** How fast the perspective view flies, in centimeters per second */
     float FlySpeed = 1000.0f;

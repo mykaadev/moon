@@ -21,8 +21,9 @@ static constexpr float FastFlight = 3.0f;
 // The fewest frames a second the view's moves assume, so a stall does not throw the view far
 static constexpr float SlowestFrameRate = 30.0f;
 
-// How far the mouse moves on the navigation disc, in UI pixels, before the press is a drag rather than a click
-static constexpr float DiscDragDistance = 3.0f;
+// How far the mouse moves, in UI pixels, before a press on the navigation disc or an Alt-press in a flat view is a drag
+// rather than a click
+static constexpr float DragDistance = 3.0f;
 
 void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
 {
@@ -35,13 +36,15 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         return;
     }
 
-    // Alt and a left drag in a view along an axis turn it into perspective, which then orbits; the 2D plane never turns
+    // Alt and a left drag past a few pixels in a view along an axis turn it into perspective looking the same way, which
+    // then orbits; the 2D plane never turns
     const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
     const FEditorViewPose& Pose = Pane.View.GetPose();
-    const bool bAltDrag = Input.bAlt && Input.bDraggingLeft && !bGizmoHeld && (Input.Delta.X != 0.0f || Input.Delta.Y != 0.0f);
-    if (Pose.IsOrthographic() && !Pose.bPlane && bAltDrag)
+    const bool bAltDrag = Input.bAlt && Input.bDraggingLeft && !bGizmoHeld;
+    Data.PressTravel = bAltDrag ? Data.PressTravel + Input.Delta.Length() : 0.0f;
+    if (Pose.IsOrthographic() && !Pose.bPlane && bAltDrag && Data.PressTravel >= DragDistance)
     {
-        Pane.View.SwitchView(EEditorView::Perspective, Pane.PictureSize);
+        Pane.View.TurnToPerspective(Pane.PictureSize);
     }
 
     // Orthographic: the right or middle button pans, and Alt with the left one on the 2D plane; the wheel zooms toward the mouse
@@ -52,7 +55,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
             StopNavigating(Data, Editor);
         }
         Data.bFlew = false;
-        if (Input.bDraggingRight || Input.bDraggingMiddle || bAltDrag)
+        if (Input.bDraggingRight || Input.bDraggingMiddle || (bAltDrag && Pose.bPlane))
         {
             Pane.View.Pan(Delta, Pane.PictureSize);
         }
@@ -131,7 +134,15 @@ void FViewportNavigation::PressDisc(FViewportData& Data, TOptional<EEditorView> 
 {
     Data.bDiscHeld = true;
     Data.DiscBall = Ball;
-    Data.DiscTravel = 0.0f;
+    Data.PressTravel = 0.0f;
+}
+
+void FViewportNavigation::ReleaseDisc(FViewportData& Data)
+{
+    Data.bDiscHeld = false;
+    Data.DiscBall.Reset();
+    Data.PressTravel = 0.0f;
+    Data.bOrbiting = false;
 }
 
 void FViewportNavigation::DragDisc(FViewportData& Data, const FViewportInput& Input)
@@ -141,25 +152,23 @@ void FViewportNavigation::DragDisc(FViewportData& Data, const FViewportInput& In
     // Let go: a press on a ball that never became a drag looks along its axis
     if (!Input.bDraggingLeft && !Input.bClicked)
     {
-        if (Data.DiscTravel < DiscDragDistance && Data.DiscBall.IsSet())
+        if (Data.PressTravel < DragDistance && Data.DiscBall.IsSet())
         {
             Pane.View.SwitchView(Data.DiscBall.GetValue(), Pane.PictureSize);
         }
-        Data.bDiscHeld = false;
-        Data.DiscBall.Reset();
-        Data.bOrbiting = false;
+        ReleaseDisc(Data);
         return;
     }
 
     // A drag orbits around the middle of the picture, in perspective; the 2D plane stays as it is
-    Data.DiscTravel += Input.Delta.Length();
-    if (Data.DiscTravel < DiscDragDistance || Pane.View.GetPose().bPlane)
+    Data.PressTravel += Input.Delta.Length();
+    if (Data.PressTravel < DragDistance || Pane.View.GetPose().bPlane)
     {
         return;
     }
     if (!Data.bOrbiting)
     {
-        Pane.View.SwitchView(EEditorView::Perspective, Pane.PictureSize);
+        Pane.View.TurnToPerspective(Pane.PictureSize);
         Data.OrbitPivot = Pane.View.GetPose().Target;
         Data.bOrbiting = true;
     }
@@ -200,6 +209,7 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
 {
     Data.bFlying = false;
     Data.bOrbiting = false;
+    ReleaseDisc(Data);
 
     // Saving writes the settings file, so the speed is kept once, when the wheel changed it
     if (Data.bFlySpeedChanged)
@@ -397,17 +407,19 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
         return FVector::DotProduct(Left->Axis, Forward) > FVector::DotProduct(RightBall->Axis, Forward);
     };
     Order.Sort(IsFarther);
+
+    // The current view's ball picks the opposite side, whose ball hides right behind it
     TArray<FNavigationBall> Result;
     for (const FBall* Ball : Order)
     {
+        const bool bCurrent = Pose.View == Ball->View && !Pose.bPlane && !Data.Piloted.IsValid();
+        const FBall& Opposite = Balls[(Ball - Balls + 3) % 6];
         Result.Add({.Offset = FVector2{FVector::DotProduct(Ball->Axis, Right), -FVector::DotProduct(Ball->Axis, Up)},
             .Color = Ball->Color,
             .bPositive = Ball->bPositive,
             .Label = FString(Ball->Label),
-            .View = Ball->View,
-            .Name = FString(MEditorViewCamera::GetName(Ball->View)),
-            .Key = FString(MEditorViewCamera::GetShortcut(Ball->View)),
-            .bCurrent = Pose.View == Ball->View && !Pose.bPlane && !Data.Piloted.IsValid()});
+            .View = bCurrent ? Opposite.View : Ball->View,
+            .bCurrent = bCurrent});
     }
     return Result;
 }
@@ -422,6 +434,20 @@ FString FViewportNavigation::GetViewLabel(const FViewportData& Data)
 FString FViewportNavigation::GetFlySpeedLabel(const FViewportData& Data)
 {
     return FString::Format("{:.1f} m/s", Data.FlySpeed / 100.0f);
+}
+
+FStringView FViewportNavigation::GetMoveKeys(const FViewportData& Data)
+{
+    const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
+    if (Pose.bPlane)
+    {
+        return "Right-drag or Alt-drag: pan \xC2\xB7 Wheel: zoom";
+    }
+    if (Pose.IsOrthographic())
+    {
+        return "Right-drag: pan \xC2\xB7 Alt-drag: orbit \xC2\xB7 Wheel: zoom";
+    }
+    return "Right-drag + WASD: fly \xC2\xB7 Alt-drag: orbit \xC2\xB7 Wheel: zoom";
 }
 
 float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)

@@ -92,7 +92,7 @@ One row, left to right. Groups are 12 px apart; controls in a group 2 px apart.
 - **Several panes.** Each pane shows one faint label at its top-left corner: `Top · Wire`. The pane you last clicked is the **active pane**: a 1 px accent edge. The toolbar's view control and Show ▾ act on it. A click on a pane's label makes it active and opens the view menu there.
 - No pane draws its own toolbar or pill row.
 - **The view menu** (`Perspective · Lit ▾`):
-  - VIEW: Perspective, 2D Plane. Keys on the right. The views along the axes come from the navigation disc and the number pad keys.
+  - VIEW: Perspective, 2D Plane. Keys on the right. The views along the axes come from the navigation disc and the number keys `7`, `1`, `3` (Ctrl for the opposite side); `5` is perspective.
   - MODE: Lit, Unlit, Wireframe, Lighting, Complexity, Optimization ▸.
   - CAMERA: Cameras ▸, Bookmarks ▸, Camera from View, Fly Speed, Field of View.
   - PANES: One, Two, Four.

@@ -91,6 +91,8 @@ public: // Functions
      * around the middle of the picture, except on the 2D plane; letting go without a drag on a ball looks along its axis
      */
     static void DragDisc(FViewportData& Data, const FViewportInput& Input);
+    /** Lets go of the navigation disc without picking a view, and ends its orbit */
+    static void ReleaseDisc(FViewportData& Data);
     /** The balls of the navigation disc, the far ones first, each at its offset from the middle in units of the disc's reach */
     [[nodiscard]] static TArray<FNavigationBall> GetNavigation(const FViewportData& Data);
 
@@ -100,9 +102,8 @@ public: // Functions
     /** The fly speed, such as "10.0 m/s", shown while flying so the wheel's change can be seen */
     [[nodiscard]] static FString GetFlySpeedLabel(const FViewportData& Data);
 
-public: // Variables
-    /** The keys that move the view, as the tooltip of the view's name */
-    static constexpr FStringView MoveKeys = "Right-drag + WASD: fly \xC2\xB7 Alt-drag: orbit \xC2\xB7 Wheel: zoom";
+    /** The keys that move the active pane's view, as the tooltip of the view's name: they differ in perspective, along an axis and on the 2D plane */
+    [[nodiscard]] static FStringView GetMoveKeys(const FViewportData& Data);
 
 private: // Functions
     /**

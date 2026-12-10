@@ -286,14 +286,8 @@ struct FNavigationBall final
     /** The axis's letter */
     FString Label{};
 
-    /** The view a click picks */
+    /** The view a click picks: the ball's own, or the opposite side for the current view's ball */
     EEditorView View = EEditorView::Top;
-
-    /** The view's name, as its tooltip shows it: "Top" */
-    FString Name{};
-
-    /** The view's key, as its tooltip shows it: "7" */
-    FString Key{};
 
     /** True for the ball of the view shown now, which is ringed */
     bool bCurrent = false;

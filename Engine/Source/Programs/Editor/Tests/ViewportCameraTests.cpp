@@ -303,14 +303,36 @@ TEST_CASE("A view along an axis turned into perspective looks the same way and k
         MEditorViewCamera Camera;
         Camera.MoveTo({.View = View, .Target = {100.0f, 200.0f, 0.0f}, .PixelsPerCentimeter = 0.5f});
         const FEditorViewPose Flat = Camera.GetPose();
-        Camera.SwitchView(EEditorView::Perspective, TestPicture);
+        const FVector Near = Flat.Target + Flat.GetRight() * 30.0f + Flat.GetUp() * 20.0f;
+        const FVector2 Before = Camera.Project(Near, TestPicture).Screen;
+        Camera.TurnToPerspective(TestPicture);
         const FEditorViewPose& Turned = Camera.GetPose();
         CHECK(FVector::DotProduct(Turned.GetForward(), Flat.GetForward()) > 0.999f);
         CHECK(Turned.GetRight().Equals(Flat.GetRight(), 0.001f));
         CHECK(Turned.Target.Equals(Flat.Target, 0.001f));
         const float FocalPerHeight = 0.5f / FMath::Tan(FMath::DegreesToRadians(Camera.GetFieldOfView()) * 0.5f);
         CHECK(Turned.Distance == doctest::Approx(FocalPerHeight * TestPicture.Y / 0.5f));
+
+        // A point beside the target shows at the same pixel, give or take the perspective at its edge
+        CHECK((Camera.Project(Near, TestPicture).Screen - Before).Length() <= 1.0f);
     }
+}
+
+TEST_CASE("Perspective comes back at its last angle; only an orbit's turn looks the way the flat view did")
+{
+    MEditorViewCamera Camera;
+    Camera.MoveTo({.View = EEditorView::Perspective, .Yaw = 30.0f, .Pitch = -25.0f});
+    Camera.SwitchView(EEditorView::Top, TestPicture);
+    Camera.SwitchView(EEditorView::Perspective, TestPicture);
+    CHECK(Camera.GetPose().Yaw == doctest::Approx(30.0f));
+    CHECK(Camera.GetPose().Pitch == doctest::Approx(-25.0f));
+    Camera.ShowPlane(EEditorView::Front, TestPicture);
+    Camera.SwitchView(EEditorView::Perspective, TestPicture);
+    CHECK(Camera.GetPose().Yaw == doctest::Approx(30.0f));
+    CHECK(Camera.GetPose().Pitch == doctest::Approx(-25.0f));
+    Camera.SwitchView(EEditorView::Top, TestPicture);
+    Camera.TurnToPerspective(TestPicture);
+    CHECK(Camera.GetPose().Pitch > 80.0f);
 }
 
 TEST_CASE("The 2D plane is a marked flat view that any other view leaves")
@@ -321,9 +343,19 @@ TEST_CASE("The 2D plane is a marked flat view that any other view leaves")
     CHECK(Camera.GetPose().bPlane);
     Camera.SwitchView(EEditorView::Front, TestPicture);
     CHECK_FALSE(Camera.GetPose().bPlane);
+
+    // Looking from a camera, or a pose moved to perspective, is never the plane
+    Camera.ShowPlane(EEditorView::Top, TestPicture);
+    Camera.LookFrom({0.0f, 0.0f, 500.0f}, {1.0f, 0.0f, -0.5f});
+    CHECK_FALSE(Camera.GetPose().bPlane);
+    Camera.ShowPlane(EEditorView::Top, TestPicture);
+    FEditorViewPose Pose = Camera.GetPose();
+    Pose.View = EEditorView::Perspective;
+    Camera.MoveTo(Pose);
+    CHECK_FALSE(Camera.GetPose().bPlane);
 }
 
-TEST_CASE("The navigation disc rings the current view's ball and names each ball's view and key")
+TEST_CASE("The navigation disc rings the current view's ball, which picks the opposite side")
 {
     FViewportData Data;
     Data.GetPane().View.SwitchView(EEditorView::Top, TestPicture);
@@ -331,18 +363,18 @@ TEST_CASE("The navigation disc rings the current view's ball and names each ball
     for (const FNavigationBall& Ball : FViewportNavigation::GetNavigation(Data))
     {
         Ringed += Ball.bCurrent ? 1 : 0;
-        if (Ball.View == EEditorView::Top)
+        if (Ball.Label == "Z")
         {
             CHECK(Ball.bCurrent);
-            CHECK(Ball.Name == "Top");
-            CHECK(Ball.Key == "7");
+            CHECK(Ball.View == EEditorView::Bottom);
         }
-        if (Ball.View == EEditorView::Back)
+        if (Ball.Label == "X")
         {
-            CHECK(Ball.Key == "Ctrl 1");
+            CHECK(Ball.View == EEditorView::Back);
         }
     }
     CHECK(Ringed == 1);
+    CHECK(MEditorViewCamera::GetShortcut(EEditorView::Back) == "Ctrl 1");
 
     // Perspective and the 2D plane ring no ball
     Data.GetPane().View.SwitchView(EEditorView::Perspective, TestPicture);
@@ -356,6 +388,28 @@ TEST_CASE("The navigation disc rings the current view's ball and names each ball
         CHECK_FALSE(Ball.bCurrent);
     }
     CHECK(FViewportNavigation::GetViewLabel(Data).StartsWith("2D Plane"));
+}
+
+TEST_CASE("The move keys follow the view: fly in perspective, pan along an axis and on the 2D plane")
+{
+    FViewportData Data;
+    Data.GetPane().View.SwitchView(EEditorView::Perspective, TestPicture);
+    CHECK(FViewportNavigation::GetMoveKeys(Data).StartsWith("Right-drag + WASD: fly"));
+    Data.GetPane().View.SwitchView(EEditorView::Top, TestPicture);
+    CHECK(FViewportNavigation::GetMoveKeys(Data).StartsWith("Right-drag: pan"));
+    Data.GetPane().View.ShowPlane(EEditorView::Top, TestPicture);
+    CHECK(FViewportNavigation::GetMoveKeys(Data).Contains("Alt-drag: pan"));
+}
+
+TEST_CASE("A held navigation disc lets go when another pane takes the mouse")
+{
+    FViewportData Data;
+    FViewportNavigation::PressDisc(Data, EEditorView::Right);
+    FViewport::ActivatePane(Data, 0);
+    CHECK(Data.bDiscHeld);
+    FViewport::ActivatePane(Data, 1);
+    CHECK_FALSE(Data.bDiscHeld);
+    CHECK_FALSE(Data.DiscBall.IsSet());
 }
 
 TEST_CASE("A click on a disc ball looks along its axis; a drag on the disc orbits in perspective")
@@ -383,6 +437,14 @@ TEST_CASE("A click on a disc ball looks along its axis; a drag on the disc orbit
     FViewportNavigation::DragDisc(Data, {});
     CHECK_FALSE(Data.bOrbiting);
     CHECK(Data.GetPane().View.GetPose().View == EEditorView::Perspective);
+
+    // A press on the face let go without a drag changes nothing
+    const FEditorViewPose Kept = Data.GetPane().View.GetPose();
+    FViewportNavigation::PressDisc(Data, {});
+    FViewportNavigation::DragDisc(Data, {.Delta = {1.0f, 0.0f}, .bClicked = true, .bDraggingLeft = true});
+    FViewportNavigation::DragDisc(Data, {});
+    CHECK_FALSE(Data.bDiscHeld);
+    CHECK(Data.GetPane().View.GetPose() == Kept);
 
     // The 2D plane never turns
     Data.GetPane().View.ShowPlane(EEditorView::Top, TestPicture);
