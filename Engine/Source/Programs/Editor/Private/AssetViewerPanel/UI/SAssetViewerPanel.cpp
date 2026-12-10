@@ -4,6 +4,7 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Common/Library/FAssetThumbnails.h"
 #include "Common/UI/SMenuList.h"
+#include "Common/UI/SPropertyGrid.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Rendering/Library/FDebugShapes.h"
@@ -130,6 +131,14 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     SUI::SetNextWidth(Width);
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
+
+    // A mesh's import settings, saved to its .meta file as they change
+    if (Data.Type == EAssetType::Mesh
+        && SPropertyGrid::Draw("Facts.Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import,
+            {.Search = Data.Search}))
+    {
+        SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
+    }
     SUI::EndRegion();
 }
 

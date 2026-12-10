@@ -35,6 +35,9 @@ public: // Functions
     /** Plays the shown sound once, stopping it first if it plays */
     [[nodiscard]] static FRunResult PlaySound(FAssetViewerData& Data, class MEditor& Editor);
 
+    /** Writes the shown mesh's import settings, Data.Import, into its .meta file */
+    [[nodiscard]] static FRunResult SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
+
     /** The shown texture's picture; null for other kinds or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 

@@ -241,6 +241,7 @@ The column on the right holds the facts, by section; a section shows only when i
 | Warnings (mesh) | what the import left out, a row each |
 | Image (texture) | Size, File Size |
 | Used By | each scene, prefab or data file that points at it; the count is in the tooltip, and a click opens it |
+| Import (mesh) | **Selene**: cut the mesh into clusters with levels of detail picked per cluster; off by default. A change is saved in the mesh's `.meta` file at once |
 
 While the viewer covers the viewport, Details says the asset's details are beside its preview; selecting an entity brings the viewport back. A floating or split-off viewer leaves Details on the selection.
 

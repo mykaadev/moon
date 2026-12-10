@@ -92,6 +92,19 @@ A mesh is a glTF 2.0 model. Every mesh of the model's default scene comes in as 
 
 Names match without regard to case (`_lod1` works too). Nodes under a node keep its role unless their own name gives another: the meshes under an empty `Rock_LOD1` are level 1 (a missing level is warned about, and the levels above it move down to close the gap), and the meshes under `COL_Box_Rock` are part of the collision, never drawn. A collision piece keeps its corners in its node's own space, with the node it hangs on; a Collider 3D of shape `Mesh` places each piece by its node, so pieces stay where the art put them.
 
+A mesh's import settings go in its `.meta` file under `[Import]`, written only when they differ from the defaults. The Asset Viewer's **Import** section edits them:
+
+```toml
+[Asset]
+Id = "f256abee-6782-4fcc-9404-10eaddb24792"
+Type = "Mesh"
+
+[Import]
+bSelene = true
+```
+
+**Selene** (off by default) marks a dense, still, opaque mesh for clusters with levels of detail the GPU picks per cluster. It is saved today, and the import reads it from Selene's first step on. A duplicate keeps the settings; a changed setting changes the cook key.
+
 ### Parts
 
 A part is a piece of a model that moves on its own, without a skeleton. An entity draws one part when its Static Mesh's `Part` names it; with `Part` empty it draws the body, everything outside the parts:

@@ -50,6 +50,8 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
+| A mesh's **Selene** import setting is saved in its `.meta` file and shown in the Asset Viewer, but nothing reads it yet: the mesh imports and draws as before | `FMeshImportSettings`, `FAssetMetaFile` | Selene S.1, whose import cuts a Selene mesh into clusters; this row goes when S.1 lands |
+| Changing an import setting in the Asset Viewer writes the `.meta` file at once, with no undo | `FAssetViewer::SaveImport` | an undoable change through the transactions, as Details does for components |
 | The Content Browser's Back and Forward answer ◀ ▶ and Alt Left / Alt Right only; mouse buttons 4 and 5 do nothing, since the UI layer knows only the left, right and middle buttons | `SContentBrowserPanel::DrawCrumbs`, `EUIMouseButton` | the extra mouse buttons in the UI layer's input |
 | The Asset Viewer's backdrop is one near-black color, not the gradient, and the mesh casts no soft shadow on the ground | `FAssetViewer::GetBackground` | a backdrop pass and a shadow-catching ground in the preview world |
 | The Asset Viewer's LOD rows are facts only: clicking one does not show that level, and there is no LOD control in the bar | `FAssetViewer::AddMeshFacts` | a forced level of detail in the preview's frame |

@@ -248,6 +248,28 @@ add_library(ThirdPartyBc7enc STATIC "${bc7enc_FILES_DIR}/bc7enc.cpp")
 target_include_directories(ThirdPartyBc7enc SYSTEM PUBLIC "${bc7enc_FILES_DIR}")
 engine_register_dependency(bc7enc ThirdPartyBc7enc)
 
+# --- meshoptimizer: clusters and simplification for Selene ---------------------------------
+# Only the files Selene's cook needs, under the MIT license (meshoptimizer-LICENSE.txt): cutting
+# meshes into clusters, grouping clusters, and simplifying with locked borders. Only the cook, in
+# the authoring tools, calls it
+engine_fetch_files(meshoptimizer
+    BASE_URL https://raw.githubusercontent.com/zeux/meshoptimizer/9e1f07b159d3cb777f1c67ed31fc11fd117986f4/src
+    FILES
+        meshoptimizer.h   e3688ef553f603391747895a5c221ef1528574cc7f8173782417a96cb531f61b
+        allocator.cpp     d2cc48691fe2f4c6d097bf7a766389cfb7f83ca14a5f747e3944332656d02254
+        clusterizer.cpp   a2775edf77d86a9a5f0ca82f4635ce6ce741bbda79fd9a652ffc8c5dd61d3b0e
+        partition.cpp     cf34f00dd7a550c7b18b31c35d683ac2efb9e1d711bcec411649d311477d4b2d
+        simplifier.cpp    719303b6970398631e30724e8eebc6cd2e7e08b67fe8ab7cbf7eecafdaa08616
+)
+add_library(ThirdPartyMeshoptimizer STATIC
+    "${meshoptimizer_FILES_DIR}/allocator.cpp"
+    "${meshoptimizer_FILES_DIR}/clusterizer.cpp"
+    "${meshoptimizer_FILES_DIR}/partition.cpp"
+    "${meshoptimizer_FILES_DIR}/simplifier.cpp"
+)
+target_include_directories(ThirdPartyMeshoptimizer SYSTEM PUBLIC "${meshoptimizer_FILES_DIR}")
+engine_register_dependency(meshoptimizer ThirdPartyMeshoptimizer)
+
 # --- doctest: unit tests ----------------------------------------------------------------
 # Its single header. doctest_main adds the test runner's main(), compiled once, here
 engine_fetch_files(doctest

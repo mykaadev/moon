@@ -269,13 +269,16 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     const TResult<FString> NewSource = CopyBeside(*Entry);
     ENGINE_RETURN_IF_ERROR(NewSource);
 
-    // The copy is a new asset, with an id of its own
-    const TResult<FAssetId> Id = SaveNewMeta(*NewSource, Entry->Type);
-    ENGINE_RETURN_IF_ERROR(Id);
+    // The copy is a new asset, with an id of its own and the original's import settings
+    const TResult<FAssetMeta> Original = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry->SourcePath));
+    ENGINE_RETURN_IF_ERROR(Original);
+    FAssetMeta Copy = Original.GetValue();
+    Copy.Id = FAssetId::New();
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Copy, FAssetMetaFile::GetMetaPath(*NewSource)));
     NotifyChanged(Context);
     const FString Message = FString::Format(
         "Duplicated {} as {}.", MAssetRegistry::GetDisplayName(*Entry), FPath::GetBaseFileName(*NewSource));
-    return FCommandResult{.Message = Message, .Asset = Id.GetValue()};
+    return FCommandResult{.Message = Message, .Asset = Copy.Id};
 }
 
 TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry)

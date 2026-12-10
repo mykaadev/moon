@@ -1,5 +1,6 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/Data/FAssetMeta.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -193,6 +194,21 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     CHECK(Test.Run("asset.delete --asset=Sprites/Ship.png --force")
             .Message.Contains("2 references now point at nothing"));
     CHECK(Test.Fail("asset.rename --asset=Sprites/Ship.png --name=Other").Contains("No asset"));
+}
+
+TEST_CASE("A duplicated mesh keeps its import settings")
+{
+    FAssetCommandTest Test;
+    const FString Rock = FPath::Combine(Test.Content, "Rock.glb");
+    REQUIRE(FFileSystem::WriteTextFile(Rock, "not a real model").IsOk());
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = EAssetType::Mesh, .Import = {.bSelene = true}};
+    REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Rock)).IsOk());
+    Test.Rescan();
+    Test.Run("asset.duplicate --asset=Rock.glb");
+    const TResult<FAssetMeta> Copy = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Test.Find("Rock_2.glb").SourcePath));
+    REQUIRE(Copy.IsOk());
+    CHECK(Copy->Id != Meta.Id);
+    CHECK(Copy->Import.bSelene);
 }
 
 TEST_CASE("A data asset is made from text, with its own id")
