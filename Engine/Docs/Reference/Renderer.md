@@ -208,6 +208,8 @@ A section is hidden when the box around its sphere, projected on screen, lies be
 
 The first pass draws what was likely visible, so the pyramid hides most of what was hidden before; the second catches what came into view. Nothing is read back to the CPU. A new view or a new scene counts everything as seen, so its first frame draws all in the first pass.
 
+The visibility word of each primitive is cleared to 0 before the first pass. The second pass sets it with an atomic OR when a section of the primitive is in view and not hidden, so sections of one mesh that disagree leave it seen, and what is out of view stays unseen with no write.
+
 | Gives | Costs |
 | --- | --- |
 | meshes behind others cost no triangles: behind a wall, 1,505 of 1,512 sections are hidden | a pyramid, a second cull and a second mesh pass every frame, about 0.03 to 0.04 ms at 1280×720 even when nothing is hidden |
