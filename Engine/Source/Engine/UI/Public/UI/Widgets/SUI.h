@@ -534,7 +534,7 @@ private: // Functions
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
 
-    /** Draws a square button of Kind with the icon centred in IconColor and a tooltip. True in the frame it is pressed */
+    /** Draws a square button of Kind with the icon centered in IconColor and a tooltip. True in the frame it is pressed */
     [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor);
 
     /** Label with Icon in front of it, or Label alone when Icon is None */

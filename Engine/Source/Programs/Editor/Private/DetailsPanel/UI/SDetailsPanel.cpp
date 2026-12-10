@@ -23,7 +23,7 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
         .Id = FString(FDetails::DetailsPanelId),
-        .OldIds = {"Level.Details"},
+        .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
         .Group = "Scene",
         .Icon = EUIIcon::Settings,
@@ -290,10 +290,10 @@ void SDetailsPanel::DrawFolder()
 void SDetailsPanel::DrawWorldSettings()
 {
     // The open scene, with where it is kept in its name's tooltip, then its settings entity's values
-    const FWorldSettingsView View = FDetails::GetWorldSettings(Data, Editor);
+    const FWorldSettingsView View = FDetails::GetWorldSettings(Editor);
     SUI::Icon(EUIIcon::Scene, View.IconColor);
     SUI::SameLine();
-    SUI::Text(View.Heading);
+    SUI::Text(View.Heading, View.HeadingTone);
     SUI::Tooltip(View.Where);
     if (!View.Settings.IsValid())
     {
@@ -301,5 +301,4 @@ void SDetailsPanel::DrawWorldSettings()
     }
     SUI::Space(4.0f);
     DrawComponents(FDetails::GetSettingsComponents(Data, Editor, View.Settings));
-    FDetails::EndSettingsFrame(Data, Editor, View.Settings, SUI::IsAnyItemActive());
 }

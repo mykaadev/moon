@@ -164,8 +164,11 @@ struct FWorldSettingsView final
     /** The scene's name */
     FString Heading{};
 
-    /** Where the scene is kept, for the name's tooltip */
+    /** Where the scene is kept and what to do here, for the name's tooltip */
     FString Where{};
+
+    /** The name's tone: the play color while the game plays, since edits then are lost */
+    EUITone HeadingTone = EUITone::Normal;
 
     /** The Scene kind's color, for its icon */
     FColor IconColor{};

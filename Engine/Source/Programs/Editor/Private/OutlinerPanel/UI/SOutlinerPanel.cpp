@@ -323,7 +323,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     {
         SUI::Indent(ArrowRoom);
     }
-    SUI::Icon(Row.Icon, Row.bHidden ? SUI::GetStyle().Colors.TextDim : Row.IconColor);
+    SUI::Icon(Row.Icon, Row.bHidden ? SUI::GetStyle().Colors.TextQuiet : Row.IconColor);
     SUI::SameLine(6.0f);
     if (Row.bRenaming)
     {

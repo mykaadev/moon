@@ -88,7 +88,7 @@ struct FOutlinerEntityView final
     /** The icon's color: the color of its main component, also while selected */
     FColor IconColor{};
 
-    /** The name's tone: faint while hidden in the viewport */
+    /** The name's tone: quiet while hidden in the viewport */
     EUITone NameTone = EUITone::Normal;
 
     /** True when it is selected */

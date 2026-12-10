@@ -173,9 +173,9 @@ FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
 {
     const bool bPlaying = Editor.IsPlaying();
     const bool bPaused = Editor.IsPaused();
-    const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)";
-    const FStringView PauseOnTip = "Pause the game";
-    const FStringView PauseOffTip = "Let the game run again";
+    const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nChanges made while it plays are gone when it stops";
+    const FStringView PauseOnTip = "Pause the game\nChanges made while it plays are gone when it stops";
+    const FStringView PauseOffTip = "Let the game run again\nChanges made while it plays are gone when it stops";
     return {
         .PlayLabel = FString(bPlaying && !bPaused ? FStringView("Pause") : (bPaused ? FStringView("Resume") : FStringView("Play"))),
         .PlayIcon = bPlaying && !bPaused ? EUIIcon::Pause : EUIIcon::Play,

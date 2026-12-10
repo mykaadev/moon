@@ -249,7 +249,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
             }
             if (!bHeaderAdded)
             {
-                Rows.Add({.Kind = EPropertyRow::Category, .Label = FString::Format("CATEGORY \xC2\xB7 {}", Category.ToUpper())});
+                Rows.Add({.Kind = EPropertyRow::Category, .Label = Category.ToUpper()});
                 bHeaderAdded = true;
             }
             AddPropertyRows(Rows, Id, PathPrefix, Struct, Property, Object, Context, Depth);

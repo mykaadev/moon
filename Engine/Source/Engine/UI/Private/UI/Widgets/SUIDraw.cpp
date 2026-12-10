@@ -56,7 +56,7 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
 
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     const float Middle = Start.y + Height * 0.5f;
-    const ImU32 AccentColor = FUIImGui::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextFaint);
+    const ImU32 AccentColor = FUIImGui::ToU32(bEnabled ? Style.Colors.Accent : Style.Colors.TextQuiet);
     if (Mark == EUIMenuMark::Check)
     {
         const FString Glyph = SUI::IconText(EUIIcon::Check);
@@ -68,7 +68,7 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
         DrawList->AddCircleFilled(ImVec2(Start.x + MarkWidth * 0.5f, Middle), SUI::Scaled(3.0f), AccentColor);
     }
     const float TextTop = Middle - ImGui::GetTextLineHeight() * 0.5f;
-    DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? FUIStyles::GetToneColor(Style, Tone) : Style.Colors.TextFaint), FUIImGui::Begin(Title), FUIImGui::End(Title));
+    DrawList->AddText(ImVec2(Start.x + MarkWidth + Gap, TextTop), FUIImGui::ToU32(bEnabled ? FUIStyles::GetToneColor(Style, Tone) : Style.Colors.TextQuiet), FUIImGui::Begin(Title), FUIImGui::End(Title));
     if (!Badge.IsEmpty())
     {
         // A small purple tag after the title, such as the mark of an item that a module added
@@ -77,7 +77,7 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
         const ImVec2 Max(Min.x + BadgeText.x + BadgePadding * 2.0f, Middle + BadgeText.y * 0.5f + SUI::Scaled(1.0f));
         const FUIChipColors Chip = FUIStyles::GetChipColors(Style, EUITone::Agent);
         DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Chip.Background), SUI::Scaled(3.0f));
-        DrawList->AddText(ImVec2(Min.x + BadgePadding, Min.y + SUI::Scaled(1.0f)), FUIImGui::ToU32(bEnabled ? Chip.Text : Style.Colors.TextFaint),
+        DrawList->AddText(ImVec2(Min.x + BadgePadding, Min.y + SUI::Scaled(1.0f)), FUIImGui::ToU32(bEnabled ? Chip.Text : Style.Colors.TextQuiet),
             FUIImGui::Begin(Badge), FUIImGui::End(Badge));
     }
     if (!Note.IsEmpty())

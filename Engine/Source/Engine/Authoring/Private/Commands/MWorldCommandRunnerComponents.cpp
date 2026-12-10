@@ -122,7 +122,7 @@ TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringV
     }
     if (Type->bSceneSettings)
     {
-        return MakeError("{} belongs to the scene: change it in World Settings.", Type->Struct->DisplayName);
+        return MakeError("{} belongs to the scene: change it in Details with nothing selected (World Settings).", Type->Struct->DisplayName);
     }
 
     // An instance keeps the components its prefab gives it, so the prefab's changes still reach them

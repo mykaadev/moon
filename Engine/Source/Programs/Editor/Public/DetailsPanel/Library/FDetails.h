@@ -98,13 +98,10 @@ public: // Functions
     // The open scene's settings, shown while nothing is selected
 
     /** The scene's name and icon, with the settings entity */
-    [[nodiscard]] static FWorldSettingsView GetWorldSettings(FDetailsData& Data, class MEditor& Editor);
+    [[nodiscard]] static FWorldSettingsView GetWorldSettings(class MEditor& Editor);
 
     /** The settings entity's components, never filtered */
     [[nodiscard]] static FDetailsComponentsView GetSettingsComponents(FDetailsData& Data, class MEditor& Editor, MEntity Settings);
-
-    /** Ends an edit of the settings when no field is held */
-    static void EndSettingsFrame(FDetailsData& Data, class MEditor& Editor, MEntity Settings, bool bFieldHeld);
 
     // Menus
 

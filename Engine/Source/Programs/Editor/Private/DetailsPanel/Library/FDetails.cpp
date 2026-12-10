@@ -281,17 +281,17 @@ void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
     }
 }
 
-FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Editor)
+FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
 {
     MSceneDocument& Scene = Editor.GetActiveFile();
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
-    if (Data.Edit.IsSet() && Data.Edit->Entity != Settings && Editor.GetSelection() != Data.Edit->Entity)
-    {
-        FDetailsSteps::EndEdit(Data, Editor);
-    }
+    const FString Where = Scene.IsUntitled() ? FString("Not saved yet") : FString::Format("Content/{}", Scene.GetReference());
+    const bool bPlaying = Editor.IsPlaying();
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
-        .Where = Scene.IsUntitled() ? FString("Not saved yet") : FString::Format("Content/{}", Scene.GetReference()),
+        .Where = FString::Format("{} \xC2\xB7 {}", Where,
+            bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it")),
+        .HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal,
         .IconColor = FAssetThumbnails::GetTypeColor(EAssetType::Scene),
         .Settings = Settings,
     };
@@ -300,12 +300,4 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
 FDetailsComponentsView FDetails::GetSettingsComponents(FDetailsData& Data, MEditor& Editor, MEntity Settings)
 {
     return FDetailsSteps::BuildComponents(Data, Editor, Settings, false, false);
-}
-
-void FDetails::EndSettingsFrame(FDetailsData& Data, MEditor& Editor, MEntity Settings, bool bFieldHeld)
-{
-    if (Data.Edit.IsSet() && Data.Edit->Entity == Settings && !bFieldHeld)
-    {
-        FDetailsSteps::EndEdit(Data, Editor);
-    }
 }
