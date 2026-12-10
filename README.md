@@ -53,7 +53,7 @@ Engine/Build.sh --project Projects/MoonMiner --run  # build and play Moon Miner
 The first build takes a few minutes. Then follow the [Getting Started](https://mykaadev.github.io/moon/guides/getting-started/) guide.
 
 > [!NOTE]
-> Windows has a build script, `Engine\Build.bat`, but it is not tested yet.
+> Windows has a build script, `Engine\Build.bat`, but it is not being actively tested, <i>I`m a linux user sorry guys</i>.
 
 ## 📷 Screens
 
