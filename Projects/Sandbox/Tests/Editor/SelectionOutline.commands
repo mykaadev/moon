@@ -1,0 +1,21 @@
+# The selection's outline: two crates that pass through each other, the second one selected. Its
+# picture shows the accent line around the selected crate, full where it is seen and faint where
+# the first crate covers it, with no box around it. Then Show Bounds turned on from the console
+# adds the gray box around it. The scene is never saved
+scene.open --scene=Scenes/Lights/LocalLights
+entity.create --name=Cover --location=[0, 0, 90]
+component.add --entity=Cover --component=StaticMesh
+property.set --entity=Cover --path=StaticMesh.Mesh --value="08021b42-dda3-4325-8dfa-a3a978b69d34"
+entity.create --name=Outlined --location=[50, 50, 30]
+component.add --entity=Outlined --component=StaticMesh
+property.set --entity=Outlined --path=StaticMesh.Mesh --value="08021b42-dda3-4325-8dfa-a3a978b69d34"
+select Outlined
+script.expect --selected=Outlined
+script.expect --selected=Cover --missing
+view.focus
+script.wait --frames=20
+capture.screenshot --file=SelectionOutline/Viewport.png
+editor.ViewportShown Grid,Sprites,Icons,CameraFrames,Bounds
+script.wait --frames=5
+capture.screenshot --file=SelectionOutline/Bounds.png
+editor.ViewportShown Grid,Sprites,Icons,CameraFrames

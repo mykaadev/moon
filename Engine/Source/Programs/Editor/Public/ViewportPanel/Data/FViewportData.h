@@ -87,11 +87,16 @@ struct FViewportData final
     bool bShowSprites = true;
     bool bShowIcons = true;
     bool bShowCameraFrames = true;
-    bool bShowBounds = true;
+    bool bShowBounds = false;
 
     /** True while a prefab's origin, where an instance's place is, shows in its tab */
     bool bShowPivot = true;
+
+    /** The setting that keeps the shown things between runs */
     TSetting<FString> ShowSetting{};
+
+    /** The setting's text the shown things were last read from, so only a new text changes them */
+    TOptional<FString> ShownRead;
 
     /** The world point that was right-clicked, where Place Here puts entities */
     FVector ContextPoint{};

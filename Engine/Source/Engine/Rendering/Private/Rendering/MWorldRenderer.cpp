@@ -58,6 +58,10 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     }
     UpdateInstances(World, Frame.Alpha, Overlay);
     Renderer.StartScene(Frame.Scene, InstanceScene);
+    if (!Frame.Outline.IsEmpty())
+    {
+        Renderer.SetOutline(Frame.Outline);
+    }
     DrawLights(Frame);
     if (Frame.bPartBoxes)
     {

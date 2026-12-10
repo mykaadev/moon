@@ -13,7 +13,7 @@
 // sound plays. It opens through the command asset.view
 //
 //     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
-//     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false);
+//     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false, Colors.TextMuted);
 //     const TArray<FAssetFactSectionView> Facts = FAssetViewer::GetFacts(Data, Editor);
 class FAssetViewer final
 {
@@ -55,9 +55,10 @@ public: // Functions
 
     /**
      * The lines, points and names Mesh draws at the origin: its collision while Debug shows the static colliders, each
-     * socket's point, axes and name with bSockets, and its box with bBounds
+     * socket's point, axes and name with bSockets, and its box in BoundsColor with bBounds
      */
-    [[nodiscard]] static TArray<FDebugShape> GetShapes(const FMeshData& Mesh, const class MDebugDraw* Debug, bool bSockets, bool bBounds);
+    [[nodiscard]] static TArray<FDebugShape> GetShapes(
+        const FMeshData& Mesh, const class MDebugDraw* Debug, bool bSockets, bool bBounds, FColor BoundsColor);
 
     /**
      * The frame the preview's mesh is drawn with in the view Mode: under the preview's own sun and sky with automatic

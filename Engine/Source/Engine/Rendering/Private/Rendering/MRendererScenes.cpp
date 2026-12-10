@@ -23,6 +23,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
         .Instances = &GetInstanceScene(InstanceScene),
         .Lights = {},
         .Shapes = {},
+        .Outline = {},
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
@@ -80,6 +81,14 @@ MInstanceScene& MRenderer::GetInstanceScene(int32 Scene)
     ENGINE_CHECKF(
         InstanceScenes.IsValidIndex(Scene) && InstanceScenes[Scene].IsValid(), "There is no instance scene {}.", Scene);
     return *InstanceScenes[Scene];
+}
+
+void MRenderer::SetOutline(FRenderOutline Outline)
+{
+    if (FDrawScene* const Scene = FindScene(); Scene != nullptr)
+    {
+        Scene->Outline = MoveTemp(Outline);
+    }
 }
 
 void MRenderer::DrawLight(const FRenderLight& Light)

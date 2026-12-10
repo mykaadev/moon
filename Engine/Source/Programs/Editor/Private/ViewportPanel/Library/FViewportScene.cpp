@@ -11,6 +11,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MStaticMesh.h"
+#include "Terrain/Components/TerrainComponents.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/MWorld.h"
 
@@ -108,10 +109,11 @@ TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetI
     return Loaded.IsError() ? nullptr : Loaded.StealValue();
 }
 
-FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
+FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FVector2 Pixel, bool bWait)
 {
-    const TOptional<FMeshHit> Hit = TraceMeshes(
-        Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, Pixel), {});
+    const FViewportPane& Pane = Data.GetPane();
+    const TOptional<FMeshHit> Hit =
+        TraceMeshes(Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel), {}, bWait);
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
@@ -119,7 +121,7 @@ FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Edito
 {
     const FViewportPane& Pane = Data.GetPane();
     if (const TOptional<FMeshHit> Hit =
-            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel), {});
+            TraceMeshes(Editor, World, FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel), {}, true);
         Hit.IsSet())
     {
         return Hit->Location;
@@ -127,7 +129,8 @@ FVector FViewportScene::FindPlacePoint(const FViewportData& Data, MEditor& Edito
     return Pane.View.UnprojectToGround(Pixel, Pane.PictureSize);
 }
 
-TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
+TOptional<FMeshHit> FViewportScene::TraceMeshes(
+    MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored, bool bWait)
 {
     ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
 
@@ -146,7 +149,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(MEditor& Editor, MWorld& World, 
             break;
         }
         const TSharedPtr<const FMeshData> Triangles =
-            Candidate.bPart ? TSharedPtr<const FMeshData>() : GetPickData(Editor, Candidate.Mesh, true);
+            Candidate.bPart ? TSharedPtr<const FMeshData>() : GetPickData(Editor, Candidate.Mesh, bWait);
         if (const TOptional<float> Distance =
                 IntersectMesh(Ray, Candidate.Transform, Candidate.BoundsMin, Candidate.BoundsMax, Triangles.Get());
             Distance.IsSet() && Distance.GetValue() < BestDistance)
@@ -359,7 +362,8 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
     return OutMin.X <= OutMax.X;
 }
 
-void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent)
+void FViewportScene::AddSelectionLines(
+    TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor BoundsColor)
 {
     MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
     TArray<MEntity> Shown;
@@ -374,20 +378,84 @@ void FViewportScene::AddSelectionLines(TArray<FDebugShape>& Lines, const FViewpo
     {
         return FindMeshBox(Assets, Entity, OutMin, OutMax);
     };
-    AddEntityLines(Lines, Data, Shown, Editor.GetSelection(), Accent, FindBounds);
+    AddEntityLines(Lines, Data, Shown, Accent, BoundsColor, FindBounds);
+}
+
+FRenderOutline FViewportScene::MakeOutline(const FViewportData& Data, MEditor& Editor, FColor Accent)
+{
+    FRenderOutline Outline;
+    Outline.Color = Accent;
+    Outline.Scale = Data.Density;
+    if (Editor.IsViewingGame())
+    {
+        return Outline;
+    }
+
+    // An entity under a selected one is already outlined with it
+    for (const MEntity Entity : Editor.GetSelectedEntities())
+    {
+        if (!HasSelectedParent(Editor, Entity))
+        {
+            AddOutlined(Outline.Selected, Entity, INT32_MAX);
+        }
+    }
+
+    // The hover belongs to the world it was found in; the ground, and a group too large to read, show no hover
+    const FViewportPane& Pane = Data.GetPane();
+    const MEntity Hovered = Pane.HoverWorld == Editor.GetShownWorld().GetSerial() ? Pane.HoveredEntity : MEntity();
+    if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && !Hovered.Has<FTerrainComponent>()
+        && !AddOutlined(Outline.Hovered, Hovered, MaxSelectionShapes))
+    {
+        Outline.Hovered.Clear();
+    }
+    return Outline;
+}
+
+bool FViewportScene::AddOutlined(TArray<uint32>& Numbers, MEntity Entity, int32 Limit)
+{
+    if (Numbers.Num() >= Limit)
+    {
+        return false;
+    }
+    Numbers.Add(Entity.GetNumber());
+    for (const MEntity Child : Entity.GetChildren())
+    {
+        if (!AddOutlined(Numbers, Child, Limit))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool FViewportScene::HasSelectedParent(const MEditor& Editor, MEntity Entity)
+{
+    for (MEntity Parent = Entity.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
+    {
+        if (Editor.IsSelected(Parent))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
-    TArrayView<const MEntity> Entities, MEntity Primary, FColor Accent,
+    TArrayView<const MEntity> Entities, FColor Accent, FColor BoundsColor,
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     const FViewportPane& Pane = Data.GetPane();
-    // In the flat views the selection is always seen; in perspective the scene hides it, and the main one shows through faintly
+    // In the flat views the selection is always seen; in perspective the scene hides it, and it shows through faintly
     const bool bPerspective = !Pane.View.GetPose().IsOrthographic();
     const FDebugShape Style{.Kind = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
     if (Entities.Num() > MaxSelectionShapes)
     {
-        AddSelectionBox(Lines, Data, Entities, Style, FindMeshBounds);
+        if (Data.bShowBounds)
+        {
+            FDebugShape Bounds = Style;
+            Bounds.Color = BoundsColor;
+            AddSelectionBox(Lines, Entities, Bounds, FindMeshBounds);
+        }
         return;
     }
     const FCameraView Camera = Pane.View.GetCameraView();
@@ -409,11 +477,11 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
         FVector Max;
         if (Data.bShowBounds && FindMeshBounds(Entity, Min, Max))
         {
-            AddBox(Lines, World, Min, Max, Accent, Style.Thickness, Style.bOnTop);
+            AddBox(Lines, World, Min, Max, BoundsColor, Style.Thickness, Style.bOnTop);
         }
 
-        // The main selection again over everything, faintly, so it is found behind walls
-        if (bPerspective && Entity == Primary)
+        // Again over everything, faintly, so it is found behind walls
+        if (bPerspective)
         {
             const int32 Last = Lines.Num();
             for (int32 Index = First; Index < Last; ++Index)
@@ -427,8 +495,8 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     }
 }
 
-void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewportData& Data,
-    TArrayView<const MEntity> Entities, const FDebugShape& Style,
+void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<const MEntity> Entities,
+    const FDebugShape& Style,
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     // Each entity's mesh box, or a meter around its place
@@ -441,7 +509,7 @@ void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, const FViewport
         FVector BoxMax = World.Location + FVector::One() * 50.0f;
         FVector LocalMin;
         FVector LocalMax;
-        if (Data.bShowBounds && FindMeshBounds(Entity, LocalMin, LocalMax))
+        if (FindMeshBounds(Entity, LocalMin, LocalMax))
         {
             World.TransformBox(LocalMin, LocalMax, BoxMin, BoxMax);
         }

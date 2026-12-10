@@ -69,6 +69,9 @@ struct FRenderFrame final
     /** The debug shapes: the colliders whose categories are on, then the step's shapes */
     TArray<FDebugShape> DebugShapes;
 
+    /** What a tool outlines over the scene; empty in games */
+    FRenderOutline Outline;
+
     /**
      * True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with
      * perspective

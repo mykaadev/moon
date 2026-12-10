@@ -386,7 +386,7 @@ input{font:inherit;color:inherit}
           </svg>
           <sc-for list="{{ p.parts }}" as="o" hint-placeholder-count="6">
             <svg class="vw" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="opacity: {{ o.op }}">
-              <path d="{{ o.hv }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.hvMask }}" opacity="0.5" style="stroke-width: 4"></path>
+              <path d="{{ o.hv }}" fill="none" stroke="{{ accent }}" stroke-linejoin="round" mask="{{ o.hvMask }}" opacity="0.5" style="stroke-width: 3"></path>
               <path class="{{ o.cls }}" d="{{ o.d0 }}" fill="{{ o.f0 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
               <path class="{{ o.cls }}" d="{{ o.d1 }}" fill="{{ o.f1 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>
               <path class="{{ o.cls }}" d="{{ o.d2 }}" fill="{{ o.f2 }}" stroke="{{ o.stroke }}" style="stroke-width: {{ o.sw }}" onClick="{{ o.pick }}" onDoubleClick="{{ o.dbl }}" onMouseEnter="{{ o.enter }}" onMouseLeave="{{ o.leave }}"></path>

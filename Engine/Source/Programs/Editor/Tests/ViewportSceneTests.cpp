@@ -134,8 +134,8 @@ TEST_CASE("In the viewport a dot marks only an entity with no mesh, sprite, ligh
     CHECK_FALSE(FViewportScene::GetBadge(Empty).IsSet());
 }
 
-TEST_CASE("A viewport selection past 256 entities is one box around them all; a few draw their own boxes, the main one "
-          "again on top in perspective")
+TEST_CASE("With Bounds shown, a viewport selection past 256 entities is one neutral box around them all; a few draw "
+          "their own boxes, the main one again on top in perspective; without Bounds, meshes draw no box")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     TArray<MEntity> Entities;
@@ -147,6 +147,7 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     }
     World->RefreshTransforms();
     FViewportData Data;
+    Data.bShowBounds = true;
     Data.GetPane().PictureSize = TestPicture;
     Data.GetPane().View.MoveTo({.View = EEditorView::Perspective});
     const auto FindBounds = [](MEntity, FVector& OutMin, FVector& OutMax)
@@ -156,10 +157,12 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
         return true;
     };
     const FColor Accent{255, 160, 60, 255};
+    const FColor Muted{160, 167, 180, 255};
 
     TArray<FDebugShape> Lines;
-    FViewportScene::AddEntityLines(Lines, Data, Entities, Entities[0], Accent, FindBounds);
+    FViewportScene::AddEntityLines(Lines, Data, Entities, Accent, Muted, FindBounds);
     REQUIRE(Lines.Num() == 12);
+    CHECK(Lines[0].Color == Muted);
     float MinX = FMath::MaxFloat;
     float MaxX = -FMath::MaxFloat;
     for (const FDebugShape& Line : Lines)
@@ -170,26 +173,38 @@ TEST_CASE("A viewport selection past 256 entities is one box around them all; a 
     CHECK(MinX == doctest::Approx(-10.0f));
     CHECK(MaxX == doctest::Approx(29910.0f));
 
-    // Three selected in perspective: their boxes hidden by the scene, and the main one's again on top
+    // Three selected in perspective: their boxes hidden by the scene, and each again faintly on top
     Lines.Clear();
-    FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
-    REQUIRE(Lines.Num() == 48);
+    FViewportScene::AddEntityLines(
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
+    REQUIRE(Lines.Num() == 72);
     int32 OnTop = 0;
     for (const FDebugShape& Line : Lines)
     {
         OnTop += Line.bOnTop ? 1 : 0;
     }
-    CHECK(OnTop == 12);
+    CHECK(OnTop == 36);
 
     // From above, all of them on top, once
     Lines.Clear();
     Data.GetPane().View.MoveTo({.View = EEditorView::Top});
-    FViewportScene::AddEntityLines(Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Entities[0], Accent, FindBounds);
+    FViewportScene::AddEntityLines(
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
     REQUIRE(Lines.Num() == 36);
     for (const FDebugShape& Line : Lines)
     {
         CHECK(Line.bOnTop);
     }
+
+    // Bounds off, as by default: the outline shows the selection, so meshes draw no box
+    Lines.Clear();
+    Data.bShowBounds = false;
+    FViewportScene::AddEntityLines(
+        Lines, Data, TArrayView<const MEntity>(Entities.GetData(), 3), Accent, Muted, FindBounds);
+    CHECK(Lines.IsEmpty());
+    FViewportScene::AddEntityLines(Lines, Data, Entities, Accent, Muted, FindBounds);
+    CHECK(Lines.IsEmpty());
+    CHECK_FALSE(FViewportData{}.bShowBounds);
 }
 
 TEST_CASE("The view's frame marks several sky lights where they are placed, and Unlit is lit by no point or spot light")

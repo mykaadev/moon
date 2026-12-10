@@ -95,7 +95,8 @@ void FEditorScripts::Register(MEditor& Editor)
         .Title = "Expect",
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
-                       "item of that name, the Content Browser has that asset selected, or that document is in front; "
+                       "item of that name, that entity is selected, the Content Browser has that asset selected, or "
+                       "that document is in front; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
@@ -104,6 +105,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "item", .Type = "text", .Description = "The item's label in --menu, such as Save All"},
                 {.Name = "browsed", .Type = "asset", .Description = "The asset the Content Browser has selected, such as Meshes/CellCard"},
                 {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
+                {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
@@ -255,6 +257,13 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
     }
+    else if (const FString* const Chosen = Arguments.Find("selected"))
+    {
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Chosen);
+        ENGINE_RETURN_IF_ERROR(Entity);
+        What = FString::Format("entity '{}' selected", *Chosen);
+        bFound = Editor.IsSelected(*Entity);
+    }
     else if (const FString* const Asset = Arguments.Find("browsed"))
     {
         const TResult<FAssetEntry> Entry = Editor.GetApplication().GetAssetRegistry().Resolve(*Asset);
@@ -269,7 +278,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else
     {
-        return MakeError("script.expect needs --entity, --browsed, --document, or --menu with --item.");
+        return MakeError("script.expect needs --entity, --selected, --browsed, --document, or --menu with --item.");
     }
 
     const bool bMissing = Arguments.IsOn("missing");

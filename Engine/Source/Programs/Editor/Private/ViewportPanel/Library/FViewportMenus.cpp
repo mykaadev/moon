@@ -92,10 +92,21 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
     Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
-        {.Name = "editor.ViewportShow",
+        {.Name = "editor.ViewportShown",
             .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"},
-        FString("Grid,Sprites,Icons,CameraFrames,Bounds"));
+        FString("Grid,Sprites,Icons,CameraFrames"));
+    Data.ShownRead.Reset();
+    ReadShown(Data);
+}
+
+void FViewportMenus::ReadShown(FViewportData& Data)
+{
+    if (!Data.ShowSetting.IsValid() || (Data.ShownRead.IsSet() && Data.ShownRead.GetValue() == Data.ShowSetting.Get()))
+    {
+        return;
+    }
     const FString& Shown = Data.ShowSetting.Get();
+    Data.ShownRead = Shown;
     for (const FViewportShownThing& Thing : ShownThings)
     {
         Data.*Thing.Flag = Shown.Contains(Thing.Name);
@@ -359,5 +370,5 @@ void FViewportMenus::SaveShown(const FViewportData& Data, MEditor& Editor)
             Shown.Add(FString(Thing.Name));
         }
     }
-    Editor.GetApplication().SetUserSetting("editor.ViewportShow", FString::Join(Shown, ","));
+    Editor.GetApplication().SetUserSetting("editor.ViewportShown", FString::Join(Shown, ","));
 }

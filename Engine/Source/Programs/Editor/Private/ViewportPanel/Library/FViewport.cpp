@@ -7,6 +7,7 @@
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
+#include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -27,7 +28,7 @@ static constexpr bool FViewportData::* SnapFlags[] = {
 
 // The settings the viewport keeps between runs
 static constexpr FStringView ViewportSettings[] = {
-    "editor.ViewportShow", "editor.ViewportPanes", "editor.FlySpeed"};
+    "editor.ViewportShown", "editor.ViewportPanes", "editor.FlySpeed"};
 
 void FViewport::Start(FViewportData& Data, MEditor& Editor)
 {
@@ -88,6 +89,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     FViewportPane& Pane = Data.GetPane();
     Pane.PictureSize = Size * Density;
     Data.Density = Density;
+    FViewportMenus::ReadShown(Data);
     // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
     if (Editor.IsEjected() != Data.bWasEjected)
@@ -139,7 +141,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         {
             Editor.Select(PickInPlay(Data, Editor, Mouse));
         }
-        else if (const MEntity Hit = Pick(Data, Editor, Mouse, nullptr); Input.bCtrl)
+        else if (const MEntity Hit = Pick(Data, Editor, Mouse, nullptr, true); Input.bCtrl)
         {
             Editor.ToggleSelected(Hit);
         }
@@ -153,9 +155,9 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     if (!bPlaying && Input.bRightClicked && !bOverNavigation && !Data.bFlew)
     {
         // One trace for both the menu's spot and the pick
-        const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse);
+        const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse, true);
         Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Pane.View.UnprojectToGround(Mouse, Pane.PictureSize);
-        const MEntity Hit = Pick(Data, Editor, Mouse, &Under);
+        const MEntity Hit = Pick(Data, Editor, Mouse, &Under, true);
         Data.bContextOnEntity = Hit.IsValid();
         if (Hit.IsValid() && !Editor.IsSelected(Hit))
         {
@@ -164,6 +166,40 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         return true;
     }
     return false;
+}
+
+void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, bool bOverPicture)
+{
+    // Nothing is hovered while the view moves, the gizmo has the mouse, or Alt makes a click orbit
+    FViewportPane& Pane = Data.GetPane();
+    const bool bMoving = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle || Data.bFlying;
+    const bool bOrbitClick = Input.bAlt && !Pane.View.GetPose().IsOrthographic();
+    if (!bOverPicture || bMoving || bOrbitClick || Editor.IsPlaying() || Data.Drag.Part != EGizmoPart::None
+        || Data.Hovered != EGizmoPart::None)
+    {
+        Pane.HoveredEntity = MEntity();
+        Pane.HoverPixel.Reset();
+        return;
+    }
+
+    // Picking traces meshes, so it runs again only when the mouse, the world, the selection or the document changed
+    const FVector2 Mouse = Input.Mouse * Data.Density;
+    const uint64 World = Editor.GetShownWorld().GetSerial();
+    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
+    if (Pane.HoverPixel.IsSet() && Pane.HoverPixel.GetValue() == Mouse && Pane.HoverWorld == World
+        && Pane.HoverSelection == Editor.GetSelectionSerial() && Pane.HoverChanges == Changes)
+    {
+        return;
+    }
+    Pane.HoverPixel = Mouse;
+    Pane.HoverWorld = World;
+    Pane.HoverSelection = Editor.GetSelectionSerial();
+    Pane.HoverChanges = Changes;
+
+    // Meshes not yet read from disk are hit by their boxes until their triangles arrive
+    ENGINE_TRACE_SCOPE("Editor.Hover");
+    const MEntity Hit = MEditor::GetSelectable(Pick(Data, Editor, Mouse, nullptr, false));
+    Pane.HoveredEntity = Hit.IsValid() && !Editor.IsSelected(Hit) ? Hit : MEntity();
 }
 
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
@@ -422,7 +458,7 @@ void FViewport::EndDropPreview(FViewportData& Data)
     Data.LastPreviewPixel.Reset();
 }
 
-MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced)
+MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced, bool bWait)
 {
     FViewportPane& Pane = Data.GetPane();
     if (!Pane.View.GetPose().IsOrthographic() && Data.bShowIcons)
@@ -445,7 +481,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
             return Quad.Entity;
         }
     }
-    if (const FMeshHit Hit = Traced != nullptr ? *Traced : FViewportScene::PickMesh(Data, Editor, Screen); Hit.Entity.IsValid())
+    if (const FMeshHit Hit = Traced != nullptr ? *Traced : FViewportScene::PickMesh(Data, Editor, Screen, bWait); Hit.Entity.IsValid())
     {
         return Hit.Entity;
     }

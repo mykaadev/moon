@@ -121,6 +121,9 @@ struct FVulkanSceneImages final
     /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
     TArray<TUniquePtr<struct FVulkanImage>> Bloom;
 
+    /** The outline's mask; made the first time a view outlines */
+    TUniquePtr<struct FVulkanImage> OutlineMask;
+
     /** The last frame a view used them */
     uint64 LastFrame = 0;
 };

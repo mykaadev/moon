@@ -38,6 +38,13 @@ public: // Functions
     /** What the mouse did over the picture, the gizmo first, then the navigation, then picking; true when the context menu opens */
     [[nodiscard]] static bool HandleInput(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverNavigation);
 
+    /**
+     * Finds the entity a click in the current pane would select, for its faint outline there, when the mouse, the world,
+     * the selection or the document changed; none when the mouse is off the picture (bOverPicture false), over a gizmo
+     * or the selection, while Alt makes a click orbit, or while the view moves
+     */
+    static void UpdateHover(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverPicture);
+
     /** The tabs over the picture */
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
 
@@ -119,9 +126,11 @@ public: // Functions
 private:
     /**
      * The entity under the picture pixel Screen: a badge, the top sprite, the nearest mesh, else a marker; Traced is a
-     * mesh hit already found, or null
+     * mesh hit already found, or null. bWait reads a mesh's triangles from disk when they are not loaded; without it the
+     * mesh's box stands for them until they arrive
      */
-    [[nodiscard]] static MEntity Pick(FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced);
+    [[nodiscard]] static MEntity Pick(
+        FViewportData& Data, class MEditor& Editor, FVector2 Screen, const struct FMeshHit* Traced, bool bWait);
 
     /** The entity nearest the picture point Mouse while the game plays, through the game's camera */
     [[nodiscard]] static MEntity PickInPlay(const FViewportData& Data, class MEditor& Editor, FVector2 Mouse);

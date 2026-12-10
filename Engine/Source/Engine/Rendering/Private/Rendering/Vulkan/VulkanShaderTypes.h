@@ -338,11 +338,57 @@ struct FShapeConstants final
     float ViewportPosition[2];
     float ViewportSize[2];
 
-    /** The scene's depth image, and 1 for a view without perspective */
+    /** The scene's depth image */
     uint32 DepthTexture;
+
+    /** 1 for a view without perspective */
     uint32 Orthographic;
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
+
+// What the outline's mask shader gets
+struct FOutlineMaskConstants final
+{
+    /** Eye-relative world space to clip space */
+    FMatrix44 ViewProjection;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+
+    /** 0 for the full outline, 1 for the faint one */
+    uint32 Group;
+
+    /** Where the scene's primitives are, each one's place and mesh */
+    VkDeviceAddress Primitives;
+
+    /** Where the scene's sections are, each a run of one primitive's triangles */
+    VkDeviceAddress Sections;
+
+    /** The mask's size in pixels */
+    float Size[2];
+
+    /** The scene's depth image */
+    uint32 DepthTexture;
+
+    /** 1 for a view without perspective */
+    uint32 Orthographic;
+};
+
+// What the outline shader gets
+struct FOutlineConstants final
+{
+    /** The line's color, in display values */
+    float Color[4];
+
+    /** One pixel of the mask, as a share of its size */
+    float Texel[2];
+
+    /** The mask's texture index */
+    uint32 Mask;
+
+    /** Pixels per point of the display */
+    float Scale;
+};
 
 // What the bloom shaders get
 struct FBloomConstants final

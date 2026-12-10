@@ -174,10 +174,10 @@ VkPipelineColorBlendAttachmentState FVulkanPipelines::GetBlend(EBlend Blend)
         .blendEnable = bBlend,
         .srcColorBlendFactor = bBlend ? Source : VK_BLEND_FACTOR_ZERO,
         .dstColorBlendFactor = bBlend ? Kept : VK_BLEND_FACTOR_ZERO,
-        .colorBlendOp = VK_BLEND_OP_ADD,
+        .colorBlendOp = Blend == EBlend::Max ? VK_BLEND_OP_MAX : VK_BLEND_OP_ADD,
         .srcAlphaBlendFactor = bBlend ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ZERO,
         .dstAlphaBlendFactor = bBlend ? KeptAlpha : VK_BLEND_FACTOR_ZERO,
-        .alphaBlendOp = VK_BLEND_OP_ADD,
+        .alphaBlendOp = Blend == EBlend::Max ? VK_BLEND_OP_MAX : VK_BLEND_OP_ADD,
         .colorWriteMask =
             VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };

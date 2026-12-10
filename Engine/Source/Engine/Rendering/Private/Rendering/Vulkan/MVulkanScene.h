@@ -9,8 +9,9 @@
 // The GPU side of 3D scenes: the placed meshes kept in GPU memory and sent only where they
 // changed, the sun's cascaded shadow maps, meshes lit in physical units into an image of scene
 // light with depth, the exposure measured from it, the bloom spread from it, and the tonemapped
-// result drawn into a target. Each view keeps its own exposure and buffers from frame to frame;
-// views of one size share their short-lived images, and every view shares one shadow map
+// result drawn into a target, with the outline a tool asks for around some meshes. Each view keeps
+// its own exposure and buffers from frame to frame; views of one size share their short-lived
+// images, and every view shares one shadow map
 //
 //     Scene.Record(Commands, Frames, DrawScene, ViewKey, TargetSerial, Frame);
 //     // ... inside the target's rendering ...
@@ -35,8 +36,8 @@ public: // Functions
     void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey,
         uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene of the view ViewKey over the target, then its shapes that test depth; Frames counts
-     *  the draws. Recorded inside the target's rendering, after Record */
+    /** Draws the tonemapped scene of the view ViewKey over the target, its shapes that test depth, then the outline it
+     *  asks for; Frames counts the draws. Recorded inside the target's rendering, after Record */
     void Composite(
         VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 

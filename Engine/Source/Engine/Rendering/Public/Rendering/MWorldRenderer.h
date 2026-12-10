@@ -26,8 +26,8 @@ public: // Functions
 
     /**
      * Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights
-     * and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene. with the boxes around
-     * mesh parts while Frame shows them. Warns once each time a frame starts to have several suns, or several sky
+     * and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene, with the boxes around
+     * mesh parts while Frame shows them and the outline Frame asks for. Warns once each time a frame starts to have several suns, or several sky
      * lights, and once for each part name a mesh does not have
      */
     void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);

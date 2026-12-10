@@ -113,6 +113,9 @@ public: // Functions
     /** True when Entity is one of the selected entities */
     [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
 
+    /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
+    [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
+
     /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
     void Select(MEntity Entity);
 
@@ -270,9 +273,6 @@ public: // Functions
     [[nodiscard]] struct FAssetCommandContext GetAssetContext();
 
 private: // Functions
-    /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
-    [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
-
     /** Selects Entities, the last one primary, or the folder Folder; counts a change when it differs from before */
     void SetSelection(TArray<MEntity> Entities, FStringView Folder);
 
