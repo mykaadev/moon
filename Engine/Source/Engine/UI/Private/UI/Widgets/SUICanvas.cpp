@@ -1,5 +1,6 @@
 #include "UI/Widgets/SUICanvas.h"
 
+#include "Strings/Library/FChar.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Widgets/SUI.h"
 
@@ -258,6 +259,55 @@ float SUICanvas::TextWrapped(FVector2 Position, float Width, FStringView Text, F
     DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Position),
         FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text), Width);
     return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text), false, Width).y;
+}
+
+float SUICanvas::TextLines(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const
+{
+    // Each line takes the words that fit; the last line the box holds takes the rest, cut with an ellipsis
+    ImFont* const Font = ImGui::GetFont();
+    const float FontSize = ImGui::GetFontSize();
+    const float Width = FMath::Max(Max.X - Min.X, 1.0f);
+    const float LineHeight = ImGui::GetTextLineHeight();
+    const int32 Lines = FMath::Max(1, static_cast<int32>((Max.Y - Min.Y) / LineHeight));
+    const char* Cursor = FUIImGui::Begin(Text);
+    const char* const End = FUIImGui::End(Text);
+    int32 Drawn = 0;
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToU32(Color));
+    while (Drawn < Lines && Cursor < End)
+    {
+        const ImVec2 LineMin =
+            FUIImGui::ToVec2(Origin + FVector2(Min.X, Min.Y + LineHeight * static_cast<float>(Drawn)));
+        ++Drawn;
+        if (Drawn == Lines)
+        {
+            const ImVec2 LineMax(LineMin.x + Width, LineMin.y + LineHeight);
+            ImGui::RenderTextEllipsis(DrawList, LineMin, LineMax, LineMax.x, Cursor, End, nullptr);
+            break;
+        }
+        const char* LineEnd = Font->CalcWordWrapPosition(FontSize, Cursor, End, Width);
+        LineEnd = LineEnd > Cursor ? LineEnd : End;
+
+        // A word cut in two breaks where a capital starts one of its parts, so "MaterialSpheres" splits as two words
+        if (LineEnd < End && *LineEnd != ' ' && *(LineEnd - 1) != ' ')
+        {
+            for (const char* Split = LineEnd; Split > Cursor + 1 && *(Split - 1) != ' '; --Split)
+            {
+                if (FChar::IsUpper(*Split) && FChar::IsLower(*(Split - 1)))
+                {
+                    LineEnd = Split;
+                    break;
+                }
+            }
+        }
+        DrawList->AddText(Font, FontSize, LineMin, FUIImGui::ToU32(Color), Cursor, LineEnd);
+        Cursor = LineEnd;
+        while (Cursor < End && *Cursor == ' ')
+        {
+            ++Cursor;
+        }
+    }
+    ImGui::PopStyleColor();
+    return LineHeight * static_cast<float>(FMath::Max(Drawn, 1));
 }
 
 void SUICanvas::TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const

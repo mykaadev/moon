@@ -1,5 +1,4 @@
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -41,16 +40,22 @@ public: // Functions
         FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
         FSceneCommands::Register(Commands,
             {.GetScene = [this]() -> MSceneDocument&
-        { return *Scene; },
+        {
+            return *Scene;
+        },
                 .OnSceneAdded = [this]()
-        { REQUIRE(Registry->Rescan().IsOk()); }});
+        {
+            REQUIRE(Registry->Rescan().IsOk());
+        }});
         FPrefabCommands::Register(Commands,
             {
                 .Prefabs = Prefabs.Get(),
                 .Assets = Registry.Get(),
                 .Types = &Types,
                 .OnChanged = [this]()
-        { REQUIRE(Registry->Rescan().IsOk()); },
+        {
+            REQUIRE(Registry->Rescan().IsOk());
+        },
             });
     }
 
@@ -113,7 +118,7 @@ TEST_CASE("Making a prefab writes its files and makes the entities its first ins
 {
     FPrefabCommandTest Test;
     Test.MakeRock();
-    const TResult<FAssetEntry> Prefab = FAssetCommands::FindAsset("Prefabs/Rock/Rock.prefab", *Test.Registry);
+    const TResult<FAssetEntry> Prefab = Test.Registry->Resolve("Prefabs/Rock/Rock.prefab");
     REQUIRE(Prefab.IsOk());
     CHECK(Prefab->Type == EAssetType::Prefab);
     const MEntity Rock = Test.Find("Rock");
@@ -358,7 +363,9 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
 
     const TResult<int32> Saved =
         FPrefabCommands::FollowPrefabs(*Test.World, Test.Types, *Test.Prefabs, [&Prefab]()
-    { return Prefab.Save(); });
+    {
+        return Prefab.Save();
+    });
     REQUIRE(Saved.IsOk());
     CHECK(*Saved >= 1);
     CHECK(Test.Find("Rock").Get<FSpriteComponent>().Tint == FColor::FromHex(0x3060C0));

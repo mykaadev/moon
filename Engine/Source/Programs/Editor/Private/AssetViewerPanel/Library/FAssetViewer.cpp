@@ -3,12 +3,10 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
@@ -39,9 +37,9 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         .Description =
             "Opens a mesh in the Asset Viewer, on its own: its collision, sockets and box, and what its file holds.",
         .Inputs = {{.Name = "asset",
-            .Type = "asset id or path",
+            .Type = "asset",
             .bRequired = true,
-            .Description = "The asset's id, or its path in Content such as Meshes/Rover.glb"}},
+            .Description = "The mesh's name, its path in Content such as Meshes/Rover, or its id"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString* const Asset = Arguments.Find("asset");
@@ -57,23 +55,19 @@ void FAssetViewer::Stop(FAssetViewerData& Data)
 
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
 {
-    const TResult<FAssetEntry> Found = FAssetCommands::FindAsset(Asset, Editor.GetApplication().GetAssetRegistry());
+    const TResult<FAssetEntry> Found = Editor.GetApplication().GetAssetRegistry().Resolve(Asset, EAssetType::Mesh);
     ENGINE_RETURN_IF_ERROR(Found);
     const FAssetEntry& Entry = Found.GetValue();
-    if (Entry.Type != EAssetType::Mesh)
-    {
-        return MakeError("{} is not a mesh: the Asset Viewer shows meshes.", FPath::GetFileName(Entry.SourcePath));
-    }
 
     // A world of its own with only the mesh, read for its collision, sockets and report
     Data.Asset = Entry.Id;
-    Data.Preview = MakePreview(Entry.Id, FPath::GetBaseFileName(Entry.SourcePath));
+    Data.Preview = MakePreview(Entry.Id, MAssetRegistry::GetDisplayName(Entry));
     Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
     Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
     Data.bFramed = false;
     Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     Editor.GetApplication().GetUI().FocusPanel(PanelId);
-    return FCommandResult{.Message = FString::Format("Viewing {}.", FPath::GetFileName(Entry.SourcePath))};
+    return FCommandResult{.Message = FString::Format("Viewing {}.", MAssetRegistry::GetDisplayName(Entry))};
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
@@ -225,5 +219,5 @@ FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, co
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
-    return Entry != nullptr ? FPath::GetFileName(Entry->SourcePath) : FString();
+    return Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString();
 }

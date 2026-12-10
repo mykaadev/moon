@@ -28,7 +28,10 @@ public: // Functions
         FWorldCommands::Register(Commands, {.Types = &Types});
         FSceneCommands::Register(Commands,
             {.GetScene = [this]() -> MSceneDocument&
-        { return Scene; },
+        {
+            return Scene;
+        },
+                .Assets = Registry.Get(),
                 .OnSceneAdded = [this]()
         {
             (void)FAssetImporter::ImportNewFiles(Content);
@@ -60,7 +63,9 @@ public: // Functions
             .Types = &Types,
             .ProjectFile = ProjectFile,
             .OnChanged = [this]()
-        { Rescan(); }};
+        {
+            Rescan();
+        }};
     }
 
     /** Runs Line and checks that it worked */
@@ -87,7 +92,7 @@ public: // Functions
     /** The asset at Path in Content */
     [[nodiscard]] FAssetEntry Find(FStringView Path) const
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(Path, *Registry);
+        const TResult<FAssetEntry> Entry = Registry->Resolve(Path);
         INFO(Path);
         REQUIRE(Entry.IsOk());
         return *Entry;
@@ -142,7 +147,7 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
 {
     FAssetCommandTest Test;
     const FAssetId Ship = Test.GetShipId();
-    CHECK(Test.Run("asset.rename --asset=Sprites/Ship.png --name=Lander").Message.Contains("keeps its id"));
+    CHECK(Test.Run("asset.rename Sprites/Ship --name=Lander").Message == "Renamed Ship to Lander.");
     CHECK(Test.Find("Sprites/Lander.png").Id == Ship);
     CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Test.Content, "Sprites/Ship.png.meta")));
 
@@ -154,9 +159,10 @@ TEST_CASE("Renaming and moving an asset keeps its id, so references still find i
     const FAssetId Arena = Test.Find("Scenes/Arena").Id;
     Test.Run("asset.rename --asset=Scenes/Arena --name=Crater");
     CHECK(Test.Find("Scenes/Crater/Crater.scene").Id == Arena);
-    Test.Run("scene.open --scene=Scenes/Crater");
+    Test.Run("scene.open Crater");
     CHECK(Test.World->GetEntityCount() == 2);
-    CHECK(Test.Fail("asset.delete --asset=Scenes/Crater").Contains("open scene"));
+    CHECK(Test.Fail("asset.delete Crater").Contains("Crater is the open scene"));
+    CHECK(Test.Fail("scene.open Lander").Contains("No scene is named 'Lander'"));
     CHECK(Test.Fail(FString::Format("asset.rename --asset={} --name=Bad/Name", Ship.ToString())).Contains("slashes"));
 }
 
@@ -167,6 +173,16 @@ TEST_CASE("A duplicate has a new id; a delete with references takes --force and 
     const FAssetEntry Copy = Test.Find("Sprites/Ship_2.png");
     CHECK(Copy.Id != Test.GetShipId());
     Test.Run("asset.duplicate --asset=Scenes/Arena");
+
+    // A name two assets share fails through a command too, and lists both
+    Test.Run("asset.move Sprites/Ship_2.png --folder=Sprites/Copies");
+    Test.Run("asset.rename Sprites/Copies/Ship_2 --name=Ship");
+    const FString Ambiguous = Test.Fail("asset.delete Ship");
+    CHECK(Ambiguous.Contains("Content/Sprites/Ship (texture)"));
+    CHECK(Ambiguous.Contains("Content/Sprites/Copies/Ship (texture)"));
+    CHECK(Test.Find("Sprites/Copies/Ship.png").Id == Copy.Id);
+    Test.Run("asset.rename Sprites/Copies/Ship.png --name=Ship_2");
+    Test.Run("asset.move Sprites/Copies/Ship_2 --folder=Sprites");
     CHECK(Test.Find("Scenes/Arena_2/Arena_2.scene").Id != Test.Find("Scenes/Arena").Id);
 
     CHECK(Test.Fail("asset.delete --asset=Sprites/Ship.png").Contains("2 references will break"));
@@ -206,7 +222,8 @@ TEST_CASE("Importing copies a file into Content with a new id")
     const FString Outside = FPath::Combine(Test.Project, "Rock.png");
     REQUIRE(FFileSystem::WriteTextFile(Outside, "not a real picture").IsOk());
     CHECK(Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside))
-            .Message.Contains("as Texture"));
+              .Message
+        == "Imported Rock (Texture).");
     CHECK(Test.Find("Sprites/Rocks/Rock.png").Id.IsValid());
     Test.Run(FString::Format("asset.import --file={} --folder=Sprites/Rocks", Outside));
     CHECK(Test.Find("Sprites/Rocks/Rock_2.png").Id != Test.Find("Sprites/Rocks/Rock.png").Id);

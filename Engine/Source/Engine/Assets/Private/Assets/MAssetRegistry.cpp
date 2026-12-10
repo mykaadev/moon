@@ -102,8 +102,120 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries() const
         Sorted.Add(Entry);
     }
     Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
-    { return Left.SourcePath < Right.SourcePath; });
+    {
+        return Left.SourcePath < Right.SourcePath;
+    });
     return Sorted;
+}
+
+FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
+{
+    const FString Content = FPath::Normalize(ContentDirectory);
+    const FString Source = FPath::Normalize(Entry.SourcePath);
+    const FString Prefix = FString::Format("{}/", Content);
+    return Source.StartsWith(Prefix, ECaseSensitivity::Insensitive) ? FString(Source.View().Mid(Prefix.Len())) : Source;
+}
+
+FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
+{
+    const FString Folder = FPath::GetDirectory(GetContentPath(Entry));
+    return Folder.IsEmpty() ? FString::Format("Content/{}", GetDisplayName(Entry))
+                            : FString::Format("Content/{}/{}", Folder, GetDisplayName(Entry));
+}
+
+FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
+{
+    return FPath::GetBaseFileName(Entry.SourcePath);
+}
+
+FString MAssetRegistry::GetNoun(EAssetType Type)
+{
+    return Type == EAssetType::InputActions ? FString("input actions") : FString(FAssetTypes::GetName(Type)).ToLower();
+}
+
+TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const EAssetType> Kinds) const
+{
+    TArray<FString> Nouns;
+    for (const EAssetType Kind : Kinds)
+    {
+        Nouns.Add(GetNoun(Kind));
+    }
+    const FString Noun = Nouns.IsEmpty() ? FString("asset") : FString::Join(Nouns, " or ");
+    const auto IsWanted = [Kinds](EAssetType Type)
+    {
+        return Kinds.IsEmpty() || Kinds.Contains(Type);
+    };
+
+    // An id names one asset, which must be of a kind asked for
+    if (const TOptional<FAssetId> Id = FAssetId::Parse(Text); Id.IsSet())
+    {
+        const FAssetEntry* const Entry = Find(Id.GetValue());
+        if (Entry == nullptr)
+        {
+            return MakeError("No asset has the id {}.", Text);
+        }
+        if (!IsWanted(Entry->Type))
+        {
+            return MakeError("{} is a {}, not a {}.", GetDisplayName(*Entry), GetNoun(Entry->Type), Noun);
+        }
+        return *Entry;
+    }
+
+    // An exact path wins; otherwise every asset the text could name is a match
+    FString Wanted = FPath::Normalize(Text.TrimStartAndEnd());
+    if (Wanted.StartsWith("Content/"))
+    {
+        Wanted = FString(Wanted.View().Mid(FStringView("Content/").Len()));
+    }
+    TArray<FAssetEntry> Matches;
+    for (const auto& [Id, Entry] : Entries)
+    {
+        if (!IsWanted(Entry.Type))
+        {
+            continue;
+        }
+        const FString Path = GetContentPath(Entry);
+        if (Path == Wanted)
+        {
+            return Entry;
+        }
+        if (IsNamedBy(Path, Entry.Type, Wanted))
+        {
+            Matches.Add(Entry);
+        }
+    }
+    if (Matches.Num() == 1)
+    {
+        return Matches[0];
+    }
+    if (Matches.IsEmpty())
+    {
+        return MakeError("No {} is named '{}'. Give its name, its path in Content, or its id.", Noun, Wanted);
+    }
+    TArray<FString> Paths;
+    for (const FAssetEntry& Match : Matches)
+    {
+        Paths.Add(FString::Format("{} ({})", GetDisplayPath(Match), GetNoun(Match.Type)));
+    }
+    Paths.Sort();
+    return MakeError("'{}' names {} assets: {}. Give its path.", Wanted, Matches.Num(), FString::Join(Paths, ", "));
+}
+
+bool MAssetRegistry::IsNamedBy(FStringView Path, EAssetType Type, FStringView Wanted)
+{
+    const FString Name = FPath::GetBaseFileName(Path);
+    if (!Wanted.Contains("/"))
+    {
+        const FString Compact = FString(Wanted).Replace(" ", "");
+        return Compact.Equals(Name.Replace(" ", ""), ECaseSensitivity::Insensitive)
+            || Compact.Equals(FPath::GetFileName(Path).Replace(" ", ""), ECaseSensitivity::Insensitive);
+    }
+    const FString Folder = FPath::GetDirectory(Path);
+    const FString WithoutExtension = Folder.IsEmpty() ? Name : FString::Format("{}/{}", Folder, Name);
+    const bool bFolderAsset = Type == EAssetType::Scene || Type == EAssetType::Prefab;
+    return Wanted.Equals(Path, ECaseSensitivity::Insensitive)
+        || Wanted.Equals(WithoutExtension, ECaseSensitivity::Insensitive)
+        || (bFolderAsset && Wanted.Equals(Folder, ECaseSensitivity::Insensitive));
 }
 
 TResult<void> MAssetRegistry::Rescan()

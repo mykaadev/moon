@@ -56,7 +56,7 @@ TResult<void> MCliSession::Start()
     {
         return *Scene;
     };
-    FSceneCommands::Register(Commands, {.GetScene = GetScene, .OnSceneAdded = Rescan});
+    FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
     FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
     FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
 
@@ -75,7 +75,7 @@ TResult<void> MCliSession::OpenScene(FStringView Reference, FAssetId StartupScen
     {
         if (const FAssetEntry* const Entry = Assets->Find(StartupScene))
         {
-            Wanted = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, *Assets));
+            Wanted = FPath::GetDirectory(Assets->GetContentPath(*Entry));
         }
     }
     if (Wanted.IsEmpty())
@@ -118,10 +118,12 @@ FString MCliSession::Help(FStringView Id) const
         {
             return FString::Format("There is no command '{}'. \"help\" lists them.", Id);
         }
-        TArray<FString> Lines{FString::Format("{} \xE2\x80\x94 {}", Command->Id, Command->Title), Command->Description};
+        TArray<FString> Lines{MCommands::GetUsage(*Command),
+            FString::Format("{} \xE2\x80\x94 {}", Command->Title, Command->Description)};
         for (const FCommandInput& Input : Command->Inputs)
         {
-            Lines.Add(FString::Format("  --{}{}  {}{}", Input.Name, Input.bRequired ? " (required)" : "", Input.Type, Input.Description.IsEmpty() ? FString() : FString::Format(": {}", Input.Description)));
+            Lines.Add(FString::Format("  --{}  {}{}", Input.Name, Input.Type,
+                Input.Description.IsEmpty() ? FString() : FString::Format(": {}", Input.Description)));
         }
         Lines.Add(Command->bUndoable ? FString("Undoable.") : FString("Not undoable."));
         return FString::Join(Lines, "\n");

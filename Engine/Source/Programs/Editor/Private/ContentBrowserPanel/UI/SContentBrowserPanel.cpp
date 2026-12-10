@@ -265,8 +265,8 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Padding = SUI::Scaled(4.0f);
     const float PictureHeight = SUI::Scaled(FContentBrowser::GetPictureHeight(Data));
-    const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + SUI::GetLineHeight(EUIFont::Small)
-        + SUI::GetLineHeight(EUIFont::Section);
+    const float LineHeight = SUI::GetLineHeight(EUIFont::Small);
+    const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + LineHeight * 3.0f;
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
 
     // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
@@ -292,18 +292,17 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     }
 
     // The picture of what the asset is
-    SAssetThumbnail::Draw(Canvas, Tile.Thumbnail, {Padding, Padding}, {Size.X - Padding, Padding + PictureHeight}, SUI::Scaled(3.0f));
     const float PictureBottom = Padding + PictureHeight;
+    SAssetThumbnail::Draw(Canvas, Tile.Thumbnail, {Padding, Padding}, {Size.X - Padding, PictureBottom}, SUI::Scaled(3.0f));
 
-    // The name, then the kind
+    // The name in up to two lines, then the kind in its color
     const float NameTop = PictureBottom + SUI::Scaled(3.0f);
     {
         const SUIFontScope Small(EUIFont::Small);
-        Canvas.TextInBox({Padding, NameTop}, {Size.X - Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.Name, Colors.Text);
-    }
-    {
-        const SUIFontScope Section(EUIFont::Section);
-        Canvas.Text({Padding, NameTop + SUI::GetLineHeight(EUIFont::Small)}, Tile.TypeName, Tile.Thumbnail.Color);
+        const float NameHeight =
+            Canvas.TextLines({Padding, NameTop}, {Size.X - Padding, NameTop + LineHeight * 2.0f}, Tile.Name, Colors.Text);
+        Canvas.TextInBox({Padding, NameTop + NameHeight}, {Size.X - Padding, NameTop + NameHeight + LineHeight},
+            Tile.TypeName, Tile.Thumbnail.Color);
     }
     if (Canvas.WasRightClicked())
     {
@@ -382,6 +381,7 @@ void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
     {
         SUI::Property("Path");
         SUI::TextInFont(Details.Path, EUIFont::MonoSmall, EUITone::Normal);
+        SUI::Tooltip(Details.Path);
         SUI::Property("GUID");
         SUI::TextInFont(Details.ShortId, EUIFont::MonoSmall, EUITone::Normal);
         SUI::Tooltip(Details.FullId);
@@ -479,7 +479,8 @@ void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
         {
             FContentBrowser::SelectDependency(Data, Dependency.Id);
         }
-        SUI::TextInFont(Dependency.Path, EUIFont::MonoSmall, EUITone::Muted);
+        SUI::Tooltip(Dependency.Path);
+        SUI::TextInFont(Dependency.Name, EUIFont::Small, EUITone::Muted);
     }
 }
 

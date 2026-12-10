@@ -315,8 +315,8 @@ struct FDocumentTabView final
 // The strip under the tabs while a prefab's tab is active: which prefab, and what the view shows of it
 struct FPrefabStripView final
 {
-    /** The prefab, such as "Prefabs/Ship"; empty while a scene's tab is active */
-    FString Path{};
+    /** The prefab's name, such as "Ship"; empty while a scene's tab is active */
+    FString Name{};
 
     /** Its asset id */
     FString Id{};

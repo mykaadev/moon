@@ -267,7 +267,7 @@ void MEditor::SimulatePrefab()
     }
     CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
     bSimulatingPrefab = true;
-    FLog::Info(LogEditor, "Simulating {}.", GetActiveFile().GetReference());
+    FLog::Info(LogEditor, "Simulating {}.", GetActiveFile().GetName());
 }
 
 void MEditor::CopyIntoPlayWorld(MWorld& World)

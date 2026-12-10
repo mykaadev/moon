@@ -6,7 +6,7 @@
 // The log category of failed commands
 static constexpr FLogCategory LogCommands{"Commands"};
 
-TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words)
+TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words, const FCommandDesc& Command)
 {
     MCommandArguments Arguments;
     for (const FString& Word : Words)
@@ -17,21 +17,27 @@ TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Wo
             const int32 Equals = Pair.Find("=");
             if (Equals == 0 || Pair.IsEmpty())
             {
-                return MakeError("'{}' has no name; write --name=value.", Word);
+                return MakeError("'{}' has no input name. Use: {}", Word, MCommands::GetUsage(Command));
             }
-            if (Equals < 0)
+            const FString Name(Equals < 0 ? Pair : Pair.Left(Equals));
+            if (Arguments.Find(Name) != nullptr)
             {
-                Arguments.Values.Add({.Name = FString(Pair), .Value = "true"});
+                return MakeError("{} is given twice. Use: {}", Name, MCommands::GetUsage(Command));
             }
-            else
-            {
-                Arguments.Values.Add({.Name = FString(Pair.Left(Equals)), .Value = FString(Pair.Mid(Equals + 1))});
-            }
+            Arguments.Values.Add({.Name = Name, .Value = Equals < 0 ? FString("true") : FString(Pair.Mid(Equals + 1))});
             continue;
         }
+
+        // The first words give the input that needs no name
         if (Arguments.Values.IsEmpty())
         {
-            return MakeError("'{}' needs a name before it, such as --name={}.", Word, Word);
+            const FCommandInput* const Positional = MCommands::FindPositionalInput(Command);
+            if (Positional == nullptr)
+            {
+                return MakeError("{} takes no input without a name. Use: {}", Command.Id, MCommands::GetUsage(Command));
+            }
+            Arguments.Values.Add({.Name = Positional->Name, .Value = FString(Word)});
+            continue;
         }
         FString& Value = Arguments.Values.Last().Value;
         Value.Append(Value.IsEmpty() ? FStringView() : FStringView(" "));
@@ -180,7 +186,9 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     {
         if (Input.bRequired && Arguments.Find(Input.Name) == nullptr)
         {
-            return CountRun(Line, Source, MakeError("{} needs --{}. Use: {}", Id, Input.Name, GetUsage(*Command)));
+            const FString Shown = &Input == FindPositionalInput(*Command) ? FString::Format("<{}>", Input.Name)
+                                                                          : FString::Format("--{}", Input.Name);
+            return CountRun(Line, Source, MakeError("{} needs {}. Use: {}", Id, Shown, GetUsage(*Command)));
         }
     }
     if (Command->CanRun && !Command->CanRun())
@@ -224,8 +232,13 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     {
         return CountRun(Line, Source, MakeError("The line has no command."));
     }
+    const FCommandDesc* const Command = Find(Words[0]);
+    if (Command == nullptr)
+    {
+        return CountRun(Line, Source, MakeError("There is no command '{}'.", Words[0]));
+    }
     const TResult<MCommandArguments> Arguments =
-        MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1));
+        MCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1), *Command);
     if (Arguments.IsError())
     {
         return CountRun(Line, Source, TResult<FCommandResult>(Arguments.GetError()));
@@ -233,13 +246,37 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     return Run(Words[0], *Arguments, Source);
 }
 
-FString MCommands::GetUsage(const FCommandDesc& Command)
+const FCommandInput* MCommands::FindPositionalInput(const FCommandDesc& Command)
 {
-    FString Usage(Command.Id);
     for (const FCommandInput& Input : Command.Inputs)
     {
-        Usage.Append(Input.bRequired ? FString::Format(" --{}=<{}>", Input.Name, Input.Type)
-                                     : FString::Format(" [--{}=<{}>]", Input.Name, Input.Type));
+        if (Input.bRequired)
+        {
+            return &Input;
+        }
+    }
+
+    // Without a required input, the first one, unless it is a switch
+    return Command.Inputs.IsEmpty() || Command.Inputs[0].Type == "bool" ? nullptr : &Command.Inputs[0];
+}
+
+FString MCommands::GetUsage(const FCommandDesc& Command)
+{
+    // The input without a name must be typed first, so the usage shows it first
+    const FCommandInput* const Positional = FindPositionalInput(Command);
+    FString Usage(Command.Id);
+    if (Positional != nullptr)
+    {
+        Usage.Append(Positional->bRequired ? FString::Format(" <{}>", Positional->Name)
+                                           : FString::Format(" [<{}>]", Positional->Name));
+    }
+    for (const FCommandInput& Input : Command.Inputs)
+    {
+        if (&Input != Positional)
+        {
+            Usage.Append(Input.bRequired ? FString::Format(" --{}=<{}>", Input.Name, Input.Type)
+                                         : FString::Format(" [--{}=<{}>]", Input.Name, Input.Type));
+        }
     }
     return Usage;
 }

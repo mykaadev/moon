@@ -24,7 +24,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
-| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view --asset=Meshes/Rover.glb`): what its file holds, its collision, sockets and box |
+| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view Rover`): what its file holds, its collision, sockets and box |
 | **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -102,12 +102,18 @@ console line  ─┤                   (before / after snapshots)
 CLI, script   ─┘
 ```
 
-A command is an id with `--name=value` inputs:
+A command is an id with `--name=value` inputs. Its first required input, or else its first input that is not a switch, can go first without its name:
 
 ```text
-entity.create --name=Rock --location=[0, 120, 0]
+entity.create Rock --location=[0, 120, 0]
 property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
+scene.open ManyLights
+asset.open Meshes/Rover
 ```
+
+That input must come before any `--name`: words after `--name=value` continue its value, so `--name=Big Rock` is one name. `asset.open` opens any scene, prefab or mesh where it is edited.
+
+An asset input takes the asset's name, its path in Content with or without the extension, or its id. A name two assets share fails and lists both paths; a command that wants one kind, such as `scene.open`, only looks at assets of that kind. A wrong input fails with the command's usage, such as `Use: scene.open <scene> [--discard=<bool>]`.
 
 A switch, such as `play.start --simulate`, is on when given alone or with any value but `false`. A menu item that a command can do runs that command, so the menu, the palette and the console never drift apart.
 
@@ -132,8 +138,8 @@ A command file is console lines, one a line; `#` starts a comment:
 
 ```text
 # Shots.commands
-scene.open --scene=Scenes/Arena
-entity.create --name=Rock --location=[0, 120, 0]
+scene.open Arena
+entity.create Rock --location=[0, 120, 0]
 script.wait --frames=10
 capture.screenshot --file=Saved/Shots/Arena.png
 capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
@@ -207,7 +213,7 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ## The Asset Viewer
 
 ```
-asset.view --asset=Meshes/Lamp.glb
+asset.view Lamp
 show colliders
 ```
 

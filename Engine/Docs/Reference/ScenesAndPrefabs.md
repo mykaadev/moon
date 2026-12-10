@@ -70,7 +70,7 @@ In Details, an instance shows a **PREFAB** bar with **Revert** (back to the pref
 
 ## Editing a prefab
 
-Double-click a prefab in the Content Browser, or run `prefab.edit --prefab=Prefabs/Ship`. It opens in a tab of its own. **Simulate** in that tab runs its behaviors, physics and flipbooks; Stop puts it back. Save writes it, and the open scene's instances follow at once.
+Double-click a prefab in the Content Browser, or run `prefab.edit Ship`. It opens in a tab of its own. **Simulate** in that tab runs its behaviors, physics and flipbooks; Stop puts it back. Save writes it, and the open scene's instances follow at once.
 
 To make a prefab, select an entity and run **Make Prefab** (`prefab.create`). To place one, drag it from the Content Browser into the viewport, or run `prefab.place --prefab=Prefabs/Rocks/LargeRock --location=[300, 0, 0]`.
 

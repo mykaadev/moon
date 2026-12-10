@@ -89,10 +89,12 @@ public: // Functions
     /** Every scene in the content folder, as references such as "Scenes/Arena", sorted */
     [[nodiscard]] TArray<FString> ListScenes() const;
 
-    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab */
+    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab, or the
+     *  folder's only .prefab file when it has another name */
     [[nodiscard]] static FString GetPrefabFile(FStringView ContentDirectory, FStringView Reference);
 
-    /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene */
+    /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene, or the
+     *  folder's only .scene file when it has another name */
     [[nodiscard]] static FString GetSceneFile(FStringView ContentDirectory, FStringView Reference);
 
     /** Checks that Name can name a scene: letters, digits, _ and -, starting with a letter */
@@ -103,6 +105,10 @@ public: // Functions
     [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
 
 private: // Functions
+    /** The file with the extension Extension in the folder Reference of ContentDirectory: the one named after the
+     *  folder, else the folder's only file with that extension, else the one named after the folder all the same */
+    [[nodiscard]] static FString FindFile(FStringView ContentDirectory, FStringView Reference, FStringView Extension);
+
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;
 

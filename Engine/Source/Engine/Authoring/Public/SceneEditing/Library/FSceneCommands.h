@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/AssetsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "SceneEditing/ScenesTypes.h"
@@ -8,7 +9,7 @@
 // fails unless --discard is given
 //
 //     FSceneCommands::Register(Commands, {.GetScene = [&]() -> MSceneDocument& { return Scene; }});
-//     Commands.RunLine("scene.open --scene=Scenes/Arena", EChangeSource::Console);
+//     Commands.RunLine("scene.open Arena", EChangeSource::Console);
 class FSceneCommands final
 {
 public: // Functions
@@ -18,6 +19,10 @@ public: // Functions
     static void Register(MCommands& Commands, const FSceneCommandContext& Context);
 
 private: // Functions
+    /** The folder in Content of the scene or prefab, of the kind Kind, that Text names */
+    [[nodiscard]] static TResult<FString> FindFolder(
+        FStringView Text, EAssetType Kind, const FSceneCommandContext& Context);
+
     /** scene.new */
     [[nodiscard]] static TResult<FCommandResult> New(
         const MCommandArguments& Arguments, const FSceneCommandContext& Context);

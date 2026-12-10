@@ -27,13 +27,13 @@ FRunResult FContentBrowserSteps::ViewAsset(MEditor& Editor, const FAssetEntry& E
 
 void FContentBrowserSteps::EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const FString Reference = FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry()));
+    const FString Reference = FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry));
     (void)Editor.RunCommand("prefab.edit", MCommandArguments().Set("prefab", Reference));
 }
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const FString Path = FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry());
+    const FString Path = Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry);
     const FString Directory = FPath::GetDirectory(Path);
     return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
 }
@@ -196,7 +196,7 @@ FRunResult FContentBrowserSteps::PlaySound(FContentBrowserData& Data, MEditor& E
     const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Entry.Id);
     if (!Sound.IsValid())
     {
-        return {.Message = FString::Format("{} cannot be read.", FPath::GetFileName(Entry.SourcePath)), .Kind = EUINotify::Warning};
+        return {.Message = FString::Format("{} cannot be read.", MAssetRegistry::GetDisplayName(Entry)), .Kind = EUINotify::Warning};
     }
     Data.Hearing = Audio.Play(Sound);
     return {};
@@ -204,7 +204,7 @@ FRunResult FContentBrowserSteps::PlaySound(FContentBrowserData& Data, MEditor& E
 
 void FContentBrowserSteps::OpenScene(MEditor& Editor, const FAssetEntry& Entry)
 {
-    FSceneDialogs::Open(Editor, FPath::GetDirectory(FAssetCommands::GetContentPath(Entry, Editor.GetApplication().GetAssetRegistry())));
+    FSceneDialogs::Open(Editor, FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry)));
 }
 
 FRunResult FContentBrowserSteps::OpenWithSystem(FStringView Path)

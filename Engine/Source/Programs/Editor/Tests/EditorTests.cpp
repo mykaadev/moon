@@ -1,7 +1,10 @@
+#include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "Scripts/Data/FEditorScriptData.h"
@@ -235,6 +238,36 @@ TEST_CASE("A mesh part's name picks from the parts of the mesh beside it, Body f
     CHECK(Picker.bMissing);
     CHECK(FProperties::Pick(*Part, Context, 0, {}));
     CHECK(Mesh.Part.IsEmpty());
+}
+
+TEST_CASE("An asset field shows the asset by its name, without the extension, and its file in the tooltip")
+{
+    const FString Content =
+        FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EditorTests-{}", FGuid::NewGuid()));
+    const FAssetId Crate = FAssetId::New();
+    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Content, "Meshes")).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb"), "bytes").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb.meta"),
+        FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Crate))
+            .IsOk());
+    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Content);
+    REQUIRE(Registry.IsOk());
+
+    FStaticMeshComponent Mesh{.Mesh = Crate};
+    const FPropertyGridContext Context{.Assets = Registry.GetValue().Get()};
+    const TArray<FPropertyRowView> Rows =
+        FProperties::BuildRows("Mesh", FReflection::GetStruct<FStaticMeshComponent>(), &Mesh, Context);
+    const FPropertyRowView* const Field = Rows.FindByPredicate([](const FPropertyRowView& Row)
+    {
+        return Row.Property != nullptr && Row.Property->Name == "Mesh";
+    });
+    REQUIRE(Field != nullptr);
+    const FPropertyPickerView Picker = FProperties::DescribePicker(*Field, Context);
+    CHECK(Picker.Label == "Crate");
+    CHECK(Picker.Choices.Contains(FString("Crate")));
+    CHECK(Picker.Tooltip.Contains("Content/Meshes/Crate.glb"));
+    CHECK(!Picker.Tooltip.Contains(Content));
+    (void)FFileSystem::DeleteDirectoryRecursively(Content);
 }
 
 TEST_CASE("A command file runs its lines trimmed, without blank lines and comments")

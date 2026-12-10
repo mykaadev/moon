@@ -11,7 +11,7 @@
 // collision, sockets and bounds drawn in the scene and what the file holds written over it. It
 // opens through the command asset.view
 //
-//     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Meshes/Rover.glb"));
+//     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
 //     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false);
 class FAssetViewer final
 {

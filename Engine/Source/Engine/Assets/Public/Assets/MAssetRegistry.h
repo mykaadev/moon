@@ -65,9 +65,39 @@ public: // Functions
     /** The scanned directory */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
 
+    /** The path of Entry in the content directory, such as "Sprites/Ship.png" */
+    [[nodiscard]] FString GetContentPath(const FAssetEntry& Entry) const;
+
+    /** The path people see for Entry: in Content and without the extension, such as "Content/Meshes/Crate" */
+    [[nodiscard]] FString GetDisplayPath(const FAssetEntry& Entry) const;
+
+    /** The name people see for Entry: its file's name without the extension, such as "Ship" */
+    [[nodiscard]] static FString GetDisplayName(const FAssetEntry& Entry);
+
+    /**
+     * The asset that Text names, of one of the kinds Kinds when any are given. Text is an id, a path in the content
+     * directory with or without its extension, the folder of a scene or a prefab, or a name unique among the assets
+     * of those kinds, compared without spaces. An ambiguous name fails with the paths of every match
+     */
+    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, TArrayView<const EAssetType> Kinds = {}) const;
+
+    /** The asset that Text names, of the kind Kind */
+    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, EAssetType Kind) const
+    {
+        return Resolve(Text, TArrayView<const EAssetType>(&Kind, 1));
+    }
+
+    /** The word for Type in messages, such as "texture" or "input actions" */
+    [[nodiscard]] static FString GetNoun(EAssetType Type);
+
 private:
     /** Constructor */
     explicit MAssetRegistry(FStringView InContentDirectory);
+
+    /** True when Wanted names the asset at Path of the kind Type: without a slash, by its name with or without the
+     *  extension and spaces; with one, by its path with or without the extension, or, for a scene or a prefab, by
+     *  its folder */
+    [[nodiscard]] static bool IsNamedBy(FStringView Path, EAssetType Type, FStringView Wanted);
 
 private: // Variables
     /** The scanned directory */

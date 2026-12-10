@@ -24,7 +24,7 @@ void SViewportPanel::DrawSceneStrip()
     {
         FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
     }
-    if (!Strip.Prefab.Path.IsEmpty())
+    if (!Strip.Prefab.Name.IsEmpty())
     {
         DrawPrefabStrip(Strip.Prefab);
     }
@@ -122,7 +122,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     SUI::SameLine();
     SUI::TextInFont("Prefab", EUIFont::Small, EUITone::Muted);
     SUI::SameLine();
-    SUI::TextInFont(Prefab.Path, EUIFont::MonoSmall);
+    SUI::TextInFont(Prefab.Name, EUIFont::Small);
     SUI::SameLine();
     SUI::TextInFont(Prefab.Id, EUIFont::MonoSmall, EUITone::Faint);
     SUI::SameLine();
