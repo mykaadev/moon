@@ -110,6 +110,7 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     Desc.ExitAfterFrames = Desc.Golden->Frames;
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;
+    Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
     const TOptional<FString> Output = CommandLine.GetValue("GoldenOutput");
     Desc.GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();
     return {};
