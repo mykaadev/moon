@@ -14,3 +14,13 @@ add_test(NAME SandboxGame.BenchmarkScenes COMMAND SandboxGame -BenchmarkScenes=1
 set_tests_properties(SandboxGame.BenchmarkScenes PROPERTIES
     ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;MOON_COOKED_DATA="
     PASS_REGULAR_EXPRESSION "1 scenes measured, 0 failed")
+
+# The occlusion wall hides most of the crate field from the camera; a culling that keeps a mesh
+# counted as seen once it was seen, such as by never clearing what it saw, hides none
+add_test(NAME SandboxGame.OcclusionHides
+    COMMAND "${CMAKE_COMMAND}" "-DGame=$<TARGET_FILE:SandboxGame>" -DScene=CullingAndLod/OcclusionWall
+        -DKey=Render.Occluded -DMinimum=10000 "-DOutput=${CMAKE_CURRENT_BINARY_DIR}/OcclusionHides"
+        -P "${ENGINE_DIR}/CMake/CheckBenchmarkReport.cmake")
+set_tests_properties(SandboxGame.OcclusionHides PROPERTIES
+    ENVIRONMENT "SDL_VIDEO_DRIVER=offscreen;MOON_COOKED_DATA="
+    LABELS "Gpu" TIMEOUT "120")
