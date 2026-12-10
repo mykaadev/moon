@@ -7,11 +7,12 @@
 // by key and checks a new one the same way: no registration once the registries froze, and no
 // key twice. A duplicate names both modules
 //
-//     void MCommands::Register(FCommandDesc Desc)
+//     void MCommands::Register(FCommandDesc Command)
 //     {
-//         const FCommandEntry* Found = Entries.Find(Desc.Name);
-//         CheckRegister(Desc.Name, Found ? &Found->Name : nullptr, Found ? Found->Module : FString());
+//         const FName Key = FName::FromRuntime(Command.Id);
+//         const int32* const Found = Indices.Find(Key.GetTypeHash());
 //         ...
+//         CheckRegister(Key, &FoundKey, Modules[*Found]);
 //     }
 class MRegistry
 {

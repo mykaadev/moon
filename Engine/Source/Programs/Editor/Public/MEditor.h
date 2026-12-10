@@ -392,6 +392,9 @@ private: // Variables
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
 
+    /** The ids of the commands the modules registered before the editor started, which outlive it */
+    TArray<FString> ModuleCommands;
+
     /** The game while it plays */
     TUniquePtr<class MGame> Game;
 

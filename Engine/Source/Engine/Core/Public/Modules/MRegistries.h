@@ -3,16 +3,16 @@
 #include "CoreMinimal.h"
 #include "Modules/MRegistry.h"
 
-#include <concepts>
-
 // The registries of a program, one of each kind, found by type. The module that owns a kind
 // of registry makes it with Add at the start of its Register; every module after it adds descs
 // through Get. Once every module registered, the registries are checked and frozen, so a desc
-// never moves and any thread may read them
+// never moves and any thread may read them. A registry that still takes descs after the freeze,
+// such as the commands, is read on the main thread only, and a pointer into it holds until its
+// next Register or Unregister
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         Registries.Get<MCommands>().Register({.Name = FAudioNames::Mute, ...});
+//         Registries.Get<MCommands>().Register({.Id = "audio.mute", .Title = "Mute", .Run = ...});
 //     }
 class MRegistries final
 {
@@ -27,7 +27,8 @@ public: // Functions
     MRegistries& operator=(const MRegistries&) = delete;
 
     /** Makes the registry RegistryType, or keeps the one already made; the module that owns the registry calls it */
-    template <std::derived_from<MRegistry> RegistryType>
+    template <typename RegistryType>
+        requires TIsDerivedFrom<RegistryType, MRegistry>
     RegistryType& Add()
     {
         if (RegistryType* Found = static_cast<RegistryType*>(FindRegistry(&RegistryTypeKey<RegistryType>)))
@@ -43,7 +44,8 @@ public: // Functions
     }
 
     /** The registry RegistryType; a check failure when no linked module made it */
-    template <std::derived_from<MRegistry> RegistryType>
+    template <typename RegistryType>
+        requires TIsDerivedFrom<RegistryType, MRegistry>
     [[nodiscard]] RegistryType& Get()
     {
         MRegistry* Found = FindRegistry(&RegistryTypeKey<RegistryType>);
@@ -52,7 +54,8 @@ public: // Functions
     }
 
     /** The registry RegistryType, to read; a check failure when no linked module made it */
-    template <std::derived_from<MRegistry> RegistryType>
+    template <typename RegistryType>
+        requires TIsDerivedFrom<RegistryType, MRegistry>
     [[nodiscard]] const RegistryType& Get() const
     {
         return const_cast<MRegistries*>(this)->Get<RegistryType>();
@@ -64,7 +67,8 @@ public: // Functions
     /** Whether the registries froze */
     [[nodiscard]] bool IsFrozen() const { return bFrozen; }
 
-    /** The module whose Register runs now; empty outside the modules' Register calls */
+    /** The module whose Register runs now; "Program" once the registries froze, for what the program adds as it
+     *  runs; empty before */
     [[nodiscard]] FStringView GetRegisteringModule() const { return RegisteringModule; }
 
 private:
@@ -92,7 +96,7 @@ private: // Variables
     /** Every registry, in the order modules made them */
     TArray<FEntry> Entries;
 
-    /** The module whose Register runs now */
+    /** The module whose Register runs now, or "Program" after the freeze */
     FString RegisteringModule;
 
     /** Whether the registries froze */

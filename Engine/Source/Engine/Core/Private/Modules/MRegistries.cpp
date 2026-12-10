@@ -23,6 +23,9 @@ void MRegistries::ValidateAndFreeze()
         Entry.Registry->Validate(*this);
     }
     bFrozen = true;
+
+    // What the program adds as it runs, such as a tool's commands, is the program's
+    RegisteringModule = "Program";
 }
 
 MRegistry* MRegistries::FindRegistry(const void* Key) const

@@ -75,7 +75,7 @@ TEST_CASE("The registries make each registry once and find it by type")
     CHECK_FALSE(Registries.IsFrozen());
 }
 
-TEST_CASE("Registering every module keeps the module with each desc, then validates and freezes the registries")
+TEST_CASE("Registering every module keeps the module with each desc, then validates and freezes the registries, after which the program owns what it adds")
 {
     TArray<TUniquePtr<MModule>> Modules;
     Modules.Add(MakeUnique<MTestNameModule>());
@@ -86,7 +86,7 @@ TEST_CASE("Registering every module keeps the module with each desc, then valida
     const MTestNameRegistry& Names = Registries.Get<MTestNameRegistry>();
     CHECK(Names.ValidateCount == 1);
     CHECK(Registries.IsFrozen());
-    CHECK(Registries.GetRegisteringModule().IsEmpty());
+    CHECK(Registries.GetRegisteringModule() == "Program");
     CHECK(Names.FindModule(FName("sound")) == Modules[0]->GetName());
 }
 

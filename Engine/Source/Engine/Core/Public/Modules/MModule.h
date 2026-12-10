@@ -6,17 +6,17 @@
 // derived from MModule, in its Private/M<Module>Module.cpp, declared there with IMPLEMENT_MODULE.
 // The build finds that file, and each program makes one of every module it links, in dependency
 // order: a module registers and starts after the modules it depends on, and shuts down before
-// them. Nothing else names the module
+// them. Nothing else names the module. Register is the hook a module fills; RegisterTypes and
+// Startup stay until the types and services become registries too
 //
-//     // Physics2D/Private/MPhysics2DModule.cpp
-//     class MPhysics2DModule final : public MModule
+//     // Audio/Private/MAudioModule.cpp
+//     class MAudioModule final : public MModule
 //     {
 //     public: // Functions
-//         void RegisterTypes(MComponentRegistry& Types) override { MPhysics2D::RegisterComponents(Types); }
-//         void Startup(const FModuleContext& Context) override { MPhysics2D::RegisterSubsystem(Context.Types, &Context.Jobs, Context.Debug); }
+//         void Register(MRegistries& Registries) override { Registries.Get<MCommands>().Register({...}); }
 //     };
 //
-//     IMPLEMENT_MODULE(MPhysics2DModule)
+//     IMPLEMENT_MODULE(MAudioModule)
 class MModule
 {
 public: // Functions
@@ -41,7 +41,7 @@ public: // Functions
     /** Destroys the module */
     virtual ~MModule() = default;
 
-    /** Adds the module's descs to Registries, found by type; it makes nothing and calls no service */
+    /** Adds the module's descs to Registries, found by type; it makes only the registries it owns and calls no service */
     virtual void Register(class MRegistries& /*Registries*/) {}
 
     /** Registers the module's components, behaviors, scene settings and data structs. Every program calls it, tools without a window too, before any scene loads */
@@ -69,6 +69,6 @@ private: // Variables
 // Declares ModuleClass as the startup code of the module being compiled. Put it once, in the
 // module's Private/M<Module>Module.cpp:
 //
-//     IMPLEMENT_MODULE(MPhysics2DModule)
+//     IMPLEMENT_MODULE(MAudioModule)
 #define IMPLEMENT_MODULE(ModuleClass) \
     TUniquePtr<MModule> ENGINE_MODULE_FACTORY(ENGINE_MODULE_NAME)() { return MakeUnique<ModuleClass>(); }

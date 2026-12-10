@@ -75,7 +75,7 @@ struct FCommandRecord final
 };
 
 // A command: something a person, the console or a tool can do by its id, with typed
-// inputs. Commands that change the document are undoable: they run inside a transaction
+// inputs. Commands that change the document are undoable: they run inside a change of the history
 struct FCommandDesc final
 {
     /** The id, an area and a verb, such as "entity.create" */

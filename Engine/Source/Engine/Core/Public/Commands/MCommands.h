@@ -9,7 +9,7 @@
 // The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
 // console and tools all call Run, so they get the same checks and land in the same history.
 // An undoable command opens a change in the history titled with its Title, unless one is open
-// already, which it then joins
+// already, which it then joins. Ids compare as names, so "Entity.Rename" finds "entity.rename"
 //
 //     Commands.Register({.Id = "entity.rename", .Title = "Rename Entity", ..., .Run = ...});
 //     TResult<FCommandResult> Result =
@@ -106,6 +106,9 @@ private: // Variables
     /** The commands, in order */
     TArray<FCommandDesc> Commands;
 
+    /** The index in Commands of each command, by the name hash of its id */
+    TMap<uint64, int32> Indices;
+
     /** The module that registered each command, in the same order */
     TArray<FString> Modules;
 
@@ -113,6 +116,9 @@ private: // Variables
     uint64 RunCount = 0;
 
 private:
+    /** The index in Commands of the command with Id, or -1 */
+    [[nodiscard]] int32 FindIndex(FStringView Id) const;
+
     /** Counts a run and, when one from the editor failed, prints a warning; then hands Result back */
     TResult<FCommandResult> CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
 };

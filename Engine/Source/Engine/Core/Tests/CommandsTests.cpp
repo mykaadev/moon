@@ -98,3 +98,29 @@ TEST_CASE("The tools still add their commands once the registries froze")
     });
     CHECK(Commands.Find("test.late") != nullptr);
 }
+
+TEST_CASE("Command ids compare as names, and a removed command leaves the others found")
+{
+    MCommands Commands;
+    for (const char* Id : {"test.first", "test.second", "test.third"})
+    {
+        Commands.Register({
+            .Id = Id,
+            .Title = Id,
+            .Category = "Test",
+            .Description = "A test command.",
+            .Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+        {
+            return FCommandResult{};
+        },
+        });
+    }
+    CHECK(Commands.Find("Test.Second") == &Commands.GetCommands()[1]);
+
+    Commands.Unregister("TEST.FIRST");
+    CHECK(Commands.Find("test.first") == nullptr);
+    REQUIRE(Commands.Find("test.third") != nullptr);
+    CHECK(Commands.Find("test.third")->Id == "test.third");
+    CHECK(Commands.SetShortcut("test.second", "Ctrl D"));
+    CHECK(Commands.GetCommands()[0].Shortcut == "Ctrl D");
+}

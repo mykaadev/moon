@@ -58,6 +58,10 @@ void MEditor::OnStart(MApplication& InApplication)
     Documents.Add(MakeDocument());
     ActiveDocument = 0;
     Commands = &Application->GetRegistries().Get<MCommands>();
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        ModuleCommands.Add(Command.Id);
+    }
     Commands->SetHistory(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
@@ -208,11 +212,20 @@ void MEditor::OnShutdown(MApplication& InApplication)
     ShortcutSettings.SetNum(0);
     DestroyPanels();
 
-    // The commands call into the editor, so they go with it
-    while (!Commands->GetCommands().IsEmpty())
+    // The commands the editor added call into it, so they go with it; the modules' commands stay
+    TArray<FString> EditorCommands;
+    for (const FCommandDesc& Command : Commands->GetCommands())
     {
-        Commands->Unregister(FString(Commands->GetCommands().Last().Id));
+        if (!ModuleCommands.Contains(Command.Id))
+        {
+            EditorCommands.Add(Command.Id);
+        }
     }
+    for (const FString& Id : EditorCommands)
+    {
+        Commands->Unregister(Id);
+    }
+    ModuleCommands.SetNum(0);
     Commands = nullptr;
     Documents.Clear();
     Application = nullptr;
