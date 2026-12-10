@@ -54,7 +54,7 @@ The **Timers** tab shows the same data as a list. Sort it by **Exclusive** to se
 | `Render.Record` or `Render.Upload` is wide | Too many objects that move or change | Type `show uploaded` to see them |
 | `Render.WaitForGpu` or `Present` is wide | The main thread waits for the GPU | Look at the GPU row |
 | `GPU.Shadows` is wide | Too many or too detailed shadow casters | See [Shadows](Shadows.md) |
-| `GPU.Meshes` is wide | Too many triangles or layers of pixels | Type `show complexity` or `show lod`. See [Views](Views.md) |
+| `GPU.Meshes` is wide | Too many triangles or layers of pixels | Type `show complexity` or `show lod`. See [View Modes](Views.md) |
 | A single hitch, then normal frames | A load, or many new entities | Load before you need the asset. See [Assets](Assets.md) |
 
 [Performance](Performance.md) tells you how to correct each cause.

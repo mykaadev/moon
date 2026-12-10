@@ -79,6 +79,7 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 Register the setting in `Startup` of the module of your game. Give the handle to the code that reads it. Here, a subsystem gets it:
 
 ```cpp
+#include "Components/MComponentRegistry.h"
 #include "Modules/FModuleContext.h"
 #include "Settings/MSettings.h"
 

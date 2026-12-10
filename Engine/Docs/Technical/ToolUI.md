@@ -57,7 +57,7 @@ Do this when the game ends:
 
 ### 4. Open it
 
-- In the editor, click **Play**. The panel is in the **Window** menu while the game plays.
+- In the editor, click **Play**. The panel is in **Window > Debug** while the game plays.
 - In the game, press **F1** to show the developer panels. Use the **Window** menu to open one.
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
@@ -119,8 +119,14 @@ The tones are `Normal`, `Muted`, `Faint`, `Accent`, `Ok`, `Warning` and `Error`.
 The label is also the identity of a widget, so two equal labels conflict. Add `##` and a different word. The engine does not show the part after `##`.
 
 ```cpp
-SUI::Button("Reset##Position");
-SUI::Button("Reset##Speed");
+if (SUI::Button("Reset##Position"))
+{
+    Position = {};
+}
+if (SUI::Button("Reset##Speed"))
+{
+    Speed = 0.0f;
+}
 ```
 
 ### Draw a graph or a map

@@ -50,7 +50,7 @@ You can also select a project in the Launcher and click **Open in Editor**.
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
-To open a closed panel, use the **Window** menu. **History** and **Scenes** are not in that menu. For them, press `Ctrl K`, type `Show Panel`, and give `--panel=Scene.History` or `--panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K`, type `Show Panel`, and give `--panel=Scene.Scenes`.
 
 `Ctrl K` finds all commands of the editor by name. Use it when you do not know where a command is.
 
@@ -84,7 +84,7 @@ The view button in the viewport toolbar changes between the perspective view and
 
 - The layout button of the toolbar divides the viewport into two or four panes. Keys go to the pane that you clicked last.
 - A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
-- The mode bar and the **Show** menu help you find problems of light and speed. Refer to [Views](Views.md).
+- The mode bar and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
 
 ## Edit a scene
 
@@ -259,7 +259,7 @@ In the editor, the command is in the **Entity** menu. `.Menus` can hold these na
 
 ## Add a panel
 
-If the panel also helps while the game runs alone, make it in your game. Refer to [Tool UI](ToolUI.md). The editor then shows it in **Window > Debug**.
+If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
 If the panel needs the selection or the open scene, add it to the editor program:
 

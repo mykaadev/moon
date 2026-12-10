@@ -194,7 +194,7 @@ Open **Window > Debug > Input Monitor** in the editor. It shows the contexts, th
 
 - The engine reads one gamepad at a time.
 - `WasActionPressed` is true for one frame. Read it in `OnUpdate`. A frame can contain zero or many fixed steps, so `OnFixedUpdate` can miss it or see it two times.
-- A stick or a trigger counts as down at half of its range.
+- A stick or a trigger counts as down at half of its range. Below that, its action gives 0.
 - Two opposite keys that the player holds together give 0.
 
 ## Source

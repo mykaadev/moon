@@ -222,7 +222,7 @@ const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(9
 | `FRotator` | A rotation for people: `Roll`, `Pitch` and `Yaw` in degrees |
 | `FTransform` | A `Location`, a `Rotation` and a `Scale` |
 | `FColor` | A color of the UI or a sprite, such as `FColor::FromHex(0xFF8000)` |
-| `FLinearColor` | A color that the renderer calculates with |
+| `FLinearColor` | A color that the renderer calculates with, in `Math/FLinearColor.h` |
 | `FMath` | `Clamp`, `Lerp`, `Min`, `Max`, `Abs`, `Sin`, `RoundToInt` and more |
 | `FEasing` | Curves for smooth animation, in `Math/Library/FEasing.h` |
 | `MRandomStream` | Random numbers. The same seed always gives the same numbers |
@@ -259,7 +259,7 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | `GetBaseFileName` | `Ship` |
 | `GetDirectory` | `Art` |
 
-Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
+Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`, in `Toml/FTomlNode.h`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
 
 ## Logging
 

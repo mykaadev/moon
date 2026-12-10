@@ -65,7 +65,7 @@ A new project already has one module. A second one is useful when a part of your
 
 5. To use `FRainComponent` in your game module, add `Weather` to the `PUBLIC_DEPS` of the game module.
 
-6. Build the project. In the editor, **Add** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Reflection](Reflection.md).
+6. Build the project. In the editor, **Add** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Properties](Reflection.md).
 
 ## Use another module
 
@@ -144,7 +144,7 @@ void Register(MRegistries& Registries) override
 }
 ```
 
-[Tool UI](ToolUI.md) shows what you can draw in a panel.
+[Tool Panels](ToolUI.md) shows what you can draw in a panel.
 
 ### Settings
 

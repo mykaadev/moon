@@ -4,7 +4,7 @@
 
 ## Layers
 
-The engine is a set of modules. A module is a folder of code that does one job, such as sound or physics. Each module uses only the modules below it:
+The engine is a set of modules. A module is a folder of code that does one job, such as sound or physics. Each module uses only modules of its own layer and of the layers below it:
 
 ```text
  Your project     gameplay code, scenes, assets, settings
@@ -137,9 +137,9 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | --- | --- |
 | Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | Files in `Content/` | [Assets](Assets.md) |
-| What you see | [Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
+| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
-| Menus and tools | [Game UI](GameUI.md), [Tool UI](ToolUI.md) |
+| Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
 | Strings, arrays, math and files | [Core Types](CoreTypes.md) |
 | Saves and settings | [Save Games](SaveGames.md), [Settings and Console](SettingsAndConsole.md) |
 | Speed | [Profiling](Profiling.md), [Performance](Performance.md) |

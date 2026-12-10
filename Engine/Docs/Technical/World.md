@@ -175,7 +175,7 @@ Change `Local` in its `FTransformComponent`. Do this in `OnFixedUpdate`, and the
 | Read its place in the world | Read `World`, which is from the last update. Call `ComputeWorldTransform()` for its place at this moment |
 | Move it to a distant place at once | Change `Local`, and set `bTeleport = true`. Also do this when you move an entity in `OnUpdate` |
 
-If the entity has a body, let the physics move it. Refer to [Physics 2D](Physics2D.md) and [Physics 3D](Physics3D.md).
+If the entity has a body, let the physics move it. Refer to [2D Physics](Physics2D.md) and [3D Physics](Physics3D.md).
 
 ### Attach an entity to another
 
@@ -320,10 +320,12 @@ A new behavior starts at the next step, not at the moment that you add it.
 
 | Function | When the world calls it |
 | --- | --- |
-| `OnStart` | One time in a world, before its first step |
-| `OnFixedUpdate` | In each fixed step |
-| `OnUpdate` | In each frame |
-| `OnEditUpdate` | In each frame in the editor while you do not play, if you registered the type with `bInEditor = true` |
+| `OnStart(World)` | One time in a world, before its first step |
+| `OnFixedUpdate(World, FixedDeltaTime)` | In each fixed step |
+| `OnUpdate(World, DeltaTime)` | In each frame |
+| `OnEditUpdate(World, DeltaTime)` | In each frame in the editor while you do not play, if you registered the type with `bInEditor = true` |
+
+`World` is an `MWorld&`. The functions of a behavior do not have it, because a behavior calls `GetWorld()`.
 
 ## Reference
 
@@ -350,10 +352,10 @@ A new behavior starts at the next step, not at the moment that you add it.
 | --- | --- |
 | `FNameComponent` | The name. Each entity has one |
 | `FTransformComponent` | The location, rotation and scale |
-| `FSpriteComponent` | Shows a picture. Refer to [Rendering](Rendering.md) |
-| `FStaticMeshComponent` | Shows a 3D model. Refer to [Rendering 3D](Rendering3D.md) |
-| `FCameraComponent` | Shows the world to the player. The active camera with the highest `Priority` wins. Refer to [Views](Views.md) |
-| `FDirectionalLightComponent`, `FPointLightComponent`, `FSpotLightComponent`, `FSkyLightComponent` | Give light. Refer to [Light](Light.md) |
+| `FSpriteComponent` | Shows a picture. Refer to [2D Rendering](Rendering.md) |
+| `FStaticMeshComponent` | Shows a 3D model. Refer to [3D Rendering](Rendering3D.md) |
+| `FCameraComponent` | Shows the world to the player. The active camera with the highest `Priority` wins. Refer to [View Modes](Views.md) |
+| `FDirectionalLightComponent`, `FPointLightComponent`, `FSpotLightComponent`, `FSkyLightComponent` | Give light. Refer to [Light and Exposure](Light.md) |
 
 ## How it works
 

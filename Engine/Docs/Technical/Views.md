@@ -164,7 +164,7 @@ These modes show the meshes that cost time because they change.
 
 The viewport of the editor also has **Grid**, **Sprites**, **Icons**, **Camera frames**, and **Bounds**.
 
-The engine saves the overlays that you turn on in the `debug.Show` setting. It does not save the view mode.
+The **Show** menu of the editor saves its overlays in the `debug.Show` setting. The console and the view modes change only this run.
 
 [2D Rendering](Rendering.md) shows how to add an overlay of your own.
 

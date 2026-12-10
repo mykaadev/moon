@@ -90,6 +90,8 @@ The exit code is `0` if all commands succeeded, and `1` if one failed.
 
 CAUTION: The program does not save your changes unless you run `file.saveAll` or use `-Save`.
 
+CAUTION: Make sure that the name in `-Scene` is correct. If no scene has that name, the program shows a warning and changes the first scene of the project.
+
 ## Write a command
 
 A command has a name, and can have inputs:
@@ -124,7 +126,8 @@ Binaries/Development/MyGameCLI "help property.set"
 | `entity.show --entity=Lamp` | Show the components and values of an entity |
 | `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
 | `entity.rename <name> --entity=Lamp` | Change the name of an entity |
-| `entity.duplicate`, `entity.delete` | Copy or remove the entities in `--entities=Lamp,Rock` |
+| `entity.duplicate <entity>` | Copy an entity |
+| `entity.delete <entities>` | Remove entities, such as `Lamp,Rock` |
 | `entity.setActive <true or false>` | Turn an entity on or off |
 | `component.add <component>`, `component.remove <component>` | Add or remove a component |
 | `property.set <path> --value=<value>` | Change a value, such as `Transform.Local.Location` |
@@ -134,13 +137,13 @@ Binaries/Development/MyGameCLI "help property.set"
 
 | Command | Effect |
 | --- | --- |
-| `prefab.create` | Make a prefab from an entity |
+| `prefab.create <entity>` | Make a prefab from an entity |
 | `prefab.place <prefab>` | Add a prefab to the scene. Inputs: `--location`, `--parent` |
 | `prefab.edit <prefab>` | Open a prefab to change it |
-| `prefab.apply`, `prefab.revert` | Copy the changes of an entity to its prefab, or remove them |
-| `prefab.unpack` | Make the entity independent of its prefab |
+| `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them |
+| `prefab.unpack <entity>` | Make the entity independent of its prefab |
 | `asset.import <file>` | Copy a file into `Content/` |
-| `asset.rename <name> --asset=Rock`, `asset.move`, `asset.delete` | Change the file of an asset. References stay correct |
+| `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
