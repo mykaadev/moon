@@ -310,7 +310,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     {
         const SUIFontScope Small(EUIFont::Small);
         const float NameHeight =
-            Canvas.TextLines({Padding, NameTop}, {Size.X - Padding, NameTop + LineHeight * 2.0f}, Tile.Name, Colors.Text);
+            Canvas.TextLines({Padding, NameTop}, Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
         Canvas.TextInBox({Padding, NameTop + NameHeight}, {Size.X - Padding, NameTop + NameHeight + LineHeight},
             Tile.TypeName, Tile.Thumbnail.Color);
     }
@@ -388,9 +388,12 @@ void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
     SUI::Space(4.0f);
     if (SUI::BeginProperties("Place"))
     {
+        // Wrapped, so a long path keeps its name in view
         SUI::Property("Path");
-        SUI::TextInFont(Details.Path, EUIFont::MonoSmall, EUITone::Normal);
-        SUI::Tooltip(Details.Path);
+        {
+            const SUIFontScope Mono(EUIFont::MonoSmall);
+            SUI::TextWrapped(Details.Path, EUITone::Normal);
+        }
         SUI::EndProperties();
     }
     if (!Details.Note.IsEmpty())

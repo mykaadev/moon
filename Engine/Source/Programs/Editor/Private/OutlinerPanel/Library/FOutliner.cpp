@@ -4,6 +4,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
+#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -377,18 +378,12 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
     }
 }
 
-TArray<FOutlinerScene> FOutliner::GetScenes(MEditor& Editor)
+TArray<FSceneChoice> FOutliner::GetScenes(MEditor& Editor)
 {
-    MSceneDocument& Scene = Editor.GetActiveFile();
-    TArray<FOutlinerScene> Scenes;
-    for (const FString& Reference : Scene.ListScenes())
-    {
-        Scenes.Add({.Reference = Reference, .bOpen = Reference == Scene.GetReference()});
-    }
-    return Scenes;
+    return FSceneDialogs::GetScenes(Editor);
 }
 
-FString FOutliner::DescribeScenes(TArrayView<const FOutlinerScene> Scenes)
+FString FOutliner::DescribeScenes(TArrayView<const FSceneChoice> Scenes)
 {
     return FString::Format("{} in Content/Scenes", FString::FormatCount(Scenes.Num(), "scene", "scenes"));
 }
@@ -403,11 +398,11 @@ bool FOutliner::CanChangeScene(MEditor& Editor)
     return !Editor.IsPlaying();
 }
 
-void FOutliner::OpenScene(MEditor& Editor, FStringView Reference)
+void FOutliner::OpenScene(MEditor& Editor, FAssetId Scene)
 {
-    if (Reference != Editor.GetActiveFile().GetReference())
+    if (Scene != Editor.GetActiveFile().GetAssetId())
     {
-        FSceneDialogs::Open(Editor, Reference);
+        FSceneDialogs::Open(Editor, Scene.ToString());
     }
 }
 

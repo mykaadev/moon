@@ -51,10 +51,10 @@ Programs take options that start with `-`:
 MyGameEditor -Play                                    # start playing at once
 MyGame -ExitAfterFrames=600 -Screenshot=Shot.png      # run 600 frames, save the last
 MyGame -Benchmark=30                                  # measure 30 seconds of play
-MyGameEditor -Scene=Scenes/Arena                      # open another scene
+MyGameEditor -Scene=Arena                             # open another scene, by name, path or id
 ```
 
-`-ExitAfterFrames`, `-Screenshot`, `-Benchmark` and `-Offscreen` (no window on screen) work in every program and make automated runs; `-Screenshot` needs `-ExitAfterFrames` to know which frame to save. `-Play` and `-Scene` belong to the editor.
+`-ExitAfterFrames`, `-Screenshot`, `-Benchmark` and `-Offscreen` (no window on screen) work in every program and make automated runs; `-Screenshot` needs `-ExitAfterFrames` to know which frame to save. `-Play` belongs to the editor. `-Scene` works in the game, the editor and the CLI; a name that finds no scene is a warning, and the project's startup scene opens instead.
 
 In the editor, **Ctrl F5** builds and runs the game in its own window, and **Ctrl Alt R** rebuilds the editor and restarts it with the same scene, tabs and selection. Save first.
 

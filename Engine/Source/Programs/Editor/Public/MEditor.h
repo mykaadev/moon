@@ -20,11 +20,8 @@
 class MEditor final : public MApplicationClient
 {
 public: // Functions
-    /**
-     * An editor for the project ProjectName, which plays the game that InCreateGame makes, and opens InStartupScene
-     * first when it is valid
-     */
-    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupScene);
+    /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
+    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame);
 
     /** Checks that OnShutdown ran */
     ~MEditor() override;
@@ -110,6 +107,9 @@ public: // Functions
      */
     [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
 
+    /** The asset of the scene or prefab File, or null while it is untitled or not imported yet */
+    [[nodiscard]] const struct FAssetEntry* FindDocumentAsset(const class MSceneDocument& File) const;
+
     /** True when Entity is one of the selected entities */
     [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
 
@@ -171,10 +171,10 @@ public: // Functions
     void ActivateDocument(int32 Index);
 
     /**
-     * Opens the prefab Reference, such as Prefabs/Ship, in a tab of its own, or shows its tab when it is open. Returns
-     * how many entities it has
+     * Opens the prefab file File, such as .../Prefabs/Ship/Ship.prefab, in a tab of its own, or shows its tab when it
+     * is open. Returns how many entities it has
      */
-    TResult<int32> OpenPrefabDocument(FStringView Reference);
+    TResult<int32> OpenPrefabDocument(FStringView File);
 
     /** Closes the prefab tab Index, losing what it did not save; the scene's tab does not close */
     void CloseDocument(int32 Index);
@@ -373,9 +373,6 @@ private: // Variables
 
     /** Makes the game when Play starts */
     FCreateGameFunction CreateGame = nullptr;
-
-    /** The scene the project starts in */
-    FAssetId StartupScene;
 
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;

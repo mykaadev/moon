@@ -5,7 +5,7 @@
 // A scene that is not open, with how many instances of the prefab it holds
 struct FPrefabSceneCount final
 {
-    /** The scene, such as "Scenes/Arena" */
+    /** The scene, such as "Arena" */
     FString Scene{};
 
     /** How many instances it holds */
@@ -31,7 +31,7 @@ struct FPrefabInstanceView final
     /** The instance's name */
     FString Name{};
 
-    /** The scene that holds it, such as "Scenes/Moon" */
+    /** The scene that holds it, such as "Moon" */
     FString Scene{};
 
     /** How many values it overrides, as text, such as "2 overrides"; "—" for a scene that is not open */

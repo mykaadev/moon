@@ -29,7 +29,7 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
         FLog::Error(LogCli, "{}", Started.GetError().Message);
         return 1;
     }
-    if (const TResult<void> Opened = Session.OpenScene(CommandLine.GetValue("Scene").Get(FString()), Desc->StartupScene); Opened.IsError())
+    if (const TResult<void> Opened = Session.OpenScene(*Desc); Opened.IsError())
     {
         FLog::Error(LogCli, "{}", Opened.GetError().Message);
         return 1;

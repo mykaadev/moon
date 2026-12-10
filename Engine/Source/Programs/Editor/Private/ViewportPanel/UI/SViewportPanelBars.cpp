@@ -24,7 +24,7 @@ void SViewportPanel::DrawSceneStrip()
     {
         FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
     }
-    if (!Strip.Prefab.Name.IsEmpty())
+    if (Strip.Prefab.bShown)
     {
         DrawPrefabStrip(Strip.Prefab);
     }
@@ -114,14 +114,6 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
 
 void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
 {
-    SUI::Icon(EUIIcon::Prefab, EUITone::Prefab);
-    SUI::SameLine();
-    SUI::TextInFont("Prefab", EUIFont::Small, EUITone::Muted);
-    SUI::SameLine();
-    SUI::TextInFont(Prefab.Name, EUIFont::Small);
-    SUI::SameLine();
-    SUI::TextInFont(Prefab.Id, EUIFont::MonoSmall, EUITone::Faint);
-    SUI::SameLine();
     if (SUI::Button("Browse to Asset", EUIButton::Ghost))
     {
         (void)Editor.RunCommand("content.browse");

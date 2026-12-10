@@ -361,14 +361,16 @@ void SOutlinerPanel::DrawRenameField(MEntity Entity)
 void SOutlinerPanel::DrawScenes()
 {
     // The project's scenes: the open one marked; a click opens one
-    const TArray<FOutlinerScene> Scenes = FOutliner::GetScenes(Editor);
+    const TArray<FSceneChoice> Scenes = FOutliner::GetScenes(Editor);
     const bool bCanChange = FOutliner::CanChangeScene(Editor);
     SUI::TextInFont(FOutliner::DescribeScenes(Scenes), EUIFont::Small, EUITone::Faint);
-    for (const FOutlinerScene& Scene : Scenes)
+    for (const FSceneChoice& Scene : Scenes)
     {
-        if (SUI::MenuItem(Scene.Reference, Scene.bOpen ? "open" : "", Scene.bOpen, bCanChange))
+        const bool bPicked = SUI::MenuItem(Scene.Name, Scene.bOpen ? "open" : "", Scene.bOpen, bCanChange);
+        SUI::Tooltip(Scene.Path);
+        if (bPicked)
         {
-            FOutliner::OpenScene(Editor, Scene.Reference);
+            FOutliner::OpenScene(Editor, Scene.Id);
         }
     }
     if (const FStringView Note = FOutliner::GetScenesNote(Editor); !Note.IsEmpty())

@@ -274,10 +274,10 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     View.Label = !Asset.IsValid()
         ? FString("None")
         : (Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Missing"));
-    View.Tooltip = View.bMissing ? FString("The asset was deleted, or its .meta file is gone.")
-        : Entry != nullptr
-        ? FString::Format("{}\nContent/{}", FAssetTypes::GetName(Entry->Type), Context.Assets->GetContentPath(*Entry))
-        : FString();
+    View.Tooltip = View.bMissing
+        ? FString::Format("Missing asset {}: it was deleted, or its .meta file is gone.", Asset.ToString())
+        : Entry != nullptr ? Context.Assets->Describe(*Entry)
+                           : FString();
     View.Choices.Add(FString("None"));
     View.Chosen = Asset.IsValid() ? IndexNone : 0;
     const bool bPictured = static_cast<bool>(Context.DescribeAsset);
@@ -286,6 +286,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
         View.Thumbnails.Add(FAssetThumbnailView{
             .Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::Close});
         View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
+        View.Paths.Add(FString());
         if (Entry != nullptr)
         {
             View.Current = Context.DescribeAsset(*Entry);
@@ -301,6 +302,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
             View.Notes.Add(
                 FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input")
                                                                    : FAssetTypes::GetName(Candidate.Type)));
+            View.Paths.Add(Context.Assets->GetDisplayPath(Candidate));
         }
     }
 }

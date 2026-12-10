@@ -17,7 +17,7 @@ public: // Functions
      * options that every application understands:
      *   -ExitAfterFrames=N   quit after N frames
      *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image, once every asset has loaded
-     *   -Scene=Id            start in the scene Id instead of the project's startup scene
+     *   -Scene=Scene         start in Scene (a name, path or id) instead of the project's startup scene
      *   -Golden=File         run the golden-image test File, a .toml file, and fail unless the frame matches its picture
      *   -GoldenOutput=Folder with -Golden, where the captured picture and the difference go; the temporary folder by default
      *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
@@ -28,6 +28,12 @@ public: // Functions
      *   -Click=Clicks        with -ExitAfterFrames, the mouse clicks to make, such as 40:1200,300,right;50:600,400
      */
     [[nodiscard]] static TResult<void> Apply(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+    /**
+     * Turns the scene that -Scene names into Desc's startup scene, once the assets are known. A name that finds no
+     * scene is a warning, and the project's startup scene stays
+     */
+    static void ResolveStartupScene(struct FApplicationDesc& Desc, const class MAssetRegistry& Assets);
 
     /** Applies CommandLine to Desc, then opens the application; logs the error and returns null when either fails */
     [[nodiscard]] static TUniquePtr<class MApplication> CreateApplication(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);

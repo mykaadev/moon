@@ -216,11 +216,8 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
-        const TResult<FAssetEntry> Entry =
-            Editor.GetApplication().GetAssetRegistry().Resolve(Active.GetReference(), EAssetType::Prefab);
         Strip.Prefab = {
-            .Name = Active.GetName(),
-            .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
+            .bShown = true,
             .bCollision = FViewportMenus::IsCollisionShown(Editor),
             .bPivot = Data.bShowPivot,
             .bSimulating = Editor.IsSimulatingPrefab(),
@@ -231,14 +228,13 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     {
         MSceneDocument& File = Documents[Index]->GetFile();
         const bool bPrefab = File.IsPrefab();
+        const FAssetEntry* const Asset = Editor.FindDocumentAsset(File);
         Strip.Tabs.Add({
             .Name = File.GetName(),
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),
-            .Tooltip = bPrefab ? FString::Format("The prefab {}, alone, with no scene around it. Saving it updates "
-                                                 "every instance that did not change a value",
-                                     File.GetName())
+            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().GetAssetRegistry().Describe(*Asset) : File.GetName())
                                : FString(Editor.IsPlaying() ? FStringView("The scene being played")
                                                             : FStringView("The open scene; + opens another one")),
         });

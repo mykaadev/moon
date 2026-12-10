@@ -119,7 +119,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
     View.MoreLine = Data.InfoMore;
     View.MoreTooltip = Data.InfoWarnings;
-    View.Path = FString::Format("Content/{}", Registry.GetContentPath(Entry));
+    View.Path = Registry.GetDisplayPath(Entry);
     View.Note = Data.Note;
     View.bNoteFailed = Data.bNoteFailed;
     View.bCanEdit = !Editor.IsPlaying();
@@ -150,7 +150,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
         {
             View.Dependencies.Add({.Id = Dependency,
                 .Name = MAssetRegistry::GetDisplayName(*Used),
-                .Path = FString::Format("Content/{}", Registry.GetContentPath(*Used))});
+                .Path = Registry.GetDisplayPath(*Used)});
         }
     }
     return View;

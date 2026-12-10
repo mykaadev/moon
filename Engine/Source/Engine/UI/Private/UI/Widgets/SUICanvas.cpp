@@ -261,14 +261,14 @@ float SUICanvas::TextWrapped(FVector2 Position, float Width, FStringView Text, F
     return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text), false, Width).y;
 }
 
-float SUICanvas::TextLines(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const
+float SUICanvas::TextLines(FVector2 Position, float InWidth, int32 MaxLines, FStringView Text, FColor Color) const
 {
-    // Each line takes the words that fit; the last line the box holds takes the rest, cut with an ellipsis
+    // Each line takes the words that fit; the last line allowed takes the rest, cut with an ellipsis
     ImFont* const Font = ImGui::GetFont();
     const float FontSize = ImGui::GetFontSize();
-    const float Width = FMath::Max(Max.X - Min.X, 1.0f);
+    const float Width = FMath::Max(InWidth, 1.0f);
     const float LineHeight = ImGui::GetTextLineHeight();
-    const int32 Lines = FMath::Max(1, static_cast<int32>((Max.Y - Min.Y) / LineHeight));
+    const int32 Lines = FMath::Max(1, MaxLines);
     const char* Cursor = FUIImGui::Begin(Text);
     const char* const End = FUIImGui::End(Text);
     int32 Drawn = 0;
@@ -276,7 +276,7 @@ float SUICanvas::TextLines(FVector2 Min, FVector2 Max, FStringView Text, FColor 
     while (Drawn < Lines && Cursor < End)
     {
         const ImVec2 LineMin =
-            FUIImGui::ToVec2(Origin + FVector2(Min.X, Min.Y + LineHeight * static_cast<float>(Drawn)));
+            FUIImGui::ToVec2(Origin + FVector2(Position.X, Position.Y + LineHeight * static_cast<float>(Drawn)));
         ++Drawn;
         if (Drawn == Lines)
         {

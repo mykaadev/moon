@@ -90,7 +90,7 @@ Pose.Target = [120.0, -40.0, 5.0]
 Pose.PixelsPerCentimeter = 0.25
 ```
 
-**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene, the prefab tabs, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks, and when the bookmarks file cannot be read the editor warns and leaves it as it is: new bookmarks then last until it closes.
+**Ctrl Alt R** writes what the editor shows to `Engine/Sessions/<Project>Editor.toml` in the same way (the scene and the prefab tabs by their asset ids, so a renamed or moved asset still opens, the active tab, the selected entities' ids, the panes' layout and views), and the new editor reads it once with `-RestoreSession`. Automated runs neither read nor write bookmarks, and when the bookmarks file cannot be read the editor warns and leaves it as it is: new bookmarks then last until it closes.
 
 ## Commands and undo
 
@@ -213,10 +213,10 @@ A task that fails prints why in the console. `build.cancel` is the short way to 
 `<Project>CLI`, such as `MoonMinerCLI`, runs the same commands without a window, for scripts and agents:
 
 ```sh
-MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add --component=Sprite"
+MoonMinerCLI -Scene=Moon -Save "entity.create --name=Rock" "component.add --component=Sprite"
 ```
 
-`-Session` reads commands one per line from standard input, `-Json` answers in JSON, `-Save` saves at the end, and `help` lists every command. It exits with 1 when a command fails.
+`-Scene` takes a scene's name, path or id, as the commands do. `-Session` reads commands one per line from standard input, `-Json` answers in JSON, `-Save` saves at the end, and `help` lists every command. It exits with 1 when a command fails.
 
 ## The Asset Viewer
 

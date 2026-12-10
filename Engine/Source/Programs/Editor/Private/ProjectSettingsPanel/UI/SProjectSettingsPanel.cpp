@@ -319,7 +319,12 @@ void SProjectSettingsPanel::DrawProjectAsset(
     {
         for (const FAssetChoiceView& Choice : Choices)
         {
-            if (SUI::MenuItem(Choice.Label, "", Choice.bChosen))
+            const bool bPicked = SUI::MenuItem(Choice.Label, "", Choice.bChosen);
+            if (!Choice.Path.IsEmpty())
+            {
+                SUI::Tooltip(Choice.Path);
+            }
+            if (bPicked)
             {
                 SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Choice.Id));
             }

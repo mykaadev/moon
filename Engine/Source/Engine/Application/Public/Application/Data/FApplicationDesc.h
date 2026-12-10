@@ -73,6 +73,13 @@ struct FApplicationDesc final
     /** The scene whose entities are in the world before the client's OnStart. Invalid when there is none */
     FAssetId StartupScene;
 
+    /** The startup scene by name or path, such as "Arena" from -Scene=Arena, found once the assets are known. Empty
+     *  when there is none */
+    FString StartupSceneName;
+
+    /** False when the client opens the startup scene itself, as the editor does in its edit world */
+    bool bLoadStartupScene = true;
+
     /** The golden-image test this run makes, from -Golden; unset for none */
     TOptional<FGoldenImage> Golden;
 

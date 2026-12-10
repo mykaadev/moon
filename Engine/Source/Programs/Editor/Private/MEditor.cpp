@@ -16,6 +16,7 @@
 #include "DetailsPanel/Library/FDetails.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
@@ -37,8 +38,8 @@
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
-MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame, FAssetId InStartupScene)
-    : ProjectName(InProjectName), CreateGame(InCreateGame), StartupScene(InStartupScene)
+MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame)
+    : ProjectName(InProjectName), CreateGame(InCreateGame)
 {
 }
 
@@ -402,23 +403,24 @@ void MEditor::ActivateDocument(int32 Index)
     ++ActivationCount;
 }
 
-TResult<int32> MEditor::OpenPrefabDocument(FStringView Reference)
+TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
 {
     // A prefab that is open already: its tab shows
+    const FString Wanted = FPath::Normalize(File);
     for (int32 Index = 1; Index < Documents.Num(); ++Index)
     {
-        if (Documents[Index]->GetFile().GetReference() == Reference)
+        if (FPath::Normalize(Documents[Index]->GetFile().GetSceneFile()) == Wanted)
         {
             ActivateDocument(Index);
             return Documents[Index]->GetWorld().GetEntityCount();
         }
     }
     TUniquePtr<MEditorDocument> Document = MakeDocument();
-    const TResult<int32> Opened = Document->GetFile().Open(Reference);
+    const TResult<int32> Opened = Document->GetFile().Open(File);
     ENGINE_RETURN_IF_ERROR(Opened);
     if (!Document->GetFile().IsPrefab())
     {
-        return MakeError("'{}' is not a prefab.", Reference);
+        return MakeError("'{}' is not a prefab.", FPath::GetBaseFileName(File));
     }
     Documents.Add(MoveTemp(Document));
     ActivateDocument(Documents.Num() - 1);
@@ -461,8 +463,7 @@ void MEditor::ReopenSavedPrefabs()
         MSceneDocument& File = Documents[Index]->GetFile();
         if (File.GetUnsavedCount() == 0)
         {
-            const FString Reference = File.GetReference();
-            (void)File.Open(Reference);
+            (void)File.Open(File.GetSceneFile());
             if (Index == ActiveDocument)
             {
                 SetSelection({}, SelectedFolder);

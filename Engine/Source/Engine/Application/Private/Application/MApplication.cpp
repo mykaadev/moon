@@ -1,5 +1,6 @@
 #include "Application/MApplication.h"
 
+#include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
 #include "Application/Library/FGameDrawing.h"
 #include "Application/MApplicationClient.h"
@@ -105,6 +106,9 @@ TResult<void> MApplication::StartProject()
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
+
+    // -Scene=Arena names the startup scene as the asset commands do: by name or path
+    FApplicationCommandLine::ResolveStartupScene(Desc, *AssetRegistry);
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
@@ -228,7 +232,7 @@ void MApplication::StartRun(MApplicationClient& Client)
     }
 
     // The startup scene's entities are there when the game starts
-    if (Desc.StartupScene.IsValid())
+    if (Desc.StartupScene.IsValid() && Desc.bLoadStartupScene)
     {
         if (const TResult<int32> Loaded = LoadScene(Desc.StartupScene); Loaded.IsError())
         {

@@ -43,6 +43,7 @@ public: // Functions
         {
             return *Scene;
         },
+                .Assets = Registry.Get(),
                 .OnSceneAdded = [this]()
         {
             REQUIRE(Registry->Rescan().IsOk());
@@ -339,7 +340,21 @@ TEST_CASE("A prefab opens as a document, changes through the same commands as a 
     Test.Run("scene.new --discard");
     Test.Run("prefab.place --prefab=Prefabs/Rock");
     CHECK(Test.Find("Rock").Get<FSpriteComponent>().Tint == FColor::FromHex(0x20A040));
-    CHECK(Test.Fail("prefab.edit --prefab=Prefabs/Missing").Contains("is not a prefab"));
+    CHECK(Test.Fail("prefab.edit --prefab=Prefabs/Missing").Contains("No prefab is named"));
+}
+
+TEST_CASE("A prefab whose file has another name than its folder opens by that name")
+{
+    FPrefabCommandTest Test;
+    Test.MakeRock();
+    const FString Folder = FPath::Combine(Test.Content, "Prefabs/Rock");
+    REQUIRE(FFileSystem::Move(FPath::Combine(Folder, "Rock.prefab"), FPath::Combine(Folder, "Boulder.prefab")).IsOk());
+    REQUIRE(FFileSystem::Move(FPath::Combine(Folder, "Rock.prefab.meta"), FPath::Combine(Folder, "Boulder.prefab.meta"))
+            .IsOk());
+    REQUIRE(Test.Registry->Rescan().IsOk());
+    CHECK(Test.Run("prefab.edit Boulder --discard").Message.Contains("Editing the prefab Boulder"));
+    CHECK(Test.Scene->IsPrefab());
+    CHECK(Test.Scene->GetReference() == "Prefabs/Rock");
 }
 
 TEST_CASE("Saving a prefab in a document of its own makes the scene's instances follow, keeping their own changes")
@@ -355,7 +370,7 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
     TUniquePtr<MWorld> PrefabWorld = MWorld::Create();
     MTransactions PrefabTransactions(*PrefabWorld, Test.Types);
     MSceneDocument Prefab(PrefabTransactions, Test.Types, Test.Content, Test.Prefabs.Get());
-    REQUIRE(Prefab.Open("Prefabs/Rock").IsOk());
+    REQUIRE(Prefab.Open(MSceneDocument::GetPrefabFile(Test.Content, "Prefabs/Rock")).IsOk());
     REQUIRE(Prefab.IsPrefab());
     const TResult<MEntity> Root = FWorldCommands::FindEntity(*PrefabWorld, "Rock");
     REQUIRE(Root.IsOk());

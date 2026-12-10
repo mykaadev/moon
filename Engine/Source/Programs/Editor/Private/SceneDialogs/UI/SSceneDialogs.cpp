@@ -63,20 +63,20 @@ void SSceneDialogs::DrawOpen()
         return;
     }
     SUI::Title("Open Scene");
-    const TArray<FString> Scenes = FSceneDialogs::GetScenes(Editor);
+    const TArray<FSceneChoice> Scenes = FSceneDialogs::GetScenes(Editor);
     if (Scenes.IsEmpty())
     {
         SUI::TextWrapped("The project has no scenes yet. Save the open one with Save Scene as.", EUITone::Faint);
     }
-    const FString& Chosen = FSceneDialogs::GetChosen(Editor);
-    for (const FString& Reference : Scenes)
+    const FAssetId Chosen = FSceneDialogs::GetChosen(Editor);
+    for (const FSceneChoice& Scene : Scenes)
     {
-        if (SUI::MenuItem(Reference, "", Reference == Chosen))
+        if (SUI::MenuItem(Scene.Path, "", Scene.Id == Chosen))
         {
-            FSceneDialogs::Choose(Editor, Reference);
+            FSceneDialogs::Choose(Editor, Scene.Id);
         }
     }
-    const EUIConfirm Answer = SUI::DialogButtons("Open", EUIButton::Primary, !FSceneDialogs::GetChosen(Editor).IsEmpty());
+    const EUIConfirm Answer = SUI::DialogButtons("Open", EUIButton::Primary, FSceneDialogs::GetChosen(Editor).IsValid());
     if (Answer == EUIConfirm::Confirmed)
     {
         FSceneDialogs::OpenChosen(Editor);

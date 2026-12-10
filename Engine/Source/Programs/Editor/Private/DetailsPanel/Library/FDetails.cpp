@@ -285,7 +285,10 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
 {
     MSceneDocument& Scene = Editor.GetActiveFile();
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
-    const FString Where = Scene.IsUntitled() ? FString("Not saved yet") : FString::Format("Content/{}", Scene.GetReference());
+    const FAssetEntry* const Asset = Editor.FindDocumentAsset(Scene);
+    const FString Where = Scene.IsUntitled() ? FString("Not saved yet")
+        : Asset != nullptr                   ? Editor.GetApplication().GetAssetRegistry().GetDisplayPath(*Asset)
+                                             : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),

@@ -97,9 +97,9 @@ void MEditor::RegisterLibraryCommands()
         }
         return Files;
     };
-    const auto OpenPrefab = [this](FStringView Reference)
+    const auto OpenPrefab = [this](FStringView File)
     {
-        return OpenPrefabDocument(Reference);
+        return OpenPrefabDocument(File);
     };
 
     // The scene's commands, and the world's, which change the edit world only while the game does not play
@@ -453,6 +453,11 @@ FAssetId MEditor::GetBrowsedAsset() const
     return ContentBrowser != nullptr ? ContentBrowser->GetSelected() : FAssetId();
 }
 
+const FAssetEntry* MEditor::FindDocumentAsset(const MSceneDocument& File) const
+{
+    return File.GetAssetId().IsValid() ? Application->GetAssetRegistry().Find(File.GetAssetId()) : nullptr;
+}
+
 TResult<FAssetId> MEditor::FindBrowseTarget() const
 {
     if (const FAssetId Viewed = FindViewedAsset(); Viewed.IsValid())
@@ -462,9 +467,11 @@ TResult<FAssetId> MEditor::FindBrowseTarget() const
     const MSceneDocument& Active = GetActiveFile();
     if (!GetSelection().IsValid() && Active.IsPrefab())
     {
-        const TResult<FAssetEntry> Prefab = Application->GetAssetRegistry().Resolve(Active.GetReference(), EAssetType::Prefab);
-        ENGINE_RETURN_IF_ERROR(Prefab);
-        return Prefab->Id;
+        if (!Active.GetAssetId().IsValid())
+        {
+            return MakeError("{} is not imported yet; try again in a moment.", Active.GetName());
+        }
+        return Active.GetAssetId();
     }
     return FAssetPlacement::FindAssetOf(GetSelection());
 }
@@ -525,7 +532,7 @@ void MEditor::RegisterWindowCommands()
         {
             return Commands->Run("scene.open", MCommandArguments().Set("scene", Id).Set("discard", "true"), EChangeSource::Editor);
         }
-        FSceneDialogs::Open(*this, FPath::GetDirectory(Application->GetAssetRegistry().GetContentPath(*Entry)));
+        FSceneDialogs::Open(*this, Entry->Id.ToString());
         return FCommandResult{};
     },
     });

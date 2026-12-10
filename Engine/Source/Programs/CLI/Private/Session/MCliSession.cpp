@@ -1,5 +1,7 @@
 #include "Session/MCliSession.h"
 
+#include "Application/Data/FApplicationDesc.h"
+#include "Application/Library/FApplicationCommandLine.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
@@ -68,22 +70,16 @@ TResult<void> MCliSession::Start()
     return {};
 }
 
-TResult<void> MCliSession::OpenScene(FStringView Reference, FAssetId StartupScene)
+TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
 {
-    FString Wanted(Reference);
-    if (Wanted.IsEmpty() && StartupScene.IsValid())
-    {
-        if (const FAssetEntry* const Entry = Assets->Find(StartupScene))
-        {
-            Wanted = FPath::GetDirectory(Assets->GetContentPath(*Entry));
-        }
-    }
-    if (Wanted.IsEmpty())
+    FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
+    const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->Find(Desc.StartupScene) : nullptr;
+    if (Entry == nullptr)
     {
         Scene->New();
         return {};
     }
-    ENGINE_RETURN_IF_ERROR(Scene->Open(Wanted));
+    ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
     return {};
 }
 

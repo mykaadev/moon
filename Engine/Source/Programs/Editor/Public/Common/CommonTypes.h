@@ -245,6 +245,10 @@ struct FPropertyPickerView final
     /** For assets, when the grid can picture them: the kind's name for each entry; empty otherwise */
     TArray<FString> Notes{};
 
+    /** For assets, when the grid can picture them: each entry's path, such as "Content/Meshes/Crate"; empty
+     *  otherwise */
+    TArray<FString> Paths{};
+
     /** For an asset, the picture of the one in use */
     TOptional<FAssetThumbnailView> Current{};
 };

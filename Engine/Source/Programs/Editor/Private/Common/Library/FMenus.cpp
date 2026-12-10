@@ -4,8 +4,8 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
-#include "Common/Library/FAssetPlacement.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
@@ -114,6 +114,7 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView W
         FMenuItem Item = Lines(Editor, "prefab.place",
             MAssetRegistry::GetDisplayName(Entry), TArrayView<const FString>(&Line, 1));
         Item.Value = FString::Format("Place {}", MAssetRegistry::GetDisplayName(Entry));
+        Item.Tooltip = Registry.GetDisplayPath(Entry);
         Items.Add(MoveTemp(Item));
     }
     if (Count == 0)

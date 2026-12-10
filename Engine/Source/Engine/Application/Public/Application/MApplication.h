@@ -175,6 +175,9 @@ public: // Functions
     /** The scene the run started with: the project's, or the one -Scene or -Golden named; invalid for none */
     [[nodiscard]] FAssetId GetStartupScene() const { return Desc.StartupScene; }
 
+    /** True when the application opened the startup scene itself; false when the client opens it, as the editor does */
+    [[nodiscard]] bool LoadsStartupScene() const { return Desc.bLoadStartupScene; }
+
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 

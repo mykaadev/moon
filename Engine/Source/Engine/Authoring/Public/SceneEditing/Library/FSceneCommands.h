@@ -19,8 +19,8 @@ public: // Functions
     static void Register(MCommands& Commands, const FSceneCommandContext& Context);
 
 private: // Functions
-    /** The folder in Content of the scene or prefab, of the kind Kind, that Text names */
-    [[nodiscard]] static TResult<FString> FindFolder(
+    /** The file of the scene or prefab, of the kind Kind, that Text names */
+    [[nodiscard]] static TResult<FString> FindFile(
         FStringView Text, EAssetType Kind, const FSceneCommandContext& Context);
 
     /** scene.new */

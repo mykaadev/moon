@@ -25,8 +25,9 @@ public: // Functions
     /** Finds the assets, makes the registries, registers the components and the commands */
     TResult<void> Start();
 
-    /** Opens the scene Reference, or the startup scene StartupScene when it is empty, or a new scene when there is neither */
-    TResult<void> OpenScene(FStringView Reference, FAssetId StartupScene);
+    /** Opens Desc's startup scene, the one -Scene names (a name, path or id) or else the project's, or a new scene when
+     *  there is none */
+    TResult<void> OpenScene(struct FApplicationDesc& Desc);
 
     /** Runs one command line; prints its result. True when it worked */
     bool Run(FStringView Line);

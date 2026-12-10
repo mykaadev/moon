@@ -157,13 +157,9 @@ void FPrefabInstances::Apply(FPrefabInstancesData&, MEditor& Editor, int32 Index
 
 FAssetId FPrefabInstances::FindPrefab(MEditor& Editor)
 {
-    const MSceneDocument& Active = Editor.GetActiveFile();
-    const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
-    if (Active.IsPrefab())
+    if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab())
     {
-        const TResult<FAssetEntry> Entry =
-            Assets.Resolve(Active.GetReference(), EAssetType::Prefab);
-        return Entry.IsOk() ? Entry->Id : FAssetId();
+        return Active.GetAssetId();
     }
     const MEntity Root = MPrefabLibrary::FindInstanceRoot(Editor.GetSelection());
     return Root.IsValid() ? Root.Get<FPrefabLinkComponent>().Prefab : FAssetId();
@@ -196,15 +192,15 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
     Data.ScenesKey = ScenesKey;
     const FAssetId Prefab = Key.Prefab;
     Data.OtherScenes.SetNum(0);
-    const FString Open = Editor.GetSceneDocument().GetReference();
+    const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
     for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAssetContext()))
     {
-        const int32 Split = Reference.Where.Find(" \xE2\x80\xBA ");
-        const FString Scene = Split >= 0 ? FString(Reference.Where.Left(Split)) : Reference.Where;
-        if (Reference.Field != "Prefab" || Scene == Open)
+        const FAssetEntry* const Holder = Editor.GetApplication().GetAssetRegistry().Find(Reference.Holder);
+        if (Reference.Field != "Prefab" || Holder == nullptr || (Open.IsValid() && Reference.Holder == Open))
         {
             continue;
         }
+        const FString Scene = MAssetRegistry::GetDisplayName(*Holder);
         FPrefabSceneCount* Found = nullptr;
         for (FPrefabSceneCount& Count : Data.OtherScenes)
         {

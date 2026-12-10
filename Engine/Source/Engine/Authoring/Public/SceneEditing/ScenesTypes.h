@@ -16,8 +16,8 @@ struct FSceneCommandContext final
     /** The scene document, which scene.new, scene.open and scene.saveAs change */
     TFunction<class MSceneDocument&()> GetScene{};
 
-    /** The assets that scene.open and prefab.edit find their scene or prefab in by name, path or id. Null: they take
-     *  the folder in Content as given */
+    /** The assets that scene.open and prefab.edit find their scene or prefab in by name, path or id. Required: without
+     *  it they fail */
     const class MAssetRegistry* Assets = nullptr;
 
     /** Every open document, which file.saveAll saves. Null: only the scene */
@@ -29,7 +29,7 @@ struct FSceneCommandContext final
     /** Runs after scene.saveAs made a new scene asset. May be null */
     TFunction<void()> OnSceneAdded{};
 
-    /** Opens a prefab, such as Prefabs/Ship, as a tool shows it, such as in a tab of its own. Null: prefab.edit opens
+    /** Opens a prefab file, such as .../Prefabs/Ship/Ship.prefab, as a tool shows it, such as in a tab of its own. Null: prefab.edit opens
      *  it in the scene document */
     TFunction<TResult<int32>(FStringView)> OpenPrefab{};
 };

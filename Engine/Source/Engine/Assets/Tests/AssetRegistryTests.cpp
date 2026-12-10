@@ -121,6 +121,11 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     CHECK(Registry.GetContentPath(*Registry.Find(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
     CHECK(Registry.GetDisplayPath(*Registry.Find(Ship)) == "Content/Sprites/Ship");
 
+    // A scene or prefab named after its folder shows as the folder; one named otherwise keeps its name
+    CHECK(Registry.GetDisplayPath(*Registry.Find(CratePrefab)) == "Content/Prefabs/Crate");
+    CHECK(Registry.GetDisplayPath(*Registry.Find(Chase)) == "Content/Prefabs/Camera/ChaseCamera");
+    CHECK(Registry.Describe(*Registry.Find(CratePrefab)) == "Crate \xC2\xB7 Prefab \xC2\xB7 Content/Prefabs/Crate");
+
     const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<EAssetType> Kind = {})
     {
         const TResult<FAssetEntry> Entry = Kind.IsSet() ? Registry.Resolve(Text, *Kind) : Registry.Resolve(Text);
@@ -148,7 +153,7 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     const TResult<FAssetEntry> Ambiguous = Registry.Resolve("Crate");
     REQUIRE(Ambiguous.IsError());
     CHECK(Ambiguous.GetError().Message.Contains("Content/Meshes/Crate (mesh)"));
-    CHECK(Ambiguous.GetError().Message.Contains("Content/Prefabs/Crate/Crate (prefab)"));
+    CHECK(Ambiguous.GetError().Message.Contains("Content/Prefabs/Crate (prefab)"));
     static constexpr EAssetType Placeable[] = {EAssetType::Prefab, EAssetType::Scene};
     CHECK(Registry.Resolve("Crate", Placeable)->Id == CratePrefab);
     CHECK(Registry.Resolve("Ship", Placeable).GetError().Message.Contains("No prefab or scene is named 'Ship'"));

@@ -126,15 +126,15 @@ TEST_CASE("An editor session survives its file: documents, selection and views")
     View.View = EEditorView::Right;
     View.Target = {10.0f, 20.0f, 30.0f};
     const FEditorSession Session{
-        .Scene = "Scenes/Moon",
-        .Prefabs = {"Prefabs/Ship", "Prefabs/Rock"},
+        .Scene = FAssetId::New(),
+        .Prefabs = {FAssetId::New(), FAssetId::New()},
         .ActiveDocument = 2,
         .Selection = {FEntityRef{FEntityId::Parse("4a6bb735-2429-4601-bfd7-f4d40dcae323").GetValue()}},
         .Views = {.Layout = EViewportLayout::Two, .ActivePane = 1, .Poses = {FEditorViewPose{}, View}},
     };
     const TResult<FEditorSession> Read = FEditorSessions::Read(FEditorSessions::Write(Session));
     REQUIRE(Read.IsOk());
-    CHECK(Read->Scene == "Scenes/Moon");
+    CHECK(Read->Scene == Session.Scene);
     CHECK(Read->Prefabs == Session.Prefabs);
     CHECK(Read->ActiveDocument == 2);
     CHECK(Read->Selection == Session.Selection);
@@ -142,6 +142,9 @@ TEST_CASE("An editor session survives its file: documents, selection and views")
     CHECK(Read->Views.ActivePane == 1);
     REQUIRE(Read->Views.Poses.Num() == 2);
     CHECK(Read->Views.Poses[1] == View);
+
+    // A session written with scene paths, before sessions kept asset ids, is refused rather than half read
+    CHECK(FEditorSessions::Read("[Session]\nScene = \"Scenes/Moon\"\nPrefabs = [\"Prefabs/Ship\"]\n").IsError());
 }
 
 // A behavior with one value of its own, for the property grid
@@ -240,33 +243,47 @@ TEST_CASE("A mesh part's name picks from the parts of the mesh beside it, Body f
     CHECK(Mesh.Part.IsEmpty());
 }
 
-TEST_CASE("An asset field shows the asset by its name, without the extension, and its file in the tooltip")
+TEST_CASE("An asset field shows the asset by its name, its path in the tooltip, and a missing one's id")
 {
+    // Checks only after the folder exists, so it is always removed at the end
     const FString Content =
         FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EditorTests-{}", FGuid::NewGuid()));
     const FAssetId Crate = FAssetId::New();
-    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Content, "Meshes")).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb"), "bytes").IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb.meta"),
+    CHECK(FFileSystem::CreateDirectories(FPath::Combine(Content, "Meshes")).IsOk());
+    CHECK(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb"), "bytes").IsOk());
+    CHECK(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb.meta"),
         FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Crate))
             .IsOk());
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Content);
-    REQUIRE(Registry.IsOk());
-
-    FStaticMeshComponent Mesh{.Mesh = Crate};
-    const FPropertyGridContext Context{.Assets = Registry.GetValue().Get()};
-    const TArray<FPropertyRowView> Rows =
-        FProperties::BuildRows("Mesh", FReflection::GetStruct<FStaticMeshComponent>(), &Mesh, Context);
-    const FPropertyRowView* const Field = Rows.FindByPredicate([](const FPropertyRowView& Row)
+    CHECK(Registry.IsOk());
+    if (Registry.IsOk())
     {
-        return Row.Property != nullptr && Row.Property->Name == "Mesh";
-    });
-    REQUIRE(Field != nullptr);
-    const FPropertyPickerView Picker = FProperties::DescribePicker(*Field, Context);
-    CHECK(Picker.Label == "Crate");
-    CHECK(Picker.Choices.Contains(FString("Crate")));
-    CHECK(Picker.Tooltip.Contains("Content/Meshes/Crate.glb"));
-    CHECK(!Picker.Tooltip.Contains(Content));
+        FStaticMeshComponent Mesh{.Mesh = Crate};
+        const FPropertyGridContext Context{.Assets = Registry.GetValue().Get()};
+        const TArray<FPropertyRowView> Rows =
+            FProperties::BuildRows("Mesh", FReflection::GetStruct<FStaticMeshComponent>(), &Mesh, Context);
+        const FPropertyRowView* const Field = Rows.FindByPredicate([](const FPropertyRowView& Row)
+        {
+            return Row.Property != nullptr && Row.Property->Name == "Mesh";
+        });
+        CHECK(Field != nullptr);
+        if (Field != nullptr)
+        {
+            const FPropertyPickerView Picker = FProperties::DescribePicker(*Field, Context);
+            CHECK(Picker.Label == "Crate");
+            CHECK(Picker.Choices.Contains(FString("Crate")));
+            CHECK(Picker.Tooltip.Contains("Content/Meshes/Crate"));
+            CHECK(!Picker.Tooltip.Contains(".glb"));
+            CHECK(!Picker.Tooltip.Contains(Content));
+
+            const FAssetId Gone = FAssetId::New();
+            Mesh.Mesh = Gone;
+            const FPropertyPickerView Missing = FProperties::DescribePicker(*Field, Context);
+            CHECK(Missing.bMissing);
+            CHECK(Missing.Label == "Missing");
+            CHECK(Missing.Tooltip.Contains(Gone.ToString()));
+        }
+    }
     (void)FFileSystem::DeleteDirectoryRecursively(Content);
 }
 

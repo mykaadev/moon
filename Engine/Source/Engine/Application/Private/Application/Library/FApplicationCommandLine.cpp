@@ -2,11 +2,29 @@
 
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Rendering/Library/FGoldenImages.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
+
+void FApplicationCommandLine::ResolveStartupScene(FApplicationDesc& Desc, const MAssetRegistry& Assets)
+{
+    if (Desc.StartupSceneName.IsEmpty())
+    {
+        return;
+    }
+    if (const TResult<FAssetEntry> Scene = Assets.Resolve(Desc.StartupSceneName, EAssetType::Scene); Scene.IsOk())
+    {
+        Desc.StartupScene = Scene->Id;
+    }
+    else
+    {
+        FLog::Warning(LogApplication, "-Scene: {} The project's startup scene opens instead.", Scene.GetError().Message);
+    }
+    Desc.StartupSceneName.Clear();
+}
 
 TUniquePtr<MApplication> FApplicationCommandLine::CreateApplication(FApplicationDesc& Desc, const MCommandLine& CommandLine)
 {
@@ -31,11 +49,8 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
     if (const TOptional<FString> Scene = CommandLine.GetValue("Scene"))
     {
         const TOptional<FAssetId> Id = FAssetId::Parse(Scene.GetValue());
-        if (!Id.IsSet())
-        {
-            return MakeError("-Scene takes the asset id of a scene, such as -Scene=6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913.");
-        }
-        Desc.StartupScene = Id.GetValue();
+        Desc.StartupScene = Id.IsSet() ? Id.GetValue() : Desc.StartupScene;
+        Desc.StartupSceneName = Id.IsSet() ? FString() : Scene.GetValue();
     }
     ENGINE_RETURN_IF_ERROR(ApplyGolden(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
@@ -91,6 +106,7 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     ENGINE_RETURN_IF_ERROR(Loaded);
     Desc.Golden = Loaded.StealValue();
     Desc.StartupScene = Desc.Golden->Scene;
+    Desc.StartupSceneName.Clear();
     Desc.ExitAfterFrames = Desc.Golden->Frames;
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;

@@ -151,7 +151,10 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
     {
         if (Candidate.Type == Type)
         {
-            OutChoices.Add({.Id = Candidate.Id, .Label = MAssetRegistry::GetDisplayName(Candidate), .bChosen = Candidate.Id == Id});
+            OutChoices.Add({.Id = Candidate.Id,
+                .Label = MAssetRegistry::GetDisplayName(Candidate),
+                .Path = Registry.GetDisplayPath(Candidate),
+                .bChosen = Candidate.Id == Id});
         }
     }
 }

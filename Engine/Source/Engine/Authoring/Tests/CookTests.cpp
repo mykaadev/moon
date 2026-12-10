@@ -104,7 +104,7 @@ TEST_SUITE("Cook")
         CHECK_FALSE(First->bUpToDate);
         CHECK(First->SourceBytes > 0);
         CHECK(First->CookedBytes > 0);
-        CHECK(FCook::Describe(*First).StartsWith("Tile.glb: "));
+        CHECK(FCook::Describe(*First).StartsWith("Tile: "));
         CHECK(FCook::CookModel(Test.Model, Directory, Test.Jobs)->bUpToDate);
 
         // A damaged cooked file is not up to date: cooking writes it again
@@ -201,6 +201,6 @@ TEST_SUITE("Cook")
         const TResult<FCommandResult> Partly = Fresh.RunLine("asset.cook", EChangeSource::Console);
         REQUIRE(Partly.IsError());
         CHECK(Partly.GetError().Message.StartsWith("Cooked 1 of 2 models (0 up to date)"));
-        CHECK(Partly.GetError().Message.Contains("1 could not be cooked: Broken.glb: "));
+        CHECK(Partly.GetError().Message.Contains("1 could not be cooked: Broken: "));
     }
 }

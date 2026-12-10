@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "SceneEditing/ScenesTypes.h"
@@ -8,11 +9,11 @@
 // object's text as it was last loaded or saved, so Save writes only the objects that changed and
 // removes the files of the ones that were deleted. Both kinds keep one file per object; a scene
 // also has its World Settings. Opening or starting a document clears the world and its undo
-// history. A document is named by its folder under the content folder, such as "Scenes/Arena"
-// or "Prefabs/Ship"
+// history. A document opens from its .scene or .prefab file and is named by its folder under the
+// content folder, such as "Scenes/Arena" or "Prefabs/Ship"
 //
 //     MSceneDocument Scene(Transactions, Types, ContentDirectory);
-//     Scene.Open("Scenes/Arena");
+//     Scene.Open(MSceneDocument::GetSceneFile(ContentDirectory, "Scenes/Arena"));
 //     ...
 //     if (Scene.GetUnsavedCount() > 0) { Scene.Save(); }
 class MSceneDocument final
@@ -29,9 +30,9 @@ public: // Functions
     /** Starts a scene without a file, in an empty world */
     void New();
 
-    /** Opens the scene or prefab Reference, such as "Scenes/Arena" or "Prefabs/Ship", in the world: a prefab when the
-     *  folder holds a .prefab file. Returns how many entities it has */
-    TResult<int32> Open(FStringView Reference);
+    /** Opens the scene or prefab file File, such as ".../Scenes/Arena/Arena.scene", in the world: a prefab when it
+     *  is a .prefab file. Returns how many entities it has */
+    TResult<int32> Open(FStringView File);
 
     /** Writes the objects that changed and removes the files of the deleted ones. Fails for a scene without a file.
      *  Returns how many files it changed */
@@ -65,6 +66,12 @@ public: // Functions
     /** The scene file, or empty for an untitled scene */
     [[nodiscard]] const FString& GetSceneFile() const { return SceneFile; }
 
+    /** The asset id of the scene or prefab file, from its .meta file; invalid for an untitled scene */
+    [[nodiscard]] FAssetId GetAssetId() const { return AssetId; }
+
+    /** Reads the asset id again from the .meta file beside the document's file, which may be written after Open */
+    void ReadAssetId();
+
     /** How many objects differ from their files: changed, added or deleted */
     [[nodiscard]] int32 GetUnsavedCount();
 
@@ -86,15 +93,10 @@ public: // Functions
     /** The prefabs that instances are read and written through, or null */
     [[nodiscard]] class MPrefabLibrary* GetPrefabs() const { return Prefabs; }
 
-    /** Every scene in the content folder, as references such as "Scenes/Arena", sorted */
-    [[nodiscard]] TArray<FString> ListScenes() const;
-
-    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab, or the
-     *  folder's only .prefab file when it has another name */
+    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab */
     [[nodiscard]] static FString GetPrefabFile(FStringView ContentDirectory, FStringView Reference);
 
-    /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene, or the
-     *  folder's only .scene file when it has another name */
+    /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene */
     [[nodiscard]] static FString GetSceneFile(FStringView ContentDirectory, FStringView Reference);
 
     /** Checks that Name can name a scene: letters, digits, _ and -, starting with a letter */
@@ -105,10 +107,6 @@ public: // Functions
     [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
 
 private: // Functions
-    /** The file with the extension Extension in the folder Reference of ContentDirectory: the one named after the
-     *  folder, else the folder's only file with that extension, else the one named after the folder all the same */
-    [[nodiscard]] static FString FindFile(FStringView ContentDirectory, FStringView Reference, FStringView Extension);
-
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;
 
@@ -140,6 +138,9 @@ private: // Variables
 
     /** The scene file, or empty */
     FString SceneFile;
+
+    /** The asset id of the scene file, or invalid */
+    FAssetId AssetId;
 
     /** Each object's text as it was last loaded or saved, by its id */
     TMap<FString, FString> Saved;

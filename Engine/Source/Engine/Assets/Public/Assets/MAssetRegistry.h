@@ -62,14 +62,23 @@ public: // Functions
     /** Every asset, sorted by source path, for tools that list them */
     [[nodiscard]] TArray<FAssetEntry> GetEntries() const;
 
+    /** Every asset of the kind Type, sorted by source path */
+    [[nodiscard]] TArray<FAssetEntry> GetEntries(EAssetType Type) const;
+
     /** The scanned directory */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
 
     /** The path of Entry in the content directory, such as "Sprites/Ship.png" */
     [[nodiscard]] FString GetContentPath(const FAssetEntry& Entry) const;
 
-    /** The path people see for Entry: in Content and without the extension, such as "Content/Meshes/Crate" */
+    /**
+     * The path people see for Entry: in Content and without the extension, such as "Content/Meshes/Crate". A scene or
+     * prefab named after its folder is shown as the folder, such as "Content/Scenes/Arena"
+     */
     [[nodiscard]] FString GetDisplayPath(const FAssetEntry& Entry) const;
+
+    /** The one line that names Entry in tooltips: its name, kind and path, such as "Crate · Mesh · Content/Meshes/Crate" */
+    [[nodiscard]] FString Describe(const FAssetEntry& Entry) const;
 
     /** The name people see for Entry: its file's name without the extension, such as "Ship" */
     [[nodiscard]] static FString GetDisplayName(const FAssetEntry& Entry);

@@ -508,7 +508,7 @@ int32 SPropertyGrid::DrawAssetMenu(FStringView Id, const FPropertyPickerView& Pi
                 const SUICanvas Preview(FString::Format("{}.Preview", Id), {Side, Side});
                 SAssetThumbnail::Draw(Preview, Picker.Thumbnails[Index], {0.0f, 0.0f}, {Side, Side}, SUI::Scaled(4.0f));
             }
-            SUI::TextInFont(Picker.Choices[Index], EUIFont::Small, EUITone::Muted);
+            SUI::TextInFont(Picker.Paths[Index], EUIFont::Small, EUITone::Muted);
             SUI::EndTooltipPanel();
         }
         if (bClicked)

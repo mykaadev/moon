@@ -1,6 +1,7 @@
 #include "SceneEditing/MSceneDocument.h"
 
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -39,6 +40,7 @@ void MSceneDocument::Clear()
     Transactions.GetWorld().Clear();
     Transactions.Clear();
     SceneFile.Clear();
+    AssetId = FAssetId();
     Saved = TMap<FString, FString>();
 }
 
@@ -60,12 +62,13 @@ bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
     return Known == nullptr || *Known != Text.GetValue();
 }
 
-TResult<int32> MSceneDocument::Open(FStringView Reference)
+TResult<int32> MSceneDocument::Open(FStringView InFile)
 {
-    // A folder with a .prefab file holds a prefab; else it is a scene
-    const FString PrefabFile = GetPrefabFile(ContentDirectory, Reference);
-    const EDocumentKind NewKind = FFileSystem::IsFile(PrefabFile) ? EDocumentKind::Prefab : EDocumentKind::Scene;
-    const FString File = NewKind == EDocumentKind::Prefab ? PrefabFile : GetSceneFile(ContentDirectory, Reference);
+    // The file is copied first: it may be this document's own file, which Clear resets
+    const FString File(InFile);
+    const EDocumentKind NewKind = FPath::GetExtension(File).Equals("prefab", ECaseSensitivity::Insensitive)
+        ? EDocumentKind::Prefab
+        : EDocumentKind::Scene;
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     ENGINE_RETURN_IF_ERROR(Texts);
 
@@ -76,10 +79,11 @@ TResult<int32> MSceneDocument::Open(FStringView Reference)
     if (Entities.IsError())
     {
         New();
-        return MakeError("'{}' cannot open: {}", Reference, Entities.GetError().Message);
+        return MakeError("'{}' cannot open: {}", FPath::GetBaseFileName(File), Entities.GetError().Message);
     }
     Kind = NewKind;
     SceneFile = File;
+    ReadAssetId();
     Saved = WriteObjects();
     EnsureSettings();
     CountedAt = UINT64_MAX;
@@ -116,6 +120,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
     ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
     SceneFile = File;
+    ReadAssetId();
     Saved = TMap<FString, FString>();
     return WriteChanges();
 }
@@ -235,64 +240,22 @@ void MSceneDocument::EnsureSettings()
     CountedAt = UINT64_MAX;
 }
 
-TArray<FString> MSceneDocument::ListScenes() const
-{
-    TArray<FString> Scenes;
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
-    if (Files.IsError())
-    {
-        return Scenes;
-    }
-    const FString Content = FPath::Normalize(ContentDirectory);
-    for (const FString& File : *Files)
-    {
-        if (!FPath::GetExtension(File).Equals(FScene::FileExtension, ECaseSensitivity::Insensitive))
-        {
-            continue;
-        }
-        const FString Folder = FPath::Normalize(FPath::GetDirectory(File));
-        if (FPath::GetFileName(Folder) == FPath::GetBaseFileName(File) && Folder.StartsWith(Content)
-            && Folder.Len() > Content.Len() + 1)
-        {
-            Scenes.Add(Folder.Mid(Content.Len() + 1));
-        }
-    }
-    Scenes.Sort();
-    return Scenes;
-}
-
 FString MSceneDocument::GetPrefabFile(FStringView ContentDirectory, FStringView Reference)
 {
-    return FindFile(ContentDirectory, Reference, "prefab");
+    return FPath::Combine(
+        FPath::Combine(ContentDirectory, Reference), FString::Format("{}.prefab", FPath::GetFileName(Reference)));
 }
 
 FString MSceneDocument::GetSceneFile(FStringView ContentDirectory, FStringView Reference)
 {
-    return FindFile(ContentDirectory, Reference, FScene::FileExtension);
+    return FPath::Combine(FPath::Combine(ContentDirectory, Reference),
+        FString::Format("{}.{}", FPath::GetFileName(Reference), FScene::FileExtension));
 }
 
-FString MSceneDocument::FindFile(FStringView ContentDirectory, FStringView Reference, FStringView Extension)
+void MSceneDocument::ReadAssetId()
 {
-    const FString Folder = FPath::Combine(ContentDirectory, Reference);
-    const FString Named = FPath::Combine(Folder, FString::Format("{}.{}", FPath::GetFileName(Reference), Extension));
-    if (FFileSystem::IsFile(Named) || !FFileSystem::IsDirectory(Folder))
-    {
-        return Named;
-    }
-    FString Found;
-    int32 Count = 0;
-    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder); Files.IsOk())
-    {
-        for (const FString& File : Files.GetValue())
-        {
-            if (FPath::GetExtension(File) == Extension)
-            {
-                Found = File;
-                ++Count;
-            }
-        }
-    }
-    return Count == 1 ? Found : Named;
+    const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(SceneFile));
+    AssetId = Meta.IsOk() ? Meta->Id : FAssetId();
 }
 
 TResult<void> MSceneDocument::ValidateName(FStringView Name)

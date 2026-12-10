@@ -20,5 +20,5 @@ struct FSceneDialogsData final
     FString Name{};
 
     /** The scene chosen in Open Scene */
-    FString Chosen{};
+    FAssetId Chosen{};
 };

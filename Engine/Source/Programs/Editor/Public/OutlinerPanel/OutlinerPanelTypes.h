@@ -147,13 +147,3 @@ enum class EOutlinerAction : uint8
     MoveToNewFolder,    // Move the menu's entities into the new folder
     RenameFolder,       // Show a folder's name in Details; Value: the folder
 };
-
-// A scene of the project, as the Scenes panel lists it
-struct FOutlinerScene final
-{
-    /** The scene's reference */
-    FString Reference{};
-
-    /** True for the open scene */
-    bool bOpen = false;
-};

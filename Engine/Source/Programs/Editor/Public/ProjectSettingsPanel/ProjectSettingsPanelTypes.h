@@ -144,8 +144,11 @@ struct FAssetChoiceView final
     /** The asset; none for the None entry */
     FAssetId Id{};
 
-    /** Its file name */
+    /** Its name */
     FString Label{};
+
+    /** Its path, such as "Content/Scenes/Arena"; empty for the None entry */
+    FString Path{};
 
     /** True when the field points at it */
     bool bChosen = false;

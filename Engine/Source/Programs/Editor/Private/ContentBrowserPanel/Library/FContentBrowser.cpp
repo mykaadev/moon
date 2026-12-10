@@ -231,15 +231,16 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
 {
     TArray<FContentTileView> Tiles;
     const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const FString Search = Data.Search.Replace(" ", "");
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        // In the shown folder or under it, of the chosen kind, with the search in its name or id
+        // In the shown folder or under it, of the chosen kind, with the search in its name (spaces aside) or id
         const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
         const bool bInFolder = Data.Folder.IsEmpty() || EntryFolder == Data.Folder
             || EntryFolder.StartsWith(FString::Format("{}/", Data.Folder));
         const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
-        const bool bSearch = Data.Search.IsEmpty()
-            || MAssetRegistry::GetDisplayName(Entry).Contains(Data.Search, ECaseSensitivity::Insensitive)
+        const bool bSearch = Search.IsEmpty()
+            || MAssetRegistry::GetDisplayName(Entry).Replace(" ", "").Contains(Search, ECaseSensitivity::Insensitive)
             || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
         if (!bInFolder || !bType || !bSearch)
         {
@@ -251,8 +252,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 
-        // The name, its kind and its file in Content with the extension
-        Tile.Tooltip = FString::Format("{}\n{}\nContent/{}", Tile.Name, Tile.TypeName, Registry.GetContentPath(Entry));
+        Tile.Tooltip = Registry.Describe(Entry);
         Tiles.Add(MoveTemp(Tile));
     }
     return Tiles;

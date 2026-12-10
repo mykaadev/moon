@@ -180,7 +180,7 @@ struct FPrefabOverride final
 // One place that points at an asset
 struct FAssetReference final
 {
-    /** Where the reference is, such as "Scenes/Arena › Ship" or "MoonMiner.project" */
+    /** Where the reference is, such as "Content/Scenes/Arena › Ship" or "Project Settings" */
     FString Where;
 
     /** The field that holds it, such as "Sprite.Texture" */

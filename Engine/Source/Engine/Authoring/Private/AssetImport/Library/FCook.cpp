@@ -138,7 +138,7 @@ void FCook::EncodeMip(const uint8* Pixels, int32 Width, int32 Height, uint8* Blo
 
 FString FCook::Describe(const FReport& Report)
 {
-    const FString Name = FPath::GetFileName(Report.SourcePath);
+    const FString Name = FPath::GetBaseFileName(Report.SourcePath);
     if (Report.bUpToDate)
     {
         return FString::Format("{}: up to date ({:.0f} ms)", Name, Report.Milliseconds);

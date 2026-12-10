@@ -105,14 +105,14 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         {
             continue;
         }
-        const FString Path = Context.Assets->GetContentPath(Entry);
+        const FString Path = Context.Assets->GetDisplayPath(Entry);
         const bool bFolderAsset = IsFolderAsset(Entry.Type);
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
             for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
             {
                 const FString Place = bFolderAsset
-                    ? FString::Format("{}{}{}", FPath::GetDirectory(Path), ObjectMark, Found.ObjectName)
+                    ? FString::Format("{}{}{}", Path, ObjectMark, Found.ObjectName)
                     : Path;
                 References.Add({Place, Found.Field, Entry.Id});
             }
@@ -141,7 +141,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     {
         for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text.GetValue(), IdText))
         {
-            References.Add({FPath::GetFileName(Context.ProjectFile), Found.Field});
+            References.Add({FString("Project Settings"), Found.Field});
         }
     }
     return References;

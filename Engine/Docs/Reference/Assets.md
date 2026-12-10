@@ -24,7 +24,7 @@ Content/Sprites/
 
 ## Adding and changing assets
 
-Copy a file into `Content`, or use **Import…** in the Content Browser. The editor gives every new file its `.meta` file when it opens and while it runs; the Launcher does it too when it opens a project. Rename, move, duplicate and delete assets in the Content Browser, so their `.meta` files go with them and their ids stay. Tiles, menus, tabs and fields show an asset by its name, without the extension; a tile's tooltip gives its kind and its file in Content, such as `Content/Meshes/Crate.glb`; names wrap to two lines, and the kind under the name is drawn in its color. The funnel beside its search shows only the kinds you check, ⋯ sets the tile size, and a folder's tooltip counts its assets. The palette's **Copy Asset Id** (`asset.copyid`) copies the selected asset's id.
+Copy a file into `Content`, or use **Import…** in the Content Browser. The editor gives every new file its `.meta` file when it opens and while it runs; the Launcher does it too when it opens a project. Rename, move, duplicate and delete assets in the Content Browser, so their `.meta` files go with them and their ids stay; a duplicate is a new asset with an id of its own, and the browser selects it. Tiles, menus, tabs and fields show an asset by its name, without the extension; a tile's tooltip is one line with its name, kind and path in Content without the extension, such as `Crate · Mesh · Content/Meshes/Crate`, and pickers and a prefab's tab use the same line. That path is the one path format of tooltips, menus and messages; a scene or prefab named after its folder shows as the folder, such as `Content/Prefabs/Rover`. Picker and menu entries show the path as their tooltip, so two assets of one name can be told apart; names wrap to two lines, and the kind under the name is drawn in its color. The search matches names with spaces ignored, so `chasecam` finds Chase Camera, or an id. The funnel beside it shows only the kinds you check, ⋯ sets the tile size, and a folder's tooltip counts its assets. The palette's **Copy Asset Id** (`asset.copyid`) copies the selected asset's id.
 
 Double-click or Enter in the Content Browser opens the asset: a scene opens, a prefab opens in a tab, anything else opens in the Asset Viewer. Drag a texture, flipbook, mesh or prefab into the viewport to place it under the mouse, or pick **Place in Scene**. **Show References** lists what uses an asset, and **Delete** asks first when something would break.
 
@@ -365,7 +365,7 @@ The file has one table, named after the struct without its `F`. `ReadGameSetting
 
 ```
 > asset.create --name=Ship --folder=Settings --text="[ShipGameSettings]"
-Created Ship.toml as data 5b0f8c8e-2f5e-4c4b-9d0a-6c1e9d6a2f10.
+Created Ship.
 ```
 
 ## When something is wrong

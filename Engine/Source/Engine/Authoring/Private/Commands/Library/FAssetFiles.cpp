@@ -127,7 +127,7 @@ TResult<FCommandResult> FAssetFiles::Cook(const MCommandArguments& Arguments, co
         const TResult<FCook::FReport> Report = FCook::CookModel(Model, Directory, Jobs);
         if (Report.IsError())
         {
-            Failures.Add(FString::Format("{}: {}", FPath::GetFileName(Model), Report.GetError().Message));
+            Failures.Add(FString::Format("{}: {}", FPath::GetBaseFileName(Model), Report.GetError().Message));
             continue;
         }
         FLog::Info(LogCook, "{}", FCook::Describe(*Report));

@@ -121,7 +121,9 @@ TResult<void> FWorldCommands::EnterElement(FPropertyTarget& Target, FStringView 
 FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
     return FindFreeName(Base, ' ', [&World](FStringView Name)
-    { return World.Find(Name).IsValid(); });
+    {
+        return World.Find(Name).IsValid();
+    });
 }
 
 FString FWorldCommands::FindFreeName(

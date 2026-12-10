@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "ViewportPanel/Data/FViewportViews.h"
 #include "World/FEntityRef.h"
@@ -8,13 +9,13 @@
 // -RestoreSession: the open documents, the selection and the viewport's views
 struct FEditorSession final
 {
-    /** The scene, such as "Scenes/Moon"; empty for an untitled scene */
+    /** The scene's asset; invalid for an untitled scene */
     MPROPERTY()
-    FString Scene{};
+    FAssetId Scene{};
 
-    /** The prefabs open in tabs, such as "Prefabs/Ship" */
+    /** The assets of the prefabs open in tabs */
     MPROPERTY()
-    TArray<FString> Prefabs{};
+    TArray<FAssetId> Prefabs{};
 
     /** The index of the active tab: 0 for the scene, then the prefabs in order */
     MPROPERTY()

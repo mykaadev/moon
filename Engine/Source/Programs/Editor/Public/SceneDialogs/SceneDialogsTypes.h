@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
@@ -10,6 +11,22 @@ enum class ESceneDialogsPending : uint8
     New,
     Open,
     Quit,
+};
+
+// A scene of the project, as Open Scene and the Outliner's scene list show it
+struct FSceneChoice final
+{
+    /** The scene's asset */
+    FAssetId Id{};
+
+    /** The scene's name, such as "Arena" */
+    FString Name{};
+
+    /** The scene's path, such as "Content/Scenes/Arena" */
+    FString Path{};
+
+    /** True for the open scene */
+    bool bOpen = false;
 };
 
 // What "Save changes before closing?" says about the work that would be lost

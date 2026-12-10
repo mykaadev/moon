@@ -1,3 +1,4 @@
+#include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -32,9 +33,16 @@ public: // Functions
             Selection = Entity;
         },
             });
-        FSceneCommands::Register(Commands, {.GetScene = [this]() -> MSceneDocument&
+        Rescan();
+        FSceneCommands::Register(Commands,
+            {.GetScene = [this]() -> MSceneDocument&
         {
             return Scene;
+        },
+                .Assets = Registry.Get(),
+                .OnSceneAdded = [this]()
+        {
+            Rescan();
         }});
     }
 
@@ -61,6 +69,20 @@ public: // Functions
         return Result.GetError().Message;
     }
 
+    /** Scans the content folder again, giving new files their .meta files first */
+    void Rescan()
+    {
+        REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
+        if (!Registry.IsValid())
+        {
+            TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+            REQUIRE(Created.IsOk());
+            Registry = Created.StealValue();
+            return;
+        }
+        REQUIRE(Registry->Rescan().IsOk());
+    }
+
     /** The object files of the scene Arena */
     [[nodiscard]] int32 CountObjectFiles() const
     {
@@ -72,6 +94,7 @@ public: // Functions
 public: // Variables
     FString Content =
         FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    TUniquePtr<MAssetRegistry> Registry;
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Types;
     MTransactions Transactions{*World, Types};
@@ -92,13 +115,15 @@ TEST_CASE("A scene is saved with a name, then only its changed objects are writt
     CHECK(Test.Fail("file.saveAll").Contains("no file yet"));
     CHECK(Test.Fail("scene.saveAs --name=9lives").Contains("cannot name a scene"));
 
+    CHECK(!Test.Scene.GetAssetId().IsValid());
     Test.Run("scene.saveAs --name=Arena");
     CHECK(Test.Scene.GetName() == "Arena");
+    const FAssetId Arena = Test.Registry->Resolve("Arena", EAssetType::Scene)->Id;
+    CHECK(Test.Scene.GetAssetId() == Arena);
     CHECK(Test.Scene.GetReference() == "Scenes/Arena");
     CHECK(Test.Scene.GetUnsavedCount() == 0);
     CHECK(Test.CountObjectFiles() == 2);
     CHECK(FFileSystem::IsFile(FPath::Combine(Test.Content, "Scenes/Arena/Arena.scene")));
-    CHECK(Test.Scene.ListScenes() == TArray<FString>{"Scenes/Arena"});
     CHECK(Test.Fail("scene.saveAs --name=Arena").Contains("exists already"));
 
     // A change writes one file; a deletion removes one; undo makes it unsaved again
@@ -123,7 +148,7 @@ TEST_CASE("Opening a scene replaces the world and the history, and unsaved chang
     Test.Run("scene.saveAs --name=Arena");
     Test.Run("entity.create --name=Stray");
     CHECK(Test.Fail("scene.open --scene=Scenes/Arena").Contains("unsaved"));
-    CHECK(Test.Fail("scene.open --scene=Scenes/Nowhere --discard").Contains("no scene file"));
+    CHECK(Test.Fail("scene.open --scene=Scenes/Nowhere --discard").Contains("No scene is named"));
     CHECK(Test.World->GetEntityCount() == 3);
 
     CHECK(Test.Run("scene.open --scene=Scenes/Arena --discard").Message.Contains("2 entities"));
@@ -204,7 +229,32 @@ TEST_CASE("A scene or prefab file may have another name than its folder")
     Test.Run("scene.saveAs Arena");
     const FString Folder = FPath::Combine(Test.Content, "Scenes/Arena");
     REQUIRE(FFileSystem::Move(FPath::Combine(Folder, "Arena.scene"), FPath::Combine(Folder, "Harbor.scene")).IsOk());
-    CHECK(MSceneDocument::GetSceneFile(Test.Content, "Scenes/Arena").EndsWith("Scenes/Arena/Harbor.scene"));
-    CHECK(MSceneDocument::GetPrefabFile(Test.Content, "Scenes/Arena").EndsWith("Scenes/Arena/Arena.prefab"));
-    CHECK(Test.Run("scene.open Scenes/Arena --discard").Message.Contains("Opened Harbor"));
+    REQUIRE(FFileSystem::Move(FPath::Combine(Folder, "Arena.scene.meta"), FPath::Combine(Folder, "Harbor.scene.meta"))
+            .IsOk());
+    Test.Rescan();
+    CHECK(Test.Run("scene.open Scenes/Arena --discard").Message.Contains("Opened the scene Harbor"));
+    CHECK(Test.Run("scene.open Harbor --discard").Message.Contains("Opened the scene Harbor"));
+    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Harbor", EAssetType::Scene)->Id);
+}
+
+TEST_CASE("Two scenes in one folder are two assets, each with its own path")
+{
+    FSceneDocumentTest Test;
+    Test.Run("entity.create --name=Ship");
+    Test.Run("scene.saveAs Arena");
+    const FString Folder = FPath::Combine(Test.Content, "Scenes/Arena");
+    REQUIRE(FFileSystem::CopyFile(FPath::Combine(Folder, "Arena.scene"), FPath::Combine(Folder, "Second.scene")).IsOk());
+    Test.Rescan();
+
+    TArray<FString> Paths;
+    for (const FAssetEntry& Entry : Test.Registry->GetEntries(EAssetType::Scene))
+    {
+        Paths.Add(Test.Registry->GetDisplayPath(Entry));
+    }
+    CHECK(Paths == TArray<FString>{"Content/Scenes/Arena", "Content/Scenes/Arena/Second"});
+    CHECK(Test.Run("scene.open Content/Scenes/Arena/Second --discard").Message.Contains("Opened the scene Second"));
+    CHECK(Test.Run("scene.open Content/Scenes/Arena --discard").Message.Contains("Opened the scene Arena"));
+    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Arena", EAssetType::Scene)->Id);
+    Test.Run("scene.new");
+    CHECK(!Test.Scene.GetAssetId().IsValid());
 }

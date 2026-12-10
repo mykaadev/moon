@@ -45,12 +45,28 @@ void MEditor::FollowContentChanges()
         bOthersChanged = (ReopenChangedDocument(Index, Changes) && Index > 0) || bOthersChanged;
     }
 
-    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside Prefabs/Ship/Ship.prefab: the scene's instances take
-    // their new values and keep their own
+    // A document opened before its .meta file was written takes its asset id once the file is there
+    const auto IsMetaFile = [](const FFileChange& Change)
+    {
+        return Change.Path.EndsWith(".meta");
+    };
+    if (Changes.ContainsByPredicate(IsMetaFile))
+    {
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Document->GetFile().ReadAssetId();
+        }
+    }
+
+    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship: the scene's
+    // instances take their new values and keep their own
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
-        const FString Folder = FPath::GetDirectory(FPath::GetDirectory(Change.Path));
-        return FFileSystem::IsFile(MSceneDocument::GetPrefabFile(FPath::GetDirectory(Folder), FPath::GetFileName(Folder)));
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
+        return Files.IsOk() && Files->ContainsByPredicate([](const FString& File)
+        {
+            return FPath::GetExtension(File).Equals("prefab", ECaseSensitivity::Insensitive);
+        });
     };
     const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
     if (bPrefabChanged && !IsPlaying())
@@ -88,7 +104,7 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     {
         Ids.Add(Entity.GetId());
     }
-    if (const TResult<int32> Opened = File.Open(File.GetReference()); Opened.IsError())
+    if (const TResult<int32> Opened = File.Open(File.GetSceneFile()); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
         return false;
@@ -216,33 +232,25 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = *Scene;
     ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(*Project, ProjectFile));
-    StartupScene = *Scene;
     return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
 }
 
 void MEditor::OpenFirstScene()
 {
-    // -Scene=Scenes/Arena, or the scene that the project file names
-    FString Reference = Application->GetCommandLine().GetValue("Scene").Get(FString());
-    if (Reference.IsEmpty() && StartupScene.IsValid())
+    // The scene -Scene names, found once by the application, or the scene that the project file names
+    const FAssetId Scene = Application->GetStartupScene();
+    const FAssetEntry* const Entry = Scene.IsValid() ? Application->GetAssetRegistry().Find(Scene) : nullptr;
+    if (Scene.IsValid() && Entry == nullptr)
     {
-        if (const FAssetEntry* const Entry = Application->GetAssetRegistry().Find(StartupScene))
-        {
-            const FString Content = FPath::Normalize(Application->GetAssetRegistry().GetContentDirectory());
-            const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry->SourcePath));
-            Reference = Folder.StartsWith(Content) ? Folder.Mid(Content.Len() + 1) : Folder;
-        }
-        else
-        {
-            FLog::Warning(LogEditor, "The project's startup scene {} is not among its assets.", StartupScene.ToString());
-        }
+        FLog::Warning(LogEditor, "The startup scene {} is not among the project's assets.", Scene.ToString());
     }
-    if (Reference.IsEmpty())
+    const FString File = Entry != nullptr ? Entry->SourcePath : FString();
+    if (File.IsEmpty())
     {
         GetSceneDocument().New();
         return;
     }
-    if (const TResult<int32> Opened = GetSceneDocument().Open(Reference); Opened.IsError())
+    if (const TResult<int32> Opened = GetSceneDocument().Open(File); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);
         GetSceneDocument().New();

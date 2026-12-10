@@ -134,7 +134,7 @@ private: // Functions
         FAssetId Id, const struct FMeshData& Data, TArrayView<const struct FImage> Images) const;
 
     /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
-    [[nodiscard]] FString GetDisplayName(FAssetId Id) const;
+    [[nodiscard]] FString GetDebugName(FAssetId Id) const;
 
     /**
      * Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones

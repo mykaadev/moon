@@ -62,8 +62,9 @@ void MSandboxGame::SetUpScenes(MApplication& Application)
         StartSceneBenchmarks(Application);
         return;
     }
-    CurrentScene = Scenes.IndexOfByPredicate(
-        [StartupScene = Application.GetStartupScene()](const FSandboxScene& Scene)
+    // In the editor's play world the scene playing is the edited one, so no menu row is marked
+    const FAssetId StartupScene = Application.LoadsStartupScene() ? Application.GetStartupScene() : FAssetId();
+    CurrentScene = Scenes.IndexOfByPredicate([StartupScene](const FSandboxScene& Scene)
     {
         return Scene.Id == StartupScene;
     });

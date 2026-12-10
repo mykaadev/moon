@@ -108,6 +108,16 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries() const
     return Sorted;
 }
 
+TArray<FAssetEntry> MAssetRegistry::GetEntries(EAssetType Type) const
+{
+    TArray<FAssetEntry> OfType = GetEntries();
+    OfType.RemoveAll([Type](const FAssetEntry& Entry)
+    {
+        return Entry.Type != Type;
+    });
+    return OfType;
+}
+
 FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 {
     const FString Content = FPath::Normalize(ContentDirectory);
@@ -119,6 +129,11 @@ FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
 {
     const FString Folder = FPath::GetDirectory(GetContentPath(Entry));
+    const bool bFolderAsset = Entry.Type == EAssetType::Scene || Entry.Type == EAssetType::Prefab;
+    if (bFolderAsset && FPath::GetFileName(Folder) == GetDisplayName(Entry))
+    {
+        return FString::Format("Content/{}", Folder);
+    }
     return Folder.IsEmpty() ? FString::Format("Content/{}", GetDisplayName(Entry))
                             : FString::Format("Content/{}/{}", Folder, GetDisplayName(Entry));
 }
@@ -126,6 +141,12 @@ FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
 FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
 {
     return FPath::GetBaseFileName(Entry.SourcePath);
+}
+
+FString MAssetRegistry::Describe(const FAssetEntry& Entry) const
+{
+    return FString::Format(
+        "{} \xC2\xB7 {} \xC2\xB7 {}", GetDisplayName(Entry), FAssetTypes::GetName(Entry.Type), GetDisplayPath(Entry));
 }
 
 FString MAssetRegistry::GetNoun(EAssetType Type)
@@ -175,7 +196,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
             continue;
         }
         const FString Path = GetContentPath(Entry);
-        if (Path == Wanted)
+        if (Path == Wanted || GetDisplayPath(Entry).View().Mid(FStringView("Content/").Len()) == Wanted)
         {
             return Entry;
         }

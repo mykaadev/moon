@@ -4,6 +4,7 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
+#include "SceneDialogs/SceneDialogsTypes.h"
 
 // Everything the Outliner shows and does: it gathers and filters the world's entities, turns them
 // into the lines the panel draws, builds the panel's menus as items, and runs what the user chose
@@ -174,10 +175,10 @@ public: // Functions
     // The Scenes panel
 
     /** The project's scenes, the open one marked */
-    [[nodiscard]] static TArray<FOutlinerScene> GetScenes(class MEditor& Editor);
+    [[nodiscard]] static TArray<FSceneChoice> GetScenes(class MEditor& Editor);
 
     /** The line over the scenes, such as "2 scenes in Content/Scenes" */
-    [[nodiscard]] static FString DescribeScenes(TArrayView<const FOutlinerScene> Scenes);
+    [[nodiscard]] static FString DescribeScenes(TArrayView<const FSceneChoice> Scenes);
 
     /** A note when the open scene is not saved yet, or empty */
     [[nodiscard]] static FStringView GetScenesNote(class MEditor& Editor);
@@ -185,8 +186,8 @@ public: // Functions
     /** True while scenes can be opened and made: the game does not play */
     [[nodiscard]] static bool CanChangeScene(class MEditor& Editor);
 
-    /** Opens the scene Reference, asking first when work would be lost */
-    static void OpenScene(class MEditor& Editor, FStringView Reference);
+    /** Opens the scene Scene, asking first when work would be lost */
+    static void OpenScene(class MEditor& Editor, FAssetId Scene);
 
     /** Starts a new scene, asking first when work would be lost */
     static void NewScene(class MEditor& Editor);

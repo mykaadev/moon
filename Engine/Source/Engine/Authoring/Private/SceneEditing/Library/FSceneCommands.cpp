@@ -62,15 +62,15 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Run = MCommands::Bind(&SaveAll, Context)});
 }
 
-TResult<FString> FSceneCommands::FindFolder(FStringView Text, EAssetType Kind, const FSceneCommandContext& Context)
+TResult<FString> FSceneCommands::FindFile(FStringView Text, EAssetType Kind, const FSceneCommandContext& Context)
 {
     if (Context.Assets == nullptr)
     {
-        return FString(Text);
+        return MakeError("Scenes and prefabs cannot be found here: there is no asset registry.");
     }
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Text, Kind);
     ENGINE_RETURN_IF_ERROR(Entry);
-    return FPath::GetDirectory(Context.Assets->GetContentPath(*Entry));
+    return Entry->SourcePath;
 }
 
 TResult<FCommandResult> FSceneCommands::New(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
@@ -85,11 +85,11 @@ TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments,
 {
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
-    const TResult<FString> Folder = FindFolder(*Arguments.Find("scene"), EAssetType::Scene, Context);
-    ENGINE_RETURN_IF_ERROR(Folder);
-    const TResult<int32> Opened = Scene.Open(*Folder);
+    const TResult<FString> File = FindFile(*Arguments.Find("scene"), EAssetType::Scene, Context);
+    ENGINE_RETURN_IF_ERROR(File);
+    const TResult<int32> Opened = Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
-    return FCommandResult{.Message = FString::Format("Opened {} ({} entities).", Scene.GetName(), *Opened)};
+    return FCommandResult{.Message = FString::Format("Opened the scene {} ({} entities).", Scene.GetName(), *Opened)};
 }
 
 TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
@@ -104,34 +104,28 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
     if (Context.OnSceneAdded)
     {
         Context.OnSceneAdded();
+        Scene.ReadAssetId();
     }
     return FCommandResult{
-        .Message = FString::Format("Saved {} as {} ({} objects).", Scene.GetName(), Scene.GetReference(), *Written)};
+        .Message = FString::Format("Saved {} as Content/{} ({} objects).", Scene.GetName(), Scene.GetReference(), *Written)};
 }
 
 TResult<FCommandResult> FSceneCommands::EditPrefab(
     const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
-    const TResult<FString> Folder = FindFolder(*Arguments.Find("prefab"), EAssetType::Prefab, Context);
-    ENGINE_RETURN_IF_ERROR(Folder);
-    const FString& Reference = *Folder;
+    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), EAssetType::Prefab, Context);
+    ENGINE_RETURN_IF_ERROR(File);
     MSceneDocument& Scene = Context.GetScene();
-    if (!FFileSystem::IsFile(MSceneDocument::GetPrefabFile(Scene.GetContentDirectory(), Reference)))
-    {
-        return MakeError("'{}' is not a prefab: give the prefab's name, such as Ship.", Reference);
-    }
 
     // A tool may open it beside the scene; otherwise it takes the scene document's place
     if (!Context.OpenPrefab)
     {
         ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
     }
-    const TResult<int32> Opened = Context.OpenPrefab ? Context.OpenPrefab(Reference) : Scene.Open(Reference);
+    const TResult<int32> Opened = Context.OpenPrefab ? Context.OpenPrefab(*File) : Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
-    const FString Name = Context.OpenPrefab
-        ? FPath::GetBaseFileName(MSceneDocument::GetPrefabFile(Scene.GetContentDirectory(), Reference))
-        : Scene.GetName();
-    return FCommandResult{.Message = FString::Format("Editing the prefab {} ({} entities).", Name, *Opened)};
+    return FCommandResult{
+        .Message = FString::Format("Editing the prefab {} ({} entities).", FPath::GetBaseFileName(*File), *Opened)};
 }
 
 TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const FSceneCommandContext& Context)

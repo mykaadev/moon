@@ -35,8 +35,7 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     }
 
     // The editor opens the startup scene in its edit world; Play copies it into the play world
-    const FAssetId StartupScene = Desc->StartupScene;
-    Desc->StartupScene = FAssetId();
+    Desc->bLoadStartupScene = false;
 
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())
@@ -46,6 +45,6 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     }
 
     // Declared after the application, so that it is destroyed first
-    MEditor Editor(ProjectName, CreateGameFunction, StartupScene);
+    MEditor Editor(ProjectName, CreateGameFunction);
     return Application.GetValue()->Run(Editor);
 }

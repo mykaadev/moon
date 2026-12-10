@@ -61,14 +61,14 @@ public: // Functions
     /** Saves the scene under the typed name, then does what waited for it */
     static void ConfirmSaveAs(class MEditor& Editor);
 
-    /** The project's scenes */
-    [[nodiscard]] static TArray<FString> GetScenes(class MEditor& Editor);
+    /** The project's scenes, sorted by path, with the active document's marked open */
+    [[nodiscard]] static TArray<FSceneChoice> GetScenes(class MEditor& Editor);
 
     /** The scene chosen in Open Scene */
-    [[nodiscard]] static const FString& GetChosen(class MEditor& Editor);
+    [[nodiscard]] static FAssetId GetChosen(class MEditor& Editor);
 
-    /** Chooses the scene Reference in Open Scene */
-    static void Choose(class MEditor& Editor, FStringView Reference);
+    /** Chooses the scene Scene in Open Scene */
+    static void Choose(class MEditor& Editor, FAssetId Scene);
 
     /** Opens the chosen scene */
     static void OpenChosen(class MEditor& Editor);

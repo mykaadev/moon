@@ -1,6 +1,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "Console/MConsole.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
@@ -31,8 +32,8 @@ void FSceneDialogs::Quit(MEditor& Editor)
 void FSceneDialogs::ShowOpen(MEditor& Editor)
 {
     FSceneDialogsData& Data = Editor.GetSceneDialogsData();
-    const TArray<FString> Scenes = Editor.GetSceneDocument().ListScenes();
-    Data.Chosen = Scenes.IsEmpty() ? FString() : Scenes[0];
+    const TArray<FSceneChoice> Scenes = GetScenes(Editor);
+    Data.Chosen = Scenes.IsEmpty() ? FAssetId() : Scenes[0].Id;
     Data.OpenNext = FString(OpenDialogId);
 }
 
@@ -133,24 +134,38 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
     Data.Pending = ESceneDialogsPending::None;
 }
 
-TArray<FString> FSceneDialogs::GetScenes(MEditor& Editor)
+TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
 {
-    return Editor.GetSceneDocument().ListScenes();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const FAssetId Open = Editor.GetActiveFile().GetAssetId();
+    TArray<FSceneChoice> Scenes;
+    for (const FAssetEntry& Entry : Registry.GetEntries(EAssetType::Scene))
+    {
+        Scenes.Add({.Id = Entry.Id,
+            .Name = MAssetRegistry::GetDisplayName(Entry),
+            .Path = Registry.GetDisplayPath(Entry),
+            .bOpen = Entry.Id == Open});
+    }
+    Scenes.Sort([](const FSceneChoice& Left, const FSceneChoice& Right)
+    {
+        return Left.Path < Right.Path;
+    });
+    return Scenes;
 }
 
-const FString& FSceneDialogs::GetChosen(MEditor& Editor)
+FAssetId FSceneDialogs::GetChosen(MEditor& Editor)
 {
     return Editor.GetSceneDialogsData().Chosen;
 }
 
-void FSceneDialogs::Choose(MEditor& Editor, FStringView Reference)
+void FSceneDialogs::Choose(MEditor& Editor, FAssetId Scene)
 {
-    Editor.GetSceneDialogsData().Chosen = FString(Reference);
+    Editor.GetSceneDialogsData().Chosen = Scene;
 }
 
 void FSceneDialogs::OpenChosen(MEditor& Editor)
 {
-    Open(Editor, FString(Editor.GetSceneDialogsData().Chosen));
+    Open(Editor, Editor.GetSceneDialogsData().Chosen.ToString());
 }
 
 void FSceneDialogs::AskOrRun(MEditor& Editor)
