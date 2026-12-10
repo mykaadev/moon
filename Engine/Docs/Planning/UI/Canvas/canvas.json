@@ -159,7 +159,7 @@
       "expand": "fill",
       "h": 860,
       "is_interactive": true,
-      "title": "Material editor — 3D lit (PBR) example",
+      "title": "Material editor — a shader's values, with parents",
       "w": 1440,
       "x": 4560,
       "y": 5317
@@ -222,7 +222,7 @@
       "expand": "fill",
       "h": 860,
       "is_interactive": true,
-      "title": "Shader editor — code, compile, reflection",
+      "title": "Shader editor — write once, plug in anywhere",
       "w": 1440,
       "x": 6080,
       "y": 5317
@@ -307,6 +307,15 @@
       "w": 1440,
       "h": 900,
       "title": "Asset editor — docked tab or floating window (UI language)"
+    },
+    "UIInspector.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "UI Inspector — find any widget with the mouse",
+      "w": 1440,
+      "x": 8100,
+      "y": 5317
     }
   },
   "createdOnFiles": {
