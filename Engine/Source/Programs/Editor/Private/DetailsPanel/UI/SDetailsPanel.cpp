@@ -110,7 +110,7 @@ void SDetailsPanel::DrawHeader()
 {
     // The kind's icon, the name, the Active switch and the More menu
     const FDetailsHeaderView Header = FDetails::GetHeader(Editor);
-    SUI::Icon(Header.Icon, EUITone::Accent);
+    SUI::Icon(Header.Icon, Header.IconColor);
     SUI::SameLine();
     const float SwitchWidth = SUI::MeasureText("Active") + SUI::GetFieldHeight() * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f);
@@ -289,7 +289,7 @@ void SDetailsPanel::DrawFolder()
 {
     // The folder's name, which renames it for every entity in it
     const FDetailsFolderView Folder = FDetails::GetFolder(Data, Editor);
-    SUI::Icon(EUIIcon::FolderOpen, EUITone::Warning);
+    SUI::Icon(EUIIcon::FolderOpen, SUI::GetStyle().Colors.Folder);
     SUI::SameLine();
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
     FString Name = Folder.Name;

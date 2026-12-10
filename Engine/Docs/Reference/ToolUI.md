@@ -81,7 +81,16 @@ While a mouse button holds the canvas, the UI keeps the keyboard. `SUI::IsKeyDow
 
 ## The style
 
-The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette. `FUIStyles` picks colors from a style: `GetToneColor`, `GetChipColors`, `GetSurfaceColor`, `GetButtonColors`. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
+The look is data, `FUIStyle`: **color tokens** (`Panel`, `RowAlt`, `Text`, `TextMuted`, `Accent`, `Ok`, `Warning`, `Error`, the axis colors…) and **sizes** in design pixels (row height 22, text 12). Widgets take a tone, such as `EUITone::Warning`, rather than a color, so every panel stays in the same palette.
+
+Color says what a thing is, never decorates. Folders are `Folder` amber (`FolderCurrent` for the one being shown), a kind of asset keeps its hue on its icon, tile and type line, and an icon is grey only when disabled:
+
+```cpp
+SUI::Icon(EUIIcon::Folder, SUI::GetStyle().Colors.Folder);
+SUI::Icon(FEntityIcons::GetIcon(Entity), FEntityIcons::GetColor(Entity));  // the editor's entity rows
+```
+
+Text has three tiers: `Text` for names and values, `TextMuted` for labels, `TextFaint` for counts, units, times, hints and section labels. `TextQuiet` and `TextDim` are only for disabled things and the empty dash. `FUIStyles` picks colors from a style: `GetToneColor`, `GetChipColors`, `GetSurfaceColor`, `GetButtonColors`. The user's `ui.Density` (Compact or Comfortable) and `ui.Scale` resize everything, on top of the display's own scale.
 
 ## Docking and layouts
 

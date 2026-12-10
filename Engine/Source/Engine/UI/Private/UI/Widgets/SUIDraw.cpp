@@ -83,7 +83,7 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
     if (!Note.IsEmpty())
     {
         const SUIFontScope Scope(EUIFont::Small);
-        DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), FUIImGui::ToU32(Style.Colors.TextQuiet), FUIImGui::Begin(Note), FUIImGui::End(Note));
+        DrawList->AddText(ImVec2(Right - NoteWidth, Middle - ImGui::GetTextLineHeight() * 0.5f), FUIImGui::ToU32(Style.Colors.TextFaint), FUIImGui::Begin(Note), FUIImGui::End(Note));
     }
     return bChosen;
 }

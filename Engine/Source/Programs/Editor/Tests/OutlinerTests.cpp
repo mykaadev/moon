@@ -1,3 +1,6 @@
+#include "Common/Library/FAssetThumbnails.h"
+#include "Common/Library/FEntityIcons.h"
+#include "Components/Data/Components.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "World/MWorld.h"
@@ -201,4 +204,31 @@ TEST_CASE("A Shift range takes the entities' lines between the two, skipping fol
     CHECK(Range[2] == Scene.Lamp);
     CHECK(Range[3] == Scene.Base);
     CHECK(FOutliner::GetRange(Data.List, {}, Scene.Dish).Num() == 1);
+}
+
+TEST_CASE("An entity's icon takes the color of its main component, and a prefab instance's root the prefab's")
+{
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Sun = World->CreateEntity("Sun");
+    Sun.Add<FDirectionalLightComponent>();
+    const MEntity Camera = World->CreateEntity("Camera");
+    Camera.Add<FCameraComponent>();
+    const MEntity Rock = World->CreateEntity("Rock");
+    Rock.Add<FStaticMeshComponent>();
+    const MEntity Crate = World->CreateEntity("Crate");
+    Crate.Add<FPrefabLinkComponent>();
+    Crate.Add<FStaticMeshComponent>();
+    const MEntity Part = World->CreateEntity("Part");
+    Part.Add<FPrefabLinkComponent>({.Path = "1"});
+    Part.Add<FStaticMeshComponent>();
+    const MEntity Empty = World->CreateEntity("Empty");
+
+    // Each by its main component; an instance's part by its own, not the prefab's
+    CHECK(FEntityIcons::GetColor(Sun) == FEntityIcons::LightColor);
+    CHECK(FEntityIcons::GetColor(Camera) == FEntityIcons::CameraColor);
+    CHECK(FEntityIcons::GetColor(Rock) == FAssetThumbnails::GetTypeColor(EAssetType::Mesh));
+    CHECK(FEntityIcons::GetColor(Crate) == FAssetThumbnails::GetTypeColor(EAssetType::Prefab));
+    CHECK(FEntityIcons::GetIcon(Crate) == EUIIcon::Prefab);
+    CHECK(FEntityIcons::GetColor(Part) == FAssetThumbnails::GetTypeColor(EAssetType::Mesh));
+    CHECK(FEntityIcons::GetColor(Empty) == FEntityIcons::OtherColor);
 }

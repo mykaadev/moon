@@ -1,5 +1,7 @@
 #include "ViewportPanel/Library/FViewportBadges.h"
 
+#include "Common/Library/FEntityIcons.h"
+
 #include <cfloat>
 
 // How wide a badge's picture is in its own units: a disc 24 across, its ring, and room to blend their edge
@@ -12,7 +14,8 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
 
     // A dark disc in a light ring, which the selection's tint colors; the disc is 12 units across from its middle
     const FColor Light = FColor::FromHex(0xC5CAD3);
-    const FColor Warm = FColor::FromHex(0xF2CC8F);
+    const FColor Warm = FEntityIcons::LightColor;
+    const FColor Lens = FEntityIcons::CameraColor;
     PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle({0.0f, 0.0f}, 12.0f));
     PaintBadge(Image, Light, Outline(Circle({0.0f, 0.0f}, 12.0f), 0.9f));
     switch (Picture)
@@ -28,10 +31,10 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
         break;
     case EBadgePicture::Sky:
         // A cloud: three round tops on a flat base
-        PaintBadge(Image, Light, Circle({-3.5f, 1.0f}, 3.0f));
-        PaintBadge(Image, Light, Circle({0.5f, -1.0f}, 4.0f));
-        PaintBadge(Image, Light, Circle({4.0f, 1.5f}, 2.5f));
-        PaintBadge(Image, Light, Box({-3.5f, 1.0f}, {4.0f, 4.0f}));
+        PaintBadge(Image, Warm, Circle({-3.5f, 1.0f}, 3.0f));
+        PaintBadge(Image, Warm, Circle({0.5f, -1.0f}, 4.0f));
+        PaintBadge(Image, Warm, Circle({4.0f, 1.5f}, 2.5f));
+        PaintBadge(Image, Warm, Box({-3.5f, 1.0f}, {4.0f, 4.0f}));
         break;
     case EBadgePicture::Point:
         // A bulb on a small base
@@ -45,8 +48,8 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
         break;
     case EBadgePicture::Camera:
         // A body with a lens in front
-        PaintBadge(Image, Light, Outline(Box({-6.0f, -3.5f}, {2.0f, 3.5f}), 0.75f));
-        PaintBadge(Image, Light, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
+        PaintBadge(Image, Lens, Outline(Box({-6.0f, -3.5f}, {2.0f, 3.5f}), 0.75f));
+        PaintBadge(Image, Lens, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
         break;
     case EBadgePicture::Count:
         break;

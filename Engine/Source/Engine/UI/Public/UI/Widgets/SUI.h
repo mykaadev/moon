@@ -82,6 +82,9 @@ public: // Functions
     /** Draws an icon in the color of Tone */
     static void Icon(EUIIcon Icon, EUITone Tone = EUITone::Muted);
 
+    /** Draws an icon in Color, for colors that say what a thing is, such as a folder or a kind of asset */
+    static void Icon(EUIIcon Icon, FColor Color);
+
     /** Draws an icon and a message in the color of Tone, wrapping at the edge of the panel */
     static void Message(EUITone Tone, FStringView Text);
 

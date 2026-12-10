@@ -63,10 +63,10 @@ struct FUIColors final
     /** Labels and descriptions */
     FColor TextMuted = FColor::FromHex(0xA0A7B4);
 
-    /** Hints, counts and disabled text */
+    /** Hints, counts, units, times and section labels */
     FColor TextFaint = FColor::FromHex(0x858D9B);
 
-    /** Notes beside other text: defaults, sources, times */
+    /** Disabled things, such as a menu item that cannot run now */
     FColor TextQuiet = FColor::FromHex(0x6B7280);
 
     /** Empty values, such as a dash in a table */
@@ -95,6 +95,12 @@ struct FUIColors final
 
     /** Prefab instances, commands and code */
     FColor Prefab = FColor::FromHex(0x8FD3E0);
+
+    /** Every folder icon: in trees, on tiles and in Details */
+    FColor Folder = FColor::FromHex(0xE6B061);
+
+    /** The icon of the folder being shown in a folder tree */
+    FColor FolderCurrent = FColor::FromHex(0xF2CC8F);
 
     /** The X axis in gizmos: forward and depth */
     FColor AxisX = FColor::FromHex(0xEE6B6B);

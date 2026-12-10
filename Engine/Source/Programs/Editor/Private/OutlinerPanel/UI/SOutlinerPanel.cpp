@@ -245,7 +245,7 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
         FOutliner::ToggleFolded(Data, FStringView(Folder.Folder));
     }
     SUI::SameLine(2.0f);
-    SUI::Icon(Folder.bFolded ? EUIIcon::Folder : EUIIcon::FolderOpen, EUITone::Warning);
+    SUI::Icon(Folder.bFolded ? EUIIcon::Folder : EUIIcon::FolderOpen, SUI::GetStyle().Colors.Folder);
     SUI::SameLine(6.0f);
     SUI::Text(Folder.Folder);
     if (FOutliner::AreTypesShown(Data))
@@ -321,7 +321,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     {
         SUI::Indent(ArrowRoom);
     }
-    SUI::Icon(Row.Icon, Row.IconTone);
+    SUI::Icon(Row.Icon, Row.IconColor);
     SUI::SameLine(6.0f);
     if (Row.bRenaming)
     {

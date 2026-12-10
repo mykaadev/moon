@@ -33,9 +33,9 @@ void SDeveloperConsole::Start()
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            DrawVariablesPanel();
-        },
+    {
+        DrawVariablesPanel();
+    },
     });
 }
 
@@ -91,9 +91,9 @@ void SDeveloperConsole::DrawConsole()
     FString Input = Data.Input;
     const EUIFieldEvent Event = SUI::CommandField("Input", Input, "Type a command or variable. Tab completes, \xE2\x86\x91 \xE2\x86\x93 history", Data.bFocusInput,
         [this](EUIFieldKey Key)
-        {
-            return FDeveloperConsole::OnFieldKey(Data, Application, Key);
-        });
+    {
+        return FDeveloperConsole::OnFieldKey(Data, Application, Key);
+    });
     SUI::Unindent(10.0f);
     FDeveloperConsole::FocusHandled(Data);
     FDeveloperConsole::SetInput(Data, Input, Before);
@@ -208,7 +208,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
     SUI::TableColumn();
     DrawValueEditor(Setting);
     SUI::TableColumn();
-    SUI::TextMono(Setting.DefaultValue, EUITone::Quiet);
+    SUI::TextMono(Setting.DefaultValue, EUITone::Faint);
     SUI::TableColumn();
     SUI::Tag(MSettings::GetLayerName(Setting.Source), GetLayerTone(Setting.Source));
     if (Setting.Source == ESettingLayer::Console)

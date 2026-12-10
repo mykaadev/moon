@@ -1,10 +1,10 @@
 #include "UI/Widgets/SUI.h"
 
-#include "UI/Widgets/SUIGlyphs.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUIDraw.h"
+#include "UI/Widgets/SUIGlyphs.h"
 
 #include <imgui_internal.h>
 
@@ -89,6 +89,11 @@ void SUI::SectionLabel(FStringView Text)
 
 void SUI::Icon(EUIIcon Icon, EUITone Tone)
 {
+    SUI::Icon(Icon, FUIStyles::GetToneColor(GetStyle(), Tone));
+}
+
+void SUI::Icon(EUIIcon Icon, FColor Color)
+{
     // A square as wide as the icon and as tall as the line, with the icon's own shape in its middle
     const FString Glyph = IconText(Icon);
     ImGuiWindow* const Window = ImGui::GetCurrentWindow();
@@ -99,7 +104,8 @@ void SUI::Icon(EUIIcon Icon, EUITone Tone)
     {
         return;
     }
-    SUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph, ImGui::GetColorU32(FUIImGui::ToVec4(FUIStyles::GetToneColor(GetStyle(), Tone))));
+    SUIGlyphs::DrawCentered(*Window->DrawList, ImVec2(Start.x + Size.x * 0.5f, Start.y + ImGui::GetFontSize() * 0.5f), Glyph,
+        ImGui::GetColorU32(FUIImGui::ToVec4(Color)));
 }
 
 void SUI::Message(EUITone Tone, FStringView Text)

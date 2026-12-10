@@ -51,6 +51,9 @@ struct FDetailsHeaderView final
     /** The icon of the entity's kind */
     EUIIcon Icon = EUIIcon::Entity;
 
+    /** The icon's color, the color of the entity's main component */
+    FColor IconColor{};
+
     /** The entity's name */
     FString Name{};
 

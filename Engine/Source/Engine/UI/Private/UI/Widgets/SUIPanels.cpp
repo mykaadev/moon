@@ -202,7 +202,7 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
     if (!Time.IsEmpty())
     {
         ImGui::SetCursorScreenPos(ImVec2(X, Top));
-        SUIDraw::ColoredText(Time, Colors.TextQuiet);
+        SUIDraw::ColoredText(Time, Colors.TextFaint);
         X += ImGui::CalcTextSize(FUIImGui::Begin(Time), FUIImGui::End(Time)).x + Scaled(10.0f);
     }
     if (!Category.IsEmpty())

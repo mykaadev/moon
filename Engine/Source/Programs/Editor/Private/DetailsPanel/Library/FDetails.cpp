@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "DetailsPanel/Library/FDetailsSteps.h"
@@ -67,7 +68,8 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
 {
     const MEntity Entity = Editor.GetSelection();
     FDetailsHeaderView View;
-    View.Icon = Entity.Has<FCameraComponent>() ? EUIIcon::Scene : (Entity.Has<FSpriteComponent>() ? EUIIcon::Sprite : EUIIcon::Entity);
+    View.Icon = FEntityIcons::GetIcon(Entity);
+    View.IconColor = FEntityIcons::GetColor(Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
     View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf()

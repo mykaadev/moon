@@ -209,7 +209,7 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
             SUI::Tooltip(FString::FormatCount(Folder.Count, "asset", "assets"));
             SUI::IndentGuides(Folder.Depth, LevelStep);
             SUI::Indent(static_cast<float>(Folder.Depth) * LevelStep);
-            SUI::Icon(Folder.bSelected ? EUIIcon::FolderOpen : EUIIcon::Folder, EUITone::Warning);
+            SUI::Icon(Folder.bSelected ? EUIIcon::FolderOpen : EUIIcon::Folder, Folder.bSelected ? SUI::GetStyle().Colors.FolderCurrent : SUI::GetStyle().Colors.Folder);
             SUI::SameLine(5.0f);
             SUI::Text(Folder.Name, Folder.bSelected ? EUITone::Normal : EUITone::Muted);
             SUI::Unindent(static_cast<float>(Folder.Depth) * LevelStep);

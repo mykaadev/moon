@@ -164,8 +164,8 @@ enum class EUITone : uint8
 {
     Normal,  // Values, names and titles
     Muted,   // Labels and descriptions
-    Faint,   // Hints, counts and disabled text
-    Quiet,   // Notes beside other text: defaults, sources, times
+    Faint,   // Hints, counts, units, times and section labels
+    Quiet,   // Disabled things
     Dim,     // Empty values, such as a dash in a table
     Accent,  // Focus, selection and the primary action
     Ok,      // Built, passed, connected

@@ -83,9 +83,9 @@ void SUICurveEditor::DrawGraph(const SUICanvas& Graph, const FCurve& Value, cons
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float Bottom = Size.Y - SUI::Scaled(16.0f);
         const FString Last = FString::Format("{:.3g}", State.Range.MaxTime);
-        Graph.Text({SUI::Scaled(4.0f), SUI::Scaled(2.0f)}, FString::Format("{:.3g}", State.Range.MaxValue), Colors.TextQuiet);
-        Graph.Text({SUI::Scaled(4.0f), Bottom}, FString::Format("{:.3g}", State.Range.MinValue), Colors.TextQuiet);
-        Graph.Text({Size.X - SUI::MeasureText(Last, EUIFont::MonoSmall) - SUI::Scaled(4.0f), Bottom}, Last, Colors.TextQuiet);
+        Graph.Text({SUI::Scaled(4.0f), SUI::Scaled(2.0f)}, FString::Format("{:.3g}", State.Range.MaxValue), Colors.TextFaint);
+        Graph.Text({SUI::Scaled(4.0f), Bottom}, FString::Format("{:.3g}", State.Range.MinValue), Colors.TextFaint);
+        Graph.Text({Size.X - SUI::MeasureText(Last, EUIFont::MonoSmall) - SUI::Scaled(4.0f), Bottom}, Last, Colors.TextFaint);
     }
     DrawCurve(Graph, Value, State.Range, FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(1.5f));
     for (int32 Index = 0; Index < Value.Keys.Num(); ++Index)

@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
@@ -214,11 +215,9 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
     const FOutlinerRow& Row = Data.List.Rows[Line.Index];
     const MEntity Entity = Row.Entity;
     FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
-    View.Icon = Row.Kind == "Prefab"
-        ? EUIIcon::Prefab
-        : (Row.Kind == "Camera" ? EUIIcon::Scene : (Row.Kind == "Sprite" ? EUIIcon::Sprite : EUIIcon::Entity));
+    View.Icon = FEntityIcons::GetIcon(Entity);
+    View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
-    View.IconTone = View.bSelected ? EUITone::Accent : (Entity.Has<FPrefabLinkComponent>() ? EUITone::Prefab : EUITone::Faint);
     View.bHidden = Editor.IsHiddenInEditor(Entity);
     View.NameTone = View.bHidden ? EUITone::Faint : EUITone::Normal;
     View.bUnsaved = Row.bUnsaved;
@@ -245,7 +244,7 @@ FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor
 
 FStringView FOutliner::GetKind(MEntity Entity)
 {
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>(); Link != nullptr && Link->Path.IsEmpty())
+    if (FEntityIcons::IsPrefabInstance(Entity))
     {
         return "Prefab";
     }

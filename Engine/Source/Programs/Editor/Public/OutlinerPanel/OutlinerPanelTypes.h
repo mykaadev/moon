@@ -85,8 +85,8 @@ struct FOutlinerEntityView final
     /** The icon of its kind */
     EUIIcon Icon{};
 
-    /** The icon's tone: accent when selected, prefab for an instance's entity */
-    EUITone IconTone = EUITone::Faint;
+    /** The icon's color: the color of its main component, also while selected */
+    FColor IconColor{};
 
     /** The name's tone: faint while hidden in the viewport */
     EUITone NameTone = EUITone::Normal;
