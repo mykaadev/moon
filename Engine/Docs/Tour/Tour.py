@@ -1,12 +1,17 @@
 """Writes the source tour as one JSON file, which the portfolio's /moon/ page shows.
 
-  python3 Tour.py --check                                  only checks every stop against the source
+  python3 Tour.py --check                                  checks every stop against the source
+  python3 Tour.py --check --staged                         checks only the stops that the coming commit touches
+  python3 Tour.py --reviewed id id                         says that the text of these stops is right for their code
   python3 Tour.py --out tour.json [--previous old.json]    writes the tour
 
-Each excerpt is read from the source, so code and line numbers are never stale. A stop whose code has moved away keeps
-the excerpt of the previous file, and the exit code is 2, so the tour stays whole while the run shows what to fix.
+Each excerpt is read from the source, so code and line numbers are never stale. The words are written by hand, so
+Reviewed.json holds a hash of the code that each stop's text was last read against, and the check fails when the code
+has changed since. A stop whose code has moved away keeps the excerpt of the previous file. The exit code is 2 when
+something is to fix, and the tour is still written.
 """
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -18,6 +23,7 @@ sys.dont_write_bytecode = True
 from Content import FAMILIES, ROUTES, STOPS, TRUNK
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
+REVIEWED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Reviewed.json')
 ALIASES = {
     'E': 'Engine/Source/Engine/',
     'P': 'Engine/Source/Programs/',
@@ -45,8 +51,7 @@ class Missing(Exception):
 
 def excerpt(file, start, end):
     """Returns the excerpt's path, first line number and lines"""
-    alias, colon, rest = file.partition(':')
-    path = ALIASES[alias] + rest if colon else file
+    path = source_path(file)
     try:
         with open(os.path.join(ROOT, path), encoding='utf-8') as opened:
             lines = opened.read().split('\n')
@@ -86,37 +91,80 @@ def colored(line, language):
     return ''.join(out)
 
 
-def build(previous):
-    """Returns the tour, the problems, and the stops whose code changed since previous"""
-    stops, problems, changed = {}, [], []
+def build(previous, reviewed):
+    """Returns the tour, and the problems as pairs of a source file, or None, and what is wrong"""
+    stops, problems = {}, []
     for key, stop in STOPS.items():
         old = previous.get('stops', {}).get(key)
         data = dict(t=stop['title'], x=stop['text'])
+        file = source_path(stop['source'][0])
         try:
             path, number, lines = excerpt(*stop['source'])
             for text in stop['highlights']:
                 if not any(text in l for l in lines):
-                    problems.append(f'{key}: the excerpt no longer has "{text}", which the text talks about')
+                    problems.append((file, f'{key}: the excerpt no longer has "{text}", which is highlighted'))
             language = LANGUAGES.get(path.split('.')[-1], 'cpp')
             data['f'], data['n'] = path, number
             data['c'] = ''.join(
                 f'<span class="l{" h" if any(h in l for h in stop["highlights"]) else ""}"><b>{number + i}</b>'
                 f'{colored(l, language)}\n</span>' for i, l in enumerate(lines))
         except Missing as missing:
-            problems.append(f'{key}: {missing}')
+            problems.append((file, f'{key}: {missing}'))
             if not old or 'c' not in old:
                 continue
             data.update({k: old[k] for k in ('f', 'n', 'c')})
-        if old and plain(old.get('c', '')) != plain(data.get('c', '')):
-            changed.append(f'{key}: {data["f"]}')
+        if reviewed.get(key) != fingerprint(data['c']) and not any(f == file and p.startswith(f'{key}:') for f, p in problems):
+            problems.append((file, f'{key}: the code changed ({data["f"]}:{data["n"]}); is its text still right? "{stop["text"]}"'))
         for word in {m.group() for m in BANNED.finditer(' '.join([stop['title'], stop['text'], plain(data['c'])]))}:
-            problems.append(f'{key}: says "{word}", which does not belong in the tour')
+            problems.append((file, f'{key}: says "{word}", which does not belong in the tour'))
         stops[key] = data
     routes = []
     for id, title, family, subtitle, summary, path in ROUTES:
         routes.append(dict(id=id, t=title, f=family, s=subtitle, x=summary, p=[k for k in path if k in stops]))
-        problems += [f'route {id}: there is no stop {k}' for k in path if k not in STOPS]
-    return dict(stops=stops, routes=routes, trunk=TRUNK, fam=FAMILIES), problems, changed
+        problems += [(None, f'route {id}: there is no stop {k}') for k in path if k not in STOPS]
+    return dict(stops=stops, routes=routes, trunk=TRUNK, fam=FAMILIES), problems
+
+
+def source_path(file):
+    """Returns a stop's file as a path from the repository's root"""
+    alias, colon, rest = file.partition(':')
+    return ALIASES[alias] + rest if colon else file
+
+
+def load_json(path):
+    """Returns the JSON file at path, or an empty table when there is none"""
+    if not path or not os.path.exists(path):
+        return {}
+    with open(path, encoding='utf-8') as opened:
+        return json.load(opened)
+
+
+def fingerprint(code):
+    """Returns a short hash of an excerpt's code, which moving it up or down its file does not change"""
+    return hashlib.sha1(plain(code).encode()).hexdigest()[:12]
+
+
+def mark_reviewed(tour, keys):
+    """Stores that the text of the stops keys is right for their code"""
+    unknown = [k for k in keys if k not in tour['stops']]
+    if unknown:
+        sys.exit(f'There is no stop {", ".join(unknown)}.')
+    reviewed = {k: v for k, v in load_json(REVIEWED).items() if k in STOPS}
+    reviewed.update({k: fingerprint(tour['stops'][k]['c']) for k in keys})
+    with open(REVIEWED, 'w', encoding='utf-8') as out:
+        json.dump(dict(sorted(reviewed.items())), out, indent=0)
+        out.write('\n')
+    print(f'Marked {len(keys)} stops as reviewed.')
+
+
+def git(*arguments):
+    """Returns what a git command prints"""
+    return subprocess.run(['git', '-C', ROOT, *arguments], capture_output=True, text=True).stdout
+
+
+def staged():
+    """Returns the files that the coming commit changes"""
+    return set(git('diff', '--cached', '--name-only', '--no-renames').splitlines())
 
 
 def plain(code):
@@ -138,25 +186,31 @@ def report(title, items):
 def main():
     arguments = argparse.ArgumentParser()
     arguments.add_argument('--check', action='store_true')
+    arguments.add_argument('--staged', action='store_true')
+    arguments.add_argument('--reviewed', nargs='+', metavar='id')
     arguments.add_argument('--out')
     arguments.add_argument('--previous')
     arguments = arguments.parse_args()
-    previous = {}
-    if arguments.previous and os.path.exists(arguments.previous):
-        with open(arguments.previous, encoding='utf-8') as opened:
-            previous = json.load(opened)
-    tour, problems, changed = build(previous)
+    previous = load_json(arguments.previous)
+    # For a commit, what counts is the file that goes in it
+    reviewed = json.loads(git('show', ':Engine/Docs/Tour/Reviewed.json') or '{}') if arguments.staged else load_json(REVIEWED)
+    tour, problems = build(previous, reviewed)
+    if arguments.reviewed:
+        mark_reviewed(tour, arguments.reviewed)
+        return
+    if arguments.staged:
+        files = staged()
+        if not any(f.startswith('Engine/Docs/Tour/') for f in files):
+            problems = [(file, text) for file, text in problems if file in files]
     if arguments.out and not arguments.check:
         # The date is of the last change to the tour, so a push that changes nothing writes the same file
         if {k: v for k, v in previous.items() if k != 'date'} == json.loads(json.dumps(tour)):
             tour['date'] = previous.get('date', '')
         else:
-            tour['date'] = subprocess.run(['git', '-C', ROOT, 'log', '-1', '--format=%cs'],
-                capture_output=True, text=True).stdout.strip()
+            tour['date'] = git('log', '-1', '--format=%cs').strip()
         with open(arguments.out, 'w', encoding='utf-8') as out:
             json.dump(tour, out, ensure_ascii=False, separators=(',', ':'))
-    report('Tour stops to fix in Content.py', problems)
-    report('Stops whose code changed: is their text still right?', changed)
+    report('Tour stops to fix', [text for _, text in problems])
     print(f'{len(tour["stops"])} stops, {len(tour["routes"])} routes, {len(problems)} to fix.')
     sys.exit(2 if problems else 0)
 
