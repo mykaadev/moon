@@ -170,11 +170,16 @@ The full plan, with what each step builds, its Sandbox scene, benchmark and view
 | S.1 | Clusters of up to 128 triangles with spheres and cones; cluster pages; instances then clusters culled per view and cascade; one indirect draw; `show clusters`, `show clustercull`; Sandbox Selene/Clusters | S.0 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | S.2 | The tree of levels built at import; the error rule per cluster; the cut test; `_LODn` kept as the fallback; `show lod` per cluster, `show loderror`; Sandbox Selene/ClusterField | S.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | S.3 | A box tree over the groups, walked one level per dispatch; `show clustertree` | S.2 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
-| S.4 | Shadows by cluster with the camera's error; the kept far cascade with a fixed cut and regions by cluster; Sandbox Selene/ClusterShadows | S.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.4 | Virtual shadow maps for the sun: clipmap levels of 16k pages, pages marked by what the camera sees, kept until a caster in them moves, clusters culled per page with the camera's error; they replace the cascades and the kept far cascade (R.65 folds in) once they match them; `show shadow.pages`, `show shadow.levels`, `show shadow.invalidated`; Sandbox Selene/ClusterShadows and Selene/MovingShadows | S.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | S.5 | Temporal anti-aliasing with velocity from every path, off for orthographic views; `show velocity`; Sandbox Selene/Shimmer | S.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | S.6 | A visibility buffer and one material resolve for Selene meshes; `show overdraw`, `show triangles`; Sandbox Selene/MicroDetail | S.4 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | S.7 | A compute rasterizer for clusters of tiny triangles, with a hardware fallback; `show rasterpath` | S.6 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 | S.8 | Streaming in pages, compression; `show pages`; Sandbox Selene/Planet | S.3 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.9 | Cut-outs on clusters: their own raster bin with the alpha test, in depth, the visibility buffer and shadow pages; `show rasterbins` | S.6 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.10 | Moving vertices (wind): material vertex code with a declared largest offset, grown bounds, only their shadow pages redrawn; Sandbox Selene/Wind | S.9 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| S.11 | Displacement: baked at import first, then split into pixel-sized triangles at runtime near the camera; Sandbox Selene/Displacement | S.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| S.12 | Skinned clusters: bounds from their bones, skinned in the vertex step; Sandbox Selene/Crowd | S.10 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
+| S.13 | Virtual shadow maps for point and spot lights | S.4 | ⬜ | ➖ | ⬜ | ⬜ | ⬜ |
 
 ### Phase 8: Editor (comes first, before Phase 6)
 
