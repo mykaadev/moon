@@ -42,11 +42,22 @@ void FDetails::EndFrame(FDetailsData& Data, MEditor& Editor, bool bFieldHeld)
 
 EDetailsPage FDetails::GetPage(MEditor& Editor)
 {
+    if (Editor.FindViewedAsset().IsValid())
+    {
+        return EDetailsPage::Asset;
+    }
     if (!Editor.GetSelection().IsValid())
     {
         return Editor.GetSelectedFolder().IsEmpty() ? EDetailsPage::Nothing : EDetailsPage::Folder;
     }
     return Editor.GetSelectedEntities().Num() > 1 ? EDetailsPage::Many : EDetailsPage::One;
+}
+
+FString FDetails::GetViewedAssetText(MEditor& Editor)
+{
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Editor.FindViewedAsset());
+    return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", FPath::GetBaseFileName(Entry->SourcePath))
+                            : FString();
 }
 
 FStringView FDetails::GetPlayingBanner(MEditor& Editor)

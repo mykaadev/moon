@@ -228,6 +228,17 @@ TOptional<uint64> FFileSystem::GetChangeStamp(FStringView Path)
     return HashCombine(Ticks, Error ? 0ull : static_cast<uint64>(Size));
 }
 
+TOptional<uint64> FFileSystem::GetFileSize(FStringView Path)
+{
+    std::error_code Error;
+    const uintmax_t Size = std::filesystem::file_size(FStdPathConversion::ToStdPath(Path), Error);
+    if (Error)
+    {
+        return {};
+    }
+    return static_cast<uint64>(Size);
+}
+
 TOptional<double> FFileSystem::GetSecondsSinceChange(FStringView Path)
 {
     std::error_code Error;

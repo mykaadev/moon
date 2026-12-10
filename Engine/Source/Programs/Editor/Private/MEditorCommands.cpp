@@ -433,13 +433,15 @@ void MEditor::RegisterRestartCommands()
     });
 }
 
+FAssetId MEditor::FindViewedAsset() const
+{
+    return AssetViewer != nullptr && Application->GetUI().IsPanelInFront(FAssetViewer::PanelId) ? AssetViewer->GetAsset() : FAssetId();
+}
+
 FAssetId MEditor::FindBrowseTarget() const
 {
-    if (AssetViewer != nullptr && Application->GetUI().IsPanelInFront(FAssetViewer::PanelId) && AssetViewer->GetAsset().IsValid())
-    {
-        return AssetViewer->GetAsset();
-    }
-    return FContentBrowser::FindAssetOf(GetSelection());
+    const FAssetId Viewed = FindViewedAsset();
+    return Viewed.IsValid() ? Viewed : FContentBrowser::FindAssetOf(GetSelection());
 }
 
 void MEditor::RegisterWindowCommands()

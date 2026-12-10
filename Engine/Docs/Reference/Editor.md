@@ -24,7 +24,7 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go. ◀ ▶ (Alt Left, Alt Right) step back and forward through the folders and Browse to Asset jumps |
-| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open --asset=Meshes/Rover`): a mesh with what its file holds, its collision, sockets and box; a texture's picture; a sound's Play |
+| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open --asset=Meshes/Rover`): a mesh with its collision, sockets and box; a texture's picture; a sound's Play; the asset's facts in a column on the right |
 | **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix |
 | **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -214,9 +214,22 @@ show colliders
 
 Double-click or Enter opens any asset; there is no other meaning per kind. A scene opens in the viewport and a prefab in a tab of its own; everything else opens in the viewer. To place an asset, drag it into the view or pick **Place in Scene**.
 
-The viewer opens as a tab beside the viewport. A texture shows its picture on a checker, a sound has **Play**, and other kinds say "No preview yet." A mesh is shown in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
+The viewer opens as a tab beside the viewport. A texture shows its picture on a checker, a sound has **Play**, and other kinds say "No preview yet." A mesh is shown in a world of its own, at the origin, on a near-black backdrop. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. Every mesh gets the same fixed light, a sun and a sky with automatic exposure, so it looks the same whatever scene is open.
 
-At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
+The column on the right holds the facts, by section; a section shows only when it has rows, and **Search properties** keeps the rows that match:
+
+| Section | Rows |
+| --- | --- |
+| Asset | Type, Folder |
+| Geometry (mesh) | Triangles, Draws, Images, Nodes, Bounds, File Size |
+| LODs (mesh) | each level's triangles, when it has more than one |
+| Materials (mesh) | each slot's images; metal and roughness in the tooltip |
+| Collision (mesh) | the art's shapes, such as `1 box, 2 hulls` |
+| Warnings (mesh) | what the import left out, a row each |
+| Image (texture) | Size, File Size |
+| Used By | each scene, prefab or data file that points at it; the count is in the tooltip, and a click opens it |
+
+While the viewer is the front tab, Details does not show the scene's selection: it says the asset's details are beside its preview.
 
 **Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; the body, and each part, without pieces of its own shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them); a part's sit at its node. Nothing here needs a physics world.
 
@@ -288,7 +301,7 @@ The viewer owns a world with one entity, a transform and a static mesh, and asks
 
 ```
 asset.open ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
-each frame:  camera ─▶ frame lit by the edit world's suns, sky, exposure
+each frame:  camera ─▶ frame lit by the fixed sun, sky, automatic exposure
              + shapes: colliders from the mesh data, sockets, box, grid
              ─▶ its own world renderer
 ```

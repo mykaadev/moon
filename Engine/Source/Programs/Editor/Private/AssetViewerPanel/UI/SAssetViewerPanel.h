@@ -5,9 +5,9 @@
 #include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 
-// The Asset Viewer panel: one asset on its own under a bar with its name. A mesh is drawn in
-// perspective, lit as the open scene, with its collision, sockets, box and file report, its
-// warnings and a Show menu; a texture shows its picture and a sound has Play
+// The Asset Viewer panel: one asset on its own under a bar with its name, and its facts in a
+// column on the right. A mesh is drawn in perspective under a fixed sun and sky, with its
+// collision, sockets, box and a Show menu; a texture shows its picture and a sound has Play
 class SAssetViewerPanel final : public SEditorPanel
 {
 public: // Functions
@@ -30,8 +30,17 @@ private: // Functions
     void OnStop() override;
     //~ End SEditorPanel
 
-    /** Draws the panel: the bar, the picture, the words over it, and the mouse's work */
+    /** Draws the panel: the bar, then the picture beside the facts column */
     void Draw();
+
+    /** Draws the picture Size pixels big, the sockets' names over it, and the mouse's work */
+    void DrawPicture(FVector2 Size);
+
+    /** Draws the facts column Size pixels big: the kind's icon and the name, the search, and the sections */
+    void DrawFacts(FVector2 Size);
+
+    /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */
+    void DrawSections(const TArray<struct FAssetFactSectionView>& Sections, float Width);
 
     /** Draws what is shown without a preview world: a texture's picture, or one line saying what to do */
     void DrawFlat(const class SUICanvas& Canvas);
@@ -39,14 +48,11 @@ private: // Functions
     /** Draws a checker of two shades from Min to Max, behind a picture */
     static void DrawChecker(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
 
-    /** Draws the bar: the asset's name, then a mesh's warnings chip and Show menu, or a sound's Play */
-    void DrawBar(const struct FMeshData* Mesh);
+    /** Draws the bar: the asset's name, then a mesh's Show menu or a sound's Play */
+    void DrawBar();
 
     /** Orbits, pans and flies the view with the mouse; F fits the mesh again */
     void HandleMouse(const class SUICanvas& Canvas);
-
-    /** Draws the report at the top left of the picture: what the file holds, and the warnings' table when it is open */
-    void DrawReport(const class SUICanvas& Canvas, const struct FMeshData& Mesh);
 
 private: // Variables
     /** The viewer's state, which its library writes and this panel reads */
@@ -60,7 +66,4 @@ private: // Variables
 
     /** True when the panel was drawn this frame, so its picture is seen */
     bool bDrawn = false;
-
-    /** True while the table of the mesh's warnings is open */
-    bool bShowWarnings = false;
 };

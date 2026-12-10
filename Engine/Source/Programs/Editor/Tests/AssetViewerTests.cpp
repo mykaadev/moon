@@ -78,6 +78,36 @@ TEST_CASE("The Content Browser's second mesh line counts collision shapes, each 
     CHECK(Lines[1] == "1 collision shape \xC2\xB7 2 LODs: 2 / 1 triangles \xC2\xB7 2 warnings");
 }
 
+TEST_CASE("The Asset Viewer's facts column lists a mesh's geometry, levels, materials, collision and warnings")
+{
+    FMeshData Mesh = FAssetViewerTest::MakeTriangle();
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Points = {{0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}}});
+    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Hull, .Points = {{0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}}});
+    Mesh.Warnings = {"One."};
+    FAssetViewerData Data;
+    Data.FileBytes = 2048;
+    TArray<FAssetFactSectionView> Sections;
+    FAssetViewer::AddMeshFacts(Sections, Mesh, Data);
+    REQUIRE(Sections.Num() == 5);
+    CHECK(Sections[0].Name == "Geometry");
+    CHECK(Sections[0].Facts[0].Label == "Triangles");
+    CHECK(Sections[0].Facts[0].Value == "2");
+    CHECK(Sections[0].Facts.Last().Value == "2 KB");
+    CHECK(Sections[1].Name == "LODs");
+    CHECK(Sections[1].Facts[1].Value == "1 triangle");
+    CHECK(Sections[2].Name == "Materials");
+    CHECK(Sections[3].Facts[0].Value == "1 box, 1 hull");
+    CHECK(Sections[4].Facts[0].Label.IsEmpty());
+    CHECK(Sections[4].Facts[0].Value == "One.");
+}
+
+TEST_CASE("File sizes read as bytes, kilobytes or megabytes")
+{
+    CHECK(FEditorText::FormatBytes(740) == "740 B");
+    CHECK(FEditorText::FormatBytes(84 * 1024) == "84 KB");
+    CHECK(FEditorText::FormatBytes(2 * 1024 * 1024 - 100 * 1024) == "1.9 MB");
+}
+
 TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")
 {
     const FAssetId Rock = FAssetId::New();

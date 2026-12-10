@@ -2,8 +2,9 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
-#include "Common/Library/FEditorText.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Common/UI/SMenuList.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -13,6 +14,7 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUIScopes.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
@@ -20,6 +22,14 @@
 
 // The side of a square of the checker behind a picture, in UI pixels
 static constexpr float CheckerSide = 12.0f;
+
+// The facts column's width in UI pixels, and the most of the panel's width it takes
+static constexpr float ColumnWidth = 300.0f;
+static constexpr float MaxColumnShare = 0.45f;
+
+// Where a fact's label starts in UI pixels, and the share of the column's width the labels take
+static constexpr float FactIndent = 24.0f;
+static constexpr float LabelShare = 0.44f;
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : SEditorPanel(InEditor)
@@ -59,12 +69,21 @@ TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
 
 void SAssetViewerPanel::Draw()
 {
-    const TSharedPtr<const FMeshData> Mesh = FAssetViewer::FindMesh(Data, Editor);
-    DrawBar(Mesh.Get());
+    // The bar, then the picture with the facts column on its right once an asset is open
+    FAssetViewer::Refresh(Data, Editor);
+    DrawBar();
+    const FVector2 Room = SUI::GetAvailableSize();
+    const float Column = Data.Asset.IsValid() ? FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare)) : 0.0f;
+    DrawPicture({Room.X - Column, Room.Y});
+    if (Column > 0.0f)
+    {
+        SUI::SameLine(0.0f);
+        DrawFacts({Column, Room.Y});
+    }
+}
 
-    // The picture
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FVector2 Size = SUI::GetAvailableSize();
+void SAssetViewerPanel::DrawPicture(FVector2 Size)
+{
     const SUICanvas Canvas("AssetViewerPicture", Size);
     if (!Data.Asset.IsValid() || !Data.Preview.IsValid())
     {
@@ -78,18 +97,121 @@ void SAssetViewerPanel::Draw()
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
     }
 
-    // The words over it: the sockets' names, then the report
-    if (Mesh.IsValid())
+    // The sockets' names over it
+    if (FAssetViewer::FindMesh(Data, Editor).IsValid())
     {
         FDebugShapes::DrawTexts(Data.Shapes, TOptional<FCameraView>(Data.View.GetPane().View.GetCameraView()), Canvas,
             Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall));
-        DrawReport(Canvas, *Mesh);
     }
     else
     {
-        Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", Colors.TextFaint);
+        Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", SUI::GetStyle().Colors.TextFaint);
     }
     HandleMouse(Canvas);
+}
+
+void SAssetViewerPanel::DrawFacts(FVector2 Size)
+{
+    SUI::BeginRegion("AssetViewerFacts", Size);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float Width = SUI::GetAvailableSize().X;
+    const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
+
+    // The kind's icon in its color, then the name; the kind is in the tooltip
+    {
+        const SUICanvas Header("Facts.Header", {Width, RowHeight + SUI::Scaled(6.0f)});
+        Header.FillRect(FVector2::Zero(), Header.GetSize(), Colors.PanelHeader);
+        const float Middle = Header.GetSize().Y * 0.5f;
+        Header.Icon(FAssetThumbnails::GetTypeIcon(Data.Type), {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FAssetThumbnails::GetTypeColor(Data.Type));
+        const SUIFontScope Strong(EUIFont::Strong);
+        Header.Text({SUI::Scaled(28.0f), FMath::Round(Middle - SUI::GetLineHeight(EUIFont::Strong) * 0.5f)}, FAssetViewer::GetTitle(Data, Editor), Colors.Text);
+    }
+    SUI::Tooltip(FAssetThumbnails::GetTypeName(Data.Type));
+    SUI::SetNextWidth(Width);
+    (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
+    DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
+    SUI::EndRegion();
+}
+
+void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sections, float Width)
+{
+    // One canvas, so the rows touch: a header per section, then its rows on alternating shades
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
+    int32 Rows = 0;
+    for (const FAssetFactSectionView& Section : Sections)
+    {
+        Rows += 1 + (Section.bFolded ? 0 : Section.Facts.Num());
+    }
+    if (Rows == 0)
+    {
+        SUI::Text("No match.", EUITone::Faint);
+        return;
+    }
+    const SUICanvas Canvas("Facts.Sections", {Width, RowHeight * static_cast<float>(Rows)});
+    const FVector2 Mouse = Canvas.GetMousePosition();
+    const float TextTop = FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f);
+    const float Indent = SUI::Scaled(FactIndent);
+    const float ValueLeft = FMath::Round(Width * LabelShare);
+    FStringView Hovered;
+    float Top = 0.0f;
+    for (const FAssetFactSectionView& Section : Sections)
+    {
+        // The header, which a click folds or opens
+        const bool bOverHeader = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
+        Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bOverHeader ? Colors.Hover : Colors.Section);
+        Canvas.Icon(Section.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, {SUI::Scaled(12.0f), Top + RowHeight * 0.5f},
+            SUI::Scaled(10.0f), Colors.TextFaint);
+        {
+            const SUIFontScope Strong(EUIFont::Strong);
+            Canvas.Text({Indent, Top + TextTop}, Section.Name, Colors.Text);
+        }
+        if (bOverHeader && Canvas.WasClicked())
+        {
+            FAssetViewer::ToggleFolded(Data, Section.Name);
+        }
+        Top += RowHeight;
+        if (Section.bFolded)
+        {
+            continue;
+        }
+        for (int32 Index = 0; Index < Section.Facts.Num(); ++Index)
+        {
+            const FAssetFactView& Fact = Section.Facts[Index];
+            const bool bOver = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
+            const bool bUser = Fact.User.IsValid();
+            Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bUser && bOver ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
+            if (bUser)
+            {
+                // An asset that uses this one: its icon in its kind's color and its name; a click opens it
+                Canvas.Icon(FAssetThumbnails::GetTypeIcon(Fact.UserType), {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f},
+                    SUI::Scaled(13.0f), FAssetThumbnails::GetTypeColor(Fact.UserType));
+                Canvas.Text({Indent + SUI::Scaled(18.0f), Top + TextTop}, Fact.Value, Colors.Text);
+                if (bOver && Canvas.WasClicked())
+                {
+                    SMenuList::Notify(FContentBrowser::Open(Editor, Fact.User));
+                }
+            }
+            else if (Fact.Label.IsEmpty())
+            {
+                Canvas.TextInBox({Indent, Top + TextTop}, {Width - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Value, Colors.Warning);
+            }
+            else
+            {
+                Canvas.TextInBox({Indent, Top + TextTop}, {ValueLeft - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Label, Colors.TextMuted);
+                Canvas.TextInBox({ValueLeft, Top + TextTop}, {Width - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Value, Colors.Text);
+            }
+            if (bOver)
+            {
+                Hovered = !Fact.Tooltip.IsEmpty() ? FStringView(Fact.Tooltip) : (Fact.Label.IsEmpty() ? FStringView(Fact.Value) : FStringView());
+            }
+            Top += RowHeight;
+        }
+    }
+    if (!Hovered.IsEmpty())
+    {
+        SUI::Tooltip(Hovered);
+    }
 }
 
 void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
@@ -128,20 +250,10 @@ void SAssetViewerPanel::DrawChecker(const SUICanvas& Canvas, FVector2 Min, FVect
     }
 }
 
-void SAssetViewerPanel::DrawBar(const FMeshData* Mesh)
+void SAssetViewerPanel::DrawBar()
 {
     const FString Title = FAssetViewer::GetTitle(Data, Editor);
-    const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
-    if (Mesh != nullptr && !Mesh->Warnings.IsEmpty())
-    {
-        SUI::SameLine();
-        const FString Warnings = FString::FormatCount(Mesh->Warnings.Num(), "warning", "warnings");
-        if (SUI::ToggleChip("AssetViewer.Warnings", Warnings, Colors.Warning, bShowWarnings))
-        {
-            bShowWarnings = !bShowWarnings;
-        }
-    }
     if (Data.Type == EAssetType::Sound && Data.Asset.IsValid())
     {
         SUI::SameLine();
@@ -191,34 +303,6 @@ void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
     FViewportNavigation::HoldMouse(Data.View, Editor, Input);
 }
 
-void SAssetViewerPanel::DrawReport(const SUICanvas& Canvas, const FMeshData& Mesh)
-{
-    // One line each, then the warnings' table while it is open
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUIFontScope Font(EUIFont::MonoSmall);
-    const float LineHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
-    FVector2 At{SUI::Scaled(8.0f), SUI::Scaled(6.0f)};
-    for (const FString& Line : FEditorText::DescribeMesh(Mesh))
-    {
-        Canvas.Text(At, Line, Colors.Text);
-        At.Y += LineHeight;
-    }
-    if (!bShowWarnings)
-    {
-        return;
-    }
-
-    // The table: a row each, on alternating shades
-    const float Width = Canvas.GetSize().X - At.X * 2.0f;
-    for (int32 Index = 0; Index < Mesh.Warnings.Num(); ++Index)
-    {
-        Canvas.FillRect({At.X, At.Y}, {At.X + Width, At.Y + LineHeight},
-            Index % 2 == 0 ? Colors.Chrome.WithAlpha(215) : Colors.Base.WithAlpha(215));
-        Canvas.Text({At.X + SUI::Scaled(4.0f), At.Y}, Mesh.Warnings[Index], Colors.TextFaint);
-        At.Y += LineHeight;
-    }
-}
-
 void SAssetViewerPanel::Render(MRenderer& Renderer)
 {
     // Only while the panel shows
@@ -240,7 +324,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
     const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
-    Renderer.Clear(FRenderViews::GetBackground(Mode, SUI::GetStyle().Colors.Base));
+    Renderer.Clear(FRenderViews::GetBackground(Mode, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
     const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.LineSoft);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);

@@ -7,16 +7,20 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MTexture.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportDrawing.h"
@@ -32,6 +36,13 @@ static constexpr float SocketAxisShare = 0.08f;
 // The color of the mesh's box, and of the sockets' points and names
 static constexpr FColor BoundsColor = FColor::FromHex(0x8F96A3);
 static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
+
+// Each collision shape's name, alone and many, in the order of its kinds
+static constexpr FStringView ShapeNames[] = {"box", "sphere", "capsule", "hull"};
+static constexpr FStringView ShapePluralNames[] = {"boxes", "spheres", "capsules", "hulls"};
+
+// The preview's background, near black as the scene view's
+static constexpr FColor BackgroundColor = FColor::FromHex(0x0B0D11);
 
 void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
 {
@@ -82,10 +93,15 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         return Editor.GetCommands().Run("prefab.edit", MCommandArguments().Set("prefab", Reference), EChangeSource::Editor);
     }
 
-    // Anything else in the viewer; a mesh in a world of its own, read for its collision, sockets and report
+    // Anything else in the viewer, with its file's size and what points at it; a mesh in a world of its own, read
+    // for its collision, sockets and facts
     Editor.GetApplication().GetAudio().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
+    Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
+    Data.References = FAssetCommands::FindReferences(Entry.Id, Editor.GetAssetContext());
+    Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
+    Data.Search = FString();
     Data.Preview.Reset();
     if (Entry.Type == EAssetType::Mesh)
     {
@@ -221,10 +237,10 @@ TArray<FDebugShape> FAssetViewer::GetShapes(const FMeshData& Mesh, const MDebugD
     return Shapes;
 }
 
-FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, ESceneViewMode Mode, FColor GridColor)
+FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor&, ESceneViewMode Mode, FColor GridColor)
 {
-    // The edit world's light, so the mesh looks as it will in the scene
-    FRenderFrame Frame = FViewportScene::MakeFrame(Editor.GetActiveFile().GetWorld(), Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
+    // The preview world has no light of its own, so it gets the fixed sun and sky and automatic exposure
+    FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {
@@ -267,4 +283,219 @@ FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
     return Entry != nullptr ? FPath::GetBaseFileName(Entry->SourcePath) : FString();
+}
+
+void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
+{
+    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
+    if (!Data.Asset.IsValid() || Data.ReferencesAt == Changes)
+    {
+        return;
+    }
+    Data.ReferencesAt = Changes;
+    Data.References = FAssetCommands::FindReferences(Data.Asset, Editor.GetAssetContext());
+}
+
+TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Data, MEditor& Editor)
+{
+    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
+    if (Entry == nullptr)
+    {
+        return {};
+    }
+    const FString FileSize = Data.FileBytes.IsSet() ? FEditorText::FormatBytes(Data.FileBytes.GetValue()) : FString();
+
+    // What it is and where it lives, then what its kind holds
+    TArray<FAssetFactSectionView> Sections;
+    const FString Folder = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, Editor.GetApplication().GetAssetRegistry()));
+    Sections.Add({.Name = "Asset",
+        .Facts = {{.Label = "Type", .Value = FString(FAssetThumbnails::GetTypeName(Data.Type))},
+            {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
+    if (Data.Type == EAssetType::Mesh)
+    {
+        if (const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor); Mesh.IsValid())
+        {
+            AddMeshFacts(Sections, *Mesh, Data);
+        }
+        else
+        {
+            Sections.Add({.Name = "Geometry", .Facts = {{.Label = "Triangles", .Value = "reading\xE2\x80\xA6"}}});
+        }
+    }
+    else if (Data.Type == EAssetType::Texture)
+    {
+        FAssetFactSectionView Image{.Name = "Image"};
+        if (const TSharedPtr<MTexture> Picture = FindPicture(Data, Editor); Picture.IsValid())
+        {
+            const FVector2 Size = Picture->GetSize();
+            Image.Facts.Add({.Label = "Size", .Value = FString::Format("{} \xC3\x97 {}", static_cast<int32>(Size.X), static_cast<int32>(Size.Y))});
+        }
+        if (!FileSize.IsEmpty())
+        {
+            Image.Facts.Add({.Label = "File Size", .Value = FileSize});
+        }
+        Sections.Add(Image);
+    }
+    else if (!FileSize.IsEmpty())
+    {
+        Sections.Add({.Name = FString(FAssetThumbnails::GetTypeName(Data.Type)), .Facts = {{.Label = "File Size", .Value = FileSize}}});
+    }
+    Sections.Add(MakeUsers(Data, Editor));
+
+    // Only sections with rows, and with a search only what matches it
+    TArray<FAssetFactSectionView> Shown;
+    for (FAssetFactSectionView& Section : Sections)
+    {
+        if (!Data.Search.IsEmpty() && !Section.Name.Contains(Data.Search, ECaseSensitivity::Insensitive))
+        {
+            TArray<FAssetFactView> Kept;
+            for (const FAssetFactView& Fact : Section.Facts)
+            {
+                if (Fact.Label.Contains(Data.Search, ECaseSensitivity::Insensitive) || Fact.Value.Contains(Data.Search, ECaseSensitivity::Insensitive))
+                {
+                    Kept.Add(Fact);
+                }
+            }
+            Section.Facts = MoveTemp(Kept);
+        }
+        if (!Section.Facts.IsEmpty())
+        {
+            Section.bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(Section.Name);
+            Shown.Add(MoveTemp(Section));
+        }
+    }
+    return Shown;
+}
+
+void FAssetViewer::ToggleFolded(FAssetViewerData& Data, FStringView Name)
+{
+    if (Data.Folded.Contains(FString(Name)))
+    {
+        Data.Folded.Remove(FString(Name));
+    }
+    else
+    {
+        Data.Folded.Add(FString(Name));
+    }
+}
+
+FColor FAssetViewer::GetBackground()
+{
+    return BackgroundColor;
+}
+
+void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data)
+{
+    // Geometry: the full mesh's counts and size
+    const TArray<int32> LodTriangles = FEditorText::CountLodTriangles(Mesh);
+    int32 Draws = 0;
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        Draws += Section.Lod == 0 ? 1 : 0;
+    }
+    const FVector Size = Mesh.BoundsMax - Mesh.BoundsMin;
+    FAssetFactSectionView Geometry{.Name = "Geometry"};
+    Geometry.Facts.Add({.Label = "Triangles", .Value = FString::GroupDigits(LodTriangles[0])});
+    Geometry.Facts.Add({.Label = "Draws", .Value = FString::GroupDigits(Draws)});
+    Geometry.Facts.Add({.Label = "Images", .Value = FString::GroupDigits(FEditorText::CountImages(Mesh))});
+    Geometry.Facts.Add({.Label = "Nodes", .Value = FString::GroupDigits(Mesh.Nodes.Num())});
+    Geometry.Facts.Add({.Label = "Bounds",
+        .Value = FString::Format("{} \xC3\x97 {} \xC3\x97 {} cm", FString::GroupDigits(FMath::RoundToInt(Size.X)),
+            FString::GroupDigits(FMath::RoundToInt(Size.Y)), FString::GroupDigits(FMath::RoundToInt(Size.Z)))});
+    if (Data.FileBytes.IsSet())
+    {
+        Geometry.Facts.Add({.Label = "File Size", .Value = FEditorText::FormatBytes(Data.FileBytes.GetValue())});
+    }
+    Sections.Add(Geometry);
+
+    // Each level of detail past the full mesh
+    if (LodTriangles.Num() > 1)
+    {
+        FAssetFactSectionView Lods{.Name = "LODs"};
+        for (int32 Level = 0; Level < LodTriangles.Num(); ++Level)
+        {
+            Lods.Facts.Add({.Label = FString::Format("LOD {}", Level), .Value = FString::FormatCount(LodTriangles[Level], "triangle", "triangles")});
+        }
+        Sections.Add(Lods);
+    }
+
+    // Each material by its slot: the images it shows, and its metal and roughness in the tooltip
+    FAssetFactSectionView Materials{.Name = "Materials"};
+    for (int32 Slot = 0; Slot < Mesh.Materials.Num(); ++Slot)
+    {
+        const FMeshMaterial& Material = Mesh.Materials[Slot];
+        const int32 Images[] = {Material.BaseColorImage, Material.MetalRoughImage, Material.NormalImage, Material.OcclusionImage,
+            Material.EmissiveImage};
+        int32 Count = 0;
+        for (const int32 Image : Images)
+        {
+            Count += Image >= 0 ? 1 : 0;
+        }
+        Materials.Facts.Add({.Label = FString::Format("Slot {}", Slot),
+            .Value = Count > 0 ? FString::FormatCount(Count, "image", "images") : FString("Color only"),
+            .Tooltip = FString::Format("Metallic {:.2f}, roughness {:.2f}", Material.Metallic, Material.Roughness)});
+    }
+    Sections.Add(Materials);
+
+    // The shapes the art gives for collision, counted by kind
+    if (!Mesh.Collision.IsEmpty())
+    {
+        int32 Counts[4] = {};
+        for (const FMeshCollision& Shape : Mesh.Collision)
+        {
+            ++Counts[static_cast<int32>(Shape.Shape)];
+        }
+        TArray<FString> Parts;
+        for (int32 Kind = 0; Kind < 4; ++Kind)
+        {
+            if (Counts[Kind] > 0)
+            {
+                Parts.Add(FString::FormatCount(Counts[Kind], ShapeNames[Kind], ShapePluralNames[Kind]));
+            }
+        }
+        Sections.Add({.Name = "Collision", .Facts = {{.Label = "Shapes", .Value = FString::Join(Parts, ", ")}}});
+    }
+
+    // What reading the file left out, a row each
+    FAssetFactSectionView Warnings{.Name = "Warnings"};
+    for (const FString& Warning : Mesh.Warnings)
+    {
+        Warnings.Facts.Add({.Value = Warning});
+    }
+    Sections.Add(Warnings);
+}
+
+FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEditor& Editor)
+{
+    // Each asset once, in the order found, counting how often it points at the shown one
+    const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
+    FAssetFactSectionView Users{.Name = "Used By"};
+    TArray<int32> Counts;
+    for (const FAssetReference& Reference : Data.References)
+    {
+        const FAssetEntry* const Holder = Reference.Holder.IsValid() ? Assets.Find(Reference.Holder) : nullptr;
+        if (Holder == nullptr)
+        {
+            continue;
+        }
+        const int32 Index = Users.Facts.IndexOfByPredicate([&Reference](const FAssetFactView& Fact)
+        {
+            return Fact.User == Reference.Holder;
+        });
+        if (Index >= 0)
+        {
+            ++Counts[Index];
+            continue;
+        }
+        Users.Facts.Add({.Value = FPath::GetBaseFileName(Holder->SourcePath), .User = Holder->Id, .UserType = Holder->Type});
+        Counts.Add(1);
+    }
+    for (int32 Index = 0; Index < Users.Facts.Num(); ++Index)
+    {
+        FAssetFactView& User = Users.Facts[Index];
+        const FString Uses = FAssetCommands::IsFolderAsset(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
+                                                                          : FString::FormatCount(Counts[Index], "field", "fields");
+        User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, FAssetThumbnails::GetTypeName(User.UserType), FEditorText::Separator, Uses);
+    }
+    return Users;
 }

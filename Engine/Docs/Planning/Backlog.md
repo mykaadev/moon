@@ -45,6 +45,11 @@
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
 | The Content Browser's Back and Forward answer ◀ ▶ and Alt Left / Alt Right only; mouse buttons 4 and 5 do nothing, since the UI layer knows only the left, right and middle buttons | `SContentBrowserPanel::DrawCrumbs`, `EUIMouseButton` | the extra mouse buttons in the UI layer's input |
+| The Asset Viewer's backdrop is one near-black color, not the gradient, and the mesh casts no soft shadow on the ground | `FAssetViewer::GetBackground` | a backdrop pass and a shadow-catching ground in the preview world |
+| The Asset Viewer's LOD rows are facts only: clicking one does not show that level, and there is no LOD control in the bar | `FAssetViewer::AddMeshFacts` | a forced level of detail in the preview's frame |
+| Material slots show their image count, not a name: the import does not keep material names | `FAssetViewer::AddMeshFacts` | a name in `FMeshMaterial`, read from the file and cooked |
+| A texture's facts are its size and file size; channels and bit depth are not read | `FAssetViewer::GetFacts` | the image header's facts kept beside the picture |
+| Used By reads every scene, prefab, data and input file again after each change while the viewer is open | `FAssetViewer::Refresh` | a reference index kept up to date as files change |
 | Browse to Asset without a named asset reads the Asset Viewer while it is the front tab, else the selected entity: there is no active document yet | `MEditor::FindBrowseTarget` | the active document (UX 2.1), whose asset it then is |
 | The selection counts its changes but does not record where each came from; the Outliner tells its own changes apart by noting the count after it selects | `MEditor::SetSelection`, `FOutliner::Click` | the source kept with each change, with one selection per document (UX 2.2) |
 | A `Name` value, such as an `FInputSource`, shows read-only in Details: no component, behavior or data struct the editor shows holds one yet | `SPropertyGrid::DrawValue` | a text field that commits on Enter or lost focus and shows the error tone while the text is not a name |

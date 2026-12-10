@@ -101,6 +101,9 @@ public: // Functions
     /** Every selected entity that still exists, the primary one last */
     [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
 
+    /** The asset the Asset Viewer shows while it is in front; none otherwise */
+    [[nodiscard]] FAssetId FindViewedAsset() const;
+
     /** The asset Browse to Asset shows when none is named: the Asset Viewer's while it is in front, else the selected entity's; none without one */
     [[nodiscard]] FAssetId FindBrowseTarget() const;
 

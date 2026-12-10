@@ -69,6 +69,9 @@ void SDetailsPanel::Draw()
     case EDetailsPage::Folder:
         DrawFolder();
         break;
+    case EDetailsPage::Asset:
+        SUI::TextWrapped(FDetails::GetViewedAssetText(Editor), EUITone::Faint);
+        break;
     case EDetailsPage::Many:
         DrawMany();
         break;

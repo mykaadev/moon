@@ -74,6 +74,9 @@ public: // Functions
     /** A stamp of the file's last change, its modification time and size together, or nothing when it does not exist. Two stamps differ when the file changed between them */
     [[nodiscard]] static TOptional<uint64> GetChangeStamp(FStringView Path);
 
+    /** The file's size in bytes, or nothing when it does not exist */
+    [[nodiscard]] static TOptional<uint64> GetFileSize(FStringView Path);
+
     /** How many seconds ago the file last changed, or nothing when it does not exist */
     [[nodiscard]] static TOptional<double> GetSecondsSinceChange(FStringView Path);
 
