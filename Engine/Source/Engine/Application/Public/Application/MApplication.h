@@ -324,6 +324,9 @@ private: // Variables
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;
 
+    /** The registries the linked modules fill in their Register; they outlive the UI, which draws their panels */
+    MRegistries Registries;
+
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;
 
@@ -335,9 +338,6 @@ private: // Variables
 
     /** The component types that tools know */
     MComponentRegistry ComponentTypes;
-
-    /** The registries the linked modules fill in their Register */
-    MRegistries Registries;
 
     /** The modules linked into the program, in dependency order; they shut down in reverse */
     TArray<TUniquePtr<class MModule>> Modules;

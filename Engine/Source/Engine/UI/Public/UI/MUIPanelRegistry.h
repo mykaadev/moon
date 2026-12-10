@@ -1,14 +1,21 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Modules/MRegistry.h"
 #include "UI/Data/FUIPanel.h"
 #include "UI/Data/FUIPanelDesc.h"
 #include "UI/Data/FUIPanelState.h"
 #include "UI/UITypes.h"
 
-class MUIPanelRegistry final
+// The panels that the UI draws, docked or floating. The UI module makes it; tools and games add
+// their panels when they start and remove them when they stop, so it takes panels after the
+// registries froze
+class MUIPanelRegistry final : public MRegistry
 {
 public: // Functions
+    /** Makes an empty registry that takes panels at any time */
+    MUIPanelRegistry() { bRegistersAfterFreeze = true; }
+
     /** Adds a panel. Checks that its id is new */
     void Register(FUIPanelDesc Desc);
 

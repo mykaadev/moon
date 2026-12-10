@@ -165,7 +165,8 @@ void MApplication::StartModules()
 
 TResult<void> MApplication::StartUI()
 {
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Window->GetPlatformHandle(), Window->GetUIScale());
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.Get<MUIPanelRegistry>(), Window->GetPlatformHandle(),
+        Window->GetUIScale());
     ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();
 

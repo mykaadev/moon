@@ -1,3 +1,5 @@
+#include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "UI/MUIPanelRegistry.h"
 
 #include <doctest/doctest.h>
@@ -40,4 +42,15 @@ TEST_CASE("A panel that registers again keeps the state it had")
     // Saving keeps the state of panels that are not registered at the moment
     Registry.Unregister("Game.Debug");
     CHECK(Registry.SaveState().Closed.Contains(FString("Game.Debug")));
+}
+
+TEST_CASE("The UI module makes the panel registry, which takes panels after the freeze")
+{
+    MRegistries Registries;
+    MModule::RegisterAll(MModule::CreateLinked(), Registries);
+    REQUIRE(Registries.IsFrozen());
+
+    MUIPanelRegistry& Panels = Registries.Get<MUIPanelRegistry>();
+    Panels.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
+    CHECK(Panels.IsOpen("Game.Debug"));
 }

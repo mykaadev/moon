@@ -50,7 +50,7 @@
 
 | Shortcut | Where | What doing it right takes |
 | --- | --- | --- |
-| The command registry takes commands after the registries froze, since the editor, its panels and the CLI add theirs once they start; their commands also capture the editor, which removes every command when it shuts down | `MCommands` (`bRegistersAfterFreeze`), `MEditor::OnShutdown` | the tools' commands registered by the editor modules' `Register` (M.7, M.12), then `MCommands` freezes like every registry |
+| The command and panel registries take descs after the registries froze, since the editor, its panels, the developer tools and the CLI add theirs once they start; their commands also capture the editor, which removes every command when it shuts down | `MCommands` and `MUIPanelRegistry` (`bRegistersAfterFreeze`), `MEditor::OnShutdown` | the tools' commands and panels registered by the modules' `Register` (M.7, M.12), then both freeze like every registry |
 | A mesh's **Selene** import setting is saved in its `.meta` file and shown in the Asset Viewer, but nothing reads it yet: the mesh imports and draws as before | `FMeshImportSettings`, `FAssetMetaFile` | Selene S.1, whose import cuts a Selene mesh into clusters; this row goes when S.1 lands |
 | Changing an import setting in the Asset Viewer writes the `.meta` file at once, with no undo | `FAssetViewer::SaveImport` | an undoable change through the transactions, as Details does for components |
 | Import settings are mesh-only: every `FAssetMeta` carries an `FMeshImportSettings`, and `FAssetMetaFile` reads and writes `[Import]` only for a mesh | `FAssetMeta::Import`, `FAssetMetaFile` | an `[Import]` shape per asset kind once a second kind needs one, such as sRGB on textures |
