@@ -7,6 +7,7 @@
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
+#include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -196,6 +197,7 @@ void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewpor
     Pane.HoverChanges = Changes;
 
     // Meshes not yet read from disk are hit by their boxes until their triangles arrive
+    ENGINE_TRACE_SCOPE("Editor.Hover");
     const MEntity Hit = MEditor::GetSelectable(Pick(Data, Editor, Mouse, nullptr, false));
     Pane.HoveredEntity = Hit.IsValid() && !Editor.IsSelected(Hit) ? Hit : MEntity();
 }
