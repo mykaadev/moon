@@ -101,11 +101,14 @@ public: // Functions
     /** Every selected entity that still exists, the primary one last */
     [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
 
-    /** The asset the Asset Viewer shows while it is in front; none otherwise */
+    /** The asset the Asset Viewer shows while it is in front and hides the viewport; none otherwise or once it is gone */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
-    /** The asset Browse to Asset shows when none is named: the Asset Viewer's while it is in front, else the selected entity's; none without one */
-    [[nodiscard]] FAssetId FindBrowseTarget() const;
+    /**
+     * The asset Browse to Asset shows when none is named: the Asset Viewer's while it hides the viewport, else the
+     * selected entity's, else the open prefab's with nothing selected; the reason when there is none
+     */
+    [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
 
     /** True when Entity is one of the selected entities */
     [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
@@ -229,6 +232,9 @@ public: // Functions
 
     /** Opens the command palette */
     void OpenCommandPalette();
+
+    /** Brings Details to the front with its menu of components to add open */
+    void OpenAddComponentMenu();
 
     /**
      * Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S
@@ -421,6 +427,9 @@ private: // Variables
 
     /** The Viewport panel, one of the panels */
     class SViewportPanel* Viewport = nullptr;
+
+    /** The Details panel, one of the panels */
+    class SDetailsPanel* Details = nullptr;
 
     /** The Content Browser panel, one of the panels */
     class SContentBrowserPanel* ContentBrowser = nullptr;

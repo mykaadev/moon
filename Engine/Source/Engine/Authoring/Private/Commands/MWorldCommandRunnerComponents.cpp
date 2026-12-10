@@ -228,11 +228,11 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
     const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
     const FCommandInput Entity = FWorldCommands::GetEntityInput();
     const FCommandInput Path{.Name = "path",
-        .Type = "FString",
+        .Type = "text",
         .bRequired = true,
         .Description = "The component, then the property, such as Sprite.Tint or Transform.Local.Location"};
     const FCommandInput Component{.Name = "component",
-        .Type = "FString",
+        .Type = "text",
         .bRequired = true,
         .Description = "The component's name, such as Sprite, or its type, such as FSpriteComponent"};
     Commands.Register({.Id = "component.add",

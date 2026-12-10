@@ -73,8 +73,13 @@ public: // Variables
 
 TEST_CASE("Arguments read --name=value words, and words without dashes continue a value")
 {
+    const FCommandDesc Create{.Id = "entity.create",
+        .Title = "Create Entity",
+        .Category = "Entity",
+        .Description = "",
+        .Inputs = {{.Name = "name", .Type = "text", .bRequired = true}, {.Name = "location", .Type = "vector"}}};
     const TArray<FString> Words = FString("--name=Big Rock --location=[1, 2, 3] --quiet").Split(" ", true);
-    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words, Create);
     REQUIRE(Arguments.IsOk());
     CHECK(*Arguments->Find("name") == "Big Rock");
     CHECK(*Arguments->Find("location") == "[1, 2, 3]");
@@ -85,8 +90,56 @@ TEST_CASE("Arguments read --name=value words, and words without dashes continue 
     MCommandArguments Off;
     CHECK_FALSE(Off.Set("quiet", "false").IsOn("quiet"));
     CHECK(Arguments->ToString() == "--name=Big Rock --location=[1, 2, 3] --quiet=true");
+}
+
+TEST_CASE("The first words give a command's first required input, and usage shows it first")
+{
+    const FCommandDesc Open{.Id = "scene.open",
+        .Title = "Open Scene",
+        .Category = "Scene",
+        .Description = "",
+        .Inputs = {{.Name = "discard", .Type = "bool"}, {.Name = "scene", .Type = "asset", .bRequired = true}}};
+    const TArray<FString> Words = FString("Big Arena --discard").Split(" ", true);
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words, Open);
+    REQUIRE(Arguments.IsOk());
+    CHECK(*Arguments->Find("scene") == "Big Arena");
+    CHECK(Arguments->IsOn("discard"));
+    CHECK(MCommands::GetUsage(Open) == "scene.open <scene> [--discard=<bool>]");
+
+    // An input given twice, by position and by name, is refused
+    const TArray<FString> Twice = FString("Arena --scene=Harbor").Split(" ", true);
+    const TResult<MCommandArguments> Doubled = MCommandArguments::Parse(Twice, Open);
+    REQUIRE(Doubled.IsError());
+    CHECK(Doubled.GetError().Message.Contains("scene is given twice"));
+
+    // Words after a named input continue its value, so the input without a name must come first
+    const TArray<FString> Late = FString("--discard Arena").Split(" ", true);
+    const TResult<MCommandArguments> Continued = MCommandArguments::Parse(Late, Open);
+    REQUIRE(Continued.IsOk());
+    CHECK(Continued->Find("scene") == nullptr);
+
+    // Without a required input, the first input that is not a switch takes the first words
+    const FCommandDesc Create{.Id = "entity.create",
+        .Title = "Create Entity",
+        .Category = "Entity",
+        .Description = "",
+        .Inputs = {{.Name = "name", .Type = "text"}, {.Name = "location", .Type = "vector"}}};
+    const TArray<FString> Rock = FString("Big Rock --location=[0, 120, 0]").Split(" ", true);
+    const TResult<MCommandArguments> Created = MCommandArguments::Parse(Rock, Create);
+    REQUIRE(Created.IsOk());
+    CHECK(*Created->Find("name") == "Big Rock");
+    CHECK(MCommands::GetUsage(Create) == "entity.create [<name>] [--location=<vector>]");
+
+    // A command whose only input is a switch takes nothing by position, and says how it is used
+    const FCommandDesc Save{.Id = "file.saveAll",
+        .Title = "Save All",
+        .Category = "File",
+        .Description = "",
+        .Inputs = {{.Name = "discard", .Type = "bool"}}};
     const TArray<FString> Loose = FString("Rock").Split(" ");
-    CHECK(MCommandArguments::Parse(Loose).IsError());
+    const TResult<MCommandArguments> Parsed = MCommandArguments::Parse(Loose, Save);
+    REQUIRE(Parsed.IsError());
+    CHECK(Parsed.GetError().Message.Contains("Use: file.saveAll [--discard=<bool>]"));
 }
 
 TEST_CASE("Commands check their inputs and whether they can run")
@@ -94,7 +147,8 @@ TEST_CASE("Commands check their inputs and whether they can run")
     FCommandTestWorld Test;
     CHECK(Test.Fail("entity.fly").Contains("no command"));
     CHECK(Test.Fail("entity.rename --name=Hero").Contains("Nothing is selected"));
-    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("needs --name"));
+    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("needs <name>"));
+    CHECK(Test.Fail("entity.rename --entity=Ship").Contains("Use: entity.rename"));
     CHECK(Test.Fail("entity.create --color=red").Contains("no input --color"));
     Test.bCanEdit = false;
     CHECK_FALSE(Test.Commands.CanRun("entity.create"));
@@ -127,7 +181,7 @@ TEST_CASE("A command that fails from the editor warns once in the log; the conso
     FWarningListener Listener;
     FLog::AddListener(Listener);
     (void)Test.Commands.RunLine("entity.rename --entity=Nope --name=Hero", EChangeSource::Editor);
-    (void)Test.Commands.RunLine("entity.create name", EChangeSource::Editor);
+    (void)Test.Commands.RunLine("entity.create --=Rock", EChangeSource::Editor);
     (void)Test.Commands.RunLine("entity.fly", EChangeSource::Console);
     (void)Test.Commands.RunLine("entity.fly", EChangeSource::Tool);
     (void)Test.Commands.RunLine("entity.create --name=Rock", EChangeSource::Editor);
@@ -135,11 +189,11 @@ TEST_CASE("A command that fails from the editor warns once in the log; the conso
 
     REQUIRE(Listener.Warnings.Num() == 2);
     CHECK(Listener.Warnings[0].StartsWith("entity.rename"));
-    CHECK(Listener.Warnings[1].StartsWith("entity.create name"));
+    CHECK(Listener.Warnings[1].StartsWith("entity.create --=Rock"));
     CHECK(Test.Commands.GetRunCount() == 5);
 }
 
-TEST_CASE("A history closed with a transaction still open cancels it with one warning")
+TEST_CASE("A history closed with a transaction still open drops it from history with one warning, the change left in the world")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MComponentRegistry Types;
@@ -154,6 +208,7 @@ TEST_CASE("A history closed with a transaction still open cancels it with one wa
 
     REQUIRE(Listener.Warnings.Num() == 1);
     CHECK(Listener.Warnings[0].Contains("Move Rock"));
+    CHECK(World->Find("Rock").IsValid());
 }
 
 TEST_CASE("A command with menus shows in each menu it names, in the order commands were registered")
@@ -168,18 +223,18 @@ TEST_CASE("A command with menus shows in each menu it names, in the order comman
         .Category = "Game",
         .Description = "Inspects an entity",
         .Run = Answer,
-        .Menus = {"Outliner.Context", "MainMenu.Tools"}});
+        .Menus = {"Outliner.Context", "MainMenu.Entity"}});
     Test.Commands.Register({.Id = "game.report",
         .Title = "Report",
         .Category = "Game",
         .Description = "Reports on the scene",
         .Run = Answer,
-        .Menus = {"MainMenu.Tools"}});
+        .Menus = {"MainMenu.Entity"}});
 
-    const TArray<const FCommandDesc*> Tools = Test.Commands.GetMenuCommands("MainMenu.Tools");
-    REQUIRE(Tools.Num() == 2);
-    CHECK(Tools[0]->Id == "game.inspect");
-    CHECK(Tools[1]->Id == "game.report");
+    const TArray<const FCommandDesc*> Entity = Test.Commands.GetMenuCommands("MainMenu.Entity");
+    REQUIRE(Entity.Num() == 2);
+    CHECK(Entity[0]->Id == "game.inspect");
+    CHECK(Entity[1]->Id == "game.report");
     REQUIRE(Test.Commands.GetMenuCommands("Outliner.Context").Num() == 1);
     CHECK(Test.Commands.GetMenuCommands("Details.Property").IsEmpty());
 

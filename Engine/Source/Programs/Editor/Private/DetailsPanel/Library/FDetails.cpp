@@ -2,18 +2,14 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "DetailsPanel/Library/FDetailsSteps.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
-#include "UI/Widgets/SUI.h"
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {
@@ -56,7 +52,7 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 FString FDetails::GetViewedAssetText(MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Editor.FindViewedAsset());
-    return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", FPath::GetBaseFileName(Entry->SourcePath))
+    return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
 }
 
@@ -77,17 +73,6 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf()
             ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviors do not run")
             : FStringView("On, but a parent is off, so it does not run"));
-    View.bHasId = Entity.GetId().IsValid();
-    View.IdText = View.bHasId ? Entity.GetId().ToString() : FString("none: made by the game while it plays");
-
-    // Where the entity is: its parent, its world and its folder
-    const FStringView WorldName = Editor.IsPlaying() ? "play world" : (Editor.GetActiveFile().IsPrefab() ? "prefab" : "edit world");
-    const MEntity Parent = Entity.GetParent();
-    View.Place = Parent.IsValid() ? FString::Format("Child of {} \xC2\xB7 {}", Parent.GetName(), WorldName) : FString(WorldName);
-    if (!Entity.GetFolder().IsEmpty())
-    {
-        View.Place = FString::Format("{} \xC2\xB7 in {}", View.Place, Entity.GetFolder());
-    }
 
     // An instance's prefab, and what moves values between the two; a scene changes where it is open, not through its instances
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
@@ -98,8 +83,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
-        View.PrefabLabel = Prefab != nullptr ? FPath::GetDirectory(FAssetCommands::GetContentPath(*Prefab, Registry))
-                                             : FString("Missing prefab");
+        View.PrefabLabel = Prefab != nullptr ? MAssetRegistry::GetDisplayName(*Prefab) : FString("Missing prefab");
         View.bPrefabMissing = Prefab == nullptr;
         View.PartOf = Root != Entity ? FString::Format("part of '{}'", Root.GetName()) : FString();
         View.bCanUsePrefab = !Editor.IsPlaying() && Prefab != nullptr;
@@ -139,20 +123,6 @@ void FDetails::SetActive(MEditor& Editor, bool bActive)
         MCommandArguments()
             .Set("entity", FWorldCommands::GetReference(Entity))
             .Set("active", bActive ? "true" : "false"));
-}
-
-FRunResult FDetails::CopyId(MEditor& Editor)
-{
-    SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
-    return {.Message = FString("Copied the id."), .Kind = EUINotify::Success};
-}
-
-void FDetails::BrowseToPrefab(MEditor& Editor)
-{
-    if (const FPrefabLinkComponent* const Link = Editor.GetSelection().Find<FPrefabLinkComponent>())
-    {
-        (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", Link->Prefab.ToString()));
-    }
 }
 
 void FDetails::RevertToPrefab(MEditor& Editor)
@@ -203,11 +173,6 @@ void FDetails::ToggleFolded(FDetailsData& Data, FStringView Key)
     }
 }
 
-void FDetails::RemoveComponent(MEditor& Editor, const FDetailsComponentView& View)
-{
-    FDetailsSteps::AddOrRemove(Editor, Editor.GetSelection(), View.Key, false);
-}
-
 void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
 {
     // What changed goes to the other selected entities, which then show it as one value; the play world too, which keeps no history
@@ -248,11 +213,6 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     Editor.GetShownWorld().RefreshTransforms();
 }
 
-void FDetails::DeleteSelection(MEditor& Editor)
-{
-    Editor.DestroySelection();
-}
-
 FDetailsManyView FDetails::GetMany(MEditor& Editor)
 {
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
@@ -264,7 +224,6 @@ FDetailsManyView FDetails::GetMany(MEditor& Editor)
     return {
         .Title = FString::Format("{} entities", Selected.Num()),
         .Names = FString::Format("{}{}", FString::Join(Names, ", "), Selected.Num() > 5 ? ", \xE2\x80\xA6" : ""),
-        .DeleteLabel = FString::Format("Delete {} Entities", Selected.Num()),
     };
 }
 
@@ -281,7 +240,6 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
         }
     }
     FDetailsComponentsView View = FDetailsSteps::BuildComponents(Data, Editor, Primary, false, true);
-    View.Others.SetNum(0);
     const TArray<FComponentType>& Types = Editor.GetApplication().GetComponentTypes().GetTypes();
     View.Components.RemoveAll([&Selected, &Types](const FDetailsComponentView& Block)
     {
@@ -291,7 +249,6 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
     {
         // Compared with the defaults; where the others differ, "Multiple Values" until clicked
         Block.Context.Base = nullptr;
-        Block.bChanged = FProperties::CountChanged(*Block.Struct, Block.Component) > 0;
         const FString ComponentName = Block.DisplayName;
         Block.Context.IsMixed = [&Data, &Editor, ComponentName](FStringView Path)
         {
@@ -308,12 +265,6 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
 FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
 {
     const FString Folder = Editor.GetSelectedFolder();
-    int32 Count = 0;
-    Editor.GetShownWorld().Each<FNameComponent>(
-        [&Count, &Folder](MEntity Entity, const FNameComponent&)
-    {
-        Count += Entity.GetFolder() == Folder ? 1 : 0;
-    });
     if (Data.FolderNameOf != Folder)
     {
         Data.FolderName = Folder;
@@ -321,7 +272,6 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
     }
     return {
         .Name = Data.FolderName,
-        .CountLine = FString::Format("Folder \xC2\xB7 {}", FString::FormatCount(Count, "entity", "entities")),
         .bCanRename = !Data.FolderName.IsEmpty() && Data.FolderName != Folder && !Editor.IsPlaying(),
     };
 }
@@ -344,7 +294,7 @@ FWorldSettingsView FDetails::GetWorldSettings(FDetailsData& Data, MEditor& Edito
         FDetailsSteps::EndEdit(Data, Editor);
     }
     return {
-        .Heading = Scene.IsUntitled() ? FString("Untitled scene") : FString(Scene.GetReference()),
+        .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
         .Where = Scene.IsUntitled() ? FString("Not saved yet: Save Scene as gives it a folder")
                                     : FString::Format("Content/{}", Scene.GetReference()),
         .bPlaying = Editor.IsPlaying(),

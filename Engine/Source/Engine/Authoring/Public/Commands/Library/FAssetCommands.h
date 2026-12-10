@@ -12,10 +12,10 @@
 // a new id. A scene or a prefab moves with its folder and its objects. Delete moves the files to the project's
 // Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. The open scene
 // cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
-// named by its id or by its path in Content, such as "Sprites/Ship.png"
+// named by its id, its path in Content with or without the extension, or its name when that is unique
 //
 //     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
-//     Commands.RunLine("asset.rename --asset=Sprites/Ship.png --name=Lander", EChangeSource::Console);
+//     Commands.RunLine("asset.rename Sprites/Ship --name=Lander", EChangeSource::Console);
 class FAssetCommands final
 {
 public: // Functions
@@ -32,14 +32,8 @@ public: // Functions
      *  names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
 
-    /** The asset that Text names: its id, or its path in Content such as "Sprites/Ship.png" */
-    [[nodiscard]] static TResult<FAssetEntry> FindAsset(FStringView Text, const MAssetRegistry& Assets);
-
     /** True for an asset that is a folder of objects with its file inside: a scene or a prefab */
     [[nodiscard]] static bool IsFolderAsset(EAssetType Type);
-
-    /** The path of Entry in Content, such as "Sprites/Ship.png" */
-    [[nodiscard]] static FString GetContentPath(const FAssetEntry& Entry, const MAssetRegistry& Assets);
 
     /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
      *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */

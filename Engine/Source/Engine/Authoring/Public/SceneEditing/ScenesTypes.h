@@ -16,6 +16,10 @@ struct FSceneCommandContext final
     /** The scene document, which scene.new, scene.open and scene.saveAs change */
     TFunction<class MSceneDocument&()> GetScene{};
 
+    /** The assets that scene.open and prefab.edit find their scene or prefab in by name, path or id. Null: they take
+     *  the folder in Content as given */
+    const class MAssetRegistry* Assets = nullptr;
+
     /** Every open document, which file.saveAll saves. Null: only the scene */
     TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
 

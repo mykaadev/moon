@@ -12,26 +12,28 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | The camera | the editor's own: Top, Front, Right… or perspective | the game's camera, in an amber frame |
 | Changes | saved with **Save All** (Ctrl S); undo with Ctrl Z | gone at **Stop** |
 
-**Play** (Alt P) copies the edit world into a fresh play world and starts the game in it, as if it ran alone. The arrow beside it offers **Simulate** (the world runs, the game gets no controls, the view stays the editor's), **Play from Here**, and the time scale. **Eject** (F8) frees the view while the game plays; **Stop** (Esc) throws the play world away.
+**Play** (Alt P) copies the edit world into a fresh play world and starts the game in it, as if it ran alone. The arrow beside it offers **Play from Here** and the time scale; `play.start --simulate` runs the world without giving the game the controls, the view staying the editor's. **Eject** (F8) frees the view while the game plays; **Stop** (Esc) throws the play world away.
 
 ## The panels
 
 | Panel | Shows |
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
-| **Outliner** | the entities as a tree, with folders, search and filters. A new selection, from anywhere but a click on its rows, unfolds the way to the entity once and scrolls its row (or the selected folder's) to the middle when it is out of sight; while searching or filtering, the folds stay as they were. ⋯ › Columns adds Type and Id; ⋯ › Collapse All and Expand All fold the whole tree, and are unavailable while the list is searched or filtered |
-| **Details** | the selected entity: name, **Active**, id, its components, then its behaviors in the order they run; **Add** offers both. A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden. ⌕ beside an asset field browses to that asset |
+| **Outliner** | the entities as a tree, with folders, search and filters. A new selection, from anywhere but a click on its rows, unfolds the way to the entity once and scrolls its row (or the selected folder's) to the middle when it is out of sight; while searching or filtering, the folds stay as they were. ⋯ › Columns adds Type and Id, ⋯ › Show Folders groups the roots by folder; ⋯ › Collapse All and Expand All fold the whole tree, and are unavailable while the list is searched or filtered |
+| **Details** | the selected entity: name, **Active** and **⋯** (Copy Id, Collapse All, Expand All, Delete), its components, then its behaviors in the order they run; **Add** offers both, a component's **⋯** removes it. Right-click a value for Copy, Paste and Reset to Default (Revert to the prefab on an instance). A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden. ⌕ beside an asset field browses to that asset |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
 | **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go. ◀ ▶ (Alt Left, Alt Right) step back and forward through the folders and Browse to Asset jumps |
-| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open --asset=Meshes/Rover`): a mesh with its collision, sockets and box; a texture's picture; a sound's Play; the asset's facts in a column on the right |
+| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open Meshes/Rover`): a mesh with its collision, sockets and box; a texture's picture; a sound's Play; the asset's facts in a column on the right |
 | **History** | the undo history of the edit world |
-| **Problems** | references to missing assets or entities, with a fix |
-| **Project Settings** | the project's name, startup scene, game settings file and its values, and the build |
+| **Problems** | references to missing assets or entities, with a fix; `No problems.` when there are none |
+| **Settings** | the project's name, startup scene, game settings file and its values, and the build |
 | **Instances** | where a prefab is used and what each instance overrides |
-| **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input** | the engine's [tool panels](ToolUI.md) |
+| **Output Log**, **Insights**, **Stats**, **Console Variables**, **Input Monitor** | the engine's [tool panels](ToolUI.md) |
 
-A blue dot at a row's left edge marks an unsaved entity or a changed value. **Window** reopens closed panels and switches layouts. Files changed by other programs reload by themselves.
+A blue dot at a row's left edge marks an unsaved entity; a value that differs from its default shows the reset arrow ↺. Files changed by other programs reload by themselves.
+
+The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. An item that cannot run now is greyed, with the reason as its tooltip.
 
 In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
 
@@ -46,7 +48,7 @@ Prefabs open in tabs of their own above the viewport, each with its own world an
 
 ## The viewport in 3D
 
-A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar, or the label beside the axes at the bottom left, switches between **Perspective**, the flat views along each axis, and **2D Plane**; a click on an axis ball looks along it. A scene with meshes opens in perspective, through its game camera when it has one; any other opens on its 2D plane.
+A 2D scene is a 3D scene seen from above, or from the front for a side view. The view button in the bar switches between **Perspective**, the flat views along each axis, and **2D Plane**; its tooltip lists the mouse moves, and a click on an axis ball looks along it. With two or four panes, each pane names its view beside its axes. A scene with meshes opens in perspective, through its game camera when it has one; any other opens on its 2D plane.
 
 ![A scene of meshes in perspective: the sun's badge and the camera's frustum, the move gizmo on a crate](../Images/Reference-Editor3D.png)
 
@@ -76,7 +78,7 @@ The gizmo has a handle along each axis, a square for each pair of axes, and the 
 
 **Place in Scene**, in a mesh's menu in the Content Browser, puts it on the ground at the middle of the view; or drag it to where it should stand: it lands on the mesh under the mouse, or on the ground. **Place Here** in the right-click menu puts things on the surface that was right-clicked, and adds a Directional Light, a Sky Light, a Point Light or a Spot Light (pointing down).
 
-**Camera from View**, in the right-click menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot** looks through a camera and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
+A right-click on an entity offers what fits it: **Edit** its prefab on an instance, **Frame**, then in the Outliner Rename, Duplicate, Copy, Paste, Delete and **Move to Folder**, in the viewport **Snap to Floor**, and **Make Prefab**, or **Unpack** on an instance. **Camera from View**, in the view menu, adds a camera entity that sees what the view sees, with the same lens. **Pilot**, on a camera's right-click menu, looks through it and moves it with the view, one undo step per move: a perspective camera from its eye with its field of view, a flat one down the 2D plane. A view command given before the first frame, such as `-Exec="view.top"` or `-Exec="select Habitat;view.focus"`, stays.
 
 **Ctrl Shift 1** to **9** bookmarks the view of a saved scene; **Shift 1** to **9** goes back to it. Every scene's bookmarks live in `Engine/Bookmarks/<Project>Editor.toml` in the user's data folder, one table each, written only where they differ from the defaults:
 
@@ -102,12 +104,18 @@ console line  ─┤                   (before / after snapshots)
 CLI, script   ─┘
 ```
 
-A command is an id with `--name=value` inputs:
+A command is an id with `--name=value` inputs. Its first required input, or else its first input that is not a switch, can go first without its name:
 
 ```text
-entity.create --name=Rock --location=[0, 120, 0]
+entity.create Rock --location=[0, 120, 0]
 property.set --entity=Rock --path=Sprite.Tint --value="#FF8000FF"
+scene.open ManyLights
+asset.open Meshes/Rover
 ```
+
+That input must come before any `--name`: words after `--name=value` continue its value, so `--name=Big Rock` is one name. `asset.open` opens any scene, prefab or mesh where it is edited.
+
+An asset input takes the asset's name, its path in Content with or without the extension, or its id. A name two assets share fails and lists both paths; a command that wants one kind, such as `scene.open`, only looks at assets of that kind. A wrong input fails with the command's usage, such as `Use: scene.open <scene> [--discard=<bool>]`.
 
 A switch, such as `play.start --simulate`, is on when given alone or with any value but `false`. A menu item that a command can do runs that command, so the menu, the palette and the console never drift apart.
 
@@ -115,12 +123,15 @@ A command that fails from a panel, menu or shortcut prints a warning in the Outp
 
 A transaction keeps each touched entity's saved values before and after; undo puts the "before" back. An entity that undo brings back keeps its id, so references to it still work. The play world keeps no history.
 
-**Ctrl K** opens the command palette: type part of a command's name, fill its inputs, press Enter. The palette shows the same line for the console, so anything you click can be typed or scripted.
+**Ctrl K** opens the command palette: type part of a command's name, fill its inputs if it asks for any, press Enter. A command has one name in the palette, the menus and the tooltips: `view.focus` is **Frame** everywhere.
+
+The Outliner's header is the search, the filter button (outlined while a filter is on), **+** and **⋯**. A row is the eye, the fold arrow, the icon and the name, sorted A to Z; **⋯** turns on the **Columns ▸** Type and Id, groups by folder, and has **Collapse All** and **Expand All**, which need the search and the filters cleared. The foot shows `15 of 65` only while the search or a filter narrows the list.
 
 | Keys | Does |
 | --- | --- |
 | Ctrl Z, Ctrl Y | undo, redo |
 | Ctrl S | save everything that changed |
+| Ctrl N, Ctrl Q, Ctrl , | new scene, quit, Settings |
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
 | Ctrl B | Browse to Asset: the Content Browser shows the selected entity's asset, or the Asset Viewer's while it is in front |
 | Ctrl F5, Ctrl Shift B | build and run the game; build only |
@@ -133,14 +144,14 @@ A command file is console lines, one a line; `#` starts a comment:
 
 ```text
 # Shots.commands
-scene.open --scene=Scenes/Arena
-entity.create --name=Rock --location=[0, 120, 0]
+scene.open Arena
+entity.create Rock --location=[0, 120, 0]
 script.wait --frames=10
 capture.screenshot --file=Saved/Shots/Arena.png
 capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
-`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not); a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+`script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not), and `script.expect --menu=File --item=Save All` the same for a menu item; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
@@ -159,7 +170,8 @@ void RegisterCommands(MCommands& Commands) override
 
 | Extension point | Menu | Gives the inputs |
 | --- | --- | --- |
-| `MainMenu.File` ... `MainMenu.Help` | each menu of the bar | none |
+| `MainMenu.File`, `.Edit`, `.Entity`, `.Window`, `.Help` | each menu of the bar | none |
+| `MainMenu.Build` | the menu beside Build & Run | none |
 | `Outliner.Context` | right-click an entity | `entity`, `entities` |
 | `Viewport.Context` | right-click the viewport | `location`, and `entity` when one is selected |
 | `ContentBrowser.Context` | right-click an asset | `asset` |
@@ -208,7 +220,7 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ## The Asset Viewer
 
 ```
-asset.open --asset=Meshes/Lamp
+asset.open Meshes/Lamp
 show colliders
 ```
 

@@ -79,31 +79,6 @@ const FString& FPalette::GetInputs(FPaletteData& Data, const FCommandDesc& Comma
     return Data.Inputs;
 }
 
-FString FPalette::MakeLine(const FPaletteData& Data, const FCommandDesc& Command)
-{
-    return Data.Inputs.IsEmpty() || Data.InputsFor != Command.Id ? FString(Command.Id) : FString::Format("{} {}", Command.Id, Data.Inputs);
-}
-
-FString FPalette::MakeSchema(const FCommandDesc& Command)
-{
-    int32 NameWidth = 0;
-    for (const FCommandInput& Input : Command.Inputs)
-    {
-        NameWidth = FMath::Max(NameWidth, Input.Name.Len());
-    }
-    FString Schema = FString::Format("{{\n  \"command\": \"{}\",\n  \"inputs\": {{", Command.Id);
-    for (int32 Index = 0; Index < Command.Inputs.Num(); ++Index)
-    {
-        const FCommandInput& Input = Command.Inputs[Index];
-        Schema.Append(FString::Format("\n    \"{}\": {:{}}{{ \"type\": \"{}\"{} }}{}", Input.Name, "",
-            NameWidth - Input.Name.Len(), Input.Type, Input.bRequired ? ", \"required\": true" : "",
-            Index + 1 < Command.Inputs.Num() ? "," : ""));
-    }
-    Schema.Append(Command.Inputs.IsEmpty() ? FStringView("},") : FStringView("\n  },"));
-    Schema.Append(FString::Format("\n  \"undoable\": {}\n}}", Command.bUndoable ? "true" : "false"));
-    return Schema;
-}
-
 bool FPalette::CanRun(MEditor& Editor, const FCommandDesc& Command)
 {
     return Editor.GetCommands().CanRun(Command.Id);
@@ -114,7 +89,7 @@ FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FComma
     // The typed inputs read as the console reads them
     const FString Id = Command.Id;
     const TArray<FString> Words = Data.InputsFor == Id ? Data.Inputs.Split(" ", true) : TArray<FString>();
-    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
+    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words, Command);
     if (Arguments.IsError())
     {
         return {.Message = Arguments.GetError().Message, .Kind = EUINotify::Warning};
@@ -139,33 +114,4 @@ FString FPalette::GetUnavailableReason(MEditor& Editor, const FCommandDesc& Comm
     }
     return FString(Editor.IsPlaying() && Command.bUndoable ? FStringView("Not while the game plays: Stop first.")
                                                            : FStringView("Not available now."));
-}
-
-FStringView FPalette::GetChangeLabel(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? FStringView("undoable") : FStringView("no document change");
-}
-
-EUITone FPalette::GetChangeTone(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? EUITone::Ok : EUITone::Muted;
-}
-
-FStringView FPalette::GetRunNote(const FCommandDesc& Command)
-{
-    return Command.bUndoable ? FStringView("Runs on the selection when no entity is named, and lands in History")
-                             : FStringView("Runs at once");
-}
-
-EUITone FPalette::GetCategoryTone(FStringView Category)
-{
-    if (Category == "Entity")
-    {
-        return EUITone::Accent;
-    }
-    if (Category == "Property" || Category == "Component")
-    {
-        return EUITone::Prefab;
-    }
-    return Category == "Play" ? EUITone::Warning : EUITone::Muted;
 }

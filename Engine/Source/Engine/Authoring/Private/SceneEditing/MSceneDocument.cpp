@@ -263,14 +263,36 @@ TArray<FString> MSceneDocument::ListScenes() const
 
 FString MSceneDocument::GetPrefabFile(FStringView ContentDirectory, FStringView Reference)
 {
-    const FString FileName = FString::Format("{}.prefab", FPath::GetFileName(Reference));
-    return FPath::Combine(FPath::Combine(ContentDirectory, Reference), FileName);
+    return FindFile(ContentDirectory, Reference, "prefab");
 }
 
 FString MSceneDocument::GetSceneFile(FStringView ContentDirectory, FStringView Reference)
 {
-    const FString FileName = FString::Format("{}.{}", FPath::GetFileName(Reference), FScene::FileExtension);
-    return FPath::Combine(FPath::Combine(ContentDirectory, Reference), FileName);
+    return FindFile(ContentDirectory, Reference, FScene::FileExtension);
+}
+
+FString MSceneDocument::FindFile(FStringView ContentDirectory, FStringView Reference, FStringView Extension)
+{
+    const FString Folder = FPath::Combine(ContentDirectory, Reference);
+    const FString Named = FPath::Combine(Folder, FString::Format("{}.{}", FPath::GetFileName(Reference), Extension));
+    if (FFileSystem::IsFile(Named) || !FFileSystem::IsDirectory(Folder))
+    {
+        return Named;
+    }
+    FString Found;
+    int32 Count = 0;
+    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder); Files.IsOk())
+    {
+        for (const FString& File : Files.GetValue())
+        {
+            if (FPath::GetExtension(File) == Extension)
+            {
+                Found = File;
+                ++Count;
+            }
+        }
+    }
+    return Count == 1 ? Found : Named;
 }
 
 TResult<void> MSceneDocument::ValidateName(FStringView Name)

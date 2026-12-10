@@ -11,7 +11,7 @@ struct FCommandInput final
     /** The name typed after --, such as "entity" */
     FString Name;
 
-    /** The kind of value, for people and tools, such as "FString" or "FVector" */
+    /** The kind of value, in words people read, such as "text", "vector" or "entity" */
     FString Type;
 
     /** True when the command fails without it */
@@ -98,7 +98,7 @@ struct FCommandDesc final
     TFunction<TResult<FCommandResult>(const class MCommandArguments& Arguments)> Run{};
 
     /**
-     * The menus that also show it, by their extension point, such as "Outliner.Context" or "MainMenu.Tools". A menu
+     * The menus that also show it, by their extension point, such as "Outliner.Context" or "MainMenu.Entity". A menu
      * fills the inputs it knows, such as entity, and marks the item as added
      */
     TArray<FString> Menus{};

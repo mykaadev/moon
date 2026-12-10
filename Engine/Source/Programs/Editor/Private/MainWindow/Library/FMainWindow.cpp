@@ -1,26 +1,47 @@
 #include "MainWindow/Library/FMainWindow.h"
 
 #include "Application/MApplication.h"
+#include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Components/Data/Components.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
+#include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "PrefabInstancesPanel/Library/FPrefabInstances.h"
+#include "ProblemsPanel/Library/FProblems.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIPanelRegistry.h"
 #include "UI/Widgets/SUI.h"
+#include "ViewportPanel/Library/FViewport.h"
+
+/** The panels people work in, after the Content Browser in the Window menu */
+static constexpr FStringView WorkPanels[] = {FOutliner::PanelId, FDetails::DetailsPanelId, "Debug.Output", FProblems::PanelId};
+
+/** The engine's debug tools, first in Window, Debug */
+static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
+
+/** The editor's panels that other places open: the view, the scene list and settings, the history, the asset viewer */
+static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId, FDetails::WorldSettingsPanelId,
+    FHistory::PanelId, FPrefabInstances::PanelId, FAssetViewer::PanelId, FProjectSettings::PanelId};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
-    // The menu's own items, then those that modules add at its extension point, such as MainMenu.Tools
+    // The menu's own items, then those that modules add at its extension point, such as MainMenu.Entity
     TArray<FMenuItem> Items;
     FStringView Point;
     switch (Menu)
@@ -37,16 +58,16 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
         Items = BuildEntityMenu(Editor);
         Point = "MainMenu.Entity";
         break;
+    case EMainMenu::Window:
+        Items = BuildWindowMenu(Editor);
+        Point = "MainMenu.Window";
+        break;
     case EMainMenu::Build:
         Items = BuildBuildMenu(Editor);
         Point = "MainMenu.Build";
         break;
-    case EMainMenu::Tools:
-        Items = BuildToolsMenu(Editor);
-        Point = "MainMenu.Tools";
-        break;
     case EMainMenu::Help:
-        Items = BuildHelpMenu(Editor);
+        Items = BuildHelpMenu();
         Point = "MainMenu.Help";
         break;
     }
@@ -54,34 +75,37 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
     return Items;
 }
 
-TArray<FMenuItem> FMainWindow::BuildViewItems(MEditor& Editor)
+TResult<TArray<FMenuItem>> FMainWindow::BuildMenuByName(MEditor& Editor, FStringView Name)
 {
-    FMenuItem Content = FMenus::Command(Editor, "content.toggle", {}, "Content Browser");
-    Content.bChecked = Editor.GetApplication().GetUI().GetPanels().IsOpen("Assets.ContentBrowser");
-    return {Content};
-}
-
-TArray<FMenuItem> FMainWindow::BuildConfigurationItems(MEditor& Editor)
-{
-    TArray<FMenuItem> Items;
-    for (const FStringView Configuration : MProjectBuildTask::Configurations)
+    static constexpr FStringView Names[] = {"File", "Edit", "Entity", "Window", "Build", "Help"};
+    static constexpr EMainMenu Menus[] = {
+        EMainMenu::File, EMainMenu::Edit, EMainMenu::Entity, EMainMenu::Window, EMainMenu::Build, EMainMenu::Help};
+    int32 Index = 0;
+    for (const FStringView Each : Names)
     {
-        Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true,
-            FEditorBuilds::GetConfiguration(Editor) == Configuration));
+        if (Each.Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return BuildMenu(Editor, Menus[Index]);
+        }
+        ++Index;
     }
-    return Items;
+    if (Name.Equals("Play", ECaseSensitivity::Insensitive))
+    {
+        return BuildPlayOptions(Editor);
+    }
+    return MakeError("No menu is named '{}'. The menus are File, Edit, Entity, Window, Help, Build and Play.", Name);
 }
 
 TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Command(Editor, "play.start", {}, "Play in Viewport"));
-    Items.Add(FMenus::Command(Editor, "play.start", MCommandArguments().Set("simulate", "true"), "Simulate"));
-    Items.Add(FMenus::Command(Editor, "play.start", MCommandArguments().Set("here", "true"), "Play from Here"));
+    Items.Add(FMenus::Command(Editor, "play.start"));
+    // Alt P plays in the viewport, so the key shows on that item only
+    FMenuItem FromHere = FMenus::Command(Editor, "play.start", MCommandArguments().Set("here", "true"), "Play from Here");
+    FromHere.Shortcut.Clear();
+    Items.Add(MoveTemp(FromHere));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "play.eject", {}, Editor.IsEjected() ? FStringView("Possess") : FStringView("Eject")));
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Section("Time Scale"));
+    Items.Add(FMenus::SubmenuBegin("Time Scale"));
     const float Current = Editor.GetTimeScale();
     for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})
     {
@@ -92,6 +116,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
         Item.bChecked = FMath::Abs(Current - Value) < 0.001f;
         Items.Add(Item);
     }
+    Items.Add(FMenus::SubmenuEnd());
     return Items;
 }
 
@@ -106,20 +131,27 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
     case EMainWindowAction::NewScene:
         FSceneDialogs::New(Editor);
         break;
-    case EMainWindowAction::OpenScene:
-        FSceneDialogs::Open(Editor, Item.Value);
-        break;
     case EMainWindowAction::ShowOpenScene:
         FSceneDialogs::ShowOpen(Editor);
         break;
     case EMainWindowAction::SaveAll:
         FSceneDialogs::SaveAll(Editor);
         break;
-    case EMainWindowAction::SaveSceneAs:
-        FSceneDialogs::ShowSaveAs(Editor);
-        break;
     case EMainWindowAction::FocusPanel:
         Editor.GetApplication().GetUI().FocusPanel(Item.Value);
+        break;
+    case EMainWindowAction::TogglePanel:
+        if (MUIContext& UI = Editor.GetApplication().GetUI(); UI.IsPanelShown(Item.Value))
+        {
+            UI.GetPanels().SetOpen(Item.Value, false);
+        }
+        else
+        {
+            UI.FocusPanel(Item.Value);
+        }
+        break;
+    case EMainWindowAction::AddComponent:
+        Editor.OpenAddComponentMenu();
         break;
     case EMainWindowAction::SetConfiguration:
         FEditorBuilds::SetConfiguration(Editor, Item.Value);
@@ -165,16 +197,16 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     return {
-        .SaveLabel = Unsaved > 0 ? FString::Format("Save {}", Unsaved) : FString("Save"),
+        .SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All"),
         .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save {}: {} changed (Ctrl S)", Editor.GetActiveFile().GetName(),
-                                         FString::FormatCount(Unsaved, "object", "objects"))
-                                   : FString::Format("{} is saved", Editor.GetActiveFile().GetName()),
+        .SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
+                                         FString::FormatCount(Unsaved, "object", "objects"), Editor.GetActiveFile().GetName())
+                                   : FString::Format("Save All (Ctrl S)\n{} is saved", Editor.GetActiveFile().GetName()),
         .Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown)),
         .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
         .bBuilding = bBuilding,
         .BuildTooltip = bBuilding ? FString("Stop the running build")
-                                  : FString::Format("Build the game ({}) and start it in its own window (Ctrl B)",
+                                  : FString::Format("Build & Run (Ctrl F5)\nBuilds the game ({}) and starts it in its own window",
                                         FEditorBuilds::GetConfiguration(Editor)),
     };
 }
@@ -292,25 +324,11 @@ FMenuItem FMainWindow::Action(
 TArray<FMenuItem> FMainWindow::BuildFileMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    MSceneDocument& Scene = Editor.GetActiveFile();
     const bool bCanEdit = !Editor.IsPlaying();
-    Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit));
-    Items.Add(FMenus::SubmenuBegin("Open Scene", bCanEdit));
-    const TArray<FString> Scenes = Scene.ListScenes();
-    for (const FString& Reference : Scenes)
-    {
-        Items.Add(Action(Reference, EMainWindowAction::OpenScene, Reference, true, Reference == Scene.GetReference()));
-    }
-    if (Scenes.IsEmpty())
-    {
-        Items.Add(FMenus::Unavailable("No scenes yet", "Save the open scene with Save Scene as"));
-    }
+    Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit, false, "Ctrl N"));
+    Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, bCanEdit, false, "Ctrl O"));
     Items.Add(FMenus::Separator());
-    Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, true, false, "Ctrl O"));
-    Items.Add(FMenus::SubmenuEnd());
     Items.Add(Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
-    Items.Add(Action("Save Scene as\xE2\x80\xA6", EMainWindowAction::SaveSceneAs, {}, bCanEdit));
-    Items.Add(FMenus::Command(Editor, "scene.setStartup"));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "file.quit"));
     return Items;
@@ -326,71 +344,136 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(FMenus::Command(Editor, "edit.redo", {},
         Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
                                : FString("Redo")));
+    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FHistory::PanelId));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "edit.copy", {}, "Copy"));
-    Items.Add(FMenus::Command(Editor, "edit.paste", {}, "Paste"));
-    Items.Add(FMenus::Command(Editor, "entity.duplicate", {}, "Duplicate"));
-    Items.Add(FMenus::Command(Editor, "entity.delete", {}, "Delete"));
+    const bool bSelected = Editor.GetSelection().IsValid();
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.copy"), bSelected));
+    Items.Add(FMenus::Paste(Editor));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.duplicate"), bSelected));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "outliner.rename"), bSelected));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.delete"), bSelected));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "General"), "Project Settings\xE2\x80\xA6"));
-    Items.Add(FMenus::Command(Editor, "settings.open", MCommandArguments().Set("section", "Appearance"), "Editor Preferences\xE2\x80\xA6"));
-    Items.Add(Action("History", EMainWindowAction::FocusPanel, FHistory::PanelId));
+    Items.Add(FMenus::Command(Editor, "settings.open"));
     return Items;
 }
 
 TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 {
+    // Every item acts on the selected entity; with none, they say so
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Command(Editor, "entity.create"));
-    Items.Add(FMenus::Command(Editor, "entity.duplicate"));
-    Items.Add(FMenus::Command(Editor, "entity.delete"));
+    const MEntity Entity = Editor.GetSelection();
+    const bool bSelected = Entity.IsValid();
+    const MCommandArguments OnEntity = MCommandArguments().Set("entity", bSelected ? FWorldCommands::GetReference(Entity) : FString());
+    const bool bOne = bSelected && Editor.GetSelectedEntities().Num() == 1;
+    FMenuItem AddComponent = Action("Add Component\xE2\x80\xA6", EMainWindowAction::AddComponent, {}, bOne && !Editor.IsPlaying());
+    if (bSelected && !bOne)
+    {
+        AddComponent.Tooltip = "Select one entity.";
+    }
+    Items.Add(FMenus::ForSelection(MoveTemp(AddComponent), bSelected));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "component.add"));
-    Items.Add(FMenus::Command(Editor, "component.remove"));
+
+    // An instance edits its prefab and can be unpacked
+    FMenus::AddEditPrefab(Items, Editor, Entity);
+    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::BrowseToAsset(Editor, Editor.GetSelection()));
+    if (bSelected)
+    {
+        FMenus::AddPrefabItems(Items, Editor, Entity);
+    }
+    else
+    {
+        Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "prefab.create", OnEntity), false));
+    }
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.snapToFloor"), bSelected));
+    return Items;
+}
+
+TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
+{
+    // The panels people work in, then the debug tools and the project's own panels
+    const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    TArray<FMenuItem> Items;
+    FMenuItem Content = FMenus::Command(Editor, "content.toggle");
+    Content.bChecked = Panels.IsOpen(FContentBrowser::PanelId);
+    Items.Add(MoveTemp(Content));
+    for (const FStringView Panel : WorkPanels)
+    {
+        AddPanelItem(Items, Editor, Panel);
+    }
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::SubmenuBegin("Debug"));
+    for (const FStringView Panel : DebugPanels)
+    {
+        AddPanelItem(Items, Editor, Panel);
+    }
+    for (const FUIPanel& Panel : Panels.GetPanels())
+    {
+        if (IsProjectPanel(Panel.Desc.Id))
+        {
+            AddPanelItem(Items, Editor, Panel.Desc.Id);
+        }
+    }
+    Items.Add(FMenus::SubmenuEnd());
     return Items;
 }
 
 TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Command(Editor, "build.run"));
     Items.Add(FMenus::Command(Editor, "build.build"));
-    Items.Add(FMenus::Command(Editor, "build.cancel"));
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
-    Items.Add(FMenus::Command(Editor, "editor.restart"));
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Section("Configuration"));
-    Items.Append(FMainWindow::BuildConfigurationItems(Editor));
-    return Items;
-}
-
-TArray<FMenuItem> FMainWindow::BuildToolsMenu(MEditor& Editor)
-{
-    TArray<FMenuItem> Items;
-    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Run a Command\xE2\x80\xA6"));
-    static constexpr FStringView Panels[] = {FHistory::PanelId, "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
-    for (const FStringView Panel : Panels)
+    if (FEditorBuilds::IsBuilding(Editor))
     {
-        if (const FUIPanelDesc* const Desc = Editor.GetApplication().GetUI().GetPanels().FindDesc(Panel))
-        {
-            Items.Add(Action(Desc->Title, EMainWindowAction::FocusPanel, Panel));
-        }
+        Items.Add(FMenus::Command(Editor, "build.cancel"));
     }
+    Items.Add(FMenus::Separator());
+    for (const FStringView Configuration : MProjectBuildTask::Configurations)
+    {
+        Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true,
+            FEditorBuilds::GetConfiguration(Editor) == Configuration));
+    }
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "editor.restart"));
+    Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
     return Items;
 }
 
-TArray<FMenuItem> FMainWindow::BuildHelpMenu(MEditor& Editor)
+TArray<FMenuItem> FMainWindow::BuildHelpMenu()
 {
     TArray<FMenuItem> Items;
     Items.Add(Action("Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
-    Items.Add(Action("Getting Started", EMainWindowAction::OpenDocument, "Docs/Guides/01-GettingStarted.md"));
-    Items.Add(FMenus::Command(Editor, "palette.open", {}, "Keyboard Shortcuts"));
-    Items.Add(FMenus::Separator());
     Items.Add(Action("About Moon", EMainWindowAction::ShowAbout));
     return Items;
+}
+
+void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Panel)
+{
+    const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    if (const FUIPanelDesc* const Desc = Panels.FindDesc(Panel))
+    {
+        Items.Add(Action(Desc->Title, EMainWindowAction::TogglePanel, Panel, true, Panels.IsOpen(Panel)));
+    }
+}
+
+bool FMainWindow::IsProjectPanel(FStringView Panel)
+{
+    // Every panel of the editor and the engine has its own place in the menu, or none
+    if (Panel == FContentBrowser::PanelId)
+    {
+        return false;
+    }
+    for (const TArrayView<const FStringView> Known :
+        {TArrayView<const FStringView>(WorkPanels), TArrayView<const FStringView>(DebugPanels), TArrayView<const FStringView>(UnlistedPanels)})
+    {
+        for (const FStringView Id : Known)
+        {
+            if (Id == Panel)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
 }

@@ -9,7 +9,7 @@ struct FSettingsSectionView final
     /** Its name, such as "Rendering" */
     FString Name{};
 
-    /** The group it is listed under: "Project" or "Editor Preferences" */
+    /** The group it is listed under: "Project" or "Editor" */
     FString Group{};
 
     /** Its icon */
@@ -24,7 +24,7 @@ enum class ESettingsPage : uint8
 {
     Settings,    // Registered settings: a section's, or every match of the search
     General,     // The project file's General fields
-    MapsStartup, // The project file's Maps & Startup fields
+    MapsStartup, // The project file's Scenes & Startup fields
     Shortcuts,   // The commands with their keys
 };
 
@@ -151,7 +151,7 @@ struct FAssetChoiceView final
     bool bChosen = false;
 };
 
-// The project file's fields, as General and Maps & Startup show them
+// The project file's fields, as General and Scenes & Startup show them
 struct FProjectFileView final
 {
     /** Empty when the file reads; otherwise why it does not */

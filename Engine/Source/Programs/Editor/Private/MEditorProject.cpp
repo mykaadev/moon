@@ -50,8 +50,7 @@ void MEditor::FollowContentChanges()
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
         const FString Folder = FPath::GetDirectory(FPath::GetDirectory(Change.Path));
-        return FFileSystem::IsFile(FPath::Combine(
-            Folder, FString::Format("{}.{}", FPath::GetFileName(Folder), MPrefabLibrary::FileExtension)));
+        return FFileSystem::IsFile(MSceneDocument::GetPrefabFile(FPath::GetDirectory(Folder), FPath::GetFileName(Folder)));
     };
     const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
     if (bPrefabChanged && !IsPlaying())

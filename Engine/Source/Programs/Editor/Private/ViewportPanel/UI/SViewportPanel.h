@@ -93,7 +93,7 @@ private:
     /** Draws the navigation gizmo and the view label at the bottom left; true when the mouse is on them */
     [[nodiscard]] bool DrawNavigation(const class SUICanvas& Canvas, FVector2 Size);
 
-    /** Draws the view's name, which opens the pane's view menu, and the move hint, from LeftMiddle; true when the mouse is on the name */
+    /** Draws the view's name, which opens the pane's view menu, from LeftMiddle; true when the mouse is on the name */
     [[nodiscard]] bool DrawViewLabel(const class SUICanvas& Canvas, FVector2 LeftMiddle);
 
     /** Draws the strip with a tab for each open document, then the prefab and piloting strips when they apply */

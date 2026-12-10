@@ -81,12 +81,15 @@ public: // Functions
     /** True when the list has entities but none passes the search and the filters */
     [[nodiscard]] static bool IsNothingShown(const FOutlinerList& List) { return !List.Rows.IsEmpty() && List.Shown == 0; }
 
-    /** The foot's two texts */
-    [[nodiscard]] static FOutlinerFootView DescribeFoot(class MEditor& Editor, const FOutlinerList& List);
+    /** What the panel says when the search and the filters leave nothing */
+    [[nodiscard]] static FString GetNoMatchMessage(const FOutlinerData& Data);
+
+    /** The foot, such as "15 of 65", while the search or a filter narrows the list; empty otherwise */
+    [[nodiscard]] static FString GetFootText(const FOutlinerData& Data, const FOutlinerList& List);
 
     // The bar
 
-    /** How many filters are on, shown on the Filter button */
+    /** How many filters are on, said by the filter button */
     [[nodiscard]] static int32 CountFilters(const FOutlinerData& Data);
 
     /** True when a filter is on, so the Filter button stands out */
@@ -95,23 +98,11 @@ public: // Functions
     /** Turns every filter off and clears the search */
     static void ClearFilters(FOutlinerData& Data);
 
-    /** The tag of the world the list shows when it is not the scene's edit world, such as Play world, or empty */
-    [[nodiscard]] static FStringView GetWorldTag(class MEditor& Editor);
-
-    /** The tone of the world's tag */
-    [[nodiscard]] static EUITone GetWorldTagTone(class MEditor& Editor);
-
-    /** The chips of the filters that are on, each an action that takes its filter off, then Clear All */
-    [[nodiscard]] static TArray<FMenuItem> GetChips(const FOutlinerData& Data);
-
     /** The search */
     [[nodiscard]] static const FString& GetSearch(const FOutlinerData& Data) { return Data.Search; }
 
     /** Sets the search */
     static void SetSearch(FOutlinerData& Data, FStringView Text) { Data.Search = FString(Text); }
-
-    /** The Label column's header, with the way the sort goes */
-    [[nodiscard]] static FStringView GetLabelHeader(const FOutlinerData& Data);
 
     /** True while the Type column shows */
     [[nodiscard]] static bool AreTypesShown(const FOutlinerData& Data) { return Data.bShowTypes; }
@@ -147,7 +138,7 @@ public: // Functions
     /** The Filter menu */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
 
-    /** The ⋯ menu: the columns to show, and folding everything while the list is a tree */
+    /** The More menu: the columns, folders, and folding everything while the list is a tree */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);
 
     /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
@@ -165,7 +156,7 @@ public: // Functions
 
     // Renaming in place
 
-    /** Starts renaming the selected entity */
+    /** Starts renaming the selected entity, with the Outliner in front */
     static void StartRename(FOutlinerData& Data, class MEditor& Editor);
 
     /** True when the rename can start: an entity is selected and the game does not play */

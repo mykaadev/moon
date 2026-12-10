@@ -45,7 +45,7 @@ enum class EDetailsPage : uint8
     Asset,   // The Asset Viewer is in front, with its own facts
 };
 
-// The top of Details for one entity: its name, Active, id and place, and its prefab
+// The top of Details for one entity: its name, Active, and its prefab
 struct FDetailsHeaderView final
 {
     /** The icon of the entity's kind */
@@ -59,15 +59,6 @@ struct FDetailsHeaderView final
 
     /** What the Active switch does */
     FString ActiveTooltip{};
-
-    /** The entity's id, or why it has none */
-    FString IdText{};
-
-    /** True when the entity has an id */
-    bool bHasId = false;
-
-    /** Its parent, its world and its folder */
-    FString Place{};
 
     /** True for an entity of a prefab instance */
     bool bPrefab = false;
@@ -106,17 +97,11 @@ struct FDetailsComponentView final
     /** Its name for people */
     FString DisplayName{};
 
-    /** True when a value differs from its default or its prefab's */
-    bool bChanged = false;
-
     /** True while its properties are folded */
     bool bFolded = false;
 
-    /** True when its header has a remove button */
+    /** True when its menu offers Remove */
     bool bRemovable = false;
-
-    /** What the remove button says */
-    FString RemoveTooltip{};
 
     /** Its reflected struct */
     const FStructInfo* Struct = nullptr;
@@ -146,11 +131,8 @@ struct FDetailsComponentsView final
     /** A block for each shown component */
     TArray<FDetailsComponentView> Components{};
 
-    /** What Details says when a search or a filter hides every property, or empty */
+    /** What Details says when the search hides every property, or empty */
     FString NoMatchText{};
-
-    /** The components that reflection does not describe, by name; shown while no search or filter is on */
-    TArray<FString> Others{};
 };
 
 // The top of Details for several entities
@@ -159,11 +141,8 @@ struct FDetailsManyView final
     /** How many entities are selected */
     FString Title{};
 
-    /** The first names of the selected entities */
+    /** The first names of the selected entities, for the tooltip */
     FString Names{};
-
-    /** The delete button's label */
-    FString DeleteLabel{};
 };
 
 // A selected Outliner folder
@@ -171,9 +150,6 @@ struct FDetailsFolderView final
 {
     /** The name being typed for the folder */
     FString Name{};
-
-    /** How many entities the folder holds */
-    FString CountLine{};
 
     /** True when the typed name can be given to the folder */
     bool bCanRename = false;
@@ -198,8 +174,10 @@ struct FWorldSettingsView final
 // Details' own menu actions
 enum class EDetailsAction : uint8
 {
-    AddComponent,  // Value: the component's display name
+    AddComponent,    // Value: the component's display name
+    RemoveComponent, // Value: the component's key
     CopyValue,
-    CopyPath,
-    ShowSource,
+    CopyId,
+    CollapseAll,
+    ExpandAll,
 };

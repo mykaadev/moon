@@ -110,9 +110,10 @@ FString FEditorText::FormatBytes(uint64 Bytes)
     {
         return FString::Format("{} B", Bytes);
     }
-    if (Bytes < Kilobyte * Kilobyte)
+    // Kilobytes that round up to 1024 read as megabytes instead
+    if (const uint64 Kilobytes = (Bytes + Kilobyte / 2) / Kilobyte; Kilobytes < Kilobyte)
     {
-        return FString::Format("{} KB", (Bytes + Kilobyte / 2) / Kilobyte);
+        return FString::Format("{} KB", Kilobytes);
     }
     return FString::Format("{:.1f} MB", static_cast<double>(Bytes) / static_cast<double>(Kilobyte * Kilobyte));
 }

@@ -8,7 +8,6 @@
 #include "Commands/MCommandArguments.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
@@ -47,10 +46,10 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
                      "instances and what each overrides.";
         return View;
     }
-    View.Prefab = FPath::GetDirectory(FAssetCommands::GetContentPath(*Entry, Editor.GetApplication().GetAssetRegistry()));
+    View.Prefab = MAssetRegistry::GetDisplayName(*Entry);
 
     // The open scene's instances, with their overrides
-    const FString SceneName = Editor.GetSceneDocument().IsUntitled() ? FString("Untitled") : Editor.GetSceneDocument().GetReference();
+    const FString SceneName = Editor.GetSceneDocument().IsUntitled() ? FString("Untitled") : Editor.GetSceneDocument().GetName();
     int32 Count = 0;
     const TArray<MEntity> Roots = FindInstances(Editor, Prefab);
     for (const MEntity Root : Roots)
@@ -162,9 +161,8 @@ FAssetId FPrefabInstances::FindPrefab(MEditor& Editor)
     const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
     if (Active.IsPrefab())
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
-            FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension),
-            Assets);
+        const TResult<FAssetEntry> Entry =
+            Assets.Resolve(Active.GetReference(), EAssetType::Prefab);
         return Entry.IsOk() ? Entry->Id : FAssetId();
     }
     const MEntity Root = MPrefabLibrary::FindInstanceRoot(Editor.GetSelection());

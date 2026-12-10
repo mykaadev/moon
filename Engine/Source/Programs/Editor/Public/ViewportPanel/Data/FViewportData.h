@@ -93,9 +93,11 @@ struct FViewportData final
     bool bShowPivot = true;
     TSetting<FString> ShowSetting{};
 
-    /** The world point that was right-clicked, where Place Here puts entities, and the folder typed in Group into Folder */
+    /** The world point that was right-clicked, where Place Here puts entities */
     FVector ContextPoint{};
-    FString GroupFolder{};
+
+    /** True when the right click hit an entity, so the menu is the selection's; false for empty ground */
+    bool bContextOnEntity = false;
 
     /** The editor's document serial when the open document last got its first look, or had its views restored */
     uint64 SeenOpenCount = UINT64_MAX;

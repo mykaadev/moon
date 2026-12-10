@@ -30,11 +30,11 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
                 !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
         }
     }
-
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Section("View"));
-    Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
-    Items.Add(FMenus::Action(Data.bDescending ? "Sort A to Z" : "Sort Z to A", EOutlinerAction::ToggleSort));
+    if (HasFilters(Data))
+    {
+        Items.Add(FMenus::Separator());
+        Items.Add(FMenus::Action("Clear Filters", EOutlinerAction::ClearFilters));
+    }
     return Items;
 }
 
@@ -45,6 +45,8 @@ TArray<FMenuItem> FOutliner::BuildMoreMenu(const FOutlinerData& Data)
     Items.Add(FMenus::Action("Type", EOutlinerAction::ToggleTypes, Data.bShowTypes));
     Items.Add(FMenus::Action("Id", EOutlinerAction::ToggleIds, Data.bShowIds));
     Items.Add(FMenus::SubmenuEnd());
+    Items.Add(FMenus::Action("Show Folders", EOutlinerAction::ToggleFolders, Data.bShowFolders));
+    Items.Add(FMenus::Separator());
     if (IsTree(Data))
     {
         Items.Add(FMenus::Action("Collapse All", EOutlinerAction::FoldAll));
@@ -68,36 +70,33 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     const FString Reference = FWorldCommands::GetReference(Entity);
     Data.MoveTargets = Targets;
 
-    // What the menu is about, then the main actions, editing, creating, viewing, and the delete last
+    // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Header(bMany ? FString::Format("{} selected", Targets.Num())
+    Items.Add(FMenus::Header(bMany ? FString::Format("{} entities", Targets.Num())
                                    : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
+    if (!bMany)
+    {
+        FMenus::AddEditPrefab(Items, Editor, Entity);
+        Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+    }
+    Items.Add(FMenus::Command(Editor, "view.focus"));
+
+    Items.Add(FMenus::Separator());
     if (!bMany)
     {
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
     }
     Items.Add(FMenus::Command(Editor, "entity.duplicate",
-        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference), "Duplicate"));
+        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference)));
     Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
-    Items.Add(FMenus::Paste(Editor, "Paste as Child", Reference));
+    Items.Add(FMenus::Paste(Editor));
+    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), {}, EUITone::Error));
 
     Items.Add(FMenus::Separator());
-    FOutlinerSteps::AddCreateChildItems(Items, Editor, Reference);
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
-    FOutlinerSteps::AddPrefabItems(Items, Editor, Entity, Reference);
-
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
-    Items.Add(FMenus::Command(Editor, "view.focus", {}, "Focus in Viewport"));
-    Items.Add(FMenus::Command(Editor, "entity.references", MCommandArguments().Set("entity", Reference)));
-    Items.Add(FMenus::Command(Editor, "entity.setActive",
-        MCommandArguments().Set("entity", Reference).Set("active", Entity.IsActiveSelf() ? "false" : "true"),
-        Entity.IsActiveSelf() ? "Switch Off" : "Switch On"));
+    FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(
         Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
-
-    Items.Add(FMenus::Separator());
-    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), "Delete", EUITone::Error));
     return Items;
 }
 
@@ -129,11 +128,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
 TArray<FMenuItem> FOutliner::BuildEmptyMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    Items.Add(FMenus::Header("Outliner"));
-    Items.Add(FMenus::Command(Editor, "entity.create", {}, "Create Entity"));
-    const FString Sprite[] = {FString("entity.create --name=Sprite"), FString("component.add --component=Sprite")};
-    Items.Add(FMenus::Lines(Editor, "entity.create", "Create Sprite", Sprite));
-    Items.Add(FMenus::Paste(Editor, "Paste"));
+    Items.Add(FMenus::Paste(Editor));
     return Items;
 }
 
@@ -168,9 +163,6 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::ToggleIds:
         Data.bShowIds = !Data.bShowIds;
-        break;
-    case EOutlinerAction::ToggleSort:
-        Data.bDescending = !Data.bDescending;
         break;
     case EOutlinerAction::ToggleFolded:
         ToggleFolded(Data, Item.Value);

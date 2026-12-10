@@ -18,7 +18,7 @@ enum class EChangeSource : uint8
 // One change that can be undone, as History lists it
 struct FTransactionInfo final
 {
-    /** What it did, for people, such as "Delete Entities" */
+    /** What it did, for people, such as "Delete" */
     FString Title{};
 
     /** Who made it */

@@ -24,7 +24,7 @@ void SViewportPanel::DrawSceneStrip()
     {
         FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
     }
-    if (!Strip.Prefab.Path.IsEmpty())
+    if (!Strip.Prefab.Name.IsEmpty())
     {
         DrawPrefabStrip(Strip.Prefab);
     }
@@ -68,13 +68,13 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
 
 float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, FString& OutTooltip)
 {
-    // An icon, the name and how the view sees it, the changed mark, and × on a closable tab
+    // An icon, the name, the unsaved mark, and × on a closable tab
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FVector2 Size = Canvas.GetSize();
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     const float CloseWidth = SUI::Scaled(TabClosePixels);
-    const float Width = SUI::MeasureText(Tab.Name) + SUI::MeasureText(Tab.Kind, EUIFont::Small) + SUI::Scaled(46.0f)
+    const float Width = SUI::MeasureText(Tab.Name) + SUI::Scaled(40.0f)
         + (Tab.bCanClose ? CloseWidth : 0.0f);
     const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
     Canvas.FillRect({Left, 0.0f}, {Left + Width, Size.Y}, Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
@@ -90,11 +90,6 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene),
         Tab.bActive ? Colors.TextMuted : Colors.TextFaint);
     Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
-    {
-        const SUIFontScope Font(EUIFont::Small);
-        const float SmallTop = (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
-        Canvas.Text({Left + SUI::Scaled(34.0f) + SUI::MeasureText(Tab.Name, EUIFont::Text), SmallTop}, Tab.Kind, Colors.TextQuiet);
-    }
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
     if (Tab.bCanClose)
     {
@@ -122,13 +117,13 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     SUI::SameLine();
     SUI::TextInFont("Prefab", EUIFont::Small, EUITone::Muted);
     SUI::SameLine();
-    SUI::TextInFont(Prefab.Path, EUIFont::MonoSmall);
+    SUI::TextInFont(Prefab.Name, EUIFont::Small);
     SUI::SameLine();
     SUI::TextInFont(Prefab.Id, EUIFont::MonoSmall, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Browse", EUIButton::Ghost, EUIIcon::FolderOpen))
+    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
     {
-        FViewport::BrowseToPrefab(Editor);
+        (void)Editor.RunCommand("content.browse");
     }
     SUI::Tooltip("Shows the prefab in the Content Browser");
     SUI::SameLine(12.0f);
@@ -197,7 +192,7 @@ void SViewportPanel::DrawToolBar()
     {
         SUI::OpenPopupMenu("Viewport.ViewSwitch");
     }
-    SUI::Tooltip("Perspective, or a view without perspective along an axis, or the scene's 2D plane");
+    SUI::Tooltip(FViewportNavigation::GetMoveHint(Data));
     if (SUI::BeginPopupMenu("Viewport.ViewSwitch"))
     {
         DrawMenu(FViewportMenus::BuildViewMenu(Data, Editor));

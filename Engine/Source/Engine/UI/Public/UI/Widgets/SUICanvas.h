@@ -118,6 +118,10 @@ public: // Functions
     /** Draws text inside the box from Min to Max, cut at its edges */
     void TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const;
 
+    /** Draws text wrapped at the width of the box from Min to Max, in as many lines as the box holds; the last line
+     *  ends in an ellipsis when the text needs more. Returns the height of the lines drawn */
+    float TextLines(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const;
+
     /** A drag of the kind Type over the canvas: over it now, let go on it in this frame, and what it carries */
     [[nodiscard]] FUIDrop GetDrop(FStringView Type, bool bHideDragPicture = false) const;
 

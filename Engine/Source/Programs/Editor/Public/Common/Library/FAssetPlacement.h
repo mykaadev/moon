@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
@@ -28,6 +29,12 @@ public: // Functions
 
     /** The asset a drag carries, by the id it carries; null when no asset has it */
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
+
+    /**
+     * The asset Entity shows with Browse to Asset: the prefab it is part of, else its mesh, sprite or flipbook; the
+     * reason when there is no entity or it uses no asset
+     */
+    [[nodiscard]] static TResult<FAssetId> FindAssetOf(MEntity Entity);
 
     /** The root of the prefab open in the editor, which placed things go under; invalid in a scene or while playing */
     [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);

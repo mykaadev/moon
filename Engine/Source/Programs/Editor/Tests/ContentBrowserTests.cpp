@@ -1,3 +1,4 @@
+#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
@@ -23,12 +24,12 @@ TEST_CASE("Browse to Asset finds an entity's prefab first, then its mesh, sprite
     Light.Add<FFlipbookComponent>({.Flipbook = Blink});
     const MEntity Empty = World->CreateEntity("Empty");
 
-    CHECK(FContentBrowser::FindAssetOf(Part) == Crate);
-    CHECK(FContentBrowser::FindAssetOf(Parked) == Rover);
-    CHECK(FContentBrowser::FindAssetOf(Ground) == Regolith);
-    CHECK(FContentBrowser::FindAssetOf(Light) == Blink);
-    CHECK_FALSE(FContentBrowser::FindAssetOf(Empty).IsValid());
-    CHECK_FALSE(FContentBrowser::FindAssetOf(MEntity()).IsValid());
+    CHECK(FAssetPlacement::FindAssetOf(Part).GetValue() == Crate);
+    CHECK(FAssetPlacement::FindAssetOf(Parked).GetValue() == Rover);
+    CHECK(FAssetPlacement::FindAssetOf(Ground).GetValue() == Regolith);
+    CHECK(FAssetPlacement::FindAssetOf(Light).GetValue() == Blink);
+    CHECK(FAssetPlacement::FindAssetOf(Empty).GetError().Message == "Empty has no asset.");
+    CHECK(FAssetPlacement::FindAssetOf(MEntity()).GetError().Message == "Select an entity first.");
 }
 
 TEST_CASE("The Content Browser records each jump as a Back step, and Forward returns to where Back left")
@@ -69,4 +70,20 @@ TEST_CASE("The Content Browser records each jump as a Back step, and Forward ret
     CHECK_FALSE(FContentBrowser::CanGoForward(Data));
     FContentBrowser::GoBack(Data);
     CHECK(Data.Folder == "Props");
+}
+
+TEST_CASE("Moving to a folder in the Content Browser keeps the selection but never scrolls to it later")
+{
+    FContentBrowserData Data;
+    const FAssetId Rover = FAssetId::New();
+    FContentBrowser::ShowPlace(Data, {.Folder = FString("Meshes"), .Selected = Rover});
+    CHECK(FContentBrowser::TakeReveal(Data, {.Id = Rover}));
+    FContentBrowser::ShowFolder(Data, "Props");
+    CHECK(Data.Selected == Rover);
+    CHECK_FALSE(FContentBrowser::TakeReveal(Data, {.Id = Rover}));
+
+    // Back scrolls to the asset it returns to
+    FContentBrowser::GoBack(Data);
+    CHECK(Data.Folder == "Meshes");
+    CHECK(FContentBrowser::TakeReveal(Data, {.Id = Rover}));
 }

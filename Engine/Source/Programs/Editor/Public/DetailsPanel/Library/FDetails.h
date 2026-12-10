@@ -49,12 +49,6 @@ public: // Functions
     /** Switches the entity on or off */
     static void SetActive(class MEditor& Editor, bool bActive);
 
-    /** Puts the entity's id on the clipboard */
-    [[nodiscard]] static FRunResult CopyId(class MEditor& Editor);
-
-    /** Browse to Asset for the instance's prefab: the Content Browser shows it selected */
-    static void BrowseToPrefab(class MEditor& Editor);
-
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
 
@@ -70,16 +64,10 @@ public: // Functions
     /** Keeps the typed search */
     static void SetSearch(FDetailsData& Data, FStringView Text) { Data.Search = FString(Text); }
 
-    /** True while only changed values show */
-    [[nodiscard]] static bool IsChangedOnly(const FDetailsData& Data) { return Data.bChangedOnly; }
-
-    /** Shows only changed values, or every value */
-    static void ToggleChangedOnly(FDetailsData& Data) { Data.bChangedOnly = !Data.bChangedOnly; }
-
     /** The Add menu: each registered component the entity does not have */
     [[nodiscard]] static TArray<FMenuItem> BuildAddMenu(class MEditor& Editor);
 
-    /** The components of the primary selected entity, filtered by the search and Changed */
+    /** The components of the primary selected entity, filtered by the search */
     [[nodiscard]] static FDetailsComponentsView GetComponents(FDetailsData& Data, class MEditor& Editor);
 
     /** Switches the behavior of Block on or off, as one undoable edit */
@@ -88,17 +76,11 @@ public: // Functions
     /** Folds a component's properties, or shows them */
     static void ToggleFolded(FDetailsData& Data, FStringView Key);
 
-    /** Removes the component of View from the selected entity */
-    static void RemoveComponent(class MEditor& Editor, const FDetailsComponentView& View);
-
     /**
      * After a component's grid changed a value: the entity jumps there instead of sliding, and several selected
      * entities take the change
      */
     static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
-
-    /** Destroys the selected entities and their children */
-    static void DeleteSelection(class MEditor& Editor);
 
     // Several entities
 
@@ -130,7 +112,13 @@ public: // Functions
     /** Ends an edit of the settings when no field is held */
     static void EndSettingsFrame(FDetailsData& Data, class MEditor& Editor, MEntity Settings, bool bFieldHeld);
 
-    // The property menu
+    // Menus
+
+    /** The menu under the top row's More button: Copy Id, Collapse All, Expand All and Delete; empty with nothing selected */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
+
+    /** The menu under a component's More button, empty when it has nothing to offer */
+    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(const struct FDetailsComponentView& Block);
 
     /** True once after a property's label was right-clicked, so its menu opens */
     [[nodiscard]] static bool TakePropertyMenuRequest(FDetailsData& Data);
@@ -138,6 +126,6 @@ public: // Functions
     /** The menu of the right-clicked property */
     [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in the Add menu or the property menu */
+    /** Runs what was chosen in one of Details' menus */
     [[nodiscard]] static FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
 };

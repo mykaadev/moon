@@ -263,24 +263,46 @@ void SAssetViewerPanel::DrawBar()
         }
         SUI::Tooltip("Plays the sound once");
     }
-    if (!Data.Preview.IsValid())
+    if (!Data.Asset.IsValid())
     {
         return;
     }
+
+    // At the right: a mesh's Show menu, then the asset's own ⋯ menu
+    const bool bShowMenu = Data.Preview.IsValid();
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
+    const float MoreWidth = SUI::GetButtonWidth({}, EUIIcon::More);
     SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth(ShowLabel));
-    if (SUI::Button(ShowLabel, EUIButton::Ghost))
+    SUI::AlignRight(bShowMenu ? SUI::GetButtonWidth(ShowLabel) + SUI::Scaled(4.0f) + MoreWidth : MoreWidth);
+    if (bShowMenu)
     {
-        SUI::OpenPopupMenu("AssetViewer.Show");
+        if (SUI::Button(ShowLabel, EUIButton::Ghost))
+        {
+            SUI::OpenPopupMenu("AssetViewer.Show");
+        }
+        SUI::SameLine(4.0f);
+    }
+    if (SUI::IconButton(EUIIcon::More, "More\nBrowse to Asset, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("AssetViewer.More");
     }
     if (SUI::BeginPopupMenu("AssetViewer.Show"))
     {
-        const auto Run = [this](const FMenuItem& Item, const FMenuChoice& Choice)
+        const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
         {
-            return FAssetViewer::RunMenuItem(Data, Editor, Item, Choice);
+            return FAssetViewer::RunMenuItem(Data, Editor, Item);
         };
         const TArray<FMenuItem> Items = FAssetViewer::BuildShowMenu(Data, Editor);
+        SMenuList::DrawAndRun(Items, Run);
+        SUI::EndPopupMenu();
+    }
+    if (SUI::BeginPopupMenu("AssetViewer.More"))
+    {
+        const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
+        {
+            return FAssetViewer::RunAssetMenuItem(Data, Editor, Item);
+        };
+        const TArray<FMenuItem> Items = FAssetViewer::BuildAssetMenu(Data, Editor);
         SMenuList::DrawAndRun(Items, Run);
         SUI::EndPopupMenu();
     }
@@ -326,7 +348,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
-    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.LineSoft);
+    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.LineSoft);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);
     WorldRenderer->DrawDebug(Frame);
     Renderer.SetRenderTarget(nullptr);

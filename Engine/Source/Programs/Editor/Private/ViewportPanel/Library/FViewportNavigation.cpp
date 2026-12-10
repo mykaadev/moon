@@ -363,13 +363,14 @@ FString FViewportNavigation::GetMoveHint(const FViewportData& Data)
 {
     if (Data.GetPane().View.GetPose().IsOrthographic())
     {
-        return FString("drag: pan \xC2\xB7 wheel: zoom");
+        return FString("Drag: pan \xC2\xB7 Wheel: zoom");
     }
-    if (Data.bFlying)
-    {
-        return FString::Format("WASD QE: fly \xC2\xB7 {:.1f} m/s \xC2\xB7 wheel: speed", Data.FlySpeed / 100.0f);
-    }
-    return FString("right drag + WASD: fly \xC2\xB7 Alt drag: orbit \xC2\xB7 wheel: zoom");
+    return FString("Right-drag + WASD: fly \xC2\xB7 Alt-drag: orbit \xC2\xB7 Wheel: zoom");
+}
+
+FString FViewportNavigation::GetFlySpeedLabel(const FViewportData& Data)
+{
+    return FString::Format("{:.1f} m/s", Data.FlySpeed / 100.0f);
 }
 
 float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)

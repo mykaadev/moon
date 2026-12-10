@@ -53,7 +53,7 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
         .Group = "Scene",
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
     {
         DrawScenes();
@@ -70,7 +70,6 @@ void SOutlinerPanel::Draw()
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
     DrawBar(List);
-    DrawChips();
     SUI::Unindent(Margin / SUI::Scaled(1.0f));
     DrawTable(List);
     DrawMenus();
@@ -80,11 +79,18 @@ void SOutlinerPanel::Draw()
 
 void SOutlinerPanel::DrawBar(const FOutlinerList& List)
 {
-    // Filter, the search, + for a new entity, the world
+    // The search, the filters, + for a new entity, and More
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 3.0f - SUI::GetItemSpacing().X * 3.0f
+        - SUI::GetPanelMargin());
+    FString Search = FOutliner::GetSearch(Data);
+    if (SUI::SearchBox("Search", Search, "Search entities"))
+    {
+        FOutliner::SetSearch(Data, Search);
+    }
+    SUI::SameLine();
     const int32 Filters = FOutliner::CountFilters(Data);
-    const FString FilterLabel = Filters > 0 ? FString::Format("{}  Filter {}", SUI::IconText(EUIIcon::Filter), Filters)
-                                            : FString::Format("{}  Filter", SUI::IconText(EUIIcon::Filter));
-    if (SUI::Button(FilterLabel, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
+    const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
+    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(FilterMenuId);
     }
@@ -94,31 +100,12 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
         SUI::EndPopupMenu();
     }
     SUI::SameLine();
-
-    // The search fills the width; a tag only when the list is not the edit world; + and ⋯ at the right end
-    const FStringView WorldTag = FOutliner::GetWorldTag(Editor);
-    const float TagWidth = WorldTag.IsEmpty() ? 0.0f
-                                              : SUI::MeasureText(WorldTag, EUIFont::Small) + SUI::Scaled(16.0f)
-            + SUI::GetItemSpacing().X;
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetFieldHeight() * 2.0f - TagWidth - SUI::GetItemSpacing().X * 2.0f
-        - SUI::GetPanelMargin());
-    FString Search = FOutliner::GetSearch(Data);
-    if (SUI::SearchBox("Search", Search, "Search name, type or id"))
-    {
-        FOutliner::SetSearch(Data, Search);
-    }
-    if (!WorldTag.IsEmpty())
-    {
-        SUI::SameLine();
-        SUI::Badge(WorldTag, FOutliner::GetWorldTagTone(Editor));
-    }
-    SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Plus, "Create entity", EUIButton::Secondary))
+    if (SUI::IconButton(EUIIcon::Plus, "Create Entity", EUIButton::Secondary))
     {
         FOutliner::AddEntity(Editor);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More"))
+    if (SUI::IconButton(EUIIcon::More, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(MoreMenuId);
     }
@@ -129,31 +116,12 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     }
 }
 
-void SOutlinerPanel::DrawChips()
-{
-    // The filters on, as chips that take them off
-    const TArray<FMenuItem> Chips = FOutliner::GetChips(Data);
-    for (int32 Index = 0; Index < Chips.Num(); ++Index)
-    {
-        if (SUI::Button(Chips[Index].Label, Index + 1 < Chips.Num() ? EUIButton::Outline : EUIButton::Ghost))
-        {
-            SMenuList::Notify(FOutliner::RunMenuItem(Data, Editor, Chips[Index], {.Index = Index}));
-        }
-        if (Index + 1 < Chips.Num())
-        {
-            SUI::SameLine(4.0f);
-        }
-    }
-}
-
 void SOutlinerPanel::DrawTable(const FOutlinerList& List)
 {
-    // Visibility and label, then the columns added from the More menu; a header only when there are some
-    const float FootHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f);
-    TArray<FUIColumn> Columns = {
-        {.Label = "", .Width = 22.0f},
-        {.Label = FOutliner::GetLabelHeader(Data), .Width = 0.0f},
-    };
+    // Visibility and name, then the type and the id when More › Columns turns them on; no header row
+    const bool bFoot = !FOutliner::GetFootText(Data, List).IsEmpty() || List.Rows.IsEmpty();
+    const float FootHeight = bFoot ? SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f) : 0.0f;
+    TArray<FUIColumn> Columns = {{.Label = "", .Width = 22.0f}, {.Label = "Name", .Width = 0.0f}};
     if (FOutliner::AreTypesShown(Data))
     {
         Columns.Add({.Label = "Type", .Width = 70.0f});
@@ -162,7 +130,8 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
     {
         Columns.Add({.Label = "Id", .Width = 66.0f});
     }
-    if (!SUI::BeginTable("Entities", Columns, SUI::GetAvailableSize().Y - FootHeight, Columns.Num() > 2))
+    const FString TableId = FString::Format("Entities.{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
+    if (!SUI::BeginTable(TableId, Columns, SUI::GetAvailableSize().Y - FootHeight, false))
     {
         return;
     }
@@ -225,7 +194,7 @@ void SOutlinerPanel::DrawEmptyNote(const FOutlinerList& List)
     {
         return;
     }
-    SUI::Text("Nothing matches.", EUITone::Faint);
+    SUI::Text(FOutliner::GetNoMatchMessage(Data), EUITone::Faint);
     SUI::SameLine();
     if (SUI::Button("Clear Filters", EUIButton::Ghost))
     {
@@ -235,14 +204,15 @@ void SOutlinerPanel::DrawEmptyNote(const FOutlinerList& List)
 
 void SOutlinerPanel::DrawFoot(const FOutlinerList& List)
 {
-    // What shows, what is unsaved, what is selected
-    const FOutlinerFootView Foot = FOutliner::DescribeFoot(Editor, List);
+    // How many pass the search and the filters, only while they narrow the list
+    const FString Foot = FOutliner::GetFootText(Data, List);
+    if (Foot.IsEmpty())
+    {
+        return;
+    }
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
-    SUI::TextInFont(Foot.Left, EUIFont::Small, EUITone::Faint);
-    SUI::SameLine();
-    SUI::AlignRight(SUI::MeasureText(Foot.Right, EUIFont::Small) + Margin);
-    SUI::TextInFont(Foot.Right, EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(Foot, EUIFont::Small, EUITone::Faint);
     SUI::Unindent(Margin / SUI::Scaled(1.0f));
 }
 

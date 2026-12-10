@@ -14,10 +14,11 @@ MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
 
 MTransactions::~MTransactions()
 {
-    // A history closed in the middle of a change, such as a drag cut short by closing its scene, drops that change
+    // A history closed in the middle of a change, such as a drag cut short by closing its scene, leaves that change
+    // in the world but out of any history
     if (Depth > 0)
     {
-        FLog::Warning(LogTransactions, "'{}' was cancelled: its history closed before it ended.", Open.Info.Title);
+        FLog::Warning(LogTransactions, "'{}' is dropped from the history: the history closed before it ended.", Open.Info.Title);
     }
 }
 

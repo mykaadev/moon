@@ -5,6 +5,7 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -12,6 +13,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "FileSystem/Library/FPath.h"
 #include "Modules/MModule.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
@@ -22,6 +24,7 @@
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
+#include "ViewportPanel/Library/FViewport.h"
 
 void MEditor::RegisterCommands()
 {
@@ -103,6 +106,7 @@ void MEditor::RegisterLibraryCommands()
     FSceneCommands::Register(*Commands,
         {
             .GetScene = GetScene,
+            .Assets = &Application->GetAssetRegistry(),
             .GetDocuments = GetOpenFiles,
             .CanEdit = CanEdit,
             .OnSceneAdded = OnFilesAdded,
@@ -179,7 +183,7 @@ void MEditor::RegisterEditCommands()
     });
     Commands->Register({
         .Id = "palette.open",
-        .Title = "Run a Command",
+        .Title = "Search or Run",
         .Category = "Edit",
         .Description = "Opens the command palette, to find any command by name and run it.",
         .Shortcut = "Ctrl K",
@@ -204,7 +208,7 @@ void MEditor::RegisterPlayCommands()
 
     Commands->Register({
         .Id = "play.start",
-        .Title = "Play in Editor",
+        .Title = "Play in Viewport",
         .Category = "Play",
         .Description =
             "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it "
@@ -277,7 +281,7 @@ void MEditor::RegisterRunCommands()
 
     Commands->Register({
         .Id = "play.pause",
-        .Title = "Pause or Resume",
+        .Title = "Pause",
         .Category = "Play",
         .Description = "Pauses the game, or lets it run again.",
         .CanRun = IsInPlay,
@@ -289,7 +293,7 @@ void MEditor::RegisterRunCommands()
     });
     Commands->Register({
         .Id = "play.step",
-        .Title = "Step One Frame",
+        .Title = "Step",
         .Category = "Play",
         .Description = "While paused, runs the game for one fixed step.",
         .CanRun = IsPaused,
@@ -322,7 +326,7 @@ void MEditor::RegisterRunCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         SimulatePrefab();
-        return FCommandResult{.Message = FString::Format("Simulating {}.", GetActiveFile().GetReference())};
+        return FCommandResult{.Message = FString::Format("Simulating {}.", GetActiveFile().GetName())};
     },
     });
 }
@@ -419,7 +423,7 @@ void MEditor::RegisterRestartCommands()
     });
     Commands->Register({
         .Id = "editor.rebuildRestart",
-        .Title = "Rebuild and Restart Editor",
+        .Title = "Rebuild and Restart",
         .Category = "Build",
         .Description = "Builds the editor with the project's code, then starts it again, reopening the scene, the "
                        "prefab tabs, the selection and the views. Needs everything saved.",
@@ -435,20 +439,36 @@ void MEditor::RegisterRestartCommands()
 
 FAssetId MEditor::FindViewedAsset() const
 {
-    return AssetViewer != nullptr && Application->GetUI().IsPanelInFront(FAssetViewer::PanelId) ? AssetViewer->GetAsset() : FAssetId();
+    const MUIContext& UI = Application->GetUI();
+    if (AssetViewer == nullptr || !UI.IsPanelInFront(FAssetViewer::PanelId) || UI.IsPanelShown(FViewport::PanelId))
+    {
+        return {};
+    }
+    const FAssetId Asset = AssetViewer->GetAsset();
+    return Application->GetAssetRegistry().Find(Asset) != nullptr ? Asset : FAssetId();
 }
 
-FAssetId MEditor::FindBrowseTarget() const
+TResult<FAssetId> MEditor::FindBrowseTarget() const
 {
-    const FAssetId Viewed = FindViewedAsset();
-    return Viewed.IsValid() ? Viewed : FContentBrowser::FindAssetOf(GetSelection());
+    if (const FAssetId Viewed = FindViewedAsset(); Viewed.IsValid())
+    {
+        return Viewed;
+    }
+    const MSceneDocument& Active = GetActiveFile();
+    if (!GetSelection().IsValid() && Active.IsPrefab())
+    {
+        const TResult<FAssetEntry> Prefab = Application->GetAssetRegistry().Resolve(Active.GetReference(), EAssetType::Prefab);
+        ENGINE_RETURN_IF_ERROR(Prefab);
+        return Prefab->Id;
+    }
+    return FAssetPlacement::FindAssetOf(GetSelection());
 }
 
 void MEditor::RegisterWindowCommands()
 {
     Commands->Register({
         .Id = "content.toggle",
-        .Title = "Show or Hide Content",
+        .Title = "Content Browser",
         .Category = "View",
         .Description = "Opens the Content Browser and brings it to the front, or closes it when it is in front already.",
         .Shortcut = "Ctrl Space",
@@ -467,28 +487,97 @@ void MEditor::RegisterWindowCommands()
     },
     });
     Commands->Register({
-        .Id = "content.browse",
-        .Title = "Browse to Asset",
-        .Category = "View",
-        .Description = "Shows an asset in the Content Browser: its folder, with the asset selected and scrolled to. "
-                       "Without --asset, the Asset Viewer's asset while it is in front, else the selected entity's.",
-        .Shortcut = "Ctrl B",
+        .Id = "asset.open",
+        .Title = "Open",
+        .Category = "Asset",
+        .Description = "Opens an asset where it is edited: a scene in place of the open one, a prefab in a tab of its "
+                       "own, anything else in the Asset Viewer.",
         .Inputs = {{.Name = "asset",
-            .Type = "asset id or path",
-            .Description = "left out: the Asset Viewer's asset while it is in front, else the selected entity's"}},
+                       .Type = "asset",
+                       .bRequired = true,
+                       .Description = "The asset's name, its path in Content such as Meshes/Rover, or its id"},
+            {.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString* const Asset = Arguments.Find("asset");
-        if (Asset == nullptr && !FindBrowseTarget().IsValid())
-        {
-            return MakeError("Select an entity that uses an asset first.");
-        }
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
-            Asset != nullptr ? FStringView(*Asset) : FStringView(FindBrowseTarget().ToString()), Application->GetAssetRegistry());
+        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Arguments.Find("asset"));
         ENGINE_RETURN_IF_ERROR(Entry);
-        Application->GetUI().FocusPanel("Assets.ContentBrowser");
-        ContentBrowser->BrowseTo(Entry->Id);
+        const FString Id = Entry->Id.ToString();
+        if (Entry->Type != EAssetType::Scene && Entry->Type != EAssetType::Prefab)
+        {
+            return Commands->Run("asset.view", MCommandArguments().Set("asset", Id), EChangeSource::Editor);
+        }
+
+        // Scenes and prefabs open where they are edited, which play cannot share
+        if (IsPlaying())
+        {
+            return MakeError("Stop playing to open {}.", MAssetRegistry::GetDisplayName(*Entry));
+        }
+        if (Entry->Type == EAssetType::Prefab)
+        {
+            return Commands->Run("prefab.edit", MCommandArguments().Set("prefab", Id), EChangeSource::Editor);
+        }
+        if (Arguments.IsOn("discard"))
+        {
+            return Commands->Run("scene.open", MCommandArguments().Set("scene", Id).Set("discard", "true"), EChangeSource::Editor);
+        }
+        FSceneDialogs::Open(*this, FPath::GetDirectory(Application->GetAssetRegistry().GetContentPath(*Entry)));
         return FCommandResult{};
+    },
+    });
+    Commands->Register({
+        .Id = "content.browse",
+        .Title = "Browse to Asset",
+        .Category = "Asset",
+        .Description = "Shows an asset in the Content Browser: its folder, with the asset selected and scrolled to. "
+                       "Without --asset, the Asset Viewer's asset while it hides the viewport, else the selected "
+                       "entity's, else the open prefab's.",
+        .Shortcut = "Ctrl B",
+        .Inputs = {{.Name = "asset",
+            .Type = "asset",
+            .Description = "The asset's name, its path in Content such as Meshes/Rover, or its id; left out, the one "
+                           "in front"}},
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        FString Asset;
+        if (const FString* const Named = Arguments.Find("asset"))
+        {
+            Asset = *Named;
+        }
+        else
+        {
+            const TResult<FAssetId> Target = FindBrowseTarget();
+            ENGINE_RETURN_IF_ERROR(Target);
+            Asset = Target->ToString();
+        }
+        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(Asset);
+        ENGINE_RETURN_IF_ERROR(Entry);
+        Application->GetUI().FocusPanel(FContentBrowser::PanelId);
+        ContentBrowser->BrowseTo(Entry->Id);
+        return FCommandResult{
+            .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};
+    },
+    });
+    Commands->Register({
+        .Id = "asset.copyid",
+        .Title = "Copy Asset Id",
+        .Category = "Asset",
+        .Description = "Puts an asset's id on the clipboard: the asset given, or the one selected in the Content Browser.",
+        .Inputs = {{.Name = "asset", .Type = "asset", .Description = "The asset's name, its path in Content, or its id; left out, the selected one"}},
+        .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        FAssetId Id = ContentBrowser->GetSelected();
+        if (const FString* const Asset = Arguments.Find("asset"))
+        {
+            const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Asset);
+            ENGINE_RETURN_IF_ERROR(Entry);
+            Id = Entry->Id;
+        }
+        if (!Id.IsValid())
+        {
+            return MakeError("Select an asset in the Content Browser, or give --asset.");
+        }
+        SUI::CopyToClipboard(Id.ToString());
+        return FCommandResult{.Message = FString("Copied the asset's id.")};
     },
     });
     Commands->Register({
@@ -514,6 +603,7 @@ void MEditor::RegisterWindowCommands()
         .Title = "Quit",
         .Category = "File",
         .Description = "Closes the editor.",
+        .Shortcut = "Ctrl Q",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         FSceneDialogs::Quit(*this);
@@ -559,7 +649,9 @@ void MEditor::RegisterConsoleCommands()
 
 void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
 {
-    const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words);
+    const FCommandDesc* const Command = Commands->Find(Id);
+    const TResult<MCommandArguments> Arguments =
+        Command != nullptr ? MCommandArguments::Parse(Words, *Command) : TResult<MCommandArguments>(MCommandArguments());
     const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
                                                             : TResult<FCommandResult>(Arguments.GetError());
     // A failed command prints as an error, which also fails its line in a command file
@@ -665,7 +757,7 @@ void MEditor::RunShortcuts()
             continue;
         }
 
-        // Saving and opening go through their dialogs, which ask for what they need
+        // Saving, opening and starting a scene go through their dialogs, which ask for what they need
         if (Command.Id == "file.saveAll")
         {
             FSceneDialogs::SaveAll(*this);
@@ -673,6 +765,10 @@ void MEditor::RunShortcuts()
         else if (Command.Id == "scene.open")
         {
             FSceneDialogs::ShowOpen(*this);
+        }
+        else if (Command.Id == "scene.new")
+        {
+            FSceneDialogs::New(*this);
         }
         else
         {

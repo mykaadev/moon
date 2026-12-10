@@ -130,9 +130,6 @@ struct FPropertyGridContext final
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search{};
 
-    /** Only the properties that differ from their defaults */
-    bool bChangedOnly = false;
-
     /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
     FStringView HiddenProperty{};
 

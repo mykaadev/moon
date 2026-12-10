@@ -77,7 +77,7 @@ FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
     FUnsavedSummary Summary;
     Summary.Summary = FString::Format("{} in {} {} unsaved changes.",
         FString::FormatCount(Names.Num(), "object", "objects"), Scene.GetName(), Names.Num() == 1 ? "has" : "have");
-    Summary.List = Scene.IsUntitled() ? FString("Untitled ") : FString::Format("{}  ", Scene.GetReference());
+    Summary.List = Scene.IsUntitled() ? FString("Untitled ") : FString::Format("{}  ", Scene.GetName());
     for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
     {
         Summary.List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));

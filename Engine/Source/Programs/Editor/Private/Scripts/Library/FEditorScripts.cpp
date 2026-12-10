@@ -3,14 +3,19 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Console/MConsole.h"
+#include "ContentBrowserPanel/Library/FContentBrowser.h"
+#include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "MainWindow/Library/FMainWindow.h"
 #include "Misc/Library/FSystem.h"
+#include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Profiling/Library/FTrace.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "World/MWorld.h"
 #include "Json/Library/FJsonWriter.h"
 
@@ -31,7 +36,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Category = "Script",
         .Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
                        "start with # are comments.",
-        .Inputs = {{.Name = "file", .Type = "FPath", .bRequired = true}},
+        .Inputs = {{.Name = "file", .Type = "path", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false, {}));
@@ -47,7 +52,7 @@ void FEditorScripts::Register(MEditor& Editor)
                        "The line fails when a task it waited for failed.",
         .Inputs =
             {
-                {.Name = "frames", .Type = "int32", .Description = "The frames to wait"},
+                {.Name = "frames", .Type = "number", .Description = "The frames to wait"},
                 {.Name = "tasks", .Type = "bool", .Description = "Wait until every background task has ended"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
@@ -87,28 +92,21 @@ void FEditorScripts::Register(MEditor& Editor)
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
-        .Description = "Fails unless the open scene has an entity of that name, or with --missing has none: a check "
-                       "that the lines before it did what they should.",
+        .Description = "Fails unless the open scene has an entity of that name, or a menu of the main window has an "
+                       "item of that name; with --missing, unless it has none: a check that the lines before it did "
+                       "what they should.",
         .Inputs =
             {
-                {.Name = "entity", .Type = "entity", .bRequired = true, .Description = "The entity's name or #number"},
-                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity"},
+                {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
+                {.Name = "menu", .Type = "text", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty ground's"},
+                {.Name = "item", .Type = "text", .Description = "The item's label in --menu, such as Save All"},
+                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
+                {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
+                {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Reference = *Arguments.Find("entity");
-        const bool bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), Reference).IsOk();
-        const bool bMissing = Arguments.IsOn("missing");
-        if (bFound && bMissing)
-        {
-            return MakeError("Expected no entity '{}', but there is one.", Reference);
-        }
-        if (!bFound && !bMissing)
-        {
-            return MakeError("Expected an entity '{}', but there is none.", Reference);
-        }
-        return FCommandResult{.Message = bFound ? FString::Format("'{}' is there, as expected.", Reference)
-                                                : FString::Format("'{}' is not there, as expected.", Reference)};
+        return Expect(Editor, Arguments);
     },
     });
     Commands.Register({
@@ -120,7 +118,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Shortcut = "F9",
         .Inputs =
             {
-                {.Name = "file", .Type = "FPath", .Description = "left out: Screenshots/<Project> <time>.png"},
+                {.Name = "file", .Type = "path", .Description = "left out: Screenshots/<Project> <time>.png"},
                 {.Name = "panel", .Type = "panel id | window", .Description = "left out: the viewport"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
@@ -162,6 +160,113 @@ TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExi
     Data.bRunning = true;
     FLog::Info(LogEditorScripts, "Running {} lines of '{}'.", Data.Lines.Num(), Path);
     return {};
+}
+
+TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringView Name)
+{
+    if (Name.Equals("Details", ECaseSensitivity::Insensitive))
+    {
+        return FDetails::BuildMoreMenu(Editor);
+    }
+    if (Name.Equals("Content", ECaseSensitivity::Insensitive))
+    {
+        return FContentBrowser::BuildMoreMenu(FContentBrowserData{});
+    }
+    if (Name.Equals("ContentFilter", ECaseSensitivity::Insensitive))
+    {
+        return FContentBrowser::BuildFilterMenu(FContentBrowserData{}, Editor);
+    }
+    if (Name.Equals("OutlinerMore", ECaseSensitivity::Insensitive))
+    {
+        return FOutliner::BuildMoreMenu(FOutlinerData{});
+    }
+    if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
+    {
+        const FOutlinerData Data;
+        return FOutliner::BuildFilterMenu(Data, Editor, FOutliner::GatherList(Data, Editor));
+    }
+    if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
+    {
+        // The right-click menu of the selection, as a fresh panel would build it
+        if (!Editor.GetSelection().IsValid())
+        {
+            return MakeError("The {} menu needs a selection: select an entity first.", Name);
+        }
+        if (Name.Equals("Outliner", ECaseSensitivity::Insensitive))
+        {
+            FOutlinerData Data;
+            return FOutliner::BuildEntityMenu(Data, Editor, Editor.GetSelection());
+        }
+        FViewportData Data;
+        Data.bContextOnEntity = true;
+        return FViewportMenus::BuildContextMenu(Data, Editor);
+    }
+    if (Name.Equals("ViewportGround", ECaseSensitivity::Insensitive))
+    {
+        return FViewportMenus::BuildContextMenu(FViewportData{}, Editor);
+    }
+    return FMainWindow::BuildMenuByName(Editor, Name);
+}
+
+TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    // What to look for: an entity of the open scene, or an item of a menu
+    FString What;
+    bool bFound = false;
+    if (const FString* const Menu = Arguments.Find("menu"))
+    {
+        const FString* const Item = Arguments.Find("item");
+        if (Item == nullptr)
+        {
+            return MakeError("script.expect --menu needs --item, such as --menu=File --item=Save All.");
+        }
+        const TResult<TArray<FMenuItem>> Items = BuildMenu(Editor, *Menu);
+        ENGINE_RETURN_IF_ERROR(Items);
+        What = FString::Format("item '{}' in {}", *Item, *Menu);
+        const FMenuItem* Found = nullptr;
+        for (const FMenuItem& Each : *Items)
+        {
+            Found = Found == nullptr && Each.Label == *Item ? &Each : Found;
+        }
+        bFound = Found != nullptr;
+
+        // A found item also has to be greyed or not, and show the keys, as asked
+        if (Found != nullptr && !Arguments.IsOn("missing"))
+        {
+            const bool bDisabled = Arguments.IsOn("disabled");
+            if (Found->bEnabled == bDisabled)
+            {
+                return MakeError("Expected the {} {}, but it is {}.", What, bDisabled ? "greyed" : "enabled",
+                    Found->bEnabled ? "enabled" : "greyed");
+            }
+            const FString* const Key = Arguments.Find("key");
+            if (Key != nullptr && Found->Shortcut != *Key)
+            {
+                return MakeError("Expected the {} to show {}, but it shows '{}'.", What, *Key, Found->Shortcut);
+            }
+        }
+    }
+    else if (const FString* const Reference = Arguments.Find("entity"))
+    {
+        What = FString::Format("entity '{}'", *Reference);
+        bFound = FWorldCommands::FindEntity(Editor.GetCommands().GetTransactions().GetWorld(), *Reference).IsOk();
+    }
+    else
+    {
+        return MakeError("script.expect needs --entity, or --menu with --item.");
+    }
+
+    const bool bMissing = Arguments.IsOn("missing");
+    if (bFound && bMissing)
+    {
+        return MakeError("Expected no {}, but there is one.", What);
+    }
+    if (!bFound && !bMissing)
+    {
+        return MakeError("Expected the {}, but there is none.", What);
+    }
+    return FCommandResult{.Message = bFound ? FString::Format("The {} is there, as expected.", What)
+                                            : FString::Format("There is no {}, as expected.", What)};
 }
 
 void FEditorScripts::Update(MEditor& Editor)

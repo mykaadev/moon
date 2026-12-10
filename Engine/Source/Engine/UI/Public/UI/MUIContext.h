@@ -85,7 +85,7 @@ public: // Functions
     /** Sets the layout that the panels start with when the user has none, and that ResetLayout brings back */
     void SetDefaultLayout(FStringView Name) { DefaultLayoutName = FString(Name); }
 
-    /** Applies the panel options of CommandLine: -Layout=Debug shows the panels with that layout, -ShowPanels=Debug.Insights,MyGame.Player shows them with those open and in front */
+    /** Applies the panel options of CommandLine: -Layout=Insights shows the panels with that layout, -ShowPanels=Debug.Insights,MyGame.Player shows them with those open and in front */
     void ApplyCommandLine(const class MCommandLine& CommandLine);
 
     /** The layout that the panels start with, and that ResetLayout brings back */

@@ -10,7 +10,6 @@
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
-#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
@@ -28,14 +27,6 @@ void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
                                  .Description = "The width of the Content Browser's details, in pixels before scaling"},
                 270.0f)
             .Get();
-    Data.bComfortableRows =
-        Settings
-            .Register<FString>(
-                {.Name = FString(FContentBrowserSteps::RowsSetting),
-                    .Description = "How tall the Content Browser's folder rows are: Compact or Comfortable"},
-                FString("Compact"))
-            .Get()
-        == "Comfortable";
     const FString Tiles =
         Settings
             .Register<FString>({.Name = FString(FContentBrowserSteps::TilesSetting),
@@ -43,36 +34,12 @@ void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
                 FString("Medium"))
             .Get();
     Data.TileSize = Tiles == "Small" ? EContentTileSize::Small : (Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
-
-    // The filter row is off at first; its chips are every kind until the user picks
-    Data.bShowFilters =
-        Settings
-            .Register<bool>({.Name = FString(FContentBrowserSteps::FiltersSetting),
-                                .Description = "True to show the Content Browser's row of filter chips"},
-                false)
-            .Get();
-    const FString Chips =
-        Settings
-            .Register<FString>({.Name = FString(FContentBrowserSteps::FilterChipsSetting),
-                                   .Description = "The kinds of asset that have a chip in the Content Browser's filter "
-                                                  "row, separated by commas, such as Texture,Sound"},
-                FString())
-            .Get();
-    Data.FilterChips.SetNum(0);
-    for (const EAssetType Type : FContentBrowserSteps::ContentTypes)
-    {
-        if (Chips.IsEmpty() || Chips.Split(",", true).Contains(FString(FAssetTypes::GetName(Type))))
-        {
-            Data.FilterChips.Add(Type);
-        }
-    }
 }
 
 void FContentBrowser::Stop(MEditor& Editor)
 {
     for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
-             FContentBrowserSteps::RowsSetting, FContentBrowserSteps::TilesSetting,
-             FContentBrowserSteps::FiltersSetting, FContentBrowserSteps::FilterChipsSetting})
+             FContentBrowserSteps::TilesSetting})
     {
         Editor.GetApplication().GetSettings().Unregister(Name);
     }
@@ -119,37 +86,12 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
     ShowPlace(Data, {.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry), .Selected = Id});
 }
 
-FAssetId FContentBrowser::FindAssetOf(MEntity Entity)
-{
-    if (!Entity.IsValid())
-    {
-        return {};
-    }
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
-    {
-        return Link->Prefab;
-    }
-    if (const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>())
-    {
-        return Mesh->Mesh;
-    }
-    if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
-    {
-        return Sprite->Texture;
-    }
-    if (const FFlipbookComponent* const Flipbook = Entity.Find<FFlipbookComponent>())
-    {
-        return Flipbook->Flipbook;
-    }
-    return {};
-}
-
 void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
 {
-    ShowPlace(Data, {.Folder = FString(Path), .Selected = Data.Selected});
+    ShowPlace(Data, {.Folder = FString(Path), .Selected = Data.Selected}, false);
 }
 
-void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place)
+void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal)
 {
     const FContentPlace Current{.Folder = Data.Folder, .Selected = Data.Selected};
     if (Place != Current)
@@ -161,7 +103,7 @@ void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& 
         }
         Data.ForwardPlaces.SetNum(0);
     }
-    FContentBrowserSteps::Show(Data, Place);
+    FContentBrowserSteps::Show(Data, Place, bReveal);
 }
 
 void FContentBrowser::GoBack(FContentBrowserData& Data)
@@ -173,7 +115,7 @@ void FContentBrowser::GoBack(FContentBrowserData& Data)
     Data.ForwardPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
     const FContentPlace Place = Data.BackPlaces.Last();
     Data.BackPlaces.RemoveAt(Data.BackPlaces.Num() - 1);
-    FContentBrowserSteps::Show(Data, Place);
+    FContentBrowserSteps::Show(Data, Place, true);
 }
 
 void FContentBrowser::GoForward(FContentBrowserData& Data)
@@ -185,7 +127,7 @@ void FContentBrowser::GoForward(FContentBrowserData& Data)
     Data.BackPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
     const FContentPlace Place = Data.ForwardPlaces.Last();
     Data.ForwardPlaces.RemoveAt(Data.ForwardPlaces.Num() - 1);
-    FContentBrowserSteps::Show(Data, Place);
+    FContentBrowserSteps::Show(Data, Place, true);
 }
 
 TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& Data)
@@ -200,41 +142,32 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
     return Crumbs;
 }
 
-TArray<FContentTypeChipView> FContentBrowser::GetTypeChips(const FContentBrowserData& Data, MEditor& Editor)
+TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
-    // The chosen chips of the kinds the project has, or only the filters that are on while the row is hidden
+    // Each kind the project has, with its count; several show together
     const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssetRegistry().GetEntries();
-    TArray<FContentTypeChipView> Chips;
+    TArray<FMenuItem> Items{FMenus::Section("Show only")};
     for (const EAssetType Type : FContentBrowserSteps::ContentTypes)
     {
-        const bool bOn = Data.TypeFilters.Contains(Type);
-        const bool bWanted = Data.bShowFilters ? Data.FilterChips.Contains(Type)
-                && Entries.ContainsByPredicate(
-                    [Type](const FAssetEntry& Entry)
+        int32 Count = 0;
+        for (const FAssetEntry& Entry : Entries)
         {
-            return Entry.Type == Type;
-        })
-                                               : bOn;
-        if (bWanted || bOn)
+            Count += Entry.Type == Type ? 1 : 0;
+        }
+        if (Count > 0 || Data.TypeFilters.Contains(Type))
         {
-            Chips.Add({.Label = FString(FAssetThumbnails::GetTypeName(Type)),
-                .Type = Type,
-                .Color = FAssetThumbnails::GetTypeColor(Type),
-                .bOn = bOn});
+            FMenuItem Item = FMenus::Action(FString::Format("{}  ({})", FAssetThumbnails::GetTypeName(Type), Count),
+                EContentAction::ToggleType, Data.TypeFilters.Contains(Type), true);
+            Item.Value = FString(FAssetTypes::GetName(Type));
+            Items.Add(MoveTemp(Item));
         }
     }
-    return Chips;
-}
-
-void FContentBrowser::ChooseType(FContentBrowserData& Data, const FContentTypeChipView& Chip)
-{
-    // Each chip turns its kind on and off; several show together
-    if (Data.TypeFilters.Contains(Chip.Type))
+    if (HasFilters(Data))
     {
-        Data.TypeFilters.Remove(Chip.Type);
-        return;
+        Items.Add(FMenus::Separator());
+        Items.Add(FMenus::Action("Clear Filters", EContentAction::ClearFilters));
     }
-    Data.TypeFilters.Add(Chip.Type);
+    return Items;
 }
 
 bool FContentBrowser::CanImport(const FContentBrowserData& Data, MEditor& Editor)
@@ -253,31 +186,15 @@ void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
     Data.ImportDialog.OpenFile(Editor.GetApplication().GetWindow(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
 }
 
-TArray<FMenuItem> FContentBrowser::BuildViewMenu(const FContentBrowserData& Data)
+TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
 {
-    TArray<FMenuItem> Items{
-        FMenus::Section("Folder Rows"),
-        FMenus::Action("Compact", EContentAction::RowsCompact, !Data.bComfortableRows, true),
-        FMenus::Action("Comfortable", EContentAction::RowsComfortable, Data.bComfortableRows, true),
-        FMenus::Separator(),
-        FMenus::Section("Tiles"),
+    return {
+        FMenus::SubmenuBegin("Tile Size"),
         FMenus::Action("Small", EContentAction::TilesSmall, Data.TileSize == EContentTileSize::Small, true),
         FMenus::Action("Medium", EContentAction::TilesMedium, Data.TileSize == EContentTileSize::Medium, true),
         FMenus::Action("Large", EContentAction::TilesLarge, Data.TileSize == EContentTileSize::Large, true),
-        FMenus::Separator(),
-        FMenus::Section("Filters"),
-        FMenus::Action("Show Filters", EContentAction::ToggleFilters, Data.bShowFilters, true),
-        FMenus::SubmenuBegin("Filter Chips", Data.bShowFilters),
+        FMenus::SubmenuEnd(),
     };
-    for (const EAssetType Type : FContentBrowserSteps::ContentTypes)
-    {
-        FMenuItem Item = FMenus::Action(FAssetThumbnails::GetTypeName(Type), EContentAction::ToggleFilterChip,
-            Data.FilterChips.Contains(Type), true);
-        Item.Value = FString(FAssetTypes::GetName(Type));
-        Items.Add(Item);
-    }
-    Items.Add(FMenus::SubmenuEnd());
-    return Items;
 }
 
 void FContentBrowser::SetFoldersWidth(FContentBrowserData& Data, MEditor& Editor, float Width, bool bDone)
@@ -310,15 +227,11 @@ TArray<FContentFolderView> FContentBrowser::GetFolders(const FContentBrowserData
     return Folders;
 }
 
-float FContentBrowser::GetFolderRowHeight(const FContentBrowserData& Data)
-{
-    return FUIStyles::GetMetrics(Data.bComfortableRows ? EUIDensity::Comfortable : EUIDensity::Compact).RowHeight;
-}
-
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FContentTileView> Tiles;
-    for (const FAssetEntry& Entry : Editor.GetApplication().GetAssetRegistry().GetEntries())
+    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    for (const FAssetEntry& Entry : Registry.GetEntries())
     {
         // In the shown folder or under it, of the chosen kind, with the search in its name or id
         const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
@@ -326,18 +239,20 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
             || EntryFolder.StartsWith(FString::Format("{}/", Data.Folder));
         const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
         const bool bSearch = Data.Search.IsEmpty()
-            || FPath::GetFileName(Entry.SourcePath).Contains(Data.Search, ECaseSensitivity::Insensitive)
+            || MAssetRegistry::GetDisplayName(Entry).Contains(Data.Search, ECaseSensitivity::Insensitive)
             || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
         if (!bInFolder || !bType || !bSearch)
         {
             continue;
         }
         FContentTileView Tile{.Id = Entry.Id,
-            .Name = FPath::GetFileName(Entry.SourcePath),
+            .Name = MAssetRegistry::GetDisplayName(Entry),
             .TypeName = FString(FAssetThumbnails::GetTypeName(Entry.Type))};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
-        Tile.Tooltip = Entry.SourcePath;
+
+        // The name, its kind and its file in Content with the extension
+        Tile.Tooltip = FString::Format("{}\n{}\nContent/{}", Tile.Name, Tile.TypeName, Registry.GetContentPath(Entry));
         Tiles.Add(MoveTemp(Tile));
     }
     return Tiles;

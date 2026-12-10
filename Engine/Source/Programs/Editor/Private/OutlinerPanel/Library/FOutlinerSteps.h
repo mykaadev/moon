@@ -11,8 +11,8 @@ public: // Functions
 
     // The list
 
-    /** Sorts the rows of List by their lowered names in SortNames, then by entity number, A to Z or Z to A */
-    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames, bool bDescending);
+    /** Sorts the rows of List A to Z by their lowered names in SortNames, then by entity number */
+    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
@@ -51,15 +51,9 @@ public: // Functions
     /** The folders that the shown world's entities are in, sorted */
     [[nodiscard]] static TArray<FString> GetWorldFolders(class MEditor& Editor);
 
-    /** Adds the Create Child submenu for the entity Reference */
-    static void AddCreateChildItems(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Reference);
-
     /** Adds the Move to Folder submenu, which moves Targets, for the menu of Entity */
     static void AddMoveToFolderItems(TArray<FMenuItem>& Items, const FOutlinerData& Data, class MEditor& Editor,
         MEntity Entity, FStringView Targets);
-
-    /** Adds the Prefab submenu: the actions of Entity's instance, or making one */
-    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, FStringView Reference);
 
     /** Moves the entities of the last entity menu into the folder typed, then clears it */
     static void MoveToNewFolder(FOutlinerData& Data, class MEditor& Editor);

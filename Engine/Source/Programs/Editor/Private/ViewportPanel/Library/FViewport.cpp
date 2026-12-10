@@ -2,14 +2,11 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
-#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
-#include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -158,7 +155,9 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         // One trace for both the menu's spot and the pick
         const FMeshHit Under = FViewportScene::PickMesh(Data, Editor, Mouse);
         Data.ContextPoint = Under.Entity.IsValid() ? Under.Location : Pane.View.UnprojectToGround(Mouse, Pane.PictureSize);
-        if (const MEntity Hit = Pick(Data, Editor, Mouse, &Under); Hit.IsValid() && !Editor.IsSelected(Hit))
+        const MEntity Hit = Pick(Data, Editor, Mouse, &Under);
+        Data.bContextOnEntity = Hit.IsValid();
+        if (Hit.IsValid() && !Editor.IsSelected(Hit))
         {
             Editor.Select(Hit);
         }
@@ -169,13 +168,6 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
 
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
-    const MEditorViewCamera& View = Data.GetPane().View;
-    const EEditorView Kind = View.GetPose().View;
-    const FString ViewKind = Kind == EEditorView::Top
-        ? FString("top-down \xC2\xB7 ortho")
-        : (View.GetPose().IsOrthographic()
-                  ? FString::Format("{} \xC2\xB7 ortho", FString(MEditorViewCamera::GetName(Kind)).ToLower())
-                  : FString("3D \xC2\xB7 perspective"));
     FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
     if (const MEntity Piloted =
             Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity();
@@ -185,11 +177,10 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
-        const TResult<FAssetEntry> Entry = FAssetCommands::FindAsset(
-            FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension),
-            Editor.GetApplication().GetAssetRegistry());
+        const TResult<FAssetEntry> Entry =
+            Editor.GetApplication().GetAssetRegistry().Resolve(Active.GetReference(), EAssetType::Prefab);
         Strip.Prefab = {
-            .Path = Active.GetReference(),
+            .Name = Active.GetName(),
             .Id = Entry.IsOk() ? Entry->Id.ToString() : FString(),
             .bCollision = FViewportMenus::IsCollisionShown(Editor),
             .bPivot = Data.bShowPivot,
@@ -203,13 +194,12 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         const bool bPrefab = File.IsPrefab();
         Strip.Tabs.Add({
             .Name = File.GetName(),
-            .Kind = bPrefab ? FString("prefab \xC2\xB7 isolated") : ViewKind,
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),
             .Tooltip = bPrefab ? FString::Format("The prefab {}, alone, with no scene around it. Saving it updates "
                                                  "every instance that did not change a value",
-                                     File.GetReference())
+                                     File.GetName())
                                : FString(Editor.IsPlaying() ? FStringView("The scene being played")
                                                             : FStringView("The open scene; + opens another one")),
         });
@@ -299,17 +289,6 @@ void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, const FViewportV
     Data.WaitingLook.Reset();
 }
 
-void FViewport::BrowseToPrefab(MEditor& Editor)
-{
-    const MSceneDocument& Active = Editor.GetActiveFile();
-    if (Active.IsPrefab())
-    {
-        (void)Editor.RunCommand("content.browse",
-            MCommandArguments().Set("asset",
-                FString::Format("{}/{}.{}", Active.GetReference(), Active.GetName(), MPrefabLibrary::FileExtension)));
-    }
-}
-
 void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
 {
     if (!Editor.IsPlaying())
@@ -373,7 +352,7 @@ FString FViewport::DescribeDrop(MEditor& Editor, FStringView Payload)
     {
         return FString();
     }
-    return FString::Format("Place {}", FPath::GetFileName(Entry->SourcePath));
+    return FString::Format("Place {}", MAssetRegistry::GetDisplayName(*Entry));
 }
 
 void FViewport::Drop(FViewportData& Data, MEditor& Editor, FStringView Payload, FVector2 Mouse)

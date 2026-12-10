@@ -31,9 +31,6 @@ struct FOutlinerData final
     /** Show the Id column */
     bool bShowIds = false;
 
-    /** Sort the labels from Z to A */
-    bool bDescending = false;
-
     /** The numbers of the folded entities */
     TArray<uint32> FoldedEntities{};
 

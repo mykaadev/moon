@@ -16,19 +16,10 @@ public: // Functions
     /** The user setting that keeps the width of the details */
     static constexpr FStringView DetailsWidthSetting = "editor.ContentBrowser.DetailsWidth";
 
-    /** The user setting that keeps how tall the folder rows are */
-    static constexpr FStringView RowsSetting = "editor.ContentBrowser.Rows";
-
     /** The user setting that keeps how big the tiles are */
     static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
 
-    /** The user setting that keeps whether the row of filter chips shows */
-    static constexpr FStringView FiltersSetting = "editor.ContentBrowser.Filters";
-
-    /** The user setting that keeps which kinds have a filter chip */
-    static constexpr FStringView FilterChipsSetting = "editor.ContentBrowser.FilterChips";
-
-    /** Every kind of asset, in the order of the filter chips */
+    /** Every kind of asset, in the order of the filter menu */
     static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook,
         EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
         EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
@@ -45,17 +36,14 @@ public: // Functions
     /** Forgets what was being done to the asset, when another one is selected */
     static void ResetSelectionState(FContentBrowserData& Data);
 
-    /** Shows Place without recording a step: its folder, and its asset selected and scrolled to */
-    static void Show(FContentBrowserData& Data, const FContentPlace& Place);
+    /** Shows Place without recording a step: its folder and its asset selected, scrolled to when bReveal */
+    static void Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal);
 
     /** Runs an action of the asset menu on the selected asset */
     [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
 
-    /** Runs an action of the view menu; Value names the kind for a filter chip */
+    /** Runs an action of the filter or ⋯ menu; Value names the kind for a filter */
     static void RunViewAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action, FStringView Value);
-
-    /** Gives the kind Type a filter chip, or takes its chip and its filter away, and saves the chips */
-    static void ToggleFilterChip(FContentBrowserData& Data, class MEditor& Editor, EAssetType Type);
 
     /** Opens the asset Entry through asset.open; a failure is the note */
     [[nodiscard]] static FRunResult OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);

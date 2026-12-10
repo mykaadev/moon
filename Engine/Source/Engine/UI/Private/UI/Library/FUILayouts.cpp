@@ -15,14 +15,6 @@ static constexpr unsigned char LevelDesignLayoutData[] = {
 #embed "../../../../../../Config/Layouts/LevelDesign.toml"
 };
 
-static constexpr unsigned char DebugLayoutData[] = {
-#embed "../../../../../../Config/Layouts/Debug.toml"
-};
-
-static constexpr unsigned char MinimalLayoutData[] = {
-#embed "../../../../../../Config/Layouts/Minimal.toml"
-};
-
 static constexpr unsigned char InsightsLayoutData[] = {
 #embed "../../../../../../Config/Layouts/Insights.toml"
 };
@@ -250,8 +242,6 @@ TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
     static const FPreset Presets[] = {
         {"Default", AsText(DefaultLayoutData)},
         {"Level design", AsText(LevelDesignLayoutData)},
-        {"Debug", AsText(DebugLayoutData)},
-        {"Minimal", AsText(MinimalLayoutData)},
         {"Insights", AsText(InsightsLayoutData)},
     };
     return Presets;

@@ -168,7 +168,9 @@ TResult<FCommandResult> MWorldCommandRunner::List(const MCommandArguments&)
     TArray<FString> Lines;
     GetWorld().Each<FNameComponent>(
         [this, &Lines](MEntity Entity, const FNameComponent&)
-    { Lines.Add(DescribeEntity(Entity)); });
+    {
+        Lines.Add(DescribeEntity(Entity));
+    });
     Lines.Sort();
     return FCommandResult{
         .Message = Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n")};
@@ -314,18 +316,18 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
     const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
     const FCommandInput Entity = FWorldCommands::GetEntityInput();
     const FCommandInput Entities = FWorldCommands::GetEntitiesInput();
-    const FCommandInput Name{.Name = "name", .Type = "FString", .bRequired = true};
+    const FCommandInput Name{.Name = "name", .Type = "text", .bRequired = true};
     Commands.Register({.Id = "entity.create",
         .Title = "Create Entity",
         .Category = "Entity",
         .Description = "Adds an entity with a transform to the world.",
         .Shortcut = "Ctrl Shift N",
         .Inputs = {{.Name = "name",
-                       .Type = "FString",
+                       .Type = "text",
                        .Description = "Its name; a number follows when another entity has it. Without it, \"Entity\""},
             {.Name = "parent", .Type = "entity", .Description = "The entity it goes under"},
             {.Name = "location",
-                .Type = "FVector",
+                .Type = "vector",
                 .Description = "Where it goes, such as [0, 120, 0]. Without it, the middle of the view"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -339,7 +341,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Rename)});
     Commands.Register({.Id = "entity.delete",
-        .Title = "Delete Entities",
+        .Title = "Delete",
         .Category = "Entity",
         .Description = "Removes entities and their children.",
         .Shortcut = "Del",
@@ -349,7 +351,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Delete)});
     Commands.Register({.Id = "entity.duplicate",
-        .Title = "Duplicate Entity",
+        .Title = "Duplicate",
         .Category = "Entity",
         .Description = "Adds a copy of an entity and its registered components, under the same parent; without "
                        "--entity, a copy of each selected entity.",
@@ -384,7 +386,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
                        "transform and are not part of the game.",
         .Inputs = {Entities,
             {.Name = "folder",
-                .Type = "FString",
+                .Type = "text",
                 .Description = "The folder, such as Enemies. Without it, the entities leave their folder"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -402,7 +404,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
         .Title = "Rename Folder",
         .Category = "Entity",
         .Description = "Renames an Outliner folder, for every entity in it.",
-        .Inputs = {{.Name = "folder", .Type = "FString", .bRequired = true}, Name},
+        .Inputs = {{.Name = "folder", .Type = "text", .bRequired = true}, Name},
         .bUndoable = true,
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MWorldCommandRunner::RenameFolder)});

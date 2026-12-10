@@ -7,7 +7,6 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
     : SEditorPanel(InEditor)
 {
@@ -21,7 +20,7 @@ TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
         .Group = "Scene",
         .Icon = EUIIcon::Prefab,
         .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
+        .bOpenByDefault = false,
         .Draw = [this]()
     {
         Draw();

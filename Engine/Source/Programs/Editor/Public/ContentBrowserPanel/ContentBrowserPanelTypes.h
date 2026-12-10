@@ -37,22 +37,6 @@ struct FContentCrumbView final
     bool bCurrent = false;
 };
 
-// A chip that shows only one kind of asset, or every kind
-struct FContentTypeChipView final
-{
-    /** The kind's name for people, such as "Sound" */
-    FString Label{};
-
-    /** The kind it filters by */
-    EAssetType Type = EAssetType::Texture;
-
-    /** The kind's color */
-    FColor Color{};
-
-    /** True while it filters */
-    bool bOn = false;
-};
-
 // A folder of Content, as the tree shows it
 struct FContentFolderView final
 {
@@ -78,7 +62,7 @@ struct FContentTileView final
     /** The asset */
     FAssetId Id{};
 
-    /** Its file's name */
+    /** Its name, without the extension */
     FString Name{};
 
     /** Its kind's name */
@@ -90,7 +74,7 @@ struct FContentTileView final
     /** True when it is the selected asset */
     bool bSelected = false;
 
-    /** Its file and what a double click does */
+    /** Its name, kind and file in Content, and what a double click does */
     FString Tooltip{};
 };
 
@@ -110,7 +94,10 @@ struct FContentDependencyView final
     /** The asset pointed at */
     FAssetId Id{};
 
-    /** Its path in Content */
+    /** Its name, without the extension */
+    FString Name{};
+
+    /** Its file in Content, such as Content/Meshes/Crate.glb */
     FString Path{};
 };
 
@@ -140,15 +127,6 @@ struct FContentDetailsView final
 
     /** Its path in Content */
     FString Path{};
-
-    /** The start of its id */
-    FString ShortId{};
-
-    /** Its whole id */
-    FString FullId{};
-
-    /** The name of the file that keeps its id */
-    FString MetaFile{};
 
     /** The last command's message about it */
     FString Note{};
@@ -208,19 +186,14 @@ enum class EContentAction : uint8
 {
     Open,
     PlaceInScene,
-    OpenInApp,
-    ShowInFolder,
+    ShowInFileManager,
     Rename,
     Duplicate,
     ShowReferences,
-    CopyId,
     Delete,
-    RowsCompact,
-    RowsComfortable,
     TilesSmall,
     TilesMedium,
     TilesLarge,
-    ToggleFilters,
-    ToggleFilterChip, // Value: the kind's name, as .meta files write it
+    ToggleType, // Value: the kind's name, as .meta files write it
     ClearFilters,
 };

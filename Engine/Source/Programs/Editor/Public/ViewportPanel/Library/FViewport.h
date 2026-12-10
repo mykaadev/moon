@@ -86,9 +86,6 @@ public: // Functions
     /** Takes back the panes and cameras that WriteViews gave, keeping them through the next document check */
     static void ReadViews(FViewportData& Data, class MEditor& Editor, const FViewportViews& Views);
 
-    /** Shows the active prefab in the Content Browser, through content.browse */
-    static void BrowseToPrefab(class MEditor& Editor);
-
     /** Shows or hides the active prefab's origin */
     static void TogglePivot(FViewportData& Data) { Data.bShowPivot = !Data.bShowPivot; }
 

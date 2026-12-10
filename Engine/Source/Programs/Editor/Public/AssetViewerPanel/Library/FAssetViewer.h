@@ -10,10 +10,9 @@
 // The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
 // in a world of its own under a fixed sun and sky, moved by the editor's perspective navigation,
 // with its collision, sockets and bounds drawn in the scene; a texture shows its picture and a
-// sound plays. The command asset.open opens every kind: scenes and prefabs where they are edited,
-// the rest here
+// sound plays. It opens through the command asset.view
 //
-//     (void)Editor.GetCommands().Run("asset.open", MCommandArguments().Set("asset", "Meshes/Rover"));
+//     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
 //     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false);
 //     const TArray<FAssetFactSectionView> Facts = FAssetViewer::GetFacts(Data, Editor);
 class FAssetViewer final
@@ -24,16 +23,13 @@ public: // Functions
     /** The id of the panel */
     static constexpr FStringView PanelId = "Assets.Viewer";
 
-    /** Registers asset.open, which opens an asset */
+    /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);
 
     /** Stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);
 
-    /**
-     * Opens Asset, a path in Content or an id: a scene in the viewport and a prefab in a tab of its own, both refused
-     * while playing; anything else in the viewer, a mesh in a new preview world, with the panel brought to the front
-     */
+    /** Opens Asset, a name, a path in Content or an id, in the viewer: a mesh in a new preview world, with the panel brought to the front */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
 
     /** Plays the shown sound once, stopping it first if it plays */
@@ -68,14 +64,20 @@ public: // Functions
      * exposure, never the open scene's light, so every mesh is seen the same way; with its collision, sockets and
      * box, and the grid in GridColor when it is shown
      */
-    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, class MEditor& Editor, ESceneViewMode Mode, FColor GridColor);
+    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, ESceneViewMode Mode, FColor GridColor);
 
     /** The Show menu: Grid, Bounds and Sockets, then the view modes and the debug drawing every view shares */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the Show menu: Grid, Bounds and Sockets change the viewer only; the rest change every view */
     [[nodiscard]] static FRunResult RunMenuItem(
-        FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
+        FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
+
+    /** The ⋯ menu of the shown asset: Browse to Asset, Copy Path, Show in File Manager and Open in Default App */
+    [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Runs an item of the ⋯ menu on the shown asset */
+    [[nodiscard]] static FRunResult RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     /** Reads again what points at the shown asset when something changed since it was last read */
     static void Refresh(FAssetViewerData& Data, class MEditor& Editor);

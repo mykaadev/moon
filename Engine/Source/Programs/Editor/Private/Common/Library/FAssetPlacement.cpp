@@ -66,7 +66,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     // A prefab or a scene, as an instance
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Local.X, Local.Y, Local.Z);
     const MScopedTransaction Transaction(Editor.GetTransactions(),
-        FString::Format("Place {}", FPath::GetBaseFileName(Entry.SourcePath)), EChangeSource::Editor);
+        FString::Format("Place {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor);
     return Editor
         .RunCommand("prefab.place",
             WithParent(MCommandArguments().Set("prefab", Entry.Id.ToString()).Set("location", At), Parent))
@@ -114,7 +114,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     FVector2 Size;
     if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
     {
-        const MEntity Sprite = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
+        const MEntity Sprite = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
         Sprite.Add<FTransformComponent>({});
         Sprite.Add<FSpriteComponent>({.Texture = Texture->Id, .Size = Size});
         if (Flipbook != nullptr)
@@ -126,7 +126,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     if (Entry.Type == EAssetType::Mesh)
     {
         Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
-        const MEntity Mesh = World.CreateEntity(FPath::GetBaseFileName(Entry.SourcePath));
+        const MEntity Mesh = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
         Mesh.Add<FTransformComponent>({});
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
         return Mesh;
@@ -175,7 +175,7 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
     const FAssetEntry* Flipbook, MEntity Parent)
 {
     // Named after the asset placed: the flipbook, or the texture
-    const FString Name = FPath::GetBaseFileName(Flipbook != nullptr ? Flipbook->SourcePath : Entry.SourcePath);
+    const FString Name = MAssetRegistry::GetDisplayName(Flipbook != nullptr ? *Flipbook : Entry);
     if (Editor.IsPlaying())
     {
         // The play world keeps no history: the components go straight on
@@ -207,7 +207,7 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
 void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, MEntity Parent)
 {
     const FVector Place = GetRestingPoint(Editor, Entry, Location);
-    const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
+    const FString Name = MAssetRegistry::GetDisplayName(Entry);
     if (Editor.IsPlaying())
     {
         // The play world keeps no history: the component goes straight on
@@ -251,4 +251,29 @@ void FAssetPlacement::AddComponent(MEditor& Editor, FStringView Reference, FStri
 void FAssetPlacement::SetProperty(MEditor& Editor, FStringView Reference, FStringView Path, FStringView Value)
 {
     (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Value));
+}
+
+TResult<FAssetId> FAssetPlacement::FindAssetOf(MEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return MakeError("Select an entity first.");
+    }
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    {
+        return Link->Prefab;
+    }
+    if (const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>())
+    {
+        return Mesh->Mesh;
+    }
+    if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
+    {
+        return Sprite->Texture;
+    }
+    if (const FFlipbookComponent* const Flipbook = Entity.Find<FFlipbookComponent>())
+    {
+        return Flipbook->Flipbook;
+    }
+    return MakeError("{} has no asset.", Entity.GetName());
 }

@@ -101,11 +101,35 @@ TEST_CASE("The Asset Viewer's facts column lists a mesh's geometry, levels, mate
     CHECK(Sections[4].Facts[0].Value == "One.");
 }
 
+TEST_CASE("The Asset Viewer folds neighboring material slots that show as many images into one row")
+{
+    FMeshData Mesh = FAssetViewerTest::MakeTriangle();
+    Mesh.Materials.SetNum(0);
+    for (int32 Slot = 0; Slot < 3; ++Slot)
+    {
+        Mesh.Materials.Add({.BaseColorImage = 0});
+    }
+    Mesh.Materials.Add({});
+    TArray<FAssetFactSectionView> Sections;
+    FAssetViewer::AddMeshFacts(Sections, Mesh, FAssetViewerData());
+    const FAssetFactSectionView* const Materials = Sections.FindByPredicate([](const FAssetFactSectionView& Section)
+    {
+        return Section.Name == "Materials";
+    });
+    REQUIRE(Materials != nullptr);
+    REQUIRE(Materials->Facts.Num() == 2);
+    CHECK(Materials->Facts[0].Label == "Slots 0 to 2");
+    CHECK(Materials->Facts[0].Value == "1 image each");
+    CHECK(Materials->Facts[1].Label == "Slot 3");
+    CHECK(Materials->Facts[1].Value == "Color only");
+}
+
 TEST_CASE("File sizes read as bytes, kilobytes or megabytes")
 {
     CHECK(FEditorText::FormatBytes(740) == "740 B");
     CHECK(FEditorText::FormatBytes(84 * 1024) == "84 KB");
     CHECK(FEditorText::FormatBytes(2 * 1024 * 1024 - 100 * 1024) == "1.9 MB");
+    CHECK(FEditorText::FormatBytes(1024 * 1024 - 1) == "1.0 MB");
 }
 
 TEST_CASE("The Asset Viewer's preview world holds only the mesh, at the origin")

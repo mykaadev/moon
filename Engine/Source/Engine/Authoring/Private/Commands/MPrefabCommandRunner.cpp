@@ -12,7 +12,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
                        "first instance. Instances under it nest in the prefab, and an instance's root makes a variant "
                        "of its prefab.",
         .Inputs = {Entity,
-            {.Name = "name", .Type = "FString", .Description = "The prefab's name; left out, the entity's"},
+            {.Name = "name", .Type = "text", .Description = "The prefab's name; left out, the entity's"},
             {.Name = "folder", .Type = "folder in Content", .Description = "Left out, Prefabs"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -23,10 +23,11 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
         .Description = "Places an instance of a prefab, or of a scene: its entities, which follow it, under a new root "
                        "named after the scene.",
         .Inputs = {{.Name = "prefab",
-                       .Type = "asset id or path",
+                       .Type = "asset",
                        .bRequired = true,
-                       .Description = "A prefab or a scene, such as Prefabs/Rock or Scenes/Arena"},
-            {.Name = "location", .Type = "FVector"},
+                       .Description = "A prefab or a scene: its name, its path in Content such as Prefabs/Rock, or "
+                                      "its id"},
+            {.Name = "location", .Type = "vector"},
             {.Name = "parent", .Type = "entity"}},
         .bUndoable = true,
         .CanRun = CanEdit,
@@ -54,7 +55,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MPrefabCommandRunner::Revert)});
     Commands.Register({.Id = "prefab.unpack",
-        .Title = "Unpack Prefab",
+        .Title = "Unpack",
         .Category = "Prefab",
         .Description = "Makes an instance's entities plain entities, which no longer follow the prefab; the instances "
                        "it held stay instances.",

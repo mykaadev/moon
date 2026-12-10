@@ -181,7 +181,7 @@ A type the table cannot hold (a pointer, a list of lists) stops the build with a
 | --- | --- |
 | What it buys | no generated files and no build step; a new property works in every tool as soon as it is marked; a type's table costs one walk per run |
 | The catch | needs a compiler with C++26 reflection (GCC 16 with `-freflection`); every value is reached through an untyped address and a function pointer, which is fine for tools and files but much slower than reading the member, so gameplay reads its members directly |
-| How to see it | Details shows the table row by row; right-click a row for **Show in C++ Source** |
+| How to see it | Details shows the table row by row |
 
 ### Edit conditions
 
@@ -210,7 +210,7 @@ Who uses which call:
 | --- | --- |
 | `Write` | scenes and prefabs (each component's table), save games, undo (each entity's state before and after) |
 | `WriteDifferences` | a prefab instance or nested scene: only what differs from its source |
-| `WriteValue`, `ReadValue` | one value: commands such as `property.set`, and Details' **Copy Value** and **Paste Value** |
+| `WriteValue`, `ReadValue` | one value: commands such as `property.set`, and Details' **Copy** and **Paste** |
 | `WriteDocument`, `ReadDocument` | a file of one table: the [game settings](Assets.md#game-settings) and the editor's session |
 
 Copies between entities do not go through text: `CopyParts` copies in memory ([parts](#components-and-behaviors-in-tools)).
@@ -219,7 +219,7 @@ Copies between entities do not go through text: `CopyParts` copies in memory ([p
 | --- | --- |
 | What it buys | small files that show exactly what was changed; saving twice gives the same bytes, so version control shows real changes only; a changed default reaches every file that never set the value |
 | The catch | changing a default changes every object that kept it, often silently; a list that differs is written whole |
-| How to see it | Details marks each value that differs from its default or its prefab, and its **Changed** button shows only those; a row's right-click menu has **Reset to Default** and **Revert to Prefab Value**, each naming the value it goes back to |
+| How to see it | Details shows ↺ beside each value that differs from its default or its prefab; a row's right-click menu has **Reset to Default**, or **Revert to** the prefab on an instance, and its tooltip names the value it goes back to |
 
 ## Next
 

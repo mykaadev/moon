@@ -46,9 +46,9 @@ void SDeveloperTools::Start()
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            DrawStatsPanel();
-        },
+    {
+        DrawStatsPanel();
+    },
     });
     Panels.Register({
         .Id = FString(LogPanelId),
@@ -58,9 +58,9 @@ void SDeveloperTools::Start()
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
-        {
-            DrawLogPanel();
-        },
+    {
+        DrawLogPanel();
+    },
     });
     Console.Start();
     InputPanel.Start();
@@ -99,7 +99,12 @@ void SDeveloperTools::DrawMenuBar()
     if (SUI::BeginMenu("Window"))
     {
         SUI::PanelMenuItems();
-        SUI::LayoutMenuItems();
+        SUI::Separator();
+        if (SUI::BeginMenu("Layout"))
+        {
+            SUI::LayoutMenuItems();
+            SUI::EndMenu();
+        }
         SUI::EndMenu();
     }
     if (SUI::BeginMenu("View"))
@@ -108,7 +113,6 @@ void SDeveloperTools::DrawMenuBar()
         SUI::EndMenu();
     }
     SUI::Text(FString::Format("{} hides this", MInput::GetKeyName(Data.ToggleKey.GetValue())), EUITone::Faint);
-    SUI::LayoutStatus();
     SUI::EndMainMenuBar();
 }
 
