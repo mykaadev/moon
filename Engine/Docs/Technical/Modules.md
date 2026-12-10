@@ -1,0 +1,230 @@
+# Modules
+
+The code of `moon` consists of modules, such as `Audio` or `Physics3D`. The code of your game is a module too. A module can add components, commands and settings to the engine, and the engine finds it without a list that you must edit.
+
+## What a module looks like
+
+A module is a folder:
+
+```text
+Source/Weather/
+    CMakeLists.txt          The name of the module and the modules that it uses
+    Public/                 Headers that other modules can include
+    Private/                All other code
+        MWeatherModule.cpp  Adds the module to the engine
+    Tests/                  Tests, if the module has any
+```
+
+## Make a module
+
+A new project already has one module. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
+
+1. In your project, make the folder `Source/Weather`.
+
+2. Add a `CMakeLists.txt` with the modules that yours uses:
+
+   ```cmake
+   engine_module(Weather
+       PUBLIC_DEPS Core World
+   )
+   ```
+
+3. Add a component in `Public/Weather/FRainComponent.h`:
+
+   ```cpp
+   #pragma once
+
+   #include "CoreMinimal.h"
+   #include "Reflection/PropertyMarkers.h"
+
+   struct FRainComponent final
+   {
+       MPROPERTY(EditAnywhere, Tooltip("How much rain falls"))
+       float Amount = 1.0f;
+   };
+   ```
+
+4. Add `Private/MWeatherModule.cpp`. The file must have the name of the module between `M` and `Module`:
+
+   ```cpp
+   #include "Components/MComponentRegistry.h"
+   #include "Modules/MModule.h"
+   #include "Weather/FRainComponent.h"
+
+   class MWeatherModule final : public MModule
+   {
+   public:
+       void RegisterTypes(MComponentRegistry& Types) override
+       {
+           Types.Register<FRainComponent>();
+       }
+   };
+
+   IMPLEMENT_MODULE(MWeatherModule)
+   ```
+
+5. To use `FRainComponent` in your game module, add `Weather` to the `PUBLIC_DEPS` of the game module.
+
+6. Build the project. In the editor, **Add** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Reflection](Reflection.md).
+
+## Use another module
+
+To include the headers of a module, add its name to your `CMakeLists.txt`:
+
+| Key | Use it when |
+| --- | --- |
+| `PUBLIC_DEPS` | Your `Public` headers include the other module |
+| `PRIVATE_DEPS` | Only your `.cpp` files include it |
+| `TEST_DEPS` | Only your tests include it |
+
+Two modules must not use each other. If they do, move the code that both need into a third module.
+
+## Add things to the engine
+
+Your module class overrides one or more of these functions:
+
+| Function | What you do in it |
+| --- | --- |
+| `Register` | Add commands and panels |
+| `RegisterTypes` | Add components, behaviors and other types |
+| `Startup` | Add subsystems and settings |
+| `Shutdown` | Stop what `Startup` started |
+
+### Types
+
+```cpp
+void RegisterTypes(MComponentRegistry& Types) override
+{
+    Types.Register<FRainComponent>();                  // A component or a behavior
+    Types.RegisterSceneSettings<FWeatherSettings>();   // Values that each scene has once
+    Types.RegisterStruct<FWeatherGameSettings>();      // Values in a data file
+}
+```
+
+### Commands
+
+```cpp
+#include "Commands/MCommandArguments.h"
+#include "Commands/MCommands.h"
+#include "Modules/MRegistries.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.Get<MCommands>().Register({
+        .Id = "weather.report",
+        .Title = "Report the Weather",
+        .Category = "Weather",
+        .Description = "Shows the weather.",
+        .Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+        {
+            return FCommandResult{.Message = "It rains."};
+        },
+    });
+}
+```
+
+The command is then in the console and in the editor. [Editor](Editor.md) shows how to give it a menu item and a shortcut.
+
+### Panels
+
+Add `UI` to the `PRIVATE_DEPS` of the module first.
+
+```cpp
+#include "Modules/MRegistries.h"
+#include "UI/MUIPanelRegistry.h"
+#include "UI/Widgets/SUI.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.Get<MUIPanelRegistry>().Register({
+        .Id = "Weather.Status",
+        .Title = "Weather",
+        .Draw = []() { SUI::Text("It rains."); },
+    });
+}
+```
+
+[Tool UI](ToolUI.md) shows what you can draw in a panel.
+
+### Settings
+
+```cpp
+#include "Modules/FModuleContext.h"
+#include "Settings/MSettings.h"
+
+void Startup(const FModuleContext& Context) override
+{
+    Wind = Context.Settings.Register<float>(
+        {.Name = "weather.Wind", .Description = "The speed of the wind"}, 5.0f);
+}
+
+TSetting<float> Wind;
+```
+
+Read the value with `Wind.Get()`. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+
+### Subsystems
+
+A subsystem is code that runs in each world. To learn how to write one, refer to [World](World.md).
+
+```cpp
+void Startup(const FModuleContext& Context) override
+{
+    Context.Types.RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
+}
+```
+
+`FModuleContext` also gives you the audio, the asset loader, the jobs and the other systems of the engine.
+
+## Engine modules
+
+| Module | Responsibility | Uses |
+| --- | --- | --- |
+| `Core` | Basic types, files, the log, settings, commands, jobs | |
+| `Assets` | Finds and loads assets | `Core` |
+| `World` | Entities, components, scenes, prefabs | `Core`, `Assets` |
+| `Platform` | The window, processes, file dialogs | `Core` |
+| `UI` | Panels of the editor and of developer tools | `Core` |
+| `Input` | Keyboard, mouse and gamepad | `World`, `UI`, `Platform` |
+| `Audio` | Sounds and music | `World` |
+| `Physics2D` | 2D collision and movement | `World` |
+| `Physics3D` | 3D collision and movement | `World` |
+| `Terrain` | Landscapes | `World`, `Physics3D` |
+| `Rendering` | Draws the world | `World`, `UI`, `Platform` |
+| `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
+| `Application` | The main loop and `MGame` | All modules above |
+| `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D` |
+| `Projects` | Reads and makes project files | `Assets` |
+| `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
+
+A game module usually uses `Application`, which gives it all modules above it in the table.
+
+## How it works
+
+1. The build finds each module in `Source` of the engine and of your project.
+2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
+3. The program calls `Register` on all modules, then `RegisterTypes` on all, then `Startup` on all.
+4. When the program ends, it calls `Shutdown` in the opposite order.
+
+The command-line program of a project does not call `Startup`. Refer to [Command Line](CommandLine.md).
+
+## Debug
+
+| Problem | Cause |
+| --- | --- |
+| **Add** in **Details** does not show your component | `RegisterTypes` does not register it, or the editor is not built again |
+| The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
+| "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
+| The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
+
+At the start, the log shows the line `Started the modules:` with the modules in their order.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MModule` | The base class of each module |
+| `MRegistries` | Gives a module the lists of commands and panels |
+| `FModuleContext` | Gives a module the systems of the engine |
+
+The code is in `Engine/Source/Engine/Core/Public/Modules`.

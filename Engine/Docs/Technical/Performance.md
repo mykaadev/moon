@@ -1,0 +1,120 @@
+# Performance
+
+This page lists how `moon` makes a game fast, and what each method costs. The last section tells you how to make your own game faster.
+
+The engine uses most methods automatically. Know them anyway: each works only when your content lets it. To measure your game first, see [Profiling](Profiling.md).
+
+The column **See it** gives a [view](Views.md) to type in the console, a counter in Insights, or a [setting](SettingsAndConsole.md) that turns the method off.
+
+## Drawing
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| GPU culling | The GPU skips each part of a mesh that is out of view. The CPU does not test objects | Does not apply to sprites | `show culling.freeze` |
+| Occlusion culling | Skips meshes that are behind other things | An extra GPU pass. Perspective cameras only | `show occlusion`, `r.OcclusionCulling` |
+| Levels of detail | A distant mesh uses fewer triangles | You must make the simpler versions. Terrain makes its own | `show lod`, `r.LodError` |
+| Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |
+| Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
+| Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
+| Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
+| Lamp limit | At most 32 point and spot lights draw in a view | The farthest lamps disappear | `show lights`, `Render.Lights.Dropped` |
+| Frames in flight | The CPU prepares a frame while the GPU draws the one before | The picture is one frame late | The GPU row in Insights |
+
+## Shadows
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Cascades | Sharp shadows near the camera, and less work far from it | The scene draws one time for each cascade | `show cascades` |
+| Cached far shadows | The engine keeps the far cascade, and draws again only the regions that changed | More GPU memory. No benefit while the sun turns or the camera moves quickly | `show shadow.regions`, `r.ShadowCache` |
+| Shadow culling | Skips meshes that cannot cast into the view, and meshes that are too small to see | A very small object can lose its shadow | `show shadow.volumes` |
+| Simpler shadow meshes | Shadows also use levels of detail | Needs the levels of detail of the mesh | `Render.ShadowTriangles` |
+
+## World
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Compact storage | Components of one type are together in memory, so loops are fast | A pointer to a component does not stay valid | |
+| Change lists | Physics, rendering and transforms examine only what changed | `Edit` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
+| Step limit | A slow frame cannot cause an endless number of fixed steps | The game goes into slow motion | `p.MaxStepsPerFrame` |
+
+## Loading
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Background loads | Worker threads read and decode files while the game runs | An object can appear late | The worker rows in Insights |
+| Cooked models | Models load faster, and their pictures use less memory | Run `asset.cook` again after you change a model | `Assets.CookedHits`, `-NoCooked` |
+| Shared assets | Each asset loads one time, for all entities that use it | It stays in memory while the game uses it | `show textures` |
+
+## Physics
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Worker threads | The physics of one step uses many cores | Your code cannot run at that time | The worker rows in Insights |
+| Sleep | Bodies at rest cost almost nothing | A touch wakes a body | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
+| Shared shapes | All copies of a mesh use one collision shape | | `show colliders` |
+| Fixed steps | Physics can run less often than the picture. The engine blends between steps | A high step rate costs more in each frame | `p.FixedStepRate` |
+
+## Terrain
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Chunks | Each piece of terrain has its own culling and detail | More pieces to draw | `show lod`, `Terrain.Chunks` |
+| Worker threads | Terrain changes do not stop the game | A change appears a little later | The worker rows in Insights |
+| Kept chunks | Only the chunks that changed build again | A chunk with a hole always has full detail | `show lod` |
+| Scatter density | Players with slow computers can use fewer objects | Each object is an entity | `scatter.Density` |
+
+## Memory
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Compressed textures | Less GPU memory | Only for the pictures in cooked models | `Render.TextureMemory` |
+| Release at scene load | Mesh data that the new scene does not need leaves the CPU memory | Meshes and textures stay in GPU memory | `show textures` |
+
+## Make your game faster
+
+Do these in order, and measure after each change.
+
+### 1. Find which side is slow
+
+The CPU and the GPU work at the same time, and the slower one sets the frame rate. If `Render.WaitForGpu` is wide in Insights, the GPU is slow. If not, the CPU is slow.
+
+### 2. If the CPU is slow
+
+- Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event.
+- Find other entities and subsystems one time, in `OnSetup` or `OnStart`, and keep them.
+- Read a component with `Get`. Use `Edit` only when you write a new value.
+- For thousands of equal things, do not give each one a behavior. Write one subsystem that uses `World.Each`.
+- Disable behaviors that have nothing to do.
+- Use simple collision shapes, such as boxes. Let bodies sleep: do not set their velocity in each step.
+- Move heavy calculations to a [job](Jobs.md).
+
+### 3. If the GPU is slow
+
+- Type `show complexity`. Where many transparent things overlap, use fewer.
+- Type `show lod`. Give detailed meshes [levels of detail](Rendering3D.md).
+- Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
+- Use fewer lamps, with shorter ranges.
+- Use cut-out materials only where necessary. They also make shadows slower.
+
+### 4. If there are too many draw calls
+
+- Use the same few meshes and materials many times.
+- Put small sprites together in one texture, and give sprites of one texture the same `DrawOrder`.
+
+### 5. If the game stops for a moment
+
+- Use the `Request` functions, which load in the background, and not the `Load` functions. See [Assets](Assets.md).
+- Load what a level needs before the player can see it.
+- Run `asset.cook` in the editor.
+- Create many entities over some frames, and not all in one.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MWorldRenderer` | Draws a scene |
+| `MMeshTracker` | Finds the meshes that changed |
+| `MAssetLoader` | Loads models on worker threads |
+| `MJobSystem` | Runs work on worker threads |
+
+Drawing is in `Engine/Source/Engine/Rendering`. Each other area is in the module with its name.

@@ -1,0 +1,97 @@
+# 7. Making Things Collide
+
+**Guide 7 of 13** · Previous: [Reading Input](06-ReadingInput.md) · Next: [Making a Prefab](08-MakingAPrefab.md)
+
+In this guide, the ship collects the coin when they touch.
+
+For this, both need a **collider**, the shape that the physics uses. The coin's collider will be a **sensor**. A sensor notices a touch, but it does not push anything away.
+
+## Before you start
+
+- Make the ship fly, as in [guide 6](06-ReadingInput.md).
+
+## 1. Count the coins
+
+The ship must remember how many coins it has.
+
+1. Open `MShip.h`.
+2. Add this variable below `Speed`:
+
+```cpp
+/** How many coins it has */
+MPROPERTY(VisibleAnywhere)
+int32 Coins = 0;
+```
+
+`VisibleAnywhere` shows the number in Details, but nobody can change it there.
+
+## 2. Write the coin's behavior
+
+1. Make `MCoin.h` in the `Behaviors` folder:
+
+```cpp
+#pragma once
+
+#include "Behaviors/MShip.h"
+#include "Physics2D/Components/Physics2DComponents.h"
+#include "World/MBehavior.h"
+
+// A coin that the ship collects when they touch
+class MCoin final : public MBehavior
+{
+public: // Functions
+    void OnSetup() override
+    {
+        GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MCoin::OnTouchBegin);
+    }
+
+    void OnTouchBegin(const FTouch2D& Touch)
+    {
+        if (MShip* Ship = Touch.Other.FindBehavior<MShip>())
+        {
+            ++Ship->Coins;
+            GetEntity().Destroy();
+        }
+    }
+};
+```
+
+`OnSetup` runs one time. It asks the physics to call `OnTouchBegin` when something touches the coin. `Touch.Other` is the entity that touched it. If that entity is a ship, the ship gets one coin and the coin disappears.
+
+2. Register `MCoin` in `MCoinPilotModule.cpp`.
+3. Save the scene, then press `Ctrl Alt R`.
+
+## 3. Add the colliders
+
+1. Select *Ship*.
+2. Add a **Collider 2D** component.
+3. Set its **Radius** to `45`.
+4. Select *Coin*.
+5. Add a **Collider 2D** component.
+6. Set its **Radius** to `32`.
+7. Switch on **Sensor**.
+8. Add the **Coin** behavior.
+9. Save the scene.
+
+Sometimes it helps to see the shapes. Here is a rock from *MoonMiner*, with a circle for its collider:
+
+![A round rock with a thin circle around it, next to the values of its collider](Images/Guide-Collide.png)
+
+## 4. Play
+
+1. Press `Alt P`.
+2. Click *Ship* in the Outliner, and look at **Coins** in Details.
+3. Click the Viewport, then fly into the coin.
+
+The coin disappears, and **Coins** changes to 1.
+
+> [!NOTE]
+> Does nothing happen? Make sure that the coin has all three parts: a collider, **Sensor** switched on, and the **Coin** behavior.
+
+## Result
+
+The game has a goal: collect the coin. [Physics 2D](../Technical/Physics2D.md) tells you about walls, gravity and other shapes.
+
+## Next
+
+[Guide 8: Making a Prefab](08-MakingAPrefab.md)

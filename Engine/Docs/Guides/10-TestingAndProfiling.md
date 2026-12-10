@@ -1,0 +1,80 @@
+# 10. Testing and Profiling
+
+**Guide 10 of 13** · Previous: [Showing a Score](09-ShowingAScore.md) · Next: [Sharing a Game](11-SharingAGame.md)
+
+In this guide, you check two things about your game: that the code is correct, and that the game is fast.
+
+## Before you start
+
+- Finish the game from [guide 9](09-ShowingAScore.md).
+
+## 1. Write a test
+
+A **test** is a small piece of code that runs your code and checks the result. This one checks that `MSpin` turns an entity by 90 degrees in one second.
+
+1. Make a folder called `Tests` in `Source/CoinPilot`.
+2. Make a file called `SpinTests.cpp` in it:
+
+```cpp
+#include "Behaviors/MSpin.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+TEST_CASE("Spin turns its entity")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MEntity Coin = World->CreateEntity("Coin");
+    Coin.Add<FTransformComponent>({});
+    Coin.AddBehavior<MSpin>().Speed = 90.0f;
+
+    World->Update(1.0f);
+
+    const FRotator Turned = Coin.Get<FTransformComponent>().Local.Rotation.ToRotator();
+    CHECK(Turned.Yaw == doctest::Approx(90.0f));
+}
+```
+
+The test makes a world without a window, puts one coin in it and lets one second go by. *Yaw* is the angle around the Z axis.
+
+## 2. Run the test
+
+1. Close the Editor.
+2. Run this command in the `moon` folder:
+
+```sh
+Engine/Build.sh --project Projects/CoinPilot --test
+```
+
+The command builds the project, then runs your test and some tests of its own. The last lines tell you how many tests passed.
+
+3. Change `90.0f` in the `CHECK` line to `80.0f`, and run it again. The test fails and shows the two numbers.
+4. Change the number back.
+
+## 3. Find slow frames
+
+A game draws a picture, called a **frame**, many times each second. For 60 frames each second, a frame has 16.7 milliseconds. **Insights** is the tool that shows where this time goes.
+
+1. Open CoinPilot in the Editor.
+2. Press `Alt P`.
+3. Select **Window > Debug > Insights**.
+4. Click **Record**.
+5. Wait some seconds, then click **Stop Recording**.
+
+![Insights, with a row of bars for the frames and a list of timers below it](Images/Guide-Insights.png)
+
+6. Click the tallest bar. Each bar is one frame, and a tall bar is a slow frame.
+7. Read the **Timers** list. It shows the parts of that frame and the time of each one.
+
+> [!TIP]
+> Ignore `Present` when you look for a problem. Usually it is only the game's wait for the screen.
+
+CoinPilot is so small that all its frames are fast. In a larger game, this is how you find the slow part.
+
+## Result
+
+You have a test that protects your code, and you know where to look when a game is slow. [Profiling](../Technical/Profiling.md) explains Insights in full.
+
+## Next
+
+[Guide 11: Sharing a Game](11-SharingAGame.md)

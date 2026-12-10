@@ -2,9 +2,9 @@
 
 <!-- route {"id": "play", "family": "editor"} -->
 
-*What happens between Play and Stop.*
+*From the Play button to the Stop button.*
 
-Play copies the scene into a second world and runs the game there. Stop throws that world away.
+Play copies the scene into a second world and runs the game there. Stop removes that world, so your scene stays the same.
 
 ## [main() of the editor](01-FromSourceToProgram.md#main-of-the-editor)
 
@@ -42,7 +42,7 @@ Play copies the scene into a second world and runs the game there. Stop throws t
 
 <!-- stop {"id": "press-play", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "void FMainWindow::PressPlay(", "to": null, "mark": ["play.start"], "checked": "31ca6ecc550d"} -->
 
-The button runs a command by name. The shortcut, the command palette and scripts run the same command.
+The button only runs a command. The keyboard shortcut and the command palette run the same command.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)
 
@@ -50,7 +50,7 @@ The button runs a command by name. The shortcut, the command palette and scripts
 
 <!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["Find(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "62346c2532ef"} -->
 
-Every action in the editor goes through here. It checks the inputs and whether the command may run now, then runs it. Undoable commands run between Begin and End of the undo history, as one undo step.
+All editor commands run through this function. It checks the inputs, checks that the command can run now, and records an undo step if the command needs one.
 
 [`Engine/Source/Engine/Core/Private/Commands/MCommands.cpp`](../../Source/Engine/Core/Private/Commands/MCommands.cpp)
 
@@ -58,7 +58,7 @@ Every action in the editor goes through here. It checks the inputs and whether t
 
 <!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": ".Id = \"play.start\"", "to": 21, "mark": [".Id =", ".Shortcut", "Play(bSimulate"], "checked": "605ce82b29e8"} -->
 
-A command is data: an id, a title, a shortcut, its inputs, and the function to run.
+A command is a block of data: an id, a title, a shortcut, its inputs, and the function to run.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
 
@@ -66,7 +66,7 @@ A command is data: an id, a title, a shortcut, its inputs, and the function to r
 
 <!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "c1442d8bdccc"} -->
 
-Copies the scene into a second world, makes the game, and starts it. The function that makes the game is the one main() passed in.
+The editor copies the scene into the play world, makes the game, and starts it.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
@@ -74,7 +74,7 @@ Copies the scene into a second world, makes the game, and starts it. The functio
 
 <!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "a65b5ab354fd"} -->
 
-Every entity is written out as text, as if saving, and read into an empty world, as if loading. The edit world is never touched, so stopping always restores the scene.
+The editor writes each entity as text and reads it into the play world, the same as a save and a load. The scene that you edit does not change.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
@@ -86,7 +86,7 @@ Every entity is written out as text, as if saving, and read into an empty world,
 
 <!-- stop {"id": "ed-fixed", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnFixedUpdate(", "to": null, "mark": ["IsWorldSteppingNow()", "Game->OnFixedUpdate"], "checked": "98188a9b9e69"} -->
 
-The application steps the editor, and the editor steps the game. Pausing stops the world's steps, and stepping once allows a single one.
+The application steps the editor, and the editor steps the game. When you pause, the world does not step, and the game does not either.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
@@ -98,7 +98,7 @@ The application steps the editor, and the editor steps the game. Pausing stops t
 
 <!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "ca7ebe7332ff"} -->
 
-The viewport uses the same FGameDrawing::Draw as a standalone game, so the game looks the same in both.
+The viewport draws the game with the same function as the game program. What you see in the editor is thus what the player sees.
 
 [`Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp`](../../Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp)
 
@@ -106,6 +106,6 @@ The viewport uses the same FGameDrawing::Draw as a standalone game, so the game 
 
 <!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "7cc86baf7a2c"} -->
 
-Ends the game, removes its world, then destroys the game object. The game outlives its world because behaviors may still use it as they shut down.
+The editor shuts down the game, removes its world, and then deletes the game. The game goes last because behaviors in its world can still use it.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)

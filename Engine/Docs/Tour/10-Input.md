@@ -4,7 +4,7 @@
 
 *From a key press to a moving camera.*
 
-Events from the operating system become actions, and game code asks for the actions.
+The engine turns keys and sticks into named actions. Your code reads the actions, and does not know the keys.
 
 ## [main() of the game](02-Startup.md#main-of-the-game)
 
@@ -30,7 +30,7 @@ Events from the operating system become actions, and game code asks for the acti
 
 <!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/MInput.cpp", "from": "void MInput::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "09d71ef53fcd"} -->
 
-Remembers each key as up or down, and keeps the state of the last frame. A key was just pressed if it is down now and was up then.
+The engine stores if each key is up or down. It compares this with the frame before to find the keys that you pressed just now.
 
 [`Engine/Source/Engine/Input/Private/Input/MInput.cpp`](../../Source/Engine/Input/Private/Input/MInput.cpp)
 
@@ -54,7 +54,7 @@ Remembers each key as up or down, and keeps the state of the last frame. A key w
 
 <!-- stop {"id": "camera-input", "file": "Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp", "from": "void MFreeCamera::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "8c0d60ebc828"} -->
 
-The free camera looks up its actions by name. It never mentions a key, so the same code works with a keyboard and a gamepad.
+The free camera finds its actions by name and knows no keys. The same code thus works with a keyboard and with a gamepad.
 
 [`Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp`](../../Source/Engine/Input/Private/Input/MFreeCamera.cpp)
 

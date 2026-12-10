@@ -217,7 +217,7 @@ The editor adds its own settings, which start with `editor.` and `keys.`.
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
-| `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Performance](Performance.md) |
+| `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |

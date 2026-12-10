@@ -1,10 +1,74 @@
-# Structures assets
+# Structure assets
 
-Sizes are the bounds in meters, X by Y by Z (Blender axes, Z up; the front faces -Y). Every base color image is 1024 px and baked from the script; the glow materials use emission.
+Sizes are X × Y × Z in meters, in Blender axes: Z is up, and the front is toward -Y.
 
-- **Habitat**: 16,908 triangles; 13.7 x 9.8 x 10.6 m (hull 12.8 m long, 6.4 m across, top of hull 7.8 m, antenna to 10.6 m); 9 images (base color, roughness and metal, normals per atlas), 32 draws; materials M_HabHullWhite, M_HabPanelWhite, M_HabTrim, M_HabRib, M_HabBlanket, M_HabStructure, M_HabBareMetal, M_HabFoilGold, M_HabSafetyOrange, M_HabHazard, M_HabGrate, M_HabRubber, M_HabRadiator, M_HabWindowGlow (6), M_HabLampGlow (16), M_HabBeaconGlow (10); collision: a hull, the vestibule, landing, stairs, legs and the space under it; `PART_Hatch` swings about its hinge
-- **Hangar**: 7,598 triangles; 18.1 x 17.7 x 6.9 m (inside 10.4 m wide, 5.6 m high, 14 m deep; the opening clears a 3 m rover by over 3 m each side); 9 images (base color, roughness and metal, normals per atlas), 21 draws; materials M_HangarShell, M_HangarRib, M_HangarTrim, M_HangarHazard, M_HangarConcrete, M_HangarFloor, M_HangarLining, M_HangarInnerFrame, M_HangarEquipment, M_HangarSafetyOrange, M_HangarRubber, M_HangarBerm, M_HangarLampGlow (12), M_HangarBeaconGlow (8), M_HangarWindowGlow (5), M_HangarSignGlow (5); collision: ten arch slabs, walls, floor, back wall, apron, jambs, berms and the props inside; lamps: four 3,200 cd downlights and an 8,000 cd door flood
-- **SolarArray**: 4,412 triangles; 12.3 x 3.6 x 2.9 m (five 2.0 x 3.2 m panels at 35 degrees); 6 images (base color, roughness and metal, normals per atlas), 8 draws; materials M_SolarCells, M_SolarFrame, M_SolarBacksheet, M_SolarSteel, M_SolarCabinet, M_SolarSafetyOrange, M_SolarRubber, M_SolarLedGlow (6); collision: one wedge from the panels to the ground, and the combiner box
-- **CommsDish**: 5,814 triangles; 3.1 x 2.7 x 7.4 m (3 m dish on a 4.6 m mast); 6 images (base color, roughness and metal, normals per atlas), 21 draws; materials M_CommsDishWhite, M_CommsPaint, M_CommsSteel, M_CommsConcrete, M_CommsCabinet, M_CommsSafetyOrange, M_CommsFoilGold, M_CommsBareMetal, M_CommsRubber, M_CommsLedGlow (6), M_CommsBeaconGlow (12). Two parts move: `PART_Mount` (the turntable, yoke and beacon, turning about the mast's axis at 4.6 m) and `PART_Dish` under it (the reflector, feed and counterweight, tilting about the axle at 5.65 m); the scene gives them child entities and `MDishSweep` sweeps them; collision: footing, mast and cabinet; `PART_Mount` and `PART_Dish` turn
-- **LandingPad**: 5,570 triangles; 22.1 x 23.4 x 1.6 m (20 m flat top 0.25 m high, 21.8 m at the foot; the sign and approach lights stand in front); 6 images (base color, roughness and metal, normals per atlas), 11 draws; materials M_PadSurface, M_PadEdge, M_PadSteel, M_PadBollard, M_PadCabinet, M_PadSafetyOrange, M_PadEdgeLightGlow (12), M_PadApproachGlow (16); collision: one low hull with its sloped edge, and the junction box
-- **LightMast**: 4,294 triangles; 3.2 x 2.6 x 8.1 m (lamp head at 7.3 m); 3 images (base color, roughness and metal, normals per atlas), 13 draws; materials M_MastBody, M_MastPaint, M_MastSteel, M_MastHousing, M_MastCells, M_MastRubber, M_MastLampGlow (20), M_MastBeaconGlow (12); collision: cabinet, jacks, mast and lamp head; lamp: one 120,000 cd spot for the six floods
+## Catalog
+
+| Asset | Size | Triangles | Draws | Images |
+| --- | --- | --- | --- | --- |
+| Habitat | 13.7 × 9.8 × 10.6 | 16,908 | 32 | 9 |
+| Hangar | 18.1 × 17.7 × 6.9 | 7,598 | 21 | 9 |
+| SolarArray | 12.3 × 3.6 × 2.9 | 4,412 | 8 | 6 |
+| CommsDish | 3.1 × 2.7 × 7.4 | 5,814 | 21 | 6 |
+| LandingPad | 22.1 × 23.4 × 1.6 | 5,570 | 11 | 6 |
+| LightMast | 3.2 × 2.6 × 8.1 | 4,294 | 13 | 3 |
+
+The images are in sets of 3: base color, roughness and metal, and normals. The base color images are 1024 × 1024.
+
+Each asset also has `_LOD1` and `_LOD2` nodes, with one half and one quarter of the triangles.
+
+## Dimensions
+
+| Asset | Part | Size |
+| --- | --- | --- |
+| Habitat | Hull | 12.8 m long, 6.4 m wide, top at 7.8 m |
+| Habitat | Antenna | Top at 10.6 m |
+| Hangar | Inside | 10.4 m wide, 5.6 m high, 14 m deep |
+| Hangar | Door | More than 3 m of space on each side of a 3 m rover |
+| SolarArray | 5 panels | 2.0 × 3.2 m each, at 35° |
+| CommsDish | Dish | 3 m |
+| CommsDish | Mast | 4.6 m |
+| LandingPad | Flat top | 20 m wide, 0.25 m high |
+| LandingPad | Foot | 21.8 m wide |
+| LightMast | Lamp head | At 7.3 m |
+
+The sign and the approach lights of the landing pad are in front of it.
+
+## Collision
+
+| Asset | Shapes |
+| --- | --- |
+| Habitat | Hull, vestibule, landing, stairs, legs, and the space below |
+| Hangar | 10 arch slabs, walls, floor, back wall, apron, door jambs, berms, and the equipment inside |
+| SolarArray | One wedge from the panels to the ground, and the combiner box |
+| CommsDish | Foot, mast and cabinet |
+| LandingPad | One low hull with a slope at its edge, and the junction box |
+| LightMast | Cabinet, jacks, mast and lamp head |
+
+## Parts that move
+
+| Asset | Part | Moves |
+| --- | --- | --- |
+| Habitat | `PART_Hatch` | Turns on its hinge |
+| CommsDish | `PART_Mount`: turntable, yoke and beacon | Turns on the axis of the mast, at 4.6 m |
+| CommsDish | `PART_Dish`: reflector, feed and counterweight | Tilts on the axle at 5.65 m. It is a child of `PART_Mount` |
+
+## Lights
+
+| Asset | Lights |
+| --- | --- |
+| Hangar | 4 lights of 3,200 cd that point down, and a door flood of 8,000 cd |
+| LightMast | 1 spot of 120,000 cd for the 6 floods |
+
+## Materials
+
+The number after a glow material is its emission.
+
+| Asset | Materials |
+| --- | --- |
+| Habitat | `M_HabHullWhite`, `M_HabPanelWhite`, `M_HabTrim`, `M_HabRib`, `M_HabBlanket`, `M_HabStructure`, `M_HabBareMetal`, `M_HabFoilGold`, `M_HabSafetyOrange`, `M_HabHazard`, `M_HabGrate`, `M_HabRubber`, `M_HabRadiator`, `M_HabWindowGlow` (6), `M_HabLampGlow` (16), `M_HabBeaconGlow` (10) |
+| Hangar | `M_HangarShell`, `M_HangarRib`, `M_HangarTrim`, `M_HangarHazard`, `M_HangarConcrete`, `M_HangarFloor`, `M_HangarLining`, `M_HangarInnerFrame`, `M_HangarEquipment`, `M_HangarSafetyOrange`, `M_HangarRubber`, `M_HangarBerm`, `M_HangarLampGlow` (12), `M_HangarBeaconGlow` (8), `M_HangarWindowGlow` (5), `M_HangarSignGlow` (5) |
+| SolarArray | `M_SolarCells`, `M_SolarFrame`, `M_SolarBacksheet`, `M_SolarSteel`, `M_SolarCabinet`, `M_SolarSafetyOrange`, `M_SolarRubber`, `M_SolarLedGlow` (6) |
+| CommsDish | `M_CommsDishWhite`, `M_CommsPaint`, `M_CommsSteel`, `M_CommsConcrete`, `M_CommsCabinet`, `M_CommsSafetyOrange`, `M_CommsFoilGold`, `M_CommsBareMetal`, `M_CommsRubber`, `M_CommsLedGlow` (6), `M_CommsBeaconGlow` (12) |
+| LandingPad | `M_PadSurface`, `M_PadEdge`, `M_PadSteel`, `M_PadBollard`, `M_PadCabinet`, `M_PadSafetyOrange`, `M_PadEdgeLightGlow` (12), `M_PadApproachGlow` (16) |
+| LightMast | `M_MastBody`, `M_MastPaint`, `M_MastSteel`, `M_MastHousing`, `M_MastCells`, `M_MastRubber`, `M_MastLampGlow` (20), `M_MastBeaconGlow` (12) |

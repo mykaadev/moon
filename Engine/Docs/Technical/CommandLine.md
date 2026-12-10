@@ -1,0 +1,212 @@
+# Command Line
+
+You can start and control `moon` from a terminal. Give arguments to the game or the editor, or change scenes with the command-line program of your project. You can also write a script that operates the editor.
+
+Run the examples on this page from the folder of your project.
+
+## Start a game with arguments
+
+An argument starts with `-`. Most have a value after `=`.
+
+```text
+Binaries/Development/MyGame -Scene=Arena -r.VSync=false
+```
+
+| To do this | Use |
+| --- | --- |
+| Start in a different scene | `-Scene=Arena` |
+| Change a setting for this run | `-p.TimeScale=0.5` |
+| Run console commands at the start | `-Exec="stat fps;show colliders"` |
+| Get more messages in the log | `-Verbose` |
+| Save a picture and stop | `-Offscreen -ExitAfterFrames=60 -Screenshot=Arena.png` |
+| Measure the speed | `-Benchmark=30`. See [Profiling](Profiling.md) |
+
+Capital letters make no difference in the name of an argument. If you give an argument two times, the last one wins. Put quotes around a value that contains a space.
+
+[Settings and Console](SettingsAndConsole.md) lists all arguments and shows how to add your own.
+
+## Start the editor with arguments
+
+The editor accepts the arguments of a game, and these:
+
+| Argument | Effect |
+| --- | --- |
+| `-Play` | Start the game immediately |
+| `-RunFile=File` | Run an [editor script](#write-an-editor-script), then stop |
+| `-RunReport=File` | Write the result of the script to this JSON file |
+
+```text
+Binaries/Development/MyGameEditor -Scene=Arena -Play
+```
+
+## Change a scene without the editor
+
+Each project has a command-line program, `MyGameCLI`. It runs the commands of the editor and opens no window. Use it in scripts, such as one that adds a hundred entities.
+
+### 1. Run commands
+
+Put each command in quotes. This example adds an entity, gives it a light, and saves the scene:
+
+```text
+Binaries/Development/MyGameCLI -Scene=Arena "entity.create Lamp" "component.add PointLight" "file.saveAll"
+```
+
+The commands run in order. The program stops at the first one that fails.
+
+`component.add` does not name an entity here, so it uses the last one.
+
+### 2. Run many commands
+
+Write the commands in a file, one on each line:
+
+```text
+# Lights.txt
+entity.create Lamp --location=[0, 0, 300]
+component.add PointLight
+property.set PointLight.Color --value="#FF8000FF"
+file.saveAll
+```
+
+Give the file to a session:
+
+```text
+Binaries/Development/MyGameCLI -Scene=Arena -Session < Lights.txt
+```
+
+A session continues after a failure. It ends at the end of the file, or at `quit`.
+
+### Arguments of the CLI
+
+| Argument | Effect |
+| --- | --- |
+| `-Scene=Arena` | Open this scene. Without it, the program opens the first scene of the project |
+| `-Session` | Read commands from the input, one on each line |
+| `-Save` | Save all changes at the end |
+| `-Json` | Write each result as one line of JSON |
+| `-Project=File` | Use this `.project` file |
+| `-Verbose` | Show all log messages, not only problems |
+
+The exit code is `0` if all commands succeeded, and `1` if one failed.
+
+CAUTION: The program does not save your changes unless you run `file.saveAll` or use `-Save`.
+
+## Write a command
+
+A command has a name, and can have inputs:
+
+```text
+entity.create Lamp --location=[0, 0, 300]
+```
+
+| Rule | Example |
+| --- | --- |
+| The main input needs no name, and comes first | `entity.create Lamp` |
+| All other inputs have `--` and a name | `--location=[0, 0, 300]` |
+| A value can contain spaces | `entity.create Big Lamp` |
+| An input with no value is true | `asset.delete Rock --force` |
+| Use `#` and a number for an entity that shares its name | `entity.show --entity=#12` |
+
+To list all commands, use `help`. To see the inputs of one command, add its name:
+
+```text
+Binaries/Development/MyGameCLI "help property.set"
+```
+
+### Commands for scenes
+
+| Command | Effect |
+| --- | --- |
+| `scene.new` | Start an empty scene |
+| `scene.open <scene>` | Open a scene. With `--discard`, it loses unsaved changes |
+| `scene.saveAs <name>` | Save as a new scene |
+| `file.saveAll` | Save all changes |
+| `entity.list` | List the entities |
+| `entity.show --entity=Lamp` | Show the components and values of an entity |
+| `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
+| `entity.rename <name> --entity=Lamp` | Change the name of an entity |
+| `entity.duplicate`, `entity.delete` | Copy or remove the entities in `--entities=Lamp,Rock` |
+| `entity.setActive <true or false>` | Turn an entity on or off |
+| `component.add <component>`, `component.remove <component>` | Add or remove a component |
+| `property.set <path> --value=<value>` | Change a value, such as `Transform.Local.Location` |
+| `property.reset <path>` | Go back to the default value |
+
+### Commands for prefabs and assets
+
+| Command | Effect |
+| --- | --- |
+| `prefab.create` | Make a prefab from an entity |
+| `prefab.place <prefab>` | Add a prefab to the scene. Inputs: `--location`, `--parent` |
+| `prefab.edit <prefab>` | Open a prefab to change it |
+| `prefab.apply`, `prefab.revert` | Copy the changes of an entity to its prefab, or remove them |
+| `prefab.unpack` | Make the entity independent of its prefab |
+| `asset.import <file>` | Copy a file into `Content/` |
+| `asset.rename <name> --asset=Rock`, `asset.move`, `asset.delete` | Change the file of an asset. References stay correct |
+| `asset.cook` | Prepare models so that they load faster |
+
+Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
+
+## Write an editor script
+
+A script is a list of console commands for the editor. It can open panels, play the game, take pictures, and test the result. Use one to test your game or to make pictures of it.
+
+### 1. Write the script
+
+Make `Shots.commands`:
+
+```text
+# Place a rock and take a picture of it
+scene.open Arena
+prefab.place Rock --location=[0, 0, 200]
+script.expect --entity=Rock
+script.wait --frames=10
+capture.screenshot --file=Saved/Rock.png
+```
+
+The editor runs one line in each frame. Before each line, it waits for the scenes and assets to load.
+
+### 2. Run the script
+
+```text
+Binaries/Development/MyGameEditor -RunFile=Shots.commands -RunReport=Shots.json
+```
+
+The editor closes at the end. Its exit code is `1` if a line failed, and the report tells you which one. If the editor is already open, type `script.run Shots.commands` in its console.
+
+### Commands for scripts
+
+| Command | Effect |
+| --- | --- |
+| `script.wait --frames=10` | Wait for this number of frames |
+| `script.wait --tasks` | Wait until the work in the background ends |
+| `script.expect --entity=Rock` | Fail if there is no entity with this name |
+| `script.expect --entity=Rock --missing` | Fail if there is one |
+| `script.expect --selected=Rock` | Fail if this entity is not selected |
+| `capture.screenshot --file=A.png` | Save a picture of the viewport |
+| `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
+| `play.start`, `play.stop` | Start or stop the game |
+| `select Rock` | Select an entity |
+| `panel.show --panel=Scene.Viewport` | Show a panel |
+| `view.mode wireframe` | Change the [view](Views.md) |
+
+### Test your project with a script
+
+Put the script in `Tests/Editor/` of your project. When you build with tests, the build runs it, and the test fails if a line fails.
+
+## Create a project
+
+The project browser can make a project from a terminal. Run this from the folder that contains `Engine`:
+
+```text
+Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
+```
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MCommandLine` | Reads the arguments of a program |
+| `MCommands` | Holds the commands, and runs a line of text |
+| `FWorldCommands`, `FAssetCommands`, `FSceneCommands`, `FPrefabCommands` | Register the commands for entities, assets, scenes and prefabs |
+| `FEditorScripts` | Runs editor scripts |
+
+`MCommandLine` and `MCommands` are in `Engine/Source/Engine/Core`. The commands are in `Engine/Source/Engine/Authoring`, and the programs are in `Engine/Source/Programs`.

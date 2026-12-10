@@ -1,0 +1,83 @@
+# moon documentation
+
+moon is a C++ game engine for 2D and 3D games, with its own editor.
+
+- **New to moon?** Start with [Getting Started](Guides/01-GettingStarted.md).
+- **Looking for something?** Find it in the [technical pages](#technical-pages).
+- **Interested in the engine's code?** Take the [tour](Tour/README.md).
+
+## Guides
+
+The guides are one course. You make a small game, and each guide adds one part to it.
+
+| # | Guide | In this guide, you |
+| --- | --- | --- |
+| 1 | [Getting Started](Guides/01-GettingStarted.md) | build moon and play a sample game |
+| 2 | [Creating a Project](Guides/02-CreatingAProject.md) | make a new game |
+| 3 | [Using the Editor](Guides/03-UsingTheEditor.md) | learn the windows of the editor and how to move in a scene |
+| 4 | [Adding Content](Guides/04-AddingContent.md) | put pictures in your game |
+| 5 | [Your First Behavior](Guides/05-YourFirstBehavior.md) | write code that makes a coin spin |
+| 6 | [Reading Input](Guides/06-ReadingInput.md) | fly a ship with the keyboard |
+| 7 | [Making Things Collide](Guides/07-MakingThingsCollide.md) | collect a coin when the ship touches it |
+| 8 | [Making a Prefab](Guides/08-MakingAPrefab.md) | make one coin and place many copies |
+| 9 | [Showing a Score](Guides/09-ShowingAScore.md) | count the coins on the screen and play a sound |
+| 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test your code and measure its speed |
+| 11 | [Sharing a Game](Guides/11-SharingAGame.md) | pack the game for a friend |
+| 12 | [Automating the Editor](Guides/12-AutomatingTheEditor.md) | operate the editor from a script |
+| 13 | [Learning Selene](Guides/13-LearningSelene.md) | see how moon draws thousands of meshes, in four experiments |
+
+## Technical pages
+
+### The engine
+
+| Page | What it covers |
+| --- | --- |
+| [Architecture](Technical/Architecture.md) | the parts of the engine, and what happens in a frame. Read it first |
+| [Modules](Technical/Modules.md) | how the engine and your game are divided into modules |
+| [Build System](Technical/BuildSystem.md) | how to build the engine and your game |
+| [Core Types](Technical/CoreTypes.md) | arrays, strings, math, files and logs |
+| [Jobs](Technical/Jobs.md) | how to run work on other threads |
+
+### Your game
+
+| Page | What it covers |
+| --- | --- |
+| [World](Technical/World.md) | entities, components, behaviors and subsystems |
+| [Scenes and Prefabs](Technical/ScenesAndPrefabs.md) | levels, and groups of entities that you place many times |
+| [Properties](Technical/Reflection.md) | values that you can edit and save |
+| [Assets](Technical/Assets.md) | images, sounds, models and other files |
+| [Input](Technical/Input.md) | keyboard, mouse and gamepad |
+| [Game UI](Technical/GameUI.md) | menus and the HUD |
+| [Audio](Technical/Audio.md) | sounds and music |
+| [Save Games](Technical/SaveGames.md) | how to keep the progress of a player |
+| [Settings and Console](Technical/SettingsAndConsole.md) | options, console commands and launch arguments |
+
+### Graphics
+
+| Page | What it covers |
+| --- | --- |
+| [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
+| [3D Rendering](Technical/Rendering3D.md) | meshes, materials and levels of detail |
+| [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
+| [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
+| [Terrain](Technical/Terrain.md) | large ground, and the rocks and plants on it |
+| [View Modes](Technical/Views.md) | views that show how a scene is drawn |
+| [Inside the Renderer](Technical/Renderer.md) | how the renderer works, and how to change it |
+| [Selene](Technical/Selene.md) | virtual geometry, in development |
+
+### Physics
+
+| Page | What it covers |
+| --- | --- |
+| [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
+| [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
+
+### Tools
+
+| Page | What it covers |
+| --- | --- |
+| [Editor](Technical/Editor.md) | the editor's panels, tasks and keyboard shortcuts |
+| [Tool Panels](Technical/ToolUI.md) | how to make a panel for developers |
+| [Command Line](Technical/CommandLine.md) | launch arguments, and commands without the editor |
+| [Profiling](Technical/Profiling.md) | how to find what makes a frame slow |
+| [Performance](Technical/Performance.md) | how moon is fast, and how to make your game faster |

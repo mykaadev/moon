@@ -1,11 +1,19 @@
 # Sandbox content
 
-| Folder or file | What it holds |
+| Folder | Content |
 | --- | --- |
-| `Scenes/<Feature>/<Scene>/` | The test bench's scenes, one folder per feature; the scene menu and `-Open=Feature/Scene` find them by this layout |
-| `Meshes/` | Original meshes, made for the test bench with Blender scripts (`MakeLightReference.py` makes the light reference set) |
-| `Terrain/` | `Heights.png` and `Tint.png`, written by `MakeTerrain.py` |
-| `Sounds/` | `Hit.wav` and `Thrust.wav`, original sounds synthesized for Moon Miner |
-| `Input/` | The input contexts, actions and bindings |
+| `Scenes/<Feature>/<Scene>` | The scenes. The scene menu and `-Open=Feature/Scene` find them by this layout |
+| `Meshes` | The models. `MakeLightReference.py` makes the models of the light reference scene |
+| `Terrain` | `Heights.png` and `Tint.png`. `MakeTerrain.py` makes them |
+| `Prefabs` | A marker prefab |
+| `Sounds` | `Hit.wav` and `Thrust.wav` |
+| `Input` | The input actions and their keys |
 
-Every asset has a `.meta` file next to it with its asset id. Keep the two files together when you move or rename one.
+Each asset has a `.meta` file beside it with its id. When you move or rename a file, move or rename its `.meta` file too.
+
+## Credits
+
+| Content | Source |
+| --- | --- |
+| Models | Original, made for the Sandbox with Blender scripts |
+| Sounds | Original, synthesized for Moon Miner |

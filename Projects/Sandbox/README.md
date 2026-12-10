@@ -1,56 +1,144 @@
 # Sandbox
 
-The engine's test bench: a scene for each feature, each pushed hard and measured on its own.
+Sandbox tests the engine. It has a scene for each engine feature, and most scenes have enough objects to make the engine work hard. Use it to try a feature or to measure its speed.
+
+## Run it
 
 ```sh
-Sandbox -Open=Shadows/MovingCasters          # start in one scene; Tab opens the scene menu
-Sandbox -Offscreen -BenchmarkScenes=5 -Only=Shadows
+Engine/Build.sh --project Projects/Sandbox --run
 ```
 
-Scenes sit in `Content/Scenes/<Feature>/<Name>/<Name>.scene`. A scene without a camera shows the
-game's square, which the arrow keys move; that is the `Input/Square` scene.
+You can also open **Sandbox** in the Launcher. Press `Tab` and select a scene.
 
-## Behaviors
+## Controls
 
-The load lives in the scene, as behaviors:
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Open or close the scene menu | `Tab` | `Start` |
+| Quit | `Escape` | `Back` |
+| Fly the camera | `W`, `A`, `S`, `D` | Left stick |
+| Fly down or up | `Q` or `E` | Left or right shoulder |
+| Turn the camera | Arrow keys | Right stick |
+| Fly faster | `Shift` | Right trigger |
+| Move the square | Arrow keys or `W`, `A`, `S`, `D` | Left stick |
+| Change the color of the square | `Space` | `South` (A) |
+| Developer panels | `F1` | |
+| Console | `` ` `` | |
 
-```toml
-[Components.StressGrid]
-Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
-Count = 2500
-Size = 10000.0
-Moving = 500
+The square is only in `Input/Square`, which has no camera.
 
-[Components.NameTagLoad]
-Tags = 2500
+## Measure the scenes
+
+This command runs each scene whose name contains `Shadows` for 5 seconds, without a window:
+
+```sh
+Projects/Sandbox/Binaries/Development/Sandbox -Offscreen -BenchmarkScenes=5 -Only=Shadows
 ```
 
-| Behavior | Settings |
+The reports go into a new folder in `Saved/Benchmarks`.
+
+| Option | Effect |
 | --- | --- |
-| **Stress Grid** | `Count` copies of `Mesh` in a square of side `Size` ahead of the entity; every other copy shows `AlternateMesh`, and `Accents` copies show `AccentMesh`. `Levels` stacks them `LevelHeight` apart. Each fixed step, `Moving` copies bob a meter, `Churn` copies are destroyed and placed again, and `Swaps` copies change to the next mesh. `Lights` copies have a point light `LightHeight` above (`LightIntensity`, `LightRange`). `Bodies` gives each copy a `Body2D` square of `BodySize` or a `Body3D` shaped by its mesh, sent off at `BodySpeed` |
-| **Sound Swarm** | Beside a Stress Grid: `Loops` loops of `LoopSound`, and `Shots` copies each fixed step that play `ShotSound` at their place |
-| **Name Tag Load** | Beside a Stress Grid: `Tags` copies, spread over the grid, carry a name tag with a bar that the game draws |
-| **Camera Path** | Flies the camera at `Velocity`, only while a benchmark measures |
-| **View Tour** | Runs its console `Commands` in turn, `Seconds` apart |
-| **Cell Switch** | Shows atlas cell `Cell` on its mesh after `AfterSeconds` |
+| `-Open=Feature/Name` | Start in one scene |
+| `-SceneMenu` | Start with the scene menu open |
+| `-BenchmarkScenes=S` | Measure the scenes for S seconds each. The default is 5 |
+| `-Only=Text` | Measure only the scenes whose name contains the text |
+| `-Compare=Folder` | Compare the results with the reports of an earlier run. The path starts at the project folder |
+| `-Offscreen` | Run without a window |
 
 ## Scenes
 
-| Scene | Load |
+| Scene | What it has |
 | --- | --- |
-| `Assets/Loading` | One of every model; the bench also runs it from the sources, and times the cook |
-| `Assets/MeshSwap` | 600 of 6,000 copies change mesh each step |
-| `Audio/SoundSwarm` | 64 loops and 16 short sounds a step |
-| `CullingAndLod/CrateField` | 10,000 crates and pillars and 1,000 sphere meshes in a 400 m grid |
-| `CullingAndLod/OcclusionWall` | The same field behind a wall |
-| `Input/Square` | The square, without a camera |
-| `Lights/LocalLights`, `ManyLights`, `SkyLight` | Point and spot lights; 256 lights; the sky light |
-| `Materials/Fence`, `MaterialProbes`, `MaterialSample`, `NormalMap` | Cut-outs, material probes, every material image, a normal image |
-| `Physics2D/BouncingCrates` | 3,000 crates bumping in a walled square |
-| `Physics3D/CrateStacks` | 200 stacks of ten crates toppling |
-| `Rendering/LightReference`, `SphereField` | A reference for light; 2,500 dense sphere meshes |
-| `Shadows/CellSwitchShadow`, `CutoutShadow`, `MovingCasters` | Kept shadows, cut-out shadows, 2,500 moving casters |
-| `TerrainAndScatter/ScatterField` | A 400 m terrain with about 30,000 rocks |
-| `UI/NameTags` | 2,500 name tags |
-| `Views/ViewTour` | Every debug view in turn |
-| `World/Churn` | 500 of 10,000 copies replaced each step |
+| `Assets/Loading` | One copy of each model. The benchmark also measures the cook, and the load from source files |
+| `Assets/MeshSwap` | 6,000 objects, of which 600 change their mesh in each step |
+| `Audio/SoundSwarm` | 64 sound loops, and 16 short sounds in each step |
+| `CullingAndLod/CrateField` | 10,000 crates and pillars and 1,000 spheres on a square of 400 m |
+| `CullingAndLod/OcclusionWall` | The same field, behind a wall |
+| `Input/Square` | A square that you move |
+| `Lights/LocalLights` | Point and spot lights |
+| `Lights/ManyLights` | 256 point lights |
+| `Lights/SkyLight` | The sky light |
+| `Materials/Fence` | A material with holes |
+| `Materials/MaterialProbes` | Shapes and cards with different materials |
+| `Materials/MaterialSample` | A material with each kind of image |
+| `Materials/NormalMap` | A normal image |
+| `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
+| `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
+| `Rendering/LightReference` | A reference to compare light with |
+| `Rendering/SphereField` | 2,500 spheres with many triangles |
+| `Shadows/CellSwitchShadow` | A shadow that changes with its image |
+| `Shadows/CutoutShadow` | The shadow of a material with holes |
+| `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |
+| `TerrainAndScatter/ScatterField` | A terrain of 400 m with approximately 30,000 rocks |
+| `UI/NameTags` | 2,500 name tags, with 500 objects that move |
+| `Views/ViewTour` | Each debug view, one after the other |
+| `World/Churn` | 10,000 objects, of which 500 are replaced in each step |
+
+## Add a scene
+
+1. In the editor, save a new scene as `Content/Scenes/<Feature>/<Name>/<Name>.scene`.
+2. Add a camera with a **Free Camera** behavior.
+3. Add an entity with a **Stress Grid** behavior, and set its mesh and count.
+
+The scene shows in the scene menu and in the benchmarks.
+
+## Behaviors
+
+| Behavior | What it does |
+| --- | --- |
+| **Stress Grid** | Puts many copies of a mesh on a grid. It can move, replace or light them, or give them bodies |
+| **Sound Swarm** | Plays loops and short sounds at the copies of the grid |
+| **Name Tag Load** | Puts a name tag and a bar above copies of the grid |
+| **Camera Path** | Moves the camera during a benchmark |
+| **View Tour** | Runs a list of console commands, one after the other |
+| **Cell Switch** | Changes the image cell of a mesh after a time |
+
+### Stress Grid
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `Mesh` | empty | The mesh of the copies |
+| `AlternateMesh` | empty | The mesh of each second copy |
+| `AccentMesh` | empty | The mesh of the `Accents` copies |
+| `Accents` | 0 | Copies that show `AccentMesh` |
+| `Count` | 1000 | Copies in total |
+| `Size` | 40000 cm | Side of the square that the copies fill |
+| `Levels` | 1 | Copies on top of each other at each place |
+| `LevelHeight` | 100 cm | Distance between the levels |
+| `Bodies` | `None` | `Body2D` or `Body3D` gives each copy a physics body |
+| `BodySize` | 100 cm | Side of each 2D body |
+| `BodySpeed` | 0 cm/s | Speed of each body at the start |
+| `Moving` | 0 | Copies that move up and down |
+| `Churn` | 0 | Copies that are replaced in each step |
+| `Swaps` | 0 | Copies that change their mesh in each step |
+| `Lights` | 0 | Copies with a point light above |
+| `LightIntensity` | 100 cd | Brightness of each light |
+| `LightRange` | 600 cm | Range of each light |
+| `LightHeight` | 150 cm | Height of each light above its copy |
+
+### Other behaviors
+
+| Behavior | Property | Default | Meaning |
+| --- | --- | --- | --- |
+| **Sound Swarm** | `LoopSound`, `ShotSound` | empty | The sounds |
+| | `Loops` | 0 | Loops that play at the same time |
+| | `Shots` | 0 | Short sounds that start in each step |
+| **Name Tag Load** | `Tags` | 0 | Copies with a name tag |
+| **Camera Path** | `Velocity` | 1000 cm/s forward | Speed and direction of the camera |
+| **View Tour** | `Commands` | empty | The console commands |
+| | `Seconds` | 1 s | Time for each command |
+| **Cell Switch** | `Cell` | 1 | The image cell to show |
+| | `AfterSeconds` | 1 s | Time before the change |
+
+Put **Sound Swarm** and **Name Tag Load** on the same entity as a **Stress Grid**.
+
+## Where things are
+
+| Folder | Content |
+| --- | --- |
+| `Source/Sandbox/Private/Game` | The game class, the scene menu and the name tags |
+| `Source/Sandbox/Private/Behaviors` | The behaviors |
+| `Source/Sandbox/Private/Benchmarks` | The benchmark of all scenes |
+| `Source/Sandbox/Tests` | The tests |
+| `Content` | The [assets](Content/README.md) |

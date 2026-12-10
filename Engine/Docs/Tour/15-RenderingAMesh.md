@@ -2,9 +2,9 @@
 
 <!-- route {"id": "mesh", "family": "picture"} -->
 
-*From an entity to pixels.*
+*From an entity to pixels on the screen.*
 
-The path of a mesh: from the world, through the list of instances, to the GPU and its shader.
+A mesh goes from the world to a list of instances, and from there to the GPU and its shader.
 
 ## [main() of the game](02-Startup.md#main-of-the-game)
 
@@ -34,7 +34,7 @@ The path of a mesh: from the world, through the list of instances, to the GPU an
 
 <!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "bbe3da0242e4"} -->
 
-Copies what drawing needs out of the world into one struct: the camera, the lights and the sprites. Drawing reads only the copy, so it can later move to a thread of its own.
+The engine copies the camera, the lights and the sprites of the world into one structure. After that, the code that draws them does not need the world.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp)
 
@@ -42,7 +42,7 @@ Copies what drawing needs out of the world into one struct: the camera, the ligh
 
 <!-- stop {"id": "draw-meshes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawMeshes(", "to": null, "mark": ["UpdateInstances", "StartScene"], "checked": "33631cc4b4fd"} -->
 
-Brings the renderer's list of meshes up to date, then adds the scene to the next picture.
+The renderer updates its list of meshes, and then adds the scene to the picture.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp)
 
@@ -50,7 +50,7 @@ Brings the renderer's list of meshes up to date, then adds the scene to the next
 
 <!-- stop {"id": "instances", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::UpdateInstances(", "to": null, "mark": ["Tracker.Gather", "SendMesh(Mesh)", "Pending"], "checked": "72e90954614f"} -->
 
-Only entities that changed since the last frame are sent, so a still scene costs nothing here. Meshes that are still loading wait until they are ready.
+The renderer sends only the meshes that changed since the last frame. A mesh that is not loaded waits in a list until it is ready.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp)
 
@@ -58,7 +58,7 @@ Only entities that changed since the last frame are sent, so a still scene costs
 
 <!-- stop {"id": "send-mesh", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::SendMesh(", "to": null, "mark": ["Assets.FindMesh", "RequestMesh", "Pending.Add", "Renderer.SetInstance"], "checked": "49041d496acb"} -->
 
-If the mesh is not loaded, it is requested and nothing shows yet. Otherwise it goes to the renderer, with its place in the world.
+If the mesh is not loaded, the engine asks for it and draws nothing yet. If it is loaded, the renderer gets the mesh and its position.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp)
 
@@ -66,7 +66,7 @@ If the mesh is not loaded, it is requested and nothing shows yet. Otherwise it g
 
 <!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "fbaaa6edebe6"} -->
 
-The list of placed meshes, as the GPU sees it. Only changed slots are uploaded, and only the shadows around a moved object are redrawn.
+This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows near it are made again.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp)
 
@@ -78,7 +78,7 @@ The list of placed meshes, as the GPU sees it. Only changed slots are uploaded, 
 
 <!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "e35a4d22457e"} -->
 
-The order of a lit frame: plan the shadows, cull on the GPU, draw shadows, draw meshes, then exposure and bloom.
+This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes. Then it adds exposure and bloom.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp)
 
@@ -86,7 +86,7 @@ The order of a lit frame: plan the shadows, cull on the GPU, draw shadows, draw 
 
 <!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "// The second pass draws over the first", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "9ec3b50963f9"} -->
 
-Selects the image to draw into, gives the shader the addresses of its data, and draws everything in a few batches. The GPU's culling has already chosen what is in them.
+This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp)
 
@@ -94,6 +94,6 @@ Selects the image to draw into, gives the shader the addresses of its data, and 
 
 <!-- stop {"id": "shader", "file": "Engine/Source/Engine/Rendering/Shaders/Mesh.slang", "from": "FVertexOutput VertexMain(", "to": "return Output;", "mark": ["Draw.Primitives[", "PlacePoint", "Transform(Draw.Scene.ViewProjection"], "checked": "1dc5f8b7aeff"} -->
 
-For each vertex: look up its mesh, move it to its place in the world, and project it to the screen. Shaders reload when their file changes.
+This part of the shader runs for each vertex. It finds the position of the mesh, moves the vertex there, and projects it onto the screen.
 
 [`Engine/Source/Engine/Rendering/Shaders/Mesh.slang`](../../Source/Engine/Rendering/Shaders/Mesh.slang)

@@ -1,0 +1,338 @@
+# Editor
+
+The editor is the program where you build the scenes and prefabs of your game, and play them. Each project has its own editor, which contains the code of your game. Thus you see your own components in it, and you can change their values.
+
+## Start the editor
+
+1. Build the project:
+
+   ```sh
+   Engine/Build.sh --project Projects/Sandbox
+   ```
+
+2. Start its editor:
+
+   ```sh
+   Projects/Sandbox/Binaries/Development/SandboxEditor
+   ```
+
+You can also select a project in the Launcher and click **Open in Editor**.
+
+## The window
+
+```text
++-----------------------------------------------------------------+
+| Project  File  Edit  Entity  Window  Help    [Play]    Save All |
++-----------------------------------------------+-----------------+
+|                                               |                 |
+|                                               |    Outliner     |
+|                   Viewport                    |                 |
+|                                               +-----------------+
+|                                               |                 |
++-----------------------------------------------+     Details     |
+|  Content Browser   Output Log   Problems      |                 |
++-----------------------------------------------+-----------------+
+| Status bar                                                      |
++-----------------------------------------------------------------+
+```
+
+| Panel | What you do in it |
+| --- | --- |
+| **Viewport** | See the scene, and move its entities |
+| **Outliner** | Find an entity by name. The eye hides it in the viewport, but not in the game. |
+| **Details** | Change the components of the selected entity. If you select nothing, it shows the settings of the scene. |
+| **Content Browser** | Find, import, rename and delete assets |
+| **Output Log** | Read the messages of the engine and of your game |
+| **Problems** | Find errors in the scene, and repair them |
+| **History** | See each change, and undo it |
+| **Scenes** | See all scenes of the project |
+| **Asset Viewer** | Look at a mesh, a texture or a sound. Double-click the asset in the **Content Browser**. |
+
+Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
+
+To open a closed panel, use the **Window** menu. **History** and **Scenes** are not in that menu. For them, press `Ctrl K`, type `Show Panel`, and give `--panel=Scene.History` or `--panel=Scene.Scenes`.
+
+`Ctrl K` finds all commands of the editor by name. Use it when you do not know where a command is.
+
+## Look around
+
+The view button in the viewport toolbar changes between the perspective view and **2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
+
+### In 3D
+
+| To | Do this |
+| --- | --- |
+| Look around | Drag with the right mouse button |
+| Fly | Hold the right mouse button and press `W`, `A`, `S`, `D`. `E` goes up and `Q` goes down. |
+| Fly faster | Also hold `Shift` |
+| Change how fast you fly | Turn the wheel while you fly |
+| Orbit the point under the mouse | Hold `Alt` and drag with the left mouse button |
+| Pan | Drag with the middle mouse button |
+| Zoom | Turn the wheel |
+| Look along an axis | Click a ball of the navigation disc in the corner |
+| Go to the selected entity | Press `F` |
+
+### In 2D
+
+| To | Do this |
+| --- | --- |
+| Pan | Drag with the right or middle mouse button |
+| Zoom | Turn the wheel |
+| Go to the selected entity | Press `F` |
+
+### See more views
+
+- The layout button of the toolbar divides the viewport into two or four panes. Keys go to the pane that you clicked last.
+- A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
+- The mode bar and the **Show** menu help you find problems of light and speed. Refer to [Views](Views.md).
+
+## Edit a scene
+
+### Open or make a scene
+
+1. Press `Ctrl O` and select a scene, or press `Ctrl N` for an empty one.
+2. Press `Ctrl S` to save. The editor asks for a name if the scene is new.
+
+A prefab opens in its own tab, next to the scene. To learn about the two, refer to [Scenes and Prefabs](ScenesAndPrefabs.md).
+
+### Add an entity
+
+- For an asset, drag it from the **Content Browser** into the viewport.
+- For a sprite, a camera or a light, right-click the viewport and use **Place Here**.
+- For an empty entity, press `Ctrl Shift N`.
+
+### Select entities
+
+Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
+
+### Move, rotate and scale
+
+1. Select the entity.
+2. Press `W` to move, `E` to rotate or `R` to scale.
+3. Drag a handle. An arrow moves along one axis, a square along two.
+
+If you select more than one entity, the move changes all of them. Rotate and scale change only the last one that you selected.
+
+The toolbar also has these controls:
+
+| Control | Use |
+| --- | --- |
+| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale |
+| **World** or **Local** | Use the axes of the world or of the entity |
+
+Press `End` to put the selected entity on the floor below it.
+
+### Change components
+
+1. Select an entity.
+2. In **Details**, click **Add** and select a component or a behavior.
+3. Change its values.
+
+Right-click a value to copy it, paste it, or set it back to its default. To remove a component, use the menu on its header.
+
+### Put a camera where you look
+
+Use **Camera from View** to make a camera at your view. To move a camera that exists, right-click it and select **Pilot**. The camera then follows your view until you click **Stop Piloting**.
+
+### Copy and delete
+
+Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of a prefab instance. Open the prefab and delete it there.
+
+## Play
+
+1. Press `Alt P`. The game plays in the viewport.
+2. Press `F8` to move the view freely while the game runs. Press it again to go back to the game.
+3. Press `Esc` to stop.
+
+The editor plays a copy of the scene. When you stop, all changes that the game made are gone. Thus the editor does not let you edit the scene while it plays.
+
+While you play, **Pause** and **Step** in the top bar help you look at one moment.
+
+The menu next to **Play** has two more functions: **Play from Here** and **Time Scale**.
+
+### Play after a code change
+
+- To see new code in the editor, press `Ctrl S` to save, then `Ctrl Alt R`. The editor builds, starts again, and opens the same scene.
+- To build only the game and start it in its own window, press `Ctrl F5`.
+
+## Save and undo
+
+`Ctrl S` saves all open scenes and prefabs. A blue dot marks each thing that is not saved.
+
+`Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
+
+A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, move its files back by hand.
+
+## Keyboard shortcuts
+
+To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click its keys and press new ones.
+
+| Keys | What they do |
+| --- | --- |
+| **Files** | |
+| `Ctrl N`, `Ctrl O` | New scene, open scene |
+| `Ctrl S` | Save all |
+| `Ctrl Q` | Quit |
+| **Edit** | |
+| `Ctrl Z`, `Ctrl Y` | Undo, redo |
+| `Ctrl C`, `Ctrl V` | Copy, paste |
+| `Ctrl D`, `Del` | Duplicate, delete |
+| `F2` | Rename the selected entity |
+| `Ctrl Shift N` | Create an entity |
+| `Ctrl K` | Search for a command and run it |
+| `Ctrl ,` | Settings |
+| **Viewport** | |
+| `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
+| `F` | Show the selected entity |
+| `End` | Put the selected entity on the floor |
+| `5` | Perspective view |
+| `7`, `Ctrl 7` | Top view, bottom view |
+| `1`, `Ctrl 1` | Front view, back view |
+| `3`, `Ctrl 3` | Right view, left view |
+| `Ctrl Shift 1` to `Ctrl Shift 9` | Set a bookmark |
+| `Shift 1` to `Shift 9` | Go to a bookmark |
+| `F9` | Save a picture of the viewport |
+| **Play and build** | |
+| `Alt P`, `Esc` | Play, stop |
+| `F8` | Change between the game and the free view |
+| `Ctrl F5` | Build the game and run it |
+| `Ctrl Shift B` | Build |
+| `Ctrl Alt R` | Build the editor and start it again |
+| **Assets** | |
+| `Ctrl Space` | Show the Content Browser |
+| `Ctrl B` | Show the asset of the selected entity |
+| `Alt Shift R` | Show what uses the asset |
+| `Alt Left`, `Alt Right` | Go back or forward in the Content Browser |
+| `Enter` | Open the asset |
+
+## Settings
+
+**Edit > Settings…** shows the settings of the project and of the editor. **Write to** selects who gets a change: all persons on the project, one platform, or only you. The settings of the editor are always only for you. Refer to [Settings and Console](SettingsAndConsole.md).
+
+## Add a command
+
+A command is a new function of the editor. It has a name in the `Ctrl K` list, works in the console, and can have a menu item and a shortcut.
+
+Register it in the module class of your game. If you have that class already, add only the function `Register`:
+
+```cpp
+#include "Commands/MCommandArguments.h"
+#include "Commands/MCommands.h"
+#include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
+
+class MSandboxModule final : public MModule
+{
+public:
+    void Register(MRegistries& Registries) override
+    {
+        Registries.Get<MCommands>().Register({
+            .Id = "sandbox.hello",
+            .Title = "Say Hello",
+            .Category = "Sandbox",
+            .Description = "Shows a message.",
+            .Shortcut = "Ctrl Shift H",
+            .Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+            {
+                return FCommandResult{.Message = "Hello."};
+            },
+            .Menus = {"MainMenu.Entity"},
+        });
+    }
+};
+
+IMPLEMENT_MODULE(MSandboxModule)
+```
+
+To know where this class goes, refer to [Modules](Modules.md).
+
+In the editor, the command is in the **Entity** menu. `.Menus` can hold these names:
+
+| Name | Menu |
+| --- | --- |
+| `MainMenu.File`, `.Edit`, `.Entity`, `.Window`, `.Build`, `.Help` | A menu of the top bar |
+| `Outliner.Context` | Right-click in the **Outliner** |
+| `Viewport.Context` | Right-click in the viewport |
+| `ContentBrowser.Context` | Right-click an asset |
+| `Details.Property` | Right-click a value in **Details** |
+| `Panel.Tab` | Right-click the tab of a panel |
+
+## Add a panel
+
+If the panel also helps while the game runs alone, make it in your game. Refer to [Tool UI](ToolUI.md). The editor then shows it in **Window > Debug**.
+
+If the panel needs the selection or the open scene, add it to the editor program:
+
+1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in `Engine/Source/Programs/Editor/Private`:
+
+   ```cpp
+   // SSelectionPanel.h
+   #pragma once
+
+   #include "Common/UI/SEditorPanel.h"
+
+   class SSelectionPanel final : public SEditorPanel
+   {
+   public:
+       explicit SSelectionPanel(class MEditor& InEditor)
+           : SEditorPanel(InEditor)
+       {
+       }
+
+   private:
+       [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
+       void Draw();
+   };
+   ```
+
+   ```cpp
+   // SSelectionPanel.cpp
+   #include "SelectionPanel/UI/SSelectionPanel.h"
+
+   #include "MEditor.h"
+   #include "UI/Widgets/SUI.h"
+
+   TArray<FUIPanelDesc> SSelectionPanel::MakeTabs()
+   {
+       return {FUIPanelDesc{
+           .Id = "Scene.Selection",
+           .Title = "Selection",
+           .Group = "Scene",
+           .DefaultDock = EUIDock::RightBottom,
+           .Draw = [this]() { Draw(); },
+       }};
+   }
+
+   void SSelectionPanel::Draw()
+   {
+       const MEntity Entity = Editor.GetSelection();
+       SUI::Text(Entity.IsValid() ? Entity.GetName() : "Nothing is selected.");
+   }
+   ```
+
+2. In `MEditor.cpp`, add the panel to `MEditor::CreatePanels`:
+
+   ```cpp
+   AddPanel(MakeUnique<SSelectionPanel>(*this));
+   ```
+
+3. Build the project and start its editor. The panel is in **Window > Debug**.
+
+A panel must change the scene only through commands, or the user cannot undo the change:
+
+```cpp
+#include "Commands/MCommandArguments.h"
+
+Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
+```
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MEditor` | Holds the open documents, the selection and the panels |
+| `SEditorPanel` | The base of each panel |
+| `FMainWindow` | Makes the menus of the top bar |
+| `MCommands` | Holds all commands |
+
+The editor is in `Engine/Source/Programs/Editor`.
