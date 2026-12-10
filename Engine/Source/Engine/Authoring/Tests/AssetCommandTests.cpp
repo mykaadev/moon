@@ -136,10 +136,12 @@ TEST_CASE("References to an asset are found in scenes and the project file, with
     CHECK(Ship[0].Field == "Sprite.Texture");
 
     const FAssetEntry Arena = Test.Find("Scenes/Arena");
+    CHECK(Ship[0].Holder == Arena.Id);
     const TArray<FAssetReference> Scene = FAssetCommands::FindReferences(Arena.Id, Test.GetContext());
     REQUIRE(Scene.Num() == 1);
     CHECK(Scene[0].Where == "Test.project");
     CHECK(Scene[0].Field == "Project.StartupScene");
+    CHECK(!Scene[0].Holder.IsValid());
     CHECK(FAssetCommands::FindDependencies(Arena.Id, Test.GetContext()) == TArray<FAssetId>{Test.GetShipId()});
 }
 

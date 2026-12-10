@@ -5,6 +5,8 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
+#include "UI/MUIContext.h"
+#include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 MWorld& MEditor::GetShownWorld()
@@ -111,6 +113,12 @@ void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
     Selected = MoveTemp(Entities);
     SelectedFolder = FString(Folder);
     ++SelectionSerial;
+
+    // A new selection is edited in the viewport and Details, so the viewport comes back in front of the Asset Viewer
+    if (!Selected.IsEmpty() && FindViewedAsset().IsValid())
+    {
+        Application->GetUI().FocusPanel(FViewport::PanelId);
+    }
 }
 
 void MEditor::DestroySelection()

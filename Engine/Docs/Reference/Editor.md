@@ -20,11 +20,11 @@ Each project has its own editor, `<Project>Editor`, built from the same gameplay
 | --- | --- |
 | **Viewport** | the shown world: tools Q W E R (select, move, rotate, scale), snaps, **World** or **Local** gizmo, the view, the view modes **Lit**, **Unlit**, **Wireframe**, **Lighting** and **Complexity**, **Show** for the grid, every view mode and the debug drawings, up to four panes |
 | **Outliner** | the entities as a tree, with folders, search and filters. A new selection, from anywhere but a click on its rows, unfolds the way to the entity once and scrolls its row (or the selected folder's) to the middle when it is out of sight; while searching or filtering, the folds stay as they were. ⋯ › Columns adds Type and Id, ⋯ › Show Folders groups the roots by folder; ⋯ › Collapse All and Expand All fold the whole tree, and are unavailable while the list is searched or filtered |
-| **Details** | the selected entity: name, **Active** and **⋯** (Copy Id, Collapse All, Expand All, Delete), its components, then its behaviors in the order they run; **Add** offers both, a component's **⋯** removes it. Right-click a value for Copy, Paste and Reset to Default (Revert to the prefab on an instance). A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden |
+| **Details** | the selected entity: name, **Active** and **⋯** (Copy Id, Collapse All, Expand All, Delete), its components, then its behaviors in the order they run; **Add** offers both, a component's **⋯** removes it. Right-click a value for Copy, Paste and Reset to Default (Revert to the prefab on an instance). A list shows its items with **+**; right-click an item to remove or move it. A field whose edit condition is not met is hidden. ⌕ beside an asset field browses to that asset |
 | **World Settings** | the open scene's own settings: its 2D plane, background, gravity, and each scene subsystem's settings |
 | **Scenes** | the project's scenes; a click opens one |
-| **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go |
-| **Asset Viewer** | one mesh on its own (double-click it in the Content Browser, or `asset.view Rover`): what its file holds, its collision, sockets and box |
+| **Content Browser** | the assets by folder (Ctrl Space). Drag one into the viewport: it follows the mouse and lands where you let go. ◀ ▶ (Alt Left, Alt Right) step back and forward through the folders and Browse to Asset jumps |
+| **Asset Viewer** | one asset on its own (double-click it or press Enter in the Content Browser, or `asset.open Meshes/Rover`): a mesh with its collision, sockets and box; a texture's picture; a sound's Play; the asset's facts in a column on the right |
 | **History** | the undo history of the edit world |
 | **Problems** | references to missing assets or entities, with a fix; `No problems.` when there are none |
 | **Settings** | the project's name, startup scene, game settings file and its values, and the build |
@@ -133,6 +133,7 @@ The Outliner's header is the search, the filter button (outlined while a filter 
 | Ctrl S | save everything that changed |
 | Ctrl N, Ctrl Q, Ctrl , | new scene, quit, Settings |
 | Ctrl D, Del, Ctrl C, Ctrl V | duplicate, delete, copy, paste the selection |
+| Ctrl B | Browse to Asset: the Content Browser shows the Asset Viewer's asset while it covers the viewport, else the selected entity's, else the open prefab's |
 | Ctrl F5, Ctrl Shift B | build and run the game; build only |
 | Ctrl Alt R | rebuild the editor and restart it where you were |
 | F9 | save a picture of the viewport, also while the game plays |
@@ -151,6 +152,8 @@ capture.screenshot --file=Saved/Shots/History.png --panel=Scene.History
 ```
 
 `script.run --file=Shots.commands` runs it from the console or the palette; `-RunFile=Shots.commands` runs it at start, hidden runs at 1920 x 1080 with the default layout, and then closes the editor, with exit code 1 when a line failed, and `-RunReport=Report.json` writes what each line did and the pictures saved. Each `Tests/Editor/<Name>.commands` of a project is a test, `<Project>Editor.Script.<Name>`; [guide 12](../Guides/12-DrivingTheEditorFromAScript.md) runs one hidden. The editor runs one line a frame, each once the scene has loaded and the last line's pictures are saved. A line fails when the console prints an error while it runs or during the waits it asks for, a failed command included; `script.expect --entity=Marker` (or `--missing`) fails unless the entity is there (or is not), and `script.expect --menu=File --item=Save All` the same for a menu item; a scene still loading after 60 s fails the next line without running it. Questions a person would answer, such as about unsaved changes or a failed build, are not asked while a file runs: the line fails or the task prints why.
+
+`script.expect --browsed=Meshes/Rover` checks the Content Browser's selected asset, and `--document=CrateStack` the scene or prefab in front.
 
 `capture.screenshot` saves the viewport, any panel by its id (it comes to the front first, and the tab it hid goes back in front after), or `--panel=window`. Without `--file`, the picture goes in the user's `Screenshots` folder. `-Exec="line;line"` runs lines too, but all at once at start, before anything loads.
 
@@ -219,13 +222,30 @@ MoonMinerCLI -Scene=Scenes/Moon -Save "entity.create --name=Rock" "component.add
 ## The Asset Viewer
 
 ```
-asset.view Lamp
+asset.open Meshes/Lamp
 show colliders
 ```
 
-The viewer opens as a tab beside the viewport and shows the mesh in a world of its own, at the origin. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. It takes the light of the open scene's edit world: its suns, its sky and its camera's exposure, or a sun and a sky when it has none. The play world never lights it.
+Double-click or Enter opens any asset; there is no other meaning per kind. A scene opens in the viewport and a prefab in a tab of its own; everything else opens in the viewer. To place an asset, drag it into the view or pick **Place in Scene**. Enter is the Content Browser's own key, read only while it has the keyboard, so `asset.open` has no global shortcut. An asset deleted while shown leaves the viewer empty.
 
-At the top left: the Content Browser's two lines about the mesh (triangles, draws, images, nodes, sockets; then its collision shapes, or how a body collides without them, each level's triangles and warnings). A mesh with warnings has a chip in the bar that opens their table.
+The viewer opens as a tab beside the viewport. A texture shows its picture on a checker, a sound has **Play**, and other kinds say "No preview yet." A mesh is shown in a world of its own, at the origin, on a near-black backdrop. The mouse moves the view as in the viewport's perspective view; the left button orbits without Alt, and **F** fits the mesh again. Every mesh gets the same fixed light, a sun and a sky with automatic exposure, so it looks the same whatever scene is open.
+
+The column on the right holds the facts, by section; a section shows only when it has rows, and **Search properties** keeps the rows that match:
+
+| Section | Rows |
+| --- | --- |
+| Asset | Type, Folder |
+| Geometry (mesh) | Triangles, Draws, Images, Nodes, Bounds, File Size |
+| LODs (mesh) | each level's triangles, when it has more than one |
+| Materials (mesh) | each slot's images, neighboring slots with as many images in one row (`Slots 0 to 12`, `3 images each`); metal and roughness in the tooltip |
+| Collision (mesh) | the art's shapes, such as `1 box, 2 hulls` |
+| Warnings (mesh) | what the import left out, a row each |
+| Image (texture) | Size, File Size |
+| Used By | each scene, prefab or data file that points at it; the count is in the tooltip, and a click opens it |
+
+While the viewer covers the viewport, Details says the asset's details are beside its preview; selecting an entity brings the viewport back. A floating or split-off viewer leaves Details on the selection.
+
+**⋯** at the right of the bar has **Browse to Asset**, **Copy Path**, **Show in File Manager** and **Open in Default App**. The Content Browser's right-click menu has **Open** (Enter) and **Place in Scene**, then **Show in File Manager**, **Rename** and **Duplicate**.
 
 **Show** has **Grid**, **Bounds** and **Sockets** of its own, then the view modes and debug drawings every view shares. **Sockets**, on at first, marks each socket with a point, its axes and its name. **Static Colliders** draws the art's collision pieces at their nodes in full color; the body, and each part, without pieces of its own shows its triangles dimmer, which a static body collides on (a dynamic body builds a hull from them); a part's sit at its node. Nothing here needs a physics world.
 
@@ -296,8 +316,8 @@ Insights times the shared walk as `Editor.Marks` and each pane as `Editor.Overla
 The viewer owns a world with one entity, a transform and a static mesh, and asks the render assets for the mesh and the asset loader for its CPU data, which holds the nodes, sockets, collision pieces and import report. It draws with a world renderer of its own, so it never disturbs the viewport's GPU copies:
 
 ```
-asset.view ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
-each frame:  camera ─▶ frame lit by the edit world's suns, sky, exposure
+asset.open ─▶ world { Mesh } ─▶ RequestMesh + RequestMeshData
+each frame:  camera ─▶ frame lit by the fixed sun, sky, automatic exposure
              + shapes: colliders from the mesh data, sockets, box, grid
              ─▶ its own world renderer
 ```

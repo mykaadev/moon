@@ -121,9 +121,9 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     SUI::SameLine();
     SUI::TextInFont(Prefab.Id, EUIFont::MonoSmall, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Browse", EUIButton::Ghost, EUIIcon::FolderOpen))
+    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
     {
-        FViewport::BrowseToPrefab(Editor);
+        (void)Editor.RunCommand("content.browse");
     }
     SUI::Tooltip("Shows the prefab in the Content Browser");
     SUI::SameLine(12.0f);

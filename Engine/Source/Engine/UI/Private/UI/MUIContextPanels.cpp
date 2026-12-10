@@ -27,6 +27,14 @@ void MUIContext::FocusPanel(FStringView Id)
         return;
     }
 
+    // Opening a panel to show something is not a change of layout: once it has settled, the layout as it then
+    // stands is the one to compare with
+    if (!Panel->bOpen && !CurrentLayout.bModified)
+    {
+        FramesSinceLayoutBuilt = 0;
+        LayoutBaseline.Clear();
+    }
+
     // A closed panel opens where it was; when that place is gone, at its default dock
     if (!Panel->bOpen && bDockTreeBuilt)
     {

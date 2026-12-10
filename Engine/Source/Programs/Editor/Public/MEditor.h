@@ -101,6 +101,15 @@ public: // Functions
     /** Every selected entity that still exists, the primary one last */
     [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
 
+    /** The asset the Asset Viewer shows while it is in front and hides the viewport; none otherwise or once it is gone */
+    [[nodiscard]] FAssetId FindViewedAsset() const;
+
+    /**
+     * The asset Browse to Asset shows when none is named: the Asset Viewer's while it hides the viewport, else the
+     * selected entity's, else the open prefab's with nothing selected; the reason when there is none
+     */
+    [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
+
     /** True when Entity is one of the selected entities */
     [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
 
@@ -169,6 +178,9 @@ public: // Functions
 
     /** A number that changes whenever the panels show another document or the document reopens, so views can follow */
     [[nodiscard]] uint64 GetDocumentSerial() const;
+
+    /** The asset selected in the Content Browser; none while it has no selection */
+    [[nodiscard]] FAssetId GetBrowsedAsset() const;
 
     /** Reopens each prefab tab that has no unsaved changes, after its files changed beside it, such as by prefab.apply */
     void ReopenSavedPrefabs();

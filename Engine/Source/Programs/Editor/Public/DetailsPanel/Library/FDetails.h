@@ -29,8 +29,11 @@ public: // Functions
     /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
     static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
 
-    /** What Details shows */
+    /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
     [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
+
+    /** The line Details shows while the Asset Viewer is in front, which says where the asset's facts are */
+    [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
 
     /** The banner while the game plays, or empty */
     [[nodiscard]] static FStringView GetPlayingBanner(class MEditor& Editor);
@@ -45,9 +48,6 @@ public: // Functions
 
     /** Switches the entity on or off */
     static void SetActive(class MEditor& Editor, bool bActive);
-
-    /** Selects the instance's prefab in the Content Browser */
-    static void SelectPrefabAsset(class MEditor& Editor);
 
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);

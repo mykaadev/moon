@@ -50,6 +50,10 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     CHECK((*Bytes)[7] == 0xE2);
     CHECK((*Bytes)[8] == 0x9C);
     CHECK((*Bytes)[9] == 0x93);
+    const TOptional<uint64> Size = FFileSystem::GetFileSize(File);
+    REQUIRE(Size.IsSet());
+    CHECK(Size.GetValue() == 10);
+    CHECK_FALSE(FFileSystem::GetFileSize(FPath::Combine(Folder, "Missing.txt")).IsSet());
 
     const FString Copy = FPath::Combine(Temporary.GetPath(), "Copy.txt");
     REQUIRE(FFileSystem::CopyFile(File, Copy).IsOk());

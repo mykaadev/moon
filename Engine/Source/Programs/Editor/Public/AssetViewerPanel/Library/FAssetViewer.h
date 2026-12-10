@@ -1,18 +1,20 @@
 #pragma once
 
+#include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FRenderFrame.h"
 
-// The Asset Viewer's library: one mesh on its own in a world of its own, lit by the open
-// scene's suns, sky and camera exposure, moved by the editor's perspective navigation, with its
-// collision, sockets and bounds drawn in the scene and what the file holds written over it. It
-// opens through the command asset.view
+// The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
+// in a world of its own under a fixed sun and sky, moved by the editor's perspective navigation,
+// with its collision, sockets and bounds drawn in the scene; a texture shows its picture and a
+// sound plays. It opens through the command asset.view
 //
 //     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
 //     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false);
+//     const TArray<FAssetFactSectionView> Facts = FAssetViewer::GetFacts(Data, Editor);
 class FAssetViewer final
 {
 public: // Functions
@@ -24,14 +26,17 @@ public: // Functions
     /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Lets the preview world go */
-    static void Stop(FAssetViewerData& Data);
+    /** Stops the sound and lets the preview world go */
+    static void Stop(FAssetViewerData& Data, class MEditor& Editor);
 
-    /**
-     * Shows the mesh asset Asset, a path in Content or an id, in a new preview world, and brings the panel to the
-     * front; an error for anything but a mesh
-     */
+    /** Opens Asset, a name, a path in Content or an id, in the viewer: a mesh in a new preview world, with the panel brought to the front */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
+
+    /** Plays the shown sound once, stopping it first if it plays */
+    [[nodiscard]] static FRunResult PlaySound(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** The shown texture's picture; null for other kinds or before it is read */
+    [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** The preview world Open makes: only an entity named Name that shows the mesh asset Mesh, at the origin */
     [[nodiscard]] static TUniquePtr<MWorld> MakePreview(FAssetId Mesh, FStringView Name);
@@ -55,11 +60,11 @@ public: // Functions
     [[nodiscard]] static TArray<FDebugShape> GetShapes(const FMeshData& Mesh, const class MDebugDraw* Debug, bool bSockets, bool bBounds);
 
     /**
-     * The frame the preview's mesh is drawn with in the view Mode: lit by the edit world's suns, sky and camera
-     * exposure, or a sun and a sky when it has none, never by the play world's; with its collision, sockets and box,
-     * and the grid in GridColor when it is shown
+     * The frame the preview's mesh is drawn with in the view Mode: under the preview's own sun and sky with automatic
+     * exposure, never the open scene's light, so every mesh is seen the same way; with its collision, sockets and
+     * box, and the grid in GridColor when it is shown
      */
-    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, class MEditor& Editor, ESceneViewMode Mode, FColor GridColor);
+    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, ESceneViewMode Mode, FColor GridColor);
 
     /** The Show menu: Grid, Bounds and Sockets, then the view modes and the debug drawing every view shares */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);
@@ -68,10 +73,38 @@ public: // Functions
     [[nodiscard]] static FRunResult RunMenuItem(
         FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
-    /** The name of the shown asset's file; empty before one is opened */
+    /** The ⋯ menu of the shown asset: Browse to Asset, Copy Path, Show in File Manager and Open in Default App */
+    [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Runs an item of the ⋯ menu on the shown asset */
+    [[nodiscard]] static FRunResult RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
+
+    /** Empties the viewer when its asset is gone, and reads again its file size and what points at it after a change */
+    static void Refresh(FAssetViewerData& Data, class MEditor& Editor);
+
+    /**
+     * The facts column: Asset, then what the kind holds (a mesh's Geometry, LODs, Materials, Collision and Warnings,
+     * a texture's Image, the file's size for other kinds), then Used By. A section shows only when it has rows; the
+     * search keeps the sections whose name matches and the rows whose label or value does
+     */
+    [[nodiscard]] static TArray<FAssetFactSectionView> GetFacts(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Adds Mesh's Geometry, LODs, Materials, Collision and Warnings to Sections; the caller drops the empty ones */
+    static void AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data);
+
+    /** Folds the facts section Name shut, or opens it when it is folded */
+    static void ToggleFolded(FAssetViewerData& Data, FStringView Name);
+
+    /** The background color of the preview's picture, near black as the scene view's */
+    [[nodiscard]] static FColor GetBackground();
+
+    /** The shown asset's name, without extension; empty before one is opened */
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);
 
 private: // Functions
     /** Fits the view to the mesh; false while the mesh or the picture's size is not there yet */
     static bool FrameMesh(FAssetViewerData& Data, class MEditor& Editor, bool bSmooth);
+
+    /** The Used By section: each asset whose file points at the shown one, once, with how often in its tooltip */
+    [[nodiscard]] static FAssetFactSectionView MakeUsers(const FAssetViewerData& Data, class MEditor& Editor);
 };

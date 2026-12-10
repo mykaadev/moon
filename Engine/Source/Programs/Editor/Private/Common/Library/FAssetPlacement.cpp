@@ -252,3 +252,28 @@ void FAssetPlacement::SetProperty(MEditor& Editor, FStringView Reference, FStrin
 {
     (void)Editor.RunCommand("property.set", MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Value));
 }
+
+TResult<FAssetId> FAssetPlacement::FindAssetOf(MEntity Entity)
+{
+    if (!Entity.IsValid())
+    {
+        return MakeError("Select an entity first.");
+    }
+    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    {
+        return Link->Prefab;
+    }
+    if (const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>())
+    {
+        return Mesh->Mesh;
+    }
+    if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
+    {
+        return Sprite->Texture;
+    }
+    if (const FFlipbookComponent* const Flipbook = Entity.Find<FFlipbookComponent>())
+    {
+        return Flipbook->Flipbook;
+    }
+    return MakeError("{} has no asset.", Entity.GetName());
+}

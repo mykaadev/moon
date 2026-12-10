@@ -4,7 +4,10 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
+#include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
+#include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
@@ -33,10 +36,8 @@ void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
     Data.TileSize = Tiles == "Small" ? EContentTileSize::Small : (Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
 }
 
-void FContentBrowser::Stop(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowser::Stop(MEditor& Editor)
 {
-    // A sound still being heard ends with the panel
-    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
     for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
              FContentBrowserSteps::TilesSetting})
     {
@@ -80,11 +81,53 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
     {
         return;
     }
-    Data.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
     Data.TypeFilters.SetNum(0);
     Data.Search.Clear();
-    Data.Selected = Id;
-    FContentBrowserSteps::ResetSelectionState(Data);
+    ShowPlace(Data, {.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry), .Selected = Id});
+}
+
+void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
+{
+    ShowPlace(Data, {.Folder = FString(Path), .Selected = Data.Selected}, false);
+}
+
+void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal)
+{
+    const FContentPlace Current{.Folder = Data.Folder, .Selected = Data.Selected};
+    if (Place != Current)
+    {
+        Data.BackPlaces.Add(Current);
+        if (Data.BackPlaces.Num() > FContentBrowserSteps::MaxPlaces)
+        {
+            Data.BackPlaces.RemoveAt(0);
+        }
+        Data.ForwardPlaces.SetNum(0);
+    }
+    FContentBrowserSteps::Show(Data, Place, bReveal);
+}
+
+void FContentBrowser::GoBack(FContentBrowserData& Data)
+{
+    if (Data.BackPlaces.IsEmpty())
+    {
+        return;
+    }
+    Data.ForwardPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    const FContentPlace Place = Data.BackPlaces.Last();
+    Data.BackPlaces.RemoveAt(Data.BackPlaces.Num() - 1);
+    FContentBrowserSteps::Show(Data, Place, true);
+}
+
+void FContentBrowser::GoForward(FContentBrowserData& Data)
+{
+    if (Data.ForwardPlaces.IsEmpty())
+    {
+        return;
+    }
+    Data.BackPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    const FContentPlace Place = Data.ForwardPlaces.Last();
+    Data.ForwardPlaces.RemoveAt(Data.ForwardPlaces.Num() - 1);
+    FContentBrowserSteps::Show(Data, Place, true);
 }
 
 TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& Data)
@@ -208,13 +251,8 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 
-        // The name, its kind, its file in Content with the extension, then what a double click does
-        Tile.Tooltip =
-            FString::Format("{}\n{}\nContent/{}", Tile.Name, Tile.TypeName, Registry.GetContentPath(Entry));
-        if (const FStringView Hint = FContentBrowserSteps::GetOpenHint(Entry.Type); !Hint.IsEmpty())
-        {
-            Tile.Tooltip.Append(FString::Format("\n{}", Hint));
-        }
+        // The name, its kind and its file in Content with the extension
+        Tile.Tooltip = FString::Format("{}\n{}\nContent/{}", Tile.Name, Tile.TypeName, Registry.GetContentPath(Entry));
         Tiles.Add(MoveTemp(Tile));
     }
     return Tiles;
@@ -237,6 +275,16 @@ FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
         : FStringView("Nothing here matches the filter.");
 }
 
+bool FContentBrowser::TakeReveal(FContentBrowserData& Data, const FContentTileView& Tile)
+{
+    if (!Data.bRevealSelected || Tile.Id != Data.Selected)
+    {
+        return false;
+    }
+    Data.bRevealSelected = false;
+    return true;
+}
+
 void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
 {
     if (Data.Selected != Id)
@@ -244,4 +292,5 @@ void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
         FContentBrowserSteps::ResetSelectionState(Data);
     }
     Data.Selected = Id;
+    Data.bRevealSelected = false;
 }

@@ -34,7 +34,7 @@ void SContentBrowserPanel::OnStart()
 
 void SContentBrowserPanel::OnStop()
 {
-    FContentBrowser::Stop(Data, Editor);
+    FContentBrowser::Stop(Editor);
 }
 
 TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
@@ -94,6 +94,27 @@ void SContentBrowserPanel::DrawToolBar()
 
 void SContentBrowserPanel::DrawCrumbs()
 {
+    // Back and Forward, by click or Alt Left and Alt Right while the panel has the keyboard
+    const bool bFocused = SUI::IsPanelFocused();
+    {
+        const SUIDisabledScope Disabled(!FContentBrowser::CanGoBack(Data));
+        if (SUI::Button("\xE2\x97\x80##Back", EUIButton::Ghost) || (bFocused && SUI::IsShortcutPressed("Alt Left")))
+        {
+            FContentBrowser::GoBack(Data);
+        }
+        SUI::Tooltip("Back (Alt Left)");
+    }
+    SUI::SameLine(2.0f);
+    {
+        const SUIDisabledScope Disabled(!FContentBrowser::CanGoForward(Data));
+        if (SUI::Button("\xE2\x96\xB6##Forward", EUIButton::Ghost) || (bFocused && SUI::IsShortcutPressed("Alt Right")))
+        {
+            FContentBrowser::GoForward(Data);
+        }
+        SUI::Tooltip("Forward (Alt Right)");
+    }
+    SUI::SameLine(6.0f);
+
     // A click on a folder of the breadcrumb goes there
     const TArray<FContentCrumbView> Crumbs = FContentBrowser::GetCrumbs(Data);
     for (int32 Index = 0; Index < Crumbs.Num(); ++Index)
@@ -209,6 +230,12 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
     const TArray<FContentTileView> Tiles = FContentBrowser::GetTiles(Data, Editor);
+
+    // Enter opens the selected asset while the panel has the keyboard, as a double click does
+    if (Data.Selected.IsValid() && SUI::IsPanelFocused() && SUI::IsShortcutPressed("Enter"))
+    {
+        SMenuList::Notify(FContentBrowser::Open(Editor, Data.Selected));
+    }
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
     {
         if (Index % Columns != 0)
@@ -217,7 +244,11 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         }
         if (DrawTile(Tiles[Index], TileWidth))
         {
-            SMenuList::Notify(FContentBrowser::Open(Data, Editor, Tiles[Index].Id));
+            SMenuList::Notify(FContentBrowser::Open(Editor, Tiles[Index].Id));
+        }
+        if (FContentBrowser::TakeReveal(Data, Tiles[Index]))
+        {
+            SUI::RevealLast();
         }
     }
     if (Tiles.IsEmpty())
@@ -267,7 +298,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     }
     if (Tile.bSelected)
     {
-        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, 1.0f, SUI::Scaled(4.0f));
+        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(2.0f), SUI::Scaled(4.0f));
     }
 
     // The picture of what the asset is

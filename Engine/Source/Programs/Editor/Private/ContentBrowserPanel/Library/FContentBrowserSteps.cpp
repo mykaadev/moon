@@ -14,21 +14,14 @@
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
-#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MTransactions.h"
 
-FRunResult FContentBrowserSteps::ViewAsset(MEditor& Editor, const FAssetEntry& Entry)
+FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
     const TResult<FCommandResult> Result = Editor.GetCommands().Run(
-        "asset.view", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
+        "asset.open", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
     return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FRunResult{};
-}
-
-void FContentBrowserSteps::EditPrefab(MEditor& Editor, const FAssetEntry& Entry)
-{
-    const FString Reference = FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry));
-    (void)Editor.RunCommand("prefab.edit", MCommandArguments().Set("prefab", Reference));
 }
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
@@ -189,24 +182,6 @@ TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
     return Folders;
 }
 
-FRunResult FContentBrowserSteps::PlaySound(FContentBrowserData& Data, MEditor& Editor, const FAssetEntry& Entry)
-{
-    MAudio& Audio = Editor.GetApplication().GetAudio();
-    Audio.Stop(Data.Hearing);
-    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Entry.Id);
-    if (!Sound.IsValid())
-    {
-        return {.Message = FString::Format("{} cannot be read.", MAssetRegistry::GetDisplayName(Entry)), .Kind = EUINotify::Warning};
-    }
-    Data.Hearing = Audio.Play(Sound);
-    return {};
-}
-
-void FContentBrowserSteps::OpenScene(MEditor& Editor, const FAssetEntry& Entry)
-{
-    FSceneDialogs::Open(Editor, FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry)));
-}
-
 FRunResult FContentBrowserSteps::OpenWithSystem(FStringView Path)
 {
     if (const TResult<void> Opened = FPlatformShell::OpenFile(Path); Opened.IsError())
@@ -223,30 +198,15 @@ void FContentBrowserSteps::ResetSelectionState(FContentBrowserData& Data)
     Data.Note.Clear();
 }
 
-FStringView FContentBrowserSteps::GetOpenHint(EAssetType Type)
+void FContentBrowserSteps::Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal)
 {
-    switch (Type)
+    if (Data.Selected != Place.Selected)
     {
-    case EAssetType::Texture:
-        return "Double-click to place it as a sprite, or drag it into the view";
-    case EAssetType::Flipbook:
-        return "Double-click to place it as a sprite that plays it, or drag it into the view";
-    case EAssetType::Scene:
-        return "Double-click to open it";
-    case EAssetType::Prefab:
-        return "Double-click to edit it in a tab of its own, or drag it into the view";
-    case EAssetType::Mesh:
-        return "Double-click to place it on the ground, or drag it into the view";
-    case EAssetType::Sound:
-        return "Double-click to hear it";
-    case EAssetType::Font:
-    case EAssetType::Data:
-    case EAssetType::InputActions:
-    case EAssetType::Widget:
-    case EAssetType::Style:
-        return {};
+        ResetSelectionState(Data);
     }
-    return {};
+    Data.Folder = Place.Folder;
+    Data.Selected = Place.Selected;
+    Data.bRevealSelected = bReveal && Place.Selected.IsValid();
 }
 
 FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
@@ -255,27 +215,17 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     const FAssetEntry Entry = Found != nullptr ? *Found : FAssetEntry();
     switch (Action)
     {
-    case EContentAction::OpenScene:
-        OpenScene(Editor, Entry);
-        break;
-    case EContentAction::EditPrefab:
-        EditPrefab(Editor, Entry);
-        break;
+    case EContentAction::Open:
+        return OpenAsset(Editor, Entry);
     case EContentAction::PlaceInScene:
-        if (Entry.Type == EAssetType::Mesh)
+        if (Entry.Type == EAssetType::Mesh || Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
         {
             FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
             break;
         }
         (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
-    case EContentAction::ViewAsset:
-        return ViewAsset(Editor, Entry);
-    case EContentAction::PlaySound:
-        return PlaySound(Data, Editor, Entry);
-    case EContentAction::OpenInApp:
-        return OpenWithSystem(Entry.SourcePath);
-    case EContentAction::ShowInFolder:
+    case EContentAction::ShowInFileManager:
         return OpenWithSystem(FAssetCommands::IsFolderAsset(Entry.Type)
                 ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath))
                 : FPath::GetDirectory(Entry.SourcePath));

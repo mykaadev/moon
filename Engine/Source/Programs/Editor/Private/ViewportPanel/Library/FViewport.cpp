@@ -289,16 +289,6 @@ void FViewport::ReadViews(FViewportData& Data, MEditor& Editor, const FViewportV
     Data.WaitingLook.Reset();
 }
 
-void FViewport::BrowseToPrefab(MEditor& Editor)
-{
-    const MSceneDocument& Active = Editor.GetActiveFile();
-    if (Active.IsPrefab())
-    {
-        (void)Editor.RunCommand("content.browse",
-            MCommandArguments().Set("asset", Active.GetReference()));
-    }
-}
-
 void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
 {
     if (!Editor.IsPlaying())
