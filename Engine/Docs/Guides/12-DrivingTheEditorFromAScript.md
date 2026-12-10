@@ -62,5 +62,5 @@ Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`, 
 
 ## Next
 
-- Commands, the palette and the history: [Editor](../Reference/Editor.md#command-files-and-pictures).
-- The same commands without a window: [the command-line tool](../Reference/Editor.md#the-command-line-tool).
+- Commands, the palette and the history: [Editor](../Technical/Editor.md#command-files-and-pictures).
+- The same commands without a window: [the command-line tool](../Technical/Editor.md#the-command-line-tool).

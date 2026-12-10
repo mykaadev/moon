@@ -45,7 +45,7 @@ Each change follows the engine's standards, and each comes with docs and, where 
 | **`Emissive Scale` on Static Mesh** | A lamp with glTF emission strength 20 gives 13,660 nits, which is *dimmer* than sunlit white paint (about 28,000). Physically, a floodlight lens is hundreds of thousands of nits. Without a scale, every lamp in daylight looks off |
 | **`camera [name]` console command** | There was no way to look through a second camera. With it, `-Exec="camera Hangar Camera"` takes screenshots from any camera, and a designer can flip between cameras while playing |
 
-I recorded what I worked around instead of fixing in [Backlog.md](../../../../Engine/Docs/Planning/Backlog.md) ("Shortcuts to evaluate", the Outpost lines).
+I recorded what I worked around instead of fixing in [Backlog.md](../../../../Engine/Docs/Technical/Planning/Backlog.md) ("Shortcuts to evaluate", the Outpost lines).
 
 ## Scalability
 

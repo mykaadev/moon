@@ -1,6 +1,6 @@
 # Format for all engine and project C++. Needs clang-format 20 or newer
 # Run before each commit:  clang-format -i <files>
-# Engine/Docs/Reference/CodingStandard.md holds the rules that a formatter cannot check
+# Engine/Docs/Technical/CodingStandard.md holds the rules that a formatter cannot check
 Language: Cpp
 Standard: Latest
 BasedOnStyle: Microsoft
