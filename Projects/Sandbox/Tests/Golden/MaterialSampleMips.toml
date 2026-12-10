@@ -1,0 +1,9 @@
+# The material sample colored by the mip level each pixel's texture reads
+[Golden]
+Scene = "62e339e4-9f7b-48c7-8ccc-56bf84d947a9"
+Frames = 20
+Width = 640
+Height = 360
+Exec = "show mips"
+Tolerance = 6
+MaxDifferentPercent = 0.5

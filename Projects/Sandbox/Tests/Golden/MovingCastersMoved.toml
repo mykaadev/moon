@@ -1,0 +1,10 @@
+# The moving casters 1.5 seconds in, colored by whether each moved this step: every caster bobs,
+# so all show as moved
+[Golden]
+Scene = "05909d22-55bb-4a77-9bbd-40bd4df641ca"
+Frames = 90
+Width = 640
+Height = 360
+Exec = "show moved"
+Tolerance = 6
+MaxDifferentPercent = 0.5

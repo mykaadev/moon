@@ -1,0 +1,12 @@
+# The bouncing crates two seconds in with the colliders view on: the static colliders, the walls,
+# drawn over the scene
+# Three runs on one machine match exactly; another compiler or GPU may order the physics' sums
+# differently, and the bodies then land elsewhere
+[Golden]
+Scene = "579fdc60-9f52-4b1d-9fd1-b1a58fecb69c"
+Frames = 120
+Width = 640
+Height = 360
+Exec = "show colliders"
+Tolerance = 6
+MaxDifferentPercent = 0.5
