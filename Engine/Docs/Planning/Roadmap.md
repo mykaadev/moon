@@ -160,6 +160,36 @@ Everything the teams who built Phase 5 and Outpost asked for in their [reviews](
 
 Left to later phases: the image-based sky light (6.3), the Earth's clouds and night lights (6.8), shadows for far terrain (7.1). Entities keep float locations near a moving origin, as 5.6 decided.
 
+### Modules: one shape (owner, 2026-12-10)
+
+Every module owns its feature and adds it through one hook, as [Modules](../Reference/Modules.md) describes; then each missing tool window is built in the module that owns its data. One agent slot builds tools from M.7 on. Tool rows T.1-T.24 and their order are in the migration plan; each closes the 8.x row named with it. The full plan with every track, its files and exit test: [Modules/Migration.md](Modules/Migration.md); the answers to its two reviews: [Modules/ReviewAnswers.md](Modules/ReviewAnswers.md).
+
+| # | Feature | Needs | Engine | Editor | Samples | Tests | Docs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M.1 | Baselines: Moon Miner golden images and scripted run, the missing view-mode and collider goldens, the editor command-file reports saved | — | ➖ | ➖ | ⬜ | ⬜ | ➖ |
+| M.2 | Module base in Core: `MModule` with the `Register` hook, `MRegistries`, `FName`, frozen registries, duplicate checks, `MCommands` and the panel registry in the registries, module classes for every engine module | — | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.3 | Window events: UI and Input listen to the window; Input stops pumping events for UI | M.2 | ⬜ | ➖ | ➖ | ⬜ | ⬜ |
+| M.4 | UI vocabulary: icon and hue names, panel desc fields, layout presets as files, frozen panel ids | M.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.5 | Editor modules (`KIND Editor`) and EditorFramework; `Developer/` folders out of Shipping | M.2 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.6 | One hook: services as session subsystems, host frame phases, the startup order; old hooks and `FModuleContext` deleted | M.2, M.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.7 | Panels from the registry: the Window menu from panel descs, `MEditor` split | M.4, M.5, M.6 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.8 | Settings as reflected structs, registered by their owners | M.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.9 | Debug drawing in one path; view modes registered by Rendering | M.1, M.6 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.10 | Developer panels to their owners | M.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.11 | Asset kinds registered by their owners; `EAssetType` deleted; unknown kinds round-trip | M.7, M.8 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.12 | Console over one command registry; commands to their owners | M.7, M.11 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.13 | Generic reflection markers and property options | M.5, M.7 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.14 | Frame gatherers; one frame builder for game and editor | M.9 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.15 | Asset change notices and typed reads | M.11 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.16 | Documents for any asset kind | M.11 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.17 | Asset editors in their owners' editor modules | M.15 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.18 | Kind tools (import settings, new assets, cook), references, a stable cook key | M.15 | ⬜ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.19 | Content checks and component rules registered by owners | M.11 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.20 | Sprites module: sprites, flipbooks, their sort and gatherer | M.14, M.17 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.21 | Render components out of World; scene format steps; Rendering areas | M.12, M.18, M.19, M.20 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| M.22 | Component editors: icons, badges, bounds, Place Here, Details, by owners | M.13, M.21 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+| M.23 | Editor shell cleanup: no kind or component code left in the program | M.16, M.17, M.22 | ➖ | ⬜ | ➖ | ⬜ | ⬜ |
+
 ### Selene: virtual geometry (owner, 2026-12-10, before the rest of Phase 8)
 
 The full plan, with what each step builds, its Sandbox scene, benchmark and views, is [Selene](Selene.md). The workbook [Learning Selene](../Guides/13-LearningSelene.md) gains exercises with each step.
