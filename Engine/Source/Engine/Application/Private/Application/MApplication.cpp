@@ -86,7 +86,7 @@ TResult<void> MApplication::StartPlatform()
         .Title = Desc.Title,
         .Width = Desc.WindowWidth,
         .Height = Desc.WindowHeight,
-        .bVulkan = true,
+        .bGpuSurface = true,
         .bOffscreen = Desc.bOffscreen,
     });
     ENGINE_RETURN_IF_ERROR(NewWindow);
@@ -165,10 +165,21 @@ void MApplication::StartModules()
 
 TResult<void> MApplication::StartUI()
 {
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.Get<MUIPanelRegistry>(), Window->GetPlatformHandle(),
-        Window->GetUIScale());
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.Get<MUIPanelRegistry>(), *Window);
     ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();
+
+    // The keys of the developer tools reach the input while the UI has the keyboard
+    const TOptional<EKey> DeveloperKeys[] = {Desc.DeveloperKey, Desc.ConsoleKey};
+    TArray<EKey> ToolKeys;
+    for (const TOptional<EKey>& Key : DeveloperKeys)
+    {
+        if (Key.IsSet())
+        {
+            ToolKeys.Add(Key.GetValue());
+        }
+    }
+    Input->ListenTo(*Window, MoveTemp(ToolKeys));
 
     FApplicationSettings::LoadLayouts(Desc, *UIContext);
 #if !ENGINE_BUILD_SHIPPING
@@ -197,7 +208,7 @@ MApplication::~MApplication()
     UIContext.Reset();
     RenderAssets.Reset();
     Renderer.Reset();
-    Input->CloseGamepad();
+    Input->StopListening();
     Window.Reset();
 }
 
@@ -253,10 +264,8 @@ void MApplication::RunFrame(MApplicationClient& Client)
     Input->BeginFrame();
     bool bCloseRequested = false;
     {
-        // The keys of the developer tools reach the input while the UI has the keyboard
-        ENGINE_TRACE_SCOPE("PollEvents");
-        const TOptional<EKey> ToolKeys[] = {Desc.DeveloperKey, Desc.ConsoleKey};
-        bCloseRequested = Input->PollEvents(*UIContext, *Window, ToolKeys);
+        ENGINE_TRACE_SCOPE("PumpEvents");
+        bCloseRequested = Window->PumpEvents();
         FScriptedClicks::Apply(Desc.ScriptedClicks, Clock.GetFrameCount(), *UIContext);
     }
 

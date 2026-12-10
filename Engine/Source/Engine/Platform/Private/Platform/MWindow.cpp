@@ -26,7 +26,7 @@ TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
     // From here on, the destructor stops the platform layer when no other window is open
     ++OpenCount;
     TUniquePtr<MWindow> Window(new MWindow());
-    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bVulkan && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
+    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bGpuSurface && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
     Window->Handle = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.Width, Desc.Height, Flags);
     if (Window->Handle == nullptr)
     {
@@ -67,7 +67,40 @@ float MWindow::GetUIScale() const
     return FMath::Max(SDL_GetWindowDisplayScale(Handle) / PixelDensity, 1.0f);
 }
 
-void MWindow::HoldMouse(bool bHold)
+uint32 MWindow::AddEventListener(TFunction<void(const SDL_Event&)> Listener)
+{
+    const uint32 Id = NextListenerId++;
+    Listeners.Add({.Id = Id, .Call = MoveTemp(Listener)});
+    return Id;
+}
+
+void MWindow::RemoveEventListener(uint32 Id)
+{
+    Listeners.RemoveAll([Id](const FEventListener& Listener)
+    {
+        return Listener.Id == Id;
+    });
+}
+
+bool MWindow::PumpEvents()
+{
+    bool bCloseRequested = false;
+    SDL_Event Event;
+    while (SDL_PollEvent(&Event))
+    {
+        bCloseRequested |= Event.type == SDL_EVENT_QUIT;
+        for (const FEventListener& Listener : Listeners)
+        {
+            Listener.Call(Event);
+        }
+    }
+
+    // After the events, so switching the mouse mode drops no motion this frame has already read
+    ApplyHoldMouse(bHoldAsked);
+    return bCloseRequested;
+}
+
+void MWindow::ApplyHoldMouse(bool bHold)
 {
     if (bHold == bHoldingMouse)
     {

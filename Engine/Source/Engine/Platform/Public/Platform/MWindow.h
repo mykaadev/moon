@@ -5,10 +5,12 @@
 
 // A window of the program and the platform layer under it, which starts with the first window and
 // stops when the last one closes; devices opened through the layer, such as gamepads, must be
-// closed before that. The window is resizable and sharp on high-density displays
+// closed before that. The window is resizable and sharp on high-density displays. Each frame it
+// hands the platform's events to its listeners, such as the UI and the input
 //
-//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Moon Miner", .bVulkan = true});
-//     const FVector2 Pixels = Window.GetValue()->GetSizeInPixels();
+//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Moon Miner", .bGpuSurface = true});
+//     Window.GetValue()->AddEventListener([](const SDL_Event& Event) { ... });
+//     const bool bCloseRequested = Window.GetValue()->PumpEvents();
 class MWindow final
 {
 public: // Functions
@@ -30,10 +32,19 @@ public: // Functions
     /** The UI's scale on this display: its content scale without its pixel density, which the renderer already applies; at least 1 */
     [[nodiscard]] float GetUIScale() const;
 
-    /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
-    void HoldMouse(bool bHold);
+    /** Calls Listener with every platform event, such as a key, a click or a gamepad that connects, after the listeners added before it. Returns the id that removes it */
+    uint32 AddEventListener(TFunction<void(const union SDL_Event&)> Listener);
 
-    /** True while the window reads only the mouse's motion, with the cursor hidden */
+    /** Stops calling the listener that Id names */
+    void RemoveEventListener(uint32 Id);
+
+    /** Hands every waiting platform event to the listeners, then holds or lets go of the mouse as last asked. Returns true when the user asked to close the program */
+    [[nodiscard]] bool PumpEvents();
+
+    /** Asks to hide the cursor and read only the mouse's motion, or to put the cursor back where it was when the hold began. It applies as the next PumpEvents ends, so no waiting event loses its motion */
+    void HoldMouse(bool bHold) { bHoldAsked = bHold; }
+
+    /** True while the window reads only the mouse's motion, with the cursor hidden; a hold asked this frame shows after PumpEvents */
     [[nodiscard]] bool IsHoldingMouse() const { return bHoldingMouse; }
 
     /** The platform's name of the video driver, such as "x11" or "offscreen" */
@@ -46,8 +57,21 @@ public: // Functions
     [[nodiscard]] struct SDL_Window* GetPlatformHandle() const { return Handle; }
 
 private:
+    /** A function that gets every platform event, and the id that removes it */
+    struct FEventListener final
+    {
+        /** The id AddEventListener returned */
+        uint32 Id = 0;
+
+        /** The function called with each event */
+        TFunction<void(const union SDL_Event&)> Call;
+    };
+
     /** Constructor */
     MWindow() = default;
+
+    /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
+    void ApplyHoldMouse(bool bHold);
 
 private: // Variables
     /** How many windows are open; the platform layer runs while there is one */
@@ -56,8 +80,17 @@ private: // Variables
     /** The platform's window; null until it opens */
     struct SDL_Window* Handle = nullptr;
 
+    /** The listeners, in the order they were added */
+    TArray<FEventListener> Listeners;
+
+    /** The id the next listener gets */
+    uint32 NextListenerId = 1;
+
     /** True while the window reads only the mouse's motion */
     bool bHoldingMouse = false;
+
+    /** True when the last ask was to hold the mouse */
+    bool bHoldAsked = false;
 
     /** Where the cursor was when the mouse was held, in window points, to put it back there */
     FVector2 HoldPlace{};

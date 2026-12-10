@@ -131,7 +131,7 @@ Open the **Input Monitor** panel from **Window › Debug** in Debug and Developm
 ```
 frame
 ├─ BeginFrame       last frame's devices kept as Previous; mouse motion back to 0; last frame's CaptureMouse takes effect
-├─ PollEvents       the one platform event loop: each event to the UI, then keys and buttons set or cleared, motion added up, gamepads plugged in or out; the window holds the mouse while the input does; a close request goes back to the application
+├─ PumpEvents       the window hands each platform event to its listeners, the UI and then the input: keys and buttons set or cleared, motion added up, gamepads plugged in or out; then the window holds the mouse while the input does; a close request goes back to the application
 ├─ UpdateActions    the gamepad read; every action worked out once, with the frame's real time
 └─ fixed steps, update, drawing: behaviors read the actions as they are now
 ```

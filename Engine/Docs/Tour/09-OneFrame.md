@@ -24,11 +24,11 @@ The loop that everything else runs inside.
 
 ## Reading the events
 
-<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Input/Private/Input/MInput.cpp", "from": "bool MInput::PollEvents(", "to": null, "mark": ["SDL_PollEvent", "UI.ProcessEvent", "!SUI::WantsKeyboard()", "OnKeyEvent"], "checked": "f56e347004b5"} -->
+<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["SDL_PollEvent", "SDL_EVENT_QUIT", "Listener.Call(Event)", "ApplyHoldMouse"], "checked": "6cd1bd1cbb12"} -->
 
-Collects every input event since the last frame. The interface sees each one first, so typing in a text box does not reach the game.
+Collects every event since the last frame and hands each to the window's listeners: the interface, then the input. The input skips what the interface keeps, so typing in a text box does not reach the game.
 
-[`Engine/Source/Engine/Input/Private/Input/MInput.cpp`](../../Source/Engine/Input/Private/Input/MInput.cpp)
+[`Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/MWindow.cpp)
 
 ## From keys to actions
 

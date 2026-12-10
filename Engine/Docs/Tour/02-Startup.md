@@ -40,7 +40,7 @@ Startup runs in three parts, in a fixed order: the platform, the project, then t
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "e71ccbcf6e2f"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "cb19c9fc28f1"} -->
 
 Opens the window, starts Vulkan on it, and starts the worker threads. Nothing above these classes knows about Vulkan or the operating system's windows.
 
@@ -64,9 +64,9 @@ Gets the list of modules. Each one registers what it adds into the shared regist
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "SDeveloperTools::Create"], "checked": "7905dc6ca49d"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "Input->ListenTo", "SDeveloperTools::Create"], "checked": "5e3fd7965bb2"} -->
 
-Starts the interface: fonts, style, saved layouts and the developer panels. The panel registry comes from the registries, where the UI module made it. Shipping builds leave the developer panels out.
+Starts the interface: fonts, style, saved layouts and the developer panels. The interface and then the input listen to the window's events. The panel registry comes from the registries, where the UI module made it. Shipping builds leave the developer panels out.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -104,7 +104,7 @@ The game class that a new project begins with. It cannot tell whether it runs on
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PollEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "5a2889e7d0ab"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "6e5f28ef5b00"} -->
 
 One frame: read the input, turn it into actions, run the fixed steps, update, draw, and show the picture. The remaining branches handle benchmarks and a minimized window.
 

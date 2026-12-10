@@ -37,10 +37,10 @@ Every engine module lives in `Engine/Source/Engine/<Name>` and uses only the mod
 | World | entities, components, scenes, prefabs, tweens, flipbooks, debug drawing | Core · Assets |
 | Physics2D, Physics3D | the physics worlds and their colliders | World |
 | Terrain | height-map terrain and its layers | Physics3D |
-| UI | the tool and game UI layer: style, widgets, docking | Core |
+| Platform | the window and its event listeners, the file dialog, processes, paths, the shell | Core |
+| UI | the tool and game UI layer: style, widgets, docking | Core · Platform |
 | Projects | `.project` files and the project list | Assets |
-| Platform | the window, the file dialog, processes, paths, the shell | Core |
-| Input | devices, input actions, the free camera, the platform event loop | World · UI · Platform |
+| Input | devices, input actions, the free camera | World · UI · Platform |
 | Audio | sounds, the sound player, placed sounds | World |
 | Rendering | the renderer, the world renderer and its frames, GPU textures and meshes, the shaders | World · UI · Platform |
 | GameUI | widget files, their layout and screens | UI · Input · Rendering |

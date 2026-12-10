@@ -20,14 +20,14 @@ class MUIContext final
 {
 public: // Functions
     /**
-     * Creates the ImGui context, which reads the events of Window, draws the panels of Panels, loads the fonts, registers
-     * the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings and
-     * Panels must outlive the context
+     * Creates the ImGui context, which listens to the events of Window at its UI scale, draws the panels of Panels, loads
+     * the fonts, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask
+     * for. Settings, Panels and Window must outlive the context
      */
     [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
-        struct SDL_Window* Window, float DisplayScale);
+        class MWindow& Window);
 
-    /** Saves the layout, removes the UI's settings and destroys the ImGui context. The renderer stops drawing the UI first */
+    /** Saves the layout, removes the UI's settings, stops listening to the window and destroys the ImGui context. The renderer stops drawing the UI first */
     ~MUIContext();
 
     MUIContext(const MUIContext&) = delete;
@@ -131,9 +131,6 @@ public: // Functions
     /** Draws the panels, the dialogs and the notifications above everything else, saves the layout when it changed, and ends the frame. Returns what the renderer draws */
     [[nodiscard]] struct ImDrawData* EndFrame();
 
-    /** Hands a platform event, such as a key or a click, to the UI */
-    void ProcessEvent(const union SDL_Event& Event);
-
     /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
     void AddMousePosition(FVector2 Position);
 
@@ -168,6 +165,9 @@ private: // Functions
 
     /** Constructor */
     MUIContext(class MSettings& InSettings, MUIPanelRegistry& InPanels, float InDisplayScale);
+
+    /** Hands a platform event, such as a key or a click, to the UI; mouse motion waits while the window holds the mouse, so a drag stays on what it began on */
+    void OnWindowEvent(const union SDL_Event& Event);
 
     /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
     void DrawOverlays();
@@ -263,8 +263,11 @@ private: // Variables
     /** Draws more items at the end of each panel tab's menu, or null */
     TFunction<void(FStringView PanelId)> TabMenuExtension;
 
-    /** True once ImGui reads the window's events */
-    bool bPlatformStarted = false;
+    /** The window whose events ImGui reads; null until it starts reading them */
+    class MWindow* Window = nullptr;
+
+    /** The id of the context's listener on the window's events */
+    uint32 EventListenerId = 0;
 
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
