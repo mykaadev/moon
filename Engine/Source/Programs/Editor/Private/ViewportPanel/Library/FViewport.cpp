@@ -4,6 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
@@ -210,6 +211,8 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         Piloted.IsValid())
     {
         Strip.Piloted = FString(Piloted.GetName());
+        Strip.PilotedIcon = FEntityIcons::GetIcon(Piloted);
+        Strip.PilotedColor = FEntityIcons::GetColor(Piloted);
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {

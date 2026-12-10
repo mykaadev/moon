@@ -13,6 +13,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
+#include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 
 FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
@@ -97,21 +98,22 @@ void FAssetThumbnails::Clear(FAssetThumbnailData& Data)
 
 FColor FAssetThumbnails::GetTypeColor(EAssetType Type)
 {
+    const FUIColors& Colors = SUI::GetStyle().Colors;
     switch (Type)
     {
-    case EAssetType::Scene:        return FColor::FromHex(0x86A9F4);
-    case EAssetType::Prefab:       return FColor::FromHex(0x8FD3E0);
-    case EAssetType::Texture:      return FColor::FromHex(0xA9D18E);
-    case EAssetType::Flipbook:     return FColor::FromHex(0x7FD1B9);
-    case EAssetType::Sound:        return FColor::FromHex(0xC2A6F4);
-    case EAssetType::Font:         return FColor::FromHex(0xC5CAD3);
-    case EAssetType::Data:         return FColor::FromHex(0xE6B061);
-    case EAssetType::InputActions: return FColor::FromHex(0xF2A27E);
-    case EAssetType::Widget:       return FColor::FromHex(0xE58AB5);
-    case EAssetType::Style:        return FColor::FromHex(0xD9C27E);
-    case EAssetType::Mesh:         return FColor::FromHex(0x9FB8D8);
+    case EAssetType::Scene:        return Colors.KindScene;
+    case EAssetType::Prefab:       return Colors.Prefab;
+    case EAssetType::Texture:      return Colors.KindTexture;
+    case EAssetType::Flipbook:     return Colors.KindFlipbook;
+    case EAssetType::Sound:        return Colors.KindSound;
+    case EAssetType::Font:         return Colors.KindFont;
+    case EAssetType::Data:         return Colors.KindData;
+    case EAssetType::InputActions: return Colors.KindInput;
+    case EAssetType::Widget:       return Colors.KindWidget;
+    case EAssetType::Style:        return Colors.KindStyle;
+    case EAssetType::Mesh:         return Colors.KindMesh;
     }
-    return FColor::FromHex(0xC5CAD3);
+    return Colors.EntityOther;
 }
 
 FColor FAssetThumbnails::GetTypeBackground(EAssetType Type)

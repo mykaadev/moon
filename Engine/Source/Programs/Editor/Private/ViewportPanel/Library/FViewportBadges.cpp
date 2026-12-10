@@ -1,6 +1,6 @@
 #include "ViewportPanel/Library/FViewportBadges.h"
 
-#include "Common/Library/FEntityIcons.h"
+#include "UI/Widgets/SUI.h"
 
 #include <cfloat>
 
@@ -12,10 +12,18 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     FImage Image{.Width = Size, .Height = Size};
     Image.Pixels.SetNum(Size * Size * 4);
 
-    // A dark disc in a light ring, which the selection's tint colors; the disc is 12 units across from its middle
-    const FColor Light = FColor::FromHex(0xC5CAD3);
-    const FColor Warm = FEntityIcons::LightColor;
-    const FColor Lens = FEntityIcons::CameraColor;
+    // The selection's ring: white, so the accent it is drawn in shows as it is
+    if (Picture == EBadgePicture::Ring)
+    {
+        PaintBadge(Image, FColor::White(), Outline(Circle({0.0f, 0.0f}, 12.0f), 2.0f));
+        return Image;
+    }
+
+    // A dark disc in a light ring; the disc is 12 units across from its middle, and the picture takes its entity's color
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FColor Light = Colors.EntityOther;
+    const FColor Warm = Colors.EntityLight;
+    const FColor Lens = Colors.EntityCamera;
     PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle({0.0f, 0.0f}, 12.0f));
     PaintBadge(Image, Light, Outline(Circle({0.0f, 0.0f}, 12.0f), 0.9f));
     switch (Picture)
@@ -51,6 +59,7 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
         PaintBadge(Image, Lens, Outline(Box({-6.0f, -3.5f}, {2.0f, 3.5f}), 0.75f));
         PaintBadge(Image, Lens, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
         break;
+    case EBadgePicture::Ring:
     case EBadgePicture::Count:
         break;
     }

@@ -267,7 +267,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
                 return;
             }
             const bool bSelected = Editor.IsSelected(Entity);
-            const FColor Color = bSelected ? Accent : (Badge.IsSet() ? FColor::White() : Faint);
+            const FColor Color = Badge.IsSet() ? FColor::White() : (bSelected ? Accent : Faint);
             Marks.Markers.Add({.Location = Transform.World.Location,
                 .Badge = Badge,
                 .bSelected = bSelected,

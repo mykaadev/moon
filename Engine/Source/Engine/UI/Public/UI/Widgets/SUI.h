@@ -523,7 +523,7 @@ public: // Functions
     /** The text of Icon, to put into a label */
     [[nodiscard]] static FString IconText(EUIIcon Icon);
 
-    /** The look in use, for widgets that draw their own shapes */
+    /** The look in use, for widgets that draw their own shapes; the default look while no UI runs, as in tests */
     [[nodiscard]] static const FUIStyle& GetStyle();
 
 private: // Functions

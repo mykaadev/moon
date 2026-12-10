@@ -207,7 +207,8 @@ FString SUI::IconLabel(EUIIcon Icon, FStringView Label)
 
 const FUIStyle& SUI::GetStyle()
 {
-    return MUIContext::Get().GetStyle();
+    static const FUIStyle Default;
+    return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData != nullptr ? MUIContext::Get().GetStyle() : Default;
 }
 
 void SUI::BeginDisabled(bool bDisabled)

@@ -72,9 +72,6 @@ public: // Functions
     /** How the panel draws the folder's line Line of the list in Data */
     [[nodiscard]] static FOutlinerFolderView DescribeFolder(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerLine& Line);
 
-    /** The kind of Entity for people: Prefab for an instance's root, then Camera, Sprite or Entity */
-    [[nodiscard]] static FStringView GetKind(MEntity Entity);
-
     /** What the panel says when there is nothing to list, or empty when the list has rows that show */
     [[nodiscard]] static FString GetEmptyMessage(class MEditor& Editor, const FOutlinerList& List);
 

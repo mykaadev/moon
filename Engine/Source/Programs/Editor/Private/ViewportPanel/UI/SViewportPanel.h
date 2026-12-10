@@ -109,7 +109,7 @@ private:
     void DrawPrefabStrip(const FPrefabStripView& Prefab);
 
     /** Draws the strip that names the piloted camera, with the way out */
-    void DrawPilotStrip(FStringView Piloted);
+    void DrawPilotStrip(const FSceneStripView& Strip);
 
     /** Draws the bar of tools, snaps, gizmo space, view, view modes and the Show menu */
     void DrawToolBar();

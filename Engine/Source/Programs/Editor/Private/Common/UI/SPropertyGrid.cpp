@@ -2,7 +2,9 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FProperties.h"
+#include "Common/Library/FPropertiesSteps.h"
 #include "Common/UI/SAssetThumbnail.h"
 #include "Math/FCurve.h"
 #include "Reflection/Data/FReflectionInfo.h"
@@ -296,14 +298,20 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
+    // An entity field shows the plain entity icon, an asset field its kind's icon in the kind's color
+    const FUIColors& Colors = SUI::GetStyle().Colors;
     EUIIcon Icon = EUIIcon::Entity;
+    FColor IconColor = Colors.EntityOther;
     if (Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String)
     {
         Icon = EUIIcon::More;
+        IconColor = Colors.TextMuted;
     }
     else if (Property.Kind == EPropertyKind::AssetId)
     {
-        Icon = EUIIcon::Sprite;
+        const TOptional<EAssetType> Kind = FPropertiesSteps::GetAssetKind(Property);
+        Icon = Kind.IsSet() ? FAssetThumbnails::GetTypeIcon(Kind.GetValue()) : EUIIcon::Sprite;
+        IconColor = Kind.IsSet() ? FAssetThumbnails::GetTypeColor(Kind.GetValue()) : Colors.EntityOther;
     }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
@@ -313,7 +321,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const bool bBrowse = Property.Kind == EPropertyKind::AssetId && Context.OnBrowseAsset;
     const float BrowseWidth = bBrowse ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
-    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, Picker.Label, Picker.bMissing, Width - BrowseWidth,
+    if (DrawPicker(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Width - BrowseWidth,
             Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
     {
         SUI::OpenPopupMenu(MenuId);
@@ -416,7 +424,7 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
     return bChanged;
 }
 
-bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width,
+bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
     const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
 {
     // A field-like button: the icon or the asset's small picture, the label, and an arrow at the end
@@ -434,7 +442,7 @@ bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, 
     }
     else
     {
-        Picker.Text({SUI::Scaled(6.0f), TextTop}, SUI::IconText(Icon), bMissing ? Colors.MissingText : Colors.TextMuted);
+        Picker.Text({SUI::Scaled(6.0f), TextTop}, SUI::IconText(Icon), bMissing ? Colors.MissingText : IconColor);
     }
     Picker.TextInBox({SUI::Scaled(24.0f), TextTop},
         {Size.X - SUI::Scaled(20.0f), TextTop + SUI::GetLineHeight(EUIFont::Text)}, Label,

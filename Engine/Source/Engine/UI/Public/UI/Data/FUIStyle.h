@@ -93,7 +93,7 @@ struct FUIColors final
     /** Anything an AI agent did */
     FColor Agent = FColor::FromHex(0xC2B0F4);
 
-    /** Prefab instances, commands and code */
+    /** Prefab assets and instances, commands and code */
     FColor Prefab = FColor::FromHex(0x8FD3E0);
 
     /** Every folder icon: in trees, on tiles and in Details */
@@ -101,6 +101,51 @@ struct FUIColors final
 
     /** The icon of the folder being shown in a folder tree */
     FColor FolderCurrent = FColor::FromHex(0xF2CC8F);
+
+    /** Scene assets */
+    FColor KindScene = FColor::FromHex(0x86A9F4);
+
+    /** Texture assets */
+    FColor KindTexture = FColor::FromHex(0xA9D18E);
+
+    /** Flipbook assets */
+    FColor KindFlipbook = FColor::FromHex(0x7FD1B9);
+
+    /** Sound assets */
+    FColor KindSound = FColor::FromHex(0xC2A6F4);
+
+    /** Font assets */
+    FColor KindFont = FColor::FromHex(0xC5CAD3);
+
+    /** Data assets */
+    FColor KindData = FColor::FromHex(0xE6B061);
+
+    /** Input action assets */
+    FColor KindInput = FColor::FromHex(0xF2A27E);
+
+    /** Widget assets */
+    FColor KindWidget = FColor::FromHex(0xE58AB5);
+
+    /** Style assets */
+    FColor KindStyle = FColor::FromHex(0xD9C27E);
+
+    /** Mesh assets, and entities that draw a mesh or a scatter */
+    FColor KindMesh = FColor::FromHex(0x9FB8D8);
+
+    /** Entities with a light: directional, point, spot or sky */
+    FColor EntityLight = FColor::FromHex(0xF2CC8F);
+
+    /** Entities with a camera */
+    FColor EntityCamera = FColor::FromHex(0xC2A6F4);
+
+    /** Entities with terrain */
+    FColor EntityTerrain = FColor::FromHex(0xA9D18E);
+
+    /** Entities with an area that shapes terrain */
+    FColor EntityArea = FColor::FromHex(0xF2A27E);
+
+    /** Any other entity, and assets of an unknown kind */
+    FColor EntityOther = FColor::FromHex(0xC5CAD3);
 
     /** The X axis in gizmos: forward and depth */
     FColor AxisX = FColor::FromHex(0xEE6B6B);

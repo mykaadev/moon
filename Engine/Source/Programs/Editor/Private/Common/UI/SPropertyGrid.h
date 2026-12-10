@@ -60,10 +60,10 @@ private:
         const FPropertyInfo& Property, float Width);
 
     /**
-     * Draws a field-like button with Icon, or Thumbnail when given, and Label, pink when bMissing; while bWelcome,
+     * Draws a field-like button with Icon in IconColor, or Thumbnail when given, and Label, pink when bMissing; while bWelcome,
      * outlined as a target for a dragged asset, with what is let go on it in OutDrop. True when clicked
      */
-    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FStringView Label, bool bMissing, float Width,
+    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
         const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
     /** Draws an asset picker's menu as rows with pictures, inside the open popup; the index picked in this frame, or IndexNone */

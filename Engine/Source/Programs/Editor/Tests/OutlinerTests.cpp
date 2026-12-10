@@ -3,6 +3,8 @@
 #include "Components/Data/Components.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Terrain/Components/TerrainComponents.h"
+#include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -206,29 +208,80 @@ TEST_CASE("A Shift range takes the entities' lines between the two, skipping fol
     CHECK(FOutliner::GetRange(Data.List, {}, Scene.Dish).Num() == 1);
 }
 
-TEST_CASE("An entity's icon takes the color of its main component, and a prefab instance's root the prefab's")
+TEST_CASE("An entity's kind comes from its main component, and its name, icon and color from the kind")
 {
     const TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Sun = World->CreateEntity("Sun");
     Sun.Add<FDirectionalLightComponent>();
+    const MEntity Sky = World->CreateEntity("Sky");
+    Sky.Add<FSkyLightComponent>();
+    const MEntity Lamp = World->CreateEntity("Lamp");
+    Lamp.Add<FPointLightComponent>();
+    const MEntity Spot = World->CreateEntity("Spot");
+    Spot.Add<FSpotLightComponent>();
     const MEntity Camera = World->CreateEntity("Camera");
     Camera.Add<FCameraComponent>();
+    const MEntity Ground = World->CreateEntity("Ground");
+    Ground.Add<FTerrainComponent>();
     const MEntity Rock = World->CreateEntity("Rock");
     Rock.Add<FStaticMeshComponent>();
+    const MEntity Scatter = World->CreateEntity("Scatter");
+    Scatter.Add<FScatterComponent>();
+    const MEntity Area = World->CreateEntity("Area");
+    Area.Add<FAreaComponent>();
+    const MEntity Sprite = World->CreateEntity("Sprite");
+    Sprite.Add<FSpriteComponent>();
+    const MEntity Empty = World->CreateEntity("Empty");
+
+    // A light that also draws a mesh is a light; an instance's root is a prefab, its part is what it holds
+    const MEntity LitRock = World->CreateEntity("LitRock");
+    LitRock.Add<FStaticMeshComponent>();
+    LitRock.Add<FPointLightComponent>();
     const MEntity Crate = World->CreateEntity("Crate");
     Crate.Add<FPrefabLinkComponent>();
-    Crate.Add<FStaticMeshComponent>();
+    Crate.Add<FPointLightComponent>();
     const MEntity Part = World->CreateEntity("Part");
     Part.Add<FPrefabLinkComponent>({.Path = "1"});
     Part.Add<FStaticMeshComponent>();
-    const MEntity Empty = World->CreateEntity("Empty");
 
-    // Each by its main component; an instance's part by its own, not the prefab's
-    CHECK(FEntityIcons::GetColor(Sun) == FEntityIcons::LightColor);
-    CHECK(FEntityIcons::GetColor(Camera) == FEntityIcons::CameraColor);
-    CHECK(FEntityIcons::GetColor(Rock) == FAssetThumbnails::GetTypeColor(EAssetType::Mesh));
-    CHECK(FEntityIcons::GetColor(Crate) == FAssetThumbnails::GetTypeColor(EAssetType::Prefab));
-    CHECK(FEntityIcons::GetIcon(Crate) == EUIIcon::Prefab);
-    CHECK(FEntityIcons::GetColor(Part) == FAssetThumbnails::GetTypeColor(EAssetType::Mesh));
-    CHECK(FEntityIcons::GetColor(Empty) == FEntityIcons::OtherColor);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const struct
+    {
+        MEntity Entity;
+        EEntityKind Kind;
+        FStringView Name;
+        EUIIcon Icon;
+        FColor Color;
+    } Cases[] = {
+        {Sun, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
+        {Sky, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
+        {Lamp, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
+        {Spot, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
+        {Camera, EEntityKind::Camera, "Camera", EUIIcon::Scene, Colors.EntityCamera},
+        {Ground, EEntityKind::Terrain, "Terrain", EUIIcon::Entity, Colors.EntityTerrain},
+        {Rock, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetThumbnails::GetTypeColor(EAssetType::Mesh)},
+        {Scatter, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetThumbnails::GetTypeColor(EAssetType::Mesh)},
+        {Area, EEntityKind::Area, "Area", EUIIcon::Entity, Colors.EntityArea},
+        {Sprite, EEntityKind::Sprite, "Sprite", EUIIcon::Sprite, Colors.EntityOther},
+        {Empty, EEntityKind::Entity, "Entity", EUIIcon::Entity, Colors.EntityOther},
+        {LitRock, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
+        {Crate, EEntityKind::Prefab, "Prefab", EUIIcon::Prefab, FAssetThumbnails::GetTypeColor(EAssetType::Prefab)},
+        {Part, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetThumbnails::GetTypeColor(EAssetType::Mesh)},
+    };
+    for (const auto& Case : Cases)
+    {
+        CHECK(FEntityIcons::GetKind(Case.Entity) == Case.Kind);
+        CHECK(FEntityIcons::GetName(Case.Kind) == Case.Name);
+        CHECK(FEntityIcons::GetIcon(Case.Entity) == Case.Icon);
+        CHECK(FEntityIcons::GetColor(Case.Entity) == Case.Color);
+    }
+
+    // Every kind has its own name, which the Type column and the kind filter show
+    for (const EEntityKind Kind : FEntityIcons::Kinds)
+    {
+        for (const EEntityKind Other : FEntityIcons::Kinds)
+        {
+            CHECK((Kind == Other) == (FEntityIcons::GetName(Kind) == FEntityIcons::GetName(Other)));
+        }
+    }
 }

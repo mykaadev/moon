@@ -226,6 +226,7 @@ void SViewportPanel::DrawMarkers(MRenderer& Renderer)
     // views they are always seen
     const int32 BadgeSize = MakeBadgeTextures(Renderer);
     const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
+    const FColor Accent = SUI::GetStyle().Colors.Accent;
     for (const FOverlayMarker& Marker : Marks.Markers)
     {
         const EDepthTest Depth = Marker.bOnTop || !bPerspective ? EDepthTest::OnTop : EDepthTest::Tested;
@@ -236,6 +237,12 @@ void SViewportPanel::DrawMarkers(MRenderer& Renderer)
             continue;
         }
         Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Depth);
+        const MTexture* const Ring = BadgeTextures[static_cast<int32>(EBadgePicture::Ring)].Get();
+        if (Marker.bSelected && Ring != nullptr)
+        {
+            // The picture keeps its color; the selection shows as an accent ring around it
+            Renderer.DrawPoint3D(*Ring, Marker.Location, static_cast<float>(BadgeSize), Accent, Depth);
+        }
         if (Marker.bSeeThrough && Depth == EDepthTest::Tested)
         {
             Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize),

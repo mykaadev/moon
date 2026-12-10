@@ -30,7 +30,7 @@ void SViewportPanel::DrawSceneStrip()
     }
     if (!Strip.Piloted.IsEmpty())
     {
-        DrawPilotStrip(Strip.Piloted);
+        DrawPilotStrip(Strip);
     }
 }
 
@@ -87,8 +87,9 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
     }
     Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
+    const FColor KindColor = Tab.bCanClose ? Colors.Prefab : Colors.KindScene;
     Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene),
-        Tab.bActive ? Colors.TextMuted : Colors.TextFaint);
+        Tab.bActive ? KindColor : FColor::Lerp(Colors.Base, KindColor, 0.6f));
     Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
     if (Tab.bCanClose)
@@ -150,11 +151,11 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
             : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
 }
 
-void SViewportPanel::DrawPilotStrip(FStringView Piloted)
+void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
 {
-    SUI::Icon(EUIIcon::Entity, EUITone::Accent);
+    SUI::Icon(Strip.PilotedIcon, Strip.PilotedColor);
     SUI::SameLine();
-    SUI::TextInFont(FString::Format("Piloting {}", Piloted), EUIFont::Small, EUITone::Accent);
+    SUI::TextInFont(FString::Format("Piloting {}", Strip.Piloted), EUIFont::Small, EUITone::Accent);
     SUI::SameLine();
     SUI::TextInFont("moving or zooming the view moves the camera", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();

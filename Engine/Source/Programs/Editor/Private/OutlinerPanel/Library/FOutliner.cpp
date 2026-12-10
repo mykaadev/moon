@@ -46,7 +46,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
         // The scene's settings show in World Settings, not here, and generated entities nowhere
         if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
         {
-            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = GetKind(Entity), .bMatches = true});
+            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = FEntityIcons::GetName(FEntityIcons::GetKind(Entity)), .bMatches = true});
             SortNames.Add(Name.Name.ToLower());
         }
     });
@@ -240,19 +240,6 @@ FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor
         .bSelected = Editor.GetSelectedFolder() == Folder,
         .bFolded = Line.bFolded,
     };
-}
-
-FStringView FOutliner::GetKind(MEntity Entity)
-{
-    if (FEntityIcons::IsPrefabInstance(Entity))
-    {
-        return "Prefab";
-    }
-    if (Entity.Has<FCameraComponent>())
-    {
-        return "Camera";
-    }
-    return Entity.Has<FSpriteComponent>() ? FStringView("Sprite") : FStringView("Entity");
 }
 
 FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)

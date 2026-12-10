@@ -2,6 +2,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Transactions/MTransactions.h"
+#include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportDrawing.h"
@@ -108,7 +109,9 @@ TEST_CASE("A viewport badge's picture is clear in its corners and opaque on its 
         // The ring, 12 of the badge's 28 units right of its middle
         const int32 Ring = (28 * 56 + 52) * 4;
         CHECK(Image.Pixels[Ring + 3] == 255);
-        CHECK(FColor{Image.Pixels[Ring], Image.Pixels[Ring + 1], Image.Pixels[Ring + 2], 255} == FColor::FromHex(0xC5CAD3));
+        const bool bSelection = static_cast<EBadgePicture>(Picture) == EBadgePicture::Ring;
+        CHECK(FColor{Image.Pixels[Ring], Image.Pixels[Ring + 1], Image.Pixels[Ring + 2], 255}
+            == (bSelection ? FColor::White() : SUI::GetStyle().Colors.EntityOther));
     }
 }
 

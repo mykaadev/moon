@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
@@ -229,7 +230,7 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
         const int32 SelectedCount = Editor.GetSelectedEntities().Num();
         Items.Add(FMenus::Header(SelectedCount > 1
                 ? FString::Format("{} entities", SelectedCount)
-                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FOutliner::GetKind(Selected))));
+                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Selected)))));
         AddSelectionItems(Items, Editor, Selected);
         Subject.Set("entity", FWorldCommands::GetReference(Selected));
     }

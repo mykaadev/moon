@@ -197,6 +197,7 @@ enum class EBadgePicture : uint8
     Sky,    // a sky light
     Point,  // a point light
     Spot,   // a spot light
+    Ring,   // a thick white ring alone, drawn in the accent over a selected badge
     Count,  // how many pictures there are
 };
 
@@ -210,7 +211,7 @@ struct FOverlayMarker final
     /** The picture of its round badge, for cameras and lights; unset for a small square dot, for an entity that shows nothing else */
     TOptional<EBadgePicture> Badge{};
 
-    /** True when its entity is selected, which draws a dot larger */
+    /** True when its entity is selected, which draws a dot larger and a badge with an accent ring */
     bool bSelected = false;
 
     /** True when the scene never hides it */
@@ -345,6 +346,12 @@ struct FSceneStripView final
 
     /** The name of the camera entity the view pilots; empty when it pilots none */
     FString Piloted{};
+
+    /** The piloted entity's icon, as its Outliner row shows it */
+    EUIIcon PilotedIcon = EUIIcon::Entity;
+
+    /** The piloted entity's icon color */
+    FColor PilotedColor{};
 };
 
 // A tool's button

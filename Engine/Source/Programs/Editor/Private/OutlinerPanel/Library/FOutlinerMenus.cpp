@@ -1,6 +1,7 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
@@ -21,8 +22,9 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
     // The kinds that the scene has, with their counts
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Section("Types"));
-    for (const FStringView Kind : {FStringView("Camera"), FStringView("Sprite"), FStringView("Entity")})
+    for (const EEntityKind Each : FEntityIcons::Kinds)
     {
+        const FStringView Kind = FEntityIcons::GetName(Each);
         const int32 Count = FOutlinerSteps::CountKind(List, Kind);
         if (Count > 0)
         {
@@ -73,7 +75,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Header(bMany ? FString::Format("{} entities", Targets.Num())
-                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), GetKind(Entity))));
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Entity)))));
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
