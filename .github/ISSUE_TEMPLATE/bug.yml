@@ -1,0 +1,23 @@
+name: Bug
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happens?
+      placeholder: The editor closes when I press Play.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How can I see it?
+      description: The steps, one per line.
+      placeholder: |
+        1. Open a scene
+        2. Press Play
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What should happen?
+      placeholder: The game starts.
