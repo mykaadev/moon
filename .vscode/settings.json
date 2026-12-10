@@ -7,6 +7,8 @@
         "**/Binaries": true,
         "**/Saved": true,
         "**/.cache": true,
+        "**/.trash": true,
+        "**/.vaultite": true,
         "graphify-out": true
     },
     "search.exclude": {
@@ -14,6 +16,8 @@
         "**/Binaries": true,
         "**/Saved": true,
         "**/.cache": true,
+        "**/.trash": true,
+        "**/.vaultite": true,
         "graphify-out": true
     },
     "files.watcherExclude": {
@@ -21,6 +25,8 @@
         "**/Binaries/**": true,
         "**/Saved/**": true,
         "**/.cache/**": true,
+        "**/.trash": true,
+        "**/.vaultite": true,
         "graphify-out/**": true
     },
 
