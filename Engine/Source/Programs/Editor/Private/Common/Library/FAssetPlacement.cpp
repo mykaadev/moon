@@ -240,7 +240,7 @@ TOptional<FString> FAssetPlacement::CreateEntity(MEditor& Editor, FStringView Na
     const FString At = FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z);
     const TOptional<FCommandResult> Created = Editor.RunCommand(
         "entity.create", WithParent(MCommandArguments().Set("name", Name).Set("location", At), Parent));
-    return Created.IsSet() ? TOptional<FString>(FWorldCommands::GetReference(Created->Entity)) : TOptional<FString>();
+    return Created.IsSet() ? TOptional<FString>(FWorldCommands::GetReference(FWorldCommands::GetResultEntity(Editor.GetTransactions().GetWorld(), *Created))) : TOptional<FString>();
 }
 
 void FAssetPlacement::AddComponent(MEditor& Editor, FStringView Reference, FStringView Component)

@@ -44,9 +44,9 @@ The Problems panel: an id, a title, an icon, where it docks at first, and the fu
 
 ## The panel registry
 
-<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "4a5d8fb9380c"} -->
+<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "83ed5ff9cfb0"} -->
 
-Holds every panel and whether it is open. As a panel registers, the registry restores whether it was open in the last session.
+Holds every panel and whether it is open. A second panel with the same id is a check failure that names both modules. As a panel registers, the registry restores whether it was open in the last session.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp`](../../Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp)
 

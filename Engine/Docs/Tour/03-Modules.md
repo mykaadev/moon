@@ -42,19 +42,19 @@ The editor and the game run the same MApplication. They differ only in the clien
 
 ## IMPLEMENT_MODULE
 
-<!-- stop {"id": "macro", "file": "Engine/Source/Engine/World/Public/Modules/MModule.h", "from": "#define IMPLEMENT_MODULE", "to": 2, "mark": ["MakeUnique<ModuleClass>"], "checked": "2a6f5413b386"} -->
+<!-- stop {"id": "macro", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "#define IMPLEMENT_MODULE", "to": 2, "mark": ["MakeUnique<ModuleClass>"], "checked": "2a6f5413b386"} -->
 
 Ends every module file. It defines the function that the generated list calls to make the module. The module's name comes from the build.
 
-[`Engine/Source/Engine/World/Public/Modules/MModule.h`](../../Source/Engine/World/Public/Modules/MModule.h)
+[`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
 
 ## Registering, then starting
 
-<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/World/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAllTypes", "to": "FLog::Info", "mark": ["RegisterTypes(Types)", "Startup(Context)"], "checked": "ecb6f1871824"} -->
+<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()", "RegisterTypes(Types)", "Startup(Context)"], "checked": "cdc814dc2e55"} -->
 
-Two separate loops. Every module registers its types before any module starts, so a module's Startup can rely on all types being known.
+Separate loops. Every module first fills the registries through its one Register hook; the registries then check for duplicates and freeze. Types register next, and only then does any module start, so a module's Startup can rely on everything being known.
 
-[`Engine/Source/Engine/World/Private/Modules/MModule.cpp`](../../Source/Engine/World/Private/Modules/MModule.cpp)
+[`Engine/Source/Engine/Core/Private/Modules/MModule.cpp`](../../Source/Engine/Core/Private/Modules/MModule.cpp)
 
 ## A game's module
 
@@ -82,16 +82,16 @@ The components that 3D physics adds to the engine, one line each. Registering a 
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "MCommands>", "CreatePanels();", "RegisterCommands();", "OpenFirstScene();"], "checked": "60e101562ef7"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreatePanels();", "RegisterCommands();", "OpenFirstScene();"], "checked": "52390e1ca607"} -->
 
-Assembles the editor: the scene document with its undo history, the commands, the panels, and the first scene.
+Assembles the editor: the scene document with its undo history, the commands the modules registered (given that history), the panels, and the first scene.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["GetModules()", "Module->RegisterCommands"], "checked": "71a98c1b3346"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "FEditorScripts::Register"], "checked": "b455f8f295e5"} -->
 
-After the editor registers its own commands, each module may add more. They appear in the command palette and can have shortcuts.
+The editor adds its own commands here. Modules added theirs earlier, in their Register hook, into the same registry. All of them appear in the command palette and can have shortcuts.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)

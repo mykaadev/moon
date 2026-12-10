@@ -12,6 +12,7 @@
 #include "CoreMinimal.h"
 #include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
+#include "Modules/MRegistries.h"
 #include "Rendering/RenderingTypes.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIStyle.h"
@@ -89,6 +90,9 @@ public: // Functions
 
     /** The modules linked into the program that have startup code, in dependency order */
     [[nodiscard]] const TArray<TUniquePtr<class MModule>>& GetModules() const { return Modules; }
+
+    /** The registries the linked modules filled, frozen once they all registered */
+    [[nodiscard]] MRegistries& GetRegistries() { return Registries; }
 
     /** The benchmark that measures this run, or null when the run is not a benchmark */
     [[nodiscard]] class MBenchmark* GetBenchmark() { return Benchmark.Get(); }
@@ -319,6 +323,9 @@ private: // Variables
 
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;
+
+    /** The registries the linked modules fill in their Register; they outlive the UI, which draws their panels */
+    MRegistries Registries;
 
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;

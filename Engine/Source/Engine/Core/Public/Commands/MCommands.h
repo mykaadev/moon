@@ -2,27 +2,35 @@
 
 #include "Commands/CommandsTypes.h"
 #include "Commands/MCommandArguments.h"
+#include "Commands/MCommandHistory.h"
 #include "CoreMinimal.h"
-#include "Transactions/MTransactions.h"
+#include "Modules/MRegistry.h"
 
 // The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
 // console and tools all call Run, so they get the same checks and land in the same history.
-// An undoable command opens a transaction titled with its Title, unless one is open already,
-// which it then joins
+// An undoable command opens a change in the history titled with its Title, unless one is open
+// already, which it then joins. Ids compare as names, so "Entity.Rename" finds "entity.rename"
 //
 //     Commands.Register({.Id = "entity.rename", .Title = "Rename Entity", ..., .Run = ...});
 //     TResult<FCommandResult> Result =
 //         Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
-class MCommands final
+class MCommands final : public MRegistry
 {
 public: // Functions
-    /** A registry whose undoable commands record into InTransactions */
-    explicit MCommands(MTransactions& InTransactions);
+    /** A registry with no history yet; an undoable command needs one to run */
+    MCommands() { bRegistersAfterFreeze = true; }
+
+    /** A registry whose undoable commands record into InHistory */
+    explicit MCommands(MCommandHistory& InHistory)
+        : History(&InHistory)
+    {
+        bRegistersAfterFreeze = true;
+    }
 
     MCommands(const MCommands&) = delete;
     MCommands& operator=(const MCommands&) = delete;
 
-    /** Adds a command. Its id must be new */
+    /** Adds a command. Its id must be new; a check failure names both modules otherwise */
     void Register(FCommandDesc Command);
 
     /** Removes the command with Id, when there is one */
@@ -44,19 +52,18 @@ public: // Functions
     /** True when the command with Id exists and can run now */
     [[nodiscard]] bool CanRun(FStringView Id) const;
 
-    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a transaction from
-     *  Source */
+    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a change of the
+     *  history, made by Source */
     TResult<FCommandResult> Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source);
 
     /** Runs a typed line, such as "entity.create --name=Rock" */
     TResult<FCommandResult> RunLine(FStringView Line, EChangeSource Source);
 
-    /** The undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const { return *Transactions; }
+    /** The undo history that undoable commands record into, or null */
+    [[nodiscard]] MCommandHistory* GetHistory() const { return History; }
 
-    /** Points the commands at InTransactions and its world from now on, such as when a tool makes another open document
-     *  the active one */
-    void SetTransactions(MTransactions& InTransactions) { Transactions = &InTransactions; }
+    /** Points the commands at InHistory from now on, such as when a tool makes another open document the active one */
+    void SetHistory(MCommandHistory& InHistory) { History = &InHistory; }
 
     /** A number that grows with each command run, whether it worked or not */
     [[nodiscard]] uint64 GetRunCount() const { return RunCount; }
@@ -94,15 +101,24 @@ public: // Functions
 
 private: // Variables
     /** The undo history */
-    MTransactions* Transactions = nullptr;
+    MCommandHistory* History = nullptr;
 
     /** The commands, in order */
     TArray<FCommandDesc> Commands;
+
+    /** The index in Commands of each command, by the name hash of its id */
+    TMap<uint64, int32> Indices;
+
+    /** The module that registered each command, in the same order */
+    TArray<FString> Modules;
 
     /** How many commands ran */
     uint64 RunCount = 0;
 
 private:
+    /** The index in Commands of the command with Id, or -1 */
+    [[nodiscard]] int32 FindIndex(FStringView Id) const;
+
     /** Counts a run and, when one from the editor failed, prints a warning; then hands Result back */
     TResult<FCommandResult> CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result);
 };

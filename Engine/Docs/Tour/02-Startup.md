@@ -56,17 +56,17 @@ Starts everything that belongs to the project. Assets are listed first, then mod
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAllTypes", "StartupAll"], "checked": "37af7645655b"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "RegisterAllTypes", "StartupAll"], "checked": "15beda9bc16f"} -->
 
-Gets the list of modules, lets each one register its types, then starts each one. FModuleContext carries the services a module may use at startup, such as assets, audio and jobs.
+Gets the list of modules. Each one registers what it adds into the shared registries, which then freeze; then each registers its types, and then each starts. FModuleContext carries the services a module may use at startup, such as assets, audio and jobs.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "SDeveloperTools::Create"], "checked": "a3b62a891c58"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "SDeveloperTools::Create"], "checked": "7905dc6ca49d"} -->
 
-Starts the interface: fonts, style, saved layouts and the developer panels. Shipping builds leave the developer panels out.
+Starts the interface: fonts, style, saved layouts and the developer panels. The panel registry comes from the registries, where the UI module made it. Shipping builds leave the developer panels out.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

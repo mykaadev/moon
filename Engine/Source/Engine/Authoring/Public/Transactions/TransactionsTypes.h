@@ -1,19 +1,7 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
-
-// Who made a change, for History
-enum class EChangeSource : uint8
-{
-    /** A person, through the editor's panels, menus and shortcuts */
-    Editor,
-
-    /** A typed command: the console, or -Exec */
-    Console,
-
-    /** A command-line tool, such as <Project>CLI, run by a person, a script or an agent */
-    Tool,
-};
 
 // One change that can be undone, as History lists it
 struct FTransactionInfo final

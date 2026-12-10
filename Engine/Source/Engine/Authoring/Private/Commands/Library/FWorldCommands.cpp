@@ -36,6 +36,11 @@ TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference
     return Entity;
 }
 
+MEntity FWorldCommands::GetResultEntity(MWorld& World, const FCommandResult& Result)
+{
+    return Result.Entity.IsSet() ? World.GetEntity(Result.Entity.GetValue()) : MEntity();
+}
+
 FString FWorldCommands::GetReference(MEntity Entity)
 {
     if (!Entity.IsValid())

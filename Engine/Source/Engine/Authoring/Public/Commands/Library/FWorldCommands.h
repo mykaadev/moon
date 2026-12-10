@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
+#include "Transactions/MTransactions.h"
 
 // The commands that change the entities of a world: they make, name, delete, duplicate and list entities, put them in
 // Outliner folders, switch them on and off, add and remove components, set and reset properties, copy and paste, and
@@ -23,6 +24,9 @@ public: // Functions
 
     /** The entity that Reference names in World: a name, or "#" and a number */
     [[nodiscard]] static TResult<MEntity> FindEntity(MWorld& World, FStringView Reference);
+
+    /** The entity of World that Result is about, or an invalid handle when it is about none */
+    [[nodiscard]] static MEntity GetResultEntity(MWorld& World, const FCommandResult& Result);
 
     /** How commands name Entity: its name when no entity before it has the same one, "#" and its number otherwise */
     [[nodiscard]] static FString GetReference(MEntity Entity);

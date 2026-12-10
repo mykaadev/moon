@@ -60,6 +60,12 @@ public: // Functions
         return *Result;
     }
 
+    /** Runs Line, which must work, and gives the entity it is about */
+    MEntity RunEntity(FStringView Line)
+    {
+        return FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), Run(Line));
+    }
+
     /** The error that Line gives */
     FString Fail(FStringView Line)
     {
@@ -142,7 +148,7 @@ TEST_CASE("A scene is saved with a name, then only its changed objects are writt
 TEST_CASE("Opening a scene replaces the world and the history, and unsaved changes need --discard")
 {
     FSceneDocumentTest Test;
-    const MEntity Base = Test.Run("entity.create --name=Base --location=[0, 300, 0]").Entity;
+    const MEntity Base = Test.RunEntity("entity.create --name=Base --location=[0, 300, 0]");
     const FEntityId BaseId = Base.GetId();
     Test.Run("entity.create --name=Flame --parent=Base");
     Test.Run("scene.saveAs --name=Arena");

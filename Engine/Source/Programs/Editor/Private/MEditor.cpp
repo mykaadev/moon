@@ -57,7 +57,12 @@ void MEditor::OnStart(MApplication& InApplication)
     Application->GetUI().KeepPanelsShown(true);
     Documents.Add(MakeDocument());
     ActiveDocument = 0;
-    Commands = MakeUnique<MCommands>(Documents[0]->GetTransactions());
+    Commands = &Application->GetRegistries().Get<MCommands>();
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        ModuleCommands.Add(Command.Id);
+    }
+    Commands->SetHistory(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
     FEditorBuilds::Register(*this);
@@ -206,7 +211,22 @@ void MEditor::OnShutdown(MApplication& InApplication)
     }
     ShortcutSettings.SetNum(0);
     DestroyPanels();
-    Commands.Reset();
+
+    // The commands the editor added call into it, so they go with it; the modules' commands stay
+    TArray<FString> EditorCommands;
+    for (const FCommandDesc& Command : Commands->GetCommands())
+    {
+        if (!ModuleCommands.Contains(Command.Id))
+        {
+            EditorCommands.Add(Command.Id);
+        }
+    }
+    for (const FString& Id : EditorCommands)
+    {
+        Commands->Unregister(Id);
+    }
+    ModuleCommands.SetNum(0);
+    Commands = nullptr;
     Documents.Clear();
     Application = nullptr;
 }
@@ -402,7 +422,7 @@ void MEditor::ActivateDocument(int32 Index)
         Stop();
     }
     ActiveDocument = Index;
-    Commands->SetTransactions(Documents[Index]->GetTransactions());
+    Commands->SetHistory(Documents[Index]->GetTransactions());
     SetSelection({}, {});
     ++ActivationCount;
 }
@@ -449,7 +469,7 @@ void MEditor::CloseDocument(int32 Index)
     }
     const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
     ActiveDocument = 0;
-    Commands->SetTransactions(Documents[0]->GetTransactions());
+    Commands->SetHistory(Documents[0]->GetTransactions());
     Documents.RemoveAt(Index);
     ActiveDocument = -1;
     ActivateDocument(Next);
@@ -478,9 +498,9 @@ void MEditor::ReopenSavedPrefabs()
 
 TOptional<FCommandResult> MEditor::RunCommandInScene(FStringView Id, const MCommandArguments& Arguments)
 {
-    Commands->SetTransactions(Documents[0]->GetTransactions());
+    Commands->SetHistory(Documents[0]->GetTransactions());
     TOptional<FCommandResult> Result = RunCommand(Id, Arguments);
-    Commands->SetTransactions(Documents[ActiveDocument]->GetTransactions());
+    Commands->SetHistory(Documents[ActiveDocument]->GetTransactions());
     return Result;
 }
 

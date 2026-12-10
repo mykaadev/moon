@@ -3,12 +3,10 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "AssetImport/Library/FAssetImporter.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
@@ -26,7 +24,9 @@ TResult<void> MCliSession::Start()
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
     Modules = MModule::CreateLinked();
+    MModule::RegisterAll(Modules, Registries);
     MModule::RegisterAllTypes(Modules, Types);
+    Commands.SetHistory(Transactions);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
     Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
 
@@ -43,30 +43,26 @@ TResult<void> MCliSession::Start()
     {
         Selection = Entity;
     };
-    FWorldCommands::Register(Commands,
-        {
-            .Types = &Types,
-            .Prefabs = Prefabs.Get(),
-            .Meshes = Meshes.Get(),
-            .GetSelection = [this]()
-    {
-        return Selection;
-    },
-            .Select = Select,
-        });
     const auto GetScene = [this]() -> MSceneDocument&
     {
         return *Scene;
     };
-    FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
-    FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
-    FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
-
-    // The commands of the linked modules, as in the editor
-    for (const TUniquePtr<MModule>& Module : Modules)
+    const auto GetSelection = [this]()
     {
-        Module->RegisterCommands(Commands);
-    }
+        return Selection;
+    };
+    FAuthoringCommands::RegisterAll(Commands,
+        {
+            .GetScene = GetScene,
+            .Assets = Assets.Get(),
+            .Types = &Types,
+            .Prefabs = Prefabs.Get(),
+            .Meshes = Meshes.Get(),
+            .ProjectFile = ProjectFile,
+            .OnFilesChanged = Rescan,
+            .GetSelection = GetSelection,
+            .Select = Select,
+        });
     return {};
 }
 
@@ -101,7 +97,8 @@ bool MCliSession::Run(FStringView Line)
         Print(Trimmed, false, Result.GetError().Message, FString());
         return false;
     }
-    Print(Trimmed, true, Result->Message, Result->Entity.IsValid() ? FString(Result->Entity.GetName()) : FString());
+    const MEntity Entity = FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), *Result);
+    Print(Trimmed, true, Result->Message, Entity.IsValid() ? FString(Entity.GetName()) : FString());
     return true;
 }
 

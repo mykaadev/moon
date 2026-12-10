@@ -19,8 +19,13 @@
 class MUIContext final
 {
 public: // Functions
-    /** Creates the ImGui context, which reads the events of Window, loads the fonts, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings must outlive the context */
-    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, struct SDL_Window* Window, float DisplayScale);
+    /**
+     * Creates the ImGui context, which reads the events of Window, draws the panels of Panels, loads the fonts, registers
+     * the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings and
+     * Panels must outlive the context
+     */
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
+        struct SDL_Window* Window, float DisplayScale);
 
     /** Saves the layout, removes the UI's settings and destroys the ImGui context. The renderer stops drawing the UI first */
     ~MUIContext();
@@ -162,7 +167,7 @@ private: // Functions
     };
 
     /** Constructor */
-    MUIContext(class MSettings& InSettings, float InDisplayScale);
+    MUIContext(class MSettings& InSettings, MUIPanelRegistry& InPanels, float InDisplayScale);
 
     /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
     void DrawOverlays();
@@ -306,8 +311,8 @@ private: // Variables
     /** The open notifications, oldest first */
     TArray<FNotification> Notifications;
 
-    /** The panels that the UI draws */
-    MUIPanelRegistry Panels;
+    /** The panels that the UI draws, which the registries own */
+    MUIPanelRegistry& Panels;
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;

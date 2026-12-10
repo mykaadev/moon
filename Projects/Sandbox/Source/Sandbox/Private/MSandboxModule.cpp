@@ -5,10 +5,12 @@
 #include "Behaviors/MStressGrid.h"
 #include "Behaviors/MViewTour.h"
 #include "Commands/FSandboxCommands.h"
+#include "Commands/MCommands.h"
 #include "Components/MComponentRegistry.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 
-// The Sandbox game's module: registers its behaviors, and in the editor its commands
+// The Sandbox game's module: registers its behaviors and its commands
 class MSandboxModule final : public MModule
 {
 public: // Functions
@@ -22,7 +24,7 @@ public: // Functions
         Types.Register<MViewTour>();
     }
 
-    void RegisterCommands(MCommands& Commands) override { FSandboxCommands::Register(Commands); }
+    void Register(MRegistries& Registries) override { FSandboxCommands::Register(Registries.Get<MCommands>()); }
 };
 
 IMPLEMENT_MODULE(MSandboxModule)

@@ -20,7 +20,7 @@
 class MComponentRegistry final
 {
 public: // Functions
-    /** A registry that knows the world's own components: name, transform, sprite, camera, the scene's settings, and the 2D physics body and collider */
+    /** A registry that knows the world's own components: name, transform, sprite, camera, static mesh, the four lights and the scene's settings */
     MComponentRegistry();
 
     MComponentRegistry(const MComponentRegistry&) = delete;
