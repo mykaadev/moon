@@ -4,6 +4,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/FGuid.h"
+#include "Profiling/ProfilingTypes.h"
 
 #include <doctest/doctest.h>
 
@@ -166,4 +167,41 @@ TEST_CASE("A benchmark whose assets do not load in time measures, and says so")
     CHECK_FALSE(Benchmark->HaveAssetsLoaded());
     CHECK_FALSE(Benchmark->GetReport("Game", "Debug").bAssetsLoaded);
     CHECK(MBenchmark::WriteReport(Benchmark->GetReport("Game", "Debug")).Contains("AssetsLoaded = false"));
+}
+
+TEST_CASE("A benchmark report holds the medians of the trace's GPU zones and counters, and reads them back")
+{
+    // Three frames: GPU.Frame takes 1, 3 and 2 ms, the shadows run twice in a frame, a CPU zone is left out
+    TArray<FTraceFrame> Frames;
+    for (const uint64 Milliseconds : {1, 3, 2})
+    {
+        FTraceFrame Frame;
+        Frame.Zones.Add({.Name = "GPU.Frame", .StartNanoseconds = 0, .EndNanoseconds = Milliseconds * 1'000'000});
+        Frame.Zones.Add({.Name = "GPU.Shadows", .StartNanoseconds = 0, .EndNanoseconds = 500'000});
+        Frame.Zones.Add({.Name = "GPU.Shadows", .StartNanoseconds = 0, .EndNanoseconds = 500'000});
+        Frame.Zones.Add({.Name = "Render", .StartNanoseconds = 0, .EndNanoseconds = 9'000'000});
+        Frame.Counters.Add({.Name = "Render.Triangles", .Value = 10.0});
+        Frame.Counters.Add({.Name = "Render.Triangles", .Value = static_cast<double>(Milliseconds) * 100.0});
+        Frames.Add(Frame);
+    }
+    const TArray<FBenchmarkMedian> Medians = MBenchmark::GetTracedMedians(Frames);
+    REQUIRE(Medians.Num() == 3);
+    CHECK(Medians[0].Name == "GPU.Frame");
+    CHECK(Medians[0].Median == doctest::Approx(2.0));
+    CHECK(Medians[1].Name == "GPU.Shadows");
+    CHECK(Medians[1].Median == doctest::Approx(1.0));
+    CHECK(Medians[2].Name == "Render.Triangles");
+    CHECK(Medians[2].Median == doctest::Approx(200.0));
+
+    const FBenchmarkReport Report{.Program = "Game", .Build = "Development", .Traced = Medians};
+    const FString Text = MBenchmark::WriteReport(Report);
+    CHECK(Text.Contains("[Traced]\n\"GPU.Frame\" = 2.000"));
+    const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("BenchmarkTests-{}.toml", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
+    const TResult<FBenchmarkReport> Read = MBenchmark::ReadReport(Path);
+    (void)FFileSystem::DeleteFile(Path);
+    REQUIRE(Read.IsOk());
+    REQUIRE(Read->Traced.Num() == 3);
+    CHECK(Read->Traced[2].Name == "Render.Triangles");
+    CHECK(Read->Traced[2].Median == doctest::Approx(200.0));
 }

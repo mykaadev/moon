@@ -180,6 +180,14 @@ FString MBenchmark::WriteReport(const FBenchmarkReport& Report)
             Text += FString::Format("{} = \"{}\"\n", Note.Name, Note.Value);
         }
     }
+    if (!Report.Traced.IsEmpty())
+    {
+        Text += "\n[Traced]\n";
+        for (const FBenchmarkMedian& Median : Report.Traced)
+        {
+            Text += FString::Format("\"{}\" = {:.3f}\n", Median.Name, Median.Median);
+        }
+    }
     const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
@@ -227,6 +235,11 @@ TResult<FBenchmarkReport> MBenchmark::ReadReport(FStringView Path)
     {
         Report.Notes.Add({.Name = Name, .Value = Notes[Name].GetString().Get(FString())});
     }
+    const FTomlNode Traced = Root["Traced"];
+    for (const FString& Name : Traced.GetKeys())
+    {
+        Report.Traced.Add({.Name = Name, .Median = Traced[Name].GetNumber().Get(0.0)});
+    }
     const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
@@ -244,6 +257,42 @@ TResult<FBenchmarkReport> MBenchmark::ReadReport(FStringView Path)
         return MakeError("The benchmark report '{}' has no {}.", Path, Missing);
     }
     return Report;
+}
+
+TArray<FBenchmarkMedian> MBenchmark::GetTracedMedians(TArrayView<const FTraceFrame> Frames)
+{
+    // Each frame's value of each name, then the middle one of each
+    TMap<FString, TArray<double>> Values;
+    for (const FTraceFrame& Frame : Frames)
+    {
+        TMap<FString, double> InFrame;
+        for (const FTraceZone& Zone : Frame.Zones)
+        {
+            if (FStringView(Zone.Name).StartsWith("GPU."))
+            {
+                InFrame.FindOrAdd(FString(Zone.Name)) += Zone.GetMilliseconds();
+            }
+        }
+        for (const FTraceCounter& Counter : Frame.Counters)
+        {
+            InFrame.FindOrAdd(FString(Counter.Name)) = Counter.Value;
+        }
+        for (const auto& [Name, Value] : InFrame)
+        {
+            Values.FindOrAdd(Name).Add(Value);
+        }
+    }
+    TArray<FBenchmarkMedian> Medians;
+    for (auto& [Name, Sorted] : Values)
+    {
+        Sorted.Sort();
+        Medians.Add({.Name = Name, .Median = Sorted[(Sorted.Num() - 1) / 2]});
+    }
+    Medians.Sort([](const FBenchmarkMedian& A, const FBenchmarkMedian& B)
+    {
+        return A.Name < B.Name;
+    });
+    return Medians;
 }
 
 FString MBenchmark::GetSummary() const
@@ -269,7 +318,12 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
         }
         Path = FPath::Combine(UserData.GetValue(), FString::Format("Benchmarks/{} {}.toml", Program, FSystem::GetLocalFileStamp()));
     }
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(GetReport(Program, FBuild::GetConfigurationName()))); Written.IsError())
+    FBenchmarkReport Report = GetReport(Program, FBuild::GetConfigurationName());
+#if !ENGINE_BUILD_SHIPPING
+    const MTraceRecording Recording = MTraceRecording::Capture();
+    Report.Traced = GetTracedMedians(Recording.GetFrames());
+#endif
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(Path, WriteReport(Report)); Written.IsError())
     {
         FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", Written.GetError().Message);
         return;
@@ -279,7 +333,7 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
 #if !ENGINE_BUILD_SHIPPING
     // The last frames as a trace beside it, for Insights
     const FString TracePath = FPath::Combine(FPath::GetDirectory(Path), FString::Format("{}.{}", FPath::GetBaseFileName(Path), MTraceRecording::FileExtension));
-    if (const TResult<void> Saved = MTraceRecording::Capture().Save(TracePath); Saved.IsError())
+    if (const TResult<void> Saved = Recording.Save(TracePath); Saved.IsError())
     {
         FLog::Warning(LogBenchmark, "The benchmark trace cannot be saved: {}", Saved.GetError().Message);
         return;

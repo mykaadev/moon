@@ -5,14 +5,21 @@ body:
   - type: textarea
     attributes:
       label: What do we want?
-      description: One or two plain sentences.
-      placeholder: Search in the asset picker, to find an asset by its name.
+      description: What is missing today, and what it should be like.
+      placeholder: Choosing an asset opens one long list. We want to search it.
     validations:
       required: true
   - type: textarea
     attributes:
+      label: What to do
+      description: The steps, one per line.
+      placeholder: |
+        - [ ] Add a search box
+        - [ ] Show only the names that match
+  - type: textarea
+    attributes:
       label: It's done when
       placeholder: |
-        - [ ] Typing a name shows only the assets that match
+        - Typing part of a name finds the asset
     validations:
       required: true

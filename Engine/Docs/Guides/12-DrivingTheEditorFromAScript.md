@@ -1,6 +1,6 @@
 # 12. Driving the Editor from a Script
 
-**Guide 12 of 12** · Previous: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md) · Next: [the index](../README.md)
+**Guide 12 of 13** · Previous: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md) · Next: [13. Learning Selene](13-LearningSelene.md)
 
 You will write a command file, run the editor hidden on it, read its report and its pictures, and keep it as a test. Agents and build scripts use the editor this way.
 
@@ -62,5 +62,5 @@ Its pictures and report go to `Intermediate/Development/EditorScripts/<Name>/`, 
 
 ## Next
 
-- Commands, the palette and the history: [Editor](../Reference/Editor.md#command-files-and-pictures).
-- The same commands without a window: [the command-line tool](../Reference/Editor.md#the-command-line-tool).
+- Commands, the palette and the history: [Editor](../Technical/Editor.md#command-files-and-pictures).
+- The same commands without a window: [the command-line tool](../Technical/Editor.md#the-command-line-tool).

@@ -1,6 +1,6 @@
 # 9. Reading Input
 
-**Guide 9 of 12** · Previous: [8. Making a Prefab](08-MakingAPrefab.md) · Next: [10. Testing and Profiling](10-TestingAndProfiling.md)
+**Guide 9 of 13** · Previous: [8. Making a Prefab](08-MakingAPrefab.md) · Next: [10. Testing and Profiling](10-TestingAndProfiling.md)
 
 You will write the player's controls in an input file, and read them from a behavior that walks the player.
 
@@ -109,7 +109,7 @@ private: // Variables
 - `GetAxis2D` is never longer than 1, so walking diagonally is not faster.
 - `FScenePlane` turns the 2D step into the scene's plane, top-down or side view.
 - A test world has no input, so the behavior checks for null.
-- A held value like Move is safe to read in `OnFixedUpdate`. Read a single press with `WasActionPressed` in `OnUpdate`: actions are worked out once a frame, not once a step ([why](../Reference/Input.md#working-out-the-actions)).
+- A held value like Move is safe to read in `OnFixedUpdate`. Read a single press with `WasActionPressed` in `OnUpdate`: actions are worked out once a frame, not once a step ([why](../Technical/Input.md#working-out-the-actions)).
 
 Register it, rebuild, add **Walker** to the player, and press **Play**.
 
@@ -121,4 +121,4 @@ Moon Miner's `MShipController` reads Turn, Thrust, Brake and Mine this way, from
 
 ## Next
 
-[Input](../Reference/Input.md) lists every input name. [10. Testing and Profiling](10-TestingAndProfiling.md) checks the game and finds slow frames.
+[Input](../Technical/Input.md) lists every input name. [10. Testing and Profiling](10-TestingAndProfiling.md) checks the game and finds slow frames.

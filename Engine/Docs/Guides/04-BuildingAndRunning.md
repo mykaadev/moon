@@ -1,6 +1,6 @@
 # 4. Building and Running
 
-**Guide 4 of 12** · Previous: [3. Adding Content](03-AddingContent.md) · Next: [5. Using the Editor](05-UsingTheEditor.md)
+**Guide 4 of 13** · Previous: [3. Adding Content](03-AddingContent.md) · Next: [5. Using the Editor](05-UsingTheEditor.md)
 
 You will build in each configuration, run programs from the terminal, and add a module.
 
@@ -30,7 +30,7 @@ Leave the configuration out for Development.
 | `--target <name>` | builds one program only, such as `MyGame` |
 | `--clean` | deletes that configuration's build first |
 
-On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own. [Inside a build](../Reference/BuildSystem.md#inside-a-build) shows what runs, and why touching one file relinks in under a second.
+On Windows, `Engine\Build.bat` takes the same options. A project or engine that moved to another folder is configured again on its own. [Inside a build](../Technical/BuildSystem.md#inside-a-build) shows what runs, and why touching one file relinks in under a second.
 
 ## 3. Find what it made
 
@@ -82,12 +82,12 @@ public: // Functions
 IMPLEMENT_MODULE(MMyGameUIModule)
 ```
 
-`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries. [Startup code](../Reference/BuildSystem.md#startup-code) shows when each hook runs and why the build, not a static object, finds the module.
+`PUBLIC_DEPS` and `PRIVATE_DEPS` name modules (`Core`, `World`, `Application`, `Physics2D`) or libraries. [Startup code](../Technical/BuildSystem.md#startup-code) shows when each hook runs and why the build, not a static object, finds the module.
 
 ## 6. Add a library
 
-Libraries are listed in `Engine/ThirdParty/ThirdParty.cmake`, each pinned by its SHA256, with their licenses in `Engine/ThirdParty/Licenses/`. Only permissive licenses are allowed; [Licenses](../Reference/Licenses.md) has the rules.
+Libraries are listed in `Engine/ThirdParty/ThirdParty.cmake`, each pinned by its SHA256, with their licenses in `Engine/ThirdParty/Licenses/`. Only permissive licenses are allowed; [Licenses](../Technical/Licenses.md) has the rules.
 
 ## Next
 
-[5. Using the Editor](05-UsingTheEditor.md). [Build System](../Reference/BuildSystem.md) explains modules, dependencies and every option.
+[5. Using the Editor](05-UsingTheEditor.md). [Build System](../Technical/BuildSystem.md) explains modules, dependencies and every option.

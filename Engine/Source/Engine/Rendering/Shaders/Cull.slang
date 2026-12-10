@@ -96,7 +96,8 @@ struct FOcclusion
     // The pyramid: level n holds, for each block of 2^(n+1) pixels across and down, the farthest depth in it
     float* Pyramid;
 
-    // By primitive: 1 when the camera saw it last frame, and where this frame's answers go
+    // By primitive: 1 when the camera saw it last frame, and this frame's answers, cleared to 0
+    // before the first pass and set by any section the second pass finds in view
     uint* LastSeen;
     uint* Seen;
 };
@@ -224,12 +225,12 @@ bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatch
     return !(Allowed < Batch.LodError || Allowed >= Batch.NextLodError);
 }
 
-// Occlusion culling's second pass: writes whether the camera sees Section's primitive and counts
-// what the pyramid hides. True when the section is seen and the first pass did not draw it
+// Occlusion culling's second pass: marks Section's primitive seen when the pyramid does not hide
+// it, and counts what the pyramid hides. True when the section is seen and the first pass did not
+// draw it. The mark is an atomic OR, so sections of one primitive that disagree leave it seen
 bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
 {
     const bool bOccluded = IsOccluded(Occlusion, Sphere);
-    Occlusion.Seen[Section.Primitive] = bOccluded ? 0u : 1u;
     if (bOccluded)
     {
         // Counted only when the first pass did not draw it already
@@ -243,6 +244,7 @@ bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
         }
         return false;
     }
+    InterlockedOr(Occlusion.Seen[Section.Primitive], 1u);
     return Occlusion.LastSeen[Section.Primitive] == 0;
 }
 
@@ -313,11 +315,6 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     FOcclusion* Occlusion = Constants.Occlusion;
     if (!IsInView(View, Sphere))
     {
-        // Outside the camera's view it is not seen. Every section of a primitive answers the same
-        if (Constants.Pass == 2)
-        {
-            Occlusion.Seen[Section.Primitive] = 0;
-        }
         return;
     }
     const FBatchDraw Batch = Constants.Draws[Section.Batch];

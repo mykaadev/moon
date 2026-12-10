@@ -2,6 +2,7 @@
 
 #include "Assets/AssetsTypes.h"
 #include "CoreMinimal.h"
+#include "Meshes/Data/FMeshImportSettings.h"
 
 // The companion file that gives a source file (an image, a font, a data file) its asset
 // identity. It sits next to the source file, with ".meta" added to the name:
@@ -11,6 +12,7 @@
 //                       Id = "8cf913e2-72b4-4c3a-9218-093f128ead01"
 //                       Type = "Texture"
 //
+// A mesh may add its import settings under [Import].
 // Move or rename both files together and the asset keeps its id. FAssetMetaFile reads and
 // writes it
 struct FAssetMeta final
@@ -24,4 +26,7 @@ public: // Variables
 
     /** The kind of asset */
     EAssetType Type = EAssetType::Data;
+
+    /** How a mesh is imported; the defaults for every other kind */
+    FMeshImportSettings Import{};
 };

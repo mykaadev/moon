@@ -1,6 +1,6 @@
 # 7. Making Things Collide
 
-**Guide 7 of 12** · Previous: [6. Your First Behavior](06-YourFirstBehavior.md) · Next: [8. Making a Prefab](08-MakingAPrefab.md)
+**Guide 7 of 13** · Previous: [6. Your First Behavior](06-YourFirstBehavior.md) · Next: [8. Making a Prefab](08-MakingAPrefab.md)
 
 You will give a ship and a wall bodies so they bump, add gravity, and make a pickup that a behavior removes when the ship touches it.
 
@@ -10,7 +10,7 @@ You need: a scene with a ship picture and a rock picture in it (guide 5).
 
 Select the ship. In Details, press **Add → Body 2D**, then **Add → Collider 2D**.
 
-![A rock's Body 2D and Collider 2D in Details, its circle drawn in the view](../Images/Guide-Collide.png)
+![A rock's Body 2D and Collider 2D in Details, its circle drawn in the view](Images/Guide-Collide.png)
 
 - **Body 2D** makes it move. **Type** says how: `Dynamic` bounces off what it touches, `Kinematic` moves only at its velocity and pushes others, `Static` never moves.
 - **Collider 2D** is the shape it touches with: a circle or a box. Set **Radius** to about half the picture.
@@ -34,7 +34,7 @@ Gravity belongs to the scene. Open **World Settings → Physics 2D** and set **G
 
 A body's **Gravity Scale** says how strongly it is pulled: `0` floats.
 
-The physics steps at a fixed rate, apart from the frames, and takes from the world only what changed since its last step: [Inside the physics](../Reference/Physics2D.md#inside-the-physics) shows the flow. A 3D body works the same way, with more to it: [3D](../Reference/Physics3D.md#inside-the-physics).
+The physics steps at a fixed rate, apart from the frames, and takes from the world only what changed since its last step: [Inside the physics](../Technical/Physics2D.md#inside-the-physics) shows the flow. A 3D body works the same way, with more to it: [3D](../Technical/Physics3D.md#inside-the-physics).
 
 ## 4. React to a touch
 
@@ -81,4 +81,4 @@ Moon Miner's debris does the same: `MDebris` hits the ship from `OnTouchBegin` a
 
 ## Next
 
-[Physics 2D](../Reference/Physics2D.md) has every setting. [8. Making a Prefab](08-MakingAPrefab.md) turns the rock into a reusable prefab.
+[Physics 2D](../Technical/Physics2D.md) has every setting. [8. Making a Prefab](08-MakingAPrefab.md) turns the rock into a reusable prefab.

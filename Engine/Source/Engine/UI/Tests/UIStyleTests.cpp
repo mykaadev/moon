@@ -4,7 +4,7 @@
 #include <doctest/doctest.h>
 
 // The expected colors are the tokens of the approved design, "Moon UI language", in
-// Engine/Docs/Planning/UI/Canvas/StyleGuide.dc.html
+// Engine/Docs/Private/Planning/UI/Canvas/StyleGuide.dc.html
 TEST_CASE("The default style uses the colors of the approved design")
 {
     const FUIColors Colors = FUIStyles::Make().Colors;

@@ -9,7 +9,13 @@
 
 void MUIContext::SetPanelsVisible(bool bVisible)
 {
-    bPanelsVisible = bVisible;
+    bPanelsVisible = bVisible || bPanelsKeptShown;
+}
+
+void MUIContext::KeepPanelsShown(bool bKeep)
+{
+    bPanelsKeptShown = bKeep;
+    bPanelsVisible = bPanelsVisible || bKeep;
 }
 
 const FUIPanel* MUIContext::FindPanel(FStringView Id) const

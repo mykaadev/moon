@@ -95,8 +95,8 @@ void FEditorScripts::Register(MEditor& Editor)
         .Title = "Expect",
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
-                       "item of that name, that entity is selected, the Content Browser has that asset selected, or "
-                       "that document is in front; "
+                       "item of that name, that entity is selected, the Content Browser has that asset selected, "
+                       "that document is in front, or the panels show; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
@@ -106,6 +106,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "browsed", .Type = "asset", .Description = "The asset the Content Browser has selected, such as Meshes/CellCard"},
                 {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
                 {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
+                {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
@@ -276,9 +277,14 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString::Format("document '{}' in front", *Document);
         bFound = Editor.GetActiveFile().GetName() == *Document;
     }
+    else if (Arguments.IsOn("panels"))
+    {
+        What = FString("panels shown");
+        bFound = Editor.GetApplication().GetUI().ArePanelsVisible();
+    }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --document, or --menu with --item.");
+        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --panels, or --menu with --item.");
     }
 
     const bool bMissing = Arguments.IsOn("missing");

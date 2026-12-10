@@ -1,6 +1,6 @@
 # 1. Getting Started
 
-**Guide 1 of 12** · Next: [2. Creating a Project](02-CreatingAProject.md)
+**Guide 1 of 13** · Next: [2. Creating a Project](02-CreatingAProject.md)
 
 You will build the engine, open the Launcher, and play Moon Miner, the example game.
 
@@ -24,7 +24,7 @@ GCC is required because the engine uses C++26 reflection, which other compilers 
 Engine/Build.sh --run
 ```
 
-![The Launcher](../Images/Guide-Launcher.png)
+![The Launcher](Images/Guide-Launcher.png)
 
 The Launcher lists your projects. The first time, it finds the two in `Projects/`: **MoonMiner** and **Sandbox**. The Toolchain box at the bottom left checks your compiler, CMake and Ninja.
 
@@ -32,7 +32,7 @@ The Launcher lists your projects. The first time, it finds the two in `Projects/
 
 Select **MoonMiner** and press **Build & Run**. The build output appears under **Output**; when it succeeds, the game starts.
 
-![Moon Miner](../Images/Guide-MoonMiner.png)
+![Moon Miner](Images/Guide-MoonMiner.png)
 
 | Key | Does |
 | --- | --- |
@@ -64,4 +64,4 @@ With VS Code and clangd, build once (`Engine/Build.sh Debug --project Projects/M
 
 ## Next
 
-[2. Creating a Project](02-CreatingAProject.md) makes your own game. [Build System](../Reference/BuildSystem.md) explains the build in detail.
+[2. Creating a Project](02-CreatingAProject.md) makes your own game. [Build System](../Technical/BuildSystem.md) explains the build in detail.

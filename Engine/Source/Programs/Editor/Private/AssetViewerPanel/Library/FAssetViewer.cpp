@@ -1,6 +1,7 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 
 #include "Application/MApplication.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -92,8 +93,11 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     Data.Search = FString();
     Data.Preview.Reset();
+    Data.Import = FMeshImportSettings();
     if (Entry.Type == EAssetType::Mesh)
     {
+        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
+        Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
         Data.Preview = MakePreview(Entry.Id, Name);
         Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
         Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
@@ -115,6 +119,28 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
     }
     Data.Hearing = Audio.Play(Sound);
     return {};
+}
+
+FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Editor)
+{
+    // The .meta file is read again, so only the import settings change
+    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Asset);
+    if (Entry == nullptr || Entry->Type != EAssetType::Mesh)
+    {
+        return {.Message = "Only a mesh has import settings.", .Kind = EUINotify::Warning};
+    }
+    const FString MetaPath = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
+    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
+    if (Meta.IsError())
+    {
+        return {.Message = Meta.GetError().Message, .Kind = EUINotify::Warning};
+    }
+    Meta->Import = Data.Import;
+    if (const TResult<void> Saved = FAssetMetaFile::Save(*Meta, MetaPath); Saved.IsError())
+    {
+        return {.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
+    }
+    return {.Message = FString::Format("Saved the import settings of {}.", GetTitle(Data, Editor))};
 }
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)

@@ -1,6 +1,6 @@
 # 2. Creating a Project
 
-**Guide 2 of 12** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Adding Content](03-AddingContent.md)
+**Guide 2 of 13** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Adding Content](03-AddingContent.md)
 
 You will make a new game project, build it, and learn what each of its folders is for.
 
@@ -10,7 +10,7 @@ You need: the engine built (guide 1).
 
 Press **New Project**.
 
-![The New Project page](../Images/Guide-NewProject.png)
+![The New Project page](Images/Guide-NewProject.png)
 
 - **Template**: `Blank`, an empty game that opens a window and quits on Escape.
 - **Name**: letters, digits and underscores, starting with a letter. It becomes the folder, the module, the program and the game class, so `My Game` is refused. The line under the field says why as you type.
@@ -79,4 +79,4 @@ IMPLEMENT_GAME(MMyGameGame)
 
 ## Next
 
-[3. Adding Content](03-AddingContent.md) brings in pictures and sounds. [Build System](../Reference/BuildSystem.md) has every option.
+[3. Adding Content](03-AddingContent.md) brings in pictures and sounds. [Build System](../Technical/BuildSystem.md) has every option.

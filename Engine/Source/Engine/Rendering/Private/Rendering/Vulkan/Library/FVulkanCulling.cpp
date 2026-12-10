@@ -322,13 +322,23 @@ void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceSce
         Device.ReserveBuffer(State.Seen[0], SeenBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Seen last frame");
     const bool bRemadeThis =
         Device.ReserveBuffer(State.Seen[1], SeenBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Seen this frame");
-    if (bRemadeLast || bRemadeThis || !State.bSeenValid || State.SeenScene != Instances.GetSerial())
+    FVulkanBuffer& Last = *State.Seen[State.LastSeen];
+    FVulkanBuffer& This = *State.Seen[1 - State.LastSeen];
+    const bool bLastCleared = bRemadeLast || bRemadeThis || !State.bSeenValid || State.SeenScene != Instances.GetSerial();
+    FGpuAccess Cleared[2] = {{.Buffer = &This, .Use = EGpuUse::TransferWrite}};
+    if (bLastCleared)
     {
-        FVulkanBuffer& Last = *State.Seen[State.LastSeen];
-        const FGpuAccess Cleared[] = {{.Buffer = &Last, .Use = EGpuUse::TransferWrite}};
-        FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Cleared);
+        Cleared[1] = {.Buffer = &Last, .Use = EGpuUse::TransferWrite};
+    }
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Cleared, bLastCleared ? 2 : 1));
+    if (bLastCleared)
+    {
         vkCmdFillBuffer(Pass.Commands, Last.Buffer, 0, VK_WHOLE_SIZE, 1);
     }
+
+    // This frame's answers start unseen; the second pass marks each primitive it finds with an atomic OR, so
+    // what is out of view, or has no section shown, stays unseen
+    vkCmdFillBuffer(Pass.Commands, This.Buffer, 0, VK_WHOLE_SIZE, 0);
     Device.ReserveBuffer(
         Pass.GetSlot().Occlusion, sizeof(FOcclusion), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Occlusion");
 }

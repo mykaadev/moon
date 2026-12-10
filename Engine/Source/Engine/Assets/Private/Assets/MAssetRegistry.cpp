@@ -258,7 +258,12 @@ TResult<void> MAssetRegistry::Rescan()
             continue;
         }
 
-        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(File);
+        TArray<FString> Warnings;
+        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(File, &Warnings);
+        for (const FString& Warning : Warnings)
+        {
+            FLog::Warning(LogAssetRegistry, "{}", Warning);
+        }
         if (Meta.IsError())
         {
             Problems.Add(Meta.GetError().Message);

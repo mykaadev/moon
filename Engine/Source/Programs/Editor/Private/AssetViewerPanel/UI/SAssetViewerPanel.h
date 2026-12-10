@@ -42,6 +42,12 @@ private: // Functions
     /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */
     void DrawSections(const TArray<struct FAssetFactSectionView>& Sections, float Width);
 
+    /** Draws a mesh's Import section Width pixels wide, a header as the facts' sections have over its fields; saves a change at once */
+    void DrawImport(float Width);
+
+    /** Draws a section's header row Width pixels wide at Top of Canvas; a click folds or opens the section Name */
+    void DrawSectionHeader(const class SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width);
+
     /** Draws what is shown without a preview world: a texture's picture, or one line saying what to do */
     void DrawFlat(const class SUICanvas& Canvas);
 

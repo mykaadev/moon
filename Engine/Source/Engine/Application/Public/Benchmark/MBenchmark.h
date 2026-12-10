@@ -66,6 +66,9 @@ public: // Functions
     /** The report in the TOML file at Path; fails when the file is not one, or a value is missing */
     [[nodiscard]] static TResult<FBenchmarkReport> ReadReport(FStringView Path);
 
+    /** The median of each GPU zone (the GPU. ones, summed in a frame) and each counter (its last value in a frame) over the frames that hold it, sorted by name */
+    [[nodiscard]] static TArray<FBenchmarkMedian> GetTracedMedians(TArrayView<const struct FTraceFrame> Frames);
+
     /** One line for the log: frames per second and frame times */
     [[nodiscard]] FString GetSummary() const;
 

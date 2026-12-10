@@ -1,6 +1,6 @@
 # 5. Using the Editor
 
-**Guide 5 of 12** · Previous: [4. Building and Running](04-BuildingAndRunning.md) · Next: [6. Your First Behavior](06-YourFirstBehavior.md)
+**Guide 5 of 13** · Previous: [4. Building and Running](04-BuildingAndRunning.md) · Next: [6. Your First Behavior](06-YourFirstBehavior.md)
 
 You will place an entity, move and change it, play the scene, and save it.
 
@@ -10,7 +10,7 @@ You need: a project with a picture or a prefab in `Content/` (guide 3).
 
 In the Launcher, select the project and press **Open in Editor**. It opens the project's startup scene.
 
-![The editor, with a placed prefab selected](../Images/Guide-Editor.png)
+![The editor, with a placed prefab selected](Images/Guide-Editor.png)
 
 | Part | Shows |
 | --- | --- |
@@ -35,7 +35,7 @@ Pick a tool from the top left of the view, or press its key:
 | E | Rotate |
 | R | Scale |
 
-Drag the gizmo's arrows or rings. The grid and angle buttons next to the tools set the snapping. Press **F** to bring the selection to the middle of the view. [Inside the viewport](../Reference/Editor.md#inside-the-viewport) explains how the view moves and why walls hide the grid and badges.
+Drag the gizmo's arrows or rings. The grid and angle buttons next to the tools set the snapping. Press **F** to bring the selection to the middle of the view. [Inside the viewport](../Technical/Editor.md#inside-the-viewport) explains how the view moves and why walls hide the grid and badges.
 
 ## 4. Change it
 
@@ -59,4 +59,4 @@ Any action is one **Ctrl K** away: type its name.
 
 ## Next
 
-[6. Your First Behavior](06-YourFirstBehavior.md) gives an entity its own code. [Editor](../Reference/Editor.md) covers every panel.
+[6. Your First Behavior](06-YourFirstBehavior.md) gives an entity its own code. [Editor](../Technical/Editor.md) covers every panel.

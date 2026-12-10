@@ -1,4 +1,0 @@
-# Folders graphify should not read, in addition to .gitignore.
-graphify-out/
-Engine/Docs/Images/
-Engine/Docs/Planning/UI/Canvas/

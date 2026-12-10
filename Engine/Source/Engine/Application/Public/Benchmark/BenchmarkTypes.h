@@ -13,6 +13,16 @@ enum class EBenchmarkPhase : uint8
     Count,
 };
 
+// The median of one GPU zone or counter over the frames a benchmark's trace keeps
+struct FBenchmarkMedian final
+{
+    /** The zone or counter, such as GPU.Frame or Render.Triangles */
+    FString Name;
+
+    /** Its median: milliseconds for a zone, the value for a counter */
+    double Median = 0.0;
+};
+
 // The milliseconds one part of a frame took over a benchmark's measured frames
 struct FBenchmarkTimes final
 {
@@ -83,6 +93,9 @@ struct FBenchmarkReport final
 
     /** The game's lines */
     TArray<FBenchmarkNote> Notes{};
+
+    /** The medians of the GPU zones and the counters over the frames the trace keeps, sorted by name; none without a trace */
+    TArray<FBenchmarkMedian> Traced{};
 
     /** The milliseconds of each part of a frame, indexed by EBenchmarkPhase */
     FBenchmarkTimes Times[static_cast<int32>(EBenchmarkPhase::Count)]{};

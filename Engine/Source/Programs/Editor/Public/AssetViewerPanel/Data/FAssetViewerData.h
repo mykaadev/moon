@@ -6,6 +6,7 @@
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "Meshes/Data/FMeshImportSettings.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
@@ -39,6 +40,9 @@ struct FAssetViewerData final
 
     /** True once the view was fitted to the mesh, after it loaded */
     bool bFramed = false;
+
+    /** How the shown mesh is imported, as its .meta file says */
+    FMeshImportSettings Import{};
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
     TOptional<uint64> FileBytes{};
