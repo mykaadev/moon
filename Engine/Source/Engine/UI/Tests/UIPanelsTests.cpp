@@ -1,4 +1,4 @@
-#include "Modules/MModule.h"
+#include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
 #include "UI/MUIPanelRegistry.h"
 
@@ -46,11 +46,10 @@ TEST_CASE("A panel that registers again keeps the state it had")
 
 TEST_CASE("The UI module makes the panel registry, which takes panels after the freeze")
 {
-    MRegistries Registries;
-    MModule::RegisterAll(MModule::CreateLinked(), Registries);
-    REQUIRE(Registries.IsFrozen());
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    REQUIRE(Registries->IsFrozen());
 
-    MUIPanelRegistry& Panels = Registries.Get<MUIPanelRegistry>();
+    MUIPanelRegistry& Panels = Registries->Get<MUIPanelRegistry>();
     Panels.Register({.Id = "Game.Debug", .Title = "Debug", .bOpenByDefault = true});
     CHECK(Panels.IsOpen("Game.Debug"));
 }

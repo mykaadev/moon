@@ -1,3 +1,5 @@
+#include "Commands/MCommands.h"
+#include "Modules/FTestRegistries.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Strings/FName.h"
@@ -86,4 +88,11 @@ TEST_CASE("Registering every module keeps the module with each desc, then valida
     CHECK(Registries.IsFrozen());
     CHECK(Registries.GetRegisteringModule().IsEmpty());
     CHECK(Names.FindModule(FName("sound")) == Modules[0]->GetName());
+}
+
+TEST_CASE("Test registries hold what the linked modules registered, checked and frozen")
+{
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    CHECK(Registries->IsFrozen());
+    CHECK(Registries->Get<MCommands>().GetCommands().IsEmpty());
 }

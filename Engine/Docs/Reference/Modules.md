@@ -254,6 +254,8 @@ A module uses only the modules above it in this list. A cycle is a bug.
 
 Application is the host, not a hub: it links what it hosts, and each program or game names the feature modules it uses (`Physics2D`, `Audio`, `Terrain`). A game that does not use Terrain does not link it.
 
+Every engine module that registers something has its module class in `Private/M<Module>Module.cpp`: Assets, World, Physics2D, Physics3D, Terrain, UI, Input, Audio, Rendering and GameUI. The Assets, Rendering and GameUI classes are empty until their kinds and descs move into registries.
+
 ## Cost and checks
 
 | When | Cost |
@@ -266,5 +268,5 @@ Application is the host, not a hub: it links what it hosts, and each program or 
 - The build writes `Generated/<Target>Modules.cpp` for every program that links Core. It makes one of each linked module that has a module class. Nothing lists modules by hand.
 - A test makes registries with `FTestRegistries::MakeWithLinkedModules()`. No window or GPU is needed. Every registry has `GetAll()`, so a test checks what a module added: `CHECK(Registries.Get<MAssetKinds>().Find(FAudioNames::Sound))`.
 - `Engine.Registrations` runs in `AllModulesTests`, which links every engine and project module. It checks: no duplicate keys or extensions; no literal keys; every marker names something registered; every `MAssetEditors` and `MAssetTools` entry names a registered kind; every panel id in the shipped layout presets is registered; no editor registry is filled by a runtime module; the CLI and the editor link every module that registers a kind.
-- `Engine.ModuleOrder` checks that the Game, Editor and CLI register modules in an order this page allows.
+- `Engine.ModuleOrder` checks that every program, the Game, Editor, CLI and test programs too, registers each module after every module it links, directly or through others.
 - The command `registry.list <Registry>` prints every entry with the module that added it, in the editor, the CLI and dev builds of games.
