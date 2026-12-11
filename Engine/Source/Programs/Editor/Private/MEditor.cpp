@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Assets/MAssetRegistry.h"
-#include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
@@ -30,7 +29,6 @@
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -61,7 +59,6 @@ void MEditor::OnStart(MApplication& InApplication)
     Commands->SetHistory(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
-    FEditorBuilds::Register(*this);
     CreateTools();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
@@ -133,8 +130,10 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
-    FEditorTasks::Update(*this);
-    FEditorScripts::Update(*this);
+    for (const TUniquePtr<MEditorTool>& Tool : Tools)
+    {
+        Tool->Update();
+    }
     RunShortcuts();
     FollowContentChanges();
     Toolbar->Draw();
@@ -185,8 +184,6 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
-    FEditorTasks::CancelAll(TaskData);
-    FEditorBuilds::Unregister(*this);
     InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {

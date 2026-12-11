@@ -2,7 +2,6 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
-#include "Builds/Data/FEditorBuildData.h"
 #include "Commands/MCommands.h"
 #include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
@@ -11,9 +10,7 @@
 #include "MainWindow/Data/FMainWindowData.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
-#include "Scripts/Data/FEditorScriptData.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Data/FEditorTaskData.h"
 #include "World/MWorld.h"
 
 // The editor of a project: it edits the open documents through undoable commands, and Play
@@ -206,24 +203,6 @@ public: // Functions
 
     /** The problems of the edit world as found last */
     [[nodiscard]] FProblemsData& GetProblemsData() { return ProblemsData; }
-
-    /** The builds: the latest one, its configuration and its errors */
-    [[nodiscard]] FEditorBuildData& GetBuildData() { return BuildData; }
-
-    /** The builds, to read: the latest one, its configuration and its errors */
-    [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
-
-    /** The command file that runs, written by its library */
-    [[nodiscard]] FEditorScriptData& GetScriptData() { return ScriptData; }
-
-    /** The command file that runs */
-    [[nodiscard]] const FEditorScriptData& GetScriptData() const { return ScriptData; }
-
-    /** The background tasks, written by their library */
-    [[nodiscard]] FEditorTaskData& GetTaskData() { return TaskData; }
-
-    /** The background tasks */
-    [[nodiscard]] const FEditorTaskData& GetTaskData() const { return TaskData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -467,13 +446,4 @@ private: // Variables
 
     /** The last frame that held back the command of HeldShortcut; unset when none has */
     TOptional<uint64> ShortcutHeldFrame;
-
-    /** The builds */
-    FEditorBuildData BuildData;
-
-    /** The command file that runs */
-    FEditorScriptData ScriptData;
-
-    /** The background tasks */
-    FEditorTaskData TaskData;
 };

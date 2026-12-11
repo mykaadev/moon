@@ -33,8 +33,14 @@ public: // Functions
     /** Stops every task that can be stopped and empties the list, as when the editor closes */
     static void CancelAll(FEditorTaskData& Data);
 
-    /** The running tasks, oldest first */
-    [[nodiscard]] static const TArray<FEditorTask>& GetTasks(const FEditorTaskData& Data) { return Data.Tasks; }
+    /** Drops the task numbered Id without stopping it, as when what it follows goes; nothing when no task has that number */
+    static void Remove(FEditorTaskData& Data, int32 Id);
+
+    /** The background tasks of Editor, kept by its tasks tool */
+    [[nodiscard]] static FEditorTaskData& GetData(const class MEditor& Editor);
+
+    /** The running tasks of Editor, oldest first */
+    [[nodiscard]] static const TArray<FEditorTask>& GetTasks(const class MEditor& Editor) { return GetData(Editor).Tasks; }
 
     /** The steps of Task as "12 / 340", or empty while they are not known */
     [[nodiscard]] static FString GetStepText(const FEditorTask& Task);

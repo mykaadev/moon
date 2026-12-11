@@ -32,6 +32,9 @@ public: // Functions
     /** True while a command file runs */
     [[nodiscard]] static bool IsRunning(const class MEditor& Editor);
 
+    /** The command file of Editor, kept by its scripts tool */
+    [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
+
     /** The lines of a command file's text Text, trimmed, without blank lines and lines that start with # */
     [[nodiscard]] static TArray<FString> ReadLines(FStringView Text);
 

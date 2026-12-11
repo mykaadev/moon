@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds the component
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "2a4a002d194e"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "d45dff7154bc"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, and opens the first scene.
 
@@ -88,8 +88,8 @@ The editor opens a document for the scene, takes the commands, makes its tools w
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "FEditorScripts::Register"], "checked": "b455f8f295e5"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "cb4e441c5d16"} -->
 
-The editor adds its commands in groups, to the same list that the modules use. You can run each command from the command palette.
+The editor adds its commands in groups, to the same list that the modules use. Its tools add their own commands when they are made. You can run each command from the command palette.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)

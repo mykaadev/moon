@@ -67,7 +67,7 @@ void SEditorStatusBar::Draw()
 void SEditorStatusBar::DrawTasks()
 {
     // The newest task, then how many more run; a click away from Cancel opens the list
-    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor.GetTaskData());
+    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor);
     if (Tasks.IsEmpty())
     {
         return;
@@ -98,7 +98,7 @@ void SEditorStatusBar::DrawTaskList()
         return;
     }
     SUI::TextInFont("Background tasks", EUIFont::Section, EUITone::Faint);
-    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor.GetTaskData());
+    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor);
     if (Tasks.IsEmpty())
     {
         SUI::TextInFont("Nothing runs in the background.", EUIFont::Small, EUITone::Muted);

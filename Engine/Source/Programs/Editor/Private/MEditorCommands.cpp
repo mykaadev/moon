@@ -18,9 +18,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Scripts/Library/FEditorScripts.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -34,8 +32,6 @@ void MEditor::RegisterCommands()
     RegisterProjectCommands();
     RegisterRestartCommands();
     RegisterWindowCommands();
-    FEditorScripts::Register(*this);
-    FEditorTasks::Register(*this);
     RegisterConsoleCommands();
 }
 

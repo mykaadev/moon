@@ -13,12 +13,6 @@ class FEditorBuilds final
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
-    static void Register(class MEditor& Editor);
-
-    /** Stops the running build, lets go of it and removes the setting */
-    static void Unregister(class MEditor& Editor);
-
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
 
@@ -42,6 +36,9 @@ public: // Functions
 
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
+
+    /** The builds of Editor, kept by its builds tool */
+    [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
 
     /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);

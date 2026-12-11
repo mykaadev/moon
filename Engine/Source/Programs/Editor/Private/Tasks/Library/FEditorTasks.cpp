@@ -5,6 +5,7 @@
 #include "Commands/MCommands.h"
 #include "Console/MConsole.h"
 #include "MEditor.h"
+#include "Tasks/MTasksTool.h"
 
 static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
 
@@ -19,7 +20,7 @@ void FEditorTasks::Register(MEditor& Editor)
                        "whether it can be stopped.",
         .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        return FCommandResult{.Message = Describe(Editor.GetTaskData())};
+        return FCommandResult{.Message = Describe(GetData(Editor))};
     },
     });
     Commands.Register({
@@ -30,7 +31,7 @@ void FEditorTasks::Register(MEditor& Editor)
         .Inputs = {{.Name = "id", .Type = "number", .Description = "The task's number, as task.list prints it"}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FEditorTaskData& Data = Editor.GetTaskData();
+        FEditorTaskData& Data = GetData(Editor);
         if (const FString* const Id = Arguments.Find("id"))
         {
             const TOptional<int32> Number = Id->ToInt32();
@@ -57,7 +58,7 @@ int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)
 
 void FEditorTasks::Update(MEditor& Editor)
 {
-    for (const FString& Failure : Advance(Editor.GetTaskData()))
+    for (const FString& Failure : Advance(GetData(Editor)))
     {
         FLog::Error(LogEditorTasks, "{}", Failure);
         Editor.GetApplication().GetConsole().Print(Failure, EConsoleTone::Error);
@@ -106,6 +107,19 @@ void FEditorTasks::CancelAll(FEditorTaskData& Data)
 {
     CancelEach(Data);
     Data.Tasks.SetNum(0);
+}
+
+void FEditorTasks::Remove(FEditorTaskData& Data, int32 Id)
+{
+    Data.Tasks.RemoveAll([Id](const FEditorTask& Task)
+    {
+        return Task.Id == Id;
+    });
+}
+
+FEditorTaskData& FEditorTasks::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<MTasksTool>()->GetData();
 }
 
 FString FEditorTasks::GetStepText(const FEditorTask& Task)

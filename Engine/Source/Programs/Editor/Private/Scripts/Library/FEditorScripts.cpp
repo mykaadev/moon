@@ -19,6 +19,7 @@
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/MScriptsTool.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -64,7 +65,7 @@ void FEditorScripts::Register(MEditor& Editor)
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FEditorScriptData& Data = Editor.GetScriptData();
+        FEditorScriptData& Data = GetData(Editor);
         if (!Data.bInLine)
         {
             return MakeError("script.wait works only as a line of a command file.");
@@ -89,7 +90,7 @@ void FEditorScripts::Register(MEditor& Editor)
         if (bTasks)
         {
             Data.bWaitForTasks = true;
-            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task",
+            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor).Num(), "background task",
                 "background tasks"));
         }
         return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
@@ -202,7 +203,7 @@ void FEditorScripts::Register(MEditor& Editor)
 
 TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     if (Data.bRunning)
     {
         return MakeError("'{}' runs already: wait for it to end before running '{}'.", Data.Path, Path);
@@ -390,7 +391,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
 
 void FEditorScripts::Update(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     if (!Data.bRunning)
     {
         return;
@@ -408,11 +409,11 @@ void FEditorScripts::Update(MEditor& Editor)
     }
     if (Data.bWaitForTasks)
     {
-        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
+        if (!FEditorTasks::GetTasks(Editor).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
         {
             return;
         }
-        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        if (!FEditorTasks::GetTasks(Editor).IsEmpty())
         {
             Editor.GetApplication().GetConsole().Print(
                 FString::Format("Background tasks still run after {} s.", MaxTaskSeconds), EConsoleTone::Error);
@@ -468,7 +469,12 @@ void FEditorScripts::Update(MEditor& Editor)
 
 bool FEditorScripts::IsRunning(const MEditor& Editor)
 {
-    return Editor.GetScriptData().bRunning;
+    return GetData(Editor).bRunning;
+}
+
+FEditorScriptData& FEditorScripts::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<MScriptsTool>()->GetData();
 }
 
 TArray<FString> FEditorScripts::ReadLines(FStringView Text)
@@ -488,7 +494,7 @@ TArray<FString> FEditorScripts::ReadLines(FStringView Text)
 TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView Path, FStringView PanelId)
 {
     MApplication& Application = Editor.GetApplication();
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     const FString Saved = FString(Path);
 
     // Only a picture a file's line asked for holds the file and goes in its report
@@ -514,7 +520,7 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
 
 void FEditorScripts::CloseLine(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     const MConsole& Console = Editor.GetApplication().GetConsole();
     const TArray<FConsoleLine>& Lines = Console.GetLines();
     const int32 Printed = static_cast<int32>(
@@ -545,7 +551,7 @@ void FEditorScripts::CloseLine(MEditor& Editor)
 
 void FEditorScripts::Finish(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     Data.bRunning = false;
     int32 Failed = 0;
     for (const FCommandRecord& Record : Data.Records)

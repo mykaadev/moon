@@ -1,4 +1,5 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
+#include "Builds/MBuildsTool.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MEditorTools.h"
@@ -10,6 +11,8 @@
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/UI/SProblemsPanel.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
+#include "Scripts/MScriptsTool.h"
+#include "Tasks/MTasksTool.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The editor shell's one module class: the hook through which the shell's own tools register their descs
@@ -18,8 +21,12 @@ class MEditorShellModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        // The editor makes the tools in this order, and the Window menu keeps it among equal MenuOrders
+        // The editor makes the tools in this order, updates them in it each frame, and destroys them in reverse; the
+        // background tasks come first so the builds' task leaves them before they go, and the Window menu keeps the
+        // panels' order among equal MenuOrders
         MEditorTools& Tools = Registries.Get<MEditorTools>();
+        RegisterTool<MTasksTool>(Tools);
+        RegisterTool<MBuildsTool>(Tools);
         RegisterTool<SViewportPanel>(Tools);
         RegisterTool<SOutlinerPanel>(Tools);
         RegisterTool<SDetailsPanel>(Tools);
@@ -29,6 +36,9 @@ public: // Functions
         RegisterTool<SProblemsPanel>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);
+
+        // Command files run last each frame, once the tasks advanced
+        RegisterTool<MScriptsTool>(Tools);
     }
 
 private: // Functions

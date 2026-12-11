@@ -1,36 +1,13 @@
 #include "Builds/Library/FEditorBuilds.h"
 
 #include "Application/MApplication.h"
+#include "Builds/MBuildsTool.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Scripts/Library/FEditorScripts.h"
-#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
-
-void FEditorBuilds::Register(MEditor& Editor)
-{
-    TArray<FString> Configurations;
-    for (const FStringView Configuration : MProjectBuildTask::Configurations)
-    {
-        Configurations.Add(FString(Configuration));
-    }
-    Editor.GetBuildData().Configuration = Editor.GetApplication().Get<MSettings>().Register<FString>(
-        {
-            .Name = "editor.BuildConfiguration",
-            .Description = "The configuration that the editor's Build and Build & Run use",
-            .Options = MoveTemp(Configurations),
-        },
-        FString("Development"));
-}
-
-void FEditorBuilds::Unregister(MEditor& Editor)
-{
-    Cancel(Editor);
-    Editor.GetBuildData().Task.Reset();
-    Editor.GetApplication().Get<MSettings>().Unregister("editor.BuildConfiguration");
-}
 
 TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
 {
@@ -55,7 +32,7 @@ TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configurat
         MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), Configuration, EBuildTarget::Editor);
     ENGINE_RETURN_IF_ERROR(Started);
     Take(Editor, Started.StealValue(), FString::Format("Building the editor ({}) to restart", Configuration));
-    FEditorBuildData& Data = Editor.GetBuildData();
+    FEditorBuildData& Data = GetData(Editor);
     Data.Task->SetLaunchArguments({"-RestoreSession"});
     Data.bRestartAfterBuild = true;
     return {};
@@ -63,17 +40,20 @@ TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configurat
 
 void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started, FString Text)
 {
-    FEditorBuildData& Data = Editor.GetBuildData();
+    FEditorBuildData& Data = GetData(Editor);
     Data.Task = MoveTemp(Started);
     Data.Errors.SetNum(0);
     Data.bRestartAfterBuild = false;
 
+    // The previous build has ended, so its task goes; the builds keep one task at a time
+    FEditorTasks::Remove(FEditorTasks::GetData(Editor), Data.TaskId);
+
     // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
     // replaces it
     const MProjectBuildTask* const Build = Data.Task.Get();
-    FEditorTasks::Start(Editor.GetTaskData(), {
-                                                  .Text = MoveTemp(Text),
-                                                  .Update = [&Editor, Build](FEditorTask& Task)
+    Data.TaskId = FEditorTasks::Start(FEditorTasks::GetData(Editor), {
+                                                                         .Text = MoveTemp(Text),
+                                                                         .Update = [&Editor, Build](FEditorTask& Task)
     {
         if (GetTask(Editor) != Build)
         {
@@ -89,43 +69,48 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
         }
         return Build->IsBuilding();
     },
-                                                  .Cancel = [&Editor, Build]()
+                                                                         .Cancel = [&Editor, Build]()
     {
         if (GetTask(Editor) == Build)
         {
             Cancel(Editor);
         }
     },
-                                              });
+                                                                     });
 }
 
 void FEditorBuilds::Cancel(MEditor& Editor)
 {
     if (IsBuilding(Editor))
     {
-        Editor.GetBuildData().Task->Cancel();
+        GetData(Editor).Task->Cancel();
     }
 }
 
 bool FEditorBuilds::IsBuilding(const MEditor& Editor)
 {
-    const FEditorBuildData& Data = Editor.GetBuildData();
+    const FEditorBuildData& Data = GetData(Editor);
     return Data.Task.IsValid() && Data.Task->IsBuilding();
+}
+
+FEditorBuildData& FEditorBuilds::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<MBuildsTool>()->GetData();
 }
 
 FString FEditorBuilds::GetConfiguration(const MEditor& Editor)
 {
-    return Editor.GetBuildData().Configuration.Get();
+    return GetData(Editor).Configuration.Get();
 }
 
 const MProjectBuildTask* FEditorBuilds::GetTask(const MEditor& Editor)
 {
-    return Editor.GetBuildData().Task.Get();
+    return GetData(Editor).Task.Get();
 }
 
 const TArray<FString>& FEditorBuilds::GetErrors(const MEditor& Editor)
 {
-    return Editor.GetBuildData().Errors;
+    return GetData(Editor).Errors;
 }
 
 void FEditorBuilds::SetConfiguration(MEditor& Editor, FStringView Configuration)
@@ -135,7 +120,7 @@ void FEditorBuilds::SetConfiguration(MEditor& Editor, FStringView Configuration)
 
 void FEditorBuilds::Update(MEditor& Editor)
 {
-    FEditorBuildData& Data = Editor.GetBuildData();
+    FEditorBuildData& Data = GetData(Editor);
     if (!Data.Task.IsValid())
     {
         return;
@@ -172,7 +157,7 @@ void FEditorBuilds::ReadLines(TArray<FString>& Errors, TArrayView<const FString>
 void FEditorBuilds::Finish(MEditor& Editor)
 {
     // A notice, the question about a failed build, or the end of this editor when the new one has started
-    FEditorBuildData& Data = Editor.GetBuildData();
+    FEditorBuildData& Data = GetData(Editor);
     switch (Data.Task->GetState())
     {
     case EBuildState::Failed:
