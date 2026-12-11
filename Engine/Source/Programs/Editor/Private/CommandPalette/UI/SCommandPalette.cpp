@@ -1,9 +1,11 @@
 #include "CommandPalette/UI/SCommandPalette.h"
 
+#include "Application/MApplication.h"
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Menus/UI/SMenuList.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -11,7 +13,7 @@
 static constexpr FStringView PaletteId = "CommandPalette";
 
 SCommandPalette::SCommandPalette(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
 }
 
@@ -20,7 +22,7 @@ void SCommandPalette::Open()
     FPalette::RequestOpen(Data);
 }
 
-void SCommandPalette::Draw()
+void SCommandPalette::DrawOverlay()
 {
     if (FPalette::TakeOpenRequest(Data))
     {

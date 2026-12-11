@@ -1,16 +1,18 @@
 #include "SceneDialogs/UI/SSceneDialogs.h"
 
+#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
 SSceneDialogs::SSceneDialogs(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
 }
 
-void SSceneDialogs::Draw()
+void SSceneDialogs::DrawOverlay()
 {
     if (const FString Dialog = FSceneDialogs::TakeDialogToOpen(Editor); !Dialog.IsEmpty())
     {

@@ -6,6 +6,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
+#include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -163,7 +164,7 @@ void MEditor::RegisterEditCommands()
         .Shortcut = "Ctrl K",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        OpenCommandPalette();
+        FindTool<SCommandPalette>()->Open();
         return FCommandResult{};
     },
     });

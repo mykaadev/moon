@@ -18,6 +18,9 @@ public: // Functions
     /** Advances the tool by a frame, before the panels are laid out; nothing by default */
     virtual void Update() {}
 
+    /** Draws what the tool shows outside the panels, such as bars and dialogs, after the shortcuts ran; nothing by default */
+    virtual void DrawOverlay() {}
+
     /** Draws what the tool shows into its pictures, once per frame after the panels were laid out; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 

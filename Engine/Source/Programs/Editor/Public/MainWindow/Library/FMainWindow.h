@@ -88,4 +88,7 @@ private: // Functions
 
     /** True when the Window menu lists the panels of Group at its top rather than under Debug */
     [[nodiscard]] static bool IsMainGroup(FStringView Group);
+
+    /** The main window's state, held by the toolbar */
+    [[nodiscard]] static struct FMainWindowData& GetData(const class MEditor& Editor);
 };

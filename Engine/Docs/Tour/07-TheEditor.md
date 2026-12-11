@@ -40,9 +40,9 @@ The editor is a client of the same application that runs the game. It draws its 
 
 ## CreateTools
 
-<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "1791064fb0b4"} -->
+<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "0fcb3b8104fe"} -->
 
-The editor makes each tool that the modules registered, in their order: the viewport, the Outliner, the Details panel and the others.
+The editor makes each tool that the modules registered, in their order: the menu bar, the status bar, the dialogs, the viewport, the Outliner, the Details panel and the others.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
@@ -76,9 +76,9 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Toolbar->Draw();", "Game->OnUpdate", "EditUpdate"], "checked": "160eb0b14bce"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "f88fbbf49a05"} -->
 
-The editor updates its tools, runs its shortcuts and draws its toolbar, and during play it also updates the game.
+The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs, and during play it also updates the game.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 

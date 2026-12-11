@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Assets/MAssetRegistry.h"
-#include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
@@ -14,8 +13,6 @@
 #include "EditorRegistries/MEditorTools.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
-#include "MainWindow/UI/SEditorStatusBar.h"
-#include "MainWindow/UI/SEditorToolbar.h"
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -23,7 +20,6 @@
 #include "Restart/Data/FEditorSession.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "SceneDialogs/UI/SSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
@@ -57,7 +53,6 @@ void MEditor::OnStart(MApplication& InApplication)
     }
     Commands->SetHistory(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
-    SceneDialogs = MakeUnique<SSceneDialogs>(*this);
     CreateTools();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
@@ -68,9 +63,6 @@ void MEditor::OnStart(MApplication& InApplication)
 
 void MEditor::CreateTools()
 {
-    Toolbar = MakeUnique<SEditorToolbar>(*this);
-    Palette = MakeUnique<SCommandPalette>(*this);
-    StatusBar = MakeUnique<SEditorStatusBar>(*this);
     for (const FEditorToolDesc& Desc : Application->GetRegistries().Get<MEditorTools>().GetAll())
     {
         ToolIds.Add(Desc.Id);
@@ -135,10 +127,10 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     }
     RunShortcuts();
     FollowContentChanges();
-    Toolbar->Draw();
-    StatusBar->Draw();
-    Palette->Draw();
-    SceneDialogs->Draw();
+    for (const TUniquePtr<MEditorTool>& Tool : Tools)
+    {
+        Tool->DrawOverlay();
+    }
     if (Game.IsValid() && !bPaused)
     {
         Game->OnUpdate(InApplication, DeltaTime);
@@ -231,10 +223,6 @@ void MEditor::DestroyTools()
         Tools.RemoveAt(Tools.Num() - 1);
         ToolIds.RemoveAt(ToolIds.Num() - 1);
     }
-    SceneDialogs.Reset();
-    StatusBar.Reset();
-    Palette.Reset();
-    Toolbar.Reset();
 }
 
 void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
@@ -494,11 +482,6 @@ bool MEditor::HasUnsavedChanges() const
         return Document->GetFile().GetUnsavedCount() > 0;
     };
     return Documents.ContainsByPredicate(IsUnsaved);
-}
-
-void MEditor::OpenCommandPalette()
-{
-    Palette->Open();
 }
 
 void MEditor::OpenAddComponentMenu()

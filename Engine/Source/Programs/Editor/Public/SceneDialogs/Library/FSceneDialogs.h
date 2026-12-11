@@ -79,4 +79,7 @@ private:
 
     /** Runs the waiting action now, throwing unsaved changes away */
     static void RunPending(class MEditor& Editor);
+
+    /** The dialogs' state, held by their tool */
+    [[nodiscard]] static struct FSceneDialogsData& GetData(const class MEditor& Editor);
 };

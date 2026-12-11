@@ -14,6 +14,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
+#include "MainWindow/UI/SEditorToolbar.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
@@ -155,7 +156,7 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
         }
         break;
     case EMainWindowAction::ShowAbout:
-        Editor.GetMainWindowData().bOpenAbout = true;
+        GetData(Editor).bOpenAbout = true;
         break;
     }
     return {};
@@ -234,7 +235,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     View.BuildText = GetBuildText();
 
     // The branch is found once
-    FMainWindowData& Data = Editor.GetMainWindowData();
+    FMainWindowData& Data = GetData(Editor);
     if (!Data.bBranchFound)
     {
         Data.Branch = FProjects::FindSourceBranch(
@@ -265,12 +266,12 @@ FString FMainWindow::GetBuildText()
 
 void FMainWindow::ShowBuildFailed(MEditor& Editor)
 {
-    Editor.GetMainWindowData().bOpenBuildFailed = true;
+    GetData(Editor).bOpenBuildFailed = true;
 }
 
 FStringView FMainWindow::TakeDialogToOpen(MEditor& Editor)
 {
-    FMainWindowData& Data = Editor.GetMainWindowData();
+    FMainWindowData& Data = GetData(Editor);
     if (Data.bOpenBuildFailed)
     {
         Data.bOpenBuildFailed = false;
@@ -469,4 +470,9 @@ bool FMainWindow::IsMainGroup(FStringView Group)
         }
     }
     return false;
+}
+
+FMainWindowData& FMainWindow::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<SEditorToolbar>()->GetData();
 }

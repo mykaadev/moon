@@ -4,7 +4,7 @@
 #include "SceneDialogs/SceneDialogsTypes.h"
 #include "UI/Data/FUIStyle.h"
 
-// The scene dialogs' state, kept by the editor as every tool may ask for a dialog
+// The scene dialogs' state, read and written only by their library
 struct FSceneDialogsData final
 {
     /** What waits for the answer */

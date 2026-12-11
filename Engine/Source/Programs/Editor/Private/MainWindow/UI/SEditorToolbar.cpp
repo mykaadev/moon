@@ -1,6 +1,7 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
+#include "CommandPalette/UI/SCommandPalette.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Menus/UI/SMenuList.h"
@@ -10,11 +11,11 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
 }
 
-void SEditorToolbar::Draw()
+void SEditorToolbar::DrawOverlay()
 {
     if (SUI::BeginMainMenuBar())
     {
@@ -188,7 +189,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     }
     if (Canvas.WasClicked())
     {
-        Editor.OpenCommandPalette();
+        Editor.FindTool<SCommandPalette>()->Open();
     }
     SUI::Tooltip("Search or Run (Ctrl K)");
 }

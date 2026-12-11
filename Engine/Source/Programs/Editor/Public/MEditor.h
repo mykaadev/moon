@@ -6,8 +6,6 @@
 #include "CoreMinimal.h"
 #include "EditorContext/MEditorContext.h"
 #include "GameProgram.h"
-#include "MainWindow/Data/FMainWindowData.h"
-#include "SceneDialogs/Data/FSceneDialogsData.h"
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
 
@@ -187,12 +185,6 @@ public: // Functions
     /** Runs the command Id on the scene, whichever document is active, such as for a prefab's instances */
     TOptional<FCommandResult> RunCommandInScene(FStringView Id, const MCommandArguments& Arguments = {});
 
-    /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
-    [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
-
-    /** The menu bar's and the status bar's state */
-    [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
-
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
 
@@ -207,9 +199,6 @@ public: // Functions
 
     /** Destroys the selected entity and its children: with entity.delete while editing, at once while playing */
     void DestroySelection();
-
-    /** Opens the command palette */
-    void OpenCommandPalette();
 
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
@@ -397,29 +386,11 @@ private: // Variables
     /** How many times HiddenInEditor changed */
     uint32 HiddenChanges = 0;
 
-    /** The menu bar with the play controls */
-    TUniquePtr<class SEditorToolbar> Toolbar;
-
     /** The tools, made from their registered descs in registration order */
     TArray<TUniquePtr<class MEditorTool>> Tools;
 
     /** The id of each tool, at the same index as Tools */
     TArray<FName> ToolIds;
-
-    /** The command palette */
-    TUniquePtr<class SCommandPalette> Palette;
-
-    /** The scene dialogs' state */
-    FSceneDialogsData SceneDialogsData;
-
-    /** The menu bar's and the status bar's state */
-    FMainWindowData MainWindowData;
-
-    /** The scene dialogs */
-    TUniquePtr<class SSceneDialogs> SceneDialogs;
-
-    /** The status bar */
-    TUniquePtr<class SEditorStatusBar> StatusBar;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;

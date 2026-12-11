@@ -1,10 +1,12 @@
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "UI/Library/FUIStyles.h"
 
+#include "Application/MApplication.h"
 #include "Commands/MCommandArguments.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Tasks/Library/FEditorTasks.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -19,11 +21,11 @@ static constexpr float ListWidth = 320.0f;
 static constexpr FStringView ListId = "StatusBar.Tasks";
 
 SEditorStatusBar::SEditorStatusBar(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
 }
 
-void SEditorStatusBar::Draw()
+void SEditorStatusBar::DrawOverlay()
 {
     if (!SUI::BeginBottomBar("StatusBar", BarHeight, EUISurface::Chrome))
     {
