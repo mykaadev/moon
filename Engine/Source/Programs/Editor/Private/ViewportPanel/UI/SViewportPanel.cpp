@@ -42,7 +42,7 @@ SViewportPanel::~SViewportPanel() = default;
 void SViewportPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.GetRenderer());
     FViewport::Start(Data, Editor);
 }
 

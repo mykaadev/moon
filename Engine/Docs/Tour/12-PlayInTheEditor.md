@@ -72,7 +72,7 @@ The editor copies the scene into the play world, makes the game, and starts it.
 
 ## Copying the world
 
-<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "a65b5ab354fd"} -->
+<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "af6905a13614"} -->
 
 The editor writes each entity as text and reads it into the play world, the same as a save and a load. The scene that you edit does not change.
 

@@ -9,7 +9,7 @@
 
 TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application, const FMoonMinerViewComponent& View)
 {
-    TResult<TSharedPtr<MTexture>> Arrow = Application.GetRenderAssets().LoadTexture(View.Arrow.Id);
+    TResult<TSharedPtr<MTexture>> Arrow = Application.Get<MRenderAssets>().LoadTexture(View.Arrow.Id);
     if (Arrow.IsError())
     {
         return MakeError("The view's arrow: {}", Arrow.GetError().Message);
@@ -22,7 +22,7 @@ TResult<FMoonMinerContent> FMoonMinerContents::Load(MApplication& Application, c
     for (int32 Index = 0; Index < 2; ++Index)
     {
         TResult<TSharedPtr<MSound>> Sound =
-            Application.GetAudio().LoadSound(Application.GetAssetRegistry(), SoundIds[Index]);
+            Application.Get<MAudio>().LoadSound(Application.GetAssetRegistry(), SoundIds[Index]);
         if (Sound.IsError())
         {
             return MakeError("The view's sounds: {}", Sound.GetError().Message);

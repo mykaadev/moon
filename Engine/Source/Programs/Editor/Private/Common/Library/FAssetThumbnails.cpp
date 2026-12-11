@@ -61,7 +61,7 @@ TSharedPtr<MTexture> FAssetThumbnails::FindPicture(FAssetThumbnailData& Data, ME
     {
         return *Found;
     }
-    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetRenderAssets().LoadTexture(Id);
+    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().Get<MRenderAssets>().LoadTexture(Id);
     return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
 }
 
@@ -71,7 +71,7 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEdito
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetAudio().LoadSound(Editor.GetApplication().GetAssetRegistry(), Id);
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().Get<MAudio>().LoadSound(Editor.GetApplication().GetAssetRegistry(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }
 
@@ -99,7 +99,7 @@ void FAssetThumbnails::Clear(FAssetThumbnailData& Data)
 
 void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    const FFlipbook* const Flipbook = Editor.GetApplication().GetFlipbooks().Find(Entry.Id);
+    const FFlipbook* const Flipbook = Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id);
     const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Data, Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
     if (!Sheet.IsValid())
     {
@@ -116,7 +116,7 @@ void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, 
 
 void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    MPrefabLibrary& Prefabs = Editor.GetApplication().GetPrefabs();
+    MPrefabLibrary& Prefabs = Editor.GetApplication().Get<MPrefabLibrary>();
     if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
     {
         World->RefreshTransforms();

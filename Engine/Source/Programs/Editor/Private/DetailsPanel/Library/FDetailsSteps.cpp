@@ -131,7 +131,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
 
     // An instance's values compare with its prefab's; its root's place is its own
     const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-    const MEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const MEntity PrefabSource = Link != nullptr ? Application.Get<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
     const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
 
     // One block for each component, then each behavior in the order they run
@@ -160,7 +160,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {
-            return GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh);
+            return GetMeshParts(Application.Get<MRenderAssets>().GetLoader(), Mesh);
         };
         Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
         {
@@ -311,7 +311,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     {
         return {};
     }
-    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const MEntity Source = Link != nullptr ? Editor.GetApplication().Get<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
     const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
     if (!Source.IsValid() || Prefab == nullptr)
     {

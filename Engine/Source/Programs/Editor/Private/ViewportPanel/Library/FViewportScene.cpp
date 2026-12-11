@@ -90,7 +90,7 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     if (!Assets.FindMesh(Id).IsValid())
     {
         return nullptr;
@@ -164,7 +164,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(
 TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(
     MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TArray<FMeshCandidate> Candidates;
     const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](MEntity Entity,
@@ -298,7 +298,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
     bOutLoading = false;
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     TArray<MEntity> Family{Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
@@ -344,7 +344,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 {
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     const auto AddMesh = [&OutMin, &OutMax, &Assets](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent& Transform)
     {
         FVector Min = Transform.World.Location - FVector::One() * 100.0f;
@@ -365,7 +365,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 void FViewportScene::AddSelectionLines(
     TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor BoundsColor)
 {
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     TArray<MEntity> Shown;
     for (const MEntity Entity : Editor.GetSelectedEntities())
     {

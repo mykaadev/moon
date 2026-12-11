@@ -42,18 +42,18 @@ An id is all that most code needs. The next table shows how to load each type.
 | To get | Use |
 | --- | --- |
 | A mesh or a sprite on an entity | Set the id in its component |
-| A prefab in the world | `Application.GetPrefabs().Instantiate(World, Id)` |
+| A prefab in the world | `Application.Get<MPrefabLibrary>().Instantiate(World, Id)` |
 | A different scene | `Application.LoadScene(Id)` |
 | Input actions | `Application.AddInputActions(Id)`. See [Input](Input.md) |
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
-| A texture for your own drawing | `Application.GetRenderAssets().LoadTexture(Id)` |
+| A texture for your own drawing | `Application.Get<MRenderAssets>().LoadTexture(Id)` |
 | The text of a data file | `Application.GetAssetRegistry().LoadText(Id, EAssetType::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
 ```cpp
-const TResult<MEntity> Crate = Application.GetPrefabs().Instantiate(World, CratePrefab);
+const TResult<MEntity> Crate = Application.Get<MPrefabLibrary>().Instantiate(World, CratePrefab);
 if (Crate.IsError())
 {
     FLog::Error(LogGame, "No crate: {}", Crate.GetError().Message);
@@ -111,7 +111,7 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 `LoadTexture` waits until the file is loaded, which can stop the game for a moment. To load in the background, request the texture first:
 
 ```cpp
-MRenderAssets& Assets = Application.GetRenderAssets();
+MRenderAssets& Assets = Application.Get<MRenderAssets>();
 Assets.RequestTexture(Id);
 
 // In a later frame:

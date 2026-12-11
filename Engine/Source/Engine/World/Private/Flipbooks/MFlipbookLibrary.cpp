@@ -1,13 +1,20 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 
 #include "Assets/MAssetRegistry.h"
+#include "Components/MComponentRegistry.h"
 #include "Flipbooks/Library/FFlipbooks.h"
+#include "World/MSession.h"
 
 static constexpr FLogCategory LogFlipbooks{"Assets"};
 
-MFlipbookLibrary::MFlipbookLibrary(const MAssetRegistry& InAssets)
-    : Assets(InAssets)
+void MFlipbookLibrary::RegisterSubsystem(MComponentRegistry& Types)
 {
+    Types.RegisterSubsystem<MFlipbookLibrary>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeforeRender});
+}
+
+void MFlipbookLibrary::Initialize(MSession& Session)
+{
+    Assets = &Session.Get<MAssetRegistry>();
 }
 
 const FFlipbook* MFlipbookLibrary::Find(FAssetId Id)
@@ -16,7 +23,7 @@ const FFlipbook* MFlipbookLibrary::Find(FAssetId Id)
     {
         return Read->IsSet() ? &Read->GetValue() : nullptr;
     }
-    const TResult<FString> Text = Assets.LoadText(Id, EAssetType::Flipbook);
+    const TResult<FString> Text = Assets->LoadText(Id, EAssetType::Flipbook);
     TResult<FFlipbook> Parsed = Text.IsOk() ? FFlipbooks::Parse(Text.GetValue(), FString::Format("{}", Id)) : TResult<FFlipbook>(Text.GetError());
     if (Parsed.IsError())
     {
@@ -28,9 +35,9 @@ const FFlipbook* MFlipbookLibrary::Find(FAssetId Id)
     return &Kept.GetValue();
 }
 
-void MFlipbookLibrary::ForgetChanged()
+void MFlipbookLibrary::OnFrame([[maybe_unused]] float DeltaTime)
 {
-    for (const FAssetId Id : Assets.GetChangedAssets())
+    for (const FAssetId Id : Assets->GetChangedAssets())
     {
         Flipbooks.Remove(Id);
     }

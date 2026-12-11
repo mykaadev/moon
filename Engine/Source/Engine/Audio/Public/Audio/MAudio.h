@@ -3,37 +3,47 @@
 #include "Assets/FAssetId.h"
 #include "Audio/AudioTypes.h"
 #include "CoreMinimal.h"
+#include "World/MSubsystem.h"
 
 // Loads and plays sounds through the computer's default audio device. Any number of sounds play
 // at once, each at its own volume, once or in a loop, and all of them at the master volume.
 // Without an audio device, the sounds still start and end on time, silently, so a game behaves
-// the same. The application owns it, calls Update every frame, and stops every sound when its
-// world is replaced
+// the same. A subsystem of the session, which opens the device as it starts and keeps the sounds
+// going after each frame's world
 //
-//     MAudio& Audio = Application.GetAudio();
+//     MAudio& Audio = Application.Get<MAudio>();
 //     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetAssetRegistry(), HitId);
 //     Audio.Play(HitSound.GetValue(), {.Volume = 0.8f});
 //     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
 //     Audio.Stop(Engine);
-class MAudio final
+class MAudio final : public MSubsystem
 {
 public: // Functions
-    /** Opens the default audio device; without one, the audio plays silently */
-    [[nodiscard]] static TUniquePtr<MAudio> Create();
+    /** Registers the audio with Types as a subsystem of the session, run after each frame's world */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** An audio that plays silently until Initialize opens the device */
+    MAudio() = default;
 
     /** Stops every sound and closes the device */
-    ~MAudio();
+    ~MAudio() override;
 
     MAudio(const MAudio&) = delete;
     MAudio& operator=(const MAudio&) = delete;
 
+    /** Opens the default audio device, without which the audio plays silently, and finds the session's asset registry */
+    void Initialize(class MSession& Session) override;
+
+    /** Stops every sound and closes the device */
+    void Deinitialize() override;
+
+    /** Forgets the loaded sounds whose files changed, then keeps the loops going and lets finished sounds go, with the
+     *  frame's real time DeltaTime */
+    void OnFrame(float DeltaTime) override;
+
     /** The sound asset Id of Assets, loaded once: loading it again returns the same sound while anything still holds
      *  it */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
-
-    /** Forgets the loaded sounds whose files changed, as Assets found them in this frame, so they load fresh the next
-     *  time */
-    void ForgetChanged(const class MAssetRegistry& Assets);
 
     /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
     FSoundHandle Play(const TSharedPtr<class MSound>& Sound, const FSoundParams& Params = {});
@@ -85,8 +95,7 @@ public: // Functions
     /** True when sounds reach an audio device; false when they play silently */
     [[nodiscard]] bool HasDevice() const { return Device != 0; }
 
-    /** Keeps the loops going and lets finished sounds go; the application calls it every frame, with the frame's real
-     *  time */
+    /** Keeps the loops going and lets finished sounds go, DeltaTime seconds of real time on */
     void Update(float DeltaTime);
 
 private: // Types
@@ -126,8 +135,8 @@ private: // Types
     };
 
 private:
-    /** An audio with the device Device, 0 for none */
-    explicit MAudio(uint32 InDevice, bool bInSubsystemStarted);
+    /** Stops every sound, closes the device and stops SDL's audio when this object started it */
+    void Close();
 
     /** Ends Voice's stream */
     static void Release(FVoice& Voice);
@@ -171,6 +180,9 @@ private: // Variables
 
     /** The volume of each bus that was set, by name */
     TMap<FString, float> BusVolumes;
+
+    /** The session's asset registry, whose changed sound files are forgotten each frame; null before Initialize */
+    const class MAssetRegistry* AssetRegistry = nullptr;
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;

@@ -27,7 +27,7 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     case EAssetType::Mesh:
         return true;
     case EAssetType::Flipbook:
-        return Editor.GetApplication().GetFlipbooks().Find(Entry.Id) != nullptr;
+        return Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id) != nullptr;
     case EAssetType::Prefab:
         return !Editor.IsPlaying();
     case EAssetType::Scene:
@@ -79,7 +79,7 @@ FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Ent
     {
         return Location;
     }
-    MRenderAssets& Assets = Editor.GetApplication().GetRenderAssets();
+    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
     const TSharedPtr<MStaticMesh> Loaded = Assets.FindMesh(Entry.Id);
     if (!Loaded.IsValid())
     {
@@ -125,7 +125,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     }
     if (Entry.Type == EAssetType::Mesh)
     {
-        Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
+        Editor.GetApplication().Get<MRenderAssets>().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
         Mesh.Add<FTransformComponent>({});
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
@@ -135,7 +135,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     {
         return {};
     }
-    const TResult<MEntity> Instance = Editor.GetApplication().GetPrefabs().Instantiate(World, Entry.Id);
+    const TResult<MEntity> Instance = Editor.GetApplication().Get<MPrefabLibrary>().Instantiate(World, Entry.Id);
     return Instance.IsOk() ? Instance.GetValue() : MEntity();
 }
 
@@ -151,7 +151,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
         OutFlipbook = nullptr;
         return true;
     }
-    const FFlipbook* const Flipbook = Entry.Type == EAssetType::Flipbook ? Editor.GetApplication().GetFlipbooks().Find(Entry.Id) : nullptr;
+    const FFlipbook* const Flipbook = Entry.Type == EAssetType::Flipbook ? Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id) : nullptr;
     if (Flipbook == nullptr)
     {
         return false;

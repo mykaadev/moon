@@ -64,7 +64,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.Find<FFlipbookComponent>();
             Player != nullptr && Player->Flipbook.IsValid())
         {
-            if (const FFlipbook* const Flipbook = Editor.GetApplication().GetFlipbooks().Find(Player->Flipbook))
+            if (const FFlipbook* const Flipbook = Editor.GetApplication().Get<MFlipbookLibrary>().Find(Player->Flipbook))
             {
                 const float Seconds = Player->Time
                     + (Player->bPlaying ? static_cast<float>(Editor.GetApplication().GetRunSeconds()) * Player->Speed

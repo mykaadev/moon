@@ -126,7 +126,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
 
 void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    MAssetLoader& Loader = Editor.GetApplication().GetRenderAssets().GetLoader();
+    MAssetLoader& Loader = Editor.GetApplication().Get<MRenderAssets>().GetLoader();
     Loader.RequestMeshData(Id);
     const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
     if (!Mesh.IsValid())

@@ -10,6 +10,8 @@
 #include "Hud/UI/SOutpostHud.h"
 #include "Input/MFreeCamera.h"
 #include "Input/MInput.h"
+#include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rover/MRoverAutopilot.h"
 #include "Rover/MRoverController.h"
 #include "Setup/Library/FOutpostSetup.h"
@@ -47,7 +49,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     Settings = Read.StealValue();
     ENGINE_RETURN_IF_ERROR(SetUpInput(Application));
     TResult<TUniquePtr<SOutpostHud>> Loaded =
-        SOutpostHud::Load(Application.GetRenderAssets(), Application.GetUI(), Settings.Hud);
+        SOutpostHud::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Settings.Hud);
     ENGINE_RETURN_IF_ERROR(Loaded);
     Hud = Loaded.StealValue();
 
@@ -89,7 +91,7 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
             Settings.PlayerStartName);
     }
     TResult<MEntity> Placed =
-        FOutpostSetup::PlaceRover(*GameWorld, Application.GetPrefabs(), Settings.Rover, Start, Settings.StartLift);
+        FOutpostSetup::PlaceRover(*GameWorld, Application.Get<MPrefabLibrary>(), Settings.Rover, Start, Settings.StartLift);
     ENGINE_RETURN_IF_ERROR(Placed);
     Rover = Placed.GetValue();
     Controller = Rover.FindBehavior<MRoverController>();
@@ -109,7 +111,7 @@ TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
         return 0;
     }
     const int32 Count = static_cast<int32>(FMath::Clamp(Crates.GetValue(), int64{0}, int64{Settings.MaxCrates}));
-    TResult<int32> Dropped = FOutpostSetup::DropCrates(*GameWorld, Application.GetPrefabs(), Settings, Count);
+    TResult<int32> Dropped = FOutpostSetup::DropCrates(*GameWorld, Application.Get<MPrefabLibrary>(), Settings, Count);
     if (Dropped.IsOk())
     {
         FLog::Info(LogOutpost, "Dropped {} crates.", Dropped.GetValue());
@@ -119,7 +121,7 @@ TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
 
 TResult<void> MOutpostGame::PlaceCamera(MApplication& Application)
 {
-    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.GetPrefabs(), Settings.ChaseCamera);
+    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.Get<MPrefabLibrary>(), Settings.ChaseCamera);
     ENGINE_RETURN_IF_ERROR(Camera);
     Chase = Camera.GetValue().FindBehavior<MChaseCamera>();
     FreeCamera = Camera.GetValue().FindBehavior<MFreeCamera>();

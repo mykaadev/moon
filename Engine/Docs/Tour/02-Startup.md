@@ -48,7 +48,7 @@ The engine opens the window, starts the Vulkan renderer, and starts the worker t
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartModules();", "ResetWorld();"], "checked": "40a9bc378048"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartModules();", "ResetWorld();"], "checked": "a1c5c437e972"} -->
 
 The engine finds the assets, starts the modules, and then makes the world. The world comes after the modules because they give it the types that it can hold.
 
@@ -56,9 +56,9 @@ The engine finds the assets, starts the modules, and then makes the world. The w
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "AddCategories("], "checked": "2ff3ccfb2d2c"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "AddCategories("], "checked": "2d0f7fec52a4"} -->
 
-The application makes the modules and calls each of them once, to register what they add, such as their types, subsystems, settings and debug categories. The debug drawing starts with those categories. Then it seeds the session with its own objects, such as the jobs, the assets and the audio, and starts the session: it makes its registered subsystems and initializes them. Subsystems find those objects through the session.
+The application makes the modules and calls each of them once, to register what they add, such as their types, subsystems, settings and debug categories. The debug drawing starts with those categories. Then it seeds the session with its own objects, such as the jobs and the assets, and starts the session: it makes its registered subsystems, such as the audio, and initializes them. Subsystems find those objects through the session.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

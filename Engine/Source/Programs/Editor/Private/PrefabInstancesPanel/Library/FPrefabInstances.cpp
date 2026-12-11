@@ -24,7 +24,7 @@ FPrefabInstancesView FPrefabInstances::GetView(FPrefabInstancesData& Data, MEdit
         .Expanded = Data.Expanded,
         .Runs = Editor.GetCommands().GetRunCount(),
         .Changes = Editor.GetTransactions().GetChangeCount(),
-        .Reloads = Editor.GetApplication().GetPrefabs().GetForgetCount(),
+        .Reloads = Editor.GetApplication().Get<MPrefabLibrary>().GetForgetCount(),
     };
     if (Data.ViewKey != Key)
     {
@@ -54,7 +54,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     for (const MEntity Root : Roots)
     {
         const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(
-            Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
+            Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().Get<MPrefabLibrary>());
         FPrefabInstanceView Instance{
             .Name = FString(Root.GetName()),
             .Scene = SceneName,
@@ -222,7 +222,7 @@ TArray<FPrefabOverride> FPrefabInstances::GetOverrides(MEditor& Editor, int32 In
         return {};
     }
     return FPrefabCommands::ListOverrides(
-        Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetPrefabs());
+        Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().Get<MPrefabLibrary>());
 }
 
 void FPrefabInstances::Run(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments)

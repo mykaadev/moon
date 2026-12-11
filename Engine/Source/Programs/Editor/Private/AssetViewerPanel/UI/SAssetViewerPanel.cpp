@@ -10,6 +10,7 @@
 #include "Properties/UI/SPropertyGrid.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
@@ -44,7 +45,7 @@ SAssetViewerPanel::~SAssetViewerPanel() = default;
 void SAssetViewerPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetRenderAssets(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.GetRenderer());
     FAssetViewer::Start(Data, Editor);
 }
 

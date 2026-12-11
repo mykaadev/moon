@@ -60,9 +60,6 @@ public: // Functions
     /** The index of every asset of the project, which also finds the content files that change while it runs */
     [[nodiscard]] class MAssetRegistry& GetAssetRegistry() { return *AssetRegistry; }
 
-    /** Loads the textures and meshes of the project by id */
-    [[nodiscard]] class MRenderAssets& GetRenderAssets() { return *RenderAssets; }
-
     /**
      * True while something the picture will show still loads: the renderer's textures and meshes,
      * work the worlds' subsystems run on the workers, such as terrain chunks, and the running
@@ -70,8 +67,17 @@ public: // Functions
      */
     [[nodiscard]] bool IsLoading() const;
 
-    /** The audio, which plays sounds; the setting audio.Volume is its master volume */
-    [[nodiscard]] class MAudio& GetAudio() { return *Audio; }
+    /**
+     * The session's subsystem or program object of ObjectType, such as MAudio, MFlipbookLibrary,
+     * MPrefabLibrary or MRenderAssets; a check failure when there is none
+     *
+     *     MAudio& Audio = Application.Get<MAudio>();
+     */
+    template <typename ObjectType>
+    [[nodiscard]] ObjectType& Get()
+    {
+        return Session.Get<ObjectType>();
+    }
 
     /** The worker threads for loading, decoding and physics; gameplay stays on the main thread */
     [[nodiscard]] class MJobSystem& GetJobs() { return *Jobs; }
@@ -108,12 +114,6 @@ public: // Functions
 
     /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; each module registers its own in its Register */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.Get<MComponentRegistry>(); }
-
-    /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
-    [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
-
-    /** The project's flipbooks, each read once and kept until its file changes */
-    [[nodiscard]] class MFlipbookLibrary& GetFlipbooks() { return *Flipbooks; }
 
     /** Stops or resumes stepping the game's world, and holds its sounds while it stops; the client's own callbacks still run. An editor pauses a game this way */
     void SetWorldRunning(bool bRunning);
@@ -306,23 +306,17 @@ private: // Variables
     /** Loads the textures and meshes of the project */
     TUniquePtr<class MRenderAssets> RenderAssets;
 
-    /** Plays sounds */
-    TUniquePtr<class MAudio> Audio;
-
     /** Measures the run for -Benchmark; null otherwise */
     TUniquePtr<class MBenchmark> Benchmark;
 
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;
 
-    /** The session subsystems, which every world of the application runs */
+    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks */
     MSession Session;
 
     /** The project's prefabs */
     TUniquePtr<class MPrefabLibrary> Prefabs;
-
-    /** The project's flipbooks */
-    TUniquePtr<class MFlipbookLibrary> Flipbooks;
 
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;

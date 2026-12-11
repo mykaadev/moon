@@ -16,7 +16,6 @@
 #include "DeveloperTools/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
-#include "Flipbooks/MFlipbookLibrary.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "Modules/MModule.h"
@@ -113,14 +112,12 @@ TResult<void> MApplication::StartProject()
     AssetRegistry->WatchFiles();
     RenderAssets = TUniquePtr<MRenderAssets>(new MRenderAssets(*AssetRegistry, *Renderer, *Jobs));
     RenderAssets->GetLoader().SetReadCooked(Desc.bReadCooked);
-    Flipbooks = MakeUnique<MFlipbookLibrary>(*AssetRegistry);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
-    Audio = MAudio::Create();
-    FApplicationSettings::ConnectAudio(Settings, EngineSettings, *Audio);
     StartModules();
     Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, GetComponentTypes());
+    Session.Seed(*Prefabs);
     ResetWorld();
     WorldRenderer = MakeUnique<MWorldRenderer>(*RenderAssets, *Renderer);
     if (Desc.GameSettings.IsValid())
@@ -151,10 +148,10 @@ void MApplication::StartModules()
     Session.Seed(*AssetRegistry);
     Session.Seed(*Window);
     Session.Seed(*Renderer);
+    Session.Seed(*RenderAssets);
     Session.Seed(RenderAssets->GetLoader());
-    Session.Seed(*Flipbooks);
-    Session.Seed(*Audio);
     Session.Start(GetComponentTypes());
+    FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
     if (Debug != nullptr)
     {
         FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
@@ -194,7 +191,6 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
-    Audio.Reset();
 #if !ENGINE_BUILD_SHIPPING
     DeveloperTools.Reset();
 #endif
@@ -203,9 +199,12 @@ MApplication::~MApplication()
         Renderer->StopUI();
     }
     UIContext.Reset();
+
+    // The session's subsystems, the audio among them, end before the objects it seeded
+    Input->Disconnect();
+    Session.Stop();
     RenderAssets.Reset();
     Renderer.Reset();
-    Input->Disconnect();
     Window.Reset();
 }
 
@@ -348,7 +347,6 @@ void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, floa
         ENGINE_TRACE_SCOPE("World.Update");
         GameWorld->Update(GameDeltaTime);
     }
-    Audio->Update(DeltaTime);
     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 #if !ENGINE_BUILD_SHIPPING
     if (DeveloperTools.IsValid())
@@ -365,8 +363,6 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
         // Each cache drops or reloads the assets whose files changed
         AssetRegistry->PollChanges();
         RenderAssets->Update();
-        Audio->ForgetChanged(*AssetRegistry);
-        Flipbooks->ForgetChanged();
         Prefabs->ForgetChanged();
         Session.RunPhase(EFramePhase::BeforeRender, DeltaTime);
         Renderer->BeginFrame(DeltaTime);
@@ -452,7 +448,7 @@ void MApplication::UpdateLoadWait()
 
 void MApplication::EndBenchmarkFrame(bool bWaiting)
 {
-    Benchmark->EndFrame(GameWorld->GetEntityCount(), Audio->GetPlayingCount(), bWaiting);
+    Benchmark->EndFrame(GameWorld->GetEntityCount(), Session.Get<MAudio>().GetPlayingCount(), bWaiting);
     if (Benchmark->IsDone())
     {
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);
@@ -464,7 +460,7 @@ void MApplication::EndBenchmarkFrame(bool bWaiting)
 void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
-    Audio->StopAll();
+    Session.Get<MAudio>().StopAll();
     GameWorld = MWorld::Create(&GetComponentTypes(), EWorldKind::Game, &Session);
     SetWorldRunning(bWorldRunning);
     bWorldStepPending = false;

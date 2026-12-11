@@ -1,6 +1,6 @@
 # Audio
 
-The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, which belongs to the application.
+The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, a subsystem of the session: `Application.Get<MAudio>()`. It runs after each frame's world, also when no world runs.
 
 ## Play a sound
 
@@ -72,7 +72,7 @@ The position is a point on the 2D plane of the scene, and `ToPlane` calculates i
 To change how far sounds carry:
 
 ```cpp
-Application.GetAudio().SetHearing({.Near = 800.0f, .Far = 4000.0f, .PanWidth = 1600.0f});
+Application.Get<MAudio>().SetHearing({.Near = 800.0f, .Far = 4000.0f, .PanWidth = 1600.0f});
 ```
 
 A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to one side, it plays from only one speaker. These values are the defaults, in centimeters.
@@ -82,7 +82,7 @@ A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to
 Load the sound in your game class and play it as a loop on the `Music` bus:
 
 ```cpp
-MAudio& Audio = Application.GetAudio();
+MAudio& Audio = Application.Get<MAudio>();
 const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetAssetRegistry(), MusicId);
 if (Music.IsOk())
 {
@@ -165,7 +165,7 @@ On a computer with no audio device, sounds are silent but start and end at the u
 
 | Type | Responsibility |
 | --- | --- |
-| `MAudio` | Loads and plays sounds through the audio device |
+| `MAudio` | Loads and plays sounds through the audio device; a session subsystem |
 | `MSoundPlayer` | Plays the sounds of one world |
 | `MSound` | One sound in memory |
 | `FSoundCue` | A sound and its volume, as a property |

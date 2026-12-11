@@ -13,6 +13,7 @@
 #include "Hud/UI/SMoonMinerHud.h"
 #include "Input/MInput.h"
 #include "Look/MMoonMinerLook.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "Records/MMoonMinerRecords.h"
 #include "Run/MMiningRun.h"
 #include "Scenes/Library/FScene.h"
@@ -26,7 +27,7 @@ MMoonMinerGame::~MMoonMinerGame() = default;
 void MMoonMinerGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    Audio = &Application.GetAudio();
+    Audio = &Application.Get<MAudio>();
     PlayerInput = &Application.GetInput();
     Benchmark = Application.GetBenchmark();
     if (const TResult<void> Loaded = LoadView(Application); Loaded.IsError())
@@ -151,7 +152,7 @@ void MMoonMinerGame::SetUpPlayStart(MApplication& Application)
 void MMoonMinerGame::SetUpWorld(MApplication& Application)
 {
     // The rules and the look run on the application's world, which steps them
-    Run = &MMiningRun::AddSubsystems(*GameWorld, Application.GetPrefabs());
+    Run = &MMiningRun::AddSubsystems(*GameWorld, Application.Get<MPrefabLibrary>());
     Look = &GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics);
     Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)

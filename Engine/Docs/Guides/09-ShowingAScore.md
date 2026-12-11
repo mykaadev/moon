@@ -87,7 +87,7 @@ const TResult<FAssetEntry> Widget = Application.GetAssetRegistry().Resolve("UI/H
 if (Widget.IsOk())
 {
     TResult<TUniquePtr<MWidgetScreen>> Loaded =
-        MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), Widget->Id);
+        MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Widget->Id);
     if (Loaded.IsOk())
     {
         Hud = Loaded.StealValue();

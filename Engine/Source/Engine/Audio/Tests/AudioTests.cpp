@@ -6,6 +6,7 @@
 #include "Misc/Library/FSystem.h"
 #include "Reflection/Library/FReflection.h"
 #include "Reflection/PropertyMarkers.h"
+#include "World/MSession.h"
 
 #include <doctest/doctest.h>
 
@@ -69,6 +70,15 @@ public: // Variables
 class FAudioTest final
 {
 public: // Functions
+    /** An audio that opened the default device, as a session starts it; it plays silently without one */
+    [[nodiscard]] static TUniquePtr<MAudio> Open()
+    {
+        MSession Session;
+        TUniquePtr<MAudio> Audio = MakeUnique<MAudio>();
+        Audio->Initialize(Session);
+        return Audio;
+    }
+
     /** Updates Audio Count times, about every 10 ms of real time */
     static void RunFrames(MAudio& Audio, int32 Count)
     {
@@ -107,7 +117,7 @@ TEST_CASE("A sound plays to its end, a loop plays until it is stopped, with or w
 {
     const FTestSoundFile File(0.03f);
     const TSharedPtr<MSound> Sound(MSound::Load(File.Path).StealValue());
-    const TUniquePtr<MAudio> Audio = MAudio::Create();
+    const TUniquePtr<MAudio> Audio = FAudioTest::Open();
 
     const FSoundHandle Once = Audio->Play(Sound, {.Volume = 0.5f});
     const FSoundHandle Loop = Audio->Play(Sound, {.bLoop = true});
@@ -170,7 +180,7 @@ TEST_CASE("A placed sound fades with distance and pans to its side, keeping its 
 
 TEST_CASE("A sound follows its bus's volume, and a placed sound plays without a device too")
 {
-    const TUniquePtr<MAudio> Audio = MAudio::Create();
+    const TUniquePtr<MAudio> Audio = FAudioTest::Open();
     REQUIRE(Audio.IsValid());
     CHECK(Audio->GetBusVolume("Music") == 1.0f);
     Audio->SetBusVolume("Music", 0.25f);
@@ -192,7 +202,7 @@ TEST_CASE("A held sound waits where it is, and goes on to its end when let go")
 {
     const FTestSoundFile File(0.03f);
     const TSharedPtr<MSound> Sound(MSound::Load(File.Path).StealValue());
-    const TUniquePtr<MAudio> Audio = MAudio::Create();
+    const TUniquePtr<MAudio> Audio = FAudioTest::Open();
 
     const FSoundHandle Once = Audio->Play(Sound);
     Audio->SetPaused(Once, true);

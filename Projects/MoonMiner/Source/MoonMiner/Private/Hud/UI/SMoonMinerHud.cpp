@@ -5,6 +5,7 @@
 #include "GameUI/Library/FWidgetKeys.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Input/MInput.h"
+#include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "Run/Components/MiningComponents.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -18,7 +19,7 @@ TResult<TUniquePtr<SMoonMinerHud>> SMoonMinerHud::Load(MApplication& Application
     for (int32 Index = 0; Index < GetArrayCount(Ids); ++Index)
     {
         TResult<TUniquePtr<MWidgetScreen>> Loaded =
-            MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), Ids[Index]);
+            MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Ids[Index]);
         ENGINE_RETURN_IF_ERROR(Loaded);
         *Targets[Index] = Loaded.StealValue();
     }

@@ -6,7 +6,7 @@
 // A sound read into memory: its samples, ready to play any number of times at once. The audio
 // loads each sound asset once
 //
-//     TResult<TSharedPtr<MSound>> Hit = Application.GetAudio().LoadSound(Application.GetAssetRegistry(), HitId);
+//     TResult<TSharedPtr<MSound>> Hit = Application.Get<MAudio>().LoadSound(Application.GetAssetRegistry(), HitId);
 class MSound final
 {
 public: // Functions

@@ -31,7 +31,7 @@ You can now select the prefab in the editor.
 
 ### 2. Make an instance
 
-`MPrefabLibrary` makes the instances. Your game gets it from the application, with `Application.GetPrefabs()`.
+`MPrefabLibrary` makes the instances. Your game gets it from the application, with `Application.Get<MPrefabLibrary>()`.
 
 ```cpp
 #include "Prefabs/MPrefabLibrary.h"
@@ -69,7 +69,7 @@ private: // Variables
 ```cpp
 // In OnStart of the game
 MWorld& World = Application.GetWorld();
-World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetPrefabs());
+World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.Get<MPrefabLibrary>());
 
 // In a behavior
 const TResult<MEntity> Rock = GetWorld().GetSubsystem<MSpawner>()->Spawn(RockPrefab);

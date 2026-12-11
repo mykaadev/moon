@@ -8,7 +8,7 @@
 // object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures and
 // meshes whose files change reload in place
 //
-//     TResult<TSharedPtr<MTexture>> Ship = Application.GetRenderAssets().LoadTexture(ShipId);
+//     TResult<TSharedPtr<MTexture>> Ship = Application.Get<MRenderAssets>().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
 class MRenderAssets final
 {

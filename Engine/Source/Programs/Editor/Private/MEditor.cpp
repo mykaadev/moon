@@ -307,10 +307,10 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
     TArray<FString> Objects;
     for (const MEntity Entity : FScene::GetObjectEntities(World))
     {
-        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetPrefabs()));
+        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->Get<MPrefabLibrary>()));
     }
     if (const TResult<TArray<MEntity>> Copied = FScene::ReadObjects(
-            Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetPrefabs());
+            Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->Get<MPrefabLibrary>());
         Copied.IsError())
     {
         FLog::Error(LogEditor, "The objects cannot be copied into the play world: {}", Copied.GetError().Message);
@@ -455,7 +455,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
 TUniquePtr<MEditorDocument> MEditor::MakeDocument() const
 {
     return MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetSession(),
-        Application->GetAssetRegistry().GetContentDirectory(), &Application->GetPrefabs());
+        Application->GetAssetRegistry().GetContentDirectory(), &Application->Get<MPrefabLibrary>());
 }
 
 void MEditor::CloseDocument(int32 Index)

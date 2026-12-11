@@ -71,7 +71,7 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
 
 void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 {
-    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
+    Editor.GetApplication().Get<MAudio>().Stop(Data.Hearing);
     Data.Preview.Reset();
 }
 
@@ -87,7 +87,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
 
     // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
     // sockets and facts
-    Editor.GetApplication().GetAudio().Stop(Data.Hearing);
+    Editor.GetApplication().Get<MAudio>().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
     Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
@@ -101,8 +101,8 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
         Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
         Data.Preview = MakePreview(Entry.Id, Name);
-        Editor.GetApplication().GetRenderAssets().RequestMesh(Entry.Id);
-        Editor.GetApplication().GetRenderAssets().GetLoader().RequestMeshData(Entry.Id);
+        Editor.GetApplication().Get<MRenderAssets>().RequestMesh(Entry.Id);
+        Editor.GetApplication().Get<MRenderAssets>().GetLoader().RequestMeshData(Entry.Id);
         Data.bFramed = false;
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
@@ -112,7 +112,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
 
 FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 {
-    MAudio& Audio = Editor.GetApplication().GetAudio();
+    MAudio& Audio = Editor.GetApplication().Get<MAudio>();
     Audio.Stop(Data.Hearing);
     const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Data.Asset);
     if (!Sound.IsValid())
@@ -202,7 +202,7 @@ bool FAssetViewer::FrameMesh(FAssetViewerData& Data, MEditor& Editor, bool bSmoo
 
 TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Asset.IsValid() ? Editor.GetApplication().GetRenderAssets().GetLoader().FindMeshData(Data.Asset) : nullptr;
+    return Data.Asset.IsValid() ? Editor.GetApplication().Get<MRenderAssets>().GetLoader().FindMeshData(Data.Asset) : nullptr;
 }
 
 TArray<FDebugShape> FAssetViewer::GetShapes(
@@ -354,7 +354,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
     const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Asset);
     if (Entry == nullptr)
     {
-        Editor.GetApplication().GetAudio().Stop(Data.Hearing);
+        Editor.GetApplication().Get<MAudio>().Stop(Data.Hearing);
         Data.Asset = FAssetId();
         Data.Preview.Reset();
         Data.References.Clear();

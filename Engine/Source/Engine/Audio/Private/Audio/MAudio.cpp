@@ -3,43 +3,72 @@
 #include "Assets/MAssetRegistry.h"
 #include "Audio/Library/FAudioSpace.h"
 #include "Audio/MSound.h"
+#include "Components/MComponentRegistry.h"
 #include "Misc/Library/FMemory.h"
+#include "World/MSession.h"
 
 #include <SDL3/SDL.h>
 
 static constexpr FLogCategory LogAudio{"Audio"};
 
-TUniquePtr<MAudio> MAudio::Create()
+void MAudio::RegisterSubsystem(MComponentRegistry& Types)
 {
+    Types.RegisterSubsystem<MAudio>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+}
+
+MAudio::~MAudio()
+{
+    Close();
+}
+
+void MAudio::Initialize(MSession& Session)
+{
+    AssetRegistry = Session.Find<MAssetRegistry>();
+
     // Without SDL's audio or a device, the sounds still keep their time, silently
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
     {
         FLog::Info(LogAudio, "No audio: {}. Sounds play silently.", SDL_GetError());
-        return TUniquePtr<MAudio>(new MAudio(0, false));
+        return;
     }
-    const SDL_AudioDeviceID Device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+    bSubsystemStarted = true;
+    Device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
     if (Device == 0)
     {
         FLog::Info(LogAudio, "No audio device: {}. Sounds play silently.", SDL_GetError());
     }
-    return TUniquePtr<MAudio>(new MAudio(Device, true));
 }
 
-MAudio::MAudio(uint32 InDevice, bool bInSubsystemStarted)
-    : Device(InDevice), bSubsystemStarted(bInSubsystemStarted)
+void MAudio::Deinitialize()
 {
+    Close();
 }
 
-MAudio::~MAudio()
+void MAudio::OnFrame(float DeltaTime)
+{
+    // Sounds whose files changed load fresh the next time
+    if (AssetRegistry != nullptr)
+    {
+        for (const FAssetId Id : AssetRegistry->GetChangedAssets())
+        {
+            Sounds.Remove(Id);
+        }
+    }
+    Update(DeltaTime);
+}
+
+void MAudio::Close()
 {
     StopAll();
     if (Device != 0)
     {
         SDL_CloseAudioDevice(Device);
+        Device = 0;
     }
     if (bSubsystemStarted)
     {
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        bSubsystemStarted = false;
     }
 }
 
@@ -68,14 +97,6 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
     TSharedPtr<MSound> Sound(Loaded.StealValue());
     Sounds.Add(Id, TWeakPtr<MSound>(Sound));
     return Sound;
-}
-
-void MAudio::ForgetChanged(const MAssetRegistry& Assets)
-{
-    for (const FAssetId Id : Assets.GetChangedAssets())
-    {
-        Sounds.Remove(Id);
-    }
 }
 
 FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& Params)
