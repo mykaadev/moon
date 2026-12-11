@@ -338,7 +338,7 @@ Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels, removes them when it goes, and can update each frame. The builds, the background tasks and the command files are tools without panels |
+| `MEditorTool` | The base of each tool: it registers its panels, removes them when it goes, and can update each frame. The asset pictures, the builds, the background tasks and the command files are tools without panels |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

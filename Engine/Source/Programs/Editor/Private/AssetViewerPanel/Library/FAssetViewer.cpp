@@ -134,7 +134,7 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 {
     MAudio& Audio = Editor.GetApplication().Get<MAudio>();
     Audio.Stop(Data.Hearing);
-    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Data.Asset);
+    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Data.Asset);
     if (!Sound.IsValid())
     {
         return {.Message = FString::Format("{} cannot be read.", GetTitle(Data, Editor)), .Kind = EUINotify::Warning};
@@ -167,7 +167,7 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Type == EAssetType::Texture ? FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Data.Asset) : nullptr;
+    return Data.Type == EAssetType::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)

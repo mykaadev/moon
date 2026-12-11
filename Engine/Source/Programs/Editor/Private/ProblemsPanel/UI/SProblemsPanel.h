@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
+#include "ProblemsPanel/Data/FProblemsData.h"
 
 // The Problems panel (Debug.Problems): the edit world's references that point at nothing and
 // sprites without a transform, each with Select and, when one exists, a fix. Its tab counts them
@@ -15,6 +16,9 @@ public: // Functions
     /** A Problems panel for InEditor */
     explicit SProblemsPanel(class MEditor& InEditor);
 
+    /** The problems as found last, written only by their library */
+    [[nodiscard]] FProblemsData& GetData() { return Data; }
+
 private:
     /** Draws the panel */
     void Draw();
@@ -22,4 +26,7 @@ private:
 private: // Variables
     /** The editor */
     class MEditor& Editor;
+
+    /** The problems as found last */
+    FProblemsData Data;
 };

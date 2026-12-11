@@ -26,7 +26,7 @@ void MEditor::FollowContentChanges()
     {
         return;
     }
-    FAssetThumbnails::ForgetChanged(Thumbnails, *this);
+    FAssetThumbnails::ForgetChanged(*this);
 
     // New files become assets, as if they were imported
     const auto IsNewFile = [](const FFileChange& Change)

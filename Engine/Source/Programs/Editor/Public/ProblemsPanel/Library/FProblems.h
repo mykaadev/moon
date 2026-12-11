@@ -26,6 +26,10 @@ public: // Functions
     /** Runs the fix of the problem at Index; the error message when it fails */
     [[nodiscard]] static TOptional<FString> Fix(class MEditor& Editor, int32 Index);
 
+private: // Functions
+    /** The problems as found last, held by the Problems panel */
+    [[nodiscard]] static FProblemsData& GetData(const class MEditor& Editor);
+
 private: // Variables
     /** Frames between two searches when nothing changed: a second at 60 frames a second */
     static constexpr uint64 SearchFrames = 60;

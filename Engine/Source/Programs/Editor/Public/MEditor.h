@@ -3,12 +3,10 @@
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
 #include "Commands/MCommands.h"
-#include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
 #include "EditorContext/MEditorContext.h"
 #include "GameProgram.h"
 #include "MainWindow/Data/FMainWindowData.h"
-#include "ProblemsPanel/Data/FProblemsData.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
 #include "Settings/MSettings.h"
 #include "World/MWorld.h"
@@ -195,14 +193,8 @@ public: // Functions
     /** The menu bar's and the status bar's state */
     [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
 
-    /** What was loaded to picture assets */
-    [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
-
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
-
-    /** The problems of the edit world as found last */
-    [[nodiscard]] FProblemsData& GetProblemsData() { return ProblemsData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -423,17 +415,11 @@ private: // Variables
     /** The menu bar's and the status bar's state */
     FMainWindowData MainWindowData;
 
-    /** What was loaded to picture assets */
-    FAssetThumbnailData Thumbnails;
-
     /** The scene dialogs */
     TUniquePtr<class SSceneDialogs> SceneDialogs;
 
     /** The status bar */
     TUniquePtr<class SEditorStatusBar> StatusBar;
-
-    /** The problems of the edit world as found last */
-    FProblemsData ProblemsData;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;

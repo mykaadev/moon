@@ -64,7 +64,7 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
     {
     case EAssetType::Texture:
     {
-        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Entry.Id);
+        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         return Picture.IsValid()
             ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
             : FString("an image that cannot be loaded");
@@ -85,7 +85,7 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
         return FString("a 3D model");
     case EAssetType::Sound:
     {
-        const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Entry.Id);
+        const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Entry.Id);
         return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
     }
     case EAssetType::Prefab:

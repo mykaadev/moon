@@ -1,5 +1,6 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Builds/MBuildsTool.h"
+#include "Common/MAssetThumbnailsTool.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MEditorTools.h"
@@ -22,9 +23,10 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         // The editor makes the tools in this order, updates them in it each frame, and destroys them in reverse; the
-        // background tasks come first so the builds' task leaves them before they go, and the Window menu keeps the
-        // panels' order among equal MenuOrders
+        // asset pictures come first so they go after every panel that shows them, the background tasks next so the
+        // builds' task leaves them before they go, and the Window menu keeps the panels' order among equal MenuOrders
         MEditorTools& Tools = Registries.Get<MEditorTools>();
+        RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);
         RegisterTool<SViewportPanel>(Tools);

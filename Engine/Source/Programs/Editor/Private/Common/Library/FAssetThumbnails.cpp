@@ -4,6 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
+#include "Common/MAssetThumbnailsTool.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
@@ -17,7 +18,7 @@
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 
-FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
+FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
     // The kind's look, then a picture of the asset itself where it has one
     FAssetThumbnailView View{.Color = FAssetKinds::GetColor(Entry.Type),
@@ -26,27 +27,27 @@ FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEdito
     switch (Entry.Type)
     {
     case EAssetType::Texture:
-        if (const TSharedPtr<MTexture> Picture = FindPicture(Data, Editor, Entry.Id); Picture.IsValid())
+        if (const TSharedPtr<MTexture> Picture = FindPicture(Editor, Entry.Id); Picture.IsValid())
         {
             View.PictureId = Picture->GetUITextureId();
             View.PictureSize = Picture->GetSize();
         }
         break;
     case EAssetType::Flipbook:
-        ShowFlipbook(Data, Editor, Entry, View);
+        ShowFlipbook(Editor, Entry, View);
         break;
     case EAssetType::Prefab:
-        ShowPrefab(Data, Editor, Entry, View);
+        ShowPrefab(Editor, Entry, View);
         break;
     case EAssetType::Sound:
-        if (const TArray<float>* const Found = Data.Waveforms.Find(Entry.Id))
+        if (const TArray<float>* const Found = GetData(Editor).Waveforms.Find(Entry.Id))
         {
             View.Waveform = *Found;
         }
         else
         {
-            const TSharedPtr<MSound> Sound = FindSound(Data, Editor, Entry.Id);
-            View.Waveform = Data.Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
+            const TSharedPtr<MSound> Sound = FindSound(Editor, Entry.Id);
+            View.Waveform = GetData(Editor).Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
         }
         break;
     default:
@@ -55,8 +56,9 @@ FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEdito
     return View;
 }
 
-TSharedPtr<MTexture> FAssetThumbnails::FindPicture(FAssetThumbnailData& Data, MEditor& Editor, FAssetId Id)
+TSharedPtr<MTexture> FAssetThumbnails::FindPicture(MEditor& Editor, FAssetId Id)
 {
+    FAssetThumbnailData& Data = GetData(Editor);
     if (const TSharedPtr<MTexture>* const Found = Data.Pictures.Find(Id))
     {
         return *Found;
@@ -65,8 +67,9 @@ TSharedPtr<MTexture> FAssetThumbnails::FindPicture(FAssetThumbnailData& Data, ME
     return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
 }
 
-TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEditor& Editor, FAssetId Id)
+TSharedPtr<MSound> FAssetThumbnails::FindSound(MEditor& Editor, FAssetId Id)
 {
+    FAssetThumbnailData& Data = GetData(Editor);
     if (const TSharedPtr<MSound>* const Found = Data.Sounds.Find(Id))
     {
         return *Found;
@@ -75,8 +78,9 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEdito
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }
 
-void FAssetThumbnails::ForgetChanged(FAssetThumbnailData& Data, MEditor& Editor)
+void FAssetThumbnails::ForgetChanged(MEditor& Editor)
 {
+    FAssetThumbnailData& Data = GetData(Editor);
     for (const FFileChange& Change : Editor.GetApplication().Get<MAssetRegistry>().GetChangedFiles())
     {
         for (const FAssetEntry& Entry : Editor.GetApplication().Get<MAssetRegistry>().GetEntries())
@@ -90,17 +94,10 @@ void FAssetThumbnails::ForgetChanged(FAssetThumbnailData& Data, MEditor& Editor)
     }
 }
 
-void FAssetThumbnails::Clear(FAssetThumbnailData& Data)
-{
-    Data.Pictures.Clear();
-    Data.Sounds.Clear();
-    Data.Waveforms.Clear();
-}
-
-void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     const FFlipbook* const Flipbook = Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id);
-    const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Data, Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
+    const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
     if (!Sheet.IsValid())
     {
         return;
@@ -114,7 +111,7 @@ void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, 
     View.PictureUvMax = {(Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y};
 }
 
-void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     MPrefabLibrary& Prefabs = Editor.GetApplication().Get<MPrefabLibrary>();
     if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
@@ -140,7 +137,7 @@ void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, co
         const FTransformComponent* const Transform = Member.IsValid() ? Member.Find<FTransformComponent>() : nullptr;
         const TSharedPtr<MTexture> Picture =
             Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr
-            ? FindPicture(Data, Editor, Sprite->Texture)
+            ? FindPicture(Editor, Sprite->Texture)
             : TSharedPtr<MTexture>();
         if (!Picture.IsValid())
         {
@@ -177,4 +174,9 @@ void FAssetThumbnails::ShowPrefab(FAssetThumbnailData& Data, MEditor& Editor, co
         Part.Max = (Part.Max - Low + Offset) * (1.0f / Span);
     }
     View.Parts = MoveTemp(Parts);
+}
+
+FAssetThumbnailData& FAssetThumbnails::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<MAssetThumbnailsTool>()->GetData();
 }

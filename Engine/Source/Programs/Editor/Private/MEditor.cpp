@@ -5,7 +5,6 @@
 #include "Assets/MAssetRegistry.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "Debug/MDebugDraw.h"
@@ -178,7 +177,6 @@ bool MEditor::OnCloseRequested(MApplication&)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
-    FAssetThumbnails::Clear(Thumbnails);
     for (const FString& Command : ConsoleCommands)
     {
         InApplication.GetConsole().UnregisterCommand(Command);

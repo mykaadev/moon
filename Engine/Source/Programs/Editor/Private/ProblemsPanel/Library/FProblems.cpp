@@ -3,11 +3,12 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
+#include "ProblemsPanel/UI/SProblemsPanel.h"
 #include "Transactions/MTransactions.h"
 
 const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
 {
-    FProblemsData& Data = Editor.GetProblemsData();
+    FProblemsData& Data = GetData(Editor);
     const MTransactions& Transactions = Editor.GetTransactions();
     MApplication& Application = Editor.GetApplication();
     const uint64 Frame = Application.GetFrameCount();
@@ -65,4 +66,9 @@ TOptional<FString> FProblems::Fix(MEditor& Editor, int32 Index)
         return Fixed.GetError().Message;
     }
     return {};
+}
+
+FProblemsData& FProblems::GetData(const MEditor& Editor)
+{
+    return Editor.FindTool<SProblemsPanel>()->GetData();
 }

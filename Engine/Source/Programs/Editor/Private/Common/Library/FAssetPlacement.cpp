@@ -145,7 +145,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
     if (Entry.Type == EAssetType::Texture)
     {
         // As large as the texture, a centimeter for each pixel
-        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Entry.Id);
+        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         OutTexture = &Entry;
         OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f};
         OutFlipbook = nullptr;

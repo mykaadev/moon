@@ -251,7 +251,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         FContentTileView Tile{.Id = Entry.Id,
             .Name = MAssetRegistry::GetDisplayName(Entry),
             .TypeName = FString(FAssetKinds::GetName(Entry.Type))};
-        Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
+        Tile.Thumbnail = FAssetThumbnails::Describe(Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 
         Tile.Tooltip = Registry.Describe(Entry);

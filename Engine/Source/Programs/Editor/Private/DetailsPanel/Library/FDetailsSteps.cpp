@@ -155,7 +155,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             .Search = bNameMatches ? FStringView() : Search};
         Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
         {
-            return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset);
+            return FAssetThumbnails::Describe(Editor, Asset);
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {
