@@ -1,9 +1,14 @@
+#include "Assets/FAssetSettings.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FHash.h"
+#include "Misc/MCommandLine.h"
+#include "Settings/MSettings.h"
+
+#include <array>
 
 // Data the cooked file tests share
 class FCookedFileTest final
@@ -282,4 +287,15 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedMisses() == 1);
     }
+}
+
+TEST_CASE("assets.ReadCooked comes from the command line and keeps its value after start")
+{
+    MSettings Settings;
+    const MCommandLine CommandLine = MCommandLine::Parse(2, std::array<const char*, 2>{"Game", "-assets.ReadCooked=false"}.data());
+    Settings.LoadCommandLine(CommandLine);
+    const FAssetSettings& Values = Settings.Register<FAssetSettings>({.Prefix = "assets", .Section = "Assets"});
+    CHECK_FALSE(Values.ReadCooked);
+    CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
+    CHECK_FALSE(Values.ReadCooked);
 }

@@ -46,9 +46,6 @@ struct FApplicationDesc final
     /** True to check every GPU call with the Vulkan validation layer, when it is installed. -Validation; always on in Debug builds */
     bool bValidation = ENGINE_BUILD_DEBUG != 0;
 
-    /** True to read models from their cooked data when it is there. -NoCooked and golden-image tests turn it off, so the pixels never depend on what a machine has cooked */
-    bool bReadCooked = true;
-
     /** True for a run driven by a command file, which reads and saves no user settings either */
     bool bScripted = false;
 

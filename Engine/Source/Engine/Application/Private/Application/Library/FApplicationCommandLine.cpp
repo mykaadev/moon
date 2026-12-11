@@ -56,7 +56,6 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
     Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
-    Desc.bReadCooked = !CommandLine.HasFlag("NoCooked") && !Desc.Golden.IsSet();
 
     // After -Golden, which also picks the last frame
     if (const TOptional<FString> Clicks = CommandLine.GetValue("Click"))

@@ -24,7 +24,6 @@ public: // Functions
      *   -BenchmarkReport=File with -Benchmark, write the report there
      *   -Offscreen           draw without showing a window, for machines without a display
      *   -Validation          check every GPU call with the Vulkan validation layer
-     *   -NoCooked            read models from their sources, never from cooked data
      *   -Click=Clicks        with -ExitAfterFrames, the mouse clicks to make, such as 40:1200,300,right;50:600,400
      */
     [[nodiscard]] static TResult<void> Apply(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);

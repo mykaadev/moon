@@ -2,6 +2,7 @@
 
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
+#include "Assets/FAssetSettings.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -103,7 +104,9 @@ TResult<void> MApplication::StartProject()
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
     AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get());
-    AssetLoader->SetReadCooked(Desc.bReadCooked);
+
+    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
+    AssetLoader->SetReadCooked(Settings.Get<FAssetSettings>().ReadCooked && !Desc.Golden.IsSet());
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);

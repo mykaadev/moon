@@ -1,5 +1,6 @@
 #include "Game/MSandboxGame.h"
 
+#include "Assets/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "Behaviors/MCameraPath.h"
 #include "Behaviors/MViewTour.h"
@@ -17,6 +18,7 @@
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
+#include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
@@ -159,7 +161,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
         // A run that reads the models' sources is reported apart from the one that reads their cooked files
-        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], Application.GetCommandLine().HasFlag("NoCooked")));
+        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.Get<MSettings>().Get<FAssetSettings>().ReadCooked));
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player

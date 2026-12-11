@@ -195,6 +195,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
+| `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
 | `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
 | `scatter.Density` | `1` | Multiplies the number of scattered objects on a [terrain](Terrain.md) |
@@ -233,7 +234,6 @@ The editor adds its own settings, which start with `editor.` and `keys.`.
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |
-| `-NoCooked` | Read models from their source files |
 | `-ShowPanels=Id,Id` | Open these tool panels |
 | `-Layout=Name` | Start with this panel layout |
 | `-Trace=File` | Open a profiling trace |
