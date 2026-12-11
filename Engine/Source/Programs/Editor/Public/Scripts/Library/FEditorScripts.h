@@ -17,7 +17,7 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait and capture.screenshot */
+    /** Registers script.run, script.wait, script.key, script.type, script.expect and capture.screenshot */
     static void Register(class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
@@ -43,7 +43,7 @@ public: // Functions
     [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
 
 private:
-    /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not */
+    /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not; with --moved, unless the playing entity stands elsewhere than in the scene */
     [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
 
     /** The items of the menu Name: one of the main window's, Details for its More menu, or the selection's right-click menu in the Outliner or the Viewport */

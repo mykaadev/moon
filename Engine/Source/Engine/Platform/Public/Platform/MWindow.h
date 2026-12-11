@@ -5,10 +5,12 @@
 
 // A window of the program and the platform layer under it, which starts with the first window and
 // stops when the last one closes; devices opened through the layer, such as gamepads, must be
-// closed before that. The window is resizable and sharp on high-density displays
+// closed before that. The window is resizable and sharp on high-density displays. Each frame it
+// hands the platform's events to its listeners, such as the UI and the input
 //
-//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Moon Miner", .bVulkan = true});
-//     const FVector2 Pixels = Window.GetValue()->GetSizeInPixels();
+//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Moon Miner", .bGpuSurface = true});
+//     Window.GetValue()->AddEventListener([](const SDL_Event& Event) { ... });
+//     const bool bCloseRequested = Window.GetValue()->PumpEvents();
 class MWindow final
 {
 public: // Functions
@@ -30,10 +32,40 @@ public: // Functions
     /** The UI's scale on this display: its content scale without its pixel density, which the renderer already applies; at least 1 */
     [[nodiscard]] float GetUIScale() const;
 
-    /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
-    void HoldMouse(bool bHold);
+    /** Calls Listener with every platform event, such as a key, a click or a gamepad that connects, after the listeners added before it. Returns the id that removes it. A listener added while an event is handed out hears from the next event on */
+    uint32 AddEventListener(TFunction<void(const union SDL_Event&)> Listener);
 
-    /** True while the window reads only the mouse's motion, with the cursor hidden */
+    /** Stops calling the listener that Id names, at once, even while an event is handed out */
+    void RemoveEventListener(uint32 Id);
+
+    /** Hands every waiting platform event to the listeners, then holds or lets go of the mouse as last asked. Returns true when the user asked to close the program */
+    [[nodiscard]] bool PumpEvents();
+
+    /** Records whether the UI keeps the keyboard and the mouse, so the other listeners can skip presses meant for it */
+    void SetInputTaken(bool bKeyboard, bool bMouse)
+    {
+        bKeyboardTaken = bKeyboard;
+        bMouseTaken = bMouse;
+    }
+
+    /** True while the UI keeps the keyboard, such as while a text field is edited */
+    [[nodiscard]] bool IsKeyboardTaken() const { return bKeyboardTaken; }
+
+    /** True while the UI keeps the mouse, such as while it hovers a panel */
+    [[nodiscard]] bool IsMouseTaken() const { return bMouseTaken; }
+
+#if !ENGINE_BUILD_SHIPPING
+    /** Queues a key press or release, as a hand would make it, for the next PumpEvents, which hands it out before the platform's events, as in automated runs. KeyName is the platform's name of the key, such as "W" or "Return". A held Ctrl, Shift, Alt or Gui key modifies the keys queued after it */
+    [[nodiscard]] TResult<void> QueueKey(FStringView KeyName, bool bDown);
+
+    /** Queues typed text, as a hand would type it into the field being edited, for the next PumpEvents, as in automated runs */
+    void QueueText(FStringView Text);
+#endif
+
+    /** Asks to hide the cursor and read only the mouse's motion, or to put the cursor back where it was when the hold began. It applies as the next PumpEvents ends, so no waiting event loses its motion */
+    void HoldMouse(bool bHold) { bHoldAsked = bHold; }
+
+    /** True while the window reads only the mouse's motion, with the cursor hidden; a hold asked this frame shows after PumpEvents */
     [[nodiscard]] bool IsHoldingMouse() const { return bHoldingMouse; }
 
     /** The platform's name of the video driver, such as "x11" or "offscreen" */
@@ -46,8 +78,44 @@ public: // Functions
     [[nodiscard]] struct SDL_Window* GetPlatformHandle() const { return Handle; }
 
 private:
+    /** A function that gets every platform event, and the id that removes it */
+    struct FEventListener final
+    {
+        /** The id AddEventListener returned */
+        uint32 Id = 0;
+
+        /** The function called with each event */
+        TFunction<void(const union SDL_Event&)> Call;
+    };
+
+#if !ENGINE_BUILD_SHIPPING
+    /** A key or text queued for the next PumpEvents */
+    struct FQueuedInput final
+    {
+        /** The typed text; unset for a key */
+        TOptional<FString> Text;
+
+        /** The key's platform scancode, a physical key position */
+        uint32 Scancode = 0;
+
+        /** True for a press, false for a release */
+        bool bDown = false;
+    };
+#endif
+
     /** Constructor */
     MWindow() = default;
+
+    /** Calls every listener with Event, in the order they were added */
+    void HandOut(const union SDL_Event& Event);
+
+#if !ENGINE_BUILD_SHIPPING
+    /** Hands out the queued keys and text, in the order they were queued */
+    void HandOutQueued();
+#endif
+
+    /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
+    void ApplyHoldMouse(bool bHold);
 
 private: // Variables
     /** How many windows are open; the platform layer runs while there is one */
@@ -56,8 +124,34 @@ private: // Variables
     /** The platform's window; null until it opens */
     struct SDL_Window* Handle = nullptr;
 
+    /** The listeners, in the order they were added */
+    TArray<FEventListener> Listeners;
+
+#if !ENGINE_BUILD_SHIPPING
+    /** The keys and text queued for the next PumpEvents, in the order they were queued */
+    TArray<FQueuedInput> QueuedInputs;
+
+    /** The platform's modifier flags of the queued Ctrl, Shift, Alt and Gui keys held now */
+    uint16 QueuedModifiers = 0;
+#endif
+
+    /** The id the next listener gets */
+    uint32 NextListenerId = 1;
+
+    /** True while HandOut walks the listeners; removals then only clear the id, and the walk drops them after */
+    bool bHandingOut = false;
+
+    /** True while the UI keeps the keyboard */
+    bool bKeyboardTaken = false;
+
+    /** True while the UI keeps the mouse */
+    bool bMouseTaken = false;
+
     /** True while the window reads only the mouse's motion */
     bool bHoldingMouse = false;
+
+    /** True when the last ask was to hold the mouse */
+    bool bHoldAsked = false;
 
     /** Where the cursor was when the mouse was held, in window points, to put it back there */
     FVector2 HoldPlace{};

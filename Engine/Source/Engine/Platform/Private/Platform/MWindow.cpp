@@ -26,7 +26,7 @@ TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
     // From here on, the destructor stops the platform layer when no other window is open
     ++OpenCount;
     TUniquePtr<MWindow> Window(new MWindow());
-    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bVulkan && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
+    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bGpuSurface && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
     Window->Handle = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.Width, Desc.Height, Flags);
     if (Window->Handle == nullptr)
     {
@@ -67,7 +67,142 @@ float MWindow::GetUIScale() const
     return FMath::Max(SDL_GetWindowDisplayScale(Handle) / PixelDensity, 1.0f);
 }
 
-void MWindow::HoldMouse(bool bHold)
+uint32 MWindow::AddEventListener(TFunction<void(const SDL_Event&)> Listener)
+{
+    const uint32 Id = NextListenerId++;
+    Listeners.Add({.Id = Id, .Call = MoveTemp(Listener)});
+    return Id;
+}
+
+void MWindow::RemoveEventListener(uint32 Id)
+{
+    // During a walk the entry stays, so the walk's places hold; the walk drops it when it ends
+    if (bHandingOut)
+    {
+        for (FEventListener& Listener : Listeners)
+        {
+            if (Listener.Id == Id)
+            {
+                Listener.Id = 0;
+            }
+        }
+        return;
+    }
+    Listeners.RemoveAll([Id](const FEventListener& Listener)
+    {
+        return Listener.Id == Id;
+    });
+}
+
+bool MWindow::PumpEvents()
+{
+#if !ENGINE_BUILD_SHIPPING
+    HandOutQueued();
+#endif
+
+    bool bCloseRequested = false;
+    SDL_Event Event;
+    while (SDL_PollEvent(&Event))
+    {
+        bCloseRequested |= Event.type == SDL_EVENT_QUIT;
+        HandOut(Event);
+    }
+
+    // After the events, so switching the mouse mode drops no motion this frame has already read
+    ApplyHoldMouse(bHoldAsked);
+    return bCloseRequested;
+}
+
+#if !ENGINE_BUILD_SHIPPING
+TResult<void> MWindow::QueueKey(FStringView KeyName, bool bDown)
+{
+    const SDL_Scancode Scancode = SDL_GetScancodeFromName(FString(KeyName).GetCStr());
+    if (Scancode == SDL_SCANCODE_UNKNOWN)
+    {
+        return MakeError("There is no key named '{}'; keys are named such as W, Space or Return.", KeyName);
+    }
+    QueuedInputs.Add({.Text = {}, .Scancode = static_cast<uint32>(Scancode), .bDown = bDown});
+    return {};
+}
+
+void MWindow::QueueText(FStringView Text)
+{
+    QueuedInputs.Add({.Text = FString(Text)});
+}
+
+void MWindow::HandOutQueued()
+{
+    // The modifier flag of each modifier key, so a queued Ctrl held down makes the next S a Ctrl+S
+    static constexpr struct
+    {
+        SDL_Scancode Scancode;
+        SDL_Keymod Modifier;
+    } ModifierKeys[] = {
+        {SDL_SCANCODE_LCTRL, SDL_KMOD_LCTRL},
+        {SDL_SCANCODE_RCTRL, SDL_KMOD_RCTRL},
+        {SDL_SCANCODE_LSHIFT, SDL_KMOD_LSHIFT},
+        {SDL_SCANCODE_RSHIFT, SDL_KMOD_RSHIFT},
+        {SDL_SCANCODE_LALT, SDL_KMOD_LALT},
+        {SDL_SCANCODE_RALT, SDL_KMOD_RALT},
+        {SDL_SCANCODE_LGUI, SDL_KMOD_LGUI},
+        {SDL_SCANCODE_RGUI, SDL_KMOD_RGUI},
+    };
+
+    const TArray<FQueuedInput> Queued = MoveTemp(QueuedInputs);
+    QueuedInputs.Clear();
+    for (const FQueuedInput& Input : Queued)
+    {
+        SDL_Event Made{};
+        if (Input.Text.IsSet())
+        {
+            Made.type = SDL_EVENT_TEXT_INPUT;
+            Made.text.windowID = SDL_GetWindowID(Handle);
+            Made.text.text = Input.Text->GetCStr();
+        }
+        else
+        {
+            const SDL_Scancode Scancode = static_cast<SDL_Scancode>(Input.Scancode);
+            for (const auto& Key : ModifierKeys)
+            {
+                if (Key.Scancode == Scancode)
+                {
+                    QueuedModifiers = Input.bDown ? (QueuedModifiers | Key.Modifier) : (QueuedModifiers & ~Key.Modifier);
+                }
+            }
+            Made.type = Input.bDown ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            Made.key.windowID = SDL_GetWindowID(Handle);
+            Made.key.scancode = Scancode;
+            Made.key.mod = QueuedModifiers;
+            Made.key.key = SDL_GetKeyFromScancode(Scancode, QueuedModifiers, false);
+            Made.key.down = Input.bDown;
+        }
+        HandOut(Made);
+    }
+}
+#endif
+
+void MWindow::HandOut(const SDL_Event& Event)
+{
+    // By place, up to the count at the start: a listener added during the walk waits for the next
+    // event, and one removed during it is skipped. Each call works on a copy, as adding may move the array
+    bHandingOut = true;
+    const int32 Count = Listeners.Num();
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        if (Listeners[Index].Id != 0)
+        {
+            const TFunction<void(const SDL_Event&)> Call = Listeners[Index].Call;
+            Call(Event);
+        }
+    }
+    bHandingOut = false;
+    Listeners.RemoveAll([](const FEventListener& Listener)
+    {
+        return Listener.Id == 0;
+    });
+}
+
+void MWindow::ApplyHoldMouse(bool bHold)
 {
     if (bHold == bHoldingMouse)
     {

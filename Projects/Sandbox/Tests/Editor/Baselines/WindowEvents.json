@@ -1,0 +1,113 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "scene.open --scene=Scenes/Lights/LocalLights",
+      "message" : "Opened the scene LocalLights (16 entities).",
+      "ok" : true
+    },
+    {
+      "line" : "select Camera",
+      "message" : "Selected 1 entity.",
+      "ok" : true
+    },
+    {
+      "line" : "outliner.rename",
+      "message" : "",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.type --text=Probe",
+      "message" : "Typed 'Probe'.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.key --key=Return",
+      "message" : "Pressed Return.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=Probe",
+      "message" : "The entity 'Probe' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "edit.undo",
+      "message" : "Undid Rename Entity.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=Camera",
+      "message" : "The entity 'Camera' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "play.start",
+      "message" : "Playing Sandbox.",
+      "ok" : true
+    },
+    {
+      "line" : "panel.show --panel=Scene.Viewport",
+      "message" : "Showed Scene.Viewport.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=10",
+      "message" : "Waiting for 10 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=Camera --moved --missing",
+      "message" : "There is no entity 'Camera' moved in play, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.key --key=W --down",
+      "message" : "Holding W.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=20",
+      "message" : "Waiting for 20 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.key --key=W --up",
+      "message" : "Let go of W.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=Camera --moved",
+      "message" : "The entity 'Camera' moved in play is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "play.stop",
+      "message" : "Stopped.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : []
+}

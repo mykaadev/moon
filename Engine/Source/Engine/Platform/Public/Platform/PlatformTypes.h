@@ -24,8 +24,8 @@ struct FWindowDesc final
     /** Height, in screen points */
     int32 Height = 720;
 
-    /** True for a window that the GPU draws into with Vulkan; never on a video driver with no screen, as in tests */
-    bool bVulkan = false;
+    /** True for a window the GPU draws into; never on a video driver with no screen, as in tests */
+    bool bGpuSurface = false;
 
     /** True to draw without showing a window, for machines without a display */
     bool bOffscreen = false;

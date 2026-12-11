@@ -1,19 +1,20 @@
 #include "UI/MUIContext.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Platform/MWindow.h"
 #include "UI/Library/FUIFonts.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIOverlays.h"
 
+#include <SDL3/SDL_events.h>
 #include <imgui_impl_sdl3.h>
 
-TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanelRegistry& Panels, SDL_Window* Window,
-    float DisplayScale)
+TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanelRegistry& Panels, MWindow& Window)
 {
     IMGUI_CHECKVERSION();
-    TUniquePtr<MUIContext> Context(new MUIContext(Settings, Panels, DisplayScale));
+    TUniquePtr<MUIContext> Context(new MUIContext(Settings, Panels, Window.GetUIScale()));
     Context->ImGuiState = ImGui::CreateContext();
     ImGuiIO& Io = ImGui::GetIO();
     Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
@@ -31,11 +32,16 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
     Io.FontDefault = Context->TextFont;
     Io.UserData = Context.Get();
     Context->ApplyStyle();
-    if (!ImGui_ImplSDL3_InitForVulkan(Window))
+    if (!ImGui_ImplSDL3_InitForVulkan(Window.GetPlatformHandle()))
     {
         return MakeError("Cannot start the ImGui platform backend.");
     }
-    Context->bPlatformStarted = true;
+    Context->PlatformWindow = &Window;
+    MUIContext* const Listener = Context.Get();
+    Context->EventListenerId = Window.AddEventListener([Listener](const SDL_Event& Event)
+    {
+        Listener->OnWindowEvent(Event);
+    });
     return Context;
 }
 
@@ -50,8 +56,10 @@ MUIContext::~MUIContext()
     SaveSettings();
     Settings->Unregister("ui.Density");
     Settings->Unregister("ui.Scale");
-    if (bPlatformStarted)
+    if (PlatformWindow != nullptr)
     {
+        PlatformWindow->RemoveEventListener(EventListenerId);
+        PlatformWindow->SetInputTaken(false, false);
         ImGui_ImplSDL3_Shutdown();
     }
     ImGui::DestroyContext(ImGuiState);
@@ -70,9 +78,15 @@ ImDrawData* MUIContext::EndFrame()
     return ImGui::GetDrawData();
 }
 
-void MUIContext::ProcessEvent(const SDL_Event& Event)
+void MUIContext::OnWindowEvent(const SDL_Event& Event)
 {
-    ImGui_ImplSDL3_ProcessEvent(&Event);
+    // The listeners after the UI skip the presses it keeps
+    const ImGuiIO& IO = ImGui::GetIO();
+    PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse);
+    if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
+    {
+        ImGui_ImplSDL3_ProcessEvent(&Event);
+    }
 }
 
 void MUIContext::AddMousePosition(FVector2 Position)

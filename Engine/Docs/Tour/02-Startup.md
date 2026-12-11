@@ -40,7 +40,7 @@ Startup has three parts, always in this order: the platform, the project, and th
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "e71ccbcf6e2f"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "cb19c9fc28f1"} -->
 
 The engine opens the window, starts the Vulkan renderer, and starts the worker threads.
 
@@ -64,7 +64,7 @@ The application makes the modules and calls each of them three times: to registe
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "SDeveloperTools::Create"], "checked": "7905dc6ca49d"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "Input->ListenTo", "SDeveloperTools::Create"], "checked": "5e3fd7965bb2"} -->
 
 The engine starts the interface and loads the saved layouts. Shipping builds do not contain the developer tools.
 
@@ -104,7 +104,7 @@ This is the game class of a new project. It has the same functions in the game a
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PollEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "5a2889e7d0ab"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "6e5f28ef5b00"} -->
 
 One frame reads the input, runs the fixed steps, updates the game, and draws the picture. While the window is minimized, the engine waits and draws nothing.
 

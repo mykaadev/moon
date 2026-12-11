@@ -24,11 +24,11 @@ In each frame, the engine reads the input, moves the world, and draws it.
 
 ## Reading the events
 
-<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Input/Private/Input/MInput.cpp", "from": "bool MInput::PollEvents(", "to": null, "mark": ["SDL_PollEvent", "UI.ProcessEvent", "!SUI::WantsKeyboard()", "OnKeyEvent"], "checked": "f56e347004b5"} -->
+<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["HandOutQueued", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "7e5144ce096e"} -->
 
-The engine reads each event from the system, and the interface gets it first. When you type in a text field, the keys do not move your character.
+Collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The interface records what it keeps, and the input skips those presses, so typing in a text box does not reach the game.
 
-[`Engine/Source/Engine/Input/Private/Input/MInput.cpp`](../../Source/Engine/Input/Private/Input/MInput.cpp)
+[`Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/MWindow.cpp)
 
 ## From keys to actions
 

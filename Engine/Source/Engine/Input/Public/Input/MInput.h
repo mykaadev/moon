@@ -20,6 +20,9 @@ public: // Functions
     /** No devices down and no actions */
     MInput() = default;
 
+    /** Disconnects, unless the application did so already */
+    ~MInput() override;
+
     MInput(const MInput&) = delete;
     MInput& operator=(const MInput&) = delete;
 
@@ -114,15 +117,17 @@ public: // Functions
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
     /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame
-     *  asked. The application calls it before reading the frame's events */
+     *  asked. The application calls it before the window pumps the frame's events */
     void BeginFrame();
 
     /**
-     * Reads the platform's events: hands each to UI, and to the devices what the UI does not keep;
-     * the ToolKeys that are set still reach the devices while the UI has the keyboard. Then holds the mouse in
-     * Window while the input holds it. Returns true when the window was asked to close
+     * Listens to the events of Window from now on: the devices get what the UI does not keep, as the window records it, and ToolKeys still reach
+     * them while the UI has the keyboard. Holds the mouse in Window while the input holds it
      */
-    [[nodiscard]] bool PollEvents(class MUIContext& UI, class MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys);
+    void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
+
+    /** Closes the gamepad and stops listening to the window. The application calls it before it closes the window, as the platform layer stops with it */
+    void Disconnect();
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
@@ -139,9 +144,6 @@ public: // Functions
     /** Closes the gamepad with the platform id InstanceId, and opens another one when there is one */
     void OnGamepadRemoved(uint32 InstanceId);
 
-    /** Closes the gamepad. The application calls it before it shuts the platform layer down */
-    void CloseGamepad();
-
     /** Marks every key and button as up, and lets the mouse go */
     void ReleaseAll();
 
@@ -152,8 +154,17 @@ public: // Functions
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
 
 private:
-    /** True when the key with the platform Scancode is one of the ToolKeys that are set */
-    [[nodiscard]] static bool IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys);
+    /** Hands a platform event to the devices, unless the UI keeps it */
+    void OnWindowEvent(const union SDL_Event& Event);
+
+    /** True when the key with the platform Scancode is one of the tool keys */
+    [[nodiscard]] bool IsToolKey(uint32 Scancode) const;
+
+    /** Asks the window, when there is one, to hold the mouse while the input holds it */
+    void AskWindowHold();
+
+    /** Closes the gamepad */
+    void CloseGamepad();
 
     /** The array index of Key. Checks that Key is a real key */
     [[nodiscard]] static int32 ToIndex(EKey Key);
@@ -191,4 +202,13 @@ private: // Variables
 
     /** True while the mouse is held */
     bool bMouseCaptured = false;
+
+    /** The window whose events the input reads, or null */
+    class MWindow* Window = nullptr;
+
+    /** The id of the input's listener on the window's events */
+    uint32 EventListenerId = 0;
+
+    /** Keys that reach the devices while the UI has the keyboard, such as the developer tools' keys */
+    TArray<EKey> ToolKeys;
 };
