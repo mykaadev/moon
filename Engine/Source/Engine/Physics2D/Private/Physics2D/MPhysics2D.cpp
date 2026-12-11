@@ -16,24 +16,35 @@ void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
     Types.RegisterSceneSettings<FPhysics2DSettings>();
 }
 
-void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types, MJobSystem* InJobs, MDebugDraw* InDebug)
+void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
 {
-    if (InDebug != nullptr)
-    {
-        FPhysics2DDebug::AddCategories(*InDebug);
-    }
     Types.RegisterSubsystem<MPhysics2D>({
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
-        .Create = [InJobs]()
-        {
-            return MakeUnique<MPhysics2D>(InJobs);
-        },
     });
 }
 
 MPhysics2D::MPhysics2D(MJobSystem* InJobs)
     : Jobs(InJobs)
+{
+    MakePhysicsWorld();
+}
+
+void MPhysics2D::Initialize(MSession& Session)
+{
+    // The Box2D world has no bodies yet, so it is made again to split its step over the jobs
+    if (Jobs == nullptr)
+    {
+        Jobs = Session.Find<MJobSystem>();
+        if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
+        {
+            b2DestroyWorld(b2LoadWorldId(WorldId));
+            MakePhysicsWorld();
+        }
+    }
+}
+
+void MPhysics2D::MakePhysicsWorld()
 {
     b2WorldDef Definition = b2DefaultWorldDef();
     Definition.gravity = {0.0f, 0.0f};

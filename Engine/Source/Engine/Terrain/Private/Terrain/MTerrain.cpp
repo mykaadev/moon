@@ -32,28 +32,24 @@ void MTerrain::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FAreaComponent>();
 }
 
-void MTerrain::RegisterSubsystem(
-    MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
+void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
 {
-    if (InDebug != nullptr)
-    {
-        InDebug->AddCategory({
-            .Name = FString(AreasCategory),
-            .Label = "Areas",
-            .Group = "Terrain",
-            .Color = ClearColor,
-            .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
-                {.Color = HoleColor, .Label = "Hole"}},
-        });
-    }
     Types.RegisterSubsystem<MTerrain>({
         .Group = ETickGroup::PrePhysics,
         .UsedWith = {&FReflection::GetStruct<FTerrainComponent>()},
         .bInEditor = true,
-        .Create = [InJobs, InLoader]()
-        {
-            return MakeUnique<MTerrain>(InJobs, InLoader);
-        },
+    });
+}
+
+void MTerrain::AddCategories(MDebugDraw& Debug)
+{
+    Debug.AddCategory({
+        .Name = FString(AreasCategory),
+        .Label = "Areas",
+        .Group = "Terrain",
+        .Color = ClearColor,
+        .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
+            {.Color = HoleColor, .Label = "Hole"}},
     });
 }
 
@@ -61,6 +57,15 @@ MTerrain::MTerrain(MJobSystem* InJobs, MAssetLoader* InLoader)
     : Jobs(InJobs),
       Loader(InLoader)
 {
+}
+
+void MTerrain::Initialize(MSession& Session)
+{
+    if (Jobs == nullptr && Loader == nullptr)
+    {
+        Jobs = Session.Find<MJobSystem>();
+        Loader = Session.Find<MAssetLoader>();
+    }
 }
 
 MTerrain::~MTerrain()
@@ -103,7 +108,10 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
 
 bool MTerrain::IsLoading() const
 {
-    return Terrains.ContainsByPredicate([](const FMade& Made) { return Made.Build.IsValid(); });
+    return Terrains.ContainsByPredicate([](const FMade& Made)
+    {
+        return Made.Build.IsValid();
+    });
 }
 
 void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const

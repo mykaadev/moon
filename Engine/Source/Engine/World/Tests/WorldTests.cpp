@@ -315,8 +315,7 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
     TArray<FString> Log;
     {
-        TUniquePtr<MWorld> World = MWorld::Create();
-        World->SetSession(&Session);
+        TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
         World->CreateEntity("Counter").AddBehavior<MCount>(Log, "count");
         CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
         World->GetSubsystem<MScoreKeeper>()->Score = 7;
@@ -327,8 +326,7 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     CHECK(Scores.Steps == 2);
 
     // A new world, as when Play starts again: the session's subsystem kept its state
-    TUniquePtr<MWorld> Next = MWorld::Create();
-    Next->SetSession(&Session);
+    TUniquePtr<MWorld> Next = MWorld::Create(nullptr, EWorldKind::Game, &Session);
     CHECK(Next->GetSubsystem<MScoreKeeper>()->Score == 7);
 
     // A world subsystem of the same type goes first, and lives only as long as its world
@@ -408,8 +406,7 @@ TEST_CASE("A session makes its registered subsystems when it starts; a frame pha
 
     // Worlds neither make it nor start it; pausing reaches it through the session
     {
-        TUniquePtr<MWorld> World = MWorld::Create(&Types);
-        World->SetSession(&Session);
+        TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldKind::Game, &Session);
         World->FixedUpdate(1.0f / 60.0f);
         CHECK(World->GetSubsystem<MPhaseKeeper>() == &Session.Get<MPhaseKeeper>());
         Session.SetPaused(true);

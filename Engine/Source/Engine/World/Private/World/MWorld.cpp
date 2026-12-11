@@ -5,8 +5,8 @@
 
 TAtomic<uint64> MWorld::NextSerial;
 
-MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
-    : Types(InTypes), Kind(InKind)
+MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind, MSession* InSession)
+    : Types(InTypes), Kind(InKind), Session(InSession)
 {
     // The indexes follow the ids and parents that go away, however they go
     Connections.Add(Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this));
@@ -46,15 +46,25 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     }
 }
 
-TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldKind Kind)
+TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldKind Kind, MSession* Session)
 {
-    return TUniquePtr<MWorld>(new MWorld(Types, Kind));
+    return TUniquePtr<MWorld>(new MWorld(Types, Kind, Session));
 }
 
 void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
 {
     ENGINE_CHECKF(FindOwnSubsystem(Type.Key) == nullptr, "A world has one subsystem of each type.");
-    NewSubsystems.Add({.Group = Type.Group, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+    AddNewSubsystem({.Group = Type.Group, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+}
+
+void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
+{
+    MSubsystem& Subsystem = *Entry.Subsystem;
+    NewSubsystems.Add(MoveTemp(Entry));
+    if (Session != nullptr)
+    {
+        Subsystem.Initialize(*Session);
+    }
 }
 
 void MWorld::SetPaused(bool bPaused)
@@ -113,6 +123,16 @@ MWorld::~MWorld()
     }
     Scheduled.Clear();
     Removed.Clear();
+
+    // The subsystems deinitialize in the reverse order they joined, while the session still exists
+    for (int32 Index = NewSubsystems.Num() - 1; Session != nullptr && Index >= 0; --Index)
+    {
+        NewSubsystems[Index].Subsystem->Deinitialize();
+    }
+    for (int32 Index = Subsystems.Num() - 1; Session != nullptr && Index >= 0; --Index)
+    {
+        Subsystems[Index].Subsystem->Deinitialize();
+    }
     Subsystems.Clear();
     NewSubsystems.Clear();
 }

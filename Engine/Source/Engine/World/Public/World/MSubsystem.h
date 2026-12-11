@@ -19,10 +19,13 @@ public: // Functions
     /** Virtual, so a world or the session can destroy any subsystem */
     virtual ~MSubsystem() = default;
 
-    /** Runs once when Session starts, or when it joins a session that started; Session finds the program's other services */
+    /**
+     * Runs once when Session starts or when the subsystem joins a started session; a scene subsystem's world runs it
+     * as it makes the subsystem, when the world has a session. Session finds the program's other services
+     */
     virtual void Initialize([[maybe_unused]] class MSession& Session) {}
 
-    /** Runs once when its session stops, in the reverse order of Initialize, while the other services still exist */
+    /** Runs once when its session stops or its world ends, in the reverse order of Initialize, while the other services still exist */
     virtual void Deinitialize() {}
 
     /** Runs once per program frame in the frame phase it was registered for, with real time */

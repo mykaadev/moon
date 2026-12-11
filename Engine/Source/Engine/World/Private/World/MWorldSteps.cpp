@@ -35,15 +35,17 @@ void MWorld::StartNewSubsystems()
     while (true)
     {
         TArray<MSubsystem*> Starting;
-        if (Session != nullptr)
+        if (MSession* const Running = GetRunSession())
         {
-            Session->TakeUnstarted(Starting);
+            Running->TakeUnstarted(Starting);
         }
 
         // The new ones join the others first, so each OnStart finds all of them
         TArray<FSubsystemEntry> Joining = MoveTemp(NewSubsystems);
         Joining.StableSort([](const FSubsystemEntry& A, const FSubsystemEntry& B)
-        { return A.Order < B.Order; });
+        {
+            return A.Order < B.Order;
+        });
         for (FSubsystemEntry& Entry : Joining)
         {
             int32 At = Subsystems.Num();

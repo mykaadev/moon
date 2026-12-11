@@ -17,7 +17,7 @@
 // under them
 //
 //     MPhysics3D::RegisterComponents(Types);                  // the module does these at startup
-//     MPhysics3D::RegisterSubsystem(Types, &Jobs, &Loader, &Debug);
+//     MPhysics3D::RegisterSubsystem(Types);
 //
 //     // In a behavior
 //     const MPhysics3D* Physics = World.GetSubsystem<MPhysics3D>();    // null until the first body or collider
@@ -31,13 +31,8 @@ public: // Functions
     /** Registers the physics' components and scene settings with Types */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /**
-     * Registers the subsystem with Types, which worlds and the editor's worlds make with their
-     * first Body 3D or Collider 3D, shaping the colliders from the meshes and images of Loader;
-     * with Debug, also its debug drawing. Jobs, when set, splits each world's physics over threads
-     */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs,
-        class MAssetLoader* InLoader, class MDebugDraw* InDebug);
+    /** Registers the subsystem with Types, which worlds and the editor's worlds make with their first Body 3D or Collider 3D */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /**
      * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
@@ -46,6 +41,9 @@ public: // Functions
      * have no shape
      */
     explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
+
+    /** Without jobs and a loader of its own, takes the session's: the jobs split its work, the loader shapes its colliders */
+    void Initialize(class MSession& Session) override;
 
     /** Destroys the bodies, the physics world, and the shapes made from assets */
     ~MPhysics3D() override;
@@ -246,6 +244,9 @@ private: // Types
     };
 
 private: // Functions
+    /** Makes the Box3D world, which splits its step over Jobs when they have workers */
+    void MakePhysicsWorld();
+
     /** Makes, changes and removes bodies so they follow the entities, and passes on what gameplay changed; StepTime is the coming step's length, or 0 when no step comes */
     void TakeFromEntities(MWorld& World, float StepTime);
 

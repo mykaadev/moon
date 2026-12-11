@@ -86,8 +86,8 @@ Your module class overrides one or more of these functions:
 
 | Function | What you do in it |
 | --- | --- |
-| `Register` | Add commands, panels, components, behaviors and other types |
-| `Startup` | Add subsystems and settings |
+| `Register` | Add commands, panels, components, behaviors, subsystems and other types |
+| `Startup` | Add settings and debug categories |
 | `Shutdown` | Stop what `Startup` started |
 
 ### Types
@@ -101,6 +101,8 @@ void Register(MRegistries& Registries) override
     Types.RegisterStruct<FWeatherGameSettings>();      // Values in a data file
 }
 ```
+
+The registries freeze after all `Register` calls. A type registered later stops the program.
 
 ### Commands
 
@@ -169,13 +171,13 @@ Read the value with `Wind.Get()`. A person can change it in the editor, in a fil
 A subsystem is code that runs in each world. To learn how to write one, refer to [World](World.md).
 
 ```cpp
-void Startup(const FModuleContext& Context) override
+void Register(MRegistries& Registries) override
 {
-    Context.Types.RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
+    Registries.Get<MComponentRegistry>().RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
 }
 ```
 
-`FModuleContext` also gives you the audio, the asset loader, the jobs and the other systems of the engine.
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.Get<T>()`.
 
 ## Engine modules
 
@@ -244,6 +246,6 @@ At the start, the log shows the line `Started the modules:` with the modules in 
 | `MModule` | The base class of each module |
 | `MRegistries` | Gives a module the lists of commands and panels |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
-| `FModuleContext` | Gives a module the systems of the engine |
+| `FModuleContext` | Gives a module's `Startup` the settings and the debug drawing |
 
 The code is in `Engine/Source/Engine/Core/Public/Modules`.

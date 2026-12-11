@@ -1,6 +1,5 @@
 #include "Components/MComponentRegistry.h"
 #include "Flipbooks/MFlipbooks.h"
-#include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Tweens/MTweens.h"
@@ -10,13 +9,14 @@
 class MWorldModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { MFlipbooks::RegisterComponents(Registries.Add<MComponentRegistry>()); }
-
-    void Startup(const FModuleContext& Context) override
+    void Register(MRegistries& Registries) override
     {
+        MComponentRegistry& Types = Registries.Add<MComponentRegistry>();
+        MFlipbooks::RegisterComponents(Types);
+
         // Both run in the Late group, in this order, so tweens see this step's flipbook frames
-        MFlipbooks::RegisterSubsystem(Context.Types, Context.Flipbooks);
-        MTweens::RegisterSubsystem(Context.Types);
+        MFlipbooks::RegisterSubsystem(Types);
+        MTweens::RegisterSubsystem(Types);
     }
 };
 

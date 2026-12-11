@@ -14,11 +14,12 @@
 // the component and behavior types that tools can show, edit and save, the subsystems a scene
 // makes, and the structs of settings that data files hold. The World module makes it in the
 // program's registries with the world's own components in it; each module registers its own in
-// its Register:
+// its Register, since nothing registers once the registries froze:
 //
 //     MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
+//     Types.RegisterSubsystem<MShipSpawner>({.Group = ETickGroup::PrePhysics});
 //     Types.RegisterStruct<FShipGameSettings>();
 class MComponentRegistry final : public MRegistry
 {
@@ -35,6 +36,7 @@ public: // Functions
     {
         static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behavior, can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
+        CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
         if (Find(Struct.Name) != nullptr)
         {
             return;
@@ -66,6 +68,7 @@ public: // Functions
             }
         }
         ENGINE_CHECKF(Type.Create, "A registered subsystem made with arguments needs a Create function.");
+        CheckRegister(FName::FromRuntime(typeid(SubsystemType).name()), nullptr, FStringView());
         Type.Key = &SubsystemTypeKey<SubsystemType>;
         Type.Index = SubsystemTypes.Num();
         if (FindSubsystemType(Type.Key) == nullptr)
@@ -89,6 +92,7 @@ public: // Functions
     {
         static_assert(FReflection::IsReflected<SettingsType>(), "Only a struct with at least one MPROPERTY can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
+        CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
         Structs.AddUnique(&Struct);
     }
 

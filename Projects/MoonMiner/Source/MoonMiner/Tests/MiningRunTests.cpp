@@ -5,12 +5,10 @@
 #include "FileSystem/Library/FPath.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
-#include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Run/MMiningRun.h"
 #include "Scenes/Library/FScene.h"
-#include "Tweens/MTweens.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -26,8 +24,6 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
-        MTweens::RegisterSubsystem(Types);
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());

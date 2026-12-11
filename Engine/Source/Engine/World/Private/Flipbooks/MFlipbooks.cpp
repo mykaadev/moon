@@ -12,18 +12,14 @@ void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FFlipbookComponent>();
 }
 
-void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types, MFlipbookLibrary& InLibrary)
+void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types)
 {
-    const auto Create = [Library = &InLibrary]()
-    {
-        return MakeUnique<MFlipbooks>(*Library);
-    };
-    Types.RegisterSubsystem<MFlipbooks>({.Group = ETickGroup::Late, .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()}, .Create = Create});
+    Types.RegisterSubsystem<MFlipbooks>({.Group = ETickGroup::Late, .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()}});
 }
 
-MFlipbooks::MFlipbooks(MFlipbookLibrary& InLibrary)
-    : Library(InLibrary)
+void MFlipbooks::Initialize(MSession& Session)
 {
+    Library = &Session.Get<MFlipbookLibrary>();
 }
 
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
@@ -36,7 +32,10 @@ void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
         }
     };
     World.Each<FFlipbookComponent>(Play);
-    ShowFrames(World, Library);
+    if (Library != nullptr)
+    {
+        ShowFrames(World, *Library);
+    }
 }
 
 void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)

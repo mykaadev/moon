@@ -7,12 +7,12 @@
 // A subsystem that a module registers. A scene subsystem is made by each world when it needs it:
 // at once when UsedWith is empty, or when one of those components is first added to the world. A
 // session subsystem is made once, when the session starts, and runs in Group with every world,
-// or in Phase with real time whether or not a world runs
+// or in Phase with real time whether or not a world runs. Either finds the services it needs in
+// its Initialize, through the session
 //
 //     Types.RegisterSubsystem<MFlipbooks>({
 //         .Group = ETickGroup::Late,
 //         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
-//         .Create = [Assets]() { return MakeUnique<MFlipbooks>(*Assets); },
 //     });
 //     Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
 //     Types.RegisterSubsystem<MMusic>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});

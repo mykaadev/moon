@@ -14,12 +14,17 @@ public: // Functions
         MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
+        MTerrain::RegisterSubsystem(Types);
+        MScatter::RegisterSubsystem(Types);
     }
 
     void Startup(const FModuleContext& Context) override
     {
-        MTerrain::RegisterSubsystem(Context.Types, &Context.Jobs, &Context.Loader, Context.Debug);
-        MScatter::RegisterSubsystem(Context.Types, Context.Settings);
+        if (Context.Debug != nullptr)
+        {
+            MTerrain::AddCategories(*Context.Debug);
+        }
+        MScatter::RegisterSettings(Context.Settings);
     }
 };
 

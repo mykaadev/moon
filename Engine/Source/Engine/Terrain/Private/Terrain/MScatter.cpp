@@ -15,32 +15,43 @@
 
 static constexpr FLogCategory LogScatter{"Scatter"};
 
+/** The setting that multiplies every scatter's density */
+static constexpr FStringView DensityName = "scatter.Density";
+
 void MScatter::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FScatterComponent>();
 }
 
-void MScatter::RegisterSubsystem(MComponentRegistry& Types, MSettings& Settings)
+void MScatter::RegisterSubsystem(MComponentRegistry& Types)
 {
-    const FSettingDesc Desc{
-        .Name = "scatter.Density",
-        .Description = "Multiplies every scatter's density, such as 5 for five times as many rocks",
-    };
-    const TSetting<float> Density = Settings.Register<float>(Desc, 1.0f);
     Types.RegisterSubsystem<MScatter>({
         .Group = ETickGroup::PrePhysics,
         .UsedWith = {&FReflection::GetStruct<FScatterComponent>()},
         .bInEditor = true,
-        .Create = [Density]()
-        {
-            return MakeUnique<MScatter>(Density);
-        },
     });
+}
+
+void MScatter::RegisterSettings(MSettings& Settings)
+{
+    const FSettingDesc Desc{
+        .Name = FString(DensityName),
+        .Description = "Multiplies every scatter's density, such as 5 for five times as many rocks",
+    };
+    static_cast<void>(Settings.Register<float>(Desc, 1.0f));
 }
 
 MScatter::MScatter(TSetting<float> InDensity)
     : Density(InDensity)
 {
+}
+
+void MScatter::Initialize(MSession& Session)
+{
+    if (!Density.IsValid())
+    {
+        Density = Session.Get<MSettings>().Find<float>(DensityName);
+    }
 }
 
 void MScatter::OnStart(MWorld& World)

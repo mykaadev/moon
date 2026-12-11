@@ -1,5 +1,6 @@
 #include "Physics3D/MPhysics3D.h"
 
+#include "Assets/MAssetLoader.h"
 #include "Jobs/MJobSystem.h"
 #include "Profiling/Library/FTrace.h"
 
@@ -22,27 +23,39 @@ void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
     Types.RegisterSceneSettings<FPhysics3DSettings>();
 }
 
-void MPhysics3D::RegisterSubsystem(
-    MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
+void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types)
 {
-    if (InDebug != nullptr)
-    {
-        FPhysics3DDebug::AddCategories(*InDebug);
-    }
     Types.RegisterSubsystem<MPhysics3D>({
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
         .bInEditor = true,
-        .Create = [InJobs, InLoader]()
-        {
-            return MakeUnique<MPhysics3D>(InJobs, InLoader);
-        },
     });
 }
 
 MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
     : Jobs(InJobs),
       Collisions(MakeUnique<MCollisions>(InJobs, InLoader))
+{
+    MakePhysicsWorld();
+    LayerNames.Add("Default");
+}
+
+void MPhysics3D::Initialize(MSession& Session)
+{
+    // The Box3D world has no bodies yet, so it is made again to split its step over the jobs
+    if (Jobs == nullptr)
+    {
+        Jobs = Session.Find<MJobSystem>();
+        Collisions = MakeUnique<MCollisions>(Jobs, Session.Find<MAssetLoader>());
+        if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
+        {
+            b3DestroyWorld(b3LoadWorldId(WorldId));
+            MakePhysicsWorld();
+        }
+    }
+}
+
+void MPhysics3D::MakePhysicsWorld()
 {
     b3WorldDef Definition = b3DefaultWorldDef();
     Definition.gravity = {0.0f, 0.0f, 0.0f};
@@ -71,7 +84,6 @@ MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
         Definition.workerCount = 1;
     }
     WorldId = b3StoreWorldId(b3CreateWorld(&Definition));
-    LayerNames.Add("Default");
 }
 
 MPhysics3D::~MPhysics3D()

@@ -13,7 +13,7 @@
 // key of the cell it came from, and placing again only touches the cells whose mesh changed
 //
 //     MScatter::RegisterComponents(Types);                          // the module does these at startup
-//     MScatter::RegisterSubsystem(Types, Settings);
+//     MScatter::RegisterSubsystem(Types);
 //
 // It places on the ground the terrain's subsystem made, holes included, so it runs after it. A
 // game places them once, as it starts, before the first physics step. An editor places them
@@ -24,11 +24,17 @@ public: // Functions
     /** Registers the scatter's component with Types, so scenes save it and Details edits it */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /** Registers the setting scatter.Density with Settings, and the subsystem that worlds with a scatter make, in games and editors */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MSettings& Settings);
+    /** Registers the subsystem that worlds with a scatter make, in games and editors */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** Registers the setting scatter.Density with Settings, which multiplies the density of every scatter */
+    static void RegisterSettings(class MSettings& Settings);
 
     /** A subsystem that multiplies every scatter's density by InDensity, or by 1 when it is empty */
-    explicit MScatter(TSetting<float> InDensity);
+    explicit MScatter(TSetting<float> InDensity = {});
+
+    /** Without a density of its own, reads the session's scatter.Density */
+    void Initialize(class MSession& Session) override;
 
     void OnStart(class MWorld& World) override;
     void OnUpdate(class MWorld& World, float DeltaTime) override;

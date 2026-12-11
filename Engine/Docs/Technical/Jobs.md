@@ -92,7 +92,16 @@ void MMyGame::OnShutdown(MApplication& Application)
 
 ### Use jobs in a subsystem
 
-A subsystem cannot reach `MApplication`, so its module gives it the job system. The `Startup` function of a module receives it as `Context.Jobs`. Keep a pointer to it in your subsystem. See [Modules](Modules.md).
+A subsystem cannot reach `MApplication`. It finds the job system in its `Initialize`, through the session, and keeps a pointer to it:
+
+```cpp
+void MMySubsystem::Initialize(MSession& Session)
+{
+    Jobs = Session.Find<MJobSystem>();
+}
+```
+
+`Find` gives null in a world without a session, such as in a test. Then do the work at once. See [World](World.md).
 
 ### Share data between threads
 

@@ -17,7 +17,7 @@
 // holds the ids it uses in the loader, and the data goes when the last one lets go
 //
 //     MTerrain::RegisterComponents(Types);                       // the module does these at startup
-//     MTerrain::RegisterSubsystem(Types, Jobs, &Assets.GetLoader(), Debug);
+//     MTerrain::RegisterSubsystem(Types);
 //
 // A game makes the ground once, as it starts. An editor makes it again whenever a terrain, or a
 // Hole area under it, changes; the old chunks draw until the new ones are built
@@ -27,15 +27,17 @@ public: // Functions
     /** Registers the terrain's and the areas' components with Types, so scenes save them and Details edits them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
-    /**
-     * Registers the subsystem that worlds with a terrain make, in games and editors: it builds on InJobs,
-     * or at once when null, and keeps its data in InLoader; adds the areas overlay to InDebug when given
-     */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MJobSystem* InJobs,
-        class MAssetLoader* InLoader, class MDebugDraw* InDebug);
+    /** Registers the subsystem that worlds with a terrain make, in games and editors */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** Adds the areas overlay to Debug */
+    static void AddCategories(class MDebugDraw& Debug);
 
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
-    MTerrain(class MJobSystem* InJobs, class MAssetLoader* InLoader);
+    explicit MTerrain(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
+
+    /** Without jobs and a loader of its own, builds on the session's jobs and keeps its data in the session's loader */
+    void Initialize(class MSession& Session) override;
 
     /** Waits for the builds still running, and lets go of the data every terrain holds */
     ~MTerrain() override;

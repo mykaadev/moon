@@ -24,15 +24,20 @@
 //     World->FixedUpdate(1.0f / 60.0f);
 //
 // A world made with the registry of types runs the registered subsystems its entities use: one
-// used with a component is made when the first such component is added
+// used with a component is made when the first such component is added. With a session, the
+// world initializes each of its own with that session, and a game world runs the session's too
 //
-//     TUniquePtr<MWorld> Game = MWorld::Create(&Types);
-//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit);
+//     TUniquePtr<MWorld> Game = MWorld::Create(&Types, EWorldKind::Game, &Session);
+//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit, &Session);
 class MWorld final
 {
 public: // Functions
-    /** An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed. Types must outlive the world */
-    [[nodiscard]] static TUniquePtr<MWorld> Create(const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game);
+    /**
+     * An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed.
+     * With Session, it initializes its own with it, and a Game world runs the session's subsystems too. Both must outlive the world
+     */
+    [[nodiscard]] static TUniquePtr<MWorld> Create(
+        const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game, class MSession* Session = nullptr);
 
     /** Destroys the world's behaviors and subsystems, then every entity */
     ~MWorld();
@@ -77,9 +82,6 @@ public: // Functions
     /** The subsystem of SubsystemType: the world's own, or else the session's. Null when there is none, which is the case for a registered one until its first component is added */
     template <typename SubsystemType>
     [[nodiscard]] SubsystemType* GetSubsystem() const;
-
-    /** The session whose subsystems this world runs too, before its own; the application sets it */
-    void SetSession(class MSession* InSession) { Session = InSession; }
 
     /** Tells each of the world's own subsystems, through OnPaused, that the game holds or goes on; the session's hear it from the session */
     void SetPaused(bool bPaused);
@@ -193,8 +195,8 @@ private:
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
 
-    /** An empty world of InKind that makes the subsystems InTypes registers */
-    MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
+    /** An empty world of InKind that makes the subsystems InTypes registers and runs those of InSession */
+    MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind, class MSession* InSession);
 
     /** Takes one fixed or frame step: starts what is new, runs the tick groups, destroys what was queued */
     void RunStep(EStep Step, float DeltaTime);
@@ -223,6 +225,12 @@ private:
 
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
+
+    /** Adds Entry to the subsystems that start before the next tick group, and initializes its subsystem with the session */
+    void AddNewSubsystem(FSubsystemEntry Entry);
+
+    /** The session whose subsystems the world runs: a game world's session; null for an edit world, which only initializes with it */
+    [[nodiscard]] class MSession* GetRunSession() const { return Kind == EWorldKind::Game ? Session : nullptr; }
 
     /** True when the world's types register the subsystem whose type key is Key */
     [[nodiscard]] bool IsRegisteredSubsystem(const void* Key) const;
@@ -407,7 +415,7 @@ private: // Variables
     /** What the world is for */
     EWorldKind Kind = EWorldKind::Game;
 
-    /** The session whose subsystems the world runs too, or null */
+    /** The session the world's subsystems initialize with, whose subsystems a game world runs too; or null */
     class MSession* Session = nullptr;
 
     /** Entities to destroy at the end of the step */
@@ -537,7 +545,7 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    NewSubsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    AddNewSubsystem({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
@@ -548,16 +556,18 @@ SubsystemType* MWorld::GetSubsystem() const
     {
         return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
-    return Session != nullptr ? Session->Find<SubsystemType>() : nullptr;
+    const MSession* const Running = GetRunSession();
+    return Running != nullptr ? Running->Find<SubsystemType>() : nullptr;
 }
 
 template <typename FunctionType>
 void MWorld::ForEachSubsystem(const FunctionType& Function, TOptional<ETickGroup> Group) const
 {
     // Each pass reads the lists again, as a call may add to them or change the session
-    for (int32 Index = 0; Session != nullptr && Index < Session->Subsystems.Num(); ++Index)
+    const MSession* const Running = GetRunSession();
+    for (int32 Index = 0; Running != nullptr && Index < Running->Subsystems.Num(); ++Index)
     {
-        if (MSubsystem* const Subsystem = GetRunning(Session->Subsystems[Index], Group))
+        if (MSubsystem* const Subsystem = GetRunning(Running->Subsystems[Index], Group))
         {
             Function(*Subsystem);
         }

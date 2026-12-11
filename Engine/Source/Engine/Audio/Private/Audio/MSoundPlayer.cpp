@@ -9,18 +9,15 @@
 
 static constexpr FLogCategory LogSounds{"Sounds"};
 
-void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, const MAssetRegistry& InAssets)
+void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 {
-    const auto Create = [Audio = &InAudio, Assets = &InAssets]()
-    {
-        return MakeUnique<MSoundPlayer>(*Audio, *Assets);
-    };
-    Types.RegisterSubsystem<MSoundPlayer>({.Group = ETickGroup::Late, .Create = Create});
+    Types.RegisterSubsystem<MSoundPlayer>({.Group = ETickGroup::Late});
 }
 
-MSoundPlayer::MSoundPlayer(MAudio& InAudio, const MAssetRegistry& InAssets)
-    : Audio(InAudio), Assets(InAssets)
+void MSoundPlayer::Initialize(MSession& Session)
 {
+    Audio = &Session.Get<MAudio>();
+    Assets = &Session.Get<MAssetRegistry>();
 }
 
 MSoundPlayer::~MSoundPlayer()
@@ -30,13 +27,17 @@ MSoundPlayer::~MSoundPlayer()
 
 void MSoundPlayer::OnUpdate(MWorld& World, float)
 {
+    if (Audio == nullptr)
+    {
+        return;
+    }
     if (const MEntity Camera = World.FindViewCamera(); Camera.IsValid())
     {
-        Audio.SetListener(FScenePlane::Of(World).ToPlane(Camera.Get<FTransformComponent>().World.Location));
+        Audio->SetListener(FScenePlane::Of(World).ToPlane(Camera.Get<FTransformComponent>().World.Location));
     }
     Playing.RemoveAll([this](FSoundHandle Handle)
     {
-        return !Audio.IsPlaying(Handle);
+        return !Audio->IsPlaying(Handle);
     });
 }
 
@@ -47,15 +48,15 @@ FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Positi
 
 FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Params)
 {
-    const TSharedPtr<MSound> Found = bMuted ? nullptr : Find(Cue.Sound);
+    const TSharedPtr<MSound> Found = bMuted || Audio == nullptr ? nullptr : Find(Cue.Sound);
     if (!Found.IsValid())
     {
         return {};
     }
-    const FSoundHandle Handle = Audio.Play(Found, Params);
+    const FSoundHandle Handle = Audio->Play(Found, Params);
     if (bPaused)
     {
-        Audio.SetPaused(Handle, true);
+        Audio->SetPaused(Handle, true);
     }
     Playing.Add(Handle);
     return Handle;
@@ -63,11 +64,11 @@ FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Param
 
 void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool bOn)
 {
-    if (bOn && !Audio.IsPlaying(Handle))
+    if (bOn && !IsPlaying(Handle))
     {
         Handle = Start(Cue, {.Volume = Cue.Volume, .bLoop = true});
     }
-    else if (!bOn && Audio.IsPlaying(Handle))
+    else if (!bOn && IsPlaying(Handle))
     {
         Stop(Handle);
         Handle = {};
@@ -76,7 +77,10 @@ void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool b
 
 void MSoundPlayer::Stop(FSoundHandle Handle)
 {
-    Audio.Stop(Handle);
+    if (Audio != nullptr)
+    {
+        Audio->Stop(Handle);
+    }
 }
 
 void MSoundPlayer::OnPaused(bool bInPaused)
@@ -84,7 +88,7 @@ void MSoundPlayer::OnPaused(bool bInPaused)
     bPaused = bInPaused;
     for (const FSoundHandle Handle : Playing)
     {
-        Audio.SetPaused(Handle, bPaused);
+        Audio->SetPaused(Handle, bPaused);
     }
 }
 
@@ -99,7 +103,7 @@ void MSoundPlayer::SetMuted(bool bInMuted)
 
 bool MSoundPlayer::IsPlaying(FSoundHandle Handle) const
 {
-    return Audio.IsPlaying(Handle);
+    return Audio != nullptr && Audio->IsPlaying(Handle);
 }
 
 TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
@@ -112,7 +116,7 @@ TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Sound = Audio.LoadSound(Assets, Reference.Id);
+    TResult<TSharedPtr<MSound>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {
         FLog::Warning(LogSounds, "{}", Sound.GetError().Message);
@@ -126,7 +130,7 @@ void MSoundPlayer::StopAll()
 {
     for (const FSoundHandle Handle : Playing)
     {
-        Audio.Stop(Handle);
+        Audio->Stop(Handle);
     }
     Playing.SetNum(0);
 }

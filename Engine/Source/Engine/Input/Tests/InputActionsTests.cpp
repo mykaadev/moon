@@ -255,8 +255,7 @@ TEST_CASE("A behavior reads the input of its world's session")
     REQUIRE(Set.IsOk());
     REQUIRE(Input.AddActions(*Set).IsOk());
 
-    TUniquePtr<MWorld> World = MWorld::Create();
-    World->SetSession(&Session);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
     MInputTestPilot& Pilot = World->CreateEntity("Ship").AddBehavior<MInputTestPilot>();
     World->FixedUpdate(1.0f / 60.0f);
 

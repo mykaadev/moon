@@ -7,7 +7,8 @@
 
 // Plays the sounds of a world, which its behaviors name as sound cues; it loads each sound
 // once. The listener stands at the world's camera. Its sounds hold while the world is paused,
-// and stop when the world goes
+// and stop when the world goes. It plays through the audio of its world's session; a world
+// without a session plays nothing
 //
 //     if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
 //     {
@@ -16,11 +17,14 @@
 class MSoundPlayer final : public MSubsystem
 {
 public: // Functions
-    /** Registers the subsystem with Types, which every world then makes, playing through Audio the sounds of Assets */
-    static void RegisterSubsystem(class MComponentRegistry& Types, class MAudio& InAudio, const class MAssetRegistry& InAssets);
+    /** Registers the subsystem with Types, which every world then makes */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Plays through Audio the sounds of Assets */
-    MSoundPlayer(class MAudio& InAudio, const class MAssetRegistry& InAssets);
+    /** A player that plays nothing until Initialize */
+    MSoundPlayer() = default;
+
+    /** Finds the session's audio, which plays the sounds, and its assets, which hold their files */
+    void Initialize(class MSession& Session) override;
 
     /** Stops the world's sounds */
     ~MSoundPlayer() override;
@@ -64,11 +68,11 @@ private:
     [[nodiscard]] TSharedPtr<MSound> Find(const TAssetRef<MSound>& Reference);
 
 private: // Variables
-    /** Plays the sounds */
-    class MAudio& Audio;
+    /** Plays the sounds; null without a session */
+    class MAudio* Audio = nullptr;
 
-    /** Finds the sounds' files */
-    const class MAssetRegistry& Assets;
+    /** Finds the sounds' files; null without a session */
+    const class MAssetRegistry* Assets = nullptr;
 
     /** The sounds loaded so far, by asset id; null for one that failed */
     TMap<FAssetId, TSharedPtr<MSound>> Loaded;

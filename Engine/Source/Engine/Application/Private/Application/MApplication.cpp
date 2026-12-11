@@ -143,20 +143,18 @@ void MApplication::StartModules()
 #endif
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
-    MComponentRegistry& ComponentTypes = GetComponentTypes();
-    const FModuleContext Context{
-        .Types = ComponentTypes,
-        .Session = Session,
-        .Jobs = *Jobs,
-        .Settings = Settings,
-        .AssetRegistry = *AssetRegistry,
-        .Loader = RenderAssets->GetLoader(),
-        .Flipbooks = *Flipbooks,
-        .Audio = *Audio,
-        .Debug = Debug,
-    };
-    MModule::StartupAll(Modules, Context);
-    Session.Start(ComponentTypes);
+    MModule::StartupAll(Modules, {.Settings = Settings, .Debug = Debug});
+
+    // The program's objects, which the subsystems find through the session
+    Session.Seed(*Jobs);
+    Session.Seed(Settings);
+    Session.Seed(*AssetRegistry);
+    Session.Seed(*Window);
+    Session.Seed(*Renderer);
+    Session.Seed(RenderAssets->GetLoader());
+    Session.Seed(*Flipbooks);
+    Session.Seed(*Audio);
+    Session.Start(GetComponentTypes());
     if (Debug != nullptr)
     {
         FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
@@ -468,8 +466,7 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Audio->StopAll();
-    GameWorld = MWorld::Create(&GetComponentTypes());
-    GameWorld->SetSession(&Session);
+    GameWorld = MWorld::Create(&GetComponentTypes(), EWorldKind::Game, &Session);
     SetWorldRunning(bWorldRunning);
     bWorldStepPending = false;
 }

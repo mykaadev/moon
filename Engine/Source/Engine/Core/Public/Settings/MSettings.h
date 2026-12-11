@@ -54,6 +54,15 @@ public: // Functions
         return TSetting<ValueType>(&GetStorage<ValueType>(Entry));
     }
 
+    /** A handle to the registered setting Name, or an empty handle when there is none of ValueType */
+    template <CSettingValue ValueType>
+    [[nodiscard]] TSetting<ValueType> Find(FStringView Name) const
+    {
+        const FEntry* const Entry = FindEntry(Name);
+        return Entry != nullptr && Entry->Type == GetTypeOf<ValueType>() ? TSetting<ValueType>(&GetStorage<ValueType>(*Entry))
+                                                                         : TSetting<ValueType>();
+    }
+
     /** Removes the setting Name. Its handles become invalid; its values in the layers are kept */
     void Unregister(FStringView Name);
 

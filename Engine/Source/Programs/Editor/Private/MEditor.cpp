@@ -454,7 +454,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
 
 TUniquePtr<MEditorDocument> MEditor::MakeDocument() const
 {
-    return MakeUnique<MEditorDocument>(Application->GetComponentTypes(),
+    return MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetSession(),
         Application->GetAssetRegistry().GetContentDirectory(), &Application->GetPrefabs());
 }
 
