@@ -39,10 +39,11 @@ void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringV
     const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
     FUIWidgetRecord Widget{
         .Kind = Kind,
-        .Id = FString(Id),
+        .Id = FString(GetFirstLine(Id)),
         .Min = Min,
         .Max = Max,
         .Parent = Parent,
+        .Layer = Parent == -1 ? GetWindowLayer() : 0,
         .Tokens = Tokens,
         .Site = Site,
         .bHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled),
@@ -62,15 +63,32 @@ void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringV
     GrowContainers(Min, Max);
 }
 
+void MUIWidgetRecorder::NameLastWidget(FStringView Name)
+{
+    // Only the widget the last item is, and only while it has no id of its own
+    if (Frame.IsEmpty() || !Frame.Last().Id.IsEmpty())
+    {
+        return;
+    }
+    const FVector2 Min{ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y};
+    const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
+    if (Frame.Last().Min == Min && Frame.Last().Max == Max)
+    {
+        Frame.Last().Id = FString(GetFirstLine(Name));
+    }
+}
+
 void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
 {
     const bool bFixedBox = Min != Max;
+    const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
     Frame.Add(FUIWidgetRecord{
         .Kind = Kind,
         .Id = FString(Id),
         .Min = Min,
         .Max = Max,
-        .Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index,
+        .Parent = Parent,
+        .Layer = Parent == -1 ? GetWindowLayer() : 0,
         .Tokens = Tokens,
         .Site = Site,
         .bHovered = bFixedBox && ImGui::IsMouseHoveringRect(ImVec2(Min.X, Min.Y), ImVec2(Max.X, Max.Y), false),
@@ -89,6 +107,19 @@ void MUIWidgetRecorder::EndContainer()
     {
         OpenContainers.Pop();
     }
+}
+
+FStringView MUIWidgetRecorder::GetFirstLine(FStringView Text)
+{
+    const int32 LineEnd = Text.FindChar('\n');
+    return LineEnd == IndexNone ? Text : Text.Left(LineEnd);
+}
+
+int32 MUIWidgetRecorder::GetWindowLayer()
+{
+    // The place of the window's outermost window in the list the UI draws back to front
+    ImGuiWindow* const Window = ImGui::GetCurrentWindowRead();
+    return Window == nullptr ? 0 : ImGui::FindWindowDisplayIndex(Window->RootWindowDockTree);
 }
 
 void MUIWidgetRecorder::GrowContainers(FVector2 Min, FVector2 Max)

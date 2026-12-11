@@ -162,6 +162,8 @@ The UI inspector records each widget that is drawn: its kind, its box, its state
 
 The panel shows a tree of the windows, opened down to the picked widget. Click a row to pick its widget. Below the tree are the box, the padding, the state and the line of code of the pick.
 
+To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its kind and id. A click picks it, and Esc ends the pick. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id.
+
 The panel and the command are not in Shipping builds.
 
 ### Add a panel to the editor itself

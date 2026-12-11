@@ -22,6 +22,9 @@ private:
     [[nodiscard]] static TResult<struct FCommandResult> RunInspect(class MUIPanelRegistry& Panels, class SUIInspectorPanel& Inspector,
         const class MCommandArguments& Arguments);
 
+    /** Runs ui.pick: opens the inspector's panel in Panels and starts a pick, or ends the pick going on */
+    [[nodiscard]] static TResult<struct FCommandResult> RunPick(class MUIPanelRegistry& Panels, class SUIInspectorPanel& Inspector);
+
     /** The point that "x,y" names, in pixels of the window */
     [[nodiscard]] static TResult<FVector2> ParsePoint(FStringView Text);
 };

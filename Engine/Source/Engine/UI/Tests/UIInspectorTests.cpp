@@ -20,6 +20,27 @@ TEST_CASE("The UI inspector finds the smallest widget at a point, after the cont
     CHECK(FUIInspector::DescribeWidget(Widgets, FieldPath) == "DragFloat 'Location.0' in Window 'Details' › Properties 'Transform'");
 }
 
+TEST_CASE("The UI inspector picks in the window in front, and shows the widget under the mouse while picking")
+{
+    // Details floats over the Viewport; the point lies in a gap of Details, over a button of the Viewport
+    const TArray<FUIWidgetRecord> Widgets = {
+        {.Kind = "Window", .Id = "Viewport", .Min = {0.0f, 0.0f}, .Max = {800.0f, 600.0f}, .Parent = -1, .Layer = 1},
+        {.Kind = "Button", .Id = "Play", .Min = {100.0f, 100.0f}, .Max = {140.0f, 120.0f}, .Parent = 0},
+        {.Kind = "Window", .Id = "Details", .Min = {50.0f, 50.0f}, .Max = {300.0f, 300.0f}, .Parent = -1, .Layer = 4},
+        {.Kind = "Button", .Id = "Save", .Min = {60.0f, 60.0f}, .Max = {90.0f, 80.0f}, .Parent = 2},
+    };
+    CHECK(FUIInspector::FindPathAt(Widgets, {110.0f, 110.0f}) == TArray<int32>{2});
+    CHECK(FUIInspector::FindPathAt(Widgets, {70.0f, 70.0f}) == TArray<int32>{2, 3});
+    CHECK(FUIInspector::FindPathAt(Widgets, {400.0f, 110.0f}) == TArray<int32>{0});
+
+    FUIInspectorData Data;
+    const TArray<int32> Picked = {2, 3};
+    CHECK(FUIInspector::GetShown(Data, Widgets, Picked, FVector2{400.0f, 110.0f}) == Picked);
+    Data.bPicking = true;
+    CHECK(FUIInspector::GetShown(Data, Widgets, Picked, FVector2{400.0f, 110.0f}) == TArray<int32>{0});
+    CHECK(FUIInspector::GetShown(Data, Widgets, Picked, TOptional<FVector2>()) == Picked);
+}
+
 TEST_CASE("The UI inspector finds its pick again in a later frame and opens the tree down to it")
 {
     const TArray<FUIWidgetRecord> Widgets = {
@@ -92,6 +113,12 @@ TEST_CASE("A recorded widget built from another with the same box takes its plac
     Recorder.AddLastWidget("Text", "Save", "Text", {});
     Recorder.AddLastWidget("Button", "Save", "Control, Text", {});
     Recorder.EndContainer();
+
+    // A widget without an id takes the name its tooltip gives, and keeps it
+    static_cast<void>(ImGui::Button("##Fold"));
+    Recorder.AddLastWidget("IconButton", "", "Text", {});
+    Recorder.NameLastWidget("Fold");
+    Recorder.NameLastWidget("Other");
     ImGui::End();
     ImGui::EndFrame();
     Recorder.Start();
@@ -99,11 +126,13 @@ TEST_CASE("A recorded widget built from another with the same box takes its plac
     ImGui::DestroyContext();
 
     const TArrayView<const FUIWidgetRecord> Widgets = Recorder.GetLastFrame();
-    REQUIRE(Widgets.Num() == 2);
+    REQUIRE(Widgets.Num() == 3);
     CHECK(Widgets[0].Kind == "Properties");
     CHECK(Widgets[0].Min == ButtonMin);
     CHECK(Widgets[0].Max == ButtonMax);
     CHECK(Widgets[1].Kind == "Button");
     CHECK(Widgets[1].Tokens == "Control, Text");
     CHECK(Widgets[1].Parent == 0);
+    CHECK(Widgets[2].Id == "Fold");
+    CHECK(Widgets[2].Parent == -1);
 }

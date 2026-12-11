@@ -41,6 +41,30 @@ void FUIDeveloper::Register(MRegistries& Registries, SUIInspectorPanel& Inspecto
         return RunInspect(Panels, Inspector, Arguments);
     },
     });
+    Registries.Get<MCommands>().Register({
+        .Id = "ui.pick",
+        .Title = "Pick a Widget",
+        .Category = "UI",
+        .Description = "Opens the UI inspector and starts a pick: the widget under the mouse shows, a click picks it, Esc "
+                       "ends the pick. Run again to end it.",
+        .Shortcut = "Ctrl Shift C",
+        .Run = [&Panels, &Inspector](const MCommandArguments&)
+    {
+        return RunPick(Panels, Inspector);
+    },
+    });
+}
+
+TResult<FCommandResult> FUIDeveloper::RunPick(MUIPanelRegistry& Panels, SUIInspectorPanel& Inspector)
+{
+    if (FUIInspector::FindRecorder() == nullptr)
+    {
+        return MakeError("The UI inspector needs a window that draws a UI, and this program has none.");
+    }
+    FUIInspectorData& Data = Inspector.GetData();
+    Data.bPicking = !Panels.IsOpen(InspectorPanelId) || !Data.bPicking;
+    Panels.SetOpen(InspectorPanelId, true);
+    return FCommandResult{.Message = Data.bPicking ? "Picking: click any widget, or press Esc." : "Stopped picking."};
 }
 
 TResult<FCommandResult> FUIDeveloper::RunInspect(MUIPanelRegistry& Panels, SUIInspectorPanel& Inspector, const MCommandArguments& Arguments)

@@ -16,18 +16,24 @@ MUIWidgetRecorder* FUIInspector::FindRecorder()
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
 {
+    // Each widget's outermost container comes before it, so one pass finds every widget's layer
+    TArray<int32> Layers;
+    Layers.Reserve(Widgets.Num());
     int32 Found = -1;
     float FoundArea = 0.0f;
     for (int32 Index = 0; Index < Widgets.Num(); ++Index)
     {
         const FUIWidgetRecord& Widget = Widgets[Index];
+        const int32 Layer = Widget.Parent == -1 ? Widget.Layer : Layers[Widget.Parent];
+        Layers.Add(Layer);
         const bool bInside = Point.X >= Widget.Min.X && Point.X < Widget.Max.X && Point.Y >= Widget.Min.Y && Point.Y < Widget.Max.Y;
         if (!bInside)
         {
             continue;
         }
         const float Area = (Widget.Max.X - Widget.Min.X) * (Widget.Max.Y - Widget.Min.Y);
-        if (Found == -1 || Area <= FoundArea)
+        const int32 FoundLayer = Found == -1 ? 0 : Layers[Found];
+        if (Found == -1 || Layer > FoundLayer || (Layer == FoundLayer && Area <= FoundArea))
         {
             Found = Index;
             FoundArea = Area;
@@ -197,12 +203,28 @@ void FUIInspector::AddRows(const FUIInspectorData& Data, TArrayView<const FUIWid
 
 bool FUIInspector::TakeReveal(FUIInspectorData& Data, const FUIInspectorRow& Row)
 {
-    if (!Row.bSelected || !Data.bRevealPick)
+    if (!Row.bSelected || (!Data.bRevealPick && !Data.bPicking))
     {
         return false;
     }
     Data.bRevealPick = false;
     return true;
+}
+
+TArray<int32> FUIInspector::GetShown(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Picked,
+    TOptional<FVector2> Mouse)
+{
+    if (Data.bPicking && Mouse.IsSet())
+    {
+        TArray<int32> Under = FindPathAt(Widgets, Mouse.GetValue());
+        if (!Under.IsEmpty())
+        {
+            return Under;
+        }
+    }
+    TArray<int32> Shown;
+    Shown.Append(Picked.GetData(), Picked.Num());
+    return Shown;
 }
 
 void FUIInspector::ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row)

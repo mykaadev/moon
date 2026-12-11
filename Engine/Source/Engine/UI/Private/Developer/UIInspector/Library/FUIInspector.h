@@ -19,7 +19,7 @@ public: // Functions
     /** The widget recorder of the UI being drawn, or null in a program that draws no UI */
     [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
 
-    /** The indices of the widget at Point and of every container that holds it, outermost first; empty when no widget is there. The smallest widget at Point wins, and of two the same size the one drawn later */
+    /** The indices of the widget at Point and of every container that holds it, outermost first; empty when no widget is there. Only the windows in front at Point count; among their widgets the smallest wins, and of two the same size the one drawn later */
     [[nodiscard]] static TArray<int32> FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point);
 
     /** The indices of Widget and of every container that holds it, outermost first; empty for -1 */
@@ -50,8 +50,12 @@ public: // Functions
     [[nodiscard]] static TArray<FUIInspectorRow> GetRows(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets,
         TArrayView<const int32> Picked);
 
-    /** True once for the row of a new pick, which the tree then scrolls to */
+    /** True once for the row of a new pick, and in every frame for the row under the mouse while picking; the tree scrolls to it */
     [[nodiscard]] static bool TakeReveal(FUIInspectorData& Data, const FUIInspectorRow& Row);
+
+    /** The widget the panel shows and its containers: while picking, the one under Mouse (unset over the panel itself); else, or with none there, Picked */
+    [[nodiscard]] static TArray<int32> GetShown(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets,
+        TArrayView<const int32> Picked, TOptional<FVector2> Mouse);
 
     /** Folds an open row or unfolds a folded one */
     static void ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row);

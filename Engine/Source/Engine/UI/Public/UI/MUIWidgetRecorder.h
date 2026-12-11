@@ -22,8 +22,11 @@ public: // Functions
     /** Ends the frame recorded so far, which GetLastFrame then gives, and starts the next one */
     void BeginFrame();
 
-    /** Adds the widget drawn last. A widget built from another one, with the same box, takes its place */
+    /** Adds the widget drawn last, with the first line of Id. A widget built from another one, with the same box, takes its place */
     void AddLastWidget(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site);
+
+    /** Names the widget drawn last by the first line of Name when it has no id, such as an icon button by its tooltip */
+    void NameLastWidget(FStringView Name);
 
     /** Starts a container with the screen box Min to Max that holds the widgets drawn until EndContainer. A box with no size grows to hold its widgets */
     void BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
@@ -44,6 +47,12 @@ private:
         /** True when its box was given, so its widgets never grow it */
         bool bFixedBox = false;
     };
+
+    /** Text up to its first line break */
+    [[nodiscard]] static FStringView GetFirstLine(FStringView Text);
+
+    /** How far in front the window being drawn is; a higher layer covers a lower one */
+    [[nodiscard]] static int32 GetWindowLayer();
 
     /** Grows the boxes of the open containers to hold Min and Max */
     void GrowContainers(FVector2 Min, FVector2 Max);

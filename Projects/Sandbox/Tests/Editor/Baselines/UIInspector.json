@@ -23,6 +23,16 @@
       "ok" : true
     },
     {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Highlight.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Highlight.png'. Saved a picture to 'UIInspector/Highlight.png'.",
+      "ok" : true
+    },
+    {
       "line" : "ui.inspect --at=1570,140",
       "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities.falsefalse'",
       "ok" : true
@@ -36,8 +46,33 @@
       "line" : "ui.inspect",
       "message" : "Closed the UI inspector.",
       "ok" : true
+    },
+    {
+      "line" : "ui.pick",
+      "message" : "Picking: click any widget, or press Esc.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Picking.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Picking.png'. Saved a picture to 'UIInspector/Picking.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.pick",
+      "message" : "Stopped picking.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Closed the UI inspector.",
+      "ok" : true
     }
   ],
   "ok" : true,
-  "pictures" : []
+  "pictures" : [ "UIInspector/Highlight.png", "UIInspector/Picking.png" ]
 }

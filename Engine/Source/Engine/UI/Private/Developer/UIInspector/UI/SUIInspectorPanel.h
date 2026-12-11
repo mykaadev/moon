@@ -5,7 +5,8 @@
 
 // The UI Inspector panel: the tree of windows and widgets of the last frame, opened down to the
 // picked widget, and that widget's box, padding, state and the line of code that drew it. It
-// keeps the widgets recording while it is open
+// marks the widget on the screen and, while picking, the one under the mouse; it keeps the
+// widgets recording while it is open
 class SUIInspectorPanel final
 {
 public: // Functions
@@ -19,8 +20,14 @@ private:
     /** Draws the Pick and Open Code tools */
     void DrawToolbar(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Picked);
 
-    /** Draws the widget tree; a click on a row picks its widget */
-    void DrawTree(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Picked);
+    /** Draws the widget tree, opened down to Shown; a click on a row picks its widget. Returns the widget of the row under the mouse, or -1 */
+    [[nodiscard]] int32 DrawTree(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Shown);
+
+    /** While picking: a clear layer over the whole window, except this panel, whose click picks the widget at the end of Under and whose Esc ends the pick */
+    void DrawPickLayer(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Under);
+
+    /** Marks Widget on top of everything: its box, the band of its padding and a label with its kind and id */
+    static void DrawHighlight(const struct FUIWidgetRecord& Widget);
 
     /** Draws the box, padding, state and code line of Widget */
     static void DrawFacts(const struct FUIWidgetRecord& Widget);
@@ -28,4 +35,10 @@ private:
 private: // Variables
     /** The panel's state */
     FUIInspectorData Data;
+
+    /** The top-left corner of the panel's window in the last frame, in pixels */
+    FVector2 PanelMin = FVector2::Zero();
+
+    /** The bottom-right corner of the panel's window in the last frame, in pixels */
+    FVector2 PanelMax = FVector2::Zero();
 };

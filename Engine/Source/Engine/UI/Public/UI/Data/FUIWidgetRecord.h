@@ -22,6 +22,9 @@ struct FUIWidgetRecord final
     /** The index of the widget that holds it in the frame's records, or -1 for a window */
     int32 Parent = -1;
 
+    /** For a widget without a parent, how far in front its window is: a higher layer covers a lower one */
+    int32 Layer = 0;
+
     /** The style tokens the widget reads, separated by commas, such as "Field, Text, FramePadding" */
     FStringView Tokens{};
 
