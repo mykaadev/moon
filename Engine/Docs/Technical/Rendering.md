@@ -1,128 +1,241 @@
-# Rendering
+# 2D Rendering
 
-The engine draws the world for you: every entity with a **Sprite** is drawn flat on the scene's 2D plane, seen through the active **Camera**. A **Flipbook** animates a sprite by stepping through the frames of a sprite sheet. Game code sets these components up and moves entities; it never issues draw calls for the world.
+In `moon`, a 2D scene is made of sprites on a flat plane, seen through a camera.
+You add components to entities, and the engine draws them.
+This page shows how to draw sprites, play animations, move the camera, and write text on the screen.
 
-![Moon Miner: the ship over the base, rocks and debris as sprites, the HUD on top](Images/Reference-Rendering.png)
+![A 2D game: a ship and ore near a space station](Images/Reference-Rendering.png)
 
-## A sprite
+## Show a sprite
 
-```cpp
-FSpriteComponent& Sprite = Rock.Add<FSpriteComponent>();
-Sprite.Texture = RockTexture;          // a texture's asset id
-Sprite.Size = {120.0f, 120.0f};        // centimeters
-Sprite.DrawOrder = 10;                 // higher draws on top
-```
+1. Put a `.png` file in the `Content` folder of your project.
+2. Drag the texture from the Content Browser into the viewport.
 
-| Value | Does |
-| --- | --- |
-| `Texture` | the picture |
-| `Size` | how big, in centimeters: X along the entity's facing, Y across it |
-| `Tint` | multiplies the picture's colors; its alpha fades it |
-| `DrawOrder` | higher numbers draw on top |
-| `bVisible` | hides it without removing it |
-| `RegionPosition`, `RegionSize` | draw only part of the texture, in pixels; a flipbook sets them |
+The editor creates an entity with a Sprite component. One pixel of the texture becomes one centimeter in the world.
 
-Sprites with the same draw order draw in a fixed order. In **World Settings → Rendering**, *Sprite Sort* can also put sprites lower on the screen on top, as in a top-down role-playing game.
-
-Movement looks smooth at any frame rate: the game steps 60 times a second, and each frame draws entities part of the way between their last two places. To jump somewhere without sliding there, set `bTeleport` on the entity's Transform; the entities under it jump with it, and the physics sets its body there instead of sweeping it.
-
-## Flipbooks
-
-A `.flipbook` file names a sprite sheet and how to cut it into frames:
-
-```toml
-[Flipbook]
-Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"   # FlameSheet.png
-FrameSize = [64.0, 64.0]
-Columns = 4
-FrameCount = 4
-FramesPerSecond = 18.0
-bLoop = true
-```
-
-Give an entity a Sprite and a **Flipbook** component that names the file. Each frame the flipbook sets the sprite's texture and region. `Speed` scales its rate, and `bPlaying = false` holds the current frame. Flipbooks run on game time, so they pause with the game, and they also play in the editor while you edit.
-
-## Cameras
-
-```
-         ViewSize = 1500 cm
-     ┌─────────────────────────┐
-     │                         │   the shorter side of the window
-     │          Camera         │   shows ViewSize centimeters
-     │                         │
-     └─────────────────────────┘
-```
-
-The engine draws from the active camera with the highest `Priority`. `ViewSize` is how much of the world fits across the shorter side of the window, so zooming is changing one number. Move the camera by moving its entity, usually in a `Late` behavior, after everything else has moved.
-
-The **scene's plane** decides which way is up. In World Settings, *Plane* is **TopDown** (the world's XY plane, seen from above) or **Side** (the YZ plane, seen from the front, for platformers). `FScenePlane::Of(World)` turns world places into 2D positions and back, so the same code works on both.
-
-To turn a point of the picture, in pixels, into a place in the world, ask the renderer's camera view:
+You can do the same in a C++ behavior. `ShipTexture` is the asset id of the texture:
 
 ```cpp
-MRenderer& Renderer = Application.GetRenderer();
-const FVector2 Place = Renderer.GetCamera().ScreenToPlane(PixelPoint, Renderer.GetOutputSize());
+MEntity Ship = GetWorld().CreateEntity("Ship");
+Ship.Add<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
+Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {125.0f, 125.0f}, .DrawOrder = 30});
 ```
 
-To draw more than sprites, such as a starfield behind the world or rings around things, override your game's `OnRenderBackground` or `OnRender`; both get the renderer with the world's camera set.
+The scene also needs a camera. Right-click in the viewport and select **Place Here > Camera**.
 
-The game window and the editor's play view draw a game the same way, with one call: the meshes, then `OnRenderBackground`, the sprites, `OnRender`, then the debug shapes. A tool that shows a game in a picture of its own calls it too:
+## Common tasks
+
+### Change a sprite in code
+
+Read a component with `Get`, and change it with `Edit`:
 
 ```cpp
-FGameDrawOptions Options;
-Options.Alpha = Application.GetFixedStepAlpha();   // blend between fixed steps
-Options.PictureSize = Pixels;
-Options.bEmptyCamera = true;                       // the picture is shared with other views
-const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Debug, Renderer, WorldRenderer, Options, Frozen);
+Ship.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
+Ship.Edit<FSpriteComponent>().bVisible = false;
 ```
 
-The renderer's camera is the flat 2D view. A HUD needs the view the picture was really seen through, perspective included: `OnDrawUI` gets it, in the canvas's points, blended between steps like the picture ([Game UI](GameUI.md#following-the-world)). It is unset when the world has no camera:
+### Choose which sprite is on top
+
+Set `DrawOrder`. A sprite with a higher number covers a sprite with a lower number.
+
+In a top-down game, a character must often cover the things behind it. Click an empty place so that nothing is selected. The **Details** panel then shows the **World Settings**. Set
+`SpriteSort` to `DrawOrderThenHeight`. Sprites with the same `DrawOrder` then sort by height on the screen, with the lower one on top.
+
+The depth of an entity does not change the order.
+
+### Draw one part of a texture
+
+Set `RegionPosition` and `RegionSize` on the sprite, in pixels from the top left corner of the texture.
+A `RegionSize` of zero draws the whole texture.
+
+### Play an animation
+
+A flipbook plays the frames of one image in order.
+
+1. Make an image with all the frames in a grid. `moon` reads them from left to right, then from top to bottom.
+2. Create a `.flipbook` file that describes the grid:
+
+   ```toml
+   [Flipbook]
+   Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"
+   FrameSize = [64.0, 64.0]
+   Columns = 4
+   FrameCount = 4
+   FramesPerSecond = 18.0
+   ```
+
+3. Drag the flipbook into the viewport.
+
+`Texture` is the asset id of the image. The new entity has a Sprite and a Flipbook component, because a flipbook always plays on the sprite of its own entity.
+
+### Control the camera
+
+A scene can have many cameras. The game uses the active camera with the highest `Priority`.
+
+To show more of the world, increase `ViewSize`. To go to a different camera, call `SetViewCamera`:
+
+```cpp
+GetWorld().SetViewCamera(BossCamera);
+```
+
+To follow the player, set the location of the camera each frame.
+
+### Write text on the screen
+
+Your game class can override `OnDrawUI`. It draws over the world each frame:
+
+```cpp
+void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
+{
+    Canvas.Text({20.0f, 20.0f}, "Score 1200", FColor::White());
+}
+```
+
+To put a label above a place in the world, ask the view where that place is on the screen:
 
 ```cpp
 if (View.IsSet())
 {
-    const FCameraPoint Bay = View->Project(BayLocation, Canvas.GetSize());   // Depth > 0 in front
+    const FCameraPoint Point = View->Project(ShipLocation, Canvas.GetSize());
+    if (Point.Depth > 0.0f)
+    {
+        Canvas.Text(Point.Screen, "Ship", FColor::White());
+    }
 }
 ```
 
-## Debug drawing
+`Depth` is positive when the place is in front of the camera.
 
-Debug shapes draw over the sprites in Debug and Development builds. Code adds them to a category, and they show only while that category is on:
+### Draw a background
+
+Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw over them. Both give you an `MRenderer`:
 
 ```cpp
-if (MDebugDraw* const Debug = GetWorld().GetSubsystem<MDebugDraw>())
+void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
-    Debug->Circle("ai.sight", Location, SightRadius);
-    Debug->Text("ai.sight", Location, "searching", 2.0f);
+    Renderer.DrawWorldCircle({0.0f, 0.0f}, 500.0f, FColor::FromHex(0x202632));
 }
 ```
 
-`Line3D` and `Point3D` draw in a 3D scene, seen through its camera, some pixels wide; they hide behind its surfaces unless `bOnTop` is true. When the frame has a 3D scene, as in the editor, lines, circles and boxes become 3D lines on the scene's plane, drawn on top; without one they are drawn in 2D. The physics shapes (`show colliders`) are added by the application after the frame is built, so the renderer depends on no physics module. Lines, circles, boxes, points and texts last until the next fixed step, or for the seconds given, counted in game time, so a paused game keeps them. Texts stay the same size at any zoom. Switch categories with the console's `show` (`show colliders`, `show all`, `show none`), or in the viewport's **Show** menu in the editor. The physics adds `colliders`, `bodies`, `triggers`, `contacts` and `velocities`.
+`DrawSprite`, `DrawWorldLine`, and `DrawWorldCircle` use world positions on the 2D plane.
+`FillRect`, `DrawTexture`, and `DrawLine` use screen pixels from the top left corner.
 
-Sprites draw as they are in the view modes of the scene's meshes; in **Wireframe** the editor's viewport draws each sprite's outline. **Complexity** (`show complexity`) counts the layers each pixel drew, meshes, sprites and the game's own 2D drawing alike, on black: each layer adds the same dark red, so one layer is dark red, four red, eight orange, sixteen yellow and sixty-four white. The legend shows the counts. Meshes count every layer, hidden or not, with no depth test, so the picture is the same each frame whatever the draw order. Debug shapes draw over it as usual. **Draws** (`show draws`) gives each GPU draw a color of its own, so sprites that batch together share one. [Inside the Views](Views.md) shows how each mode draws.
+### Draw debug shapes
 
-## On the GPU
+Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
 
-Drawing goes through Vulkan 1.3, so the engine needs a graphics card and driver with Vulkan 1.3, bindless textures, anisotropic filtering and BC texture compression, as every desktop GPU has; without them it stops at start with "No GPU here can run Vulkan 1.3 with …". Each frame, the renderer gathers every sprite, shape and line into a few batches ([how](Renderer.md#2d)), draws them into the frame and into any render targets, draws the UI over the frame, and copies it to the window. The CPU prepares the next frame while the GPU draws the last one. Each image and buffer remembers how it was last used, and the next pass that uses it waits for that use alone, so passes that do not depend on each other overlap on the GPU.
-
-Shaders are written in Slang and live in `Engine/Source/Engine/Rendering/Shaders/`. The build compiles them into the programs. In Debug and Development builds, a running program also watches that folder: save a changed shader and it is compiled again and used from the next frame, with the compiler's message in the log if it fails.
-
-Shared code goes in a module, a `.slang` file with no entry points, that shaders `import`. `Common.slang` holds the texture arrays (`Textures`, `WrappedTextures`, `DepthMaps`), the view's exposure and `ExposureCalibration`, `Luminance`, `MiddleGray`, `Transform` and the screen-covering triangle; `Instance.slang` the placed meshes, sections and materials; `Lighting.slang` the scene's lighting: a shader fills an `FSurface` and calls `ShadeSurface`. Saving a module compiles every shader beside it that imports it, directly or through another module.
-
-```slang
-import Lighting;
-
-FSurface Surface;
-Surface.Position = Input.WorldPosition;
-Surface.Normal = Normal;
-// ...base color, metallic, roughness, occlusion, emissive
-return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
+```cpp
+if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+{
+    Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "My Game", .Color = FColor::FromHex(0xF0AC46)});
+}
 ```
 
-The C++ structs that fill GPU memory are checked against the shaders while building: a field at a different offset than the shader's, or a field one side lacks, stops the build at a `static_assert`. Fields named `Unused…` are padding and are skipped.
+Then draw in each fixed step:
 
-Start a program with `-Validation` to have the Vulkan validation layer check every GPU call and write what it finds to the log; Debug builds always do. The layer comes with the Vulkan SDK, or the `vulkan-validation-layers` package on Linux.
+```cpp
+if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+{
+    Debug->Line("ai.paths", EnemyLocation, TargetLocation);
+    Debug->Circle("ai.paths", TargetLocation, 50.0f);
+}
+```
 
-## Next
+A category is off at the start. To see it, type `show ai.paths` in the console, or turn on **AI Paths** in the **Show** menu of the viewport.
 
-[Guide 3](../Guides/03-AddingContent.md) adds a picture and puts it in a scene as a sprite. [Inside the Renderer](Renderer.md) shows how a frame is drawn.
+A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
+`GetSubsystem<MDebugDraw>` returns null in a Shipping build, so always check the pointer.
+
+## Reference
+
+### Sprite component
+
+| Property | Default | Effect |
+|---|---|---|
+| `Texture` | none | The image |
+| `Size` | 100 × 100 cm | The size in the world. The scale of the entity multiplies it |
+| `Tint` | white | The color that multiplies the image |
+| `DrawOrder` | 0 | Higher numbers are on top |
+| `bVisible` | true | Shows or hides the sprite |
+| `RegionPosition` | 0, 0 px | The top left corner of the part to draw |
+| `RegionSize` | 0, 0 px | The size of the part to draw. Zero draws all of the texture |
+
+### Flipbook component
+
+| Property | Default | Effect |
+|---|---|---|
+| `Flipbook` | none | The `.flipbook` file to play |
+| `Speed` | 1 | 2 plays it at double speed |
+| `bPlaying` | true | Plays or pauses |
+
+### Flipbook file
+
+| Property | Default | Effect |
+|---|---|---|
+| `Texture` | none | The image with the frames |
+| `FrameSize` | 64 × 64 px | The size of one frame |
+| `Columns` | 1 | The number of frames in a row |
+| `FirstFrame` | 0 | The first frame to play |
+| `FrameCount` | 1 | The number of frames to play |
+| `FramesPerSecond` | 12 | The speed |
+| `bLoop` | true | Starts again after the last frame |
+
+### Camera component
+
+| Property | Default | Effect |
+|---|---|---|
+| `ViewSize` | 1000 cm | The size of the world on the shorter side of the screen |
+| `Priority` | 0 | The highest active camera wins |
+| `bActive` | true | The game can use this camera |
+| `Projection` | Orthographic | Use Orthographic for 2D |
+
+The other camera properties are for 3D. See [3D Rendering](Rendering3D.md).
+
+### World Settings
+
+| Property | Default | Effect |
+|---|---|---|
+| `Plane` | `TopDown` | `TopDown` puts sprites on the ground. `Side` puts them on a vertical plane |
+| `Background` | `#111317` | The color behind everything |
+| `SpriteSort` | `DrawOrder` | How sprites sort |
+
+## How it works
+
+The game draws each frame in this order:
+
+1. The background color.
+2. The 3D meshes.
+3. `OnRenderBackground`.
+4. The sprites.
+5. `OnRender`.
+6. The debug shapes.
+7. `OnDrawUI`.
+
+The textures load in the background. A sprite appears when its texture is ready.
+
+The engine sends neighbors in the draw order to the GPU together when they have the same texture. If you draw thousands of sprites, put many images into one texture.
+
+## Debug
+
+If a sprite does not appear, check these things:
+
+- The scene has an active camera that looks at the sprite.
+- `bVisible` is on, and `Texture` is set.
+- No sprite with a higher `DrawOrder` covers it.
+
+## Limits
+
+- Sprites do not react to light or exposure.
+- Sprites are always in front of 3D meshes.
+
+## Source
+
+| Type | Responsibility |
+|---|---|
+| `FSpriteComponent`, `FFlipbookComponent`, `FCameraComponent` | The components you add |
+| `MFlipbooks` | Plays the flipbooks |
+| `FScenePlane` | Converts between the 2D plane and the world |
+| `MDebugDraw` | Keeps the debug shapes |
+| `MRenderer` | Draws |
+
+The renderer is in `Engine/Source/Engine/Rendering`. The components are in `Engine/Source/Engine/World`.

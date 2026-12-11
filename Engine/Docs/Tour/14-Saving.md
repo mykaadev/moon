@@ -2,9 +2,9 @@
 
 <!-- route {"id": "save", "family": "editor"} -->
 
-*From Ctrl S to files on disk.*
+*From Ctrl S to the files on disk.*
 
-Only the entities that changed are written, one file each.
+The editor writes one file for each entity, and only for the entities that changed.
 
 ## [main() of the editor](01-FromSourceToProgram.md#main-of-the-editor)
 
@@ -34,7 +34,7 @@ Only the entities that changed are written, one file each.
 
 <!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["IsShortcutPressed", "file.saveAll", "RunCommand(Command.Id)"], "checked": "9fc36fd14f79"} -->
 
-Each frame, the editor checks the shortcut of every command. Save has a case of its own, since an untitled scene needs a name first.
+In each frame, the editor looks for the command whose shortcut you pressed. Save opens a dialog if the scene does not have a name.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
 
@@ -42,7 +42,7 @@ Each frame, the editor checks the shortcut of every command. Save has a case of 
 
 <!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["WriteObjects()", "*Before == Text", "WriteTextFile", "DeleteFile"], "checked": "09db2f2d2ea2"} -->
 
-Writes each entity as text in memory, compares it with the last save, and touches only the files that differ. This keeps version control quiet.
+The editor compares the text of each entity with the last save. It writes only the files that are different, so your version control shows only your changes.
 
 [`Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp`](../../Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp)
 
@@ -50,7 +50,7 @@ Writes each entity as text in memory, compares it with the last save, and touche
 
 <!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "FString FScene::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "e73b0e41ec8b"} -->
 
-A plain entity is written whole. A prefab instance is written as the prefab's id and its changes.
+An entity becomes text with all its components. A copy of a prefab saves only the id of the prefab and what is different from it.
 
 [`Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp`](../../Source/Engine/World/Private/Scenes/Library/FScene.cpp)
 
@@ -58,6 +58,6 @@ A plain entity is written whole. A prefab instance is written as the prefab's id
 
 <!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp", "from": "void FPropertyText::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "4fe1ba053049"} -->
 
-Writes each property that differs from its default, found through reflection. Transient properties are skipped.
+The file holds only the values that are different from the default. This keeps the files short and easy to read.
 
 [`Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp`](../../Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp)

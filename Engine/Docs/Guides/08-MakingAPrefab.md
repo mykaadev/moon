@@ -1,71 +1,68 @@
 # 8. Making a Prefab
 
-**Guide 8 of 13** · Previous: [7. Making Things Collide](07-MakingThingsCollide.md) · Next: [9. Reading Input](09-ReadingInput.md)
+**Guide 8 of 13** · Previous: [Making Things Collide](07-MakingThingsCollide.md) · Next: [Showing a Score](09-ShowingAScore.md)
 
-You will turn the rock into a prefab, place copies of it, change them all at once, nest one prefab in another, and place a prefab from code.
+In this guide, you turn the coin into a prefab and fill the scene with coins.
 
-You need: the rock from guide 7, with its body, collider and behavior.
+A **prefab** is an entity that you keep as an asset. Each copy that you place is an **instance**. When you change the prefab, all of its instances change too.
 
-A **prefab** is a saved entity, with its components, behaviors and children, that you place many times. Each placed copy is an **instance**: it follows the prefab, except for the values you change on it.
+## Before you start
 
-## 1. Make it
+- Make a coin that the ship can collect, as in [guide 7](07-MakingThingsCollide.md).
 
-Right-click the rock in the Outliner and choose **Make Prefab**. The rock is saved as `Content/Prefabs/Rock/Rock.prefab`, and the rock in the scene becomes its first instance.
+## 1. Make the prefab
 
-## 2. Place instances
+1. Right-click the coin in the Viewport.
+2. Select **Make Prefab**.
+3. Find the new prefab in the Content Browser, in `Prefabs/Coin`.
 
-Drag **Rock.prefab** from the Content Browser into the view. The rock shows under the mouse while you drag, and lands where you let go. Place three.
+The coin in your scene is now the first instance. Details shows some new buttons for it, such as **Apply** and **Revert**.
 
-## 3. Change one, or all
+## 2. Place more coins
 
-- **One**: select an instance and change a value in Details. That value now belongs to the instance. **Revert** takes the instance back to the prefab's values.
-- **All, from an instance**: press **Apply**. The instance's values go into the prefab, and every instance follows, except where it changed that value itself.
-- **All, in the prefab**: double-click the prefab in the Content Browser. It opens in a tab of its own; change it, and save with **Ctrl S**.
+1. Drag the `Coin` prefab from the Content Browser into the Viewport.
+2. Do this again until you have about eight coins.
+3. Save the scene.
+4. Press `Alt P` and collect them.
 
-An instance saves only the values it changed ([how instances follow their prefab](../Technical/ScenesAndPrefabs.md#instances)). **Unpack** makes an instance plain entities again, which no longer follow the prefab. Press **Simulate** in a prefab's tab to watch it run, without playing the game.
+> [!TIP]
+> To copy the selected coin, press `Ctrl D`. Then drag the copy to a new place.
 
-## 4. Nest prefabs
+## 3. Change them all
 
-A prefab can hold instances of other prefabs. Open Rock's tab and drag a prefab, such as a crystal, from the Content Browser onto the rock: it goes under the rock, where you drop it. Save: every rock now carries the crystal, and changes to the crystal prefab reach all of them.
+Now see why this is useful. The coins are a little small, so make them larger.
 
-![Moon Miner's LargeRock prefab in its tab, with a Crystal instance nested in it](Images/Guide-Prefab.png)
+1. Double-click the `Coin` prefab in the Content Browser. It opens in its own tab.
+2. Select *Coin* in the Outliner.
+3. Set **Size** in **Sprite** to `96` and `96`.
+4. Set **Radius** in **Collider 2D** to `48`.
+5. Press `Ctrl S`.
+6. Click the *Field* tab to go back to your scene.
 
-Moon Miner's three rocks each nest **Crystal**, and each changes only the crystal's size.
+All eight coins are larger.
 
-## 5. Place one from code
+## 4. Change only one
 
-Name the prefab in a setting, so it is picked in the editor and saved with the scene:
+An instance can also have a value of its own.
 
-```cpp
-// My Game's settings, which each scene holds once
-struct MSTRUCT(DisplayName("My Game")) FMyGameSettings final
-{
-    /** The rock placed at the start */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"))
-    FAssetId Rock{};
-};
-```
+1. Select one coin in the scene.
+2. Set **Speed** in **Spin** to `400`.
+3. Press `Alt P`.
 
-Register it with `Types.RegisterSceneSettings<FMyGameSettings>();`, pick **Rock** in **World Settings → My Game**, and place it when the game starts:
+Only that coin spins fast. You have three choices for a change like this:
 
-```cpp
-void MMyGame::OnStart(MApplication& Application)
-{
-    const FMyGameSettings Settings = FScene::GetSettings<FMyGameSettings>(Application.GetWorld());
-    TResult<MEntity> Rock = Application.GetPrefabs().Instantiate(Application.GetWorld(), Settings.Rock);
-    if (Rock.IsError())
-    {
-        FLog::Error(LogMyGame, "{}", Rock.GetError().Message);
-        return;
-    }
-    Rock->Edit<FTransformComponent>().Local.Location = {0.0f, 300.0f, 0.0f};
-}
-```
+| Choice | What happens |
+| --- | --- |
+| Do nothing | Only this instance keeps the change |
+| **Apply** | The prefab gets the change, and so do all the instances |
+| **Revert** | The instance becomes the same as the prefab again |
 
-It needs `Prefabs/MPrefabLibrary.h` and `Scenes/Library/FScene.h`. `Instantiate` makes the whole instance, children included, and returns its root.
+4. Save the scene.
 
-Moon Miner places its ship, rocks, debris and base this way, from its **Mining Run** settings.
+## Result
+
+The scene is full of coins, and you can change all of them in one place. [Scenes and prefabs](../Technical/ScenesAndPrefabs.md) tells you more.
 
 ## Next
 
-[Scenes and Prefabs](../Technical/ScenesAndPrefabs.md) explains how they are saved. [9. Reading Input](09-ReadingInput.md) lets the player steer.
+[Guide 9: Showing a Score](09-ShowingAScore.md)

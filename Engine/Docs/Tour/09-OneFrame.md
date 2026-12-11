@@ -2,9 +2,9 @@
 
 <!-- route {"id": "frame", "family": "start"} -->
 
-*What happens in every frame.*
+*One turn of the loop that runs the game.*
 
-The loop that everything else runs inside.
+In each frame, the engine reads the input, moves the world, and draws it.
 
 ## [main() of the game](02-Startup.md#main-of-the-game)
 
@@ -34,7 +34,7 @@ Collects every event since the last frame and hands each to the window's listene
 
 <!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "e9918abdd55c"} -->
 
-Game code asks for actions, such as Move, and contexts decide which keys feed them. The contexts are read by priority, and one can consume a key so those below never see it.
+The engine reads the active contexts in order of priority, and calculates the value of each action. A context can hide a key from the contexts below it.
 
 [`Engine/Source/Engine/Input/Private/Input/MInputActions.cpp`](../../Source/Engine/Input/Private/Input/MInputActions.cpp)
 
@@ -42,7 +42,7 @@ Game code asks for actions, such as Move, and contexts decide which keys feed th
 
 <!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "85addf8b9db1"} -->
 
-Physics and game rules run 60 times a second at any frame rate. A slow frame may run several steps and a fast one none. The client steps first, then the world.
+Physics and game rules run in steps of the same length, at any frame rate. A slow frame runs more steps, and a fast frame can run none.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -50,7 +50,7 @@ Physics and game rules run 60 times a second at any frame rate. A slow frame may
 
 <!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "9859554f7063"} -->
 
-One step of the world. New behaviors start, then four groups run in order: before physics, physics, after physics, and late. Destroyed entities are removed at the very end, so nothing disappears while other code still uses it.
+One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. Entities leave the world only at the end, so no code uses one that is gone.
 
 [`Engine/Source/Engine/World/Private/World/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/MWorldSteps.cpp)
 
@@ -66,7 +66,7 @@ One step of the world. New behaviors start, then four groups run in order: befor
 
 <!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "a8de26ff8ef4"} -->
 
-Picks up changed files, then draws. A game lets the application draw the world, while the editor draws it inside its viewport. The interface goes on top.
+The engine loads the files that changed, draws the world, and then draws the interface on top.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -74,7 +74,7 @@ Picks up changed files, then draws. A game lets the application draw the world, 
 
 <!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "a2c0e014e48e"} -->
 
-What a game draws, in order: 3D meshes, sprites, then its own drawing. The editor's viewport uses it too.
+This function draws a game: the 3D meshes first, then the sprites, then the drawing of the game itself. The editor viewport uses the same function.
 
 [`Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp`](../../Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp)
 
@@ -82,6 +82,6 @@ What a game draws, in order: 3D meshes, sprites, then its own drawing. The edito
 
 <!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["vkBeginCommandBuffer", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "8c334d7a5e37"} -->
 
-Vulkan begins here. The CPU records a list of commands and hands it to the GPU. The functions named Record only write commands, which the GPU carries out later.
+Here the engine records the commands for the GPU: the passes, the interface, and the copy to the window. Then it sends them all at the same time.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp)

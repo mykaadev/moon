@@ -2,15 +2,15 @@
 
 <!-- route {"id": "build", "family": "start"} -->
 
-*How a project becomes a game and an editor.*
+*From a project folder to two programs.*
 
-The build finds a project's modules, compiles them, and writes each program's main().
+The build compiles the modules of a project and writes a main() function for the game and one for the editor.
 
 ## Build.sh
 
 <!-- stop {"id": "build-sh", "file": "Engine/Build.sh", "from": "# Configure only the first time", "to": 15, "mark": ["cmake -S", "cmake --build"], "checked": "80834d402fa3"} -->
 
-Builds everything with one command: it finds the project, configures CMake the first time, and builds. With --run it starts the program too.
+One script builds a project. CMake configures the project the first time, and later runs only compile what changed.
 
 [`Engine/Build.sh`](../../Build.sh)
 
@@ -18,7 +18,7 @@ Builds everything with one command: it finds the project, configures CMake the f
 
 <!-- stop {"id": "build-project", "file": "Engine/Templates/Blank/CMakeLists.txt", "from": "include(\"${ENGINE_DIR}", "to": "engine_project(", "mark": ["engine_project("], "checked": "569aceb4602f"} -->
 
-A project's whole build setup is one call.
+This call is all that a project needs to build. The engine finds its modules and does the rest.
 
 [`Engine/Templates/Blank/CMakeLists.txt`](../../Templates/Blank/CMakeLists.txt)
 
@@ -26,7 +26,7 @@ A project's whole build setup is one call.
 
 <!-- stop {"id": "build-module", "file": "Engine/Source/Engine/Physics3D/CMakeLists.txt", "from": "engine_module(", "to": 4, "mark": ["PUBLIC_DEPS", "PRIVATE_DEPS"], "checked": "92c55f1633b4"} -->
 
-Names a module and the modules it depends on.
+A module gives its name and the modules that it uses. Public dependencies also reach the code that uses this module, and private ones stay inside.
 
 [`Engine/Source/Engine/Physics3D/CMakeLists.txt`](../../Source/Engine/Physics3D/CMakeLists.txt)
 
@@ -34,7 +34,7 @@ Names a module and the modules it depends on.
 
 <!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "4ee18c787df8"} -->
 
-Compiles the files of a module into a library and looks for a startup file. Files are found by folder, so adding one needs no change to the build.
+This function makes a library from the source files of a module. It finds the files by folder, so you can add a file and change no list. If the module has a startup file, the build adds it to a list.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
@@ -42,7 +42,7 @@ Compiles the files of a module into a library and looks for a startup file. File
 
 <!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "7edbb2aab501"} -->
 
-Finds a project's modules, fills in the main() template, and links the game. The editor is built the same way, from the same modules.
+This function finds the modules of a project, makes a main() file from a template, and links the game.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
@@ -50,7 +50,7 @@ Finds a project's modules, fills in the main() template, and links the game. The
 
 <!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_order_module", "CreateModule${Module}", "file(WRITE"], "checked": "2dc0f1a948ce"} -->
 
-CMake writes the list. For each program, it walks the linked modules in dependency order and generates one line of C++ for each module with a startup file. It also writes the order to a file, which a test checks: each module comes after every module it links.
+CMake writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
@@ -58,7 +58,7 @@ CMake writes the list. For each program, it walks the linked modules in dependen
 
 <!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each module", "to": "ShutdownAll(", "mark": ["CreateLinked()"], "checked": "5a32faacfe68"} -->
 
-CreateLinked makes every module of the program, with dependencies first. The build writes its body, so nothing is looked up at run time and no module can be missing. Only modules with startup code are listed.
+CreateLinked makes one object for each module in the program. The build writes this function, so the list always agrees with the code that is linked.
 
 [`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
 
@@ -66,6 +66,6 @@ CreateLinked makes every module of the program, with dependencies first. The bui
 
 <!-- stop {"id": "main-ed", "file": "Engine/CMake/Templates/EditorMain.cpp.in", "from": "int main", "to": 4, "mark": ["RunEditorProgram"], "checked": "b27cd6d9349f"} -->
 
-The build writes main() for each program from a template, with the project's name filled in. The editor's main() hands over to RunEditorProgram, along with the function that makes the project's game.
+The build makes this file from a template and puts in the name of the project. CreateGame makes the project's game, so the editor can run a game that it does not know.
 
 [`Engine/CMake/Templates/EditorMain.cpp.in`](../../CMake/Templates/EditorMain.cpp.in)

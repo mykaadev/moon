@@ -1,172 +1,209 @@
 # Input
 
-Games read **actions**, not keys. An action is something the player does, such as Thrust or Jump; an `.input` file binds it to keys, mouse buttons and gamepad inputs. Actions live in **contexts**, such as Menu or Flight, which the game turns on and off. Players can change the bindings without touching the code.
+The input system connects keys, mouse buttons and gamepads to your game. You give each thing that a player can do a name, such as `Jump`. This is an action. Your code reads the action, and a file tells the engine which keys start it.
 
-```
-MoonMiner.input
-├─ Game     (priority 0, always on)       Quit
-├─ Flight   (priority 5, during a run)    Turn · Thrust · Brake · Mine
-└─ Menu     (priority 10, on menus)       Start · MenuUp · MenuDown
-```
+## Concepts
 
-## An .input file
+| Term | Meaning |
+| --- | --- |
+| Action | Something that the player can do, with a name and a value |
+| Binding | One key, button or stick that drives an action |
+| Context | A group of actions that you turn on and off together, such as `Flight` or `Menu` |
+| Input file | A `.input` file in `Content/` that holds the contexts, actions and bindings |
+
+## Add an action
+
+### 1. Write the input file
+
+Make the file `Content/Input/Game.input`:
 
 ```toml
-[Contexts.Flight]
-Priority = 5
-Description = "While a run is on"
+[Contexts.Play]
+Priority = 0
+Description = "While the player is in control"
 
-[Contexts.Flight.Actions.Turn]
-Type = "Axis1D"
-Description = "Turn the ship: positive turns left"
+[Contexts.Play.Actions.Jump]
 Bindings = [
-    { Input = "Keyboard.A" },
-    { Input = "Keyboard.D", bNegate = true },
-    { Input = "Gamepad.LeftStickX", bNegate = true, DeadZone = 0.2 },
+    { Input = "Keyboard.Space", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
 ]
 
-[Contexts.Flight.Actions.Mine]
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
 Bindings = [
-    { Input = "Keyboard.Space" },
-    { Input = "Mouse.Left" },
-    { Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.2 },
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.2 },
 ]
 ```
 
-| Part | Values |
-| --- | --- |
-| action `Type` | `Bool` (the default), `Axis1D` (−1 to 1), `Axis2D` (a direction; bind each one-axis input with `Axis = "X"` or `"Y"`) |
-| `Input` | `Keyboard.<Key>`, `Mouse.Left`/`Right`/`Middle`/`Back`/`Forward`, `Gamepad.<Input>` |
-| `Trigger` | `Held` (the default), `Pressed`, `Released`, `Hold` (after `HoldSeconds`) |
-| `bNegate`, `DeadZone` | flip the value; ignore small stick and trigger movement |
-| context `Priority` | higher contexts read inputs first; an action with `bConsume = true` hides its inputs from lower ones |
+This file makes one context, `Play`, with two actions. Space or the bottom gamepad button starts `Jump`. W, A, S, D or the left stick drives `Move`.
 
-Contexts, actions and bindings are reflected structs, so the keys are their fields and a table's name is the context's or action's name. A key of the wrong kind is an error, as an unknown key is: `Priority = 2.0`, `bNegate = 1`, `Trigger = 9` or `[Contexts] Gameplay = 5` stops the file with its place. Names of types, triggers and inputs are read in any letter case, and the old keys `Negate` and `Consume` still read.
+### 2. Load the file
 
-Gamepad inputs are named by position, so `Gamepad.South` is A on an Xbox pad and Cross on a PlayStation pad. The sticks are `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, or `LeftStick` and `RightStick` for both axes; the triggers are `LeftTrigger` and `RightTrigger`.
-
-## Reading actions in a behavior
-
-The input is a session subsystem, so every world finds it. Find the actions once, then read them each step:
+Give your code an asset property, so that you can select the file in the editor:
 
 ```cpp
-void MShipController::OnSetup()
+MPROPERTY(EditAnywhere, AssetType("InputActions"))
+FAssetId InputActions{};
+```
+
+When the game starts, load the file and turn on the context. `Application` is the `MApplication` that your game receives.
+
+```cpp
+if (const TResult<void> Added = Application.AddInputActions(InputActions); Added.IsError())
+{
+    FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
+    return;
+}
+Application.GetInput().ActivateContext("Play");
+```
+
+### 3. Read the action
+
+Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
+
+```cpp
+void MPlayer::OnSetup()
 {
     Input = GetWorld().GetSubsystem<MInput>();
-    TurnAction = Input->FindAction("Turn");
-    MineAction = Input->FindAction("Mine");
+    JumpAction = Input->FindAction("Jump");
+    MoveAction = Input->FindAction("Move");
 }
 
-void MShipController::OnFixedUpdate(float FixedDeltaTime)
+void MPlayer::OnUpdate(float DeltaTime)
 {
-    const float Turn = Input->GetAxis(TurnAction);
-    const bool bMine = Input->IsActionActive(MineAction);
-    ...
+    if (Input->WasActionPressed(JumpAction))
+    {
+        Jump();
+    }
+    const FVector2 Direction = Input->GetAxis2D(MoveAction);
 }
 ```
 
-| Call | True or gives |
-| --- | --- |
-| `IsActionActive` | while the action fires |
-| `WasActionPressed`, `WasActionReleased` | in the frame it starts or stops |
-| `GetAxis`, `GetAxis2D` | its value |
-| `IsKeyDown`, `WasKeyPressed` | a raw key, for tools and quick tests |
+`Input` is an `MInput*` member, and the two actions are `FInputActionId` members.
 
-## Setting it up
+## Common tasks
 
-The game loads its `.input` asset and turns contexts on:
+### Switch between play and a menu
+
+1. Give the menu its own context, with a higher `Priority` than the play context.
+2. Set `bConsume = true` on each menu action.
+3. Call `ActivateContext("Menu")` when the menu opens.
+4. Call `DeactivateContext("Menu")` when the menu closes.
+
+The menu context reads its inputs first. `bConsume` hides those inputs from the play context, so the key that selects a menu item does not also fire the weapon.
+
+### Use a long press
+
+Set the trigger to `Hold` and give a time in seconds:
+
+```toml
+{ Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.2 }
+```
+
+### Turn a camera with the mouse
+
+Mouse motion is not an action. Read it from `MInput`. Request the mouse in each frame to hide the cursor and keep it in place.
 
 ```cpp
-Application.AddInputActions(View.InputActions);   // an .input asset id
-static constexpr FStringView Needed[] = {"Quit", "Turn", "Mine"};
-if (TResult<void> Found = Input.RequireActions(Needed); Found.IsError())
-{
-    return Found.GetError();                      // "The input actions have no 'Mine'. ..."
-}
-Input.ActivateContext("Game");
-Input.ActivateContext("Flight");                  // when a run starts
-Input.DeactivateContext("Menu");
+Input->CaptureMouse();
+const FVector2 Motion = Input->GetMouseMotion();
 ```
 
-`AddInputActions` hands the asset to `MInput::AddActions(Registry, Id)`, which reads it with `FInputActionFile::Load`; tools can call either. An action whose contexts are all off never fires. While the editor shows the game without giving it the controls, actions are muted.
+### Show the correct key to the player
 
-## Key hints
+`GetActionKeys` returns the inputs of an action as text, such as `W / Up`. It returns gamepad inputs when a gamepad is connected.
 
-Show the player's real bindings instead of writing them into texts. `MInput::GetActionKeys(Action)` gives text such as `W / Up`, or the gamepad inputs while a gamepad is connected. In a game UI screen, `FWidgetKeys::Add(Bindings, Input)` fills `{Keys.<Action>}`, so a widget's text can be `"{Keys.Mine} to mine"` ([Game UI](GameUI.md)).
+### Find missing actions at startup
 
-## A free camera
+Call `RequireActions` with the names that your game uses. It returns an error that contains the first missing name.
 
-The engine's **Free Camera** behavior flies a camera from fixed action names that the game's `.input` file declares, in a `FreeCamera` context, with the keys it likes:
+## Reference
 
-| Action | Type | Does |
+### Context keys
+
+| Key | Default | Meaning |
 | --- | --- | --- |
-| `FreeCameraMove` | Axis2D | flies along the ground: X right, Y forward |
-| `FreeCameraLift` | Axis1D | flies straight up or down |
-| `FreeCameraLook` | Axis2D | turns: X right, Y up |
-| `FreeCameraFast` | Bool | held, flies faster |
+| `Priority` | `0` | The context with the highest number reads its inputs first |
+| `Description` | empty | A note for people |
 
-The context is on while the viewed camera's Free Camera runs. Without those actions the camera stays still and a warning says what is missing ([3D rendering](Rendering3D.md)).
+When two active contexts have the same priority, the one that you activated last reads first.
 
-## Holding the mouse
+### Action keys
 
-For mouse look, ask to hold the mouse in every frame you need it, and read how far it moved:
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Type` | `"Bool"` | The type of value. See the next table |
+| `bConsume` | `false` | Hide the inputs of this action from contexts with a lower priority |
+| `Description` | empty | A note for people |
+| `Bindings` | empty | The list of inputs |
 
-```cpp
-// In OnUpdate, which runs every frame; OnFixedUpdate skips frames, and each skipped one lets go
-MInput& Input = *GetWorld().GetSubsystem<MInput>();
-Input.CaptureMouse();                          // every frame; a frame without it lets go
-const FVector2 Turn = Input.GetMouseMotion();  // this frame's motion, X right, Y down
-```
+| Type | Value | Read it with |
+| --- | --- | --- |
+| `Bool` | On or off | `IsActionActive`, `WasActionPressed`, `WasActionReleased` |
+| `Axis1D` | -1 to 1 | `GetAxis` |
+| `Axis2D` | A vector with a maximum length of 1. X is right and Y is forward | `GetAxis2D` |
 
-The mouse is held from the frame after the request: the cursor hides and stays where it is, and only the motion reads. It goes back where it was when the requests stop, or when the window loses focus. The motion is in window pixels with the system's mouse speed applied, so a held mouse moves as far as the free cursor would; some platforms give raw device counts instead. Mouse motion is not yet an action input.
+### Binding keys
 
-## Trying it
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Input` | necessary | The device and the input, such as `"Keyboard.W"` |
+| `Trigger` | `"Held"` | When the binding fires. See the next table |
+| `HoldSeconds` | `0` | The time for the `Hold` trigger, in seconds |
+| `bNegate` | `false` | Change the sign of the value |
+| `Axis` | `"X"` | The axis that a key drives in an `Axis2D` action |
+| `DeadZone` | `0` | Ignore stick and trigger values below this number |
 
-Open the **Input Monitor** panel from **Window › Debug** in Debug and Development builds, or start the game with `-ShowPanels=Debug.Input`. It lists every context and action with its value and bindings, live, while you press things. A context or action you don't see there is not loaded.
-
-## How it works inside
-
-### A frame of input
-
-```
-frame
-├─ BeginFrame       last frame's devices kept as Previous; mouse motion back to 0; last frame's CaptureMouse takes effect
-├─ PumpEvents       the window hands each platform event to its listeners, the UI and then the input: keys and buttons set or cleared, motion added up, gamepads plugged in or out; then the window holds the mouse while the input does; a close request goes back to the application
-├─ UpdateActions    the gamepad read; every action worked out once, with the frame's real time
-└─ fixed steps, update, drawing: behaviors read the actions as they are now
-```
-
-The devices are an `FInputDeviceState`: a down flag per key, mouse button and gamepad button, and a value per gamepad axis (sticks from −1 to 1 with up and right positive, triggers from 0 to 1). Keys and buttons come from the window's events; key repeats are ignored. The gamepad is read directly once a frame. Only the first connected gamepad is used; when it is unplugged, another connected one takes over.
-
-While the tool UI holds the keyboard or the mouse, presses go to it and not to the game. Releases always reach the game, so no key sticks down, and the developer and console keys always reach it. When the window loses focus every key and button is released.
-
-### Working out the actions
-
-`MInputActions::Update` starts each action at rest, then walks the active contexts from the highest `Priority` down. Of two contexts with the same priority, the one turned on last goes first. For each binding of each action:
-
-1. An input that a binding above consumed reads as released.
-2. The `DeadZone` cuts small values, and what is left is stretched so the value still reaches 1.
-3. The input is **down** when its value (or a stick's length) is at least 0.5. The `Trigger` decides whether the binding fires: `Held` while down, `Pressed` on the frame it goes down, `Released` on the frame it goes up, `Hold` once it has been down `HoldSeconds` in real time.
-4. A firing binding adds to its action's value. A held analog input adds its value; a key, a press or a release adds 1. The amount goes on X or Y as `Axis` says, flipped by `bNegate`.
-
-After an action with `bConsume = true`, every input it binds is consumed for the actions after it, so a lower context reads those inputs as released:
-
-```
-Menu   (10)  MenuUp   Keyboard.W, bConsume   W fires MenuUp, then W is consumed
-Flight  (5)  Thrust   Keyboard.W             W reads as released: Thrust stays off
-                                             the Input panel logs "Keyboard.W → Thrust (blocked: Menu consumes it)"
-```
-
-Last, each action settles by its type. A `Bool` is 1 or 0. An `Axis1D` is clamped to −1..1 and active when it is not 0, so A and D held together cancel out. An `Axis2D` is shortened to length 1 when longer, so a diagonal is not faster. `WasActionPressed` is true when the action is active now and was not last frame; each start and end goes into the Input panel's log, which keeps the last 60. While actions are muted, they are worked out from devices at rest, so held actions end as if released.
-
-An action is one entry however many contexts bind it: the same name in two contexts is one action, and it must have one type. `FindAction` compares names without regard to case and returns an index, so find it once and read by id. `ClearActions` empties the list, and old ids stop being valid.
-
-| Actions worked out once a frame | |
+| Trigger | The binding fires |
 | --- | --- |
-| What it buys | every reader in a frame sees the same values, and reading one is an array lookup by id; consuming and priorities are settled in one place |
-| The catch | the fixed steps run 0 to 5 times a frame, so a press read in `OnFixedUpdate` is seen by every step of its frame and missed in a frame with no step; a key pressed and let go between two frames is never seen. Read presses in `OnUpdate`, or keep them in a member until a step uses them |
-| How to see it | the Input panel: every context and action with its value, and the log of starts, ends and blocked inputs; no Insights counter |
+| `Held` | while the input is down |
+| `Pressed` | in the frame when the input goes down |
+| `Released` | in the frame when the input goes up |
+| `Hold` | while the input is down, after `HoldSeconds` |
 
-## Next
+### Input names
 
-[Guide 9](../Guides/09-ReadingInput.md) adds an action and reads it in a behavior.
+| Device | Names |
+| --- | --- |
+| `Keyboard` | `A` to `Z`, `Num0` to `Num9`, `F1` to `F12`, `Left`, `Right`, `Up`, `Down`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Grave`, `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `LeftAlt`, `RightAlt` |
+| `Mouse` | `Left`, `Right`, `Middle`, `Back`, `Forward` |
+| `Gamepad` buttons | `South`, `East`, `West`, `North`, `Back`, `Guide`, `Start`, `LeftShoulder`, `RightShoulder`, `LeftStickButton`, `RightStickButton`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |
+| `Gamepad` axes | `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, `LeftTrigger`, `RightTrigger` |
+| `Gamepad` sticks | `LeftStick`, `RightStick` |
+
+A key name is a position on a US keyboard. A gamepad button name is also a position: `South` is A on an Xbox gamepad and Cross on a PlayStation gamepad.
+
+## How it works
+
+In each frame, the application does these steps before it updates the world:
+
+1. It sends the window events to the UI. Input that the UI does not use goes to `MInput`.
+2. It reads the gamepad.
+3. It reads the active contexts, from the highest priority to the lowest.
+4. It adds the values of all bindings that fire, and limits the sum to the range of the action type.
+
+## Debug
+
+Open **Window > Debug > Input Monitor** in the editor. It shows the contexts, the actions, and the inputs that a context blocked.
+
+## Limits
+
+- The engine reads one gamepad at a time.
+- `WasActionPressed` is true for one frame. Read it in `OnUpdate`. A frame can contain zero or many fixed steps, so `OnFixedUpdate` can miss it or see it two times.
+- A stick or a trigger counts as down at half of its range. Below that, its action gives 0.
+- Two opposite keys that the player holds together give 0.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MInput` | Holds the state of the devices and gives the actions to the game |
+| `MInputActions` | Calculates the actions from the contexts and bindings |
+| `FInputActionFile` | Reads and checks `.input` files |
+| `MFreeCamera` | A behavior that flies a camera with input actions |
+
+The module is in `Engine/Source/Engine/Input`.
