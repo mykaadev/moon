@@ -60,13 +60,29 @@ private: // Types
     struct FPreset final
     {
         /** The name shown in menus */
-        FStringView Name;
+        FString Name;
+
+        /** Where the menu lists it, lowest first */
+        int64 Order = 0;
 
         /** The layout file's text */
         FStringView Text;
     };
 
+    // A preset file embedded while building
+    struct FPresetFile final
+    {
+        /** The file's path from its module's folder, for error messages */
+        FStringView Path;
+
+        /** The file's text */
+        FStringView Text;
+    };
+
 private: // Functions
+    /** Every preset file in the Config/Layouts folder of the program and of the modules it links */
+    [[nodiscard]] static TArrayView<const FPresetFile> GetPresetFiles();
+
     /** The presets, in menu order */
     [[nodiscard]] static TArrayView<const FPreset> GetPresets();
 

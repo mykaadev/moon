@@ -47,8 +47,8 @@ FUIChipColors FUIStyles::GetChipColors(const FUIStyle& Style, EUITone Tone)
     case EUITone::Ok:      return {Style.Colors.ChipOk, Style.Colors.ChipOkText};
     case EUITone::Warning: return {Style.Colors.ChipWarning, Style.Colors.ChipWarningText};
     case EUITone::Error:   return {Style.Colors.ChipError, Style.Colors.ChipErrorText};
-    case EUITone::Agent:   return {Style.Colors.ChipAgent, Style.Colors.ChipAgentText};
-    case EUITone::Prefab:  return {Style.Colors.ChipPrefab, Style.Colors.ChipPrefabText};
+    case EUITone::Special: return {Style.Colors.ChipSpecial, Style.Colors.ChipSpecialText};
+    case EUITone::Code:    return {Style.Colors.ChipCode, Style.Colors.ChipCodeText};
     }
     return {Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText};
 }
@@ -66,8 +66,8 @@ FColor FUIStyles::GetToneColor(const FUIStyle& Style, EUITone Tone)
     case EUITone::Ok:      return Style.Colors.Ok;
     case EUITone::Warning: return Style.Colors.Warning;
     case EUITone::Error:   return Style.Colors.Error;
-    case EUITone::Agent:   return Style.Colors.Agent;
-    case EUITone::Prefab:  return Style.Colors.Prefab;
+    case EUITone::Special: return Style.Colors.Special;
+    case EUITone::Code:    return Style.Colors.Code;
     }
     return Style.Colors.Text;
 }
@@ -166,13 +166,41 @@ FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind
     return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
 }
 
+FColor FUIStyles::GetHueColor(const FUIStyle& Style, EUIHue Hue)
+{
+    switch (Hue)
+    {
+    case EUIHue::Gray:   return Style.Colors.HueGray;
+    case EUIHue::Blue:   return Style.Colors.HueBlue;
+    case EUIHue::Steel:  return Style.Colors.HueSteel;
+    case EUIHue::Cyan:   return Style.Colors.HueCyan;
+    case EUIHue::Teal:   return Style.Colors.HueTeal;
+    case EUIHue::Mint:   return Style.Colors.HueMint;
+    case EUIHue::Green:  return Style.Colors.HueGreen;
+    case EUIHue::Sand:   return Style.Colors.HueSand;
+    case EUIHue::Gold:   return Style.Colors.HueGold;
+    case EUIHue::Amber:  return Style.Colors.HueAmber;
+    case EUIHue::Orange: return Style.Colors.HueOrange;
+    case EUIHue::Pink:   return Style.Colors.HuePink;
+    case EUIHue::Violet: return Style.Colors.HueViolet;
+    }
+    return Style.Colors.HueGray;
+}
+
+uint32 FUIStyles::GetIconGlyph(EUIIcon Icon)
+{
+    static_assert(GetArrayCount(IconGlyphs) == static_cast<int32>(EUIIcon::Count), "Every EUIIcon needs a character, in its order.");
+    const uint8 Index = static_cast<uint8>(Icon);
+    return Index < static_cast<uint8>(EUIIcon::Count) ? IconGlyphs[Index] : 0;
+}
+
 EUIIcon FUIStyles::GetMessageIcon(EUITone Tone)
 {
     switch (Tone)
     {
-    case EUITone::Error:   return EUIIcon::Error;
-    case EUITone::Warning: return EUIIcon::Warning;
-    case EUITone::Ok:      return EUIIcon::Success;
+    case EUITone::Error:   return EUIIcon::CircleAlert;
+    case EUITone::Warning: return EUIIcon::TriangleAlert;
+    case EUITone::Ok:      return EUIIcon::CircleCheck;
     default:               return EUIIcon::Info;
     }
 }

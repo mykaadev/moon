@@ -29,7 +29,7 @@ void SEditorToolbar::Draw()
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
         const float PaletteWidth = SUI::Scaled(240.0f);
         const float EndWidth = PaletteWidth + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
-            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Build) + SUI::GetButtonWidth(Bar.Configuration)
+            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Hammer) + SUI::GetButtonWidth(Bar.Configuration)
             + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(1.0f);
         DrawPlayControls(EndWidth);
         DrawBarEnd(Bar, EndWidth, PaletteWidth);
@@ -58,7 +58,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     // Build & Run, and beside it the configuration that opens the build menu
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
-    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Build))
+    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Hammer))
     {
         FMainWindow::PressBuild(Editor);
     }
@@ -152,7 +152,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         {
             const SUIDisabledScope Disabled(!Play.bCanStep);
             SUI::AlignMiddle(SUI::GetFieldHeight());
-            if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
+            if (SUI::ToolButton("", EUIIcon::SkipForward, EUITone::Normal))
             {
                 Editor.RunCommand("play.step");
             }
@@ -160,7 +160,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         SUI::Tooltip(Play.bCanStep ? FStringView("Step\nRuns the game for one frame.") : FStringView("Step\nPause first."));
         SUI::SameLine(2.0f);
         SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))
+        if (SUI::ToolButton("", EUIIcon::Square, EUITone::Error))
         {
             Editor.RunCommand("play.stop");
         }

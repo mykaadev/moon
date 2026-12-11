@@ -1,5 +1,6 @@
 #include "MainWindow/Library/FMainWindow.h"
 
+#include "Application/FApplicationPanels.h"
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/MAssetRegistry.h"
@@ -32,14 +33,14 @@
 #include "ViewportPanel/Library/FViewport.h"
 
 /** The panels people work in, after the Content Browser in the Window menu */
-static constexpr FStringView WorkPanels[] = {FEditorPanels::Outliner.GetText(), FEditorPanels::Details.GetText(), "Debug.Output", FEditorPanels::Problems.GetText()};
+static constexpr FName WorkPanels[] = {FEditorPanels::Outliner, FEditorPanels::Details, FApplicationPanels::Output, FEditorPanels::Problems};
 
 /** The engine's debug tools, first in Window, Debug */
-static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
+static constexpr FName DebugPanels[] = {FApplicationPanels::Stats, FApplicationPanels::Insights, FApplicationPanels::ConsoleVariables, FApplicationPanels::Input};
 
 /** The editor's panels that other places open: the view, the scene list, the history, the asset viewer */
-static constexpr FStringView UnlistedPanels[] = {FEditorPanels::Viewport.GetText(), FEditorPanels::Scenes.GetText(),
-    FEditorPanels::History.GetText(), FEditorPanels::PrefabInstances.GetText(), FEditorPanels::AssetViewer.GetText(), FEditorPanels::ProjectSettings.GetText()};
+static constexpr FName UnlistedPanels[] = {FEditorPanels::Viewport, FEditorPanels::Scenes, FEditorPanels::History,
+    FEditorPanels::PrefabInstances, FEditorPanels::AssetViewer, FEditorPanels::ProjectSettings};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
@@ -140,16 +141,16 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
         FSceneDialogs::SaveAll(Editor);
         break;
     case EMainWindowAction::FocusPanel:
-        Editor.GetApplication().GetUI().FocusPanel(Item.Value);
+        Editor.GetApplication().GetUI().FocusPanel(FName::FromRuntime(Item.Value));
         break;
     case EMainWindowAction::TogglePanel:
-        if (MUIContext& UI = Editor.GetApplication().GetUI(); UI.IsPanelShown(Item.Value))
+        if (MUIContext& UI = Editor.GetApplication().GetUI(); UI.IsPanelShown(FName::FromRuntime(Item.Value)))
         {
-            UI.GetPanels().SetOpen(Item.Value, false);
+            UI.GetPanels().SetOpen(FName::FromRuntime(Item.Value), false);
         }
         else
         {
-            UI.FocusPanel(Item.Value);
+            UI.FocusPanel(FName::FromRuntime(Item.Value));
         }
         break;
     case EMainWindowAction::AddComponent:
@@ -399,15 +400,15 @@ TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     TArray<FMenuItem> Items;
     FMenuItem Content = FMenus::Command(Editor, "content.toggle");
-    Content.bChecked = Panels.IsOpen(FEditorPanels::ContentBrowser.GetText());
+    Content.bChecked = Panels.IsOpen(FEditorPanels::ContentBrowser);
     Items.Add(MoveTemp(Content));
-    for (const FStringView Panel : WorkPanels)
+    for (const FName Panel : WorkPanels)
     {
         AddPanelItem(Items, Editor, Panel);
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::SubmenuBegin("Debug"));
-    for (const FStringView Panel : DebugPanels)
+    for (const FName Panel : DebugPanels)
     {
         AddPanelItem(Items, Editor, Panel);
     }
@@ -450,26 +451,25 @@ TArray<FMenuItem> FMainWindow::BuildHelpMenu()
     return Items;
 }
 
-void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Panel)
+void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FName Panel)
 {
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     if (const FUIPanelDesc* const Desc = Panels.FindDesc(Panel))
     {
-        Items.Add(Action(Desc->Title, EMainWindowAction::TogglePanel, Panel, true, Panels.IsOpen(Panel)));
+        Items.Add(Action(Desc->Title, EMainWindowAction::TogglePanel, Panel.GetText(), true, Panels.IsOpen(Panel)));
     }
 }
 
-bool FMainWindow::IsProjectPanel(FStringView Panel)
+bool FMainWindow::IsProjectPanel(FName Panel)
 {
     // Every panel of the editor and the engine has its own place in the menu, or none
-    if (Panel == FEditorPanels::ContentBrowser.GetText())
+    if (Panel == FEditorPanels::ContentBrowser)
     {
         return false;
     }
-    for (const TArrayView<const FStringView> Known :
-        {TArrayView<const FStringView>(WorkPanels), TArrayView<const FStringView>(DebugPanels), TArrayView<const FStringView>(UnlistedPanels)})
+    for (const TArrayView<const FName> Known : {TArrayView<const FName>(WorkPanels), TArrayView<const FName>(DebugPanels), TArrayView<const FName>(UnlistedPanels)})
     {
-        for (const FStringView Id : Known)
+        for (const FName Id : Known)
         {
             if (Id == Panel)
             {

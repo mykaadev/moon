@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "SceneMenu/SceneMenuTypes.h"
+#include "Strings/FName.h"
 
 // The engine's test bench: a scene for each feature, in the feature's folder. Tab opens the scene
 // menu, which opens another scene; -Open=Shadows/CutoutShadow starts in one and -SceneMenu starts
@@ -80,7 +81,7 @@ private: // Variables
     static constexpr FStringView InputActionsId = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b";
 
     /** The id of the square's debug panel */
-    static constexpr FStringView PanelId = "Sandbox.Square";
+    static constexpr FName PanelId{"Sandbox.Square"};
 
     /** The input context that is always on: Quit */
     static constexpr FStringView GameContext = "Game";

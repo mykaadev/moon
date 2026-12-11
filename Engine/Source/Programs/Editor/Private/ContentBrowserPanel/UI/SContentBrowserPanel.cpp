@@ -42,7 +42,7 @@ void SContentBrowserPanel::OnStop()
 TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::ContentBrowser.GetText()),
+        .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
         .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Folder,
@@ -151,7 +151,7 @@ void SContentBrowserPanel::DrawSearchAndImport()
     SUI::SameLine();
     const int32 Filters = Data.TypeFilters.Num();
     const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
-    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Funnel, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.Filter");
     }
@@ -170,7 +170,7 @@ void SContentBrowserPanel::DrawSearchAndImport()
     }
     SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More\nTile Size.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nTile Size.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.More");
     }
@@ -463,7 +463,7 @@ void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
     }
     for (const FContentReferenceView& Reference : Details.References)
     {
-        SUI::Icon(EUIIcon::Reference, EUITone::Faint);
+        SUI::Icon(EUIIcon::Link, EUITone::Faint);
         SUI::SameLine(5.0f);
         SUI::Text(Reference.Where, EUITone::Normal);
         SUI::SameLine();

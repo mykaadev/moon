@@ -352,7 +352,7 @@ void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
     // The name field is in the Outliner's row, so the Outliner comes to the front
     if (Data.Renaming.IsValid())
     {
-        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Outliner.GetText());
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Outliner);
     }
 }
 

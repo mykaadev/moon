@@ -2,6 +2,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Application/UI/SViewMenu.h"
     #include "DeveloperTools/Library/FDeveloperTools.h"
@@ -9,10 +10,6 @@
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
-
-// Ids of the engine's panels
-static constexpr FStringView StatsPanelId = "Debug.Stats";
-static constexpr FStringView LogPanelId = "Debug.Output";
 
 SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey)
     : Application(InApplication), Console(InApplication, InConsoleKey), InputPanel(InApplication), Insights(InApplication)
@@ -39,7 +36,7 @@ void SDeveloperTools::Start()
 {
     MUIPanelRegistry& Panels = Application.GetUI().GetPanels();
     Panels.Register({
-        .Id = FString(StatsPanelId),
+        .Id = FApplicationPanels::Stats,
         .Title = "Stats",
         .Group = "Debug",
         .Icon = EUIIcon::Info,
@@ -51,7 +48,7 @@ void SDeveloperTools::Start()
     },
     });
     Panels.Register({
-        .Id = FString(LogPanelId),
+        .Id = FApplicationPanels::Output,
         .Title = "Output Log",
         .Group = "Debug",
         .Icon = EUIIcon::Terminal,
@@ -69,8 +66,8 @@ void SDeveloperTools::Start()
 
 SDeveloperTools::~SDeveloperTools()
 {
-    Application.GetUI().GetPanels().Unregister(StatsPanelId);
-    Application.GetUI().GetPanels().Unregister(LogPanelId);
+    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Stats);
+    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Output);
     Console.Stop();
     InputPanel.Stop();
     Insights.Stop();
@@ -150,7 +147,7 @@ void SDeveloperTools::DrawLogPanel()
     }
     SUI::SameLine();
     const FString Count = FString::Format("{} of {} lines", Log.Shown.Num(), Log.Total);
-    const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Delete) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
+    const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Trash) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - EndWidth);
     FString Filter = Data.LogFilter;
     if (SUI::SearchBox("Filter", Filter, "Filter"))
@@ -158,7 +155,7 @@ void SDeveloperTools::DrawLogPanel()
         FDeveloperTools::SetLogFilter(Data, Filter);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Delete, "Clear the log"))
+    if (SUI::IconButton(EUIIcon::Trash, "Clear the log"))
     {
         FDeveloperTools::ClearLog(LogHistory);
     }

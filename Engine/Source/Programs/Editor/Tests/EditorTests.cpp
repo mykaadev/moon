@@ -10,6 +10,7 @@
 #include "Scripts/Data/FEditorScriptData.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Tasks/Library/FEditorTasks.h"
+#include "UI/Library/FUILayouts.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
@@ -308,4 +309,19 @@ TEST_CASE("A command file's report lists each line, the pictures saved and wheth
     Data.Records.Add({.Line = "entity.fly", .Result = "No command 'entity.fly'.", .bSucceeded = false});
     CHECK(FEditorScripts::MakeReport(Data, {}).Contains(R"("ok":false,"lines")"));
     CHECK(FEditorScripts::MakeReport({}, "No such file.").EndsWith(R"("error":"No such file."})"));
+}
+
+TEST_CASE("The editor gets the presets of its own folder and of the modules it links, in menu order")
+{
+    const TArray<FString> Names = FUILayouts::GetNames("");
+    REQUIRE(Names.Num() == 3);
+    CHECK(Names[0] == FString("Default"));
+    CHECK(Names[1] == FString("Level design"));
+    CHECK(Names[2] == FString("Insights"));
+    for (const FString& Name : Names)
+    {
+        CHECK(FUILayouts::Find(Name, "").IsOk());
+        CHECK(FUILayouts::CheckName(Name).IsError());
+    }
+    CHECK(FUILayouts::IsPreset("level DESIGN"));
 }

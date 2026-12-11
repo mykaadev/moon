@@ -18,18 +18,18 @@ void MUIContext::KeepPanelsShown(bool bKeep)
     bPanelsVisible = bPanelsVisible || bKeep;
 }
 
-const FUIPanel* MUIContext::FindPanel(FStringView Id) const
+const FUIPanel* MUIContext::FindPanel(FName Id) const
 {
     return Panels.Find(Id);
 }
 
-void MUIContext::FocusPanel(FStringView Id)
+void MUIContext::FocusPanel(FName Id)
 {
     // A panel that registers later opens in front
     const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr)
     {
-        PanelsToFocus.Add(FString(Id));
+        PanelsToFocus.Add(Panels.KeepId(Id));
         return;
     }
 
@@ -51,10 +51,10 @@ void MUIContext::FocusPanel(FStringView Id)
         }
     }
     Panels.SetOpen(Id, true);
-    PanelsToFocus.Add(FString(Id));
+    PanelsToFocus.Add(Panel->Desc.Id);
 }
 
-bool MUIContext::IsPanelInFront(FStringView Id) const
+bool MUIContext::IsPanelInFront(FName Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr || !Panel->bOpen)
@@ -69,7 +69,7 @@ bool MUIContext::IsPanelInFront(FStringView Id) const
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
 }
 
-FString MUIContext::FindPanelInFrontOf(FStringView Id) const
+FName MUIContext::FindPanelInFrontOf(FName Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);
     const ImGuiWindow* const Window =
@@ -89,9 +89,9 @@ FString MUIContext::FindPanelInFrontOf(FStringView Id) const
     return {};
 }
 
-void MUIContext::MovePanel(FStringView Id, EUIDock Dock)
+void MUIContext::MovePanel(FName Id, EUIDock Dock)
 {
-    PendingMoves.Add(FString(Id), Dock);
+    PendingMoves.Add(Panels.KeepId(Id), Dock);
 }
 
 void MUIContext::DrawPanels()
@@ -105,9 +105,17 @@ void MUIContext::DrawPanels()
     const TArray<FUIPanel>& List = Panels.GetPanels();
     for (int32 Index = 0; Index < List.Num(); ++Index)
     {
-        if (List[Index].bOpen)
+        if (!List[Index].bOpen)
         {
-            DrawPanel(List[Index]);
+            continue;
+        }
+
+        // Creating may register or remove panels, which moves the list: find the panel again by its id
+        const FName Id = List[Index].Desc.Id;
+        Panels.CreateOnce(Id);
+        if (const FUIPanel* const Panel = Panels.Find(Id); Panel != nullptr)
+        {
+            DrawPanel(*Panel);
         }
     }
     UpdateLayoutModified();
@@ -213,12 +221,12 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         {
             continue;
         }
-        Panels.SetOpen(Id, true);
-        PanelsToFocus.Add(Id);
+        Panels.SetOpen(Panel->Desc.Id, true);
+        PanelsToFocus.Add(Panel->Desc.Id);
         if (Dock == EUIDock::Floating)
         {
             const FVector2 Size{360.0f, 260.0f};
-            PendingFloating.Add(Id, FUILayoutFloating{Id, GetFloatPosition(Panel->Desc, Size), Size});
+            PendingFloating.Add(Panel->Desc.Id, FUILayoutFloating{FString(Panel->Desc.Id.GetText()), GetFloatPosition(Panel->Desc, Size), Size});
         }
         else
         {
@@ -257,7 +265,7 @@ uint32 MUIContext::TakeKeptNode(const FUIPanelDesc& Desc)
     {
         const int32 Index = Tabs.IndexOfByPredicate([&Desc](const FString& Tab)
         {
-            return Desc.HasId(Tab);
+            return Desc.HasId(FName::FromRuntime(Tab));
         });
         if (Index != IndexNone && ImGui::DockBuilderGetNode(Node) != nullptr)
         {
@@ -291,7 +299,7 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         return;
     }
-    const FString Id = Panel.Desc.Id;
+    const FName Id = Panel.Desc.Id;
     const TOptional<EUIDock> Dock = GetPanelDock(Panel.Desc);
     const bool bHasOtherTabs = DockNode != nullptr && DockNode->Windows.Size > 1;
     const auto IsAt = [&Dock](EUIDock Place)
@@ -333,14 +341,20 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
     }
+    if (Panel.Desc.TabMenu)
+    {
+        // A copy: the menu's items may register panels, which may move the panel
+        const TFunction<void()> TabMenu = Panel.Desc.TabMenu;
+        TabMenu();
+    }
     if (TabMenuExtension)
     {
-        TabMenuExtension(Id);
+        TabMenuExtension(Id.GetText());
     }
     ImGui::EndPopup();
 }
 
-void MUIContext::CloseOtherTabs(FStringView Id, uint32 DockId)
+void MUIContext::CloseOtherTabs(FName Id, uint32 DockId)
 {
     for (const FUIPanel& Other : Panels.GetPanels())
     {
@@ -373,7 +387,7 @@ TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
     return {};
 }
 
-bool MUIContext::IsPanelShown(FStringView Id) const
+bool MUIContext::IsPanelShown(FName Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr || !Panel->bOpen)
@@ -384,7 +398,7 @@ bool MUIContext::IsPanelShown(FStringView Id) const
     return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
 }
 
-bool MUIContext::FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const
+bool MUIContext::FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const
 {
     if (!IsPanelShown(Id))
     {

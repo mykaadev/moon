@@ -121,17 +121,14 @@ TEST_CASE("A layout's shape names its splits, tabs, floating and open panels, wi
     CHECK(FUILayouts::GetShape(Layout) == Shape);
 }
 
-TEST_CASE("Every preset layout parses, and its name cannot name a saved layout")
+TEST_CASE("The UI module's preset is Default, and a preset's name cannot name a saved layout")
 {
     const TArray<FString> Names = FUILayouts::GetNames("");
-    CHECK(Names.Num() == 3);
-    for (const FString& Name : Names)
-    {
-        CHECK(FUILayouts::IsPreset(Name));
-        CHECK(FUILayouts::Find(Name, "").IsOk());
-        CHECK(FUILayouts::CheckName(Name).IsError());
-    }
-    CHECK(FUILayouts::IsPreset("level DESIGN"));
+    REQUIRE(Names.Num() == 1);
+    CHECK(Names[0] == FString("Default"));
+    CHECK(FUILayouts::IsPreset("dEFAULT"));
+    CHECK(FUILayouts::Find("Default", "").IsOk());
+    CHECK(FUILayouts::CheckName("Default").IsError());
     CHECK(FUILayouts::Find("Mine", "").IsError());
 }
 

@@ -6,19 +6,6 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
-// The engine's preset layouts, compiled into the program
-static constexpr unsigned char DefaultLayoutData[] = {
-#embed "../../../../../../Config/Layouts/Default.toml"
-};
-
-static constexpr unsigned char LevelDesignLayoutData[] = {
-#embed "../../../../../../Config/Layouts/LevelDesign.toml"
-};
-
-static constexpr unsigned char InsightsLayoutData[] = {
-#embed "../../../../../../Config/Layouts/Insights.toml"
-};
-
 TResult<FUILayout> FUILayouts::Parse(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Parsed = FTomlNode::Parse(Text, FileName);
@@ -235,15 +222,31 @@ FString FUILayouts::GetShape(const FUILayout& Layout)
 
 TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
 {
-    const auto AsText = [](TArrayView<const unsigned char> Bytes)
+    // Each file names itself and its place in the menu; both are unique
+    static const TArray<FPreset> Presets = []
     {
-        return FStringView(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num());
-    };
-    static const FPreset Presets[] = {
-        {"Default", AsText(DefaultLayoutData)},
-        {"Level design", AsText(LevelDesignLayoutData)},
-        {"Insights", AsText(InsightsLayoutData)},
-    };
+        TArray<FPreset> Read;
+        for (const FPresetFile& File : GetPresetFiles())
+        {
+            const TResult<FTomlNode> Parsed = FTomlNode::Parse(File.Text, File.Path);
+            ENGINE_CHECKF(Parsed.IsOk(), "The preset layout '{}' does not parse.", File.Path);
+            const FTomlNode Layout = Parsed.IsOk() ? Parsed.GetValue()["Layout"] : FTomlNode();
+            const TOptional<FString> Name = Layout["Name"].GetString();
+            const TOptional<int64> Order = Layout["Order"].GetInteger();
+            ENGINE_CHECKF(Name.IsSet() && Order.IsSet(), "The preset layout '{}' needs a Name and an Order.", File.Path);
+            for (const FPreset& Other : Read)
+            {
+                ENGINE_CHECKF(!Other.Name.Equals(Name.Get(""), ECaseSensitivity::Insensitive), "Two preset layouts are named '{}'.", Other.Name);
+                ENGINE_CHECKF(Other.Order != Order.Get(0), "The preset layout '{}' has the Order of '{}'.", File.Path, Other.Name);
+            }
+            Read.Add({Name.Get(""), Order.Get(0), File.Text});
+        }
+        Read.StableSort([](const FPreset& A, const FPreset& B)
+        {
+            return A.Order < B.Order;
+        });
+        return Read;
+    }();
     return Presets;
 }
 

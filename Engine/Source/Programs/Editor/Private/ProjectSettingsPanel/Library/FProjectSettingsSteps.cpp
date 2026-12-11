@@ -99,7 +99,7 @@ EUITone FProjectSettingsSteps::GetLayerTone(ESettingLayer Layer)
         return EUITone::Ok;
     case ESettingLayer::CommandLine:
     case ESettingLayer::Console:
-        return EUITone::Prefab;
+        return EUITone::Code;
     }
     return EUITone::Muted;
 }

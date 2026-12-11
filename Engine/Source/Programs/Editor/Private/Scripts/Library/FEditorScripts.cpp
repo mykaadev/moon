@@ -148,7 +148,8 @@ void FEditorScripts::Register(MEditor& Editor)
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
                        "item of that name, that entity is selected, the Content Browser has that asset selected, "
-                       "that document is in front, the panels show, a sound plays, or that playing entity moved; "
+                       "that document or panel is in front, the panels show, a sound plays, or that playing entity "
+                       "moved; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
@@ -158,6 +159,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "browsed", .Type = "asset", .Description = "The asset the Content Browser has selected, such as Meshes/CellCard"},
                 {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
                 {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
+                {.Name = "front", .Type = "panel id", .Description = "A panel that is open and in front of its dock, such as Scene.History"},
                 {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
                 {.Name = "sound", .Type = "bool", .Description = "Expect a sound playing; with --missing, none"},
                 {.Name = "moved", .Type = "bool", .Description = "With --entity, while playing: expect it to stand elsewhere than in the scene"},
@@ -352,6 +354,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString::Format("document '{}' in front", *Document);
         bFound = Editor.GetActiveFile().GetName() == *Document;
     }
+    else if (const FString* const Panel = Arguments.Find("front"))
+    {
+        What = FString::Format("panel '{}' in front", *Panel);
+        bFound = Editor.GetApplication().GetUI().IsPanelInFront(FName::FromRuntime(*Panel));
+    }
     else if (Arguments.IsOn("panels"))
     {
         What = FString("panels shown");
@@ -364,7 +371,8 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --panels, --sound, or --menu with --item.");
+        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --front, --panels, --sound, or --menu "
+                         "with --item.");
     }
 
     const bool bMissing = Arguments.IsOn("missing");

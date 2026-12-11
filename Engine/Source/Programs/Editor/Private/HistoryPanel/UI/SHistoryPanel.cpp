@@ -19,7 +19,7 @@ SHistoryPanel::SHistoryPanel(MEditor& InEditor)
 TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::History.GetText()),
+        .Id = FEditorPanels::History,
         .OldIds = {"Level.History"},
         .Title = "History",
         .Group = FString(FEditorMenus::Scene.GetText()),
@@ -112,9 +112,9 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
         const float ChipHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(2.0f);
         const float ChipTop = (Size.Y - ChipHeight) * 0.5f;
         Canvas.FillRect({X, ChipTop}, {X + ChipWidth, ChipTop + ChipHeight},
-            (bConsole ? Colors.ChipPrefab : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
+            (bConsole ? Colors.ChipCode : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
         Canvas.Text({X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)}, Source,
-            (bConsole ? Colors.ChipPrefabText : Colors.ChipAccentText).WithAlpha(Alpha));
+            (bConsole ? Colors.ChipCodeText : Colors.ChipAccentText).WithAlpha(Alpha));
         X += ChipWidth + Gap;
     }
 

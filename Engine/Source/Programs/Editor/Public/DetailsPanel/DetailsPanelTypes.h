@@ -51,7 +51,7 @@ enum class EDetailsPage : uint8
 struct FDetailsHeaderView final
 {
     /** The icon of the entity's kind */
-    EUIIcon Icon = EUIIcon::Entity;
+    EUIIcon Icon = EUIIcon::Box;
 
     /** The icon's color, the color of the entity's main component */
     FColor IconColor{};

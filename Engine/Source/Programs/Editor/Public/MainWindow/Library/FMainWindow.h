@@ -84,8 +84,8 @@ private: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
     /** Adds an item that shows or closes the panel Panel, checked while it is open, when the panel exists */
-    static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Panel);
+    static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FName Panel);
 
     /** Whether the panel Panel comes from the project rather than from the editor or the engine */
-    [[nodiscard]] static bool IsProjectPanel(FStringView Panel);
+    [[nodiscard]] static bool IsProjectPanel(FName Panel);
 };

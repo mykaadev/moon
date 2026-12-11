@@ -3,6 +3,7 @@
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Insights/Library/FInsights.h"
+    #include "UI/Library/FUIStyles.h"
 
 TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
 {
@@ -26,7 +27,9 @@ TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
         for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frames[Place]))
         {
             FTraceTimer* Sum = Timers.FindByPredicate([&Timer](const FTraceTimer& Candidate)
-                { return Candidate.Name == Timer.Name; });
+            {
+                return Candidate.Name == Timer.Name;
+            });
             if (Sum == nullptr)
             {
                 Timers.Add(FTraceTimer{.Name = Timer.Name});
@@ -39,7 +42,9 @@ TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
         }
     }
     Timers.Sort([](const FTraceTimer& Left, const FTraceTimer& Right)
-        { return Left.InclusiveMilliseconds > Right.InclusiveMilliseconds; });
+    {
+        return Left.InclusiveMilliseconds > Right.InclusiveMilliseconds;
+    });
     return Timers;
 }
 
@@ -53,7 +58,9 @@ TArray<FInsightsCounter> FInsightsStats::GetCounters(const FInsightsData& Data)
         {
             const FStringView Name(Counter.Name);
             FInsightsCounter* Found = Counters.FindByPredicate([Name](const FInsightsCounter& Candidate)
-                { return Candidate.Name == Name; });
+            {
+                return Candidate.Name == Name;
+            });
             if (Found == nullptr)
             {
                 Counters.Add({.Name = FString(Name), .Values = {}, .Max = 0.0});
@@ -109,7 +116,9 @@ TArray<FInsightsLane> FInsightsStats::GetLanes(const FTraceFrame& Frame)
     for (const FTraceZone& Zone : Frame.Zones)
     {
         FInsightsLane* Lane = Lanes.FindByPredicate([&Zone](const FInsightsLane& Candidate)
-            { return Candidate.Thread == Zone.Thread; });
+        {
+            return Candidate.Thread == Zone.Thread;
+        });
         if (Lane == nullptr)
         {
             Lanes.Add(FInsightsLane{.Thread = Zone.Thread, .Rows = 1});
@@ -118,7 +127,9 @@ TArray<FInsightsLane> FInsightsStats::GetLanes(const FTraceFrame& Frame)
         Lane->Rows = FMath::Max(Lane->Rows, Zone.Depth + 1);
     }
     Lanes.Sort([](const FInsightsLane& First, const FInsightsLane& Second)
-        { return First.Thread < Second.Thread; });
+    {
+        return First.Thread < Second.Thread;
+    });
     return Lanes;
 }
 
@@ -158,15 +169,18 @@ FString FInsightsStats::FormatMilliseconds(double Milliseconds)
     return FString::Format("{:.2f} ms", Milliseconds);
 }
 
-FColor FInsightsStats::GetZoneColor(FStringView Name)
+FColor FInsightsStats::GetZoneColor(const FUIStyle& Style, FStringView Name)
 {
-    static constexpr uint32 Palette[] = {0x35567F, 0x3E6F54, 0x76592A, 0x5E4785, 0x4E5868, 0x874550, 0x3F6286, 0x57507F};
+    static constexpr EUIHue Hues[] = {EUIHue::Blue, EUIHue::Mint, EUIHue::Amber, EUIHue::Violet, EUIHue::Steel, EUIHue::Pink,
+        EUIHue::Cyan, EUIHue::Violet};
     uint64 Hash = 1469598103934665603ull;
     for (const char Character : Name)
     {
         Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
     }
-    return FColor::FromHex(Palette[Hash % 8]);
+    // Zones stay dark enough for light text on top
+    const EUIHue Hue = Hues[Hash % static_cast<uint64>(GetArrayCount(Hues))];
+    return FColor::Lerp(Style.Colors.Base, FUIStyles::GetHueColor(Style, Hue), 0.45f);
 }
 
 void FInsightsStats::AddFrameDetails(FInsightsDetails& Details, const FTraceFrame& Frame)
@@ -213,7 +227,9 @@ double FInsightsStats::AddBudget(FInsightsDetails& Details, const FTraceFrame& F
         Busy += ZoneMilliseconds;
         const FStringView Name(Zone.Name);
         if (FInsightsBudgetPart* const Part = Details.Budget.FindByPredicate([Name](const FInsightsBudgetPart& Candidate)
-                { return Candidate.Name == Name; }))
+        {
+            return Candidate.Name == Name;
+        }))
         {
             Part->Milliseconds += ZoneMilliseconds;
         }
@@ -223,13 +239,17 @@ double FInsightsStats::AddBudget(FInsightsDetails& Details, const FTraceFrame& F
         }
     }
     Details.Budget.Sort([&Frame](const FInsightsBudgetPart& First, const FInsightsBudgetPart& Second)
-        {
+    {
         const auto StartOf = [&Frame](FStringView Name)
         {
-            const FTraceZone* const Zone = Frame.Zones.FindByPredicate([Name](const FTraceZone& Candidate) { return Candidate.Thread == 0 && Candidate.Depth == 0 && FStringView(Candidate.Name) == Name; });
+            const FTraceZone* const Zone = Frame.Zones.FindByPredicate([Name](const FTraceZone& Candidate)
+            {
+                return Candidate.Thread == 0 && Candidate.Depth == 0 && FStringView(Candidate.Name) == Name;
+            });
             return Zone != nullptr ? Zone->StartNanoseconds : 0ull;
         };
-        return StartOf(First.Name) < StartOf(Second.Name); });
+        return StartOf(First.Name) < StartOf(Second.Name);
+    });
     return Busy;
 }
 
@@ -255,7 +275,9 @@ void FInsightsStats::AddZoneDetails(FInsightsDetails& Details, const FTraceFrame
         }
     }
     Parents.Sort([](const FTraceZone* First, const FTraceZone* Second)
-        { return First->Depth < Second->Depth; });
+    {
+        return First->Depth < Second->Depth;
+    });
     FString Path;
     for (const FTraceZone* const Parent : Parents)
     {

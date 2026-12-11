@@ -46,10 +46,10 @@ EUITone FContentBrowserSteps::GetTone(EAssetType Type)
     case EAssetType::Sound:
         return EUITone::Accent;
     case EAssetType::Prefab:
-        return EUITone::Prefab;
+        return EUITone::Code;
     case EAssetType::Widget:
     case EAssetType::Style:
-        return EUITone::Agent;
+        return EUITone::Special;
     case EAssetType::Flipbook:
         return EUITone::Ok;
     case EAssetType::Mesh:

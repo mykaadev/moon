@@ -59,7 +59,7 @@ void SAssetViewerPanel::OnStop()
 TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::AssetViewer.GetText()),
+        .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
         .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Package,
@@ -305,7 +305,7 @@ void SAssetViewerPanel::DrawBar()
     // At the right: a mesh's Show menu, then the asset's own ⋯ menu
     const bool bShowMenu = Data.Preview.IsValid();
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
-    const float MoreWidth = SUI::GetButtonWidth({}, EUIIcon::More);
+    const float MoreWidth = SUI::GetButtonWidth({}, EUIIcon::Ellipsis);
     SUI::SameLine();
     SUI::AlignRight(bShowMenu ? SUI::GetButtonWidth(ShowLabel) + SUI::Scaled(4.0f) + MoreWidth : MoreWidth);
     if (bShowMenu)
@@ -316,7 +316,7 @@ void SAssetViewerPanel::DrawBar()
         }
         SUI::SameLine(4.0f);
     }
-    if (SUI::IconButton(EUIIcon::More, "More\nBrowse to Asset, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nBrowse to Asset, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("AssetViewer.More");
     }

@@ -19,10 +19,10 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
 {
     // Its tab counts the problems
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::Problems.GetText()),
+        .Id = FEditorPanels::Problems,
         .Title = "Problems",
         .Group = FString(FEditorMenus::Scene.GetText()),
-        .Icon = EUIIcon::Warning,
+        .Icon = EUIIcon::TriangleAlert,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
@@ -46,7 +46,7 @@ void SProblemsPanel::Draw()
     }
     for (const FProblemView& Problem : Problems)
     {
-        SUI::Icon(EUIIcon::Warning, EUITone::Warning);
+        SUI::Icon(EUIIcon::TriangleAlert, EUITone::Warning);
         SUI::SameLine();
         SUI::TextInFont(Problem.Name, EUIFont::Strong);
         SUI::SameLine(4.0f);

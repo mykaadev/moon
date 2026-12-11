@@ -41,5 +41,5 @@ private: // Variables
     class MEditorContext& EditorContext;
 
     /** The ids of the tabs that Start registered */
-    TArray<FString> TabIds;
+    TArray<FName> TabIds;
 };

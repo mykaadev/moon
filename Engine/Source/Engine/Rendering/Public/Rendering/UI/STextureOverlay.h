@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/RenderingTypes.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
 // Draws the textures view over a view while it is on: the textures in GPU memory, largest first,

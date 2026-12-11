@@ -5,6 +5,7 @@
 #include "Input/InputTypes.h"
 #include "Rendering/FCameraView.h"
 #include "Setup/Data/FOutpostGameSettings.h"
+#include "Strings/FName.h"
 #include "World/MEntity.h"
 
 // Outpost: drive a six-wheeled rover around a lunar base at dawn and push the cargo crates into
@@ -91,7 +92,7 @@ private: // Variables
     static constexpr FStringView RequiredActions[] = {"Quit", "PhotoMode", "Reset", "Throttle", "Steer", "Handbrake"};
 
     /** The name of the debug panel */
-    static constexpr FStringView PanelId = "Outpost.Rover";
+    static constexpr FName PanelId{"Outpost.Rover"};
 
     /** The debug drawing category of the autopilot's route */
     static constexpr FStringView RouteCategory = "outpost.route";

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIDockTree.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
@@ -69,22 +70,22 @@ public: // Functions
     [[nodiscard]] bool ArePanelsVisible() const { return bPanelsVisible; }
 
     /** Opens the panel Id and brings it to the front of its dock, in the next frame; opening it does not modify the layout */
-    void FocusPanel(FStringView Id);
+    void FocusPanel(FName Id);
 
     /** True while the panel Id is open and can be seen: the front tab of its stack, or a window of its own */
-    [[nodiscard]] bool IsPanelShown(FStringView Id) const;
+    [[nodiscard]] bool IsPanelShown(FName Id) const;
 
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
-    [[nodiscard]] bool IsPanelInFront(FStringView Id) const;
+    [[nodiscard]] bool IsPanelInFront(FName Id) const;
 
     /** The panel in front of the dock that holds the panel Id, or empty when Id floats or is in front itself */
-    [[nodiscard]] FString FindPanelInFrontOf(FStringView Id) const;
+    [[nodiscard]] FName FindPanelInFrontOf(FName Id) const;
 
     /** The corner and size of the panel Id as last drawn, in pixels of the frame; false while it is not shown */
-    [[nodiscard]] bool FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const;
+    [[nodiscard]] bool FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const;
 
     /** Moves the panel Id to Dock in the next frame; EUIDock::Floating takes it out of its dock */
-    void MovePanel(FStringView Id, EUIDock Dock);
+    void MovePanel(FName Id, EUIDock Dock);
 
     /** Switches to the preset or saved layout Name, in the next frame */
     void ApplyLayout(FStringView Name);
@@ -200,7 +201,7 @@ private: // Functions
     [[nodiscard]] float GetFontSize(EUIFont Font) const;
 
     /** The registered panel Id, or null */
-    [[nodiscard]] const FUIPanel* FindPanel(FStringView Id) const;
+    [[nodiscard]] const FUIPanel* FindPanel(FName Id) const;
 
     /** Draws the dock space and the open panels */
     void DrawPanels();
@@ -233,7 +234,7 @@ private: // Functions
     void DrawTabMenu(const FUIPanel& Panel);
 
     /** Closes the open panels that can close in the dock node DockId, except the panel Id */
-    void CloseOtherTabs(FStringView Id, uint32 DockId);
+    void CloseOtherTabs(FName Id, uint32 DockId);
 
     /** Saves the layout under the typed name and reports it. On failure keeps the reason to show and returns false */
     [[nodiscard]] bool SaveTypedLayout();
@@ -360,16 +361,16 @@ private: // Variables
     TArray<FUILayoutFloating> UnknownFloating;
 
     /** Ids of the panels that the layout has placed */
-    TSet<FString> PlacedPanels;
+    TSet<FName> PlacedPanels;
 
     /** Ids of the panels to bring to the front in the next frame */
-    TSet<FString> PanelsToFocus;
+    TSet<FName> PanelsToFocus;
 
     /** Panels to move in the next frame, and where to */
-    TMap<FString, EUIDock> PendingMoves;
+    TMap<FName, EUIDock> PendingMoves;
 
     /** Floating panels to place in the next frame, by panel id */
-    TMap<FString, FUILayoutFloating> PendingFloating;
+    TMap<FName, FUILayoutFloating> PendingFloating;
 
     /** True while the Save Layout as dialog is open */
     bool bSaveLayoutDialogOpen = false;

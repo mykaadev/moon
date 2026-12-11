@@ -38,10 +38,10 @@ void MSandboxGame::OnStart(MApplication& Application)
         DrawDebugPanel();
     };
     Application.GetUI().GetPanels().Register({
-        .Id = FString(PanelId),
+        .Id = PanelId,
         .Title = "Sandbox",
         .Group = "Sandbox",
-        .Icon = EUIIcon::Entity,
+        .Icon = EUIIcon::Box,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
         .Draw = DrawPanel,

@@ -81,7 +81,7 @@ void SProjectBrowser::DrawNewProjectName(FProjectBrowserData& Data, const TResul
     }
     if (Check.IsError())
     {
-        SUI::Icon(EUIIcon::Error, EUITone::Error);
+        SUI::Icon(EUIIcon::CircleAlert, EUITone::Error);
         SUI::SameLine(6.0f);
         SUI::TextInFont(Check.GetError().Message, EUIFont::Small, EUITone::Error);
     }

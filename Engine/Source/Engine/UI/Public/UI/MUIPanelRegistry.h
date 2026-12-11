@@ -16,26 +16,32 @@ public: // Functions
     /** Makes an empty registry that takes panels at any time */
     MUIPanelRegistry() { bRegistersAfterFreeze = true; }
 
-    /** Adds a panel. Checks that its id is new, naming both modules otherwise */
+    /** Adds a panel. Checks that its id is new, naming both modules otherwise. The registry keeps its own copy of the id texts */
     void Register(FUIPanelDesc Desc);
 
+    /** An id equal to Id whose text the registry keeps while it lives, for ids held longer than their caller's text */
+    [[nodiscard]] FName KeepId(FName Id);
+
     /** Removes the panel Id. Does nothing when there is none */
-    void Unregister(FStringView Id);
+    void Unregister(FName Id);
 
     /** Opens or closes the panel Id */
-    void SetOpen(FStringView Id, bool bOpen);
+    void SetOpen(FName Id, bool bOpen);
+
+    /** Runs the Create of the panel Id when it has not run yet */
+    void CreateOnce(FName Id);
 
     /** True when the panel Id is registered and open */
-    [[nodiscard]] bool IsOpen(FStringView Id) const;
+    [[nodiscard]] bool IsOpen(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null */
-    [[nodiscard]] const FUIPanel* Find(FStringView Id) const;
+    [[nodiscard]] const FUIPanel* Find(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null, to change */
-    [[nodiscard]] FUIPanel* Find(FStringView Id);
+    [[nodiscard]] FUIPanel* Find(FName Id);
 
     /** The description of the registered panel Id, or null */
-    [[nodiscard]] const FUIPanelDesc* FindDesc(FStringView Id) const;
+    [[nodiscard]] const FUIPanelDesc* FindDesc(FName Id) const;
 
     /** True when at least one panel is open */
     [[nodiscard]] bool HasOpenPanels() const;
@@ -61,6 +67,9 @@ public: // Functions
 private: // Variables
     /** The panels, in the order they were registered */
     TArray<FUIPanel> Panels;
+
+    /** The text of every id kept, by its name hash; never removed, so names that view it stay valid */
+    TMap<uint64, TUniquePtr<FString>> KeptIds;
 
     /** Ids saved as open */
     TSet<FString> SavedOpen;

@@ -5,7 +5,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
-#include "GameUI/SWidgetScreen.h"
+#include "GameUI/UI/SWidgetScreen.h"
 #include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUICanvas.h"

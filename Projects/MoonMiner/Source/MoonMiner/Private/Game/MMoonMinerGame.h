@@ -6,6 +6,7 @@
 #include "Game/GameTypes.h"
 #include "Input/InputTypes.h"
 #include "Run/Components/MiningComponents.h"
+#include "Strings/FName.h"
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
 // out. The rules run on the application's world; the game turns actions into controls,
@@ -128,7 +129,7 @@ private: // Variables
         "Quit", "Start", "MenuUp", "MenuDown", "Turn", "Thrust", "Brake", "Mine"};
 
     /** The id of the debug panel */
-    static constexpr FStringView DebugPanelId = "MoonMiner.Run";
+    static constexpr FName DebugPanelId{"MoonMiner.Run"};
 
     /** The console cheat that puts ore in the hold */
     static constexpr FStringView GiveOreCommand = "give ore";

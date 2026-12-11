@@ -4,6 +4,7 @@
 
     #include "Insights/Library/FInsights.h"
     #include "Insights/Library/FInsightsStats.h"
+    #include "UI/Library/FUIStyles.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
 
@@ -221,14 +222,16 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
             continue;
         }
         const int32 LaneIndex = Lanes.IndexOfByPredicate([&Zone](const FInsightsLane& Lane)
-            { return Lane.Thread == Zone.Thread; });
+        {
+            return Lane.Thread == Zone.Thread;
+        });
         const float Y0 = LaneTop[LaneIndex] + SUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * SUI::Scaled(RowHeight);
         const FVector2 Min{X0, Y0};
         const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
 
         const FStringView Name(Zone.Name);
         const bool bDimmed = !Data.HighlightedTimer.IsEmpty() && Name != Data.HighlightedTimer;
-        Canvas.FillRect(Min, Max, bDimmed ? FInsightsStats::GetZoneColor(Name).WithAlpha(80) : FInsightsStats::GetZoneColor(Name), SUI::Scaled(2.0f));
+        Canvas.FillRect(Min, Max, bDimmed ? FInsightsStats::GetZoneColor(SUI::GetStyle(), Name).WithAlpha(80) : FInsightsStats::GetZoneColor(SUI::GetStyle(), Name), SUI::Scaled(2.0f));
         if (Index == Data.SelectedZone)
         {
             Canvas.StrokeRect(Min, Max, Colors.Accent, SUI::Scaled(1.5f), SUI::Scaled(2.0f));
@@ -327,7 +330,7 @@ void SInsightsFrames::DrawTimers(FInsightsData& Data)
         {
             FInsights::HighlightTimer(Data, Timer.Name);
         }
-        SUI::Swatch(FInsightsStats::GetZoneColor(Timer.Name));
+        SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Timer.Name));
         SUI::SameLine(6.0f);
         SUI::Text(Timer.Name);
         SUI::TableColumn();
@@ -365,7 +368,9 @@ void SInsightsFrames::DrawCounterRow(FInsightsData& Data, const FInsightsCounter
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const TArrayView<const FTraceFrame> Frames = FInsights::GetFrames(Data);
     const int32 Selected = FInsights::GetSelectedPlace(Data);
-    static constexpr FColor Lines[] = {FColor::FromHex(0x86A9F4), FColor::FromHex(0x7DCB9A), FColor::FromHex(0xC2A6F4), FColor::FromHex(0xE6B061)};
+    const FUIStyle& Style = SUI::GetStyle();
+    const FColor Lines[] = {FUIStyles::GetHueColor(Style, EUIHue::Blue), FUIStyles::GetHueColor(Style, EUIHue::Mint),
+        FUIStyles::GetHueColor(Style, EUIHue::Violet), FUIStyles::GetHueColor(Style, EUIHue::Amber)};
     const SUICanvas Row(FString::Format("Counter.{}", Index), {SUI::GetAvailableSize().X, SUI::Scaled(44.0f)});
     const FVector2 Size = Row.GetSize();
     const float GraphLeft = SUI::Scaled(180.0f);
@@ -451,13 +456,15 @@ void SInsightsFrames::DrawLog(FInsightsData& Data)
 
 FColor SInsightsFrames::GetSpeedColor(EFrameSpeed Speed)
 {
+    // Fast frames stay quiet beside the frames that need a look
+    const FUIColors& Colors = SUI::GetStyle().Colors;
     switch (Speed)
     {
-    case EFrameSpeed::Fast:       return FColor::FromHex(0x4C7A5E);
-    case EFrameSpeed::OverBudget: return FColor::FromHex(0xB98A3E);
-    case EFrameSpeed::Hitch:      return FColor::FromHex(0xC24A55);
+    case EFrameSpeed::Fast:       return FColor::Lerp(Colors.Base, Colors.Ok, 0.55f);
+    case EFrameSpeed::OverBudget: return FColor::Lerp(Colors.Base, Colors.Warning, 0.8f);
+    case EFrameSpeed::Hitch:      return FColor::Lerp(Colors.Base, Colors.Error, 0.8f);
     }
-    return FColor::FromHex(0x4C7A5E);
+    return FColor::Lerp(Colors.Base, Colors.Ok, 0.55f);
 }
 
 #endif

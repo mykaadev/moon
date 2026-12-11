@@ -35,11 +35,11 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
-        .Id = FString(FEditorPanels::Outliner.GetText()),
+        .Id = FEditorPanels::Outliner,
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
         .Group = FString(FEditorMenus::Scene.GetText()),
-        .Icon = EUIIcon::Entity,
+        .Icon = EUIIcon::Box,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = true,
         .bEdgeToEdge = true,
@@ -49,11 +49,11 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
     },
     });
     Tabs.Add({
-        .Id = FString(FEditorPanels::Scenes.GetText()),
+        .Id = FEditorPanels::Scenes,
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
         .Group = FString(FEditorMenus::Scene.GetText()),
-        .Icon = EUIIcon::Scene,
+        .Icon = EUIIcon::Map,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = false,
         .Draw = [this]()
@@ -92,7 +92,7 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     SUI::SameLine();
     const int32 Filters = FOutliner::CountFilters(Data);
     const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
-    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Funnel, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(FilterMenuId);
     }
@@ -107,7 +107,7 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
         FOutliner::AddEntity(Editor);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(MoreMenuId);
     }
@@ -284,7 +284,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 
     // Visible in the viewport: an eye that hides it there, in the editor only; a hidden row's eye stands out more
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    if (SUI::IconButton(Row.bHidden ? EUIIcon::Hidden : EUIIcon::Visible, "Visible in viewport (editor only)",
+    if (SUI::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, "Visible in viewport (editor only)",
             Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
     {
         FOutliner::ToggleHidden(Editor, Row.Entity);
@@ -338,7 +338,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     if (!Row.Problem.IsEmpty())
     {
         SUI::SameLine(5.0f);
-        SUI::Icon(EUIIcon::Warning, EUITone::Warning);
+        SUI::Icon(EUIIcon::TriangleAlert, EUITone::Warning);
         SUI::Tooltip(Row.Problem);
     }
     if (!Row.bHasChildren)

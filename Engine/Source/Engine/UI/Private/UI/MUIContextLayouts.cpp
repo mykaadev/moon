@@ -26,7 +26,7 @@ void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
         Panels.LoadState(State);
         for (const FString& Id : State.Open)
         {
-            FocusPanel(Id);
+            FocusPanel(FName::FromRuntime(Id));
         }
         SetPanelsVisible(true);
     }

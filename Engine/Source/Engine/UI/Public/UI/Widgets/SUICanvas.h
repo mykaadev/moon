@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIDrop.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
 // Custom drawing over a box, such as a graph, a gizmo or a game's screens, and the mouse over it.

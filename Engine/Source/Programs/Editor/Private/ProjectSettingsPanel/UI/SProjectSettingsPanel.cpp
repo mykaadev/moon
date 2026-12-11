@@ -28,7 +28,7 @@ void SProjectSettingsPanel::OnStop()
 TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::ProjectSettings.GetText()),
+        .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
         .Group = FString(FEditorMenus::Editor.GetText()),
         .Icon = EUIIcon::Settings,
@@ -167,7 +167,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
     SUI::AlignRight(SUI::GetFieldHeight() * 2.0f + SUI::GetItemSpacing().X);
     {
         const SUIDisabledScope Disabled(!Row.bCanReset);
-        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             SMenuList::Notify(FProjectSettings::Reset(Data, Editor, Row.Name));
         }
@@ -255,7 +255,7 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
     else
     {
         SUI::Property("Startup Scene");
-        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Scene);
+        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Map);
         SUI::Tooltip("The scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one");
         SUI::Property("Game Settings");
         DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettingsLabel, File.DataFiles, EUIIcon::File);
@@ -376,7 +376,7 @@ void SProjectSettingsPanel::DrawShortcuts()
             SUI::Tooltip(Row.ConflictTooltip);
         }
         SUI::TableColumn();
-        if (Row.bCanReset && SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (Row.bCanReset && SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             SMenuList::Notify(FProjectSettings::ResetKeys(Editor, Row.Id));
         }

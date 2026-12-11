@@ -125,7 +125,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         Data.bFramed = false;
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
-    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::AssetViewer.GetText());
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::AssetViewer);
     return FCommandResult{.Message = FString::Format("Opened {}.", Name)};
 }
 

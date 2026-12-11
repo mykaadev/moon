@@ -54,3 +54,43 @@ TEST_CASE("The UI module makes the panel registry, which takes panels after the 
     CHECK(Panels.IsOpen("Game.Debug"));
     CHECK(Panels.Find("Game.Debug")->Module == "Program");
 }
+
+TEST_CASE("A panel's Create runs once, and again after it registers anew")
+{
+    MUIPanelRegistry Registry;
+    int32 Created = 0;
+    Registry.Register({.Id = "Game.Map", .Title = "Map", .Create = [&Created]()
+    {
+        ++Created;
+    }});
+    CHECK(Created == 0);
+    Registry.CreateOnce("Game.Map");
+    Registry.CreateOnce("Game.Map");
+    CHECK(Created == 1);
+    CHECK(Registry.Find("Game.Map")->bCreated);
+
+    Registry.Unregister("Game.Map");
+    Registry.Register({.Id = "Game.Map", .Title = "Map", .Create = [&Created]()
+    {
+        ++Created;
+    }});
+    Registry.CreateOnce("Game.Map");
+    CHECK(Created == 2);
+    Registry.CreateOnce("Missing");
+}
+
+TEST_CASE("The registry keeps its own copy of a panel id read at runtime")
+{
+    MUIPanelRegistry Registry;
+    {
+        const FString Read("Game.Inventory");
+        Registry.Register({.Id = FName::FromRuntime(Read), .Title = "Inventory"});
+    }
+    const FUIPanel* const Panel = Registry.Find("game.inventory");
+    REQUIRE(Panel != nullptr);
+    CHECK(Panel->Desc.Id.GetText() == "Game.Inventory");
+
+    // A kept id has the first spelling seen, whatever the letter case asked with
+    const FString Other("GAME.INVENTORY");
+    CHECK(Registry.KeepId(FName::FromRuntime(Other)).GetText() == "Game.Inventory");
+}

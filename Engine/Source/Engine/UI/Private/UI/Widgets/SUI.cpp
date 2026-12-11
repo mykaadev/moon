@@ -191,7 +191,7 @@ FString SUI::IconText(EUIIcon Icon)
     }
 
     // Every icon is in the Basic Multilingual Plane, so its UTF-8 form has three bytes
-    const uint32 Code = static_cast<uint32>(Icon);
+    const uint32 Code = FUIStyles::GetIconGlyph(Icon);
     const char Bytes[3] = {
         static_cast<char>(0xE0 | (Code >> 12)),
         static_cast<char>(0x80 | ((Code >> 6) & 0x3F)),

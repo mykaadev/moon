@@ -253,20 +253,20 @@ TEST_CASE("An entity's kind comes from its main component, and its name, icon an
         EUIIcon Icon;
         FColor Color;
     } Cases[] = {
-        {Sun, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
-        {Sky, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
-        {Lamp, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
-        {Spot, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
-        {Camera, EEntityKind::Camera, "Camera", EUIIcon::Scene, Colors.EntityCamera},
-        {Ground, EEntityKind::Terrain, "Terrain", EUIIcon::Entity, Colors.EntityTerrain},
-        {Rock, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetKinds::GetColor(EAssetType::Mesh)},
-        {Scatter, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetKinds::GetColor(EAssetType::Mesh)},
-        {Area, EEntityKind::Area, "Area", EUIIcon::Entity, Colors.EntityArea},
-        {Sprite, EEntityKind::Sprite, "Sprite", EUIIcon::Sprite, Colors.EntityOther},
-        {Empty, EEntityKind::Entity, "Entity", EUIIcon::Entity, Colors.EntityOther},
-        {LitRock, EEntityKind::Light, "Light", EUIIcon::Entity, Colors.EntityLight},
-        {Crate, EEntityKind::Prefab, "Prefab", EUIIcon::Prefab, FAssetKinds::GetColor(EAssetType::Prefab)},
-        {Part, EEntityKind::Mesh, "Mesh", EUIIcon::Entity, FAssetKinds::GetColor(EAssetType::Mesh)},
+        {Sun, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
+        {Sky, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
+        {Lamp, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
+        {Spot, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
+        {Camera, EEntityKind::Camera, "Camera", EUIIcon::Map, Colors.EntityCamera},
+        {Ground, EEntityKind::Terrain, "Terrain", EUIIcon::Box, Colors.EntityTerrain},
+        {Rock, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
+        {Scatter, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
+        {Area, EEntityKind::Area, "Area", EUIIcon::Box, Colors.EntityArea},
+        {Sprite, EEntityKind::Sprite, "Sprite", EUIIcon::Image, Colors.EntityOther},
+        {Empty, EEntityKind::Entity, "Entity", EUIIcon::Box, Colors.EntityOther},
+        {LitRock, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
+        {Crate, EEntityKind::Prefab, "Prefab", EUIIcon::Layers, FAssetKinds::GetColor(EAssetType::Prefab)},
+        {Part, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
     };
     for (const auto& Case : Cases)
     {

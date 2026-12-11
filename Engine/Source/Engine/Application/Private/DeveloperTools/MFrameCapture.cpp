@@ -33,10 +33,11 @@ MFrameCapture::~MFrameCapture() = default;
 void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)
 {
     FString HiddenPanelId;
-    if (!PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(PanelId))
+    const FName Panel = FName::FromRuntime(PanelId);
+    if (!PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(Panel))
     {
-        HiddenPanelId = Application.GetUI().FindPanelInFrontOf(PanelId);
-        Application.GetUI().FocusPanel(PanelId);
+        HiddenPanelId = FString(Application.GetUI().FindPanelInFrontOf(Panel).GetText());
+        Application.GetUI().FocusPanel(Panel);
     }
     Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .HiddenPanelId = MoveTemp(HiddenPanelId), .OnSaved = MoveTemp(OnSaved)});
 }
@@ -50,7 +51,7 @@ void MFrameCapture::SavePictures()
         FPicture& Picture = Pictures[Index];
 
         // A panel brought to the front shows a frame or two later
-        if (!Picture.PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(Picture.PanelId)
+        if (!Picture.PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(FName::FromRuntime(Picture.PanelId))
             && Picture.FramesWaited < MaxPanelWaitFrames)
         {
             ++Picture.FramesWaited;
@@ -69,7 +70,7 @@ void MFrameCapture::SavePictures()
         }
         if (!Picture.HiddenPanelId.IsEmpty())
         {
-            Application.GetUI().FocusPanel(Picture.HiddenPanelId);
+            Application.GetUI().FocusPanel(FName::FromRuntime(Picture.HiddenPanelId));
         }
         if (Picture.OnSaved)
         {
@@ -103,7 +104,7 @@ TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& 
     }
     FVector2 Position;
     FVector2 Size;
-    if (!Application.GetUI().FindPanelArea(Picture.PanelId, Position, Size))
+    if (!Application.GetUI().FindPanelArea(FName::FromRuntime(Picture.PanelId), Position, Size))
     {
         return MakeError("No picture of the panel '{}' was saved: it is not shown. Check its id in the Window menu.",
             Picture.PanelId);

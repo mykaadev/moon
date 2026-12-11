@@ -8,15 +8,17 @@ A tool panel is a window for developers. Use one to see values while the game ru
 
 ### 1. Register it
 
-Give the panel an id and a function that draws it. Do this when your game starts:
+Give the panel an id and a function that draws it. The id is an `FName` constant of your module, so other code and layout files can name the panel. Do this when your game starts:
 
 ```cpp
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
+static constexpr FName DebugPanelId{"MyGame.Debug"};
+
 #if !ENGINE_BUILD_SHIPPING
     Application.GetUI().GetPanels().Register({
-        .Id = "MyGame.Debug",
+        .Id = DebugPanelId,
         .Title = "My Game",
         .Group = "My Game",
         .bOpenByDefault = true,
@@ -51,7 +53,7 @@ Do this when the game ends:
 
 ```cpp
 #if !ENGINE_BUILD_SHIPPING
-    Application.GetUI().GetPanels().Unregister("MyGame.Debug");
+    Application.GetUI().GetPanels().Unregister(DebugPanelId);
 #endif
 ```
 
@@ -61,6 +63,8 @@ Do this when the game ends:
 - In the game, press **F1** to show the developer panels. Use the **Window** menu to open one.
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
+
+A preset layout is a `.toml` file in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links, so no code registers them and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**; both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`.
 
 ## Common tasks
 
@@ -163,16 +167,21 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `Id` | necessary | A name that no other panel has. The saved layout uses it, so do not change it |
+| `Id` | necessary | An `FName` that no other panel has. The saved layout uses it, so do not change it. Lookups ignore letter case |
 | `Title` | necessary | The text on the tab |
 | `Group` | `General` | The section of the **Window** menu |
+| `MenuOrder` | `0` | The place in its **Window** menu section. Lower numbers come first. Not read yet: the editor's **Window** menu has its own list |
+| `bListed` | on | The **Window** menu shows the panel. Not read yet |
+| `ToggleCommand` | none | The console command that opens and closes the panel. Not read yet |
 | `Icon` | none | The icon on the tab |
 | `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
 | `bEdgeToEdge` | off | Removes the space around the content |
 | `GetCount` | none | A function that returns a number to show on the tab |
+| `Create` | none | A function that runs once, before the first `Draw` |
 | `Draw` | necessary | The function that draws the panel |
+| `TabMenu` | none | A function that adds items to the menu of the tab |
 
 ### Widgets
 

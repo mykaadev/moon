@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIColumn.h"
+#include "UI/Data/FUIDragFloat.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIScopes.h"

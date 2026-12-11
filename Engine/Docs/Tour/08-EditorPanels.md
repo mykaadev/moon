@@ -36,7 +36,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "616e23b8fd3e"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "6faa48efc908"} -->
 
 This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
 
@@ -44,9 +44,9 @@ This is the complete description of the Problems panel: an id, a title, an icon,
 
 ## The panel registry
 
-<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "83ed5ff9cfb0"} -->
+<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "f3b11c7aada0"} -->
 
-The registry keeps the list of panels. Two panels cannot have the same id. The registry also opens the panels that you had open the last time.
+The registry keeps the list of panels. Two panels cannot have the same id, and the registry keeps its own copy of each id. The registry also opens the panels that you had open the last time.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp`](../../Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp)
 
@@ -56,7 +56,7 @@ The registry keeps the list of panels. Two panels cannot have the same id. The r
 
 ## A panel's Draw
 
-<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "a4d014e97b9f"} -->
+<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "37622df03359"} -->
 
 SUI::Button draws a button, and returns true when you click it. The panel only draws, and the library FProblems does the work.
 
@@ -64,7 +64,7 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 
 ## The Window menu
 
-<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FStringView WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "27dc0e769d71"} -->
+<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FName WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "f08a08184d3f"} -->
 
 These lists tell the Window menu where to put each panel.
 
