@@ -10,7 +10,7 @@ For each edit, the editor keeps the entity as it was before and as it is after. 
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 

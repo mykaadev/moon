@@ -10,7 +10,7 @@ The editor is a client of the same application that runs the game. It draws its 
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 

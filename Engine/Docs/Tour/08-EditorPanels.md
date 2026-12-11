@@ -10,7 +10,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 

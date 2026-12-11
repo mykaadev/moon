@@ -10,7 +10,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 

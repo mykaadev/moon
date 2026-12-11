@@ -10,13 +10,13 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 <!-- stop {"id": "main-ed"} -->
 
-## RunEditorProgram
+## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorProgram.cpp", "from": "int RunEditorProgram(", "to": null, "mark": ["bDrawWorld = false", "bLoadStartupScene = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "d1fe5cdc5a5c"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bLoadStartupScene = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "51e2c8998b0b"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world and not to load the first scene. The editor does both itself.
 
-[`Engine/Source/Programs/Editor/Private/EditorProgram.cpp`](../../Source/Programs/Editor/Private/EditorProgram.cpp)
+[`Engine/Source/Programs/Editor/Private/EditorShell.cpp`](../../Source/Programs/Editor/Private/EditorShell.cpp)
 
 ## [MApplication::Create](02-Startup.md#mapplicationcreate)
 

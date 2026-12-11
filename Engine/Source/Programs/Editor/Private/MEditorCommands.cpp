@@ -20,6 +20,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
+#include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -585,6 +586,35 @@ void MEditor::RegisterWindowCommands()
         }
         UI.FocusPanel(FName::FromRuntime(Id));
         return FCommandResult{.Message = FString::Format("Showed {}.", Id)};
+    },
+    });
+    Commands->Register({
+        .Id = "layout.check",
+        .Title = "Check Layout Presets",
+        .Category = "View",
+        .Description = "Fails when a layout preset names a panel that no panel has.",
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        const MUIPanelRegistry& Panels = Application->GetUI().GetPanels();
+        const TArray<FString> Names = FUILayouts::GetNames("");
+        TArray<FString> Unknown;
+        for (const FString& Name : Names)
+        {
+            const TResult<FUILayout> Layout = FUILayouts::Find(Name, "");
+            ENGINE_RETURN_IF_ERROR(Layout);
+            for (const FString& Id : FUILayouts::GetPanelIds(Layout.GetValue()))
+            {
+                if (Panels.FindDesc(FName::FromRuntime(Id)) == nullptr)
+                {
+                    Unknown.Add(FString::Format("{} in {}", Id, Name));
+                }
+            }
+        }
+        if (!Unknown.IsEmpty())
+        {
+            return MakeError("No panel has these ids: {}.", FString::Join(Unknown, ", "));
+        }
+        return FCommandResult{.Message = FString::Format("Every panel that the presets {} name is registered.", FString::Join(Names, ", "))};
     },
     });
     Commands->Register({

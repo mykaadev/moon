@@ -1,18 +1,18 @@
-#include "EditorProgram.h"
+#include "EditorShell.h"
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Misc/MCommandLine.h"
 
-static constexpr FLogCategory LogEditorProgram{"EditorProgram"};
+static constexpr FLogCategory LogEditorShell{"EditorShell"};
 
-int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
+int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
 {
     const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
     TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
     if (Desc.IsError())
     {
-        FLog::Error(LogEditorProgram, "{}", Desc.GetError().Message);
+        FLog::Error(LogEditorShell, "{}", Desc.GetError().Message);
         return 1;
     }
 
@@ -40,7 +40,7 @@ int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectNam
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())
     {
-        FLog::Error(LogEditorProgram, "{}", Application.GetError().Message);
+        FLog::Error(LogEditorShell, "{}", Application.GetError().Message);
         return 1;
     }
 

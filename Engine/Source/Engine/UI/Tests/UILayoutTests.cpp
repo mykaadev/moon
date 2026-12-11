@@ -121,6 +121,13 @@ TEST_CASE("A layout's shape names its splits, tabs, floating and open panels, wi
     CHECK(FUILayouts::GetShape(Layout) == Shape);
 }
 
+TEST_CASE("A layout's panel ids come from its tabs, floating panels and open and closed lists, once each")
+{
+    const TArray<FString> Ids = FUILayouts::GetPanelIds(MakeDebugLayout());
+    const TArray<FString> Expected = {"Debug.Insights", "Debug.Output", "Debug.Stats", "Removed.Plugin"};
+    CHECK(Ids == Expected);
+}
+
 TEST_CASE("The UI module's preset is Default, and a preset's name cannot name a saved layout")
 {
     const TArray<FString> Names = FUILayouts::GetNames("");

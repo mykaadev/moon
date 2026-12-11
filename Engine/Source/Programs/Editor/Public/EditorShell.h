@@ -9,4 +9,4 @@
  * startup scene (or -Scene=...) to edit, and plays the game CreateGameFunction makes in the
  * viewport (-Play starts it at once). Returns the process exit code
  */
-int RunEditorProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);
+int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);

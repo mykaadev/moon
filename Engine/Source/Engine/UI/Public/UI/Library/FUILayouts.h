@@ -55,6 +55,9 @@ public: // Functions
     /** What Layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
     [[nodiscard]] static FString GetShape(const FUILayout& Layout);
 
+    /** Every panel id that Layout names, in its tabs, floating panels and open or closed lists, sorted and once each */
+    [[nodiscard]] static TArray<FString> GetPanelIds(const FUILayout& Layout);
+
 private: // Types
     // A layout compiled into the program
     struct FPreset final

@@ -1,0 +1,13 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "layout.check",
+      "message" : "Every panel that the presets Default, Level design, Insights name is registered.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : []
+}
