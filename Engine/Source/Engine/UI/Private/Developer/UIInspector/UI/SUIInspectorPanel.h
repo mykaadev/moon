@@ -4,9 +4,10 @@
 #include "Developer/UIInspector/Data/FUIInspectorData.h"
 
 // The UI Inspector panel: the tree of windows and widgets of the last frame, opened down to the
-// picked widget, and that widget's box, padding, state and the line of code that drew it. It
-// marks the widget on the screen and, while picking, the one under the mouse; it keeps the
-// widgets recording while it is open
+// picked widget, and that widget's box, padding, state, the line of code that drew it and the
+// style tokens it reads, which the user can change for as long as the program runs. It marks
+// the widget on the screen and, while picking, the one under the mouse; it keeps the widgets
+// recording while it is open
 class SUIInspectorPanel final
 {
 public: // Functions
@@ -31,6 +32,9 @@ private:
 
     /** Draws the box, padding, state and code line of Widget */
     static void DrawFacts(const struct FUIWidgetRecord& Widget);
+
+    /** Draws the style tokens Widget reads, each with its value in a field that changes it at once, and a reset for each change */
+    void DrawStyle(const struct FUIWidgetRecord& Widget);
 
 private: // Variables
     /** The panel's state */

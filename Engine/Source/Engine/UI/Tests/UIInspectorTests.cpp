@@ -1,4 +1,5 @@
 #include "Developer/UIInspector/Library/FUIInspector.h"
+#include "UI/Data/FUIStyle.h"
 #include "UI/MUIWidgetRecorder.h"
 
 #include <doctest/doctest.h>
@@ -135,4 +136,44 @@ TEST_CASE("A recorded widget built from another with the same box takes its plac
     CHECK(Widgets[1].Parent == 0);
     CHECK(Widgets[2].Id == "Fold");
     CHECK(Widgets[2].Parent == -1);
+}
+
+TEST_CASE("The UI inspector reads and changes style tokens by name, and puts them back")
+{
+    FUIStyle Style;
+    const FUIWidgetRecord Field{.Kind = "TextField", .Tokens = "Field, FramePadding , Rounding"};
+    const TArray<FStringView> Tokens = FUIInspector::GetTokens(Field);
+    REQUIRE(Tokens.Num() == 3);
+    CHECK(Tokens[1] == "FramePadding");
+    CHECK(FUIInspector::GetTokenText(Style, "Field") == FString("#0F1115"));
+    CHECK(FUIInspector::GetTokenText(Style, "FramePadding") == FString("6, 3"));
+    CHECK(FUIInspector::GetTokenText(Style, "Rounding") == FString("3"));
+    CHECK(!FUIInspector::GetTokenText(Style, "Nothing").IsSet());
+    CHECK(FUIInspector::GetPadding("CellPadding", Style.Metrics) == FVector2{6.0f, 1.0f});
+
+    // Invalid text leaves the style as it was
+    CHECK(!FUIInspector::SetToken(Style, "Rounding", "big"));
+    CHECK(!FUIInspector::SetToken(Style, "Rounding", "500"));
+    CHECK(!FUIInspector::SetToken(Style, "FramePadding", "6"));
+    CHECK(!FUIInspector::SetToken(Style, "Field", "#12345"));
+    CHECK(Style.Metrics.Rounding == 3.0f);
+
+    FUIInspectorData Data;
+    FUIInspector::EditToken(Data, Style, "Accent", "#FF66AA");
+    FUIInspector::EditToken(Data, Style, "FramePadding", "8, 4");
+    FUIInspector::EditToken(Data, Style, "Rounding", "wide");
+    CHECK(FUIInspector::IsTokenChanged(Data, "Accent"));
+    CHECK(FUIInspector::GetTokenEdit(Data, Style, "Rounding") == "wide");
+    CHECK(FUIInspector::ApplyTokenEdits(Data, Style));
+    CHECK(Style.Colors.Accent == FColor::FromHex(0xFF66AA));
+    CHECK(Style.Metrics.FramePadding == FVector2{8.0f, 4.0f});
+    CHECK(Style.Metrics.Rounding == 3.0f);
+    CHECK(!FUIInspector::ApplyTokenEdits(Data, Style));
+
+    FUIInspector::ResetToken(Data, Style, "FramePadding");
+    CHECK(Style.Metrics.FramePadding == FVector2{6.0f, 3.0f});
+    CHECK(!FUIInspector::IsTokenChanged(Data, "FramePadding"));
+    FUIInspector::ResetTokens(Data, Style);
+    CHECK(Style.Colors.Accent == FUIColors{}.Accent);
+    CHECK(Data.TokenEdits.IsEmpty());
 }

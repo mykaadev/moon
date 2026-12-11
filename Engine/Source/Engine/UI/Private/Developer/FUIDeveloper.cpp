@@ -6,6 +6,8 @@
 #include "Developer/UIInspector/UI/SUIInspectorPanel.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Modules/MRegistries.h"
+#include "UI/Data/FUIStyle.h"
+#include "UI/MUIContext.h"
 #include "UI/MUIPanelRegistry.h"
 #include "UI/MUIWidgetRecorder.h"
 
@@ -53,6 +55,60 @@ void FUIDeveloper::Register(MRegistries& Registries, SUIInspectorPanel& Inspecto
         return RunPick(Panels, Inspector);
     },
     });
+    Registries.Get<MCommands>().Register({
+        .Id = "ui.style",
+        .Title = "Change a Style Token",
+        .Category = "UI",
+        .Description = "Changes a style token of the UI, such as Accent or FramePadding, until it is reset; the theme stays as it "
+                       "is. With a token and no value, puts that token back; with neither, puts every token back.",
+        .Inputs =
+            {
+                {.Name = "token", .Type = "name", .Description = "The token, such as Accent; left out: reset every token"},
+                {.Name = "value", .Type = "text", .Description = "The new value, such as #FF66AA, 8, 6 or 3; left out: reset the token"},
+            },
+        .Run = [&Inspector](const MCommandArguments& Arguments)
+    {
+        return RunStyle(Inspector, Arguments);
+    },
+    });
+}
+
+TResult<FCommandResult> FUIDeveloper::RunStyle(SUIInspectorPanel& Inspector, const MCommandArguments& Arguments)
+{
+    MUIContext* const Context = FUIInspector::FindContext();
+    if (Context == nullptr)
+    {
+        return MakeError("Style tokens need a window that draws a UI, and this program has none.");
+    }
+    FUIInspectorData& Data = Inspector.GetData();
+    FUIStyle Style = Context->GetStyle();
+    const FString* const Token = Arguments.Find("token");
+    const FString* const Value = Arguments.Find("value");
+    if (Token == nullptr)
+    {
+        FUIInspector::ResetTokens(Data, Style);
+        Context->SetStyle(Style);
+        return FCommandResult{.Message = "Every style token is back to its value."};
+    }
+    const TOptional<FString> Current = FUIInspector::GetTokenText(Style, *Token);
+    if (!Current.IsSet())
+    {
+        return MakeError("'{}' is no style token. Give a color or size of the style, such as Accent or FramePadding.", *Token);
+    }
+    if (Value == nullptr)
+    {
+        FUIInspector::ResetToken(Data, Style, *Token);
+        Context->SetStyle(Style);
+        return FCommandResult{.Message = FString::Format("{} is back to {}.", *Token, FUIInspector::GetTokenText(Style, *Token).Get(FString()))};
+    }
+    if (FUIStyle Check = Style; !FUIInspector::SetToken(Check, *Token, *Value))
+    {
+        return MakeError("'{}' is no value for {}, which is now {}.", *Value, *Token, Current.GetValue());
+    }
+    FUIInspector::EditToken(Data, Style, *Token, *Value);
+    static_cast<void>(FUIInspector::ApplyTokenEdits(Data, Style));
+    Context->SetStyle(Style);
+    return FCommandResult{.Message = FString::Format("{} is {} until reset; the theme is unchanged.", *Token, FUIInspector::GetTokenText(Style, *Token).Get(FString()))};
 }
 
 TResult<FCommandResult> FUIDeveloper::RunPick(MUIPanelRegistry& Panels, SUIInspectorPanel& Inspector)

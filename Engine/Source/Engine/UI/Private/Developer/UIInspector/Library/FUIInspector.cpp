@@ -1,17 +1,24 @@
 #include "Developer/UIInspector/Library/FUIInspector.h"
 
+#include "Reflection/Library/FReflection.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/MUIContext.h"
 
 #include <imgui.h>
 
-MUIWidgetRecorder* FUIInspector::FindRecorder()
+MUIContext* FUIInspector::FindContext()
 {
     if (ImGui::GetCurrentContext() == nullptr || ImGui::GetIO().UserData == nullptr)
     {
         return nullptr;
     }
-    return &MUIContext::Get().GetRecorder();
+    return &MUIContext::Get();
+}
+
+MUIWidgetRecorder* FUIInspector::FindRecorder()
+{
+    MUIContext* const Context = FindContext();
+    return Context != nullptr ? &Context->GetRecorder() : nullptr;
 }
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
@@ -263,13 +270,182 @@ FStringView FUIInspector::FindPaddingToken(const FUIWidgetRecord& Widget)
 
 FVector2 FUIInspector::GetPadding(FStringView Token, const FUIMetrics& Metrics)
 {
-    if (Token == "WindowPadding")
+    const FPropertyInfo* const Property = FReflection::FindProperty(FReflection::GetStruct<FUIMetrics>(), Token);
+    return Property != nullptr && Property->Kind == EPropertyKind::Vector2 ? Property->Get<FVector2>(&Metrics) : FVector2::Zero();
+}
+
+TArray<FStringView> FUIInspector::GetTokens(const FUIWidgetRecord& Widget)
+{
+    TArray<FStringView> Tokens;
+    FStringView Rest = Widget.Tokens;
+    while (!Rest.IsEmpty())
     {
-        return Metrics.WindowPadding;
+        const int32 Comma = Rest.FindChar(',');
+        const FStringView Token = (Comma == IndexNone ? Rest : Rest.Left(Comma)).TrimStartAndEnd();
+        if (!Token.IsEmpty())
+        {
+            Tokens.Add(Token);
+        }
+        Rest = Comma == IndexNone ? FStringView() : Rest.RightChop(Comma + 1);
     }
-    if (Token == "FramePadding")
+    return Tokens;
+}
+
+TOptional<FString> FUIInspector::GetTokenText(const FUIStyle& Style, FStringView Token)
+{
+    EPropertyKind Kind = EPropertyKind::Float;
+    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Kind);
+    if (Value == nullptr)
     {
-        return Metrics.FramePadding;
+        return {};
     }
-    return Metrics.CellPadding;
+    if (Kind == EPropertyKind::Color)
+    {
+        const FColor Color = *static_cast<const FColor*>(Value);
+        return Color.A == 255 ? FString::Format("#{:02X}{:02X}{:02X}", Color.R, Color.G, Color.B) : Color.ToText();
+    }
+    if (Kind == EPropertyKind::Vector2)
+    {
+        const FVector2 Size = *static_cast<const FVector2*>(Value);
+        return FString::Format("{:g}, {:g}", Size.X, Size.Y);
+    }
+    return FString::Format("{:g}", *static_cast<const float*>(Value));
+}
+
+TOptional<FColor> FUIInspector::GetTokenColor(const FUIStyle& Style, FStringView Token)
+{
+    EPropertyKind Kind = EPropertyKind::Float;
+    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Kind);
+    if (Value == nullptr || Kind != EPropertyKind::Color)
+    {
+        return {};
+    }
+    return *static_cast<const FColor*>(Value);
+}
+
+bool FUIInspector::SetToken(FUIStyle& Style, FStringView Token, FStringView Text)
+{
+    EPropertyKind Kind = EPropertyKind::Float;
+    void* const Value = FindToken(Style, Token, Kind);
+    const FStringView Trimmed = Text.TrimStartAndEnd();
+    if (Value == nullptr)
+    {
+        return false;
+    }
+    if (Kind == EPropertyKind::Color)
+    {
+        const TOptional<FColor> Color = FColor::FromText(Trimmed);
+        if (Color.IsSet())
+        {
+            *static_cast<FColor*>(Value) = Color.GetValue();
+        }
+        return Color.IsSet();
+    }
+    if (Kind == EPropertyKind::Vector2)
+    {
+        const int32 Comma = Trimmed.FindChar(',');
+        const TOptional<float> X = Comma == IndexNone ? TOptional<float>() : ParseSize(Trimmed.Left(Comma));
+        const TOptional<float> Y = Comma == IndexNone ? TOptional<float>() : ParseSize(Trimmed.RightChop(Comma + 1));
+        if (X.IsSet() && Y.IsSet())
+        {
+            *static_cast<FVector2*>(Value) = FVector2{X.GetValue(), Y.GetValue()};
+        }
+        return X.IsSet() && Y.IsSet();
+    }
+    const TOptional<float> Size = ParseSize(Trimmed);
+    if (Size.IsSet())
+    {
+        *static_cast<float*>(Value) = Size.GetValue();
+    }
+    return Size.IsSet();
+}
+
+void FUIInspector::EditToken(FUIInspectorData& Data, const FUIStyle& Style, FStringView Token, FStringView Text)
+{
+    const FString Name(Token);
+    if (!Data.TokenOriginals.Contains(Name))
+    {
+        const TOptional<FString> Original = GetTokenText(Style, Token);
+        if (!Original.IsSet())
+        {
+            return;
+        }
+        Data.TokenOriginals.Add(Name, Original.GetValue());
+    }
+    Data.TokenEdits.Add(Name, FString(Text));
+}
+
+FString FUIInspector::GetTokenEdit(const FUIInspectorData& Data, const FUIStyle& Style, FStringView Token)
+{
+    if (const FString* const Edit = Data.TokenEdits.Find(FString(Token)))
+    {
+        return *Edit;
+    }
+    return GetTokenText(Style, Token).Get(FString());
+}
+
+bool FUIInspector::IsTokenChanged(const FUIInspectorData& Data, FStringView Token)
+{
+    const FString Name(Token);
+    const FString* const Edit = Data.TokenEdits.Find(Name);
+    const FString* const Original = Data.TokenOriginals.Find(Name);
+    return Edit != nullptr && Original != nullptr && Edit->View().TrimStartAndEnd() != Original->View();
+}
+
+void FUIInspector::ResetToken(FUIInspectorData& Data, FUIStyle& Style, FStringView Token)
+{
+    const FString Name(Token);
+    if (const FString* const Original = Data.TokenOriginals.Find(Name))
+    {
+        static_cast<void>(SetToken(Style, Token, *Original));
+    }
+    Data.TokenEdits.Remove(Name);
+    Data.TokenOriginals.Remove(Name);
+}
+
+void FUIInspector::ResetTokens(FUIInspectorData& Data, FUIStyle& Style)
+{
+    for (const FString& Token : Data.TokenOriginals.GetKeys())
+    {
+        ResetToken(Data, Style, Token);
+    }
+}
+
+bool FUIInspector::ApplyTokenEdits(const FUIInspectorData& Data, FUIStyle& Style)
+{
+    bool bChanged = false;
+    for (const auto& [Token, Text] : Data.TokenEdits)
+    {
+        const TOptional<FString> Before = GetTokenText(Style, Token);
+        if (SetToken(Style, Token, Text))
+        {
+            bChanged |= !(GetTokenText(Style, Token) == Before);
+        }
+    }
+    return bChanged;
+}
+
+void* FUIInspector::FindToken(FUIStyle& Style, FStringView Token, EPropertyKind& OutKind)
+{
+    if (const FPropertyInfo* const Color = FReflection::FindProperty(FReflection::GetStruct<FUIColors>(), Token))
+    {
+        OutKind = Color->Kind;
+        return Color->GetAddress(&Style.Colors);
+    }
+    if (const FPropertyInfo* const Size = FReflection::FindProperty(FReflection::GetStruct<FUIMetrics>(), Token))
+    {
+        OutKind = Size->Kind;
+        return Size->GetAddress(&Style.Metrics);
+    }
+    return nullptr;
+}
+
+TOptional<float> FUIInspector::ParseSize(FStringView Text)
+{
+    const TOptional<float> Size = Text.TrimStartAndEnd().ToFloat();
+    if (!Size.IsSet() || Size.GetValue() < 0.0f || Size.GetValue() > 120.0f)
+    {
+        return {};
+    }
+    return Size;
 }

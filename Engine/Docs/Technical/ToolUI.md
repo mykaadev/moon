@@ -164,7 +164,9 @@ The panel shows a tree of the windows, opened down to the picked widget. Click a
 
 To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its kind and id. A click picks it, and Esc ends the pick. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id.
 
-The panel and the command are not in Shipping builds.
+The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token; its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are never written to the theme. From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
+
+The panel and the commands are not in Shipping builds.
 
 ### Add a panel to the editor itself
 

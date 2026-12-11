@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "Developer/UIInspector/Data/FUIInspectorData.h"
 #include "Developer/UIInspector/Data/FUIInspectorRow.h"
+#include "Reflection/ReflectionTypes.h"
 #include "Style/StyleNames.h"
 #include "UI/Data/FUIWidgetRecord.h"
 
 // The logic of the UI inspector: finds the widget at a point of the screen among the widgets
-// of a frame, and describes it and the containers that hold it
+// of a frame, describes it and the containers that hold it, and changes the style tokens it
+// reads for as long as the program runs
 //
 //     const TArray<int32> Path = FUIInspector::FindPathAt(Recorder.GetLastFrame(), {120.0f, 48.0f});
 //     const FString Report = FUIInspector::DescribePath(Recorder.GetLastFrame(), Path);
@@ -15,6 +17,9 @@ class FUIInspector final
 {
 public: // Functions
     FUIInspector() = delete;
+
+    /** The context of the UI being drawn, or null in a program that draws no UI */
+    [[nodiscard]] static class MUIContext* FindContext();
 
     /** The widget recorder of the UI being drawn, or null in a program that draws no UI */
     [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
@@ -69,7 +74,43 @@ public: // Functions
     /** The value of the padding token Token in Metrics, in design pixels */
     [[nodiscard]] static FVector2 GetPadding(FStringView Token, const struct FUIMetrics& Metrics);
 
+    /** The style tokens Widget reads, in order, such as "Field" and "FramePadding" */
+    [[nodiscard]] static TArray<FStringView> GetTokens(const FUIWidgetRecord& Widget);
+
+    /** The value of the style token Token in Style as text: "#RRGGBB" for a color ("#RRGGBBAA" when see-through), "8, 6" for a pair of sizes, "3" for a size; unset when Style has no such token */
+    [[nodiscard]] static TOptional<FString> GetTokenText(const struct FUIStyle& Style, FStringView Token);
+
+    /** The color of Token in Style; unset when Token is no color */
+    [[nodiscard]] static TOptional<FColor> GetTokenColor(const struct FUIStyle& Style, FStringView Token);
+
+    /** Sets Token in Style to the value Text writes, in the form GetTokenText gives; false, with Style unchanged, when Text writes no value of the token's kind or a size outside 0 to 120 */
+    static bool SetToken(struct FUIStyle& Style, FStringView Token, FStringView Text);
+
+    /** Keeps Text as the user's value of Token, and Token's value in Style before its first change */
+    static void EditToken(FUIInspectorData& Data, const struct FUIStyle& Style, FStringView Token, FStringView Text);
+
+    /** The text the user gave Token, or its value in Style when they gave none */
+    [[nodiscard]] static FString GetTokenEdit(const FUIInspectorData& Data, const struct FUIStyle& Style, FStringView Token);
+
+    /** True when the user gave Token a text other than its value before the first change */
+    [[nodiscard]] static bool IsTokenChanged(const FUIInspectorData& Data, FStringView Token);
+
+    /** Puts Token in Style back to its value before the first change, and forgets the change */
+    static void ResetToken(FUIInspectorData& Data, struct FUIStyle& Style, FStringView Token);
+
+    /** Puts every changed token in Style back, and forgets the changes */
+    static void ResetTokens(FUIInspectorData& Data, struct FUIStyle& Style);
+
+    /** Sets every changed token with a valid value in Style. True when Style changed */
+    [[nodiscard]] static bool ApplyTokenEdits(const FUIInspectorData& Data, struct FUIStyle& Style);
+
 private:
+    /** The address of the token Token in Style and its kind of value; null when Style has no such token */
+    [[nodiscard]] static void* FindToken(struct FUIStyle& Style, FStringView Token, EPropertyKind& OutKind);
+
+    /** The size Text writes, when it is one from 0 to 120 */
+    [[nodiscard]] static TOptional<float> ParseSize(FStringView Text);
+
     /** Adds the rows of the children of Parent (-1 for the windows) at Depth, and theirs while they are open */
     static void AddRows(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Picked,
         const TArray<TArray<int32>>& Children, int32 Parent, int32 Depth, FStringView ParentKey, TArray<FUIInspectorRow>& OutRows);

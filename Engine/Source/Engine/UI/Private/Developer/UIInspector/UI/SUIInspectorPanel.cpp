@@ -4,6 +4,7 @@
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
 #include "UI/MUIWidgetRecorder.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -21,6 +22,13 @@ void SUIInspectorPanel::Draw()
     Recorder->Start();
     const TArrayView<const FUIWidgetRecord> Widgets = Recorder->GetLastFrame();
 
+    // Changed tokens hold over other changes to the style, such as a new density
+    FUIStyle Style = SUI::GetStyle();
+    if (FUIInspector::ApplyTokenEdits(Data, Style))
+    {
+        FUIInspector::FindContext()->SetStyle(Style);
+    }
+
     // While picking, the widget under the mouse shows in the tree and the facts, unless the mouse is on this panel
     const ImVec2 Position = ImGui::GetWindowPos();
     const ImVec2 Size = ImGui::GetWindowSize();
@@ -37,6 +45,7 @@ void SUIInspectorPanel::Draw()
     if (!Shown.IsEmpty())
     {
         DrawFacts(Widgets[Shown.Last()]);
+        DrawStyle(Widgets[Shown.Last()]);
     }
     if (HoveredRow != -1 || !Shown.IsEmpty())
     {
@@ -234,7 +243,9 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
     // A label column and a value column: the box and padding with the colors of their marks on
     // the screen, the state as chips, the line of code that drew it
     static constexpr FUIColumn Columns[] = {{.Label = "Fact", .Width = 88.0f}, {.Label = "Value"}};
-    if (!SUI::BeginTable("Facts", Columns, 0.0f, false))
+    const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
+    const int32 Rows = PaddingToken.IsEmpty() ? 3 : 4;
+    if (!SUI::BeginTable("Facts", Columns, SUI::GetTableHeight(Rows, false), false))
     {
         return;
     }
@@ -250,7 +261,6 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
         EUIFont::MonoSmall);
     SUI::Tooltip("Position and size in screen pixels");
 
-    const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
     if (!PaddingToken.IsEmpty())
     {
         const FVector2 Padding = FUIInspector::GetPadding(PaddingToken, SUI::GetStyle().Metrics);
@@ -301,4 +311,74 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
     SUI::TextInFont(FString::Format("{}:{}", Slash == IndexNone ? File : File.RightChop(Slash + 1), Widget.Site.Line), EUIFont::MonoSmall);
     SUI::Tooltip(FString::Format("{}:{}", File, Widget.Site.Line));
     SUI::EndTable();
+}
+
+void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
+{
+    // A header with Reset All while anything is changed, then a row per token: a changed dot,
+    // the name, a swatch for a color, the value's field (red while it writes no value) and a reset
+    FUIStyle Style = SUI::GetStyle();
+    const TArray<FStringView> Tokens = FUIInspector::GetTokens(Widget);
+    if (!Data.TokenEdits.IsEmpty())
+    {
+        SUI::AlignToFields();
+    }
+    SUI::SectionLabel("Style");
+    SUI::Tooltip("Style\nChanges show at once and are never written to the theme.");
+    if (!Data.TokenEdits.IsEmpty())
+    {
+        SUI::SameLine();
+        SUI::AlignRight(SUI::GetButtonWidth("Reset All"));
+        if (SUI::Button("Reset All", EUIButton::Ghost))
+        {
+            FUIInspector::ResetTokens(Data, Style);
+            FUIInspector::FindContext()->SetStyle(Style);
+        }
+        SUI::Tooltip("Reset All\nEvery token back to its value.");
+    }
+    if (Tokens.IsEmpty())
+    {
+        SUI::Text("No style of its own.", EUITone::Faint);
+        return;
+    }
+    if (!SUI::BeginProperties("Style"))
+    {
+        return;
+    }
+    for (const FStringView Token : Tokens)
+    {
+        const TOptional<FString> Value = FUIInspector::GetTokenText(Style, Token);
+        if (!Value.IsSet())
+        {
+            continue;
+        }
+        const FString* const Original = Data.TokenOriginals.Find(FString(Token));
+        const FString Default = Original != nullptr ? *Original : Value.GetValue();
+        FString Text = FUIInspector::GetTokenEdit(Data, Style, Token);
+        FUIStyle Check = Style;
+        const bool bValid = FUIInspector::SetToken(Check, Token, Text);
+        const bool bChanged = FUIInspector::IsTokenChanged(Data, Token);
+        SUI::Property(Token, bChanged);
+        SUI::Tooltip(FString::Format("{}\nDefault {}", Token, Default));
+        if (const TOptional<FColor> Color = FUIInspector::GetTokenColor(Style, Token); Color.IsSet())
+        {
+            SUI::Swatch(Color.GetValue());
+            SUI::SameLine(6.0f);
+        }
+        SUI::SetNextWidth(-(SUI::GetFieldHeight() + SUI::Scaled(4.0f)));
+        if (SUI::TextField(FString::Format("Token.{}", Token), Text, "", EUIFont::MonoSmall, bValid ? EUITone::Normal : EUITone::Error))
+        {
+            FUIInspector::EditToken(Data, Style, Token, Text);
+        }
+        if (bChanged || !bValid)
+        {
+            SUI::SameLine(4.0f);
+            if (SUI::IconButton(EUIIcon::RotateCcw, FString::Format("Reset to {}", Default)))
+            {
+                FUIInspector::ResetToken(Data, Style, Token);
+                FUIInspector::FindContext()->SetStyle(Style);
+            }
+        }
+    }
+    SUI::EndProperties();
 }

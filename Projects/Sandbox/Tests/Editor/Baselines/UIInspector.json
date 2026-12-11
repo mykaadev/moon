@@ -33,6 +33,36 @@
       "ok" : true
     },
     {
+      "line" : "ui.style --token=Accent --value=#FF66AA",
+      "message" : "Accent is #FF66AA until reset; the theme is unchanged.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style --token=FramePadding --value=10,5",
+      "message" : "FramePadding is 10, 5 until reset; the theme is unchanged.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Style.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Style.png'. Saved a picture to 'UIInspector/Style.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style --token=FramePadding",
+      "message" : "FramePadding is back to 6, 3.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style",
+      "message" : "Every style token is back to its value.",
+      "ok" : true
+    },
+    {
       "line" : "ui.inspect --at=1570,140",
       "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities.falsefalse'",
       "ok" : true
@@ -74,5 +104,10 @@
     }
   ],
   "ok" : true,
-  "pictures" : [ "UIInspector/Highlight.png", "UIInspector/Picking.png" ]
+  "pictures" : 
+  [
+    "UIInspector/Highlight.png",
+    "UIInspector/Style.png",
+    "UIInspector/Picking.png"
+  ]
 }

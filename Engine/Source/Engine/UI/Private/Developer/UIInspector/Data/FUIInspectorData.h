@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 // The state of the UI inspector's panel: the widget picked, which rows of its tree are folded
-// or unfolded by hand, and whether a pick is going on
+// or unfolded by hand, whether a pick is going on, and the style tokens the user changed
 struct FUIInspectorData final
 {
     /** The key of the picked widget and of every container that holds it, outermost first; empty when none is picked */
@@ -17,4 +17,10 @@ struct FUIInspectorData final
 
     /** True until the tree scrolls to a new pick */
     bool bRevealPick = false;
+
+    /** The text the user typed for each style token they changed, by token name, such as "Accent" and "#FF66AA"; it may write no valid value */
+    TMap<FString, FString> TokenEdits;
+
+    /** The value of each changed token before its first change, as text, which a reset puts back */
+    TMap<FString, FString> TokenOriginals;
 };
