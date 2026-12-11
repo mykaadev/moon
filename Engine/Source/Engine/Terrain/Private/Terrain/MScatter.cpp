@@ -37,6 +37,7 @@ void MScatter::RegisterSettings(MSettings& Settings)
     const FSettingDesc Desc{
         .Name = FString(DensityName),
         .Description = "Multiplies every scatter's density, such as 5 for five times as many rocks",
+        .Section = "Scatter",
     };
     static_cast<void>(Settings.Register<float>(Desc, 1.0f));
 }

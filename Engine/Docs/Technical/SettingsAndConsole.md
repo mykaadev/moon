@@ -117,7 +117,7 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
 
-For one value that only the console uses, `Register<float>({.Name = "game.Debug"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`.
+For one value that only the console uses, `Register<float>({.Name = "game.Debug", .Section = "Game"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`. A setting with `.bPreference = true` is a person's own choice, such as the look of the editor: **Edit > Settings** shows its section in the Editor group and saves it in the user file.
 
 ## Add your own command
 

@@ -58,7 +58,7 @@ struct FSettingDesc final
     /** One line for the console and the settings panels */
     FString Description{};
 
-    /** The section of the settings panels that shows it, such as "Rendering". Empty shows it under its area */
+    /** The section of the settings panels that shows it, such as "Rendering" */
     FString Section{};
 
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
@@ -69,6 +69,9 @@ struct FSettingDesc final
 
     /** True for a cheat, such as god mode. Shipping builds keep the default value */
     bool bCheat = false;
+
+    /** True for a person's own choice, such as the editor's look. The settings panels save it in the user's file */
+    bool bPreference = false;
 
     /** Runs after the value changes. It must not register or unregister settings */
     TFunction<void()> OnChanged{};
@@ -108,6 +111,9 @@ struct FSettingInfo final
 
     /** True for a cheat */
     bool bCheat = false;
+
+    /** True for a person's own choice, saved in the user's file */
+    bool bPreference = false;
 
     /** The value in use, as text */
     FString Value;

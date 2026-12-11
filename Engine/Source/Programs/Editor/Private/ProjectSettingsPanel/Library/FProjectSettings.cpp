@@ -57,27 +57,27 @@ TArray<FString> FProjectSettings::GetTargetTooltips()
 
 TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSettingsData& Data, MEditor& Editor)
 {
-    // The project file first, then one section for each area that has settings; the editor's own last
+    // The project file first, then each section of settings; the sections of preferences last
     TArray<FSettingsSectionView> Sections;
     Sections.Add({.Name = FString("General"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
     Sections.Add({.Name = FString("Scenes & Startup"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
-    TArray<FString> Areas;
+    TArray<FString> ProjectSections;
+    TArray<FString> PreferenceSections;
     for (const FSettingInfo& Info : Editor.GetApplication().Get<MSettings>().GetSettings())
     {
-        const FString Name = FProjectSettingsSteps::GetSectionOf(Info.Name);
-        if (!FProjectSettingsSteps::IsPreference(Name))
-        {
-            Areas.AddUnique(Name);
-        }
+        (Info.bPreference ? PreferenceSections : ProjectSections).AddUnique(FProjectSettingsSteps::GetSectionOf(Info));
     }
-    Areas.Sort();
-    for (const FString& Area : Areas)
+    ProjectSections.Sort();
+    PreferenceSections.Sort();
+    for (const FString& Name : ProjectSections)
     {
-        Sections.Add({.Name = Area, .Group = FString("Project"), .Icon = EUIIcon::Settings});
+        Sections.Add({.Name = Name, .Group = FString("Project"), .Icon = EUIIcon::Settings});
     }
-    Sections.Add({.Name = FString("Appearance"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Editor"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Keyboard Shortcuts"), .Group = FString("Editor"), .Icon = EUIIcon::Terminal});
+    for (const FString& Name : PreferenceSections)
+    {
+        const EUIIcon Icon = Name == FProjectSettingsSteps::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
+        Sections.Add({.Name = Name, .Group = FString("Editor"), .Icon = Icon});
+    }
     for (FSettingsSectionView& Section : Sections)
     {
         Section.bSelected = Data.Search.IsEmpty() && Section.Name == Data.Section;
@@ -105,7 +105,7 @@ ESettingsPage FProjectSettings::GetPage(const FProjectSettingsData& Data)
     {
         return ESettingsPage::MapsStartup;
     }
-    return FProjectSettingsSteps::HasOwnPage(Data.Section) ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
+    return Data.Section == FProjectSettingsSteps::ShortcutsSection ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
 }
 
 FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
@@ -115,9 +115,8 @@ FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
 
 FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor)
 {
-    const ESettingLayer Target = Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Data.Section)
-        ? ESettingLayer::User
-        : FProjectSettingsSteps::GetTarget(Data, "");
+    const ESettingLayer Target =
+        Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Editor, Data.Section) ? ESettingLayer::User : Data.Target;
     const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Target);
     return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
                                 FProjectSettingsSteps::GetLayerLabel(Editor, Target))
@@ -133,7 +132,7 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& D
         {
             continue;
         }
-        const ESettingLayer Target = FProjectSettingsSteps::GetTarget(Data, Info.Name);
+        const ESettingLayer Target = FProjectSettingsSteps::GetTarget(Data, Editor, Info.Name);
         FSettingRowView Row{.Name = Info.Name,
             .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name),
             .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};
@@ -162,7 +161,7 @@ FStringView FProjectSettings::GetNoRowsText(const FProjectSettingsData& Data)
 
 FRunResult FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
 {
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Name)));
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
 }
 
 FRunResult FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
@@ -193,7 +192,7 @@ FRunResult FProjectSettings::TypeText(
 
 FRunResult FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Name)));
+    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
 }
 
 void FProjectSettings::ToggleUnfolded(FProjectSettingsData& Data, FStringView Name)

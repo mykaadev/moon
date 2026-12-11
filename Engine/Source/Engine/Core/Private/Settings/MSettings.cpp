@@ -16,13 +16,6 @@ void MSettings::Unregister(FStringView Name)
     Entries.Remove(MakeKey(Name));
 }
 
-void MSettings::SetOnChanged(FStringView Name, TFunction<void()> OnChanged)
-{
-    FEntry* const Entry = FindEntry(Name);
-    ENGINE_CHECKF(Entry != nullptr, "No setting is named '{}'.", Name);
-    Entry->Desc.OnChanged = MoveTemp(OnChanged);
-}
-
 void MSettings::AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged)
 {
     StructListeners.Add({.Owner = Owner, .OnChanged = MoveTemp(OnChanged)});
@@ -567,6 +560,7 @@ FSettingInfo MSettings::MakeInfo(const FEntry& Entry) const
     Info.Options = Entry.Desc.Options;
     Info.bReadOnly = Entry.Desc.bReadOnly;
     Info.bCheat = Entry.Desc.bCheat;
+    Info.bPreference = Entry.Desc.bPreference;
     Info.DefaultValue = Entry.DefaultText;
     Info.Source = Entry.Source;
     Info.LayerValues.Add(Entry.DefaultText);

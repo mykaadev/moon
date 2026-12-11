@@ -18,7 +18,9 @@ MBuildsTool::MBuildsTool(MEditor& InEditor)
         {
             .Name = "editor.BuildConfiguration",
             .Description = "The configuration that the editor's Build and Build & Run use",
+            .Section = "Editor",
             .Options = MoveTemp(Configurations),
+            .bPreference = true,
         },
         FString("Development"));
 }

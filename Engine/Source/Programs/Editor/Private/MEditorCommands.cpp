@@ -17,6 +17,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Panels/FEditorPanels.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
@@ -730,6 +731,8 @@ void MEditor::RegisterShortcutSettings()
                 .Name = Name,
                 .Description = FString::Format(
                     "The keys of {}: modifiers then a key, such as Ctrl Shift D; empty for none", Command->Title),
+                .Section = FString(FProjectSettingsSteps::ShortcutsSection),
+                .bPreference = true,
                 .OnChanged =
                     [this, Id, Name]()
         {

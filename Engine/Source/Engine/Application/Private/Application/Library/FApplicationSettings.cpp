@@ -43,16 +43,16 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
 
 void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out)
 {
-    Out.FixedStepRate = Settings.Register<float>({.Name = "p.FixedStepRate", .Description = "Fixed simulation steps per second", .bReadOnly = true}, Desc.FixedUpdateRate);
-    Out.MaxSteps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame", .Description = "The most fixed steps in one frame, to catch up after a slow frame"}, Desc.MaxFixedStepsPerFrame);
-    Out.TimeScale = Settings.Register<float>({.Name = "p.TimeScale", .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses", .bCheat = true}, 1.0f);
+    Out.FixedStepRate = Settings.Register<float>({.Name = "p.FixedStepRate", .Description = "Fixed simulation steps per second", .Section = "Physics", .bReadOnly = true}, Desc.FixedUpdateRate);
+    Out.MaxSteps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame", .Description = "The most fixed steps in one frame, to catch up after a slow frame", .Section = "Physics"}, Desc.MaxFixedStepsPerFrame);
+    Out.TimeScale = Settings.Register<float>({.Name = "p.TimeScale", .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses", .Section = "Physics", .bCheat = true}, 1.0f);
     const TFunction<void()> OnLogLevelChanged = [&Out]()
     {
         ApplyLogLevel(Out.LogLevel.Get());
     };
     const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
     const FString DefaultLogLevel = LogLevels.Names[LogLevels.Find(static_cast<int64>(FLog::GetMinimumLevel()))];
-    Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
+    Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Section = "Logging", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
 
     // A setting's first value does not run OnChanged, so the log level is applied here
     if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)

@@ -7,37 +7,21 @@
 #include "Projects/Library/FProjects.h"
 #include "Settings/MSettings.h"
 
-FString FProjectSettingsSteps::GetSectionOf(FStringView Name)
+FString FProjectSettingsSteps::GetSectionOf(const FSettingInfo& Info)
 {
-    const int32 Dot = Name.Find(".");
-    const FStringView Area = Dot == IndexNone ? Name : Name.Left(Dot);
-    for (const FKnownArea& Known : GetKnownAreas())
+    return Info.Section.IsEmpty() ? FString("Other") : Info.Section;
+}
+
+bool FProjectSettingsSteps::IsPreference(MEditor& Editor, FStringView Section)
+{
+    for (const FSettingInfo& Info : Editor.GetApplication().Get<MSettings>().GetSettings())
     {
-        if (Area.Equals(Known.Area, ECaseSensitivity::Insensitive))
+        if (Info.bPreference && GetSectionOf(Info) == Section)
         {
-            return FString(Known.Section);
+            return true;
         }
     }
-
-    // Another area is its name with a capital first letter, such as Audio for audio
-    FString Section(Area);
-    if (!Section.IsEmpty())
-    {
-        Section[0] = FChar::ToUpper(Section[0]);
-    }
-    return Section;
-}
-
-bool FProjectSettingsSteps::IsPreference(FStringView Section)
-{
-    const FKnownArea* const Known = FindSection(Section);
-    return Known != nullptr && Known->bPreference;
-}
-
-bool FProjectSettingsSteps::HasOwnPage(FStringView Section)
-{
-    const FKnownArea* const Known = FindSection(Section);
-    return Known != nullptr && Known->bOwnPage;
+    return false;
 }
 
 FString FProjectSettingsSteps::GetDisplayName(FStringView Name)
@@ -104,10 +88,10 @@ EUITone FProjectSettingsSteps::GetLayerTone(ESettingLayer Layer)
     return EUITone::Muted;
 }
 
-ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, FStringView Name)
+ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    const FString Section = GetSectionOf(Name);
-    return IsPreference(Section) || HasOwnPage(Section) ? ESettingLayer::User : Data.Target;
+    const TOptional<FSettingInfo> Info = Editor.GetApplication().Get<MSettings>().FindSetting(Name);
+    return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
 }
 
 FRunResult FProjectSettingsSteps::Warn(const TResult<void>& Result)
@@ -161,8 +145,8 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
 
 bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSettingInfo& Info)
 {
-    const FString Section = GetSectionOf(Info.Name);
-    if (HasOwnPage(Section) || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
+    const FString Section = GetSectionOf(Info);
+    if (Section == ShortcutsSection || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
     {
         return false;
     }
@@ -234,30 +218,4 @@ FRunResult FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDes
         .Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File)),
         .Kind = EUINotify::Success,
     };
-}
-
-TArrayView<const FProjectSettingsSteps::FKnownArea> FProjectSettingsSteps::GetKnownAreas()
-{
-    static constexpr FKnownArea KnownAreas[] = {
-        {.Area = "r", .Section = "Rendering"},
-        {.Area = "p", .Section = "Physics"},
-        {.Area = "log", .Section = "Logging"},
-        {.Area = "input", .Section = "Input"},
-        {.Area = "ui", .Section = "Appearance", .bPreference = true},
-        {.Area = "editor", .Section = "Editor", .bPreference = true},
-        {.Area = "keys", .Section = "Keyboard Shortcuts", .bPreference = true, .bOwnPage = true},
-    };
-    return KnownAreas;
-}
-
-const FProjectSettingsSteps::FKnownArea* FProjectSettingsSteps::FindSection(FStringView Section)
-{
-    for (const FKnownArea& Known : GetKnownAreas())
-    {
-        if (Known.Section == Section)
-        {
-            return &Known;
-        }
-    }
-    return nullptr;
 }
