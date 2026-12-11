@@ -3,9 +3,8 @@
 #include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
 #include "CoreMinimal.h"
-#include "Menus/FMenus.h"
+#include "Menus/Library/FMenus.h"
 #include "Meshes/Data/FMeshData.h"
-#include "Panels/FEditorPanels.h"
 #include "Rendering/Data/FRenderFrame.h"
 
 // The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
@@ -20,9 +19,6 @@ class FAssetViewer final
 {
 public: // Functions
     FAssetViewer() = delete;
-
-    /** The id of the panel */
-    static constexpr FStringView PanelId = FEditorPanels::AssetViewer.GetText();
 
     /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);

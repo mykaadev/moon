@@ -4,7 +4,7 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Properties/FProperties.h"
+#include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "Scripts/Data/FEditorScriptData.h"

@@ -48,11 +48,11 @@ Each line makes one panel of the editor: the viewport, the Outliner, the Details
 
 ## SEditorPanel::Start
 
-<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()", "Panels.Register"], "checked": "a8cfa24a4f8f"} -->
+<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()", "Panels.Register"], "checked": "a8cfa24a4f8f"} -->
 
 All editor panels share this function. It asks the panel for its tabs and adds each tab to the panel registry.
 
-[`Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp)
 
 ## OpenFirstScene
 

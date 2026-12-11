@@ -13,7 +13,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 

@@ -1,4 +1,4 @@
-#include "Panels/SEditorPanel.h"
+#include "Panels/UI/SEditorPanel.h"
 
 #include "Application/MApplication.h"
 #include "EditorContext/MEditorContext.h"

@@ -2,8 +2,8 @@
 
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
 #include "CoreMinimal.h"
-#include "Menus/FMenus.h"
-#include "Panels/SEditorPanel.h"
+#include "Menus/Library/FMenus.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Asset Viewer panel: one asset on its own under a bar with its name, and its facts in a
 // column on the right. A mesh is drawn in perspective under a fixed sun and sky, with its

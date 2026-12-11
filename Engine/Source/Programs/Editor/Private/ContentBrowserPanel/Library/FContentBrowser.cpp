@@ -10,7 +10,7 @@
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)

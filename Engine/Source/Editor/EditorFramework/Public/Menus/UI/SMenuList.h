@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Menus/FMenuItem.h"
-#include "Menus/FMenus.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 
 // Draws a menu's items inside an open menu or popup, and reports what was chosen or typed
 class SMenuList final

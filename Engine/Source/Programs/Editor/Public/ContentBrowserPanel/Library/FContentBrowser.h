@@ -2,9 +2,8 @@
 
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
-#include "Menus/FMenuItem.h"
-#include "Menus/FMenus.h"
-#include "Panels/FEditorPanels.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 #include "World/MEntity.h"
 
 // The Content Browser's library: the project's Content folder as a breadcrumb, kind chips,
@@ -14,9 +13,6 @@ class FContentBrowser final
 {
 public: // Functions
     FContentBrowser() = delete;
-
-    /** The id of the panel */
-    static constexpr FStringView PanelId = FEditorPanels::ContentBrowser.GetText();
 
     /** Reads the columns and view options from the settings into Data */
     static void Start(FContentBrowserData& Data, class MEditor& Editor);

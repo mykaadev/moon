@@ -4,6 +4,8 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Panels/FEditorPanels.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -15,9 +17,9 @@ SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
 TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FPrefabInstances::PanelId),
+        .Id = FString(FEditorPanels::PrefabInstances.GetText()),
         .Title = "Instances",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Prefab,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,

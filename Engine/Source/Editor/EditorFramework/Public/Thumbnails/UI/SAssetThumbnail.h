@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Properties/PropertiesTypes.h"
+#include "Thumbnails/ThumbnailsTypes.h"
 
 // Draws a picture of what an asset is: the picture fitted on the kind's tint, a prefab's
 // sprites, a sound's waveform, or the kind's icon

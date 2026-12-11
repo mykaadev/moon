@@ -3,7 +3,7 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "Terrain/Components/TerrainComponents.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 

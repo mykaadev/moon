@@ -1,10 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Menus/FMenuItem.h"
-#include "Menus/FMenus.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
-#include "Panels/FEditorPanels.h"
 #include "SceneDialogs/SceneDialogsTypes.h"
 
 // Everything the Outliner shows and does: it gathers and filters the world's entities, turns them
@@ -13,12 +12,6 @@ class FOutliner final
 {
 public: // Functions
     FOutliner() = delete;
-
-    /** The id of the Outliner panel */
-    static constexpr FStringView PanelId = FEditorPanels::Outliner.GetText();
-
-    /** The id of the Scenes panel */
-    static constexpr FStringView ScenesPanelId = FEditorPanels::Scenes.GetText();
 
     /** Registers the Outliner's commands, such as outliner.rename (F2), which act on Data */
     static void RegisterCommands(FOutlinerData& Data, class MEditor& Editor);

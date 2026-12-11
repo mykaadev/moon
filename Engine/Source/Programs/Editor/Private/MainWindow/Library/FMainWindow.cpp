@@ -16,6 +16,7 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
+#include "Panels/FEditorPanels.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 #include "ProblemsPanel/Library/FProblems.h"
@@ -31,14 +32,14 @@
 #include "ViewportPanel/Library/FViewport.h"
 
 /** The panels people work in, after the Content Browser in the Window menu */
-static constexpr FStringView WorkPanels[] = {FOutliner::PanelId, FDetails::DetailsPanelId, "Debug.Output", FProblems::PanelId};
+static constexpr FStringView WorkPanels[] = {FEditorPanels::Outliner.GetText(), FEditorPanels::Details.GetText(), "Debug.Output", FEditorPanels::Problems.GetText()};
 
 /** The engine's debug tools, first in Window, Debug */
 static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
 
 /** The editor's panels that other places open: the view, the scene list, the history, the asset viewer */
-static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId,
-    FHistory::PanelId, FPrefabInstances::PanelId, FAssetViewer::PanelId, FProjectSettings::PanelId};
+static constexpr FStringView UnlistedPanels[] = {FEditorPanels::Viewport.GetText(), FEditorPanels::Scenes.GetText(),
+    FEditorPanels::History.GetText(), FEditorPanels::PrefabInstances.GetText(), FEditorPanels::AssetViewer.GetText(), FEditorPanels::ProjectSettings.GetText()};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
@@ -345,7 +346,7 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(FMenus::Command(Editor, "edit.redo", {},
         Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
                                : FString("Redo")));
-    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FHistory::PanelId));
+    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FEditorPanels::History.GetText()));
     Items.Add(FMenus::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.copy"), bSelected));
@@ -398,7 +399,7 @@ TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     TArray<FMenuItem> Items;
     FMenuItem Content = FMenus::Command(Editor, "content.toggle");
-    Content.bChecked = Panels.IsOpen(FContentBrowser::PanelId);
+    Content.bChecked = Panels.IsOpen(FEditorPanels::ContentBrowser.GetText());
     Items.Add(MoveTemp(Content));
     for (const FStringView Panel : WorkPanels)
     {
@@ -461,7 +462,7 @@ void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FStrin
 bool FMainWindow::IsProjectPanel(FStringView Panel)
 {
     // Every panel of the editor and the engine has its own place in the menu, or none
-    if (Panel == FContentBrowser::PanelId)
+    if (Panel == FEditorPanels::ContentBrowser.GetText())
     {
         return false;
     }

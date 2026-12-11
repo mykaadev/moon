@@ -4,14 +4,16 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
-#include "Menus/SMenuList.h"
-#include "Properties/SPropertyGrid.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -56,9 +58,9 @@ void SAssetViewerPanel::OnStop()
 TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FAssetViewer::PanelId),
+        .Id = FString(FEditorPanels::AssetViewer.GetText()),
         .Title = "Asset Viewer",
-        .Group = "Assets",
+        .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,
         .Draw = [this]()

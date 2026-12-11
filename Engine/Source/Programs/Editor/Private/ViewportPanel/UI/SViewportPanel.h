@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Menus/FMenus.h"
-#include "Panels/SEditorPanel.h"
+#include "Menus/Library/FMenus.h"
+#include "Panels/UI/SEditorPanel.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "ViewportPanel/Library/FViewport.h"

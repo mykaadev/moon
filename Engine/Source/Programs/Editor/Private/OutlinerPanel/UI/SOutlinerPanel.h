@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
-#include "Panels/SEditorPanel.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Outliner panel (Scene.Outliner), as the Main board draws it: a Filter menu (show only
 // unsaved entities, entities with problems or prefab instances; types; folders), a search by

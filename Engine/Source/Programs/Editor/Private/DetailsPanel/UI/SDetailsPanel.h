@@ -2,8 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
-#include "Menus/FMenus.h"
-#include "Panels/SEditorPanel.h"
+#include "Menus/Library/FMenus.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Details panel (Scene.Details): the selected entity's name,
 // its Active switch and a More menu; a search over property names and Add; then each reflected

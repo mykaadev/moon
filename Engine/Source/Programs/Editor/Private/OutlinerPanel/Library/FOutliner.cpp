@@ -7,6 +7,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Panels/FEditorPanels.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
@@ -351,7 +352,7 @@ void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
     // The name field is in the Outliner's row, so the Outliner comes to the front
     if (Data.Renaming.IsValid())
     {
-        Editor.GetApplication().GetUI().FocusPanel(PanelId);
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Outliner.GetText());
     }
 }
 

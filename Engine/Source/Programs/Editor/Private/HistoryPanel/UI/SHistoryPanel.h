@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
-#include "Panels/SEditorPanel.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The History panel (Scene.History): the edit world's transactions, the newest first; a click
 // shows a transaction's commands, and undone ones are faded above a line that marks where the

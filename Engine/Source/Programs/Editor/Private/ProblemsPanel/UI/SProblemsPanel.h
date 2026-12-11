@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Panels/SEditorPanel.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Problems panel (Debug.Problems): the edit world's references that point at nothing and
 // sprites without a transform, each with Select and, when one exists, a fix. Its tab counts them

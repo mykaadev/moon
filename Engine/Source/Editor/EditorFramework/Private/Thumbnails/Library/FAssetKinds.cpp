@@ -1,4 +1,4 @@
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 
 #include "Assets/Library/FAssetTypes.h"
 #include "UI/Data/FUIStyle.h"

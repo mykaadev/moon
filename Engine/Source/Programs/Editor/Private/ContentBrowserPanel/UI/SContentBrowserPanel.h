@@ -2,8 +2,8 @@
 
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
-#include "Menus/FMenus.h"
-#include "Panels/SEditorPanel.h"
+#include "Menus/Library/FMenus.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Content Browser panel (Assets.ContentBrowser). Along the top: the folder as a breadcrumb,
 // the search, the filter, Import… and ⋯. Then three columns,

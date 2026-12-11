@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
-#include "Menus/SMenuList.h"
+#include "Menus/UI/SMenuList.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"

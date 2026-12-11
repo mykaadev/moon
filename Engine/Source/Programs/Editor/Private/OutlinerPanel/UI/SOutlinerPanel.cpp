@@ -2,8 +2,10 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "Menus/SMenuList.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/Library/FOutliner.h"
+#include "Panels/FEditorPanels.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -33,10 +35,10 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
-        .Id = FString(FOutliner::PanelId),
+        .Id = FString(FEditorPanels::Outliner.GetText()),
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Entity,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = true,
@@ -47,10 +49,10 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
     },
     });
     Tabs.Add({
-        .Id = FString(FOutliner::ScenesPanelId),
+        .Id = FString(FEditorPanels::Scenes.GetText()),
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Scene,
         .DefaultDock = EUIDock::RightTop,
         .bOpenByDefault = false,

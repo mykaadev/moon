@@ -2,7 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Menus/FMenuItem.h"
+#include "Menus/Data/FMenuItem.h"
 #include "UI/MUIContext.h"
 #include "World/MEntity.h"
 

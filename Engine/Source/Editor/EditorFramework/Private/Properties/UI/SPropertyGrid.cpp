@@ -1,12 +1,12 @@
-#include "Properties/SPropertyGrid.h"
+#include "Properties/UI/SPropertyGrid.h"
 
 #include "Assets/MAssetRegistry.h"
 #include "Math/FCurve.h"
-#include "Properties/FProperties.h"
-#include "Properties/FPropertiesSteps.h"
+#include "Properties/Library/FProperties.h"
+#include "Properties/Library/FPropertiesSteps.h"
 #include "Reflection/Data/FReflectionInfo.h"
-#include "Thumbnails/FAssetKinds.h"
-#include "Thumbnails/SAssetThumbnail.h"
+#include "Thumbnails/Library/FAssetKinds.h"
+#include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -314,7 +314,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
-    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType);
+    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType.GetText());
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
     // An asset field ends with Browse to Asset, which shows the asset in the Content Browser
     const bool bBrowse = Property.Kind == EPropertyKind::AssetId && Context.OnBrowseAsset;
@@ -451,7 +451,7 @@ bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, F
     // While an asset it takes is dragged: outlined, and filled while the drag is over it
     if (bWelcome)
     {
-        OutDrop = Picker.GetDrop(FAssetKinds::DragType);
+        OutDrop = Picker.GetDrop(FAssetKinds::DragType.GetText());
         if (OutDrop.bOver)
         {
             Picker.FillRect({0.0f, 0.0f}, Size, Colors.Accent.WithAlpha(40), Rounding);

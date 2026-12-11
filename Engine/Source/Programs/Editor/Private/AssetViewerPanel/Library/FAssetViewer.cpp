@@ -16,12 +16,13 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Panels/FEditorPanels.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -105,7 +106,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         Data.bFramed = false;
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
-    Editor.GetApplication().GetUI().FocusPanel(PanelId);
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::AssetViewer.GetText());
     return FCommandResult{.Message = FString::Format("Opened {}.", Name)};
 }
 

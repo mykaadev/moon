@@ -11,7 +11,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {

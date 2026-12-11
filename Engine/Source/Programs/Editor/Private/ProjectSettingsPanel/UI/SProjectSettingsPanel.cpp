@@ -2,9 +2,11 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
-#include "Menus/SMenuList.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "Properties/SPropertyGrid.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -26,9 +28,9 @@ void SProjectSettingsPanel::OnStop()
 TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FProjectSettings::PanelId),
+        .Id = FString(FEditorPanels::ProjectSettings.GetText()),
         .Title = "Settings",
-        .Group = "Editor",
+        .Group = FString(FEditorMenus::Editor.GetText()),
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,

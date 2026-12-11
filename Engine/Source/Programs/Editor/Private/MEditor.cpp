@@ -19,8 +19,9 @@
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
-#include "Menus/SMenuList.h"
+#include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
+#include "Panels/FEditorPanels.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "ProblemsPanel/UI/SProblemsPanel.h"
@@ -532,7 +533,7 @@ void MEditor::OpenCommandPalette()
 
 void MEditor::OpenAddComponentMenu()
 {
-    Application->GetUI().FocusPanel(FDetails::DetailsPanelId);
+    Application->GetUI().FocusPanel(FEditorPanels::Details.GetText());
     Details->OpenAddMenu();
 }
 

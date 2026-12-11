@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Panels/SEditorPanel.h"
+#include "Panels/UI/SEditorPanel.h"
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 
 // The Instances panel (Scene.PrefabInstances): the instances of the prefab in the active tab,

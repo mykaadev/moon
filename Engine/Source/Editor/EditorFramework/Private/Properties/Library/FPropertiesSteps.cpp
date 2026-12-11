@@ -1,10 +1,10 @@
-#include "Properties/FPropertiesSteps.h"
+#include "Properties/Library/FPropertiesSteps.h"
 
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
-#include "Properties/FProperties.h"
+#include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"

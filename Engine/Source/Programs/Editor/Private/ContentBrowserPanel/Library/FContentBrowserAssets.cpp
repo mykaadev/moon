@@ -8,7 +8,7 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {

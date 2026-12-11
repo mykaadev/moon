@@ -269,7 +269,7 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.h
    #pragma once
 
-   #include "Panels/SEditorPanel.h"
+   #include "Panels/UI/SEditorPanel.h"
 
    class SSelectionPanel final : public SEditorPanel
    {
@@ -292,6 +292,7 @@ If the panel needs the selection or the open scene, add it to the editor program
    #include "SelectionPanel/UI/SSelectionPanel.h"
 
    #include "MEditor.h"
+   #include "Menus/FEditorMenus.h"
    #include "UI/Widgets/SUI.h"
 
    TArray<FUIPanelDesc> SSelectionPanel::MakeTabs()
@@ -299,7 +300,7 @@ If the panel needs the selection or the open scene, add it to the editor program
        return {FUIPanelDesc{
            .Id = "Scene.Selection",
            .Title = "Selection",
-           .Group = "Scene",
+           .Group = FString(FEditorMenus::Scene.GetText()),
            .DefaultDock = EUIDock::RightBottom,
            .Draw = [this]() { Draw(); },
        }};

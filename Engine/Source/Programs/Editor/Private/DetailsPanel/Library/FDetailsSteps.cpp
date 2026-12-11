@@ -12,7 +12,7 @@
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Properties/FProperties.h"
+#include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"

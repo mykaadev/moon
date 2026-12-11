@@ -88,7 +88,7 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## The Asset Viewer
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["Viewable[]", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "1624f287ef21"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["Viewable[]", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "34bc3ab30b82"} -->
 
 The Asset Viewer shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D.
 
@@ -96,16 +96,16 @@ The Asset Viewer shows an asset with its file size and the things that use it. A
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp", "from": "FColor FAssetKinds::GetColor(", "to": "EUIIcon FAssetKinds::GetIcon(", "mark": ["case EAssetType::Mesh"], "checked": "81bc4c98fbab"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp", "from": "FColor FAssetKinds::GetColor(", "to": "EUIIcon FAssetKinds::GetIcon(", "mark": ["case EAssetType::Mesh"], "checked": "81bc4c98fbab"} -->
 
 Each type of asset has its own color in the Content Browser, so you can find it quickly.
 
-[`Engine/Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp`](../../Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp`](../../Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp)
 
 ## An asset's editor
 
-<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "a8cfa24a4f8f"} -->
+<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "a8cfa24a4f8f"} -->
 
 The window of an asset editor is a panel. It adds its tabs to the registry, as all other panels do.
 
-[`Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp)

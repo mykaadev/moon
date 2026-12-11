@@ -8,6 +8,7 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Panels/FEditorPanels.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
@@ -189,7 +190,7 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::RenameFolder:
         Editor.SelectFolder(Item.Value);
-        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FDetails::DetailsPanelId));
+        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FEditorPanels::Details.GetText()));
         break;
     }
     return {};

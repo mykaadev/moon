@@ -1,4 +1,4 @@
-#include "Thumbnails/SAssetThumbnail.h"
+#include "Thumbnails/UI/SAssetThumbnail.h"
 
 #include "UI/Data/FUIStyle.h"
 #include "UI/Widgets/SUI.h"

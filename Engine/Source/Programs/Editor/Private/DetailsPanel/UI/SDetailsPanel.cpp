@@ -3,8 +3,10 @@
 #include "Application/MApplication.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
-#include "Menus/SMenuList.h"
-#include "Properties/SPropertyGrid.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -22,10 +24,10 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
-        .Id = FString(FDetails::DetailsPanelId),
+        .Id = FString(FEditorPanels::Details.GetText()),
         .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,

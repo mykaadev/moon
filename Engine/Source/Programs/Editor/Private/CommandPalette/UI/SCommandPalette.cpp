@@ -3,7 +3,7 @@
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "Menus/SMenuList.h"
+#include "Menus/UI/SMenuList.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
