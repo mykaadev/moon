@@ -9,6 +9,7 @@
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
+#include <SDL3/SDL_scancode.h>
 #include <doctest/doctest.h>
 
 // Flight and Menu contexts like a small game's, with every kind of binding
@@ -262,6 +263,38 @@ TEST_CASE("A behavior reads the input of its world's session")
     CHECK(Pilot.Steps == 1);
     CHECK(Pilot.Move == Input.FindAction("Move"));
     CHECK(Pilot.Steer == FVector2{});
+}
+
+TEST_CASE("A hold follows real time while the game runs at half speed")
+{
+    MSession Session;
+    MInput& Input = Session.AddSubsystem<MInput>(EFramePhase::BeginFrame);
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(*Set).IsOk());
+    Input.ActivateContext("Flight");
+    const FInputActionId Drill = Input.FindAction("Drill");
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+
+    // Each frame as the application runs it at p.TimeScale 0.5: the input phase gets the real time, the world half of it
+    static constexpr float RealDeltaTime = 0.05f;
+    static constexpr float TimeScale = 0.5f;
+    const auto RunFrame = [&Session, &World]()
+    {
+        Session.RunPhase(EFramePhase::BeginFrame, RealDeltaTime);
+        World->Update(RealDeltaTime * TimeScale);
+    };
+    Input.OnKeyEvent(SDL_SCANCODE_F, true);
+    for (int32 Frame = 0; Frame < 3; ++Frame)
+    {
+        RunFrame();
+    }
+    CHECK_FALSE(Input.IsActionActive(Drill));
+
+    // 0.25 seconds of real time pass the 0.2 second hold, though the game moved on only 0.125 seconds
+    RunFrame();
+    RunFrame();
+    CHECK(Input.IsActionActive(Drill));
 }
 
 TEST_CASE("An action names its keys for people")

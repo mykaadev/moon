@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "Audio/MAudio.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
@@ -147,7 +148,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
                        "item of that name, that entity is selected, the Content Browser has that asset selected, "
-                       "that document is in front, or the panels show, or that playing entity moved; "
+                       "that document is in front, the panels show, a sound plays, or that playing entity moved; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
@@ -158,6 +159,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
                 {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
                 {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
+                {.Name = "sound", .Type = "bool", .Description = "Expect a sound playing; with --missing, none"},
                 {.Name = "moved", .Type = "bool", .Description = "With --entity, while playing: expect it to stand elsewhere than in the scene"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
@@ -355,9 +357,14 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString("panels shown");
         bFound = Editor.GetApplication().GetUI().ArePanelsVisible();
     }
+    else if (Arguments.IsOn("sound"))
+    {
+        What = FString("sound playing");
+        bFound = Editor.GetApplication().Get<MAudio>().GetPlayingCount() > 0;
+    }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --panels, or --menu with --item.");
+        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --panels, --sound, or --menu with --item.");
     }
 
     const bool bMissing = Arguments.IsOn("missing");

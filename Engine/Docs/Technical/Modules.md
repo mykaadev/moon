@@ -172,16 +172,24 @@ The category is then in the debug menus and in the `show` command. If two module
 
 ### Subsystems
 
-A subsystem is code that runs in each world. To learn how to write one, refer to [World](World.md).
+A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program and runs in one phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
 
 ```cpp
 void Register(MRegistries& Registries) override
 {
-    Registries.Get<MComponentRegistry>().RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
+    MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+    Types.RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
+    Types.RegisterSubsystem<MWeatherService>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
 }
 ```
 
-The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.Get<T>()`.
+| Phase | When `OnFrame` runs |
+| --- | --- |
+| `BeginFrame` | Before the world, after the input events |
+| `AfterWorld` | After the world steps |
+| `BeforeRender` | Before the frame is drawn |
+
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.Get<T>()`. The engine's own services, such as `MInput`, `MAudio`, `MRenderAssets` and `MPrefabLibrary`, are session subsystems that their modules register in the same way. A game finds them with `Application.Get<T>()`.
 
 ## Engine modules
 
@@ -249,8 +257,7 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | Type | Responsibility |
 | --- | --- |
 | `MModule` | The base class of each module |
-| `MRegistries` | Gives a module the lists of commands and panels |
+| `MRegistries` | Gives a module the lists of types, commands, panels, settings and debug categories |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
-| `FModuleContext` | Gives a module's `Startup` the settings and the debug drawing |
 
 The code is in `Engine/Source/Engine/Core/Public/Modules`.

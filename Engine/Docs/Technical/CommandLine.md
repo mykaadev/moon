@@ -185,11 +185,13 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --entity=Rock --missing` | Fail if there is one |
 | `script.expect --selected=Rock` | Fail if this entity is not selected |
 | `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |
+| `script.expect --sound` | Fail if no sound plays |
 | `script.key --key=W` | Press a key and let go, through the window events; `--down` or `--up` does one half |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `capture.screenshot --file=A.png` | Save a picture of the viewport |
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
 | `play.start`, `play.stop` | Start or stop the game |
+| `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in the Asset Viewer and play it |
 | `select Rock` | Select an entity |
 | `panel.show --panel=Scene.Viewport` | Show a panel |
 | `view.mode wireframe` | Change the [view](Views.md) |

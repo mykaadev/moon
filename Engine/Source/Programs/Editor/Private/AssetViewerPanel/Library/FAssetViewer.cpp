@@ -67,6 +67,25 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         return Open(Data, Editor, Asset != nullptr ? FStringView(*Asset) : FStringView());
     },
     });
+    Editor.GetCommands().Register({
+        .Id = "asset.play",
+        .Title = "Play Sound",
+        .Category = "Asset",
+        .Description = "Plays the sound open in the Asset Viewer once, as its Play button does.",
+        .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        if (Data.Type != EAssetType::Sound || !Data.Asset.IsValid())
+        {
+            return MakeError("The Asset Viewer has no sound open: open one first, such as asset.view Sounds/Hit.wav.");
+        }
+        const FRunResult Played = PlaySound(Data, Editor);
+        if (Played.Kind == EUINotify::Warning)
+        {
+            return MakeError("{}", Played.Message);
+        }
+        return FCommandResult{.Message = FString::Format("Playing {}.", GetTitle(Data, Editor))};
+    },
+    });
 }
 
 void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)

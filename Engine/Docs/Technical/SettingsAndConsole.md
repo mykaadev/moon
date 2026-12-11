@@ -76,15 +76,15 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 
 ## Add your own setting
 
-Register the setting in `Startup` of the module of your game. The code that reads it finds the handle by its name. Here, a subsystem finds it in its `Initialize`:
+Register the setting in `Register` of the module of your game. The code that reads it finds the handle by its name. Here, a subsystem finds it in its `Initialize`:
 
 ```cpp
-#include "Modules/FModuleContext.h"
+#include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
-void Startup(const FModuleContext& Context) override
+void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Context.Settings.Register<float>(
+    static_cast<void>(Registries.Get<MSettings>().Register<float>(
         {.Name = "game.SpawnRate", .Description = "Enemies for each minute"}, 10.0f));
 }
 
