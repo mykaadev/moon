@@ -128,7 +128,7 @@ private: // Variables
         "Quit", "Start", "MenuUp", "MenuDown", "Turn", "Thrust", "Brake", "Mine"};
 
     /** The id of the debug panel */
-    static constexpr FStringView DebugPanelId = "MoonMiner.Run";
+    static constexpr FName DebugPanelId{"MoonMiner.Run"};
 
     /** The console cheat that puts ore in the hold */
     static constexpr FStringView GiveOreCommand = "give ore";

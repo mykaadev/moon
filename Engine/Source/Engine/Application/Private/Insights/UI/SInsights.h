@@ -28,9 +28,6 @@ public: // Functions
     /** Refreshes the frames and runs the live link. Called once per frame */
     void Update();
 
-    /** The panel's id */
-    static constexpr FStringView PanelId = "Debug.Insights";
-
     /** The console commands' names, in the order they are added: save, open, export, live */
     static constexpr FStringView CommandNames[] = {"trace.save", "trace.open", "trace.export", "trace.live"};
 

@@ -45,7 +45,7 @@ void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FString
         }
     }
     Data.Search.Clear();
-    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ProjectSettings.GetText());
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ProjectSettings);
 }
 
 TArray<FString> FProjectSettings::GetTargets(MEditor& Editor)

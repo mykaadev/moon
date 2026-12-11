@@ -4,27 +4,18 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
 {
     ENGINE_CHECKF(!Desc.Id.IsEmpty(), "A panel needs an id.");
     // The panel kept under the same name hash, if any
-    const FName Key = FName::FromRuntime(Desc.Id);
-    const FUIPanel* const Found = Panels.FindByPredicate([&Key](const FUIPanel& Panel)
+    const FUIPanel* const Found = Panels.FindByPredicate([&Desc](const FUIPanel& Panel)
     {
-        return FName::FromRuntime(Panel.Desc.Id).GetTypeHash() == Key.GetTypeHash();
+        return Panel.Desc.Id == Desc.Id;
     });
-    if (Found == nullptr)
-    {
-        CheckRegister(Key, nullptr, FStringView());
-    }
-    else
-    {
-        const FName FoundKey = FName::FromRuntime(Found->Desc.Id);
-        CheckRegister(Key, &FoundKey, Found->Module);
-    }
+    CheckRegister(Desc.Id, Found != nullptr ? &Found->Desc.Id : nullptr, Found != nullptr ? FStringView(Found->Module) : FStringView());
 
     // A state saved under an old id counts for the panel
     const auto IsSavedIn = [&Desc](const TSet<FString>& Saved)
     {
         for (const FString& Id : Saved)
         {
-            if (Desc.HasId(Id))
+            if (Desc.HasId(FName::FromRuntime(Id)))
             {
                 return true;
             }
@@ -39,7 +30,7 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
     ++Revision;
 }
 
-void MUIPanelRegistry::Unregister(FStringView Id)
+void MUIPanelRegistry::Unregister(FName Id)
 {
     const FUIPanel* const Panel = Find(Id);
     if (Panel == nullptr)
@@ -48,13 +39,13 @@ void MUIPanelRegistry::Unregister(FStringView Id)
     }
 
     // Keep the state, so the panel opens the same way when it registers again
-    (Panel->bOpen ? SavedOpen : SavedClosed).Add(Panel->Desc.Id);
-    (Panel->bOpen ? SavedClosed : SavedOpen).Remove(Panel->Desc.Id);
+    (Panel->bOpen ? SavedOpen : SavedClosed).Add(FString(Panel->Desc.Id.GetText()));
+    (Panel->bOpen ? SavedClosed : SavedOpen).Remove(FString(Panel->Desc.Id.GetText()));
     Panels.RemoveAt(static_cast<int32>(Panel - Panels.GetData()));
     ++Revision;
 }
 
-void MUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
+void MUIPanelRegistry::SetOpen(FName Id, bool bOpen)
 {
     FUIPanel* const Panel = Find(Id);
     if (Panel != nullptr && Panel->bOpen != bOpen)
@@ -64,7 +55,7 @@ void MUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
     }
 }
 
-void MUIPanelRegistry::CreateOnce(FStringView Id)
+void MUIPanelRegistry::CreateOnce(FName Id)
 {
     FUIPanel* const Panel = Find(Id);
     if (Panel == nullptr || Panel->bCreated)
@@ -80,7 +71,7 @@ void MUIPanelRegistry::CreateOnce(FStringView Id)
     }
 }
 
-const FUIPanel* MUIPanelRegistry::Find(FStringView Id) const
+const FUIPanel* MUIPanelRegistry::Find(FName Id) const
 {
     return Panels.FindByPredicate([Id](const FUIPanel& Panel)
     {
@@ -88,18 +79,18 @@ const FUIPanel* MUIPanelRegistry::Find(FStringView Id) const
     });
 }
 
-FUIPanel* MUIPanelRegistry::Find(FStringView Id)
+FUIPanel* MUIPanelRegistry::Find(FName Id)
 {
     return const_cast<FUIPanel*>(static_cast<const MUIPanelRegistry&>(*this).Find(Id));
 }
 
-const FUIPanelDesc* MUIPanelRegistry::FindDesc(FStringView Id) const
+const FUIPanelDesc* MUIPanelRegistry::FindDesc(FName Id) const
 {
     const FUIPanel* const Panel = Find(Id);
     return Panel != nullptr ? &Panel->Desc : nullptr;
 }
 
-bool MUIPanelRegistry::IsOpen(FStringView Id) const
+bool MUIPanelRegistry::IsOpen(FName Id) const
 {
     const FUIPanel* const Panel = Find(Id);
     return Panel != nullptr && Panel->bOpen;
@@ -119,8 +110,8 @@ FUIPanelState MUIPanelRegistry::SaveState() const
     TSet<FString> Closed = SavedClosed;
     for (const FUIPanel& Panel : Panels)
     {
-        (Panel.bOpen ? Open : Closed).Add(Panel.Desc.Id);
-        (Panel.bOpen ? Closed : Open).Remove(Panel.Desc.Id);
+        (Panel.bOpen ? Open : Closed).Add(FString(Panel.Desc.Id.GetText()));
+        (Panel.bOpen ? Closed : Open).Remove(FString(Panel.Desc.Id.GetText()));
     }
 
     FUIPanelState State;
@@ -137,13 +128,13 @@ void MUIPanelRegistry::LoadState(const FUIPanelState& State)
     {
         SavedOpen.Add(Id);
         SavedClosed.Remove(Id);
-        SetOpen(Id, true);
+        SetOpen(FName::FromRuntime(Id), true);
     }
     for (const FString& Id : State.Closed)
     {
         SavedClosed.Add(Id);
         SavedOpen.Remove(Id);
-        SetOpen(Id, false);
+        SetOpen(FName::FromRuntime(Id), false);
     }
 }
 

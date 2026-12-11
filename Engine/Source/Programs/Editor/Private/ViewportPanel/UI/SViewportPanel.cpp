@@ -61,7 +61,7 @@ void SViewportPanel::OnStop()
 TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::Viewport.GetText()),
+        .Id = FEditorPanels::Viewport,
         .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
         .Group = FString(FEditorMenus::Scene.GetText()),

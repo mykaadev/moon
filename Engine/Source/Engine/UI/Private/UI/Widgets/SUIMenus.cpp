@@ -145,7 +145,7 @@ void SUI::PanelMenuItems()
                 continue;
             }
             const EUIMenuMark Mark = Panel.bOpen ? EUIMenuMark::Check : EUIMenuMark::None;
-            if (SUIDraw::MenuRow(Panel.Desc.Id, Mark, Panel.Desc.Title, "", true))
+            if (SUIDraw::MenuRow(Panel.Desc.Id.GetText(), Mark, Panel.Desc.Title, "", true))
             {
                 if (Panel.bOpen && Context.IsPanelInFront(Panel.Desc.Id) && Panel.Desc.bCanClose)
                 {

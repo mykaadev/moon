@@ -42,7 +42,7 @@ void SContentBrowserPanel::OnStop()
 TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::ContentBrowser.GetText()),
+        .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
         .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Folder,

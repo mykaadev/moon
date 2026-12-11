@@ -28,7 +28,7 @@ void SProjectSettingsPanel::OnStop()
 TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::ProjectSettings.GetText()),
+        .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
         .Group = FString(FEditorMenus::Editor.GetText()),
         .Icon = EUIIcon::Settings,

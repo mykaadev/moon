@@ -18,7 +18,7 @@ void SEditorPanel::Start()
 void SEditorPanel::Stop()
 {
     MUIPanelRegistry& Panels = EditorContext.GetApplication().GetUI().GetPanels();
-    for (const FString& Id : TabIds)
+    for (const FName Id : TabIds)
     {
         Panels.Unregister(Id);
     }

@@ -17,7 +17,7 @@ SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
 TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::PrefabInstances.GetText()),
+        .Id = FEditorPanels::PrefabInstances,
         .Title = "Instances",
         .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Layers,

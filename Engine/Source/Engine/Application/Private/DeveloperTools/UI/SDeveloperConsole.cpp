@@ -2,14 +2,12 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "DeveloperTools/Library/FDeveloperConsole.h"
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
-
-// The id of the Console Variables panel
-static constexpr FStringView VariablesPanelId = "Debug.ConsoleVariables";
 
 SDeveloperConsole::SDeveloperConsole(MApplication& InApplication, TOptional<EKey> InToggleKey)
     : Application(InApplication)
@@ -26,7 +24,7 @@ void SDeveloperConsole::Start()
 {
     FDeveloperConsole::Start(Data, Application);
     Application.GetUI().GetPanels().Register({
-        .Id = FString(VariablesPanelId),
+        .Id = FApplicationPanels::ConsoleVariables,
         .Title = "Console Variables",
         .Group = "Debug",
         .Icon = EUIIcon::Settings,
@@ -43,7 +41,7 @@ void SDeveloperConsole::Stop()
 {
     if (Data.bStarted)
     {
-        Application.GetUI().GetPanels().Unregister(VariablesPanelId);
+        Application.GetUI().GetPanels().Unregister(FApplicationPanels::ConsoleVariables);
     }
     FDeveloperConsole::Stop(Data, Application);
 }

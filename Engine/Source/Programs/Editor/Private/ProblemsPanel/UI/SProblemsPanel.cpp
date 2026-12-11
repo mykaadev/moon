@@ -19,7 +19,7 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
 {
     // Its tab counts the problems
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::Problems.GetText()),
+        .Id = FEditorPanels::Problems,
         .Title = "Problems",
         .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::TriangleAlert,

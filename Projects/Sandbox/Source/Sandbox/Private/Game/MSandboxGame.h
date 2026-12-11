@@ -80,7 +80,7 @@ private: // Variables
     static constexpr FStringView InputActionsId = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b";
 
     /** The id of the square's debug panel */
-    static constexpr FStringView PanelId = "Sandbox.Square";
+    static constexpr FName PanelId{"Sandbox.Square"};
 
     /** The input context that is always on: Quit */
     static constexpr FStringView GameContext = "Game";

@@ -24,7 +24,7 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
-        .Id = FString(FEditorPanels::Details.GetText()),
+        .Id = FEditorPanels::Details,
         .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
         .Group = FString(FEditorMenus::Scene.GetText()),

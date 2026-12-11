@@ -110,18 +110,18 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
     }
     for (const FString& Tab : Node.Tabs)
     {
-        const FUIPanel* const Panel = Build.Panels.Find(Tab);
+        const FUIPanel* const Panel = Build.Panels.Find(FName::FromRuntime(Tab));
         if (Panel == nullptr)
         {
             Build.Tree.UnknownTabs.FindOrAdd(DockNode).AddUnique(Tab);
             continue;
         }
         ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), DockNode);
-        Build.Docked.Add(Panel->Desc.Id);
+        Build.Docked.Add(FString(Panel->Desc.Id.GetText()));
     }
-    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.Find(Node.Active))
+    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.Find(FName::FromRuntime(Node.Active)))
     {
-        Build.ActiveTabs.Add(Active->Desc.Id);
+        Build.ActiveTabs.Add(FString(Active->Desc.Id.GetText()));
     }
 }
 
@@ -161,7 +161,7 @@ bool FUIDockTrees::IsNodeUsed(const FBuild& Build, int32 NodeId)
     }
     return Build.Panels.GetPanels().ContainsByPredicate([Node](const FUIPanel& Panel)
     {
-        return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock);
+        return Node->Tabs.Contains(FString(Panel.Desc.Id.GetText())) || Node->Docks.Contains(Panel.Desc.DefaultDock);
     });
 }
 
@@ -336,7 +336,7 @@ FString FUIDockTrees::GetWindowName(const FUIPanelDesc& Desc)
 {
     // The part after ### is the window's identity, so the title before it may change, as a count does
     const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
-    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id) : FString::Format("{}###{}", Desc.Title, Desc.Id);
+    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id.GetText()) : FString::Format("{}###{}", Desc.Title, Desc.Id.GetText());
 }
 
 FStringView FUIDockTrees::GetPanelId(FStringView WindowName)

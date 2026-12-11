@@ -58,7 +58,7 @@ void SAssetViewerPanel::OnStop()
 TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::AssetViewer.GetText()),
+        .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
         .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Package,

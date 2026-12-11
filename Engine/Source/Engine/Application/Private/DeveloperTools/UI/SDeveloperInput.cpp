@@ -3,14 +3,12 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "DeveloperTools/Library/FDeveloperInput.h"
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
-
-// The id of the Input panel
-static constexpr FStringView InputPanelId = "Debug.Input";
 
 SDeveloperInput::SDeveloperInput(MApplication& InApplication)
     : Application(InApplication)
@@ -25,7 +23,7 @@ SDeveloperInput::~SDeveloperInput()
 void SDeveloperInput::Start()
 {
     Application.GetUI().GetPanels().Register({
-        .Id = FString(InputPanelId),
+        .Id = FApplicationPanels::Input,
         .Title = "Input Monitor",
         .Group = "Debug",
         .Icon = EUIIcon::Play,
@@ -45,7 +43,7 @@ void SDeveloperInput::Stop()
     {
         return;
     }
-    Application.GetUI().GetPanels().Unregister(InputPanelId);
+    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Input);
     Data.bStarted = false;
 }
 

@@ -533,7 +533,7 @@ void MEditor::OpenCommandPalette()
 
 void MEditor::OpenAddComponentMenu()
 {
-    Application->GetUI().FocusPanel(FEditorPanels::Details.GetText());
+    Application->GetUI().FocusPanel(FEditorPanels::Details);
     Details->OpenAddMenu();
 }
 

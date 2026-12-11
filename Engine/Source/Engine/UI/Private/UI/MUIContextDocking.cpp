@@ -16,31 +16,31 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
     FUIDockTrees::Build(Layout, DockSpaceId, Panels, GetScale(), Docks, Docked, ActiveTabs);
     for (const FString& Id : Docked)
     {
-        Panels.SetOpen(Id, true);
+        Panels.SetOpen(FName::FromRuntime(Id), true);
         PlacedPanels.Add(Id);
     }
     for (const FUILayoutFloating& Floating : Layout.Floating)
     {
-        const FUIPanel* const FloatingPanel = FindPanel(Floating.Panel);
+        const FUIPanel* const FloatingPanel = FindPanel(FName::FromRuntime(Floating.Panel));
         if (FloatingPanel == nullptr)
         {
             UnknownFloating.Add(Floating);
             continue;
         }
         Panels.SetOpen(FloatingPanel->Desc.Id, true);
-        PendingFloating.Add(FloatingPanel->Desc.Id, Floating);
-        PlacedPanels.Add(FloatingPanel->Desc.Id);
+        PendingFloating.Add(FString(FloatingPanel->Desc.Id.GetText()), Floating);
+        PlacedPanels.Add(FString(FloatingPanel->Desc.Id.GetText()));
     }
 
     // A layout that lists which panels are open has the last word, except over panels asked to come to the front
     Panels.LoadState(Layout.Panels);
     for (const FString& Id : PanelsToFocus)
     {
-        Panels.SetOpen(Id, true);
+        Panels.SetOpen(FName::FromRuntime(Id), true);
     }
     for (const FString& Tab : ActiveTabs)
     {
-        if (Panels.IsOpen(Tab))
+        if (Panels.IsOpen(FName::FromRuntime(Tab)))
         {
             PanelsToFocus.Add(Tab);
         }

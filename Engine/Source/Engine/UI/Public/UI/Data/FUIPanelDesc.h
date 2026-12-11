@@ -1,15 +1,16 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
 #include "UI/UITypes.h"
 
 struct FUIPanelDesc final
 {
-    /** Unique id, such as "MoonMiner.Run". Saved layouts refer to it, so keep it stable */
-    FString Id;
+    /** Unique id, such as "MoonMiner.Run", a constant of the module that owns the panel. Saved layouts refer to it, so keep it stable */
+    FName Id;
 
     /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */
-    TArray<FString> OldIds{};
+    TArray<FName> OldIds{};
 
     /** The title on the panel's tab */
     FString Title;
@@ -57,7 +58,7 @@ struct FUIPanelDesc final
     TFunction<void()> TabMenu{};
 
     /** True when Name is the panel's id, or one it had before */
-    [[nodiscard]] bool HasId(FStringView Name) const { return Id == Name || OldIds.Contains(FString(Name)); }
+    [[nodiscard]] bool HasId(FName Name) const { return Id == Name || OldIds.Contains(Name); }
 };
 
 // Which panels are open, as saved between runs

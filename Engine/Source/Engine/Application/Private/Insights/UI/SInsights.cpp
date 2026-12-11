@@ -2,6 +2,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Insights/Library/FInsights.h"
     #include "Insights/Library/FInsightsStats.h"
@@ -25,16 +26,16 @@ SInsights::~SInsights()
 void SInsights::Start()
 {
     Application.GetUI().GetPanels().Register({
-        .Id = FString(PanelId),
+        .Id = FApplicationPanels::Insights,
         .Title = "Insights",
         .Group = "Debug",
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,
         .Draw = [this]()
-        {
-            DrawPanel();
-        },
+    {
+        DrawPanel();
+    },
     });
     RegisterCommands();
     if (const TResult<void> Started = FInsights::Start(Data, Application); Started.IsError())
@@ -43,7 +44,7 @@ void SInsights::Start()
     }
     if (Application.GetCommandLine().GetValue("Trace").IsSet())
     {
-        Application.GetUI().FocusPanel(PanelId);
+        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
     }
 }
 
@@ -53,7 +54,7 @@ void SInsights::Stop()
     {
         return;
     }
-    Application.GetUI().GetPanels().Unregister(PanelId);
+    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Insights);
     for (const FStringView Name : CommandNames)
     {
         Application.GetConsole().UnregisterCommand(Name);
@@ -92,7 +93,7 @@ void SInsights::RegisterCommands()
                 return;
             }
             Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
-            Application.GetUI().FocusPanel(PanelId);
+            Application.GetUI().FocusPanel(FApplicationPanels::Insights);
         },
     });
     Target.RegisterCommand({

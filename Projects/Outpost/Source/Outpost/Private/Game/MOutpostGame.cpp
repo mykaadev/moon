@@ -242,7 +242,7 @@ void MOutpostGame::RegisterDebugTools(MApplication& Application)
         DrawDebugPanel();
     };
     Application.GetUI().GetPanels().Register({
-        .Id = FString(PanelId),
+        .Id = PanelId,
         .Title = "Outpost",
         .Group = "Outpost",
         .Icon = EUIIcon::Moon,

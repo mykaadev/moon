@@ -35,7 +35,7 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
 {
     TArray<FUIPanelDesc> Tabs;
     Tabs.Add({
-        .Id = FString(FEditorPanels::Outliner.GetText()),
+        .Id = FEditorPanels::Outliner,
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
         .Group = FString(FEditorMenus::Scene.GetText()),
@@ -49,7 +49,7 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
     },
     });
     Tabs.Add({
-        .Id = FString(FEditorPanels::Scenes.GetText()),
+        .Id = FEditorPanels::Scenes,
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
         .Group = FString(FEditorMenus::Scene.GetText()),

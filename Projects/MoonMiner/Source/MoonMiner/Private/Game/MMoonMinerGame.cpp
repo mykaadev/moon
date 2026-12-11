@@ -225,7 +225,7 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
         DrawDebugPanel();
     };
     Application.GetUI().GetPanels().Register({
-        .Id = FString(DebugPanelId),
+        .Id = DebugPanelId,
         .Title = "Moon Miner",
         .Group = "Moon Miner",
         .Icon = EUIIcon::Moon,

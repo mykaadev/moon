@@ -417,7 +417,7 @@ void MEditor::RegisterRestartCommands()
 FAssetId MEditor::FindViewedAsset() const
 {
     const MUIContext& UI = Application->GetUI();
-    if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer.GetText()) || UI.IsPanelShown(FEditorPanels::Viewport.GetText()))
+    if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer) || UI.IsPanelShown(FEditorPanels::Viewport))
     {
         return {};
     }
@@ -464,13 +464,13 @@ void MEditor::RegisterWindowCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         MUIContext& UI = Application->GetUI();
-        if (UI.IsPanelShown(FEditorPanels::ContentBrowser.GetText()))
+        if (UI.IsPanelShown(FEditorPanels::ContentBrowser))
         {
-            UI.GetPanels().SetOpen(FEditorPanels::ContentBrowser.GetText(), false);
+            UI.GetPanels().SetOpen(FEditorPanels::ContentBrowser, false);
         }
         else
         {
-            UI.FocusPanel(FEditorPanels::ContentBrowser.GetText());
+            UI.FocusPanel(FEditorPanels::ContentBrowser);
         }
         return FCommandResult{};
     },
@@ -540,7 +540,7 @@ void MEditor::RegisterWindowCommands()
         }
         const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
-        Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser.GetText());
+        Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
         ContentBrowser->BrowseTo(Entry->Id);
         return FCommandResult{
             .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};
@@ -579,11 +579,11 @@ void MEditor::RegisterWindowCommands()
     {
         const FString& Id = *Arguments.Find("panel");
         MUIContext& UI = Application->GetUI();
-        if (UI.GetPanels().FindDesc(Id) == nullptr)
+        if (UI.GetPanels().FindDesc(FName::FromRuntime(Id)) == nullptr)
         {
             return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);
         }
-        UI.FocusPanel(Id);
+        UI.FocusPanel(FName::FromRuntime(Id));
         return FCommandResult{.Message = FString::Format("Showed {}.", Id)};
     },
     });

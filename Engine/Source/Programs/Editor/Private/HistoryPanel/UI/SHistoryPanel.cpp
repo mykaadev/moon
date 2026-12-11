@@ -19,7 +19,7 @@ SHistoryPanel::SHistoryPanel(MEditor& InEditor)
 TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FEditorPanels::History.GetText()),
+        .Id = FEditorPanels::History,
         .OldIds = {"Level.History"},
         .Title = "History",
         .Group = FString(FEditorMenus::Scene.GetText()),
