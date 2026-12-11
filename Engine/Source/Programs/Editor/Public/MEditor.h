@@ -153,7 +153,7 @@ public: // Functions
     /** The commands */
     [[nodiscard]] MCommands& GetCommands() const override { return *Commands; }
 
-    /** The edit world's undo history */
+    /** The active document's undo history */
     [[nodiscard]] class MTransactions& GetTransactions() const override;
 
     /** The file of the document that the panels show: the scene, or an open prefab */

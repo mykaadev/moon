@@ -12,7 +12,7 @@ public: // Functions
     /** Virtual, so the editor that implements it can be destroyed through it */
     virtual ~MEditorContext() = default;
 
-    /** The application the editor runs in */
+    /** The application the editor runs in; valid from the editor's start to its shutdown */
     [[nodiscard]] virtual class MApplication& GetApplication() const = 0;
 
     /** The commands */
@@ -27,7 +27,7 @@ public: // Functions
     /** True while the game plays or a prefab is simulated */
     [[nodiscard]] virtual bool IsPlaying() const = 0;
 
-    /** The active document's undo history */
+    /** The active document's undo history; changes when another document becomes active */
     [[nodiscard]] virtual class MTransactions& GetTransactions() const = 0;
 
     /** The world the panels show: the play world while it runs, the active document's world otherwise */
@@ -45,7 +45,7 @@ public: // Functions
     /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
     virtual void Select(MEntity Entity) = 0;
 
-    /** The open documents, the scene first */
+    /** The open documents, the scene first; each lives until its document closes, so keep none across frames */
     [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;
 
     /** The index of the document that the panels show */

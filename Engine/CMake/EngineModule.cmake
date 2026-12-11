@@ -7,7 +7,8 @@
 #       folder, when present, becomes a <Name>Tests executable, which also links TEST_DEPS,
 #       such as Authoring's content checks. KIND Editor makes a tools-only module: it is
 #       linked into every editor and command-line tool, never into a game, and only
-#       another KIND Editor module may depend on it
+#       another KIND Editor module, editor or command-line tool may depend on it; a game's
+#       ENGINE list and a program's DEPS may not name it
 #
 #   engine_program(Name DEPS ... LINUX_DEPS ... WINDOWS_DEPS ... SMOKE_TEST_ARGUMENTS ...)
 #       An executable made of every file under the program's Private/ folder. With
@@ -39,7 +40,6 @@ include_guard(GLOBAL)
 
 get_filename_component(ENGINE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(ENGINE_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}")
-set(ENGINE_EDITOR_DIR "${ENGINE_DIR}/Source/Editor")
 
 # Compiles Slang shaders to SPIR-V while building, and embeds each in a header that Target's
 # code includes as "Shaders/<Name>.spv.h", with its words in the array <Name>Spirv. Beside it,
@@ -136,8 +136,8 @@ endfunction()
 
 function(_engine_check_dependencies)
     get_property(Checks GLOBAL PROPERTY ENGINE_PENDING_CHECKS)
-    get_property(Modules GLOBAL PROPERTY ENGINE_MODULES)
     get_property(EditorModules GLOBAL PROPERTY ENGINE_EDITOR_MODULES)
+    get_property(EditorPrograms GLOBAL PROPERTY ENGINE_EDITOR_PROGRAMS)
     foreach(Check IN LISTS Checks)
         string(REPLACE "|" ";" Parts "${Check}")
         list(GET Parts 0 Requester)
@@ -146,7 +146,7 @@ function(_engine_check_dependencies)
             message(SEND_ERROR
                 "'${Requester}' depends on '${Dependency}', which is neither a module nor a "
                 "registered third-party library. Check the spelling.")
-        elseif(Dependency IN_LIST EditorModules AND Requester IN_LIST Modules AND NOT Requester IN_LIST EditorModules)
+        elseif(Dependency IN_LIST EditorModules AND NOT Requester IN_LIST EditorModules AND NOT Requester IN_LIST EditorPrograms)
             message(SEND_ERROR
                 "'${Requester}' depends on '${Dependency}', a KIND Editor module that only "
                 "editors and command-line tools link. Make '${Requester}' KIND Editor, or "
@@ -329,13 +329,10 @@ function(engine_module Name)
 
     # The module's startup code, when it has some, is its Private/M<Name>Module.cpp
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
-    # The engine's editor modules, in Source/Editor, go into every editor and command-line tool
+    # Only editor modules, their tests, editors and command-line tools may depend on an editor module
     if(Arg_KIND STREQUAL "Editor")
         set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_MODULES ${Name})
-        cmake_path(IS_PREFIX ENGINE_EDITOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE IsEngineEditorModule)
-        if(IsEngineEditorModule)
-            set_property(GLOBAL APPEND PROPERTY ENGINE_LINKED_EDITOR_MODULES ${Name})
-        endif()
+        set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Tests)
     endif()
     _engine_reserve_name(${Name})
     set_property(GLOBAL PROPERTY ENGINE_MODULE_DEPENDENCIES_${Name} ${Arg_PUBLIC_DEPS} ${Arg_PRIVATE_DEPS})
@@ -434,18 +431,25 @@ function(engine_project Name)
     endforeach()
     get_property(AllModules GLOBAL PROPERTY ENGINE_MODULES)
     list(SUBLIST AllModules ${EngineModuleCount} -1 ProjectModules)
+    list(SUBLIST AllModules 0 ${EngineModuleCount} EngineModules)
     if(NOT ProjectModules)
         message(FATAL_ERROR "engine_project(${Name}): no module found. Add a folder Source/<Module> with a CMakeLists.txt that calls engine_module.")
     endif()
 
     # The game links the project's runtime modules; its editor and command-line tool link them all,
-    # with every engine editor module
+    # with every engine editor module but the editor's own shell
     get_property(EditorModules GLOBAL PROPERTY ENGINE_EDITOR_MODULES)
-    get_property(LinkedEditorModules GLOBAL PROPERTY ENGINE_LINKED_EDITOR_MODULES)
     set(GameModules ${ProjectModules})
     if(EditorModules)
         list(REMOVE_ITEM GameModules ${EditorModules})
     endif()
+    set(LinkedEditorModules "")
+    foreach(Module IN LISTS EngineModules)
+        if(Module IN_LIST EditorModules AND NOT Module STREQUAL "EditorShell")
+            list(APPEND LinkedEditorModules ${Module})
+        endif()
+    endforeach()
+    set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Editor ${Name}CLI)
     if(NOT GameModules)
         message(FATAL_ERROR "engine_project(${Name}): no runtime module found. A game needs a module that is not KIND Editor.")
     endif()

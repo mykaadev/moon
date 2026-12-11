@@ -32,7 +32,7 @@ A module gives its name and the modules that it uses. Public dependencies also r
 
 ## engine_module
 
-<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "eadbe85e279d"} -->
+<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "1e795211e921"} -->
 
 This function makes a library from the source files of a module. It finds the files by folder, so you can add a file and change no list. If the module has a startup file, the build adds it to a list. Shipping builds leave out the files in `Private/Developer/`. `KIND Editor` makes a module that only the editor and the command-line program link.
 
@@ -40,7 +40,7 @@ This function makes a library from the source files of a module. It finds the fi
 
 ## engine_project
 
-<!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "be8cce5dd568"} -->
+<!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "e55a10fce4ec"} -->
 
 This function finds the modules of a project, makes a main() file from a template, and links the game. The game links only the runtime modules. The editor also links the editor modules.
 

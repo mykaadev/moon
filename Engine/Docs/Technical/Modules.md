@@ -211,7 +211,7 @@ engine_module(WeatherEditor
 )
 ```
 
-The editor and the command-line program link all editor modules. A game links none. Only an editor module can use an editor module.
+The editor and the command-line program link all editor modules. A game links none. Only an editor module can use an editor module: a game's `ENGINE` list and a program cannot name one.
 
 Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
