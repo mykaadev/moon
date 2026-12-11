@@ -64,7 +64,7 @@
     },
     {
       "line" : "ui.inspect --at=1570,140",
-      "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities.falsefalse'",
+      "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities'",
       "ok" : true
     },
     {
@@ -105,6 +105,11 @@
     {
       "line" : "ui.code",
       "message" : "Opened Engine/Source/Programs/Editor/Private/ContentBrowserPanel/UI/SContentBrowserPanel.cpp:166 in true.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=90,15",
+      "message" : "Menu 'File' in MenuBar 'Main Menu'",
       "ok" : true
     },
     {

@@ -361,6 +361,9 @@ public: // Functions
     /** True when something held back the command whose keys are Shortcut in this frame or the last */
     [[nodiscard]] static bool IsShortcutHeld(FStringView Shortcut);
 
+    /** The first command of Commands whose keys were pressed this frame, not held back, that can run; with Categories, only a command of one of them. Null when none */
+    [[nodiscard]] static const struct FCommandDesc* FindPressedCommand(const class MCommands& Commands, TArrayView<const FString> Categories = {});
+
     /** Gives the keyboard to the next widget, such as the search field of a dialog that just opened */
     static void FocusNext();
 
@@ -409,7 +412,7 @@ public: // Functions
     // Menus
 
     /** Starts the menu bar at the top of the window. When it returns true, add menus, then call EndMainMenuBar */
-    [[nodiscard]] static bool BeginMainMenuBar();
+    [[nodiscard]] static bool BeginMainMenuBar(FUISite Site = FUISite::Here());
 
     /** Ends BeginMainMenuBar */
     static void EndMainMenuBar();
@@ -424,13 +427,13 @@ public: // Functions
     static void MenuBarBrand(FStringView Name);
 
     /** Starts a menu. When it returns true, add items, then call EndMenu */
-    [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true);
+    [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true, FUISite Site = FUISite::Here());
 
     /** Opens the popup menu Id, such as the menu of a ⋯ button. Draw it every frame with BeginPopupMenu */
     static void OpenPopupMenu(FStringView Id);
 
     /** Starts the popup menu Id while it is open. Add MenuItem calls, then call EndPopupMenu when it returns true */
-    [[nodiscard]] static bool BeginPopupMenu(FStringView Id);
+    [[nodiscard]] static bool BeginPopupMenu(FStringView Id, FUISite Site = FUISite::Here());
 
     /** Ends BeginPopupMenu */
     static void EndPopupMenu();
@@ -553,7 +556,7 @@ private: // Functions
     /** Starts a container of Kind named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
     static void BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
 
-    /** Starts a container of Kind named Id with the box of the current window for the UI inspector while it records */
+    /** Starts a container of Kind named Id with the box of the current window for the UI inspector while it records; a window that is no child window has no parent */
     static void BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site);
 
     /** Ends BeginRecordedContainer */

@@ -3,6 +3,7 @@
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIWidgetRecorder.h"
 #include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
@@ -12,7 +13,7 @@ void SUI::ClosePopup()
     ImGui::CloseCurrentPopup();
 }
 
-bool SUI::BeginMainMenuBar()
+bool SUI::BeginMainMenuBar(FUISite Site)
 {
     // A 30 px bar: the frame padding sets its height, and the menus in it keep the usual padding
     const float BarHeight = Scaled(30.0f);
@@ -20,11 +21,16 @@ bool SUI::BeginMainMenuBar()
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, Padding));
     const bool bOpen = ImGui::BeginMainMenuBar();
     ImGui::PopStyleVar();
+    if (bOpen)
+    {
+        BeginRecordedWindow("MenuBar", "Main Menu", "Chrome, Line, FramePadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndMainMenuBar()
 {
+    EndRecordedContainer();
     ImGui::EndMainMenuBar();
 }
 
@@ -56,7 +62,7 @@ void SUI::MenuBarBrand(FStringView Name)
     SameLine(Scaled(10.0f));
 }
 
-bool SUI::BeginMenu(FStringView Label, bool bEnabled)
+bool SUI::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
 {
     // The menu's window takes the border while it begins
     // Inside a menu, the label lines up with the items' titles, after their mark column
@@ -80,11 +86,22 @@ bool SUI::BeginMenu(FStringView Label, bool bEnabled)
             Outer->DC.CursorPos.x = Outer->Pos.x + Outer->DC.Indent.x + Outer->DC.ColumnsOffset.x;
         }
     }
+
+    // The menu's title is the last item, in the window that holds it; the open menu is a window of its own
+    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    {
+        Recorder->AddLastWidget("Menu", Label, "Hover, Text", Site);
+    }
+    if (bOpen)
+    {
+        BeginRecordedWindow("Popup", Label, "Raised, PopupLine, WindowPadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndMenu()
 {
+    EndRecordedContainer();
     ImGui::EndMenu();
 }
 
@@ -94,17 +111,22 @@ void SUI::OpenPopupMenu(FStringView Id)
     ImGui::OpenPopup(Name.GetCStr());
 }
 
-bool SUI::BeginPopupMenu(FStringView Id)
+bool SUI::BeginPopupMenu(FStringView Id, FUISite Site)
 {
     const FString Name(Id);
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginPopup(Name.GetCStr());
     ImGui::PopStyleColor();
+    if (bOpen)
+    {
+        BeginRecordedWindow("Popup", Id, "Raised, PopupLine, WindowPadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndPopupMenu()
 {
+    EndRecordedContainer();
     ImGui::EndPopup();
 }
 

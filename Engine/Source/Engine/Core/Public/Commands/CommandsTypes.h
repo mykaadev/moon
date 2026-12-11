@@ -6,7 +6,7 @@
 // Who made a change or ran a command
 enum class EChangeSource : uint8
 {
-    /** A person, through the editor's panels, menus and shortcuts */
+    /** A person, through the panels, menus and shortcuts of the editor or of a game's developer overlay */
     Editor,
 
     /** A typed command: the console, or -Exec */

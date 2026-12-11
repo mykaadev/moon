@@ -39,7 +39,7 @@ void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringV
     const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
     FUIWidgetRecord Widget{
         .Kind = Kind,
-        .Id = FString(GetFirstLine(Id)),
+        .Id = FString(GetShownId(Id)),
         .Min = Min,
         .Max = Max,
         .Parent = Parent,
@@ -74,17 +74,17 @@ void MUIWidgetRecorder::NameLastWidget(FStringView Name)
     const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
     if (Frame.Last().Min == Min && Frame.Last().Max == Max)
     {
-        Frame.Last().Id = FString(GetFirstLine(Name));
+        Frame.Last().Id = FString(GetShownId(Name));
     }
 }
 
-void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
+void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max, bool bOwnWindow)
 {
     const bool bFixedBox = Min != Max;
-    const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
+    const int32 Parent = OpenContainers.IsEmpty() || bOwnWindow ? -1 : OpenContainers.Last().Index;
     Frame.Add(FUIWidgetRecord{
         .Kind = Kind,
-        .Id = FString(Id),
+        .Id = FString(GetShownId(Id)),
         .Min = Min,
         .Max = Max,
         .Parent = Parent,
@@ -94,7 +94,7 @@ void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FString
         .bHovered = bFixedBox && ImGui::IsMouseHoveringRect(ImVec2(Min.X, Min.Y), ImVec2(Max.X, Max.Y), false),
         .bFocused = bFixedBox && ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows),
     });
-    if (bFixedBox)
+    if (bFixedBox && Parent != -1)
     {
         GrowContainers(Min, Max);
     }
@@ -109,10 +109,25 @@ void MUIWidgetRecorder::EndContainer()
     }
 }
 
-FStringView MUIWidgetRecorder::GetFirstLine(FStringView Text)
+FStringView MUIWidgetRecorder::GetShownId(FStringView Text)
 {
     const int32 LineEnd = Text.FindChar('\n');
-    return LineEnd == IndexNone ? Text : Text.Left(LineEnd);
+    const FStringView Line = LineEnd == IndexNone ? Text : Text.Left(LineEnd);
+    const int32 Hidden = Line.Find("##");
+    if (Hidden == IndexNone)
+    {
+        return Line;
+    }
+    if (Hidden > 0)
+    {
+        return Line.Left(Hidden);
+    }
+    FStringView Rest = Line;
+    while (Rest.StartsWith("#"))
+    {
+        Rest = Rest.RightChop(1);
+    }
+    return Rest;
 }
 
 int32 MUIWidgetRecorder::GetWindowLayer()
@@ -124,11 +139,13 @@ int32 MUIWidgetRecorder::GetWindowLayer()
 
 void MUIWidgetRecorder::GrowContainers(FVector2 Min, FVector2 Max)
 {
-    for (const FOpenContainer& Open : OpenContainers)
+    // Only the containers inside the nearest fixed box grow; that box holds what is drawn in it
+    for (int32 Index = OpenContainers.Num() - 1; Index >= 0; --Index)
     {
+        const FOpenContainer& Open = OpenContainers[Index];
         if (Open.bFixedBox)
         {
-            continue;
+            break;
         }
         FUIWidgetRecord& Container = Frame[Open.Index];
         if (Container.Min == Container.Max)

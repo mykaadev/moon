@@ -732,31 +732,28 @@ void MEditor::RunShortcuts()
     // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
     // picture of the game can be taken
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
-    for (const FCommandDesc& Command : Commands->GetCommands())
+    const TArray<FString> Categories = bGameHasKeys ? TArray<FString>{"Play", "Capture"} : TArray<FString>();
+    const FCommandDesc* const Command = SUI::FindPressedCommand(*Commands, Categories);
+    if (Command == nullptr)
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play" && Command.Category != "Capture") || SUI::IsShortcutHeld(Command.Shortcut)
-            || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
-        {
-            continue;
-        }
-
-        // Saving, opening and starting a scene go through their dialogs, which ask for what they need
-        if (Command.Id == "file.saveAll")
-        {
-            FSceneDialogs::SaveAll(*this);
-        }
-        else if (Command.Id == "scene.open")
-        {
-            FSceneDialogs::ShowOpen(*this);
-        }
-        else if (Command.Id == "scene.new")
-        {
-            FSceneDialogs::New(*this);
-        }
-        else
-        {
-            RunCommand(Command.Id);
-        }
         return;
+    }
+
+    // Saving, opening and starting a scene go through their dialogs, which ask for what they need
+    if (Command->Id == "file.saveAll")
+    {
+        FSceneDialogs::SaveAll(*this);
+    }
+    else if (Command->Id == "scene.open")
+    {
+        FSceneDialogs::ShowOpen(*this);
+    }
+    else if (Command->Id == "scene.new")
+    {
+        FSceneDialogs::New(*this);
+    }
+    else
+    {
+        RunCommand(Command->Id);
     }
 }

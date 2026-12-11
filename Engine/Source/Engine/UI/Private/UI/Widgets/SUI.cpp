@@ -314,7 +314,12 @@ void SUI::BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Toke
 {
     const ImVec2 Position = ImGui::GetWindowPos();
     const ImVec2 Size = ImGui::GetWindowSize();
-    BeginRecordedContainer(Kind, Id, Tokens, Site, FUIImGui::FromVec2(Position), FVector2{Position.x + Size.x, Position.y + Size.y});
+    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    {
+        // A window that is no child of another, such as a menu, is a window of its own
+        const bool bOwnWindow = (ImGui::GetCurrentWindowRead()->Flags & ImGuiWindowFlags_ChildWindow) == 0;
+        Recorder->BeginContainer(Kind, Id, Tokens, Site, FUIImGui::FromVec2(Position), FVector2{Position.x + Size.x, Position.y + Size.y}, bOwnWindow);
+    }
 }
 
 void SUI::EndRecordedContainer()

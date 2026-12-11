@@ -132,7 +132,7 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
     {
         Columns.Add({.Label = "Id", .Width = 66.0f});
     }
-    const FString TableId = FString::Format("Entities.{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
+    const FString TableId = FString::Format("Entities##{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
     if (!SUI::BeginTable(TableId, Columns, SUI::GetAvailableSize().Y - FootHeight, false))
     {
         return;

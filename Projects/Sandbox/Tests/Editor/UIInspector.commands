@@ -3,7 +3,8 @@
 # Outliner and a button of the Content Browser. The full description goes to a file. A pick
 # marks the picked widget on the screen; ui.pick opens the inspector to pick and ends the pick.
 # ui.style changes a style token at once and puts it back. ui.code opens the shown widget's line
-# in the code editor that ui.CodeEditor names, here a program that does nothing
+# in the code editor that ui.CodeEditor names, here a program that does nothing. The main menu
+# bar holds its menus
 scene.open --scene=Scenes/Lights/LocalLights
 ui.inspect
 script.wait --frames=3
@@ -25,4 +26,5 @@ capture.screenshot --file=UIInspector/Picking.png --panel=window
 ui.pick
 ui.CodeEditor true {File}:{Line}
 ui.code
+ui.inspect --at=90,15
 ui.inspect

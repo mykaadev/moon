@@ -23,13 +23,16 @@ TEST_CASE("The UI inspector finds the smallest widget at a point, after the cont
 
 TEST_CASE("The UI inspector picks in the window in front, and shows the widget under the mouse while picking")
 {
-    // Details floats over the Viewport; the point lies in a gap of Details, over a button of the Viewport
+    // Details floats over the Viewport; the point lies in a gap of Details, over a button of the Viewport. A row of
+    // Details scrolled above its window is not under a point
     const TArray<FUIWidgetRecord> Widgets = {
         {.Kind = "Window", .Id = "Viewport", .Min = {0.0f, 0.0f}, .Max = {800.0f, 600.0f}, .Parent = -1, .Layer = 1},
         {.Kind = "Button", .Id = "Play", .Min = {100.0f, 100.0f}, .Max = {140.0f, 120.0f}, .Parent = 0},
         {.Kind = "Window", .Id = "Details", .Min = {50.0f, 50.0f}, .Max = {300.0f, 300.0f}, .Parent = -1, .Layer = 4},
         {.Kind = "Button", .Id = "Save", .Min = {60.0f, 60.0f}, .Max = {90.0f, 80.0f}, .Parent = 2},
+        {.Kind = "Row", .Id = "Scrolled", .Min = {60.0f, 20.0f}, .Max = {90.0f, 40.0f}, .Parent = 2},
     };
+    CHECK(FUIInspector::FindPathAt(Widgets, {70.0f, 30.0f}) == TArray<int32>{0});
     CHECK(FUIInspector::FindPathAt(Widgets, {110.0f, 110.0f}) == TArray<int32>{2});
     CHECK(FUIInspector::FindPathAt(Widgets, {70.0f, 70.0f}) == TArray<int32>{2, 3});
     CHECK(FUIInspector::FindPathAt(Widgets, {400.0f, 110.0f}) == TArray<int32>{0});

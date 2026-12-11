@@ -26,9 +26,12 @@ MUIWidgetRecorder* FUIInspector::FindRecorder()
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
 {
-    // Each widget's outermost container comes before it, so one pass finds every widget's layer
+    // Each widget's outermost container comes before it, so one pass finds every widget's layer. A widget counts only
+    // inside every container that holds it, so a row scrolled out of its table is not under the point
     TArray<int32> Layers;
+    TArray<uint8> Insides;
     Layers.Reserve(Widgets.Num());
+    Insides.Reserve(Widgets.Num());
     int32 Found = -1;
     float FoundArea = 0.0f;
     for (int32 Index = 0; Index < Widgets.Num(); ++Index)
@@ -36,7 +39,9 @@ TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets
         const FUIWidgetRecord& Widget = Widgets[Index];
         const int32 Layer = Widget.Parent == -1 ? Widget.Layer : Layers[Widget.Parent];
         Layers.Add(Layer);
-        const bool bInside = Point.X >= Widget.Min.X && Point.X < Widget.Max.X && Point.Y >= Widget.Min.Y && Point.Y < Widget.Max.Y;
+        const bool bInside = (Widget.Parent == -1 || Insides[Widget.Parent] != 0) && Point.X >= Widget.Min.X && Point.X < Widget.Max.X
+            && Point.Y >= Widget.Min.Y && Point.Y < Widget.Max.Y;
+        Insides.Add(bInside ? 1 : 0);
         if (!bInside)
         {
             continue;

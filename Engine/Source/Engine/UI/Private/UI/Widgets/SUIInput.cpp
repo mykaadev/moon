@@ -1,5 +1,6 @@
 #include "UI/Widgets/SUI.h"
 
+#include "Commands/MCommands.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUIDraw.h"
@@ -106,6 +107,19 @@ bool SUI::IsShortcutHeld(FStringView Shortcut)
 {
     const int32* const Frame = MUIContext::Get().HeldShortcuts.Find(FString(Shortcut));
     return Frame != nullptr && *Frame >= ImGui::GetFrameCount() - 1;
+}
+
+const FCommandDesc* SUI::FindPressedCommand(const MCommands& Commands, TArrayView<const FString> Categories)
+{
+    for (const FCommandDesc& Command : Commands.GetCommands())
+    {
+        if (!Command.Shortcut.IsEmpty() && (Categories.IsEmpty() || Categories.Contains(Command.Category)) && !IsShortcutHeld(Command.Shortcut)
+            && IsShortcutPressed(Command.Shortcut) && Commands.CanRun(Command.Id))
+        {
+            return &Command;
+        }
+    }
+    return nullptr;
 }
 
 void SUI::CopyToClipboard(FStringView Text)
