@@ -32,6 +32,7 @@ TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
         .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
         .Group = FString(FEditorMenus::Editor.GetText()),
+        .bListed = false,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,

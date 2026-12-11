@@ -23,6 +23,7 @@ TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
         .OldIds = {"Level.History"},
         .Title = "History",
         .Group = FString(FEditorMenus::Scene.GetText()),
+        .bListed = false,
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()

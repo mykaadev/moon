@@ -123,9 +123,6 @@ public: // Functions
     /** Shows a short message in the corner of the window for a few seconds */
     void Notify(EUINotify Kind, FStringView Text);
 
-    /** Draws more items at the end of each panel tab's menu, given the panel's id; null for none */
-    void SetTabMenuExtension(TFunction<void(FStringView PanelId)> Extension) { TabMenuExtension = MoveTemp(Extension); }
-
     /** Starts the UI's frame, before anything builds its windows */
     void BeginFrame();
 
@@ -260,9 +257,6 @@ private: // Functions
 private: // Variables
     /** The ImGui context, which the UI context creates and destroys */
     struct ImGuiContext* ImGuiState = nullptr;
-
-    /** Draws more items at the end of each panel tab's menu, or null */
-    TFunction<void(FStringView PanelId)> TabMenuExtension;
 
     /** The window whose events ImGui reads; null until it starts reading them */
     class MWindow* PlatformWindow = nullptr;

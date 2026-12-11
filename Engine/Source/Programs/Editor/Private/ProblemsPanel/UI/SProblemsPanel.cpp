@@ -22,6 +22,7 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
         .Id = FEditorPanels::Problems,
         .Title = "Problems",
         .Group = FString(FEditorMenus::Scene.GetText()),
+        .MenuOrder = 50,
         .Icon = EUIIcon::TriangleAlert,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,

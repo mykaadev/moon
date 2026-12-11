@@ -63,6 +63,7 @@ TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
         .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
         .Group = FString(FEditorMenus::Assets.GetText()),
+        .bListed = false,
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,
         .Draw = [this]()

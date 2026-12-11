@@ -347,10 +347,6 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
         const TFunction<void()> TabMenu = Panel.Desc.TabMenu;
         TabMenu();
     }
-    if (TabMenuExtension)
-    {
-        TabMenuExtension(Id.GetText());
-    }
     ImGui::EndPopup();
 }
 

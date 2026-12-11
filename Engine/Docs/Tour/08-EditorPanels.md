@@ -36,9 +36,9 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "6faa48efc908"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "277a72ae9ade"} -->
 
-This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
+This is the complete description of the Problems panel: an id, a title, its group and place in the Window menu, an icon, its first position, and a function that draws it.
 
 [`Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp)
 
@@ -64,8 +64,8 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 
 ## The Window menu
 
-<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FName WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "f08a08184d3f"} -->
+<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "TArray<FMenuItem> FMainWindow::BuildWindowMenu", "to": null, "mark": ["bListed", "MenuOrder", "IsMainGroup"], "checked": "b60d340c393f"} -->
 
-These lists tell the Window menu where to put each panel.
+The Window menu reads each panel's description. `bListed` says if the menu shows the panel, `MenuOrder` gives its place, and its group puts it at the top or under Debug.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)

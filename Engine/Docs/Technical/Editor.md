@@ -255,7 +255,8 @@ In the editor, the command is in the **Entity** menu. `.Menus` can hold these na
 | `Viewport.Context` | Right-click in the viewport |
 | `ContentBrowser.Context` | Right-click an asset |
 | `Details.Property` | Right-click a value in **Details** |
-| `Panel.Tab` | Right-click the tab of a panel |
+
+To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 ## Add a panel
 

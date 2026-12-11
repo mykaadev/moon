@@ -29,6 +29,7 @@ void SInsights::Start()
         .Id = FApplicationPanels::Insights,
         .Title = "Insights",
         .Group = "Debug",
+        .MenuOrder = 20,
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,

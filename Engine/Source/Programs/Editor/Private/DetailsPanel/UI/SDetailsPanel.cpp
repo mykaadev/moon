@@ -28,6 +28,7 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
         .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
         .Group = FString(FEditorMenus::Scene.GetText()),
+        .MenuOrder = 30,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,

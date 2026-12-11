@@ -16,6 +16,9 @@ struct FEditorMenus final
     /** The Window menu group of the editor's own windows */
     static constexpr FName Editor{"Editor"};
 
+    /** The Window menu group of the logs, such as the Output Log */
+    static constexpr FName Log{"Log"};
+
     /** The File menu of the main menu bar */
     static constexpr FName MainFile{"MainMenu.File"};
 

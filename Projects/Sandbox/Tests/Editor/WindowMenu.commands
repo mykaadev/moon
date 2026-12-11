@@ -1,0 +1,17 @@
+# The Window menu comes from the panels' descriptions: the listed panels of the editor's groups
+# at the top, every other listed panel under Debug, and the panels that other places open left out
+script.expect --menu=Window --item=Content Browser --key=Ctrl Space
+script.expect --menu=Window --item=Outliner
+script.expect --menu=Window --item=Details
+script.expect --menu=Window --item=Output Log
+script.expect --menu=Window --item=Problems
+script.expect --menu=Window --item=Stats
+script.expect --menu=Window --item=Insights
+script.expect --menu=Window --item=Console Variables
+script.expect --menu=Window --item=Input Monitor
+script.expect --menu=Window --item=Viewport --missing
+script.expect --menu=Window --item=Scenes --missing
+script.expect --menu=Window --item=History --missing
+script.expect --menu=Window --item=Instances --missing
+script.expect --menu=Window --item=Asset Viewer --missing
+script.expect --menu=Window --item=Settings --missing

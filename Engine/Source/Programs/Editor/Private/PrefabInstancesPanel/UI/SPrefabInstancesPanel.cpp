@@ -20,6 +20,7 @@ TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
         .Id = FEditorPanels::PrefabInstances,
         .Title = "Instances",
         .Group = FString(FEditorMenus::Scene.GetText()),
+        .bListed = false,
         .Icon = EUIIcon::Layers,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,

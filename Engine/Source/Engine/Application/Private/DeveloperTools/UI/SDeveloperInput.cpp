@@ -27,6 +27,7 @@ void SDeveloperInput::Start()
         .Id = FApplicationPanels::Input,
         .Title = "Input Monitor",
         .Group = "Debug",
+        .MenuOrder = 40,
         .Icon = EUIIcon::Play,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = false,

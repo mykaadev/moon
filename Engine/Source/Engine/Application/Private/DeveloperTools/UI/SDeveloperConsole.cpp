@@ -28,6 +28,7 @@ void SDeveloperConsole::Start()
         .Id = FApplicationPanels::ConsoleVariables,
         .Title = "Console Variables",
         .Group = "Debug",
+        .MenuOrder = 30,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,

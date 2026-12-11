@@ -18,8 +18,8 @@ struct FUIPanelDesc final
     /** The group the panel is listed under in the Window menu, such as "Debug", "Scene" or "Assets" */
     FString Group = "General";
 
-    /** Where the panel goes in its Window menu group: lower numbers come first, equal numbers sort by title */
-    int32 MenuOrder = 0;
+    /** Where the panel goes in the Window menu: lower numbers come first, equal numbers keep the order they registered */
+    int32 MenuOrder = 100;
 
     /** False for a panel the Window menu leaves out, such as one another panel opens */
     bool bListed = true;

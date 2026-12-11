@@ -45,6 +45,8 @@ TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
         .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
         .Group = FString(FEditorMenus::Assets.GetText()),
+        .MenuOrder = 10,
+        .ToggleCommand = "content.toggle",
         .Icon = EUIIcon::Folder,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,

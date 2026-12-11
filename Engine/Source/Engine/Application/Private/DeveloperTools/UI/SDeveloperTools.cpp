@@ -39,6 +39,7 @@ void SDeveloperTools::Start()
         .Id = FApplicationPanels::Stats,
         .Title = "Stats",
         .Group = "Debug",
+        .MenuOrder = 10,
         .Icon = EUIIcon::Info,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
@@ -50,7 +51,8 @@ void SDeveloperTools::Start()
     Panels.Register({
         .Id = FApplicationPanels::Output,
         .Title = "Output Log",
-        .Group = "Debug",
+        .Group = "Log",
+        .MenuOrder = 40,
         .Icon = EUIIcon::Terminal,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,

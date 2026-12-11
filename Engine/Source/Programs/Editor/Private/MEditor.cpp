@@ -20,7 +20,6 @@
 #include "Input/MInput.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
-#include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "Panels/FEditorPanels.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
@@ -72,11 +71,6 @@ void MEditor::OnStart(MApplication& InApplication)
     CreatePanels();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
-    Application->GetUI().SetTabMenuExtension(
-        [this](FStringView PanelId)
-    {
-        SMenuList::DrawExtensions(*this, "Panel.Tab", MCommandArguments().Set("panel", PanelId));
-    });
     RegisterShortcutSettings();
     OpenFirstScene();
     ReadCommandLine();
@@ -263,7 +257,6 @@ void MEditor::DestroyPanels()
     {
         Panels.RemoveAt(Panels.Num() - 1);
     }
-    Application->GetUI().SetTabMenuExtension(nullptr);
     StatusBar.Reset();
     Palette.Reset();
     Toolbar.Reset();

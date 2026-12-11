@@ -74,7 +74,7 @@ private: // Functions
     /** The Entity menu, acting on the selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(class MEditor& Editor);
 
-    /** The Window menu: the panels people work in, then Debug with the tools and the project's panels */
+    /** The Window menu: the listed panels of the editor's groups, then Debug with every other listed panel */
     [[nodiscard]] static TArray<FMenuItem> BuildWindowMenu(class MEditor& Editor);
 
     /** The menu of Build & Run: Build, the configurations and the restarts */
@@ -83,9 +83,9 @@ private: // Functions
     /** The Help menu: the documents and About */
     [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
-    /** Adds an item that shows or closes the panel Panel, checked while it is open, when the panel exists */
-    static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FName Panel);
+    /** The item that shows or closes Panel, checked while it is open: its toggle command when it has one */
+    [[nodiscard]] static FMenuItem PanelItem(class MEditor& Editor, const struct FUIPanel& Panel);
 
-    /** Whether the panel Panel comes from the project rather than from the editor or the engine */
-    [[nodiscard]] static bool IsProjectPanel(FName Panel);
+    /** True when the Window menu lists the panels of Group at its top rather than under Debug */
+    [[nodiscard]] static bool IsMainGroup(FStringView Group);
 };
