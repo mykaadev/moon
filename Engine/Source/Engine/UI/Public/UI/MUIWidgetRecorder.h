@@ -31,6 +31,9 @@ public: // Functions
     /** Starts a container with the screen box Min to Max that holds the widgets drawn until EndContainer. A box with no size grows to hold its widgets. A window of its own, such as a menu, has no parent and its own layer */
     void BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max, bool bOwnWindow = false);
 
+    /** Adds Widget, which no UI item drew, such as a widget of a game screen, and returns its index in this frame. A Parent of -1 puts it in the open container, or behind every window with bBehindWindows */
+    int32 AddWidget(FUIWidgetRecord Widget, bool bBehindWindows = false);
+
     /** Ends BeginContainer */
     void EndContainer();
 

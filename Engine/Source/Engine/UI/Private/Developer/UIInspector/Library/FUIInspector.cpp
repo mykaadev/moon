@@ -95,7 +95,19 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
         Text.Append(FString::Format("{}  Box     {:.0f}, {:.0f} · {:.0f} × {:.0f}\n", Indent, Widget.Min.X, Widget.Min.Y,
             Widget.Max.X - Widget.Min.X, Widget.Max.Y - Widget.Min.Y));
         Text.Append(FString::Format("{}  State   {}\n", Indent, DescribeState(Widget)));
-        Text.Append(FString::Format("{}  Style   {}\n", Indent, Widget.Tokens.IsEmpty() ? FStringView("-") : Widget.Tokens));
+        // A widget that a file lays out reads the file's styles, which its facts name, and no tokens
+        if (Widget.AssetFile.IsEmpty())
+        {
+            Text.Append(FString::Format("{}  Style   {}\n", Indent, Widget.Tokens.IsEmpty() ? FStringView("-") : Widget.Tokens));
+        }
+        for (const FUIWidgetRecord::FFact& Fact : Widget.Facts)
+        {
+            Text.Append(FString::Format("{}  {:<7} {}\n", Indent, Fact.Name, Fact.Value));
+        }
+        if (!Widget.AssetFile.IsEmpty())
+        {
+            Text.Append(FString::Format("{}  Asset   {}:{}\n", Indent, GetShortFile(Widget.AssetFile), Widget.AssetLine));
+        }
         Text.Append(FString::Format("{}  Code    {}:{}\n", Indent, GetShortFile(Widget.Site.File), Widget.Site.Line));
     }
     return Text;
@@ -124,13 +136,13 @@ FString FUIInspector::GetCodeEditorName()
     return Words.IsEmpty() ? FString() : FPath::GetFileName(Words[0]);
 }
 
-TResult<FString> FUIInspector::OpenCode(const FUISite& Site)
+TResult<FString> FUIInspector::OpenCode(FStringView File, int32 Line)
 {
-    if (Site.Line == 0)
+    if (Line == 0)
     {
         return MakeError("No widget is picked. Pick one, then open its code.");
     }
-    const TArray<FString> Arguments = GetCodeEditorArguments(GetCodeEditor(), Site.File, Site.Line);
+    const TArray<FString> Arguments = GetCodeEditorArguments(GetCodeEditor(), File, Line);
     if (Arguments.IsEmpty())
     {
         return MakeError("No code editor is set. Give its command line in the setting {}, such as code --goto {{File}}:{{Line}}.",
@@ -138,7 +150,14 @@ TResult<FString> FUIInspector::OpenCode(const FUISite& Site)
     }
     const TResult<void> Launched = MProcess::Launch({.Arguments = Arguments, .WorkingDirectory = FString()});
     ENGINE_RETURN_IF_ERROR(Launched);
-    return FString::Format("Opened {}:{} in {}.", GetShortFile(Site.File), Site.Line, GetCodeEditorName());
+    return FString::Format("Opened {}:{} in {}.", GetShortFile(File), Line, GetCodeEditorName());
+}
+
+void FUIInspector::SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget)
+{
+    const bool bAsset = Widget != nullptr && !Widget->AssetFile.IsEmpty();
+    Data.ShownFile = Widget == nullptr ? FString() : (bAsset ? Widget->AssetFile : FString(Widget->Site.File));
+    Data.ShownLine = Widget == nullptr ? 0 : (bAsset ? Widget->AssetLine : Widget->Site.Line);
 }
 
 FStringView FUIInspector::GetShortFile(FStringView File)

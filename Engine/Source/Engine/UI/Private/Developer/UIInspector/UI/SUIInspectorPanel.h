@@ -27,8 +27,11 @@ private:
     /** While picking: a clear layer over the whole window, except this panel, whose click picks the widget at the end of Under and whose Esc ends the pick */
     void DrawPickLayer(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Under);
 
-    /** Opens the line of Site in the code editor, and tells how that went */
-    static void OpenCode(const struct FUISite& Site);
+    /** Opens Line of File in the code editor, and tells how that went */
+    static void OpenCode(FStringView File, int32 Line);
+
+    /** A row of the facts table named Label, with a link that opens Line of File */
+    static void DrawCodeRow(FStringView Label, FStringView File, int32 Line);
 
     /** Marks Widget on top of everything: its box, the band of its padding and a label with its kind and id */
     static void DrawHighlight(const struct FUIWidgetRecord& Widget);

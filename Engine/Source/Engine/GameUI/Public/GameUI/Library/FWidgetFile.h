@@ -59,6 +59,9 @@ private: // Functions
     /** One [[Node]] table into Node, whose Name is already read; Tree holds the widgets before it */
     [[nodiscard]] static TResult<void> ReadNode(const FTomlNode& Table, const FWidgetTree& Tree, FStringView Where, FWidgetNode& Node);
 
+    /** The line of each table of Text whose header is Header, such as "[[Node]]", in order, counting from 1 */
+    [[nodiscard]] static TArray<int32> FindTableLines(FStringView Text, FStringView Header);
+
     /** One [[Style]] table into Style, whose Name is already read */
     [[nodiscard]] static TResult<void> ReadStyle(const FTomlNode& Table, FStringView Where, FWidgetStyle& Style);
 };

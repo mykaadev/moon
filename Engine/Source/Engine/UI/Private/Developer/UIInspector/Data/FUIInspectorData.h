@@ -1,10 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/Data/FUISite.h"
 
 // The state of the UI inspector's panel: the widget picked, which rows of its tree are folded
-// or unfolded by hand, the code line of the widget shown, whether a pick is going on, and the
+// or unfolded by hand, the file line of the widget shown, whether a pick is going on, and the
 // style tokens the user changed
 struct FUIInspectorData final
 {
@@ -14,8 +13,11 @@ struct FUIInspectorData final
     /** Rows of the tree the user folded (false) or unfolded (true), by the keys of their path; the others are open when they hold the picked widget */
     TMap<FString, bool> Folds;
 
-    /** The line of code that drew the widget the panel showed in its last frame; line 0 when it showed none */
-    FUISite ShownSite;
+    /** The file Open Code opens for the widget the panel showed in its last frame: the file that lays it out, else the code that drew it */
+    FString ShownFile;
+
+    /** The line in ShownFile; 0 when the panel showed no widget */
+    int32 ShownLine = 0;
 
     /** True while the next click on a widget picks it */
     bool bPicking = false;

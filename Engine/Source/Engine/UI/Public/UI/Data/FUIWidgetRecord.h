@@ -4,9 +4,20 @@
 #include "UI/Data/FUISite.h"
 
 // One widget drawn in a frame, as the UI inspector sees it: what it is, where it is on the
-// screen, its state, the style tokens it reads and the line of code that drew it
+// screen, its state, the style tokens it reads, the line of code that drew it and, for a widget
+// that a file lays out, the line of that file
 struct FUIWidgetRecord final
 {
+    /** A fact about the widget beyond its box and state, such as its anchor */
+    struct FFact
+    {
+        /** What the fact tells, such as "Anchor" */
+        FStringView Name{};
+
+        /** Its value, such as "TopLeft · 14, 6" */
+        FString Value{};
+    };
+
     /** The kind of widget, such as "Button", "DragFloat" or "Window" */
     FStringView Kind{};
 
@@ -42,4 +53,13 @@ struct FUIWidgetRecord final
 
     /** True when it has the keyboard focus */
     bool bFocused = false;
+
+    /** The file that lays it out, such as a game screen's .widget file; empty for a widget that code places */
+    FString AssetFile{};
+
+    /** The line in AssetFile */
+    int32 AssetLine = 0;
+
+    /** More facts about it, in order */
+    TArray<FFact> Facts{};
 };

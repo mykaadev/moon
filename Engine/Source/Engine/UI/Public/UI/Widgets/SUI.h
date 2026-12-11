@@ -542,6 +542,9 @@ public: // Functions
     /** The look in use, for widgets that draw their own shapes; the default look while no UI runs, as in tests */
     [[nodiscard]] static const FUIStyle& GetStyle();
 
+    /** The widget recorder while the UI inspector records, or null; UI drawn without widgets, such as a game screen, records itself to it */
+    [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
+
 private: // Functions
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
@@ -549,9 +552,6 @@ private: // Functions
 
     // The record scope hands its widget to the recorder
     friend class SUIRecordScope;
-
-    /** The widget recorder while the UI inspector records, or null */
-    [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
 
     /** Starts a container of Kind named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
     static void BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);

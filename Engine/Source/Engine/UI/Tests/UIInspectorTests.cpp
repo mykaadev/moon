@@ -102,7 +102,7 @@ TEST_CASE("The UI inspector opens a line of code with the code editor's command 
     CHECK(Arguments[2] == "/src/SUI.cpp:42");
     CHECK(FUIInspector::GetCodeEditorArguments("zed {File}:{Line}", "A.cpp", 7)[1] == "A.cpp:7");
     CHECK(FUIInspector::GetCodeEditorArguments("", "A.cpp", 7).IsEmpty());
-    CHECK(FUIInspector::OpenCode(FUISite()).IsError());
+    CHECK(FUIInspector::OpenCode("", 0).IsError());
 }
 
 TEST_CASE("A recorded widget built from another with the same box takes its place, inside a container that grows")
@@ -191,4 +191,39 @@ TEST_CASE("The UI inspector reads and changes style tokens by name, and puts the
     FUIInspector::ResetTokens(Data, Style);
     CHECK(Style.Colors.Accent == FUIColors{}.Accent);
     CHECK(Data.TokenEdits.IsEmpty());
+}
+
+TEST_CASE("A widget a file lays out records behind every window, and opens at its line in the file")
+{
+    MUIWidgetRecorder Recorder;
+    Recorder.Start();
+    Recorder.BeginFrame();
+    const int32 Screen = Recorder.AddWidget(
+        {.Kind = "Screen", .Id = "Hud", .Min = {0.0f, 0.0f}, .Max = {800.0f, 600.0f}, .Site = {.File = "/m/Engine/Source/S.cpp", .Line = 9}, .AssetFile = "/m/Projects/Game/Content/UI/Hud.widget", .AssetLine = 2},
+        true);
+    const int32 Score = Recorder.AddWidget({.Kind = "Text", .Id = "Score##Hud", .Min = {20.0f, 20.0f}, .Max = {120.0f, 40.0f}, .Parent = Screen, .Site = {.File = "/m/Engine/Source/S.cpp", .Line = 50}, .AssetFile = "/m/Projects/Game/Content/UI/Hud.widget", .AssetLine = 6, .Facts = {{.Name = "Anchor", .Value = "TopLeft · 20, 20"}, {.Name = "Text", .Value = "SCORE {Score}"}}});
+    Recorder.Start();
+    Recorder.BeginFrame();
+    const TArrayView<const FUIWidgetRecord> Widgets = Recorder.GetLastFrame();
+    REQUIRE(Widgets.Num() == 2);
+    CHECK(Widgets[Screen].Layer == -1);
+    CHECK(Widgets[Score].Id == "Score");
+    const TArray<int32> Path = FUIInspector::FindPathAt(Widgets, {30.0f, 30.0f});
+    CHECK(Path == TArray<int32>{Screen, Score});
+    const FString Report = FUIInspector::DescribePath(Widgets, Path);
+    CHECK(Report.Contains("Anchor  TopLeft · 20, 20"));
+    CHECK(Report.Contains("Text    SCORE {Score}"));
+    CHECK(Report.Contains("Asset   Projects/Game/Content/UI/Hud.widget:6"));
+    CHECK(Report.Contains("Code    Engine/Source/S.cpp:50"));
+
+    FUIInspectorData Data;
+    FUIInspector::SetShown(Data, &Widgets[Score]);
+    CHECK(Data.ShownFile == "/m/Projects/Game/Content/UI/Hud.widget");
+    CHECK(Data.ShownLine == 6);
+    FUIWidgetRecord Coded = Widgets[Score];
+    Coded.AssetFile = FString();
+    FUIInspector::SetShown(Data, &Coded);
+    CHECK(Data.ShownLine == 50);
+    FUIInspector::SetShown(Data, nullptr);
+    CHECK(Data.ShownLine == 0);
 }

@@ -1,0 +1,12 @@
+# The UI inspector names a widget of a game screen while the game plays in the editor: the START
+# button of the title screen, inside the screen and the viewport, with its line in the .widget
+# file. A pick marks it on the screen
+play.start
+script.wait --frames=20
+ui.inspect
+script.wait --frames=3
+ui.inspect --at=760,541 --file=Start.txt
+script.wait --frames=2
+capture.screenshot --file=UIInspector/Start.png --panel=window
+ui.inspect
+play.stop

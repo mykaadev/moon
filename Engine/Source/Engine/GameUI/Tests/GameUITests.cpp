@@ -36,6 +36,9 @@ Visible = "!Paused"
     CHECK(Tree->Nodes[1].Parent == 0);
     CHECK(Tree->Nodes[1].Kind == EWidgetKind::Text);
     CHECK(Tree->Nodes[0].Anchor == EWidgetAnchor::BottomRight);
+    CHECK(Tree->Line == 2);
+    CHECK(Tree->Nodes[0].Line == 6);
+    CHECK(Tree->Nodes[1].Line == 12);
 
     CHECK(FWidgetFile::ParseTree("[[Node]]\nName = \"A\"\nParent = \"B\"", "Bad.widget").GetError().Message.Contains("no widget before it"));
     CHECK(FWidgetFile::ParseTree("[[Node]]\nName = \"A\"\nAnchor = \"Middle\"", "Bad.widget").GetError().Message.Contains("TopLeft, Top, TopRight"));

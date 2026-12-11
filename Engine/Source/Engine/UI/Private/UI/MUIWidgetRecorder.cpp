@@ -101,6 +101,26 @@ void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FString
     OpenContainers.Add(FOpenContainer{.Index = Frame.Num() - 1, .bFixedBox = bFixedBox});
 }
 
+int32 MUIWidgetRecorder::AddWidget(FUIWidgetRecord Widget, bool bBehindWindows)
+{
+    if (Widget.Parent == -1 && bBehindWindows)
+    {
+        Widget.Layer = -1;
+    }
+    else if (Widget.Parent == -1 && !OpenContainers.IsEmpty())
+    {
+        Widget.Parent = OpenContainers.Last().Index;
+        GrowContainers(Widget.Min, Widget.Max);
+    }
+    else if (Widget.Parent == -1)
+    {
+        Widget.Layer = GetWindowLayer();
+    }
+    Widget.Id = FString(GetShownId(Widget.Id));
+    Frame.Add(MoveTemp(Widget));
+    return Frame.Num() - 1;
+}
+
 void MUIWidgetRecorder::EndContainer()
 {
     if (!OpenContainers.IsEmpty())

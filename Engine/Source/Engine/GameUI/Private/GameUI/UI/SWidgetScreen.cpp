@@ -2,19 +2,97 @@
 
 #include "GameUI/Library/FWidgetLayout.h"
 #include "GameUI/MWidgetScreen.h"
+#include "Reflection/Library/FReflection.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
+#include "UI/MUIWidgetRecorder.h"
+#include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
 void SWidgetScreen::DrawWidgets(const SUICanvas& Canvas, const MWidgetScreen& Screen, const FWidgetBindings& Bindings, float Scale)
 {
+    // While the inspector looks, each widget records inside the record of its parent, or of the screen
+    MUIWidgetRecorder* const Recorder = SUI::FindRecorder();
+    TArray<int32> Records;
+    const int32 ScreenRecord = Recorder != nullptr ? RecordScreen(Canvas, Screen, *Recorder) : -1;
     for (int32 Index = 0; Index < Screen.Tree.Nodes.Num(); ++Index)
     {
-        if (Screen.Rects[Index].bShown)
+        Records.Add(-1);
+        if (!Screen.Rects[Index].bShown)
         {
-            DrawWidget(Canvas, Screen, Index, Bindings, Scale);
+            continue;
+        }
+        DrawWidget(Canvas, Screen, Index, Bindings, Scale);
+        if (Recorder != nullptr)
+        {
+            const int32 Parent = Screen.Tree.Nodes[Index].Parent;
+            Records[Index] = RecordWidget(Canvas, Screen, Index, Parent >= 0 ? Records[Parent] : ScreenRecord, *Recorder);
         }
     }
+}
+
+int32 SWidgetScreen::RecordScreen(const SUICanvas& Canvas, const MWidgetScreen& Screen, MUIWidgetRecorder& Recorder)
+{
+    const FStringView File = Screen.WidgetFile;
+    const int32 Slash = File.FindLastChar('/');
+    const FStringView Name = Slash == IndexNone ? File : File.RightChop(Slash + 1);
+    const int32 Dot = Name.FindLastChar('.');
+    FUIWidgetRecord Record{
+        .Kind = "Screen",
+        .Id = FString(Dot == IndexNone ? Name : Name.Left(Dot)),
+        .Min = Canvas.GetOrigin(),
+        .Max = Canvas.GetOrigin() + Canvas.GetSize(),
+        .Site = FUISite::Here(),
+        .bHovered = Canvas.IsHovered(),
+        .AssetFile = Screen.WidgetFile,
+        .AssetLine = Screen.Tree.Line,
+    };
+    if (!Screen.StyleFile.IsEmpty())
+    {
+        const FStringView Styles = Screen.StyleFile;
+        Record.Facts.Add({.Name = "Styles", .Value = FString(Styles.RightChop(Styles.FindLastChar('/') + 1))});
+    }
+    return Recorder.AddWidget(MoveTemp(Record), Canvas.IsBehindPanels());
+}
+
+int32 SWidgetScreen::RecordWidget(const SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, int32 Parent, MUIWidgetRecorder& Recorder)
+{
+    const FWidgetNode& Node = Screen.Tree.Nodes[Index];
+    const FWidgetRect& Rect = Screen.Rects[Index];
+    const FVector2 Min = Canvas.GetOrigin() + Rect.Position;
+    FUIWidgetRecord Record{
+        .Kind = GetEnumName(Node.Kind),
+        .Id = Node.Name,
+        .Min = Min,
+        .Max = Min + Rect.Size,
+        .Parent = Parent,
+        .Site = FUISite::Here(),
+        .bHovered = Canvas.IsHovered() && Rect.Contains(Canvas.GetMousePosition()),
+        .bFocused = Index == Screen.Focused,
+        .AssetFile = Screen.WidgetFile,
+        .AssetLine = Node.Line,
+    };
+
+    // The fields the file sets, as it writes them
+    Record.Facts.Add({.Name = "Anchor", .Value = FString::Format("{} · {:g}, {:g}", GetEnumName(Node.Anchor), Node.Offset.X, Node.Offset.Y)});
+    const FStringView Names[] = {"Follow", "Style", "Text", "Value", "Color", "Visible"};
+    const FString* const Values[] = {&Node.Follow, &Node.Style, &Node.Text, &Node.Value, &Node.Color, &Node.Visible};
+    for (int32 Field = 0; Field < 6; ++Field)
+    {
+        if (!Values[Field]->IsEmpty())
+        {
+            Record.Facts.Add({.Name = Names[Field], .Value = *Values[Field]});
+        }
+    }
+    return Recorder.AddWidget(MoveTemp(Record));
+}
+
+template <typename EnumType>
+FStringView SWidgetScreen::GetEnumName(EnumType Value)
+{
+    const FEnumInfo& Enum = FReflection::GetEnum<EnumType>();
+    const int32 Found = Enum.Find(static_cast<int64>(Value));
+    return Found == IndexNone ? FStringView() : FStringView(Enum.Names[Found]);
 }
 
 void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, const FWidgetBindings& Bindings, float Scale)
@@ -52,7 +130,6 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     }
     }
 }
-
 
 void SWidgetScreen::DrawImage(const SUICanvas& Canvas, MRenderAssets& Assets, FAssetId Image, const FWidgetRect& Rect, FColor Color)
 {

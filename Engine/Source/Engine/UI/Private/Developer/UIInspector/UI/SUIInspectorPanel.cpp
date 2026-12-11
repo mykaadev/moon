@@ -39,7 +39,7 @@ void SUIInspectorPanel::Draw()
     const TOptional<FVector2> MouseOutside = bMouseOnPanel || !ImGui::IsMousePosValid() ? TOptional<FVector2>() : FUIImGui::FromVec2(Mouse);
     const TArray<int32> Picked = FUIInspector::FindPicked(Data, Widgets);
     const TArray<int32> Shown = FUIInspector::GetShown(Data, Widgets, Picked, MouseOutside);
-    Data.ShownSite = Shown.IsEmpty() ? FUISite() : Widgets[Shown.Last()].Site;
+    FUIInspector::SetShown(Data, Shown.IsEmpty() ? nullptr : &Widgets[Shown.Last()]);
 
     DrawToolbar();
     const int32 HoveredRow = DrawTree(Widgets, Shown);
@@ -58,9 +58,9 @@ void SUIInspectorPanel::Draw()
     }
 }
 
-void SUIInspectorPanel::OpenCode(const FUISite& Site)
+void SUIInspectorPanel::OpenCode(FStringView File, int32 Line)
 {
-    const TResult<FString> Opened = FUIInspector::OpenCode(Site);
+    const TResult<FString> Opened = FUIInspector::OpenCode(File, Line);
     SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue());
 }
 
@@ -74,7 +74,7 @@ void SUIInspectorPanel::DrawToolbar()
     SUI::Tooltip("Pick (Ctrl Shift C)\nPoint at any widget and click it. Esc cancels.");
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth("Open Code", EUIIcon::Code));
-    const bool bShown = Data.ShownSite.Line != 0;
+    const bool bShown = Data.ShownLine != 0;
     bool bOpen = false;
     {
         const SUIDisabledScope Disabled(!bShown);
@@ -82,12 +82,12 @@ void SUIInspectorPanel::DrawToolbar()
     }
     if (bShown)
     {
-        SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownSite.File), Data.ShownSite.Line,
+        SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
             FUIInspector::GetCodeEditorName()));
     }
     if (bOpen)
     {
-        OpenCode(Data.ShownSite);
+        OpenCode(Data.ShownFile, Data.ShownLine);
     }
 }
 
@@ -256,10 +256,11 @@ void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
 void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
 {
     // A label column and a value column: the box and padding with the colors of their marks on
-    // the screen, the state as chips, the line of code that drew it
+    // the screen, more facts, the state as chips, the line of the file that lays it out and the line of code that drew it
     static constexpr FUIColumn Columns[] = {{.Label = "Fact", .Width = 88.0f}, {.Label = "Value"}};
     const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
-    const int32 Rows = PaddingToken.IsEmpty() ? 3 : 4;
+    const bool bAsset = !Widget.AssetFile.IsEmpty();
+    const int32 Rows = 3 + (PaddingToken.IsEmpty() ? 0 : 1) + Widget.Facts.Num() + (bAsset ? 1 : 0);
     if (!SUI::BeginTable("Facts", Columns, SUI::GetTableHeight(Rows, false), false))
     {
         return;
@@ -287,6 +288,16 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
         SUI::TableColumn();
         SUI::TextInFont(FString::Format("{:g}, {:g}", Padding.X, Padding.Y), EUIFont::MonoSmall);
         SUI::Tooltip(FString::Format("From {}", PaddingToken));
+    }
+
+    for (const FUIWidgetRecord::FFact& Fact : Widget.Facts)
+    {
+        SUI::TableRow();
+        SUI::TableColumn();
+        SUI::Text(Fact.Name, EUITone::Muted);
+        SUI::TableColumn();
+        SUI::TextInFont(Fact.Value, EUIFont::MonoSmall);
+        SUI::Tooltip(Fact.Value);
     }
 
     SUI::TableRow();
@@ -317,19 +328,28 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
         SUI::Tooltip("Not hovered, active, disabled or focused");
     }
 
+    if (bAsset)
+    {
+        DrawCodeRow("Asset", Widget.AssetFile, Widget.AssetLine);
+    }
+    DrawCodeRow(bAsset ? "Drawn by" : "Code", Widget.Site.File, Widget.Site.Line);
+    SUI::EndTable();
+}
+
+void SUIInspectorPanel::DrawCodeRow(FStringView Label, FStringView File, int32 Line)
+{
     SUI::TableRow();
     SUI::TableColumn();
-    SUI::Text("Code", EUITone::Muted);
+    SUI::Text(Label, EUITone::Muted);
     SUI::TableColumn();
-    const FStringView File = FUIInspector::GetShortFile(Widget.Site.File);
-    const int32 Slash = File.FindLast("/");
-    const bool bOpen = SUI::Link(FString::Format("{}:{}", Slash == IndexNone ? File : File.RightChop(Slash + 1), Widget.Site.Line));
-    SUI::Tooltip(FString::Format("{}:{}", File, Widget.Site.Line));
+    const FStringView ShortFile = FUIInspector::GetShortFile(File);
+    const int32 Slash = ShortFile.FindLast("/");
+    const bool bOpen = SUI::Link(FString::Format("{}:{}", Slash == IndexNone ? ShortFile : ShortFile.RightChop(Slash + 1), Line));
+    SUI::Tooltip(FString::Format("{}:{}", ShortFile, Line));
     if (bOpen)
     {
-        OpenCode(Widget.Site);
+        OpenCode(File, Line);
     }
-    SUI::EndTable();
 }
 
 void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)

@@ -60,12 +60,12 @@ void FUIDeveloper::Register(MRegistries& Registries, SUIInspectorPanel& Inspecto
         .Id = "ui.code",
         .Title = "Open Code",
         .Category = "UI",
-        .Description = "Opens the line of code that drew the widget the UI inspector shows, in the code editor that the "
-                       "setting ui.CodeEditor names.",
+        .Description = "Opens the line of the file that lays out the widget the UI inspector shows, else the line of code "
+                       "that drew it, in the code editor that the setting ui.CodeEditor names.",
         .Shortcut = "Ctrl Shift O",
         .Run = [&Inspector](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        const TResult<FString> Opened = FUIInspector::OpenCode(Inspector.GetData().ShownSite);
+        const TResult<FString> Opened = FUIInspector::OpenCode(Inspector.GetData().ShownFile, Inspector.GetData().ShownLine);
         ENGINE_RETURN_IF_ERROR(Opened);
         return FCommandResult{.Message = Opened.GetValue()};
     },
