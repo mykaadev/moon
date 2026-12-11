@@ -1,4 +1,4 @@
-#include "GameUI/SWidgetScreen.h"
+#include "GameUI/UI/SWidgetScreen.h"
 
 #include "GameUI/Library/FWidgetLayout.h"
 #include "GameUI/MWidgetScreen.h"

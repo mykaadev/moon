@@ -12,6 +12,7 @@ Source/Weather/
     Public/                 Headers that other modules can include
     Private/                All other code
         MWeatherModule.cpp  Adds the module to the engine
+    Config/Layouts/         Preset window layouts, if the module has any
     Tests/                  Tests, if the module has any
 ```
 
@@ -134,10 +135,12 @@ Add `UI` to the `PRIVATE_DEPS` of the module first.
 #include "UI/MUIPanelRegistry.h"
 #include "UI/Widgets/SUI.h"
 
+static constexpr FName StatusPanelId{"Weather.Status"};
+
 void Register(MRegistries& Registries) override
 {
     Registries.Get<MUIPanelRegistry>().Register({
-        .Id = "Weather.Status",
+        .Id = StatusPanelId,
         .Title = "Weather",
         .Draw = []() { SUI::Text("It rains."); },
     });
