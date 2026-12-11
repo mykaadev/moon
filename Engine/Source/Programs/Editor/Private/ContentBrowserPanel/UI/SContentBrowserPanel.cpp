@@ -4,9 +4,9 @@
 #include "Application/MApplication.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/UI/SAssetThumbnail.h"
-#include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -21,7 +21,7 @@ static constexpr float MinDetailsWidth = 160.0f;
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
@@ -281,7 +282,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
     // Editing its prefab, framing and piloting it, the clipboard and delete, then snapping it down and making a prefab
     const FString Reference = FWorldCommands::GetReference(Selected);
     FMenus::AddEditPrefab(Items, Editor, Selected);
-    Items.Add(FMenus::BrowseToAsset(Editor, Selected));
+    Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Selected)));
     Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
     {

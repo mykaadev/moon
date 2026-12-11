@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "Menus/FMenuItem.h"
+#include "Menus/FMenus.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
 // The viewport's menus, and the view modes and shown things they switch: the layout, Show,

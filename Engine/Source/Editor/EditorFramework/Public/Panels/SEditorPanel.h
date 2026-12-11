@@ -22,8 +22,8 @@ public: // Functions
 
 protected:
     /** Constructor */
-    explicit SEditorPanel(class MEditor& InEditor)
-        : Editor(InEditor)
+    explicit SEditorPanel(class MEditorContext& InContext)
+        : EditorContext(InContext)
     {
     }
 
@@ -36,10 +36,10 @@ protected:
     /** Stops what the panel needs once its tabs are gone; nothing by default */
     virtual void OnStop() {}
 
-    /** The editor */
-    class MEditor& Editor;
-
 private: // Variables
+    /** The editor, whose panel registry holds the tabs */
+    class MEditorContext& EditorContext;
+
     /** The ids of the tabs that Start registered */
     TArray<FString> TabIds;
 };

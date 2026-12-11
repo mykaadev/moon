@@ -6,6 +6,7 @@
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -375,7 +376,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
     // An instance edits its prefab and can be unpacked
     FMenus::AddEditPrefab(Items, Editor, Entity);
-    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+    Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
     Items.Add(FMenus::Separator());
     if (bSelected)

@@ -104,8 +104,8 @@ How each type looks in the Content Browser.
 
 ## An asset's editor
 
-<!-- stop {"id": "asset-tab", "file": "Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "425a692510ce"} -->
+<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "a8cfa24a4f8f"} -->
 
 An asset editor is a panel, with a command that opens it on one asset.
 
-[`Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp`](../../Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/SEditorPanel.cpp)

@@ -9,7 +9,7 @@
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

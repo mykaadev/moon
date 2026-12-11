@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
+#include "Menus/FMenuItem.h"
+#include "Menus/FMenus.h"
 #include "Panels/FEditorPanels.h"
 
 // Details' library: what Details shows for the selection (one entity, several, or an Outliner

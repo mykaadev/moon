@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Library/FMenus.h"
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
+#include "Menus/FMenus.h"
+#include "Panels/SEditorPanel.h"
 
 // The Details panel (Scene.Details): the selected entity's name,
 // its Active switch and a More menu; a search over property names and Add; then each reflected
@@ -58,6 +58,9 @@ private:
     void DrawMenu(const TArray<FMenuItem>& Items);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** Details' state */
     FDetailsData Data;
 };

@@ -1,8 +1,8 @@
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -15,7 +15,7 @@ static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

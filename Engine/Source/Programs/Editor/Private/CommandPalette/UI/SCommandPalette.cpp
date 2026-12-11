@@ -2,8 +2,8 @@
 
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
-#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 

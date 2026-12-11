@@ -3,10 +3,10 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Common/Library/FAssetThumbnails.h"
-#include "Common/UI/SMenuList.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
@@ -33,7 +33,7 @@ static constexpr float FactIndent = 24.0f;
 static constexpr float LabelShare = 0.44f;
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

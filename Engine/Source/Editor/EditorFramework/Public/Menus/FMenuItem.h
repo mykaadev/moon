@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Commands/MCommands.h"
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Menus/MenusTypes.h"
 #include "UI/Data/FUIStyle.h"
 
 // One entry of a menu: a command, an action, a field, a header or a separator

@@ -1,15 +1,15 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

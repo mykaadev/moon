@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenuItem.h"
+#include "Menus/FMenus.h"
 
 // Draws a menu's items inside an open menu or popup, and reports what was chosen or typed
 class SMenuList final
@@ -17,7 +17,7 @@ public: // Functions
     static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run);
 
     /** Draws the items that modules add to the menu with the extension point Menu, given its Subject, and runs the one chosen */
-    static void DrawExtensions(class MEditor& Editor, FStringView Menu, const MCommandArguments& Subject);
+    static void DrawExtensions(class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject);
 
     /** Shows Result as a notice of its kind; nothing when its message is empty */
     static void Notify(const FRunResult& Result);

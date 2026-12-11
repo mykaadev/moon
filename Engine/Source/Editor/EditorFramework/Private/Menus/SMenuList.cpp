@@ -1,6 +1,6 @@
-#include "Common/UI/SMenuList.h"
+#include "Menus/SMenuList.h"
 
-#include "MEditor.h"
+#include "EditorContext/MEditorContext.h"
 #include "UI/Widgets/SUI.h"
 
 FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
@@ -71,7 +71,7 @@ void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FR
     Notify(Run(Items[Choice.Index], Choice));
 }
 
-void SMenuList::DrawExtensions(MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)
+void SMenuList::DrawExtensions(MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject)
 {
     TArray<FMenuItem> Items;
     FMenus::AddExtensions(Items, Editor, Menu, Subject);

@@ -1,13 +1,13 @@
-#include "Common/UI/SEditorPanel.h"
+#include "Panels/SEditorPanel.h"
 
 #include "Application/MApplication.h"
-#include "MEditor.h"
+#include "EditorContext/MEditorContext.h"
 #include "UI/MUIContext.h"
 
 void SEditorPanel::Start()
 {
     OnStart();
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = EditorContext.GetApplication().GetUI().GetPanels();
     for (FUIPanelDesc& Tab : MakeTabs())
     {
         TabIds.Add(Tab.Id);
@@ -17,7 +17,7 @@ void SEditorPanel::Start()
 
 void SEditorPanel::Stop()
 {
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Panels = EditorContext.GetApplication().GetUI().GetPanels();
     for (const FString& Id : TabIds)
     {
         Panels.Unregister(Id);

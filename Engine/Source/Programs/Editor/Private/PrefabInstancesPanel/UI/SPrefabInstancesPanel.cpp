@@ -8,7 +8,7 @@
 #include "UI/Widgets/SUI.h"
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

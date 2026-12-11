@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenuItem.h"
+#include "Menus/FMenus.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
 #include "Panels/FEditorPanels.h"
 #include "SceneDialogs/SceneDialogsTypes.h"

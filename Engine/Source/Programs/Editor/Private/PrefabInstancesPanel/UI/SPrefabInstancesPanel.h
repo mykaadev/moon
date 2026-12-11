@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
+#include "Panels/SEditorPanel.h"
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 
 // The Instances panel (Scene.PrefabInstances): the instances of the prefab in the active tab,
@@ -28,6 +28,9 @@ private:
     void DrawOverrides(const struct FPrefabInstanceView& Instance, int32 Index);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** What the panel keeps between frames */
     FPrefabInstancesData Data;
 };

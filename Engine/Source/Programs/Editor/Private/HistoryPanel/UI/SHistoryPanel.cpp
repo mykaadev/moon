@@ -12,7 +12,7 @@
 // The id of the History panel
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

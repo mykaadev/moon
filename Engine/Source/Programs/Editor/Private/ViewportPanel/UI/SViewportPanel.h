@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/Library/FMenus.h"
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenus.h"
+#include "Panels/SEditorPanel.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -160,6 +160,9 @@ private:
     int32 MakeBadgeTextures(class MRenderer& Renderer);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The viewport's state */
     FViewportData Data;
 

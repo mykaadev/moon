@@ -1,15 +1,15 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
 #include "Common/UI/SPropertyGrid.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

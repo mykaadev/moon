@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
+#include "World/MEntity.h"
 
 // One property that a Details edit changed
 struct FDetailsChange final

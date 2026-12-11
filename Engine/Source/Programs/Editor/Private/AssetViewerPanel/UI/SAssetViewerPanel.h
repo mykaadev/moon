@@ -1,9 +1,9 @@
 #pragma once
 
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
-#include "Common/Library/FMenus.h"
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenus.h"
+#include "Panels/SEditorPanel.h"
 
 // The Asset Viewer panel: one asset on its own under a bar with its name, and its facts in a
 // column on the right. A mesh is drawn in perspective under a fixed sun and sky, with its
@@ -61,6 +61,9 @@ private: // Functions
     void HandleMouse(const class SUICanvas& Canvas);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The viewer's state, which its library writes and this panel reads */
     FAssetViewerData Data;
 

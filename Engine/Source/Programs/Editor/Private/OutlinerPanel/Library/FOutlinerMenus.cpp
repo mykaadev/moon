@@ -1,6 +1,7 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -80,7 +81,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+        Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     }
     Items.Add(FMenus::Command(Editor, "view.focus"));
 

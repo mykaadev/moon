@@ -1,19 +1,18 @@
-#include "Common/Library/FMenus.h"
-#include "Transactions/MScopedTransaction.h"
+#include "Menus/FMenus.h"
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
+#include "EditorContext/MEditorContext.h"
 #include "FileSystem/Library/FPath.h"
-#include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 
-FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
+FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
     FMenuItem Item{.Kind = EMenuItemKind::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
     const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
@@ -33,7 +32,7 @@ FMenuItem FMenus::Command(MEditor& Editor, FStringView Id, const MCommandArgumen
     return Item;
 }
 
-FMenuItem FMenus::Lines(MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines)
+FMenuItem FMenus::Lines(MEditorContext& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines)
 {
     const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
     FMenuItem Item{.Kind = EMenuItemKind::Lines, .Label = FString(Label)};
@@ -46,11 +45,10 @@ FMenuItem FMenus::Lines(MEditor& Editor, FStringView Id, FStringView Label, TArr
     return Item;
 }
 
-FMenuItem FMenus::BrowseToAsset(MEditor& Editor, MEntity Entity)
+FMenuItem FMenus::BrowseToAsset(MEditorContext& Editor, const TResult<FAssetId>& Asset)
 {
     const FCommandDesc* const Desc = Editor.GetCommands().Find("content.browse");
     const FStringView Keys = Desc != nullptr ? FStringView(Desc->Shortcut) : FStringView();
-    const TResult<FAssetId> Asset = FAssetPlacement::FindAssetOf(Entity);
     if (Asset.IsError())
     {
         return Unavailable(Desc != nullptr ? FStringView(Desc->Title) : FStringView("Browse to Asset"), Asset.GetError().Message, Keys);
@@ -97,7 +95,7 @@ FMenuItem FMenus::SubmenuEnd()
     return {.Kind = EMenuItemKind::SubmenuEnd};
 }
 
-void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Where)
+void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Where)
 {
     // The project's prefabs; one placed runs prefab.place with Where, as one undo step named after it
     const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
@@ -122,7 +120,7 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditor& Editor, FStringView W
     }
 }
 
-FMenuItem FMenus::Paste(MEditor& Editor)
+FMenuItem FMenus::Paste(MEditorContext& Editor)
 {
     if (!SUI::GetClipboard().StartsWith("# Moon entities"))
     {
@@ -131,7 +129,7 @@ FMenuItem FMenus::Paste(MEditor& Editor)
     return Command(Editor, "edit.paste");
 }
 
-void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity)
+void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEntity Entity)
 {
     const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
     const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
@@ -152,7 +150,7 @@ FMenuItem FMenus::ForSelection(FMenuItem Item, bool bSelected)
     return Item;
 }
 
-void FMenus::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, bool bCanMake)
+void FMenus::AddPrefabItems(TArray<FMenuItem>& Items, MEditorContext& Editor, MEntity Entity, bool bCanMake)
 {
     const MCommandArguments OnEntity = MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity));
     if (Entity.Has<FPrefabLinkComponent>())
@@ -165,7 +163,7 @@ void FMenus::AddPrefabItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity E
     }
 }
 
-void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringView Menu, const MCommandArguments& Subject)
+void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject)
 {
     const TArray<const FCommandDesc*> Added = Editor.GetCommands().GetMenuCommands(Menu);
     bool bFirst = true;
@@ -206,7 +204,7 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditor& Editor, FStringVie
     }
 }
 
-FRunResult FMenus::Run(MEditor& Editor, const FMenuItem& Item)
+FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
 {
     if (Item.Kind == EMenuItemKind::Command)
     {

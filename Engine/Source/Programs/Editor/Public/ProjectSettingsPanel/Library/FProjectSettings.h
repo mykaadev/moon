@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Menus/MenusTypes.h"
 #include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 

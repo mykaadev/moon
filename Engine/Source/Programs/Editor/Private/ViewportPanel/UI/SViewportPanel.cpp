@@ -3,9 +3,9 @@
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Common/Library/FAssetPlacement.h"
-#include "Common/UI/SMenuList.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Menus/SMenuList.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
@@ -31,7 +31,7 @@ static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 

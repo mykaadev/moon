@@ -1,7 +1,8 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenuItem.h"
 #include "UI/MUIContext.h"
 #include "World/MEntity.h"
 
@@ -12,11 +13,11 @@ public: // Functions
     FMenus() = delete;
 
     /** An item that runs the command Id with Arguments, named Label or the command's title; it can be chosen when the command can run */
-    [[nodiscard]] static FMenuItem Command(class MEditor& Editor, FStringView Id,
+    [[nodiscard]] static FMenuItem Command(class MEditorContext& Editor, FStringView Id,
         const MCommandArguments& Arguments = {}, FStringView Label = {}, EUITone Tone = EUITone::Normal);
 
     /** An item that runs Lines as one undo step titled Label, when the command Id can run */
-    [[nodiscard]] static FMenuItem Lines(class MEditor& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);
+    [[nodiscard]] static FMenuItem Lines(class MEditorContext& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines);
 
     /**
      * An item of the tool that builds the menu, with Tooltip: Action, one of the tool's actions, and Value say which,
@@ -35,8 +36,8 @@ public: // Functions
             .Value = FString(Value)};
     }
 
-    /** Browse to Asset for Entity's asset; unavailable, with the reason, when Entity is none or uses no asset */
-    [[nodiscard]] static FMenuItem BrowseToAsset(class MEditor& Editor, MEntity Entity);
+    /** Browse to Asset for Asset, an entity's asset; unavailable, with the reason, when Asset is an error */
+    [[nodiscard]] static FMenuItem BrowseToAsset(class MEditorContext& Editor, const TResult<FAssetId>& Asset);
 
     /** An item that cannot be chosen, with Why as its tooltip */
     [[nodiscard]] static FMenuItem Unavailable(FStringView Label, FStringView Why, FStringView Shortcut = {});
@@ -71,19 +72,19 @@ public: // Functions
     }
 
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
-    static void AddPrefabs(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Where);
+    static void AddPrefabs(TArray<FMenuItem>& Items, class MEditorContext& Editor, FStringView Where);
 
     /** Item as it is when bSelected, otherwise greyed with "Select an entity first." as its tooltip */
     [[nodiscard]] static FMenuItem ForSelection(FMenuItem Item, bool bSelected);
 
     /** Paste: an item when the clipboard holds entities, otherwise one that says it does not */
-    [[nodiscard]] static FMenuItem Paste(class MEditor& Editor);
+    [[nodiscard]] static FMenuItem Paste(class MEditorContext& Editor);
 
     /** Adds Edit and the prefab's name, which opens the prefab, when Entity is part of a prefab instance */
-    static void AddEditPrefab(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity);
+    static void AddEditPrefab(TArray<FMenuItem>& Items, class MEditorContext& Editor, MEntity Entity);
 
     /** Adds Unpack when Entity is an instance's root, otherwise Make Prefab when bCanMake and its object is saved */
-    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, bool bCanMake = true);
+    static void AddPrefabItems(TArray<FMenuItem>& Items, class MEditorContext& Editor, MEntity Entity, bool bCanMake = true);
 
     /**
      * Adds the commands that modules put in the menu with the extension point Menu, such as Outliner.Context, after a
@@ -91,8 +92,8 @@ public: // Functions
      * one that needs an input Subject lacks is left out
      */
     static void AddExtensions(
-        TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Menu, const MCommandArguments& Subject = {});
+        TArray<FMenuItem>& Items, class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject = {});
 
     /** Runs Item when it is a command or lines; nothing for the other kinds */
-    [[nodiscard]] static FRunResult Run(class MEditor& Editor, const FMenuItem& Item);
+    [[nodiscard]] static FRunResult Run(class MEditorContext& Editor, const FMenuItem& Item);
 };

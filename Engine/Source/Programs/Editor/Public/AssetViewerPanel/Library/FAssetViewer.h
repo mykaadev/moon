@@ -2,8 +2,8 @@
 
 #include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenus.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Panels/FEditorPanels.h"
 #include "Rendering/Data/FRenderFrame.h"

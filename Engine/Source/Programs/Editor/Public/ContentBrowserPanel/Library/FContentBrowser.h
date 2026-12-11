@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
+#include "Menus/FMenuItem.h"
+#include "Menus/FMenus.h"
 #include "Panels/FEditorPanels.h"
 #include "World/MEntity.h"
 
