@@ -1,6 +1,6 @@
 # The default layout: the viewport in the middle, the scene on the right, output and assets below
 #
-# A preset of the engine, compiled into every program; the Window menu lists it under Layouts.
+# A preset, compiled into every program; the Window menu lists it under Layouts, by Order.
 # Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
 # and Ratio is the first child's share. Tab stacks name the panels they show. Docks lists the
 # default docks that a stack collects, so panels the preset does not name land there too.
@@ -8,6 +8,7 @@
 
 [Layout]
 Name = "Default"
+Order = 1
 Format = 1
 
 [[Node]]

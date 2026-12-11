@@ -114,6 +114,36 @@ function(_engine_write_reserved_names)
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_reserved_names)
 
+# Once the whole build has been read, embeds every preset layout as the UI module's
+# FUILayouts::GetPresetFiles. Presets are the .toml files in the engine's Config/Layouts folder
+# and in each engine module's and program's Config/Layouts folder; a new file configures again
+function(_engine_write_layout_presets)
+    if(NOT TARGET UI)
+        return()
+    endif()
+    file(GLOB Files CONFIGURE_DEPENDS
+        "${ENGINE_DIR}/Config/Layouts/*.toml"
+        "${ENGINE_DIR}/Source/Engine/*/Config/Layouts/*.toml"
+        "${ENGINE_DIR}/Source/Programs/*/Config/Layouts/*.toml")
+    list(SORT Files)
+    set(Arrays "")
+    set(Views "")
+    set(Index 0)
+    foreach(File IN LISTS Files)
+        string(APPEND Arrays "static constexpr unsigned char LayoutPreset${Index}[] = {\n#embed \"${File}\"\n};\n\n")
+        string(APPEND Views "        FStringView(reinterpret_cast<const char*>(LayoutPreset${Index}), sizeof(LayoutPreset${Index})),\n")
+        math(EXPR Index "${Index} + 1")
+    endforeach()
+    set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"UI/Library/FUILayouts.h\"\n\n${Arrays}TArrayView<const FStringView> FUILayouts::GetPresetFiles()\n{\n    static const FStringView Files[] = {\n${Views}    };\n    return Files;\n}\n")
+    get_target_property(Directory UI BINARY_DIR)
+    set(Output "${Directory}/Generated/UILayoutPresets.cpp")
+    file(WRITE "${Output}.new" "${Text}")
+    file(COPY_FILE "${Output}.new" "${Output}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${Output}.new")
+    target_sources(UI PRIVATE "${Output}")
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_layout_presets)
+
 # Turns short dependency names into CMake targets. Names that are not registered
 # third-party libraries must be modules; that is checked at the end of configuration
 function(_engine_resolve_dependencies OutVariable Requester)

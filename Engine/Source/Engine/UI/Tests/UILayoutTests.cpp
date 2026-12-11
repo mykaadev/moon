@@ -124,7 +124,10 @@ TEST_CASE("A layout's shape names its splits, tabs, floating and open panels, wi
 TEST_CASE("Every preset layout parses, and its name cannot name a saved layout")
 {
     const TArray<FString> Names = FUILayouts::GetNames("");
-    CHECK(Names.Num() == 3);
+    REQUIRE(Names.Num() == 3);
+    CHECK(Names[0] == FString("Default"));
+    CHECK(Names[1] == FString("Level design"));
+    CHECK(Names[2] == FString("Insights"));
     for (const FString& Name : Names)
     {
         CHECK(FUILayouts::IsPreset(Name));
