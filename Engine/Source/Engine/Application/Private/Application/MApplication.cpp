@@ -9,7 +9,6 @@
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
-#include "Debug/MDebugDraw.h"
 #include "DeveloperTools/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
@@ -140,10 +139,6 @@ void MApplication::StartSession()
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
     Session.Start(GetComponentTypes());
-    if (MDebugDraw* const Debug = Session.Find<MDebugDraw>())
-    {
-        FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
-    }
 }
 
 TResult<void> MApplication::StartUI()

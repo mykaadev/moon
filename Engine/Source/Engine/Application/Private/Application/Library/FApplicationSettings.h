@@ -21,9 +21,6 @@ public: // Functions
     /** Registers the engine's settings in Settings, into Out; a change of log.Level sets the log's level */
     static void Register(class MSettings& Settings, const struct FApplicationDesc& Desc, struct FEngineSettings& Out);
 
-    /** Gives Debug the debug drawing that debug.Show names, now and after each change. Debug must outlive the changes */
-    static void ConnectDebugDraw(class MSettings& Settings, const struct FEngineSettings& Values, class MDebugDraw& Debug);
-
     /** The user's file of Desc's program in the engine's user folder Folder, such as Settings or Layouts */
     [[nodiscard]] static TResult<FString> GetUserFile(const struct FApplicationDesc& Desc, FStringView Folder);
 

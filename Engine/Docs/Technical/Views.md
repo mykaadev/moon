@@ -164,7 +164,7 @@ These modes show the meshes that cost time because they change.
 
 The viewport of the editor also has **Grid**, **Sprites**, **Icons**, **Camera frames**, and **Bounds**.
 
-The **Show** menu of the editor saves its overlays in the `debug.Show` setting. The console and the view modes change only this run.
+The **Show** menu of the editor saves its overlays in the `debug.Show` setting, which the world module registers as `FWorldDebugSettings`. The session's debug drawing reads it as it starts and after each change. The console and the view modes change only this run.
 
 [2D Rendering](Rendering.md) shows how to add an overlay of your own.
 

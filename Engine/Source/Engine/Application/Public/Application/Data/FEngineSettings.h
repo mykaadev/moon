@@ -17,7 +17,4 @@ struct FEngineSettings final
 
     /** log.Level: the least important log messages that are written */
     TSetting<FString> LogLevel;
-
-    /** debug.Show: the debug drawing categories that are on, separated by commas */
-    TSetting<FString> DebugShow;
 };

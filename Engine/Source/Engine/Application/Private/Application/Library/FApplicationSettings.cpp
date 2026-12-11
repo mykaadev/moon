@@ -4,7 +4,6 @@
 #include "Application/Data/FEngineSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
-#include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -54,22 +53,12 @@ void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc&
     const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
     const FString DefaultLogLevel = LogLevels.Names[LogLevels.Find(static_cast<int64>(FLog::GetMinimumLevel()))];
     Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
-    Out.DebugShow = Settings.Register<FString>({.Name = "debug.Show", .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it"}, FString());
 
     // A setting's first value does not run OnChanged, so the log level is applied here
     if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
     {
         ApplyLogLevel(Out.LogLevel.Get());
     }
-}
-
-void FApplicationSettings::ConnectDebugDraw(MSettings& Settings, const FEngineSettings& Values, MDebugDraw& Debug)
-{
-    Debug.SetShownList(Values.DebugShow.Get());
-    Settings.SetOnChanged("debug.Show", [&Debug, Setting = Values.DebugShow]()
-    {
-        Debug.SetShownList(Setting.Get());
-    });
 }
 
 void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext& UI)

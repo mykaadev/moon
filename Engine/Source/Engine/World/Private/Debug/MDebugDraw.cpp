@@ -2,7 +2,10 @@
 
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/FWorldDebugSettings.h"
 #include "Debug/MDebugCategories.h"
+#include "Reflection/Library/FReflection.h"
+#include "Settings/MSettings.h"
 #include "World/MSession.h"
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
@@ -36,6 +39,24 @@ void MDebugDraw::Initialize(MSession& Session)
     if (const MDebugCategories* const Registered = Session.Find<MDebugCategories>())
     {
         AddCategories(*Registered);
+    }
+    Settings = Session.Find<MSettings>();
+    ApplySettings();
+}
+
+void MDebugDraw::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FWorldDebugSettings>())
+    {
+        ApplySettings();
+    }
+}
+
+void MDebugDraw::ApplySettings()
+{
+    if (Settings != nullptr)
+    {
+        SetShownList(Settings->Get<FWorldDebugSettings>().Show);
     }
 }
 
