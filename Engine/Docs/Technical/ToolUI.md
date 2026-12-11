@@ -64,7 +64,7 @@ Do this when the game ends:
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
 
-A preset layout is a `.toml` file in a `Config/Layouts/` folder: the engine's, a module's or a program's. The build finds and embeds each file, so no code registers it. The file's `[Layout]` table gives its `Name` and its `Order` in **Window > Layout**. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`.
+A preset layout is a `.toml` file in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links, so no code registers them and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**; both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`.
 
 ## Common tasks
 

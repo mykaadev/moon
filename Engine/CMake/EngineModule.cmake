@@ -119,35 +119,35 @@ function(_engine_write_reserved_names)
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_reserved_names)
 
-# Once the whole build has been read, embeds every preset layout as the UI module's
-# FUILayouts::GetPresetFiles. Presets are the .toml files in the engine's Config/Layouts folder
-# and in each engine module's and program's Config/Layouts folder; a new file configures again
-function(_engine_write_layout_presets)
-    if(NOT TARGET UI)
-        return()
-    endif()
-    file(GLOB Files CONFIGURE_DEPENDS
-        "${ENGINE_DIR}/Config/Layouts/*.toml"
-        "${ENGINE_DIR}/Source/Engine/*/Config/Layouts/*.toml"
-        "${ENGINE_DIR}/Source/Programs/*/Config/Layouts/*.toml")
-    list(SORT Files)
+# Gives Target, an executable that links the UI module, its preset layouts as
+# FUILayouts::GetPresetFiles, in Generated/<Target>LayoutPresets.cpp. Presets are the .toml files
+# in the Config/Layouts folder of Target and of each module in Modules; a new file configures again
+function(_engine_write_layout_presets Target Modules)
     set(Arrays "")
-    set(Views "")
+    set(Entries "")
     set(Index 0)
-    foreach(File IN LISTS Files)
-        string(APPEND Arrays "static constexpr unsigned char LayoutPreset${Index}[] = {\n#embed \"${File}\"\n};\n\n")
-        string(APPEND Views "        FStringView(reinterpret_cast<const char*>(LayoutPreset${Index}), sizeof(LayoutPreset${Index})),\n")
-        math(EXPR Index "${Index} + 1")
+    foreach(Owner IN LISTS Target Modules)
+        get_property(Directory GLOBAL PROPERTY ENGINE_SOURCE_DIR_${Owner})
+        if(NOT Directory)
+            continue()
+        endif()
+        file(GLOB Files CONFIGURE_DEPENDS "${Directory}/Config/Layouts/*.toml")
+        list(SORT Files)
+        foreach(File IN LISTS Files)
+            get_filename_component(FileName "${File}" NAME)
+            string(APPEND Arrays "static constexpr unsigned char LayoutPreset${Index}[] = {\n#embed \"${File}\"\n};\n\n")
+            string(APPEND Entries "        {\"${Owner}/Config/Layouts/${FileName}\", FStringView(reinterpret_cast<const char*>(LayoutPreset${Index}), sizeof(LayoutPreset${Index}))},\n")
+            math(EXPR Index "${Index} + 1")
+        endforeach()
     endforeach()
-    set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"UI/Library/FUILayouts.h\"\n\n${Arrays}TArrayView<const FStringView> FUILayouts::GetPresetFiles()\n{\n    static const FStringView Files[] = {\n${Views}    };\n    return Files;\n}\n")
-    get_target_property(Directory UI BINARY_DIR)
-    set(Output "${Directory}/Generated/UILayoutPresets.cpp")
+    set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"UI/Library/FUILayouts.h\"\n\n${Arrays}TArrayView<const FUILayouts::FPresetFile> FUILayouts::GetPresetFiles()\n{\n    static const FPresetFile Files[] = {\n${Entries}    };\n    return Files;\n}\n")
+    get_target_property(BinaryDirectory ${Target} BINARY_DIR)
+    set(Output "${BinaryDirectory}/Generated/${Target}LayoutPresets.cpp")
     file(WRITE "${Output}.new" "${Text}")
     file(COPY_FILE "${Output}.new" "${Output}" ONLY_IF_DIFFERENT)
     file(REMOVE "${Output}.new")
-    target_sources(UI PRIVATE "${Output}")
+    target_sources(${Target} PRIVATE "${Output}")
 endfunction()
-cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_layout_presets)
 
 # Turns short dependency names into CMake targets. Names that are not registered
 # third-party libraries must be modules; that is checked at the end of configuration
@@ -231,8 +231,9 @@ endfunction()
 
 # Writes each executable's list of modules: every module it links, directly or through others,
 # that has startup code, in dependency order. An executable that does not link the Core module
-# has no modules and gets no list. The Engine.ModuleOrder test checks each list against the
-# modules each module links, which Generated/ModuleOrder.cmake records
+# has no modules and gets no list; one that links the UI module also gets its preset layouts.
+# The Engine.ModuleOrder test checks each list against the modules each module links, which
+# Generated/ModuleOrder.cmake records
 function(_engine_write_module_lists)
     get_property(Lists GLOBAL PROPERTY ENGINE_MODULE_LISTS)
     get_property(StartupModules GLOBAL PROPERTY ENGINE_STARTUP_MODULES)
@@ -279,6 +280,9 @@ function(_engine_write_module_lists)
         file(REMOVE "${File}.new")
         target_sources(${Target} PRIVATE "${File}")
         list(APPEND CheckedLists "${Target}|${File}")
+        if("UI" IN_LIST Ordered)
+            _engine_write_layout_presets(${Target} "${Ordered}")
+        endif()
     endforeach()
 
     set(OrderFile "${CMAKE_BINARY_DIR}/Generated/ModuleOrder.cmake")
@@ -359,6 +363,7 @@ function(engine_module Name)
 
     # The module's startup code, when it has some, is its Private/M<Name>Module.cpp
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
+    set_property(GLOBAL PROPERTY ENGINE_SOURCE_DIR_${Name} "${CMAKE_CURRENT_SOURCE_DIR}")
     # Only editor modules, their tests, editors and command-line tools may depend on an editor module
     if(Arg_KIND STREQUAL "Editor")
         set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_MODULES ${Name})
@@ -431,6 +436,7 @@ function(engine_program Name)
 
     add_executable(${Name} ${Sources})
     target_include_directories(${Name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+    set_property(GLOBAL PROPERTY ENGINE_SOURCE_DIR_${Name} "${CMAKE_CURRENT_SOURCE_DIR}")
     _engine_reserve_name(${Name})
 
     _engine_resolve_dependencies(Targets ${Name} ${Arg_DEPS})

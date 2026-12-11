@@ -222,15 +222,24 @@ FString FUILayouts::GetShape(const FUILayout& Layout)
 
 TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
 {
-    // Each file names itself and its place in the menu
+    // Each file names itself and its place in the menu; both are unique
     static const TArray<FPreset> Presets = []
     {
         TArray<FPreset> Read;
-        for (const FStringView Text : GetPresetFiles())
+        for (const FPresetFile& File : GetPresetFiles())
         {
-            const TResult<FTomlNode> Parsed = FTomlNode::Parse(Text, "preset");
+            const TResult<FTomlNode> Parsed = FTomlNode::Parse(File.Text, File.Path);
+            ENGINE_CHECKF(Parsed.IsOk(), "The preset layout '{}' does not parse.", File.Path);
             const FTomlNode Layout = Parsed.IsOk() ? Parsed.GetValue()["Layout"] : FTomlNode();
-            Read.Add({Layout["Name"].GetString().Get("Default"), Layout["Order"].GetInteger().Get(0), Text});
+            const TOptional<FString> Name = Layout["Name"].GetString();
+            const TOptional<int64> Order = Layout["Order"].GetInteger();
+            ENGINE_CHECKF(Name.IsSet() && Order.IsSet(), "The preset layout '{}' needs a Name and an Order.", File.Path);
+            for (const FPreset& Other : Read)
+            {
+                ENGINE_CHECKF(!Other.Name.Equals(Name.Get(""), ECaseSensitivity::Insensitive), "Two preset layouts are named '{}'.", Other.Name);
+                ENGINE_CHECKF(Other.Order != Order.Get(0), "The preset layout '{}' has the Order of '{}'.", File.Path, Other.Name);
+            }
+            Read.Add({Name.Get(""), Order.Get(0), File.Text});
         }
         Read.StableSort([](const FPreset& A, const FPreset& B)
         {
