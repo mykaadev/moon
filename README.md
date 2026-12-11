@@ -33,7 +33,7 @@
 moon is a game engine with its own editor, renderer and physics. Games for it are written in C++.
 
 <div align="center">
- <img src="Engine/Docs/Images/MoonlitYard.jpg" alt="Painted crates, lamps and rocks under moonlight, drawn by moon" width="750">
+ <img src="Engine/Docs/Images/Editor.png" alt="The editor" width="750">
 </div>
 
 ## 📦 Features
@@ -48,7 +48,7 @@ moon is a game engine with its own editor, renderer and physics. Games for it ar
 - **Insights**: A profiler that helps you debug performance.
 
 <div align="center">
- <a href="Engine/Docs/Images/Editor.png"><img src="Engine/Docs/Images/Editor.png" alt="The editor" height="125"></a>
+ <a href="Engine/Docs/Images/MoonlitYard.jpg"><img src="Engine/Docs/Images/MoonlitYard.jpg" alt="Painted crates, lamps and rocks under moonlight, drawn by moon="125"></a>
  <a href="Engine/Docs/Images/Terrain.jpg"><img src="Engine/Docs/Images/Terrain.jpg" alt="Rocky hills at sunset" height="125"></a>
  <a href="Engine/Docs/Images/Physics.jpg"><img src="Engine/Docs/Images/Physics.jpg" alt="A pile of tumbling crates" height="125"></a>
 </div>
