@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "EditorRegistries/EditorRegistriesTypes.h"
-#include "Modules/MRegistry.h"
+#include "Modules/TKeyedRegistry.h"
 #include "Reflection/Library/FReflection.h"
 
 // The registry of the editor parts of each component type, which editor modules register for the
@@ -10,7 +10,7 @@
 // Register
 //
 //     Registries.Get<MComponentEditors>().Register<FSoundComponent>({});
-class MComponentEditors final : public MRegistry
+class MComponentEditors final : public TKeyedRegistry<FComponentEditorDesc, &FComponentEditorDesc::Component>
 {
 public: // Functions
     /** Adds Desc for ComponentType, a reflected component. Checks that the type is new, naming both modules otherwise */
@@ -19,23 +19,6 @@ public: // Functions
     {
         static_assert(FReflection::IsReflected<ComponentType>(), "Only a reflected component can have component editor parts.");
         Desc.Component = FName::FromRuntime(FReflection::GetStruct<ComponentType>().Name);
-        Add(MoveTemp(Desc));
+        TKeyedRegistry::Register(MoveTemp(Desc));
     }
-
-    /** The desc registered for the component type named Component, or null */
-    [[nodiscard]] const FComponentEditorDesc* Find(FName Component) const;
-
-    /** Every registered desc */
-    [[nodiscard]] const TArray<FComponentEditorDesc>& GetAll() const { return Descs; }
-
-private:
-    /** Adds Desc, whose component name is set */
-    void Add(FComponentEditorDesc Desc);
-
-private: // Variables
-    /** The registered descs */
-    TArray<FComponentEditorDesc> Descs;
-
-    /** The module that registered each desc, at the same index */
-    TArray<FString> Modules;
 };

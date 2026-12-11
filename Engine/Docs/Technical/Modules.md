@@ -242,6 +242,7 @@ At the start, the log shows the line `Started the modules:` with the modules in 
 | --- | --- |
 | `MModule` | The base class of each module |
 | `MRegistries` | Gives a module the lists of commands and panels |
+| `TKeyedRegistry` | A list of descs found by one name, for a new registry |
 | `FModuleContext` | Gives a module the systems of the engine |
 
 The code is in `Engine/Source/Engine/Core/Public/Modules`.
