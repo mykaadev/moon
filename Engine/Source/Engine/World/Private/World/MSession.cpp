@@ -1,6 +1,7 @@
 #include "World/MSession.h"
 
 #include "Components/MComponentRegistry.h"
+#include "Settings/MSettings.h"
 
 MSession::~MSession()
 {
@@ -31,12 +32,26 @@ void MSession::Start()
     {
         Subsystems[Index].Subsystem->Initialize(*this);
     }
+    if (MSettings* const Settings = Find<MSettings>())
+    {
+        Settings->AddOnStructChanged(this, [this](const FStructInfo& Struct)
+        {
+            for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
+            {
+                Subsystems[Index].Subsystem->OnSettingsChanged(Struct);
+            }
+        });
+    }
 }
 
 void MSession::Stop()
 {
     if (bStarted)
     {
+        if (MSettings* const Settings = Find<MSettings>())
+        {
+            Settings->RemoveOnStructChanged(this);
+        }
         for (int32 Index = Subsystems.Num() - 1; Index >= 0; --Index)
         {
             Subsystems[Index].Subsystem->Deinitialize();

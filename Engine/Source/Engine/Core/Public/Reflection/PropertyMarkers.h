@@ -69,6 +69,21 @@ public:
     {
     };
 
+    /** A setting of a settings struct: files, the command line and the console change it */
+    struct FSetting final
+    {
+    };
+
+    /** A setting that is a cheat: Shipping builds keep its default */
+    struct FCheat final
+    {
+    };
+
+    /** A setting read once, at start: the console cannot change it */
+    struct FReadAtStart final
+    {
+    };
+
     /** What a text specifier says */
     enum class ETextKind : uint8
     {
@@ -117,6 +132,15 @@ public: // Variables
 
     /** Saved only to save games */
     static constexpr FSaveGame SaveGame{};
+
+    /** A setting of a settings struct */
+    static constexpr FSetting Setting{};
+
+    /** A setting that is a cheat */
+    static constexpr FCheat Cheat{};
+
+    /** A setting read once, at start */
+    static constexpr FReadAtStart ReadAtStart{};
 
 public: // Functions
     /** The group the property shows under in the editor */

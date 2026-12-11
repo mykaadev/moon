@@ -76,36 +76,48 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 
 ## Add your own setting
 
-Register the setting in `Register` of the module of your game. The code that reads it finds the handle by its name. Here, a subsystem finds it in its `Initialize`:
+Put the settings of a module in one struct, and mark each one with `Setting`. Register the struct in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description:
 
 ```cpp
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
+struct FSpawnSettings final
+{
+    MPROPERTY(Setting, Tooltip("Enemies for each minute"))
+    float SpawnRate = 10.0f;
+};
+
 void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Registries.Get<MSettings>().Register<float>(
-        {.Name = "game.SpawnRate", .Description = "Enemies for each minute"}, 10.0f));
-}
-
-void MSpawner::Initialize(MSession& Session)
-{
-    SpawnRate = Session.Get<MSettings>().Find<float>("game.SpawnRate");
+    static_cast<void>(Registries.Get<MSettings>().Register<FSpawnSettings>({.Prefix = "game", .Section = "Game"}));
 }
 ```
 
-The subsystem keeps the `TSetting<float>` as a member and reads it with `SpawnRate.Get()`. This is fast, so you can read it in each step. It always gives the newest value.
+The settings keep the values of the struct up to date. A subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
-A setting can be a `bool`, an `int32`, a `float` or an `FString`. These fields describe it:
+```cpp
+void MSpawner::Initialize(MSession& Session)
+{
+    Settings = &Session.Get<MSettings>().Get<FSpawnSettings>();
+}
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `Name` | necessary | An area, a dot and a name. Use letters, digits and `_` |
-| `Description` | empty | One line of help |
-| `Options` | empty | For text: the values that you can give |
-| `bReadOnly` | `false` | Read the value one time, at the start. The console cannot change it |
-| `bCheat` | `false` | Shipping builds always use the default |
-| `OnChanged` | empty | A function that runs after each change. It does not run for the first value |
+void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FSpawnSettings>()) { ... }
+}
+```
+
+A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Section` is the section of **Edit > Settings** that shows them. These specifiers describe a member:
+
+| Specifier | Meaning |
+| --- | --- |
+| `Setting` | The member is a setting |
+| `Tooltip("...")` | One line of help |
+| `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
+| `Cheat` | Shipping builds always use the default |
+
+For one value that only the console uses, `Register<float>({.Name = "game.Debug"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`.
 
 ## Add your own command
 

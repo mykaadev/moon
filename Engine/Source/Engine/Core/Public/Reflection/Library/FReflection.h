@@ -395,6 +395,12 @@ FStructInfo FReflection::Describe()
             Property.bVisible = bVisible;
             Property.bTransient = bTransient;
             Property.bSaveGame = bSaveGame;
+            constexpr bool bSetting = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FSetting).empty();
+            constexpr bool bCheat = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FCheat).empty();
+            constexpr bool bReadAtStart = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FReadAtStart).empty();
+            Property.bSetting = bSetting;
+            Property.bCheat = bCheat;
+            Property.bReadAtStart = bReadAtStart;
 
             template for (constexpr std::meta::info Annotation : std::define_static_array(std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FLimit)))
             {

@@ -8,6 +8,7 @@
 #include "Misc/MCommandLine.h"
 #include "Misc/TResult.h"
 #include "Modules/MRegistry.h"
+#include "Reflection/Library/FReflection.h"
 #include "Settings/SettingsTypes.h"
 #include "Settings/TSetting.h"
 #include "Strings/FString.h"
@@ -33,6 +34,13 @@ class FTomlNode;
 //     [r]
 //     VSync = false
 //
+// A module keeps its settings in a struct whose members are marked Setting, and registers it;
+// its subsystems read the struct in Initialize and again in OnSettingsChanged:
+//
+//     struct FAudioSettings final { MPROPERTY(Setting, Tooltip("How loud every sound plays")) float Volume = 1.0f; };
+//     Settings.Register<FAudioSettings>({.Prefix = "audio", .Section = "Audio"});
+//     const float Volume = Settings.Get<FAudioSettings>().Volume;
+//
 // Values for settings that no code has registered yet are kept, so a setting that registers
 // later still gets them. A program keeps its settings with its registries, so modules register
 // theirs in Register; the program adds its own once the registries froze. The main thread uses
@@ -56,6 +64,32 @@ public: // Functions
         FEntry& Entry = AddEntry(MoveTemp(Desc), GetTypeOf<ValueType>(), ToText(Default));
         return TSetting<ValueType>(&GetStorage<ValueType>(Entry));
     }
+
+    /** Adds a setting for each member of StructType marked Setting, named Prefix.Member, with the member's default; returns the values, which the settings keep up to date */
+    template <typename StructType>
+        requires(!CSettingValue<StructType>)
+    const StructType& Register(FSettingStructDesc Desc)
+    {
+        TUniquePtr<TStructEntry<StructType>> Entry = MakeUnique<TStructEntry<StructType>>();
+        Entry->Values = &Entry->Instance;
+        const StructType& Values = Entry->Instance;
+        AddStruct(FReflection::GetStruct<StructType>(), MoveTemp(Desc), MoveTemp(Entry));
+        return Values;
+    }
+
+    /** The values of the registered settings struct StructType; a check failure when it is not registered */
+    template <typename StructType>
+        requires(!CSettingValue<StructType>)
+    [[nodiscard]] const StructType& Get() const
+    {
+        return *static_cast<const StructType*>(GetStructValues(FReflection::GetStruct<StructType>()));
+    }
+
+    /** Runs OnChanged with the struct after each change of a setting of a registered settings struct, until RemoveOnStructChanged(Owner) */
+    void AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged);
+
+    /** Stops running what AddOnStructChanged gave for Owner */
+    void RemoveOnStructChanged(const void* Owner);
 
     /** A handle to the registered setting Name, or an empty handle when there is none of ValueType */
     template <CSettingValue ValueType>
@@ -132,6 +166,43 @@ private:
 
         /** The layer the value comes from */
         ESettingLayer Source = ESettingLayer::Default;
+
+        /** For a member of a settings struct: the member, kept equal to the value; null otherwise */
+        const FPropertyInfo* Property = nullptr;
+
+        /** For a member of a settings struct: the member's value in the struct; null otherwise */
+        void* Field = nullptr;
+    };
+
+    /** A registered settings struct */
+    struct FStructEntry
+    {
+        /** Destructor */
+        virtual ~FStructEntry() = default;
+
+        /** The struct's type */
+        const FStructInfo* Struct = nullptr;
+
+        /** The struct's values */
+        void* Values = nullptr;
+    };
+
+    /** A registered settings struct of StructType, which owns its values */
+    template <typename StructType>
+    struct TStructEntry final : FStructEntry
+    {
+        /** The values */
+        StructType Instance{};
+    };
+
+    /** What runs after a change of a settings struct, for one owner */
+    struct FStructListener final
+    {
+        /** Who added it */
+        const void* Owner = nullptr;
+
+        /** What runs */
+        TFunction<void(const FStructInfo&)> OnChanged;
     };
 
     /** A value in a layer */
@@ -147,8 +218,20 @@ private:
     /** The number of layers */
     static constexpr int32 LayerCount = static_cast<int32>(ESettingLayer::Console) + 1;
 
-    /** Adds the entry of a new setting and gives it its value */
-    FEntry& AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText);
+    /** Adds the entry of a new setting and gives it its value; Property and Field are the member it keeps equal to the value, or null */
+    FEntry& AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText, const FPropertyInfo* Property = nullptr, void* Field = nullptr);
+
+    /** Keeps Entry, a settings struct of type Struct, and adds a setting for each of its members marked Setting */
+    void AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TUniquePtr<FStructEntry> Entry);
+
+    /** The values of the registered settings struct Struct; a check failure when it is not registered */
+    [[nodiscard]] const void* GetStructValues(const FStructInfo& Struct) const;
+
+    /** Runs every listener's OnChanged with Struct */
+    void NotifyStructChanged(const FStructInfo& Struct) const;
+
+    /** Writes the value in use of Entry, a member of a settings struct, into the struct */
+    static void WriteField(const FEntry& Entry);
 
     /** The entry of Name, compared without regard to case, or null */
     [[nodiscard]] FEntry* FindEntry(FStringView Name);
@@ -245,4 +328,10 @@ private: // Variables
 
     /** The file of each layer, or empty */
     TStaticArray<FString, LayerCount> Files;
+
+    /** The registered settings structs, in the order they were registered */
+    TArray<TUniquePtr<FStructEntry>> Structs;
+
+    /** What runs after a change of a settings struct */
+    TArray<FStructListener> StructListeners;
 };

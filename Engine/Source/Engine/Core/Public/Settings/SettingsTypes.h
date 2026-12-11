@@ -58,6 +58,9 @@ struct FSettingDesc final
     /** One line for the console and the settings panels */
     FString Description{};
 
+    /** The section of the settings panels that shows it, such as "Rendering". Empty shows it under its area */
+    FString Section{};
+
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
     TArray<FString> Options{};
 
@@ -71,6 +74,17 @@ struct FSettingDesc final
     TFunction<void()> OnChanged{};
 };
 
+// A settings struct, given when it is registered. Each member marked Setting becomes the setting
+// Prefix.Member, described by its Tooltip
+struct FSettingStructDesc final
+{
+    /** The area of its settings, such as "audio" for audio.Volume. Keep it stable */
+    FString Prefix{};
+
+    /** The section of the settings panels that shows its settings, such as "Audio" */
+    FString Section{};
+};
+
 // The state of one setting, for the console and the settings panels
 struct FSettingInfo final
 {
@@ -79,6 +93,9 @@ struct FSettingInfo final
 
     /** One line about it */
     FString Description;
+
+    /** The section of the settings panels that shows it, or empty */
+    FString Section;
 
     /** The kind of value */
     ESettingType Type = ESettingType::Bool;
