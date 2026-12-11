@@ -7,6 +7,7 @@
     #include "Input/MInput.h"
     #include "Misc/Library/FBuild.h"
     #include "Profiling/Library/FTrace.h"
+    #include "Settings/MSettings.h"
 
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
 {
@@ -234,12 +235,12 @@ TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsole
 
 TResult<void> FDeveloperConsole::SetValue(MApplication& Application, FStringView Name, FStringView Value)
 {
-    return Application.GetSettings().SetValue(Name, Value, ESettingLayer::Console);
+    return Application.Get<MSettings>().SetValue(Name, Value, ESettingLayer::Console);
 }
 
 void FDeveloperConsole::ResetValue(MApplication& Application, FStringView Name)
 {
-    Application.GetSettings().ResetValue(Name, ESettingLayer::Console);
+    Application.Get<MSettings>().ResetValue(Name, ESettingLayer::Console);
 }
 
 bool FDeveloperConsole::CanKeepChanges(const MSettings& Settings)
@@ -254,7 +255,7 @@ bool FDeveloperConsole::HasUserFile(const MSettings& Settings)
 
 TResult<void> FDeveloperConsole::KeepChanges(MApplication& Application)
 {
-    MSettings& Settings = Application.GetSettings();
+    MSettings& Settings = Application.Get<MSettings>();
     Settings.MoveValues(ESettingLayer::Console, ESettingLayer::User);
     return Settings.SaveFile(ESettingLayer::User);
 }

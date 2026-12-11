@@ -12,6 +12,7 @@
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
@@ -34,7 +35,7 @@ static constexpr FStringView ViewportSettings[] = {
 void FViewport::Start(FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
-    MSettings& Settings = Editor.GetApplication().GetSettings();
+    MSettings& Settings = Editor.GetApplication().Get<MSettings>();
     FViewportMenus::LoadShown(Data, Editor);
     Data.bKeepBookmarks = !Settings.GetFile(ESettingLayer::User).IsEmpty();
     if (Data.bKeepBookmarks)
@@ -75,7 +76,7 @@ void FViewport::Stop(MEditor& Editor)
 {
     for (const FStringView Name : ViewportSettings)
     {
-        Editor.GetApplication().GetSettings().Unregister(Name);
+        Editor.GetApplication().Get<MSettings>().Unregister(Name);
     }
 }
 
@@ -234,7 +235,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),
-            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().GetAssetRegistry().Describe(*Asset) : File.GetName())
+            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Describe(*Asset) : File.GetName())
                                : FString(Editor.IsPlaying() ? FStringView("The scene being played")
                                                             : FStringView("The open scene; + opens another one")),
         });

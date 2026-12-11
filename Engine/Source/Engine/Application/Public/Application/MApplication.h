@@ -47,12 +47,6 @@ public: // Functions
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
     void CancelPictures();
 
-    /** The renderer that draws the frames */
-    [[nodiscard]] class MRenderer& GetRenderer() { return *Renderer; }
-
-    /** The index of every asset of the project, which also finds the content files that change while it runs */
-    [[nodiscard]] class MAssetRegistry& GetAssetRegistry() { return *AssetRegistry; }
-
     /**
      * True while something the picture will show still loads: the renderer's textures and meshes,
      * work the worlds' subsystems run on the workers, such as terrain chunks, and the running
@@ -61,8 +55,9 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const;
 
     /**
-     * The session's subsystem or program object of ObjectType, such as MInput, MAudio,
-     * MFlipbookLibrary, MPrefabLibrary or MRenderAssets; a check failure when there is none
+     * The session's subsystem or program object of ObjectType: a subsystem such as MInput, MAudio,
+     * MPrefabLibrary or MRenderAssets, or what the program made, such as the MRenderer, MWindow,
+     * MAssetRegistry, MSettings or MJobSystem; a check failure when there is none
      *
      *     MAudio& Audio = Application.Get<MAudio>();
      */
@@ -79,17 +74,8 @@ public: // Functions
         return Session.Get<ObjectType>();
     }
 
-    /** The worker threads for loading, decoding and physics; gameplay stays on the main thread */
-    [[nodiscard]] class MJobSystem& GetJobs() { return *Jobs; }
-
     /** The UI layer: its style, fonts and notifications */
     [[nodiscard]] class MUIContext& GetUI() { return *UIContext; }
-
-    /** The settings: the engine's, such as r.VSync, and those the game registers */
-    [[nodiscard]] MSettings& GetSettings() { return Settings; }
-
-    /** The settings: the engine's, such as r.VSync, and those the game registers */
-    [[nodiscard]] const MSettings& GetSettings() const { return Settings; }
 
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
@@ -219,9 +205,6 @@ public: // Functions
 
     /** Where the game is asked to start its player; unset for the game's own start. A game that has a player reads it as it starts */
     [[nodiscard]] const TOptional<FVector>& GetPlayStart() const { return PlayStart; }
-
-    /** The window the application draws into, for platform services such as native dialogs */
-    [[nodiscard]] class MWindow& GetWindow() { return *Window; }
 
 private:
     /** Constructor */

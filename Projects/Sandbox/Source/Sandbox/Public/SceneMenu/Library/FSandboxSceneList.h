@@ -6,7 +6,7 @@
 // The test bench's scenes: each scene sits in its own folder inside the folder of the feature it
 // shows, as Shadows/CutoutShadow/CutoutShadow.scene, and is found by that path
 //
-//     const TArray<FSandboxScene> Scenes = FSandboxSceneList::Find(Application.GetAssetRegistry());
+//     const TArray<FSandboxScene> Scenes = FSandboxSceneList::Find(Application.Get<MAssetRegistry>());
 //     const int32 Index = FSandboxSceneList::FindByPath(Scenes, "Shadows/CutoutShadow");
 class FSandboxSceneList final
 {

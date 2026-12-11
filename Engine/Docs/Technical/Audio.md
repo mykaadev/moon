@@ -26,7 +26,7 @@ Then select the sound in **Details**.
 ```cpp
 #include "Audio/MSoundPlayer.h"
 
-if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
+if (MSoundPlayer* const Sounds = GetWorld().Find<MSoundPlayer>())
 {
     Sounds->Play(HitSound);
 }
@@ -83,7 +83,7 @@ Load the sound in your game class and play it as a loop on the `Music` bus:
 
 ```cpp
 MAudio& Audio = Application.Get<MAudio>();
-const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetAssetRegistry(), MusicId);
+const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.Get<MAssetRegistry>(), MusicId);
 if (Music.IsOk())
 {
     MusicLoop = Audio.Play(Music.GetValue(), {.Volume = 0.6f, .bLoop = true, .Bus = "Music"});

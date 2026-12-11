@@ -25,7 +25,7 @@ FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& E
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const FString Path = Editor.GetApplication().GetAssetRegistry().GetContentPath(Entry);
+    const FString Path = Editor.GetApplication().Get<MAssetRegistry>().GetContentPath(Entry);
     const FString Directory = FPath::GetDirectory(Path);
     return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
 }
@@ -112,7 +112,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     const FAssetCommandContext Context = Editor.GetAssetContext();
     Data.References = FAssetCommands::FindReferences(Data.Selected, Context);
     Data.Dependencies = FAssetCommands::FindDependencies(Data.Selected, Context);
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     Data.Info = Entry != nullptr ? Describe(Editor, *Entry) : FString();
     Data.InfoMore = FString();
     Data.InfoWarnings = FString();
@@ -156,7 +156,7 @@ void FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Edi
 
 TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
 {
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssetRegistry().GetEntries();
+    const TArray<FAssetEntry> Entries = Editor.GetApplication().Get<MAssetRegistry>().GetEntries();
     TArray<FContentFolderView> Folders{{.Path = FString(), .Name = FString("Content"), .Count = Entries.Num()}};
     for (const FAssetEntry& Entry : Entries)
     {
@@ -210,7 +210,7 @@ void FContentBrowserSteps::Show(FContentBrowserData& Data, const FContentPlace& 
 
 FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
 {
-    const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Found = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     const FAssetEntry Entry = Found != nullptr ? *Found : FAssetEntry();
     switch (Action)
     {

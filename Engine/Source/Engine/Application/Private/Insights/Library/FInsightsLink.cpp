@@ -20,7 +20,7 @@ void FInsightsLink::Start(FInsightsData& Data, const MApplication& Application)
 
 void FInsightsLink::Stop(FInsightsData& Data, MApplication& Application)
 {
-    Application.GetJobs().Wait(Data.PublishJob);
+    Application.Get<MJobSystem>().Wait(Data.PublishJob);
     if (Data.bPublishing)
     {
         if (const TResult<FString> Folder = GetLiveDirectory(); Folder.IsOk())
@@ -73,7 +73,9 @@ TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, d
         });
     }
     Sessions.Sort([](const FInsightsSession& First, const FInsightsSession& Second)
-        { return First.Kind != Second.Kind ? First.Kind == EInsightsSessionKind::Live : First.Name < Second.Name; });
+    {
+        return First.Kind != Second.Kind ? First.Kind == EInsightsSessionKind::Live : First.Name < Second.Name;
+    });
     return Sessions;
 }
 
@@ -149,7 +151,7 @@ void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStr
         const int32 First = FMath::Max(0, Frames.Num() - PublishedFrames);
         Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First)));
     });
-    Data.PublishJob = Application.GetJobs().Start(1, 1, [Recording, LivePath](int32, int32, int32)
+    Data.PublishJob = Application.Get<MJobSystem>().Start(1, 1, [Recording, LivePath](int32, int32, int32)
     {
         const FString Temporary = FString::Format("{}.tmp", LivePath);
         if (Recording->Save(Temporary).IsOk())

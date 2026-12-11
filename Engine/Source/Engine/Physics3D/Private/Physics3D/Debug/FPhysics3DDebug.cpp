@@ -38,7 +38,7 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     {
         return;
     }
-    const MPhysics3D* const Physics = World.GetSubsystem<MPhysics3D>();
+    const MPhysics3D* const Physics = World.Find<MPhysics3D>();
     World.Each<FCollider3DComponent, FTransformComponent>(
         [&Debug, Alpha, &Out, Physics](
             MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)

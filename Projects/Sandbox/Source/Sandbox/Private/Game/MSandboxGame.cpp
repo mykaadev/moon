@@ -11,6 +11,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Game/UI/SSandboxNameTags.h"
 #include "Input/MInput.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Rendering/FCameraView.h"
@@ -53,7 +54,7 @@ void MSandboxGame::OnStart(MApplication& Application)
 
 void MSandboxGame::SetUpScenes(MApplication& Application)
 {
-    Scenes = FSandboxSceneList::Find(Application.GetAssetRegistry());
+    Scenes = FSandboxSceneList::Find(Application.Get<MAssetRegistry>());
 
     // A run of the scene benchmarks opens no scene: it only waits on the scenes' own programs
     if (Application.GetCommandLine().HasFlag("BenchmarkScenes"))
@@ -113,7 +114,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
 
     // The reports go in the project's Saved folder, in a folder named after the time; an earlier
     // run to compare with is found from the project's folder too
-    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetAssetRegistry().GetContentDirectory(), ".."));
+    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.Get<MAssetRegistry>().GetContentDirectory(), ".."));
     const FString Folder = FPath::Combine(ProjectFolder, FString::Format("Saved/Benchmarks/{}", FSystem::GetLocalFileStamp()));
     const TOptional<FString> Compare = CommandLine.GetValue("Compare");
     const FString EarlierFolder = Compare.IsSet() ? FPath::Normalize(FPath::Combine(ProjectFolder, Compare.GetValue())) : FString();
@@ -126,7 +127,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
     BenchmarkRun = MakeUnique<MSceneBenchmarkRun>(
         FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder,
-        Application.GetAssetRegistry(), Application.GetJobs());
+        Application.Get<MAssetRegistry>(), Application.Get<MJobSystem>());
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
@@ -185,7 +186,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     }
     Input.ActivateContext(SquareContext);
 
-    MRenderer& Renderer = Application.GetRenderer();
+    MRenderer& Renderer = Application.Get<MRenderer>();
     Renderer.SetClearColor(BackgroundColor);
     Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
     PreviousPosition = Position;
@@ -226,7 +227,7 @@ void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
     PreviousPosition = Position;
     Position += (Direction.Length() > 1.0f ? Direction.GetSafeNormal() : Direction) * Speed * FixedDeltaTime;
 
-    const FVector2 MaxPosition = Application.GetRenderer().GetOutputSize() - SquareSize;
+    const FVector2 MaxPosition = Application.Get<MRenderer>().GetOutputSize() - SquareSize;
     Position.X = FMath::Clamp(Position.X, 0.0f, FMath::Max(MaxPosition.X, 0.0f));
     Position.Y = FMath::Clamp(Position.Y, 0.0f, FMath::Max(MaxPosition.Y, 0.0f));
 }

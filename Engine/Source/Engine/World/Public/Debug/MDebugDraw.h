@@ -11,7 +11,7 @@
 // session makes one, which starts with the categories the modules registered, so every world
 // finds it:
 //
-//     if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+//     if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 //     {
 //         Debug->Line("ai.paths", From, To);
 //         Debug->Text("ai.paths", Guard, "chasing", 2.0f);

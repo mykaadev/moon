@@ -56,7 +56,7 @@ All editor panels share this function. It asks the panel for its tabs and adds e
 
 ## OpenFirstScene
 
-<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "6384f05529eb"} -->
+<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "8a5d1e66c0e5"} -->
 
 The editor opens the startup scene of the project. If there is none, or if it does not load, the editor makes a new empty scene.
 

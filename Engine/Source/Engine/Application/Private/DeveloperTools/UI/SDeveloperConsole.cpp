@@ -6,6 +6,7 @@
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "DeveloperTools/Library/FDeveloperConsole.h"
+    #include "Settings/MSettings.h"
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
 
@@ -184,7 +185,7 @@ void SDeveloperConsole::DrawVariablesPanel()
     const float FooterHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y * 4.0f + SUI::Scaled(8.0f);
     if (SUI::BeginTable("Variables", Columns, SUI::GetAvailableSize().Y - FooterHeight))
     {
-        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSettings()))
+        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.Get<MSettings>()))
         {
             DrawVariableRow(Setting);
         }
@@ -235,7 +236,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
 void SDeveloperConsole::DrawVariablesFooter()
 {
     static constexpr FStringView SaveLabel = "Save Changes to User";
-    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.GetSettings());
+    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.Get<MSettings>());
     const float ButtonWidth = SUI::GetButtonWidth(SaveLabel);
 
     SUI::Separator();
@@ -248,7 +249,7 @@ void SDeveloperConsole::DrawVariablesFooter()
     SUI::SameLine();
     SUI::AlignRight(ButtonWidth);
     {
-        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.GetSettings()));
+        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.Get<MSettings>()));
         if (SUI::Button(SaveLabel, EUIButton::Outline))
         {
             if (const TResult<void> Kept = FDeveloperConsole::KeepChanges(Application); Kept.IsError())

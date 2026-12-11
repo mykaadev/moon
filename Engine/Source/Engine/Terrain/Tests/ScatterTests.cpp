@@ -171,7 +171,7 @@ TEST_CASE(
     Cave.Add<FAreaComponent>({.Radius = 800.0f, .Use = EAreaUse::Hole});
     Cave.SetParent(Here.Terrain);
     Here.World->EditUpdate(0.0f);
-    const TSharedPtr<const FGrayImage> Ground = Here.World->GetSubsystem<MTerrain>()->FindGround(Here.Terrain);
+    const TSharedPtr<const FGrayImage> Ground = Here.World->Find<MTerrain>()->FindGround(Here.Terrain);
     REQUIRE(Ground.IsValid());
     REQUIRE(Ground->HasHoles());
     const TArray<FScatterPoint> AroundCave = FScatterTest::GetMeshes(Here.Scatter);

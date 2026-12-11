@@ -1,6 +1,7 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
@@ -287,7 +288,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         }
         return;
     }
-    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssetRegistry()};
+    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().Get<MAssetRegistry>()};
     const FRunResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
         [&Context](const FStructInfo& Struct, void* Object)
     {

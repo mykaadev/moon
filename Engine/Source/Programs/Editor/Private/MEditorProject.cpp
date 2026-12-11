@@ -21,7 +21,7 @@
 
 void MEditor::FollowContentChanges()
 {
-    const TArray<FFileChange>& Changes = Application->GetAssetRegistry().GetChangedFiles();
+    const TArray<FFileChange>& Changes = Application->Get<MAssetRegistry>().GetChangedFiles();
     if (Changes.IsEmpty())
     {
         return;
@@ -133,12 +133,12 @@ TArray<MEntity> MEditor::FindByIds(MWorld& World, TArrayView<const FEntityId> Id
 
 void MEditor::OnSceneFilesAdded()
 {
-    const FString Content = Application->GetAssetRegistry().GetContentDirectory();
+    const FString Content = Application->Get<MAssetRegistry>().GetContentDirectory();
     if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Content); Imported.IsError())
     {
         FLog::Warning(LogEditor, "New content files cannot become assets: {}", Imported.GetError().Message);
     }
-    if (const TResult<void> Rescanned = Application->GetAssetRegistry().Rescan(); Rescanned.IsError())
+    if (const TResult<void> Rescanned = Application->Get<MAssetRegistry>().Rescan(); Rescanned.IsError())
     {
         FLog::Warning(LogEditor, "The content folder cannot be read again: {}", Rescanned.GetError().Message);
     }
@@ -161,7 +161,7 @@ FAssetCommandContext MEditor::GetAssetContext()
 
     return FAuthoringCommands::MakeAssetContext({
         .GetScene = GetScene,
-        .Assets = &Application->GetAssetRegistry(),
+        .Assets = &Application->Get<MAssetRegistry>(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
         .CanEdit = CanEdit,
@@ -171,7 +171,7 @@ FAssetCommandContext MEditor::GetAssetContext()
 
 FString MEditor::GetProjectFile() const
 {
-    const FString Content = FPath::Normalize(Application->GetAssetRegistry().GetContentDirectory());
+    const FString Content = FPath::Normalize(Application->Get<MAssetRegistry>().GetContentDirectory());
     return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 }
 
@@ -217,7 +217,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 TResult<FCommandResult> MEditor::SetStartupScene()
 {
     // The scene's asset, then the project file beside the content folder
-    const MAssetRegistry& Registry = Application->GetAssetRegistry();
+    const MAssetRegistry& Registry = Application->Get<MAssetRegistry>();
     const FString SceneFile = FPath::Normalize(GetSceneDocument().GetSceneFile());
     TOptional<FAssetId> Scene;
     for (const FAssetEntry& Entry : Registry.GetEntries())
@@ -243,7 +243,7 @@ void MEditor::OpenFirstScene()
 {
     // The scene -Scene names, found once by the application, or the scene that the project file names
     const FAssetId Scene = Application->GetStartupScene();
-    const FAssetEntry* const Entry = Scene.IsValid() ? Application->GetAssetRegistry().Find(Scene) : nullptr;
+    const FAssetEntry* const Entry = Scene.IsValid() ? Application->Get<MAssetRegistry>().Find(Scene) : nullptr;
     if (Scene.IsValid() && Entry == nullptr)
     {
         FLog::Warning(LogEditor, "The startup scene {} is not among the project's assets.", Scene.ToString());

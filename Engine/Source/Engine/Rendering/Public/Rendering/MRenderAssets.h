@@ -64,7 +64,6 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const;
 
     /** The CPU data of meshes and height maps, shared by drawing, physics and tools */
-    [[nodiscard]] class MAssetLoader& GetLoader() { return *Loader; }
 
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }

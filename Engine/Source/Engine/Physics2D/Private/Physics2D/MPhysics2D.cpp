@@ -418,7 +418,7 @@ TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
 
 void MPhysics2D::DrawDebug(MWorld& World)
 {
-    MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = World.Find<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;

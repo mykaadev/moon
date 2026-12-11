@@ -110,7 +110,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString& Key = *Arguments.Find("key");
-        MWindow& Window = Editor.GetApplication().GetWindow();
+        MWindow& Window = Editor.GetApplication().Get<MWindow>();
         const bool bDown = Arguments.IsOn("down");
         const bool bUp = Arguments.IsOn("up");
         if (bDown && bUp)
@@ -138,7 +138,7 @@ void FEditorScripts::Register(MEditor& Editor)
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString& Text = *Arguments.Find("text");
-        Editor.GetApplication().GetWindow().QueueText(Text);
+        Editor.GetApplication().Get<MWindow>().QueueText(Text);
         return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
     },
     });
@@ -344,7 +344,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else if (const FString* const Asset = Arguments.Find("browsed"))
     {
-        const TResult<FAssetEntry> Entry = Editor.GetApplication().GetAssetRegistry().Resolve(*Asset);
+        const TResult<FAssetEntry> Entry = Editor.GetApplication().Get<MAssetRegistry>().Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         What = FString::Format("asset '{}' selected in the Content Browser", *Asset);
         bFound = Editor.GetBrowsedAsset() == Entry->Id;

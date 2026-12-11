@@ -113,7 +113,7 @@ For an area that only finds bodies, such as the space before an automatic door, 
 `CastRay` returns the first collider between two points. Use it for shots, for a line of sight, or to find the ground.
 
 ```cpp
-const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
+const MPhysics3D* const Physics = GetWorld().Find<MPhysics3D>();
 if (Physics == nullptr)
 {
     return;
@@ -126,7 +126,7 @@ if (Hit.IsSet())
 }
 ```
 
-The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `GetSubsystem` returns null until the world has its first body or collider.
+The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `Find` returns null until the world has its first body or collider.
 
 | Function | Finds |
 | --- | --- |

@@ -5,7 +5,7 @@
 // A native "open file" or "choose folder" dialog that does not block the frame loop.
 // Open it once, then ask for the result each frame
 //
-//     Dialog.OpenFolder(Application.GetWindow());
+//     Dialog.OpenFolder(Application.Get<MWindow>());
 //     ...
 //     if (TOptional<FString> Folder = Dialog.TakeResult()) { Use(Folder.GetValue()); }
 //

@@ -9,9 +9,9 @@ class MEditorDocument final
 public: // Functions
     /**
      * An empty document, whose objects use Types and whose world's subsystems initialize with Session, in the content
-     * folder ContentDirectory, with instances read through Prefabs
+     * folder ContentDirectory, with instances read through the session's prefab library when it has one
      */
-    MEditorDocument(const class MComponentRegistry& Types, class MSession& Session, FStringView ContentDirectory, class MPrefabLibrary* Prefabs);
+    MEditorDocument(const class MComponentRegistry& Types, class MSession& Session, FStringView ContentDirectory);
 
     /** Releases the document, its history and its world, in that order */
     ~MEditorDocument();

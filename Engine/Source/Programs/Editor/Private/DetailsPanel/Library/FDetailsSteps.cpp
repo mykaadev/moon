@@ -149,7 +149,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             .bRemovable = bRemovable,
             .Struct = Type.Struct,
             .Component = Part.Object};
-        Block.Context = {.Assets = &Application.GetAssetRegistry(),
+        Block.Context = {.Assets = &Application.Get<MAssetRegistry>(),
             .World = &Editor.GetShownWorld(),
             .Types = &Types,
             .Search = bNameMatches ? FStringView() : Search};
@@ -311,7 +311,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
         return {};
     }
     const MEntity Source = Link != nullptr ? Editor.GetApplication().Get<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
     if (!Source.IsValid() || Prefab == nullptr)
     {
         return {};

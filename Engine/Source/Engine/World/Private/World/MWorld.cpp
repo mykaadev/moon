@@ -67,6 +67,7 @@ void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
 {
     MSubsystem& Subsystem = *Entry.Subsystem;
     NewSubsystems.Add(MoveTemp(Entry));
+    InitializeOrder.Add(&Subsystem);
     Subsystem.Initialize(*Session);
 }
 
@@ -127,15 +128,12 @@ MWorld::~MWorld()
     Scheduled.Clear();
     Removed.Clear();
 
-    // The subsystems deinitialize in the reverse order they joined, while the session still exists
-    for (int32 Index = NewSubsystems.Num() - 1; Index >= 0; --Index)
+    // The subsystems deinitialize in the reverse order they initialized, while the session still exists
+    for (int32 Index = InitializeOrder.Num() - 1; Index >= 0; --Index)
     {
-        NewSubsystems[Index].Subsystem->Deinitialize();
+        InitializeOrder[Index]->Deinitialize();
     }
-    for (int32 Index = Subsystems.Num() - 1; Index >= 0; --Index)
-    {
-        Subsystems[Index].Subsystem->Deinitialize();
-    }
+    InitializeOrder.Clear();
     Subsystems.Clear();
     NewSubsystems.Clear();
 }

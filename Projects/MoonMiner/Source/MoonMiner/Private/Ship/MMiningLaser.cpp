@@ -14,9 +14,9 @@ MMiningLaser::MMiningLaser()
 
 void MMiningLaser::OnSetup()
 {
-    Run = GetWorld().GetSubsystem<MMiningRun>();
+    Run = GetWorld().Find<MMiningRun>();
     Controller = FindBehavior<MShipController>();
-    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    Sounds = GetWorld().Find<MSoundPlayer>();
 }
 
 void MMiningLaser::OnDisable()

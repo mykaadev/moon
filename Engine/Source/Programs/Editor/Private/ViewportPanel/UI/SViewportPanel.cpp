@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
+#include "Assets/MAssetLoader.h"
 #include "Debug/MDebugDraw.h"
 #include "Input/MInput.h"
 #include "MEditor.h"
@@ -43,7 +44,7 @@ SViewportPanel::~SViewportPanel() = default;
 void SViewportPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
     FViewport::Start(Data, Editor);
 }
 
@@ -175,7 +176,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
         STextureOverlay::DrawIfShown(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
-            Editor.GetApplication().GetRenderer());
+            Editor.GetApplication().Get<MRenderer>());
     }
     if (Editor.IsPlaying())
     {
@@ -245,7 +246,7 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
     // The view tools over the game's own UI, so its hints never hide them; the next picture reads the probe's pixel
     if (const MTexture* const Picture = GetPicture(Index))
     {
-        MRenderer& Renderer = Editor.GetApplication().GetRenderer();
+        MRenderer& Renderer = Editor.GetApplication().Get<MRenderer>();
         FViewport::SetProbePixel(Data,
             SViewOverlay::Draw(Canvas, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }

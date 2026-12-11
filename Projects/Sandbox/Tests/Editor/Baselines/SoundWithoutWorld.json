@@ -16,6 +16,16 @@
       "line" : "script.expect --sound",
       "message" : "The sound playing is there, as expected.",
       "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --sound",
+      "message" : "The sound playing is there, as expected.",
+      "ok" : true
     }
   ],
   "ok" : true,

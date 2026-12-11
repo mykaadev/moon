@@ -44,7 +44,7 @@ void MChaseCamera::OnFixedUpdate(float FixedDeltaTime)
     const FVector CastStart = TargetTransform.Location + FVector::Up() * CastStartHeight;
     const FVector ToEye = FreeEye - CastStart;
     // Looked up each frame: the world makes the physics with its first body, which may come after this camera
-    const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
+    const MPhysics3D* const Physics = GetWorld().Find<MPhysics3D>();
     if (Physics != nullptr && ToEye.Length() > 1.0f)
     {
         const uint64 Solid = MPhysics3D::AllLayers & ~Physics->GetLayerMask(PassedLayer);

@@ -43,7 +43,7 @@ Bindings = [
 3. Add this code at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Actions = Application.GetAssetRegistry().Resolve("Input/CoinPilot", EAssetType::InputActions);
+const TResult<FAssetEntry> Actions = Application.Get<MAssetRegistry>().Resolve("Input/CoinPilot", EAssetType::InputActions);
 if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
 {
     Application.Get<MInput>().ActivateContext("Game");
@@ -68,7 +68,7 @@ class MShip final : public MBehavior
 public: // Functions
     void OnStart() override
     {
-        Input = GetWorld().GetSubsystem<MInput>();
+        Input = GetWorld().Find<MInput>();
         if (Input != nullptr)
         {
             MoveAction = Input->FindAction("Move");

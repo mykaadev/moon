@@ -35,6 +35,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -209,7 +210,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {
-        InApplication.GetSettings().Unregister(Name);
+        InApplication.Get<MSettings>().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
     DestroyPanels();
@@ -332,7 +333,7 @@ float MEditor::GetTimeScale() const
 void MEditor::SetTimeScale(float Scale)
 {
     if (const TResult<void> Set =
-            Application->GetSettings().SetValue("p.TimeScale", FString::Format("{}", Scale), ESettingLayer::Console);
+            Application->Get<MSettings>().SetValue("p.TimeScale", FString::Format("{}", Scale), ESettingLayer::Console);
         Set.IsError())
     {
         FLog::Warning(LogEditor, "{}", Set.GetError().Message);
@@ -456,7 +457,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
 TUniquePtr<MEditorDocument> MEditor::MakeDocument() const
 {
     return MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetSession(),
-        Application->GetAssetRegistry().GetContentDirectory(), &Application->Get<MPrefabLibrary>());
+        Application->Get<MAssetRegistry>().GetContentDirectory());
 }
 
 void MEditor::CloseDocument(int32 Index)

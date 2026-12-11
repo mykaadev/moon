@@ -339,7 +339,7 @@ bool MMiningRun::HitShip(MEntity Piece)
     State.HitFlashTime = Settings.HitFlashLength;
 
     // For development: where the hit was, for a moment
-    if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+    if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
     {
         const FScenePlane Plane = FScenePlane::Of(World);
         const FVector2 At = FMiningRules::GetPosition(State.Ship);

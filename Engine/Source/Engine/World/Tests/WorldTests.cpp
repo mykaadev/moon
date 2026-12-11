@@ -317,8 +317,8 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     {
         TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
         World->CreateEntity("Counter").AddBehavior<MCount>(Log, "count");
-        CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
-        World->GetSubsystem<MScoreKeeper>()->Score = 7;
+        CHECK(World->Find<MScoreKeeper>() == &Scores);
+        World->Find<MScoreKeeper>()->Score = 7;
         World->FixedUpdate(1.0f / 60.0f);
         World->FixedUpdate(1.0f / 60.0f);
     }
@@ -327,14 +327,14 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
 
     // A new world, as when Play starts again: the session's subsystem kept its state
     TUniquePtr<MWorld> Next = MWorld::Create(nullptr, EWorldKind::Game, &Session);
-    CHECK(Next->GetSubsystem<MScoreKeeper>()->Score == 7);
+    CHECK(Next->Find<MScoreKeeper>()->Score == 7);
 
     // A world subsystem of the same type goes first, and lives only as long as its world
     MScoreKeeper& Own = Next->AddSubsystem<MScoreKeeper>(ETickGroup::Late);
-    CHECK(Next->GetSubsystem<MScoreKeeper>() == &Own);
+    CHECK(Next->Find<MScoreKeeper>() == &Own);
     CHECK(Session.Find<MScoreKeeper>() == &Scores);
     TUniquePtr<MWorld> Alone = MWorld::Create();
-    CHECK(Alone->GetSubsystem<MScoreKeeper>() == nullptr);
+    CHECK(Alone->Find<MScoreKeeper>() == nullptr);
 }
 
 // A program's own object that the session is seeded with
@@ -342,54 +342,41 @@ struct FTestClock final
 {
     /** The seconds that went by */
     float Seconds = 0.0f;
+
+    /** What the keeper did, in order */
+    TArray<FString> Log;
 };
 
 // A session subsystem that writes its life into a log and moves the seeded clock on in its frame phase
 class MPhaseKeeper final : public MSubsystem
 {
 public: // Functions
-    /** A keeper that writes into InLog */
-    explicit MPhaseKeeper(TArray<FString>& InLog)
-        : Log(InLog)
-    {
-    }
-
     void Initialize(MSession& Session) override
     {
         Clock = &Session.Get<FTestClock>();
         Session.Get<MScoreKeeper>().Score = 1;
-        Log.Add("initialize");
+        Clock->Log.Add("initialize");
     }
 
-    void Deinitialize() override { Log.Add("deinitialize"); }
+    void Deinitialize() override { Clock->Log.Add("deinitialize"); }
 
-    void OnStart(MWorld&) override { Log.Add("start"); }
+    void OnStart(MWorld&) override { Clock->Log.Add("start"); }
 
     void OnFrame(float DeltaTime) override { Clock->Seconds += DeltaTime; }
 
-    void OnPaused(bool bPaused) override { Log.Add(bPaused ? "paused" : "goes on"); }
+    void OnPaused(bool bPaused) override { Clock->Log.Add(bPaused ? "paused" : "goes on"); }
 
 private: // Variables
-    /** Where it writes what it did */
-    TArray<FString>& Log;
-
-    /** The clock it moves on */
+    /** The clock it moves on and writes into */
     FTestClock* Clock = nullptr;
 };
 
 TEST_CASE("A session makes its registered subsystems when it starts; a frame phase runs without a world")
 {
-    TArray<FString> Log;
     MComponentRegistry Types;
-    Types.RegisterSubsystem<MPhaseKeeper>({
-        .Scope = ESubsystemScope::Session,
-        .Phase = EFramePhase::AfterWorld,
-        .Create = [&Log]()
-    {
-        return MakeUnique<MPhaseKeeper>(Log);
-    },
-    });
+    Types.RegisterSubsystem<MPhaseKeeper>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
     FTestClock Clock;
+    const TArray<FString>& Log = Clock.Log;
     MSession Session;
     Session.Seed(Clock);
     MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
@@ -408,7 +395,7 @@ TEST_CASE("A session makes its registered subsystems when it starts; a frame pha
     {
         TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldKind::Game, &Session);
         World->FixedUpdate(1.0f / 60.0f);
-        CHECK(World->GetSubsystem<MPhaseKeeper>() == &Session.Get<MPhaseKeeper>());
+        CHECK(World->Find<MPhaseKeeper>() == &Session.Get<MPhaseKeeper>());
         Session.SetPaused(true);
     }
     Session.Stop();
@@ -705,4 +692,53 @@ TEST_CASE("A world made without a session initializes its subsystems with an emp
     CHECK(Reader.bInitialized);
     CHECK(Reader.Clock == nullptr);
     World->Update(0.1f);
+}
+
+// A subsystem that writes its name into a log when it deinitializes
+class MEndingTestSubsystem final : public MSubsystem
+{
+public: // Functions
+    /** A subsystem that writes Name into Log */
+    MEndingTestSubsystem(TArray<FString>& InLog, FStringView InName)
+        : Log(InLog), Name(InName)
+    {
+    }
+
+    void Deinitialize() override { Log.Add(Name); }
+
+private: // Variables
+    /** Where it writes */
+    TArray<FString>& Log;
+
+    /** Its name in the log */
+    FString Name;
+};
+
+// A second type of it, so a world can hold both
+class MOtherEndingTestSubsystem final : public MSubsystem
+{
+public: // Functions
+    /** A subsystem that writes "Second" into Log */
+    explicit MOtherEndingTestSubsystem(TArray<FString>& InLog)
+        : Log(InLog)
+    {
+    }
+
+    void Deinitialize() override { Log.Add("Second"); }
+
+private: // Variables
+    /** Where it writes */
+    TArray<FString>& Log;
+};
+
+TEST_CASE("A world's subsystems deinitialize in the reverse order they initialized, whatever their tick groups")
+{
+    TArray<FString> Log;
+    {
+        TUniquePtr<MWorld> World = MWorld::Create();
+        World->AddSubsystem<MEndingTestSubsystem>(ETickGroup::Late, Log, "First");
+        World->AddSubsystem<MOtherEndingTestSubsystem>(ETickGroup::PrePhysics, Log);
+        World->FixedUpdate(1.0f / 60.0f);
+    }
+    CHECK(Log == TArray<FString>{"Second", "First"});
 }

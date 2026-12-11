@@ -12,7 +12,7 @@
 // going after each frame's world
 //
 //     MAudio& Audio = Application.Get<MAudio>();
-//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetAssetRegistry(), HitId);
+//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.Get<MAssetRegistry>(), HitId);
 //     Audio.Play(HitSound.GetValue(), {.Volume = 0.8f});
 //     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
 //     Audio.Stop(Engine);

@@ -48,7 +48,7 @@ The engine opens the window, starts the Vulkan renderer, and starts the worker t
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "75ad0d09a1cd"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "d3b1de3f90ee"} -->
 
 The engine finds the assets and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes last because it uses the registered types and the session.
 
@@ -96,7 +96,7 @@ A scene has an id, not a fixed path. The asset registry finds the file for the i
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "b4e2c638382e"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "a25a4873374e"} -->
 
 This is the game class of a new project. It has the same functions in the game and in the editor, so you write it one time.
 

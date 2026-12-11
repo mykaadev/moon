@@ -33,7 +33,7 @@ struct FSubsystemType final
     /** True when the editor's worlds run it too, between steps, through its OnEditUpdate */
     bool bInEditor = false;
 
-    /** Makes the subsystem; when empty, the registry makes it without arguments */
+    /** Makes the subsystem without arguments, which the registry sets */
     TFunction<TUniquePtr<MSubsystem>()> Create{};
 
     /** A key unique to its type, which the registry sets */

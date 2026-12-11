@@ -517,7 +517,7 @@ void MPhysics3D::OnOriginShifted(MWorld&, const FVector& Offset)
 
 void MPhysics3D::DrawDebug(MWorld& World)
 {
-    MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = World.Find<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;

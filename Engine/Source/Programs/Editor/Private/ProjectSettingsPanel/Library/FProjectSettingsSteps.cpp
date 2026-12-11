@@ -72,7 +72,7 @@ FString FProjectSettingsSteps::GetLayerLabel(MEditor& Editor, ESettingLayer Laye
         return FString("Project");
     case ESettingLayer::Platform:
     {
-        const FString& File = Editor.GetApplication().GetSettings().GetFile(ESettingLayer::Platform);
+        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(ESettingLayer::Platform);
         return File.IsEmpty() ? FString("Platform") : FPath::GetBaseFileName(File);
     }
     case ESettingLayer::User:
@@ -132,7 +132,7 @@ FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView 
 void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
     if (!Id.IsValid())
     {
@@ -208,7 +208,7 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         }
         const ESettingLayer Kind = static_cast<ESettingLayer>(Layer);
         const bool bInUse = Kind == Info.Source;
-        const FString& File = Editor.GetApplication().GetSettings().GetFile(Kind);
+        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Kind);
         FString Note("in use");
         if (!bInUse)
         {

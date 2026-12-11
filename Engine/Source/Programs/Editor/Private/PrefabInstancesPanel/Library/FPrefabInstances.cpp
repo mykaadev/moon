@@ -38,7 +38,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
 {
     FPrefabInstancesView View;
     const FAssetId Prefab = Key.Prefab;
-    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Prefab) : nullptr;
+    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().Get<MAssetRegistry>().Find(Prefab) : nullptr;
     if (Entry == nullptr)
     {
         View.Empty = "Open a prefab (double-click it in the Content Browser) or select an instance to see its "
@@ -194,7 +194,7 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
     const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
     for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAssetContext()))
     {
-        const FAssetEntry* const Holder = Editor.GetApplication().GetAssetRegistry().Find(Reference.Holder);
+        const FAssetEntry* const Holder = Editor.GetApplication().Get<MAssetRegistry>().Find(Reference.Holder);
         if (Reference.Field != "Prefab" || Holder == nullptr || (Open.IsValid() && Reference.Holder == Open))
         {
             continue;

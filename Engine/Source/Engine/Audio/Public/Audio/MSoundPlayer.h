@@ -10,7 +10,7 @@
 // and stop when the world goes. It plays through the audio of its world's session; a world
 // without the session's audio plays nothing
 //
-//     if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
+//     if (MSoundPlayer* const Sounds = GetWorld().Find<MSoundPlayer>())
 //     {
 //         Sounds->Play(HitSound);
 //     }

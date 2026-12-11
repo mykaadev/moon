@@ -311,7 +311,7 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     CHECK(Structures >= 30);
 
     // Every collider gets its shapes, the terrain's height field too, so no mesh or height map failed, and every structure has some
-    const MPhysics3D* Physics = Test.World->GetSubsystem<MPhysics3D>();
+    const MPhysics3D* Physics = Test.World->Find<MPhysics3D>();
     REQUIRE(Physics != nullptr);
     int32 Fields = 0;
     const auto CheckCollider = [Physics, &Fields](MEntity Entity, const FCollider3DComponent& Collider)

@@ -44,6 +44,10 @@ constexpr void Swap(ValueType& A, ValueType& B)
 template <typename ValueType>
 using TRemoveCVRef = std::remove_cvref_t<ValueType>;
 
+/** True when ValueType is const, such as a read-only object a container holds */
+template <typename ValueType>
+inline constexpr bool TIsConst = std::is_const_v<ValueType>;
+
 /**
  * The number of elements in a built-in array, such as a table with one entry for each value of an enum
  *

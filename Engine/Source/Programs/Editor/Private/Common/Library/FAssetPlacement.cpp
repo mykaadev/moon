@@ -158,7 +158,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
     }
 
     // A sprite of the flipbook's sheet, as large as one frame, that plays it
-    const FAssetEntry* const Sheet = Editor.GetApplication().GetAssetRegistry().Find(Flipbook->Texture);
+    const FAssetEntry* const Sheet = Editor.GetApplication().Get<MAssetRegistry>().Find(Flipbook->Texture);
     OutTexture = Sheet != nullptr ? Sheet : &Entry;
     OutSize = Flipbook->FrameSize;
     OutFlipbook = &Entry;
@@ -168,7 +168,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
 const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Payload)
 {
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
-    return Id.IsSet() ? Editor.GetApplication().GetAssetRegistry().Find(Id.GetValue()) : nullptr;
+    return Id.IsSet() ? Editor.GetApplication().Get<MAssetRegistry>().Find(Id.GetValue()) : nullptr;
 }
 
 void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, FVector2 Size,

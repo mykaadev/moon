@@ -15,8 +15,8 @@ void MPrefabLibrary::RegisterSubsystem(MComponentRegistry& Types)
 
 void MPrefabLibrary::Initialize(MSession& Session)
 {
-    Assets = &Session.Get<MAssetRegistry>();
-    Types = &Session.Get<MComponentRegistry>();
+    Assets = &Session.Get<const MAssetRegistry>();
+    Types = &Session.Get<const MComponentRegistry>();
 }
 
 FString MPrefabLibrary::MakePrefabFileText()

@@ -12,7 +12,7 @@
 //
 //     World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics);              // a scene subsystem
 //     Application.GetSession().AddSubsystem<MRecords>(ETickGroup::Late); // a session subsystem
-//     MRecords* Records = World.GetSubsystem<MRecords>();
+//     MRecords* Records = World.Find<MRecords>();
 class MSubsystem
 {
 public: // Functions
@@ -32,7 +32,7 @@ public: // Functions
     /** Runs once per program frame in the frame phase it was registered for, with real time */
     virtual void OnFrame([[maybe_unused]] float DeltaTime) {}
 
-    /** Runs when the game holds, as when Play pauses, with bPaused true, and when it goes on, with bPaused false */
+    /** Runs when the game world holds, with bPaused true, and goes on, with bPaused false; the editor holds it while editing, so a service that tools use too ignores it */
     virtual void OnPaused([[maybe_unused]] bool bPaused) {}
 
     /** Runs once in World, before the subsystem's first step there */

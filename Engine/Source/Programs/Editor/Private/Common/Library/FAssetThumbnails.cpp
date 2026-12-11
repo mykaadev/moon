@@ -71,15 +71,15 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(FAssetThumbnailData& Data, MEdito
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().Get<MAudio>().LoadSound(Editor.GetApplication().GetAssetRegistry(), Id);
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().Get<MAudio>().LoadSound(Editor.GetApplication().Get<MAssetRegistry>(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }
 
 void FAssetThumbnails::ForgetChanged(FAssetThumbnailData& Data, MEditor& Editor)
 {
-    for (const FFileChange& Change : Editor.GetApplication().GetAssetRegistry().GetChangedFiles())
+    for (const FFileChange& Change : Editor.GetApplication().Get<MAssetRegistry>().GetChangedFiles())
     {
-        for (const FAssetEntry& Entry : Editor.GetApplication().GetAssetRegistry().GetEntries())
+        for (const FAssetEntry& Entry : Editor.GetApplication().Get<MAssetRegistry>().GetEntries())
         {
             if (Entry.Type == EAssetType::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
             {

@@ -196,7 +196,7 @@ TEST_CASE("MTerrain's collider splits each cell along the same diagonal as the g
     Test.Terrain.Edit<FTerrainComponent>().Heights = CheckerId;
     Test.World->EditUpdate(1.0f / 60.0f);
     Test.World->EditUpdate(1.0f / 60.0f);
-    const TSharedPtr<const FGrayImage> Ground = Test.World->GetSubsystem<MTerrain>()->FindGround(Test.Terrain);
+    const TSharedPtr<const FGrayImage> Ground = Test.World->Find<MTerrain>()->FindGround(Test.Terrain);
     REQUIRE(Ground.IsValid());
     const FTerrainComponent& Terrain = Test.Terrain.Get<FTerrainComponent>();
 

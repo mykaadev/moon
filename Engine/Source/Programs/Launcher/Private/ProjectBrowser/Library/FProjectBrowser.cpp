@@ -6,6 +6,7 @@
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "Platform/MWindow.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "ProjectBrowser/Library/FProjectBrowserText.h"
 #include "Projects/Library/FProjects.h"
@@ -175,7 +176,7 @@ void FProjectBrowser::OpenOther(FProjectBrowserData& Data, MApplication& Applica
         return;
     }
     Data.LocatingProjectFile.Clear();
-    Data.OpenProjectDialog.OpenFile(Application.GetWindow(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.Get<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplication& Application)
@@ -186,14 +187,14 @@ void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplicat
         return;
     }
     Data.LocatingProjectFile = Project->File;
-    Data.OpenProjectDialog.OpenFile(Application.GetWindow(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.Get<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::BrowseNewProjectFolder(FProjectBrowserData& Data, MApplication& Application)
 {
     if (!Data.ChooseFolderDialog.IsOpen())
     {
-        Data.ChooseFolderDialog.OpenFolder(Application.GetWindow(), Data.NewProjectFolder);
+        Data.ChooseFolderDialog.OpenFolder(Application.Get<MWindow>(), Data.NewProjectFolder);
     }
 }
 

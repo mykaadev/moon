@@ -132,7 +132,7 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
         }
         return false;
     }
-    const MTerrain* const Terrains = World.GetSubsystem<MTerrain>();
+    const MTerrain* const Terrains = World.Find<MTerrain>();
     const TSharedPtr<const FGrayImage> Heights =
         Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FGrayImage>();
     if (!Heights.IsValid())

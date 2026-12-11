@@ -72,7 +72,7 @@ MWorld& World = Application.GetWorld();
 World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.Get<MPrefabLibrary>());
 
 // In a behavior
-const TResult<MEntity> Rock = GetWorld().GetSubsystem<MSpawner>()->Spawn(RockPrefab);
+const TResult<MEntity> Rock = GetWorld().Find<MSpawner>()->Spawn(RockPrefab);
 ```
 
 [World](World.md) explains subsystems.
@@ -88,7 +88,7 @@ Application.ResetWorld();
 const TResult<int32> Loaded = Application.LoadScene(NextScene);
 ```
 
-`NextScene` is an `FAssetId`. To find it by name, call `Application.GetAssetRegistry().Resolve("Arena", EAssetType::Scene)` and use the `Id` of the result.
+`NextScene` is an `FAssetId`. To find it by name, call `Application.Get<MAssetRegistry>().Resolve("Arena", EAssetType::Scene)` and use the `Id` of the result.
 
 **Caution:** do this only in `OnFixedUpdate` or `OnUpdate` of your game class. `ResetWorld` destroys all entities and the subsystems of the world, so a behavior must not call it. After the call, all the entity handles that you kept are invalid, and the game must add its subsystems again.
 

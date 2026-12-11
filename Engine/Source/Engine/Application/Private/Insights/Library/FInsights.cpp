@@ -8,6 +8,7 @@
     #include "Insights/Library/FInsightsLink.h"
     #include "Insights/Library/FInsightsStats.h"
     #include "Platform/Library/FPlatformPaths.h"
+    #include "Platform/MWindow.h"
 
 TResult<void> FInsights::Start(FInsightsData& Data, MApplication& Application)
 {
@@ -110,7 +111,7 @@ void FInsights::ShowLiveTrace(FInsightsData& Data)
 void FInsights::OpenTraceDialog(FInsightsData& Data, MApplication& Application)
 {
     const TResult<FString> Folder = GetTracesDirectory();
-    Data.OpenDialog.OpenFile(Application.GetWindow(), "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
+    Data.OpenDialog.OpenFile(Application.Get<MWindow>(), "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
 }
 
 void FInsights::ToggleFollowing(FInsightsData& Data)

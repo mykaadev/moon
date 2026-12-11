@@ -12,8 +12,8 @@ MBase::MBase()
 
 void MBase::OnSetup()
 {
-    Run = GetWorld().GetSubsystem<MMiningRun>();
-    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    Run = GetWorld().Find<MMiningRun>();
+    Sounds = GetWorld().Find<MSoundPlayer>();
 }
 
 void MBase::OnFixedUpdate(float FixedDeltaTime)

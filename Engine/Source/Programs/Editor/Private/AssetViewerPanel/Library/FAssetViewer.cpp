@@ -100,7 +100,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     // Scenes and prefabs open where they are edited, so a name shared with one finds the other kind
     static constexpr EAssetType Viewable[] = {EAssetType::Texture, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
         EAssetType::Sound, EAssetType::Widget, EAssetType::Style, EAssetType::Flipbook, EAssetType::Mesh};
-    const TResult<FAssetEntry> Found = Editor.GetApplication().GetAssetRegistry().Resolve(Asset, Viewable);
+    const TResult<FAssetEntry> Found = Editor.GetApplication().Get<MAssetRegistry>().Resolve(Asset, Viewable);
     ENGINE_RETURN_IF_ERROR(Found);
     const FAssetEntry& Entry = Found.GetValue();
     const FString Name = MAssetRegistry::GetDisplayName(Entry);
@@ -146,7 +146,7 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Editor)
 {
     // The .meta file is read again, so only the import settings change
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Asset);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset);
     if (Entry == nullptr || Entry->Type != EAssetType::Mesh)
     {
         return {.Message = "Only a mesh has import settings.", .Kind = EUINotify::Warning};
@@ -335,7 +335,7 @@ FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor&
     {
         return FMenus::Run(Editor, Item);
     }
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FAssetEntry* const Entry = Registry.Find(Data.Asset);
     if (Entry == nullptr)
     {
@@ -359,7 +359,7 @@ FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor&
 
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
+    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset) : nullptr;
     return Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString();
 }
 
@@ -371,7 +371,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
     }
 
     // An asset that went away leaves the viewer empty, its sound silent
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Asset);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset);
     if (Entry == nullptr)
     {
         Editor.GetApplication().Get<MAudio>().Stop(Data.Hearing);
@@ -394,7 +394,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
 
 TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().GetAssetRegistry().Find(Data.Asset) : nullptr;
+    const FAssetEntry* const Entry = Data.Asset.IsValid() ? Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset) : nullptr;
     if (Entry == nullptr)
     {
         return {};
@@ -403,7 +403,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
 
     // What it is and where it lives, then what its kind holds
     TArray<FAssetFactSectionView> Sections;
-    const FString Folder = FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(*Entry));
+    const FString Folder = FPath::GetDirectory(Editor.GetApplication().Get<MAssetRegistry>().GetContentPath(*Entry));
     Sections.Add({.Name = "Asset",
         .Facts = {{.Label = "Type", .Value = FString(FAssetKinds::GetName(Data.Type))},
             {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
@@ -578,7 +578,7 @@ void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const F
 FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEditor& Editor)
 {
     // Each asset once, in the order found, counting how often it points at the shown one
-    const MAssetRegistry& Assets = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Assets = Editor.GetApplication().Get<MAssetRegistry>();
     FAssetFactSectionView Users{.Name = "Used By"};
     TArray<int32> Counts;
     for (const FAssetReference& Reference : Data.References)

@@ -230,10 +230,10 @@ TEST_CASE("A context of higher priority consumes the inputs of its consuming act
 class MInputTestPilot final : public MBehavior
 {
 public: // Functions
-    void OnSetup() override { Move = GetWorld().GetSubsystem<MInput>()->FindAction("Move"); }
+    void OnSetup() override { Move = GetWorld().Find<MInput>()->FindAction("Move"); }
     void OnFixedUpdate(float) override
     {
-        Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move);
+        Steer = GetWorld().Find<MInput>()->GetAxis2D(Move);
         ++Steps;
     }
 

@@ -30,7 +30,7 @@ void MRoverController::OnSetup()
         SteeringReach = Wheel->bSteering ? FMath::Max(SteeringReach, FMath::Abs(Rest.Location.X)) : SteeringReach;
     }
 
-    Input = GetWorld().GetSubsystem<MInput>();
+    Input = GetWorld().Find<MInput>();
     if (Input != nullptr)
     {
         ThrottleAction = Input->FindAction("Throttle");

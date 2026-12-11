@@ -13,14 +13,14 @@
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
     // Every kind opens the same way; placing is a drag or Place in Scene
-    const FAssetEntry* const Found = Editor.GetApplication().GetAssetRegistry().Find(Id);
+    const FAssetEntry* const Found = Editor.GetApplication().Get<MAssetRegistry>().Find(Id);
     return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : FRunResult{};
 }
 
 TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     if (Entry == nullptr)
     {
         return Items;
@@ -101,7 +101,7 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentDetailsView View;
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FAssetEntry* const Found = Registry.Find(Data.Selected);
     if (Found == nullptr)
     {
@@ -158,7 +158,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
 
 void FContentBrowser::StartRename(FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     if (Entry == nullptr)
     {
         return;
@@ -187,7 +187,7 @@ void FContentBrowser::Duplicate(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected))
+    if (const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected))
     {
         Data.MoveTarget = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
     }
@@ -195,7 +195,7 @@ void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 
 TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     const FString Current = Entry != nullptr ? FContentBrowserSteps::GetFolderOf(Editor, *Entry) : FString();
     TArray<FContentMoveChoiceView> Choices;
     for (const FContentFolderView& Folder : FContentBrowserSteps::GatherFolders(Editor))
@@ -209,7 +209,7 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
 
 void FContentBrowser::MoveTo(FContentBrowserData& Data, MEditor& Editor, FStringView Folder)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
     if (Entry != nullptr && Folder != FContentBrowserSteps::GetFolderOf(Editor, *Entry))
     {
         FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", MCommandArguments().Set("folder", Folder));

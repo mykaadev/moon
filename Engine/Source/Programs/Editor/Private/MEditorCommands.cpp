@@ -19,6 +19,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -99,7 +100,7 @@ void MEditor::RegisterLibraryCommands()
     FAuthoringCommands::RegisterAll(*Commands,
         {
             .GetScene = GetScene,
-            .Assets = &Application->GetAssetRegistry(),
+            .Assets = &Application->Get<MAssetRegistry>(),
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->Get<MPrefabLibrary>(),
             .Meshes = &Application->Get<MAssetLoader>(),
@@ -422,7 +423,7 @@ FAssetId MEditor::FindViewedAsset() const
         return {};
     }
     const FAssetId Asset = AssetViewer->GetAsset();
-    return Application->GetAssetRegistry().Find(Asset) != nullptr ? Asset : FAssetId();
+    return Application->Get<MAssetRegistry>().Find(Asset) != nullptr ? Asset : FAssetId();
 }
 
 FAssetId MEditor::GetBrowsedAsset() const
@@ -432,7 +433,7 @@ FAssetId MEditor::GetBrowsedAsset() const
 
 const FAssetEntry* MEditor::FindDocumentAsset(const MSceneDocument& File) const
 {
-    return File.GetAssetId().IsValid() ? Application->GetAssetRegistry().Find(File.GetAssetId()) : nullptr;
+    return File.GetAssetId().IsValid() ? Application->Get<MAssetRegistry>().Find(File.GetAssetId()) : nullptr;
 }
 
 TResult<FAssetId> MEditor::FindBrowseTarget() const
@@ -488,7 +489,7 @@ void MEditor::RegisterWindowCommands()
             {.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Arguments.Find("asset"));
+        const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Arguments.Find("asset"));
         ENGINE_RETURN_IF_ERROR(Entry);
         const FString Id = Entry->Id.ToString();
         if (Entry->Type != EAssetType::Scene && Entry->Type != EAssetType::Prefab)
@@ -538,7 +539,7 @@ void MEditor::RegisterWindowCommands()
             ENGINE_RETURN_IF_ERROR(Target);
             Asset = Target->ToString();
         }
-        const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(Asset);
+        const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
         ContentBrowser->BrowseTo(Entry->Id);
@@ -557,7 +558,7 @@ void MEditor::RegisterWindowCommands()
         FAssetId Id = ContentBrowser->GetSelected();
         if (const FString* const Asset = Arguments.Find("asset"))
         {
-            const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(*Asset);
+            const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Asset);
             ENGINE_RETURN_IF_ERROR(Entry);
             Id = Entry->Id;
         }
@@ -682,7 +683,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
 void MEditor::RegisterShortcutSettings()
 {
     // keys.entity.duplicate = "Ctrl D": files, the console and Project Settings can change it
-    MSettings& Settings = Application->GetSettings();
+    MSettings& Settings = Application->Get<MSettings>();
     TArray<FString> Ids;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
@@ -703,7 +704,7 @@ void MEditor::RegisterShortcutSettings()
                 .OnChanged =
                     [this, Id, Name]()
         {
-            if (const TOptional<FSettingInfo> Info = Application->GetSettings().FindSetting(Name))
+            if (const TOptional<FSettingInfo> Info = Application->Get<MSettings>().FindSetting(Name))
             {
                 Commands->SetShortcut(Id, Info->Value);
             }

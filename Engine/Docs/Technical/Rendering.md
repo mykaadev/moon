@@ -125,7 +125,7 @@ void MMyGame::OnRenderBackground(MRenderer& Renderer)
 Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
 
 ```cpp
-if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 {
     Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "My Game", .Color = FColor::FromHex(0xF0AC46)});
 }
@@ -134,7 +134,7 @@ if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 Then draw in each fixed step:
 
 ```cpp
-if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 {
     Debug->Line("ai.paths", EnemyLocation, TargetLocation);
     Debug->Circle("ai.paths", TargetLocation, 50.0f);
@@ -144,7 +144,7 @@ if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 A category is off at the start. To see it, type `show ai.paths` in the console, or turn on **AI Paths** in the **Show** menu of the viewport.
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
-`GetSubsystem<MDebugDraw>` returns null in a Shipping build, so always check the pointer.
+`Find<MDebugDraw>` returns null in a Shipping build, so always check the pointer.
 
 ## Reference
 

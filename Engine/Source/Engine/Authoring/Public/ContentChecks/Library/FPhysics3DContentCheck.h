@@ -25,7 +25,7 @@ public: // Functions
      * height maps it checked, or every problem it found, one per line
      */
     [[nodiscard]] static TResult<int32> CheckFolder(
-        FStringView Path, class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
+        FStringView Path, const class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
 
 private: // Types
     /** A mesh being checked: a static body of it, a dynamic copy beside it, and a ball dropped on the static body */
@@ -65,7 +65,7 @@ private: // Functions
     static void ReportMeshCheck(const class MPhysics3D& Physics, const FMeshCheck& Check, FString& Problems);
 
     /** Checks each height map that a collider of a scene or a prefab of Assets names, once, adding a line to Problems for each problem; returns how many it checked */
-    static int32 CheckHeightFields(class MAssetRegistry& Assets, class MComponentRegistry& Types,
+    static int32 CheckHeightFields(const class MAssetRegistry& Assets, const class MComponentRegistry& Types,
         class MAssetLoader& Loader, FString& Problems);
 
     /** Checks the height field Placed at Place, named Name in Problems, with a ball dropped on its middle */

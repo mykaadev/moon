@@ -6,7 +6,7 @@
 
 void MRock::OnSetup()
 {
-    Run = GetWorld().GetSubsystem<MMiningRun>();
+    Run = GetWorld().Find<MMiningRun>();
 }
 
 float MRock::GetRadius() const

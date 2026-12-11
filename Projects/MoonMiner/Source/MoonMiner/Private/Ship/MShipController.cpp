@@ -8,9 +8,9 @@
 
 void MShipController::OnSetup()
 {
-    Run = GetWorld().GetSubsystem<MMiningRun>();
-    Input = GetWorld().GetSubsystem<MInput>();
-    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    Run = GetWorld().Find<MMiningRun>();
+    Input = GetWorld().Find<MInput>();
+    Sounds = GetWorld().Find<MSoundPlayer>();
     GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShipController::OnTouchBegin);
     if (Input != nullptr)
     {

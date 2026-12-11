@@ -17,7 +17,7 @@
 //     MPhysics2D::RegisterSubsystem(Types);
 //
 //     // In a PostPhysics behavior
-//     const MPhysics2D* Physics = World.GetSubsystem<MPhysics2D>();    // null until the first body or collider
+//     const MPhysics2D* Physics = World.Find<MPhysics2D>();    // null until the first body or collider
 //     for (const FContact2D& Contact : Physics->GetContacts()) { ... }
 class MPhysics2D final : public MSubsystem
 {

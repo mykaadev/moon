@@ -68,7 +68,7 @@ Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
 ```cpp
 void MPlayer::OnSetup()
 {
-    Input = GetWorld().GetSubsystem<MInput>();
+    Input = GetWorld().Find<MInput>();
     JumpAction = Input->FindAction("Jump");
     MoveAction = Input->FindAction("Move");
 }

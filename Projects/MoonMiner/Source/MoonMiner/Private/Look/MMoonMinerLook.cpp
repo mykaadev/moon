@@ -20,11 +20,11 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     ShapeCrystals(Plane);
 
     // Juice: the base pulses when ore is banked, and the ship squashes and springs back when debris hits it
-    if (MTweens* const Tweens = World.GetSubsystem<MTweens>())
+    if (MTweens* const Tweens = World.Find<MTweens>())
     {
         PlayJuice(*Tweens, Run->GetState());
     }
-    MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = World.Find<MDebugDraw>();
     if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && bFlying)
     {
         DrawMiningRange(*Debug, Plane, Ship);

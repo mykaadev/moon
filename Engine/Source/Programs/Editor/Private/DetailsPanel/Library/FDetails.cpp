@@ -53,7 +53,7 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 
 FString FDetails::GetViewedAssetText(MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Editor.FindViewedAsset());
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Editor.FindViewedAsset());
     return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
 }
@@ -73,7 +73,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     // An instance's prefab, and what moves values between the two; a scene changes where it is open, not through its instances
     if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
     {
-        const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+        const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
         const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
@@ -287,7 +287,7 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     const FAssetEntry* const Asset = Editor.FindDocumentAsset(Scene);
     const FString Where = Scene.IsUntitled() ? FString("Not saved yet")
-        : Asset != nullptr                   ? Editor.GetApplication().GetAssetRegistry().GetDisplayPath(*Asset)
+        : Asset != nullptr                   ? Editor.GetApplication().Get<MAssetRegistry>().GetDisplayPath(*Asset)
                                              : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
     return {

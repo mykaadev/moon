@@ -6,7 +6,7 @@
 
 void MDeliveryBay::OnSetup()
 {
-    Delivery = GetWorld().GetSubsystem<MCargoDelivery>();
+    Delivery = GetWorld().Find<MCargoDelivery>();
     if (Delivery != nullptr)
     {
         Delivery->AddBay(GetEntity());

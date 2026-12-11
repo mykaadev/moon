@@ -5,6 +5,7 @@
 #include "MainWindow/Library/FMainWindow.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
 
@@ -15,7 +16,7 @@ void FEditorBuilds::Register(MEditor& Editor)
     {
         Configurations.Add(FString(Configuration));
     }
-    Editor.GetBuildData().Configuration = Editor.GetApplication().GetSettings().Register<FString>(
+    Editor.GetBuildData().Configuration = Editor.GetApplication().Get<MSettings>().Register<FString>(
         {
             .Name = "editor.BuildConfiguration",
             .Description = "The configuration that the editor's Build and Build & Run use",
@@ -28,7 +29,7 @@ void FEditorBuilds::Unregister(MEditor& Editor)
 {
     Cancel(Editor);
     Editor.GetBuildData().Task.Reset();
-    Editor.GetApplication().GetSettings().Unregister("editor.BuildConfiguration");
+    Editor.GetApplication().Get<MSettings>().Unregister("editor.BuildConfiguration");
 }
 
 TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)

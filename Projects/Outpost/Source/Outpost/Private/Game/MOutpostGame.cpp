@@ -252,7 +252,7 @@ void MOutpostGame::RegisterDebugTools(MApplication& Application)
         .bOpenByDefault = false,
         .Draw = DrawPanel,
     });
-    if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
+    if (MDebugDraw* const Debug = GameWorld->Find<MDebugDraw>())
     {
         Debug->AddCategory({
             .Name = FName::FromRuntime(RouteCategory),

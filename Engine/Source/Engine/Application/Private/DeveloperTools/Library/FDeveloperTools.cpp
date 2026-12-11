@@ -30,7 +30,7 @@ bool FDeveloperTools::IsMenuBarShown(const FDeveloperToolsData& Data, MApplicati
 TArray<FStatRow> FDeveloperTools::GetStats(MApplication& Application)
 {
     const float FrameRate = Application.GetFrameRate();
-    const FVector2 OutputSize = Application.GetRenderer().GetOutputSize();
+    const FVector2 OutputSize = Application.Get<MRenderer>().GetOutputSize();
     TArray<FStatRow> Rows;
     Rows.Add({"Frame rate", FrameRate > 0.0f ? FString::Format("{:.0f} fps", FrameRate) : FString("measuring...")});
     Rows.Add({"Frame time", FrameRate > 0.0f ? FString::Format("{:.2f} ms", 1000.0f / FrameRate) : FString("-")});

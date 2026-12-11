@@ -103,7 +103,7 @@ if (Session.Find<MRecords>() == nullptr)
 }
 ```
 
-The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().GetSubsystem<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
+The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().Find<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
 
 ### Save the state of the level
 

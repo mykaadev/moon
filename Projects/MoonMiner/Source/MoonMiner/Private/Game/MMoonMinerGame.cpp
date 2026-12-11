@@ -154,7 +154,7 @@ void MMoonMinerGame::SetUpWorld(MApplication& Application)
     // The rules and the look run on the application's world, which steps them
     Run = &MMiningRun::AddSubsystems(*GameWorld, Application.Get<MPrefabLibrary>());
     Look = &GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics);
-    Records = GameWorld->GetSubsystem<MMoonMinerRecords>();
+    Records = GameWorld->Find<MMoonMinerRecords>();
     if (Records == nullptr)
     {
         MSession& Session = Application.GetSession();
@@ -236,7 +236,7 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
     });
 
     // The console's show and the viewport's Show menu switch these with the engine's categories
-    if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
+    if (MDebugDraw* const Debug = GameWorld->Find<MDebugDraw>())
     {
         Debug->AddCategory({
             .Name = FName::FromRuntime(MMoonMinerLook::MiningRangeCategory),
@@ -286,7 +286,7 @@ void MMoonMinerGame::GiveOre(MConsole& Console, TArrayView<const FString> Argume
 void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
 {
     // Only a played run makes sounds, and its start and end are heard
-    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
+    if (MSoundPlayer* const Sounds = GameWorld->Find<MSoundPlayer>())
     {
         Sounds->SetMuted(NewState != EMoonMinerState::Playing);
     }

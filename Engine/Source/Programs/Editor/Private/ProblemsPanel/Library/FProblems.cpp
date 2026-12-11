@@ -1,6 +1,7 @@
 #include "ProblemsPanel/Library/FProblems.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
 #include "Transactions/MTransactions.h"
 
@@ -15,7 +16,7 @@ const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
     if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
     {
         Data.Problems =
-            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetAssetRegistry());
+            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.Get<MAssetRegistry>());
         Data.World = World;
         Data.ChangeCount = Transactions.GetChangeCount();
         Data.Frame = Frame;

@@ -14,6 +14,7 @@
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
@@ -95,7 +96,7 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
 
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
-    Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
+    Data.ShowSetting = Editor.GetApplication().Get<MSettings>().Register<FString>(
         {.Name = "editor.ViewportShown",
             .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"},
         FString("Grid,Sprites,Icons,CameraFrames"));

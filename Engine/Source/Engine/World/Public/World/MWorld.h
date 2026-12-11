@@ -82,7 +82,7 @@ public: // Functions
 
     /** The subsystem of SubsystemType: the world's own, or else the session's. Null when there is none, which is the case for a registered one until its first component is added */
     template <typename SubsystemType>
-    [[nodiscard]] SubsystemType* GetSubsystem() const;
+    [[nodiscard]] SubsystemType* Find() const;
 
     /** Tells each of the world's own subsystems, through OnPaused, that the game holds or goes on; the session's hear it from the session */
     void SetPaused(bool bPaused);
@@ -395,6 +395,9 @@ private: // Variables
     /** The scene subsystems made since the last start, which join the others before the next tick group runs */
     TArray<FSubsystemEntry> NewSubsystems;
 
+    /** Every scene subsystem in the order it was initialized, so they deinitialize in reverse */
+    TArray<MSubsystem*> InitializeOrder;
+
     /** The registered subsystems the world makes when a component they are used with is first added */
     TArray<const struct FSubsystemType*> WaitingSubsystems;
 
@@ -541,7 +544,7 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
-    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with GetSubsystem.");
+    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with Find.");
     if (const FSubsystemEntry* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
         ENGINE_CHECKF(Existing->Group == Group, "A world has one subsystem of each type, and this one runs in another tick group.");
@@ -554,7 +557,7 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
 }
 
 template <typename SubsystemType>
-SubsystemType* MWorld::GetSubsystem() const
+SubsystemType* MWorld::Find() const
 {
     if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {

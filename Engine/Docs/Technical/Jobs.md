@@ -37,7 +37,7 @@ FJobHandle MapJob;
 #include "Jobs/MJobSystem.h"
 
 Map = MakeShared<TArray<float>>();
-MapJob = Application.GetJobs().Start(1, 1, [Result = Map](int32, int32, int32)
+MapJob = Application.Get<MJobSystem>().Start(1, 1, [Result = Map](int32, int32, int32)
 {
     *Result = MakeMap();
 });
@@ -86,7 +86,7 @@ Each call can change only its own items, from `Begin` to `End - 1`.
 ```cpp
 void MMyGame::OnShutdown(MApplication& Application)
 {
-    Application.GetJobs().Wait(MapJob);
+    Application.Get<MJobSystem>().Wait(MapJob);
 }
 ```
 

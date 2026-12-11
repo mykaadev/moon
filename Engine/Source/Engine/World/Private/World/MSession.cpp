@@ -102,12 +102,13 @@ MSubsystem* MSession::FindSubsystem(const void* Key) const
     return nullptr;
 }
 
-void* MSession::FindSeeded(const void* Key) const
+void* MSession::FindSeeded(const void* Key, bool bAsConst) const
 {
     for (const FSeededObject& Object : Seeded)
     {
         if (Object.Key == Key)
         {
+            ENGINE_CHECKF(bAsConst || !Object.bReadOnly, "The session holds this object read-only. Find it as const.");
             return Object.Object;
         }
     }

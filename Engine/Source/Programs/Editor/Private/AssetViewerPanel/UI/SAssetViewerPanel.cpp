@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Assets/MAssetLoader.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -45,7 +46,7 @@ SAssetViewerPanel::~SAssetViewerPanel() = default;
 void SAssetViewerPanel::OnStart()
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.GetRenderer());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
     FAssetViewer::Start(Data, Editor);
 }
 

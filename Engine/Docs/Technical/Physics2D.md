@@ -101,7 +101,7 @@ void MCoin::OnTouchBegin(const FTouch2D& Touch)
 ### Find what is in contact now
 
 ```cpp
-const MPhysics2D* const Physics = GetWorld().GetSubsystem<MPhysics2D>();
+const MPhysics2D* const Physics = GetWorld().Find<MPhysics2D>();
 if (Physics != nullptr)
 {
     for (const MEntity Other : Physics->GetTouching(GetEntity()))
@@ -113,7 +113,7 @@ if (Physics != nullptr)
 
 `IsTouching(A, B)` answers for two entities. `GetContacts` returns each pair that started contact in the last step.
 
-`GetSubsystem` returns null until the world has its first body or collider.
+`Find` returns null until the world has its first body or collider.
 
 ### Make a moving platform
 

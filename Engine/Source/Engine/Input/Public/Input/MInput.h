@@ -11,7 +11,7 @@
 // buttons, the first gamepad, and the actions of the .input files the game adds. Gameplay
 // reads actions; tools and quick tests can read keys
 //
-//     MInput& Input = *GetWorld().GetSubsystem<MInput>();
+//     MInput& Input = *GetWorld().Find<MInput>();
 //     Thrust = Input.FindAction("Thrust");          // once, such as in OnSetup
 //     if (Input.IsActionActive(Thrust)) { ... }
 class MInput final : public MSubsystem

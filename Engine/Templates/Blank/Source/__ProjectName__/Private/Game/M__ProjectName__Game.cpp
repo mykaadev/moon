@@ -1,12 +1,13 @@
 #include "Game/M{{ProjectName}}Game.h"
 
 #include "Input/MInput.h"
+#include "Rendering/MRenderer.h"
 
 static constexpr FLogCategory Log{{ProjectName}}{"{{ProjectName}}"};
 
 void M{{ProjectName}}Game::OnStart(MApplication& Application)
 {
-    Application.GetRenderer().SetClearColor(BackgroundColor);
+    Application.Get<MRenderer>().SetClearColor(BackgroundColor);
     FLog::Info(Log{{ProjectName}}, "Started. Press Escape to quit.");
 }
 

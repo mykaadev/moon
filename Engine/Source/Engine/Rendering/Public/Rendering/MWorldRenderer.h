@@ -12,8 +12,8 @@
 class MWorldRenderer final
 {
 public: // Functions
-    /** A renderer that loads textures from Assets and keeps its meshes on Renderer */
-    MWorldRenderer(class MRenderAssets& InAssets, class MRenderer& InRenderer);
+    /** A renderer that loads textures from Assets, reads mesh data from Loader and keeps its meshes on Renderer */
+    MWorldRenderer(class MRenderAssets& InAssets, class MAssetLoader& InLoader, class MRenderer& InRenderer);
 
     /** Releases the textures and the renderer's copy of the meshes */
     ~MWorldRenderer();
@@ -84,6 +84,9 @@ private: // Functions
 private: // Variables
     /** Loads the textures */
     class MRenderAssets& Assets;
+
+    /** Where it reads mesh data */
+    class MAssetLoader& Loader;
 
     /** Finds what changed among the world's meshes */
     MMeshTracker Tracker;

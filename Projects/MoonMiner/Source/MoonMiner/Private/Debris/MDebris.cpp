@@ -8,8 +8,8 @@
 
 void MDebris::OnSetup()
 {
-    Run = GetWorld().GetSubsystem<MMiningRun>();
-    Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    Run = GetWorld().Find<MMiningRun>();
+    Sounds = GetWorld().Find<MSoundPlayer>();
     FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
     Events.OnTouchBegin.Add(this, &MDebris::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MDebris::OnTouchEnd);

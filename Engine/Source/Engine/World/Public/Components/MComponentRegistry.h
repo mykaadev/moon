@@ -57,18 +57,14 @@ public: // Functions
     void RegisterSubsystem(FSubsystemType Type)
     {
         static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "RegisterSubsystem takes a class that derives from MSubsystem.");
-        if constexpr (requires { SubsystemType(); })
+        static_assert(requires { SubsystemType(); }, "A registered subsystem needs a constructor without arguments.");
+        ENGINE_CHECKF(Type.Scope == ESubsystemScope::Session || !Type.Phase, "Only a session subsystem runs in a frame phase.");
+        ENGINE_CHECKF(Type.Scope == ESubsystemScope::World || (Type.UsedWith.IsEmpty() && !Type.bInEditor), "A session subsystem is made once, not with components or for editor worlds.");
+        CheckRegister("a subsystem", nullptr, FStringView());
+        Type.Create = []()
         {
-            if (!Type.Create)
-            {
-                Type.Create = []()
-                {
-                    return MakeUnique<SubsystemType>();
-                };
-            }
-        }
-        ENGINE_CHECKF(Type.Create, "A registered subsystem made with arguments needs a Create function.");
-        CheckRegister(FName::FromRuntime(typeid(SubsystemType).name()), nullptr, FStringView());
+            return MakeUnique<SubsystemType>();
+        };
         Type.Key = &SubsystemTypeKey<SubsystemType>;
         Type.Index = SubsystemTypes.Num();
         if (FindSubsystemType(Type.Key) == nullptr)

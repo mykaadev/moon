@@ -9,7 +9,7 @@ static constexpr FLogCategory LogFreeCamera{"Input"};
 
 void MFreeCamera::OnSetup()
 {
-    Input = GetWorld().GetSubsystem<MInput>();
+    Input = GetWorld().Find<MInput>();
     if (Input != nullptr)
     {
         MoveAction = Input->FindAction("FreeCameraMove");

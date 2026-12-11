@@ -5,6 +5,7 @@
 #include "Input/MInput.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
@@ -452,7 +453,7 @@ FStringView FViewportNavigation::GetMoveKeys(const FViewportData& Data)
 
 float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)
 {
-    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSettings().FindSetting("editor.FlySpeed");
+    const TOptional<FSettingInfo> Setting = Editor.GetApplication().Get<MSettings>().FindSetting("editor.FlySpeed");
     const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>{};
     return ClampFlySpeed(Speed.IsSet() ? static_cast<float>(Speed.GetValue()) : Current);
 }

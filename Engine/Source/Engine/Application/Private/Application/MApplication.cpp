@@ -106,7 +106,7 @@ TResult<void> MApplication::StartProject()
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
     StartSession();
     ResetWorld();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), *Renderer);
+    WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), Session.Get<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
         if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())

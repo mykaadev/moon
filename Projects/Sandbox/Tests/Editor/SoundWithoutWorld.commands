@@ -1,4 +1,7 @@
-# A sound plays in the editor while no world runs: the audio is a session subsystem, not a world's
+# A sound plays in the editor while no world runs: the audio is a session subsystem, not a world's,
+# and its frame phase keeps the sound going through the next frames
 asset.open --asset=Sounds/Hit.wav
 asset.play
+script.expect --sound
+script.wait --frames=2
 script.expect --sound

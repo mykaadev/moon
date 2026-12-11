@@ -38,7 +38,7 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
 void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
 {
     // The scene, unless it is the one open already, then the prefab tabs; an asset that is gone is skipped
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FAssetEntry* const Scene = Registry.Find(Session.Scene);
     if (Scene != nullptr && Session.Scene != Editor.GetSceneDocument().GetAssetId())
     {

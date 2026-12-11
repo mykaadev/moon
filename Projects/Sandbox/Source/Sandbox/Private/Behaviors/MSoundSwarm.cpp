@@ -7,7 +7,7 @@
 
 void MSoundSwarm::OnFixedUpdate(float)
 {
-    MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>();
+    MSoundPlayer* const Sounds = GetWorld().Find<MSoundPlayer>();
     const MStressGrid* const Grid = FindBehavior<MStressGrid>();
     const TArrayView<const MEntity> Copies = Grid ? Grid->GetCopies() : TArrayView<const MEntity>();
     if (Sounds == nullptr || Copies.IsEmpty())
@@ -39,7 +39,7 @@ void MSoundSwarm::OnFixedUpdate(float)
 
 void MSoundSwarm::OnDisable()
 {
-    if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
+    if (MSoundPlayer* const Sounds = GetWorld().Find<MSoundPlayer>())
     {
         for (FSoundHandle& Handle : LoopHandles)
         {

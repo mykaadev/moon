@@ -48,7 +48,7 @@ An id is all that most code needs. The next table shows how to load each type.
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
 | A texture for your own drawing | `Application.Get<MRenderAssets>().LoadTexture(Id)` |
-| The text of a data file | `Application.GetAssetRegistry().LoadText(Id, EAssetType::Data)` |
+| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, EAssetType::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 

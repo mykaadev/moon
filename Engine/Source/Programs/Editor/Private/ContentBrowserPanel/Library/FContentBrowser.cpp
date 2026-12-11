@@ -9,13 +9,14 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
+#include "Platform/MWindow.h"
 #include "Settings/MSettings.h"
 #include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
 {
-    MSettings& Settings = Editor.GetApplication().GetSettings();
+    MSettings& Settings = Editor.GetApplication().Get<MSettings>();
     Data.FoldersWidth =
         Settings
             .Register<float>({.Name = FString(FContentBrowserSteps::FoldersWidthSetting),
@@ -42,13 +43,13 @@ void FContentBrowser::Stop(MEditor& Editor)
     for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
              FContentBrowserSteps::TilesSetting})
     {
-        Editor.GetApplication().GetSettings().Unregister(Name);
+        Editor.GetApplication().Get<MSettings>().Unregister(Name);
     }
 }
 
 FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (Data.Selected.IsValid() && Editor.GetApplication().GetAssetRegistry().Find(Data.Selected) == nullptr)
+    if (Data.Selected.IsValid() && Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected) == nullptr)
     {
         Data.Selected = FAssetId();
         FContentBrowserSteps::ResetSelectionState(Data);
@@ -77,7 +78,7 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetAssetRegistry().Find(Id);
+    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Id);
     if (Entry == nullptr)
     {
         return;
@@ -146,7 +147,7 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
 TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
     // Each kind the project has, with its count; several show together
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetAssetRegistry().GetEntries();
+    const TArray<FAssetEntry> Entries = Editor.GetApplication().Get<MAssetRegistry>().GetEntries();
     TArray<FMenuItem> Items{FMenus::Section("Show only")};
     for (const EAssetType Type : FContentBrowserSteps::ContentTypes)
     {
@@ -184,7 +185,7 @@ FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.ImportDialog.OpenFile(Editor.GetApplication().GetWindow(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
+    Data.ImportDialog.OpenFile(Editor.GetApplication().Get<MWindow>(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
 }
 
 TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
@@ -231,7 +232,7 @@ TArray<FContentFolderView> FContentBrowser::GetFolders(const FContentBrowserData
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FContentTileView> Tiles;
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FString Search = Data.Search.Replace(" ", "");
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
@@ -271,7 +272,7 @@ float FContentBrowser::GetPictureHeight(const FContentBrowserData& Data)
 
 FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
 {
-    return Editor.GetApplication().GetAssetRegistry().GetEntries().IsEmpty()
+    return Editor.GetApplication().Get<MAssetRegistry>().GetEntries().IsEmpty()
         ? FStringView("The project has no assets yet. Import a file, or put files in its Content folder.")
         : FStringView("Nothing here matches the filter.");
 }

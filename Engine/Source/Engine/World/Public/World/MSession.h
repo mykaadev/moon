@@ -27,7 +27,7 @@ public: // Functions
     MSession(const MSession&) = delete;
     MSession& operator=(const MSession&) = delete;
 
-    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with Get; one of each type */
+    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with Get; one of each type. A const one is found only as const */
     template <typename ObjectType>
     void Seed(ObjectType& Object);
 
@@ -77,6 +77,9 @@ private:
 
         /** The object */
         void* Object = nullptr;
+
+        /** True when it was seeded const, so it is found only as const */
+        bool bReadOnly = false;
     };
 
     /** Marks each subsystem of a tick group that has not started as started and adds it to OutStarting, in the order they were added */
@@ -88,8 +91,8 @@ private:
     /** The subsystem whose type key is Key, or null */
     [[nodiscard]] MSubsystem* FindSubsystem(const void* Key) const;
 
-    /** The seeded object whose type key is Key, or null */
-    [[nodiscard]] void* FindSeeded(const void* Key) const;
+    /** The seeded object whose type key is Key, or null; bAsConst false stops the program for an object seeded const */
+    [[nodiscard]] void* FindSeeded(const void* Key, bool bAsConst) const;
 
 private: // Variables
     /** The subsystems, in the order they were added */
@@ -105,8 +108,9 @@ private: // Variables
 template <typename ObjectType>
 void MSession::Seed(ObjectType& Object)
 {
-    ENGINE_CHECKF(Find<ObjectType>() == nullptr, "The session has one object of each type.");
-    Seeded.Add({.Key = &SubsystemTypeKey<ObjectType>, .Object = &Object});
+    using PlainType = TRemoveCVRef<ObjectType>;
+    ENGINE_CHECKF(Find<const PlainType>() == nullptr, "The session has one object of each type.");
+    Seeded.Add({.Key = &SubsystemTypeKey<PlainType>, .Object = const_cast<PlainType*>(&Object), .bReadOnly = TIsConst<ObjectType>});
 }
 
 template <typename SubsystemType, typename... ArgumentTypes>
@@ -142,12 +146,13 @@ ObjectType& MSession::Get() const
 template <typename ObjectType>
 ObjectType* MSession::Find() const
 {
-    if constexpr (TIsDerivedFrom<ObjectType, MSubsystem>)
+    using PlainType = TRemoveCVRef<ObjectType>;
+    if constexpr (TIsDerivedFrom<PlainType, MSubsystem>)
     {
-        if (MSubsystem* const Subsystem = FindSubsystem(&SubsystemTypeKey<ObjectType>))
+        if (MSubsystem* const Subsystem = FindSubsystem(&SubsystemTypeKey<PlainType>))
         {
-            return static_cast<ObjectType*>(Subsystem);
+            return static_cast<PlainType*>(Subsystem);
         }
     }
-    return static_cast<ObjectType*>(FindSeeded(&SubsystemTypeKey<ObjectType>));
+    return static_cast<PlainType*>(FindSeeded(&SubsystemTypeKey<PlainType>, TIsConst<ObjectType>));
 }

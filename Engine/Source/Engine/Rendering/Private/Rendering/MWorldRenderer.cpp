@@ -20,8 +20,9 @@
 
 static constexpr FLogCategory LogWorldRenderer{"World"};
 
-MWorldRenderer::MWorldRenderer(MRenderAssets& InAssets, MRenderer& InRenderer)
+MWorldRenderer::MWorldRenderer(MRenderAssets& InAssets, MAssetLoader& InLoader, MRenderer& InRenderer)
     : Assets(InAssets),
+      Loader(InLoader),
       Renderer(InRenderer),
       InstanceScene(InRenderer.CreateInstanceScene())
 {
@@ -145,36 +146,36 @@ void MWorldRenderer::DrawPartBoxes(MWorld& World)
     // rests on that body
     World.Each<FStaticMeshComponent, FTransformComponent>(
         [this](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
+    {
+        const TSharedPtr<const FMeshData> Data =
+            Mesh.bVisible && Entity.IsActive() ? Loader.FindMeshData(Mesh.Mesh) : nullptr;
+        if (!Data.IsValid() || Data->Parts.IsEmpty())
         {
-            const TSharedPtr<const FMeshData> Data =
-                Mesh.bVisible && Entity.IsActive() ? Assets.GetLoader().FindMeshData(Mesh.Mesh) : nullptr;
-            if (!Data.IsValid() || Data->Parts.IsEmpty())
-            {
-                return;
-            }
-            if (!Mesh.Part.IsEmpty())
-            {
-                const int32 Part = FMeshes::FindPart(*Data, Mesh.Part);
-                const FMeshPart* const Piece = Data->Parts.IsValidIndex(Part) ? &Data->Parts[Part] : nullptr;
-                const uint64 Key = FMeshes::GetPartKey(Mesh.Part);
-                DrawBox(Transform.World, Piece != nullptr ? Piece->BoundsMin : Data->BoundsMin,
-                    Piece != nullptr ? Piece->BoundsMax : Data->BoundsMax,
-                    Piece != nullptr ? FColor::FromHsv(static_cast<float>(100 + Key % 180), 0.6f, 1.0f)
-                                     : FRenderViews::MissingPartColor);
-                return;
-            }
+            return;
+        }
+        if (!Mesh.Part.IsEmpty())
+        {
+            const int32 Part = FMeshes::FindPart(*Data, Mesh.Part);
+            const FMeshPart* const Piece = Data->Parts.IsValidIndex(Part) ? &Data->Parts[Part] : nullptr;
+            const uint64 Key = FMeshes::GetPartKey(Mesh.Part);
+            DrawBox(Transform.World, Piece != nullptr ? Piece->BoundsMin : Data->BoundsMin,
+                Piece != nullptr ? Piece->BoundsMax : Data->BoundsMax,
+                Piece != nullptr ? FColor::FromHsv(static_cast<float>(100 + Key % 180), 0.6f, 1.0f)
+                                 : FRenderViews::MissingPartColor);
+            return;
+        }
 
-            const TSet<uint64> Drawn = GetDrawnParts(Entity, Mesh.Mesh);
-            for (const FMeshPart& Piece : Data->Parts)
+        const TSet<uint64> Drawn = GetDrawnParts(Entity, Mesh.Mesh);
+        for (const FMeshPart& Piece : Data->Parts)
+        {
+            if (Data->Nodes.IsValidIndex(Piece.Node)
+                && !Drawn.Contains(FMeshes::GetPartKey(Data->Nodes[Piece.Node].Name)))
             {
-                if (Data->Nodes.IsValidIndex(Piece.Node)
-                    && !Drawn.Contains(FMeshes::GetPartKey(Data->Nodes[Piece.Node].Name)))
-                {
-                    const FTransform Rest = FMeshes::GetNodeTransform(*Data, Piece.Node) * Transform.World;
-                    DrawBox(Rest, Piece.BoundsMin, Piece.BoundsMax, FRenderViews::UndrawnPartColor);
-                }
+                const FTransform Rest = FMeshes::GetNodeTransform(*Data, Piece.Node) * Transform.World;
+                DrawBox(Rest, Piece.BoundsMin, Piece.BoundsMax, FRenderViews::UndrawnPartColor);
             }
-        });
+        }
+    });
 }
 
 TSet<uint64> MWorldRenderer::GetDrawnParts(MEntity Body, FAssetId Mesh)

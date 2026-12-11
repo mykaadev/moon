@@ -72,7 +72,7 @@ float MOutpostGame::GetBearing(const FVector& From, const FVector& To)
 #if !ENGINE_BUILD_SHIPPING
 void MOutpostGame::DrawRoute() const
 {
-    MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = GameWorld->Find<MDebugDraw>();
     if (Autopilot == nullptr || Debug == nullptr || !Debug->IsShown(RouteCategory))
     {
         return;
@@ -112,7 +112,7 @@ void MOutpostGame::DrawDebugPanel() const
     SUI::Text(AutopilotText);
     SUI::Property("Cargo delivered");
     SUI::Text(FString::Format("{} / {}", Delivery->GetDeliveredCount(), Delivery->GetCargoCount()));
-    if (const MPhysics3D* const Physics = GameWorld->GetSubsystem<MPhysics3D>())
+    if (const MPhysics3D* const Physics = GameWorld->Find<MPhysics3D>())
     {
         SUI::Property("Bodies");
         SUI::Text(FString::Format("{}", Physics->GetBodyCount()));

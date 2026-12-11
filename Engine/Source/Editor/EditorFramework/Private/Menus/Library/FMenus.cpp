@@ -98,7 +98,7 @@ FMenuItem FMenus::SubmenuEnd()
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Where)
 {
     // The project's prefabs; one placed runs prefab.place with Where, as one undo step named after it
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     int32 Count = 0;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
@@ -132,7 +132,7 @@ FMenuItem FMenus::Paste(MEditorContext& Editor)
 void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEntity Entity)
 {
     const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
     if (Prefab != nullptr && Prefab->Type == EAssetType::Prefab)
     {
         Items.Add(Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),

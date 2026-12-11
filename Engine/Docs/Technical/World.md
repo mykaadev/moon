@@ -207,7 +207,7 @@ Add it when the game starts, in `OnStart` of your `MGame` class. Then each behav
 Application.GetWorld().AddSubsystem<MScore>(ETickGroup::PostPhysics);
 
 // In a behavior
-MScore* Score = GetWorld().GetSubsystem<MScore>();
+MScore* Score = GetWorld().Find<MScore>();
 ```
 
 The table shows the places to add a subsystem:
@@ -219,7 +219,7 @@ The table shows the places to add a subsystem:
 | `Types.RegisterSubsystem<MScore>({.Group = Group})` in `Register` of your module | As long as its world. Each new world makes its own |
 | `Types.RegisterSubsystem<MScore>({.Scope = ESubsystemScope::Session})` in `Register` of your module | As long as the program. The session makes it when the program starts |
 
-A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.Get<MAudio>()`. A world's own subsystem uses `Session.Find` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.Get<MAudio>()`. `OnPaused` runs when the game pauses and continues.
+A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.Get<MAudio>()`. A world's own subsystem uses `Session.Find` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.Get<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 
@@ -245,7 +245,7 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 `MTweens` changes a value during some time. This makes an entity grow and shrink one time:
 
 ```cpp
-MTweens* Tweens = GetWorld().GetSubsystem<MTweens>();
+MTweens* Tweens = GetWorld().Find<MTweens>();
 Tweens->Create(1.0f, 1.3f, 0.15f)
     .WithEase(EEase::OutQuad)
     .WithLoops(2, ETweenLoop::Yoyo)
@@ -379,7 +379,7 @@ A new behavior starts at the next step, not at the moment that you add it.
 - Change a transform only with `Edit`. A Debug build stops with an error if you keep the reference and change it later.
 - All gameplay code runs on the main thread.
 - In `Each`, do not add or remove the components that the loop reads. Collect the entities first, and change them after the loop.
-- A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `GetSubsystem` is null until then.
+- A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `Find` is null until then.
 - An entity that you make in code has no lasting id, so an `FEntityRef` cannot refer to it. Keep its `MEntity`.
 
 ## Source
