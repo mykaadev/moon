@@ -358,7 +358,10 @@ public: // Functions
     /** Holds back the command whose keys are Shortcut for this frame and the next, such as Esc while a panel reads it itself; call it each frame */
     static void HoldShortcut(FStringView Shortcut);
 
-    /** True when something held back the command whose keys are Shortcut in this frame or the last */
+    /** Holds back the commands of every shortcut for this frame and the next, such as while the viewport flies with W, A, S and D; call it each frame the keys belong to something else */
+    static void HoldShortcuts();
+
+    /** True when something held back the command whose keys are Shortcut, or every shortcut, in this frame or the last */
     [[nodiscard]] static bool IsShortcutHeld(FStringView Shortcut);
 
     /** The first command of Commands whose keys were pressed this frame, not held back, that can run; with Categories, only a command of one of them. Null when none */

@@ -203,12 +203,6 @@ public: // Functions
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
 
-    /**
-     * Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S
-     * and D; call it each frame the keys belong to something else
-     */
-    void HoldShortcuts();
-
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
@@ -398,7 +392,4 @@ private: // Variables
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;
-
-    /** The last frame that held back the keys of the commands; unset when none has */
-    TOptional<uint64> ShortcutsHeldFrame;
 };

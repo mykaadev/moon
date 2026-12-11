@@ -277,6 +277,9 @@ private: // Variables
     /** The shortcuts whose commands something held back, with the frame that last held each */
     TMap<FString, int32> HeldShortcuts;
 
+    /** The frame that last held back every shortcut; unset when none has */
+    TOptional<int32> ShortcutsHeldFrame;
+
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
 

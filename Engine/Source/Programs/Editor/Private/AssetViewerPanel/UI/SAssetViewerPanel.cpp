@@ -342,7 +342,7 @@ void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
     Input.bAlt = true;
     if (Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle)
     {
-        Editor.HoldShortcuts();
+        SUI::HoldShortcuts();
     }
     if (Canvas.IsHovered())
     {

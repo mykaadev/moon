@@ -745,19 +745,8 @@ void MEditor::RegisterShortcutSettings()
     }
 }
 
-void MEditor::HoldShortcuts()
-{
-    ShortcutsHeldFrame = Application->GetFrameCount();
-}
-
 void MEditor::RunShortcuts()
 {
-    // While something held the keys this frame or the last, they run nothing
-    if (ShortcutsHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutsHeldFrame.GetValue() + 1)
-    {
-        return;
-    }
-
     // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
     // picture of the game can be taken
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();

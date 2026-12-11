@@ -103,18 +103,29 @@ void SUI::HoldShortcut(FStringView Shortcut)
     MUIContext::Get().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
 }
 
+void SUI::HoldShortcuts()
+{
+    MUIContext::Get().ShortcutsHeldFrame = ImGui::GetFrameCount();
+}
+
 bool SUI::IsShortcutHeld(FStringView Shortcut)
 {
-    const int32* const Frame = MUIContext::Get().HeldShortcuts.Find(FString(Shortcut));
-    return Frame != nullptr && *Frame >= ImGui::GetFrameCount() - 1;
+    const MUIContext& Context = MUIContext::Get();
+    const int32 LastFrame = ImGui::GetFrameCount() - 1;
+    if (Context.ShortcutsHeldFrame.IsSet() && Context.ShortcutsHeldFrame.GetValue() >= LastFrame)
+    {
+        return true;
+    }
+    const int32* const Frame = Context.HeldShortcuts.Find(FString(Shortcut));
+    return Frame != nullptr && *Frame >= LastFrame;
 }
 
 const FCommandDesc* SUI::FindPressedCommand(const MCommands& Commands, TArrayView<const FString> Categories)
 {
     for (const FCommandDesc& Command : Commands.GetCommands())
     {
-        if (!Command.Shortcut.IsEmpty() && (Categories.IsEmpty() || Categories.Contains(Command.Category)) && !IsShortcutHeld(Command.Shortcut)
-            && IsShortcutPressed(Command.Shortcut) && Commands.CanRun(Command.Id))
+        if (!Command.Shortcut.IsEmpty() && (Categories.IsEmpty() || Categories.Contains(Command.Category)) && IsShortcutPressed(Command.Shortcut)
+            && !IsShortcutHeld(Command.Shortcut) && Commands.CanRun(Command.Id))
         {
             return &Command;
         }

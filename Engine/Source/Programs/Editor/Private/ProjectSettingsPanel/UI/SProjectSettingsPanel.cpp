@@ -328,7 +328,7 @@ void SProjectSettingsPanel::DrawShortcuts()
     // Recording: the next keys go to the command, Esc cancels, Backspace clears, and they run no command meanwhile
     if (FProjectSettings::IsRecording(Data))
     {
-        Editor.HoldShortcuts();
+        SUI::HoldShortcuts();
         SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
     }
     SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
@@ -358,7 +358,7 @@ void SProjectSettingsPanel::DrawShortcuts()
                 Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
         {
             FProjectSettings::ToggleRecording(Data, Row.Id);
-            Editor.HoldShortcuts();
+            SUI::HoldShortcuts();
         }
         if (Row.bConflict)
         {

@@ -170,7 +170,7 @@ The **Style** section lists the tokens that the shown widget reads, such as `Acc
 
 To open the line of code (for a game widget, its line in the `.widget` file), click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the console for this run.
 
-A panel that reads a key that is also a command's shortcut calls `SUI::HoldShortcut` with the keys each frame. The command then does not run, so Esc ends a pick and does not stop play. `SUI::FindPressedCommand` finds the command whose shortcut was pressed. The editor runs it, and in a game the developer overlay runs it, so Ctrl Shift C and Ctrl Shift O also work in games.
+A panel that reads a key that is also a command's shortcut calls `SUI::HoldShortcut` with the keys each frame, and a panel that takes the whole keyboard, such as a flying viewport, calls `SUI::HoldShortcuts`. The command then does not run, so Esc ends a pick and does not stop play. `SUI::FindPressedCommand` finds the command whose shortcut was pressed. The editor runs it, and in a game the developer overlay runs it, so Ctrl Shift C and Ctrl Shift O also work in games.
 
 The panel, the commands and the setting are not in Shipping builds.
 
