@@ -5,6 +5,7 @@
 #include "Input/InputTypes.h"
 #include "Rendering/FCameraView.h"
 #include "Setup/Data/FOutpostGameSettings.h"
+#include "Strings/FName.h"
 #include "World/MEntity.h"
 
 // Outpost: drive a six-wheeled rover around a lunar base at dawn and push the cargo crates into

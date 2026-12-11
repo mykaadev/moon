@@ -6,6 +6,7 @@
 #include "Game/GameTypes.h"
 #include "Input/InputTypes.h"
 #include "Run/Components/MiningComponents.h"
+#include "Strings/FName.h"
 
 // Moon Miner: mine moon rocks, dodge debris, and bring the ore home before the oxygen runs
 // out. The rules run on the application's world; the game turns actions into controls,

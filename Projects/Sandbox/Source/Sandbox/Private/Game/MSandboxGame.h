@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "SceneMenu/SceneMenuTypes.h"
+#include "Strings/FName.h"
 
 // The engine's test bench: a scene for each feature, in the feature's folder. Tab opens the scene
 // menu, which opens another scene; -Open=Shadows/CutoutShadow starts in one and -SceneMenu starts
