@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -13,6 +14,7 @@
 #include "Misc/Library/FSystem.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Tasks/Library/FEditorTasks.h"
@@ -92,12 +94,55 @@ void FEditorScripts::Register(MEditor& Editor)
     },
     });
     Commands.Register({
+        .Id = "script.key",
+        .Title = "Press a Key",
+        .Category = "Script",
+        .Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
+                       "held until a line with --up lets go.",
+        .Inputs =
+            {
+                {.Name = "key", .Type = "text", .bRequired = true, .Description = "The key's name, such as W, Space or Return"},
+                {.Name = "down", .Type = "bool", .Description = "Only press it, and hold it"},
+                {.Name = "up", .Type = "bool", .Description = "Only let go of it"},
+            },
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Key = *Arguments.Find("key");
+        MWindow& Window = Editor.GetApplication().GetWindow();
+        const bool bDown = Arguments.IsOn("down");
+        const bool bUp = Arguments.IsOn("up");
+        if (!bUp)
+        {
+            ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, true));
+        }
+        if (!bDown)
+        {
+            ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, false));
+        }
+        const FStringView Done = bDown ? "Holding" : (bUp ? "Let go of" : "Pressed");
+        return FCommandResult{.Message = FString::Format("{} {}.", Done, Key)};
+    },
+    });
+    Commands.Register({
+        .Id = "script.type",
+        .Title = "Type Text",
+        .Category = "Script",
+        .Description = "Types text, as a hand would, through the window's events, into the field being edited.",
+        .Inputs = {{.Name = "text", .Type = "text", .bRequired = true}},
+        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Text = *Arguments.Find("text");
+        Editor.GetApplication().GetWindow().QueueText(Text);
+        return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
+    },
+    });
+    Commands.Register({
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
                        "item of that name, that entity is selected, the Content Browser has that asset selected, "
-                       "that document is in front, or the panels show; "
+                       "that document is in front, or the panels show, or that playing entity moved; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
             {
@@ -108,6 +153,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
                 {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
                 {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
+                {.Name = "moved", .Type = "bool", .Description = "With --entity, while playing: expect it to stand elsewhere than in the scene"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
@@ -254,10 +300,26 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
             }
         }
     }
-    else if (const FString* const Reference = Arguments.Find("entity"))
+    else if (const FString* const Reference = Arguments.Find("entity"); Reference != nullptr && !Arguments.IsOn("moved"))
     {
         What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference).IsOk();
+    }
+    else if (Reference != nullptr)
+    {
+        // The playing copy of the entity stands elsewhere than the scene's own
+        if (!Editor.IsPlaying())
+        {
+            return MakeError("script.expect --moved works only while the game plays.");
+        }
+        const TResult<MEntity> Edited = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference);
+        ENGINE_RETURN_IF_ERROR(Edited);
+        const TResult<MEntity> Played = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Reference);
+        ENGINE_RETURN_IF_ERROR(Played);
+        const FTransformComponent* const EditedPlace = Edited->Find<FTransformComponent>();
+        const FTransformComponent* const PlayedPlace = Played->Find<FTransformComponent>();
+        What = FString::Format("entity '{}' moved in play", *Reference);
+        bFound = EditedPlace != nullptr && PlayedPlace != nullptr && !(EditedPlace->Local.Location == PlayedPlace->Local.Location);
     }
     else if (const FString* const Chosen = Arguments.Find("selected"))
     {

@@ -264,7 +264,7 @@ private: // Variables
     TFunction<void(FStringView PanelId)> TabMenuExtension;
 
     /** The window whose events ImGui reads; null until it starts reading them */
-    class MWindow* Window = nullptr;
+    class MWindow* PlatformWindow = nullptr;
 
     /** The id of the context's listener on the window's events */
     uint32 EventListenerId = 0;

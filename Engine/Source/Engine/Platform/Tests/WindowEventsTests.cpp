@@ -1,6 +1,7 @@
 #include "Platform/MWindow.h"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_keyboard.h>
 #include <doctest/doctest.h>
 
 // Puts a user event with Code on the platform's queue
@@ -48,4 +49,37 @@ TEST_CASE("A window hands each pumped event to its listeners, in the order they 
     REQUIRE(SDL_PushEvent(&Quit));
     CHECK(Window.PumpEvents());
     CHECK(Calls == TArray<FString>{"First 3"});
+}
+
+TEST_CASE("A window hands out queued keys and text, in the order they were queued, at the next pump")
+{
+    TResult<TUniquePtr<MWindow>> Created = MWindow::Create({.Title = "Queued", .bOffscreen = true});
+    REQUIRE(Created.IsOk());
+    MWindow& Window = *Created.GetValue();
+
+    TArray<FString> Calls;
+    Window.AddEventListener([&Calls](const SDL_Event& Event)
+    {
+        if (Event.type == SDL_EVENT_KEY_DOWN || Event.type == SDL_EVENT_KEY_UP)
+        {
+            Calls.Add(FString::Format("{} {}", Event.key.down ? "Down" : "Up", SDL_GetScancodeName(Event.key.scancode)));
+        }
+        else if (Event.type == SDL_EVENT_TEXT_INPUT)
+        {
+            Calls.Add(FString::Format("Text {}", Event.text.text));
+        }
+    });
+
+    CHECK(Window.QueueKey("W", true).IsOk());
+    Window.QueueText("Probe");
+    CHECK(Window.QueueKey("W", false).IsOk());
+    CHECK(Window.QueueKey("NoSuchKey", true).IsError());
+    CHECK(Calls.IsEmpty());
+    CHECK_FALSE(Window.PumpEvents());
+    CHECK(Calls == TArray<FString>{"Down W", "Text Probe", "Up W"});
+
+    // Each queued input is handed out once
+    Calls.Clear();
+    CHECK_FALSE(Window.PumpEvents());
+    CHECK(Calls.IsEmpty());
 }

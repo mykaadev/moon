@@ -41,6 +41,12 @@ public: // Functions
     /** Hands every waiting platform event to the listeners, then holds or lets go of the mouse as last asked. Returns true when the user asked to close the program */
     [[nodiscard]] bool PumpEvents();
 
+    /** Queues a key press or release, as a hand would make it, for the next PumpEvents, which hands it out before the platform's events, as in automated runs. KeyName is the platform's name of the key, such as "W" or "Return" */
+    [[nodiscard]] TResult<void> QueueKey(FStringView KeyName, bool bDown);
+
+    /** Queues typed text, as a hand would type it into the field being edited, for the next PumpEvents, as in automated runs */
+    void QueueText(FStringView Text);
+
     /** Asks to hide the cursor and read only the mouse's motion, or to put the cursor back where it was when the hold began. It applies as the next PumpEvents ends, so no waiting event loses its motion */
     void HoldMouse(bool bHold) { bHoldAsked = bHold; }
 
@@ -67,8 +73,24 @@ private:
         TFunction<void(const union SDL_Event&)> Call;
     };
 
+    /** A key or text queued for the next PumpEvents */
+    struct FQueuedInput final
+    {
+        /** The typed text; unset for a key */
+        TOptional<FString> Text;
+
+        /** The key's platform scancode, a physical key position */
+        uint32 Scancode = 0;
+
+        /** True for a press, false for a release */
+        bool bDown = false;
+    };
+
     /** Constructor */
     MWindow() = default;
+
+    /** Calls every listener with Event, in the order they were added */
+    void HandOut(const union SDL_Event& Event) const;
 
     /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
     void ApplyHoldMouse(bool bHold);
@@ -82,6 +104,9 @@ private: // Variables
 
     /** The listeners, in the order they were added */
     TArray<FEventListener> Listeners;
+
+    /** The keys and text queued for the next PumpEvents, in the order they were queued */
+    TArray<FQueuedInput> QueuedInputs;
 
     /** The id the next listener gets */
     uint32 NextListenerId = 1;

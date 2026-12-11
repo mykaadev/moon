@@ -36,7 +36,7 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
     {
         return MakeError("Cannot start the ImGui platform backend.");
     }
-    Context->Window = &Window;
+    Context->PlatformWindow = &Window;
     MUIContext* const Listener = Context.Get();
     Context->EventListenerId = Window.AddEventListener([Listener](const SDL_Event& Event)
     {
@@ -56,9 +56,9 @@ MUIContext::~MUIContext()
     SaveSettings();
     Settings->Unregister("ui.Density");
     Settings->Unregister("ui.Scale");
-    if (Window != nullptr)
+    if (PlatformWindow != nullptr)
     {
-        Window->RemoveEventListener(EventListenerId);
+        PlatformWindow->RemoveEventListener(EventListenerId);
         ImGui_ImplSDL3_Shutdown();
     }
     ImGui::DestroyContext(ImGuiState);
@@ -79,7 +79,7 @@ ImDrawData* MUIContext::EndFrame()
 
 void MUIContext::OnWindowEvent(const SDL_Event& Event)
 {
-    if (!Window->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
+    if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
     {
         ImGui_ImplSDL3_ProcessEvent(&Event);
     }

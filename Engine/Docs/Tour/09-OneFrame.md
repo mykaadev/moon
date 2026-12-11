@@ -24,9 +24,9 @@ The loop that everything else runs inside.
 
 ## Reading the events
 
-<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["SDL_PollEvent", "SDL_EVENT_QUIT", "Listener.Call(Event)", "ApplyHoldMouse"], "checked": "6cd1bd1cbb12"} -->
+<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["QueuedInputs", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "528a89fed5e2"} -->
 
-Collects every event since the last frame and hands each to the window's listeners: the interface, then the input. The input skips what the interface keeps, so typing in a text box does not reach the game.
+Collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The input skips what the interface keeps, so typing in a text box does not reach the game.
 
 [`Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/MWindow.cpp)
 
