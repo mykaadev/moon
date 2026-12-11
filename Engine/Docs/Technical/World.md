@@ -221,6 +221,8 @@ The table shows the places to add a subsystem:
 
 A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, if the world has a session, and `Deinitialize` when the world ends. In `Initialize`, a subsystem finds the program's services, such as `Session.Get<MAudio>()`. A game finds them with `Application.Get<MAudio>()`. `OnPaused` runs when the game pauses and continues.
 
+A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
+
 ### React to an event
 
 Some systems call you when something happens. Connect the event to a function of your behavior:

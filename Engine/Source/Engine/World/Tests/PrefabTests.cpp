@@ -7,6 +7,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FEntityRef.h"
+#include "World/MSession.h"
 
 #include <doctest/doctest.h>
 
@@ -73,7 +74,10 @@ public: // Functions
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
-        Library = MakeUnique<MPrefabLibrary>(*Registry, Types);
+        Session.Seed(*Registry);
+        Session.Seed(Types);
+        Library = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+        Session.Start();
     }
 
     ~FPrefabTestContent() { (void)FFileSystem::DeleteDirectoryRecursively(Content); }
@@ -89,7 +93,8 @@ public: // Variables
     FEntityId CrystalSource;
     MComponentRegistry Types;
     TUniquePtr<MAssetRegistry> Registry;
-    TUniquePtr<MPrefabLibrary> Library;
+    MSession Session;
+    MPrefabLibrary* Library = nullptr;
 };
 
 TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its children")
@@ -138,10 +143,10 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     Changed.Edit<FTransformComponent>().Local.Location = {100.0f, 0.0f, 0.0f};
 
     // The untouched instance writes no component tables; the changed one writes its tint and place
-    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library.Get());
+    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library);
     CHECK(UntouchedText.Contains(FString::Format("Prefab = \"{}\"", Test.PrefabId.ToString())));
     CHECK_FALSE(UntouchedText.Contains("[Components."));
-    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library.Get());
+    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library);
     CHECK(ChangedText.Contains("[Components.Sprite]\nTint = \"#FF0000FF\""));
     CHECK_FALSE(ChangedText.Contains("Size"));
 
@@ -152,14 +157,14 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library);
     REQUIRE(Read.IsOk());
     CHECK((*Read)[0].Get<FSpriteComponent>().Tint == FColor::FromHex(0xFF0000));
     CHECK((*Read)[0].Get<FSpriteComponent>().Size == FVector2{64.0f, 64.0f});
     CHECK((*Read)[0].Get<FTransformComponent>().Local.Location.X == 100.0f);
     CHECK((*Read)[1].Get<FSpriteComponent>().Tint == FColor::FromHex(0x00FF00));
     CHECK(MPrefabLibrary::GetInstanceEntities((*Read)[1]).Num() == 2);
-    CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library.Get()) == ChangedText);
+    CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library) == ChangedText);
 }
 
 TEST_CASE("An instance's behavior has the prefab's values, saves only what it changes, and follows the prefab in the rest")
@@ -172,9 +177,9 @@ TEST_CASE("An instance's behavior has the prefab's values, saves only what it ch
     CHECK(Changed.FindBehavior<MPrefabTestSpin>()->Speed == 20.0f);
     Changed.FindBehavior<MPrefabTestSpin>()->Speed = 30.0f;
 
-    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library.Get());
+    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library);
     CHECK_FALSE(UntouchedText.Contains("[Components."));
-    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library.Get());
+    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library);
     CHECK(ChangedText.Contains("[Components.PrefabTestSpin]\nSpeed = 30.0\n"));
     CHECK_FALSE(ChangedText.Contains("bEnabled"));
 
@@ -185,7 +190,7 @@ TEST_CASE("An instance's behavior has the prefab's values, saves only what it ch
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library);
     REQUIRE(Read.IsOk());
     CHECK((*Read)[0].GetBehaviors().Num() == 1);
     CHECK((*Read)[0].FindBehavior<MPrefabTestSpin>()->Speed == 30.0f);
@@ -207,7 +212,7 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
     Crystal.SetActive(false);
     Crystal.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xFF8040);
 
-    const FString Text = FScene::WriteObject(Rock, Test.Types, Test.Library.Get());
+    const FString Text = FScene::WriteObject(Rock, Test.Types, Test.Library);
     CHECK(Text.Contains(FString::Format("[Overrides.{}]\nName = \"Big Crystal\"\nbActive = false", Path)));
     CHECK(Text.Contains(FString::Format("[Overrides.{}.Components.Sprite]\nTint = \"#FF8040FF\"", Path)));
     CHECK_FALSE(Text.Contains("Size"));
@@ -215,7 +220,7 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
 
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {Text};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library.Get());
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library);
     REQUIRE(Read.IsOk());
     const MEntity ReadCrystal = Loaded->FindById(Crystal.GetId());
     REQUIRE(ReadCrystal.IsValid());
@@ -223,7 +228,7 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
     CHECK_FALSE(ReadCrystal.IsActiveSelf());
     CHECK(ReadCrystal.Get<FSpriteComponent>().Tint == FColor::FromHex(0xFF8040));
     CHECK(ReadCrystal.Get<FSpriteComponent>().Size == FVector2{16.0f, 16.0f});
-    CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library.Get()) == Text);
+    CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library) == Text);
 }
 
 TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a scene places as an instance without its settings")
@@ -242,7 +247,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     REQUIRE(FFileSystem::WriteTextFile(ClusterFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
     for (const MEntity Object : FScene::GetObjectEntities(*Making))
     {
-        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ClusterFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library.Get())).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ClusterFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library)).IsOk());
     }
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
@@ -263,7 +268,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     REQUIRE(FFileSystem::WriteTextFile(ArenaFile, FScene::MakeSceneFileText()).IsOk());
     for (const MEntity Object : FScene::GetObjectEntities(*Arena))
     {
-        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ArenaFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library.Get())).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ArenaFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library)).IsOk());
     }
     FAssetMeta ArenaMeta;
     ArenaMeta.Id = FAssetId::New();

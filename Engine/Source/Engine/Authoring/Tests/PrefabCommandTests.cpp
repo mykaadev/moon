@@ -13,6 +13,7 @@
 #include "Transactions/MTransactions.h"
 
 #include "World/FEntityRef.h"
+#include "World/MSession.h"
 
 #include <doctest/doctest.h>
 
@@ -35,9 +36,12 @@ public: // Functions
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
-        Prefabs = MakeUnique<MPrefabLibrary>(*Registry, Types);
-        Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs.Get());
-        FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs.Get()});
+        Session.Seed(*Registry);
+        Session.Seed(Types);
+        Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+        Session.Start();
+        Scene = MakeUnique<MSceneDocument>(Transactions, Types, Content, Prefabs);
+        FWorldCommands::Register(Commands, {.Types = &Types, .Prefabs = Prefabs});
         FSceneCommands::Register(Commands,
             {.GetScene = [this]() -> MSceneDocument&
         {
@@ -50,7 +54,7 @@ public: // Functions
         }});
         FPrefabCommands::Register(Commands,
             {
-                .Prefabs = Prefabs.Get(),
+                .Prefabs = Prefabs,
                 .Assets = Registry.Get(),
                 .Types = &Types,
                 .OnChanged = [this]()
@@ -117,7 +121,8 @@ public: // Variables
     MTransactions Transactions{*World, Types};
     MCommands Commands{Transactions};
     TUniquePtr<MAssetRegistry> Registry;
-    TUniquePtr<MPrefabLibrary> Prefabs;
+    MSession Session;
+    MPrefabLibrary* Prefabs = nullptr;
     TUniquePtr<MSceneDocument> Scene;
 };
 
@@ -375,7 +380,7 @@ TEST_CASE("Saving a prefab in a document of its own makes the scene's instances 
     // A second document, as an editor's prefab tab has, with a world and history of its own
     TUniquePtr<MWorld> PrefabWorld = MWorld::Create();
     MTransactions PrefabTransactions(*PrefabWorld, Test.Types);
-    MSceneDocument Prefab(PrefabTransactions, Test.Types, Test.Content, Test.Prefabs.Get());
+    MSceneDocument Prefab(PrefabTransactions, Test.Types, Test.Content, Test.Prefabs);
     REQUIRE(Prefab.Open(MSceneDocument::GetPrefabFile(Test.Content, "Prefabs/Rock")).IsOk());
     REQUIRE(Prefab.IsPrefab());
     const TResult<MEntity> Root = FWorldCommands::FindEntity(*PrefabWorld, "Rock");

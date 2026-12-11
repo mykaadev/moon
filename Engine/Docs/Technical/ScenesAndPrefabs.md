@@ -31,7 +31,7 @@ You can now select the prefab in the editor.
 
 ### 2. Make an instance
 
-`MPrefabLibrary` makes the instances. Your game gets it from the application, with `Application.Get<MPrefabLibrary>()`.
+`MPrefabLibrary` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.Get<MPrefabLibrary>()`.
 
 ```cpp
 #include "Prefabs/MPrefabLibrary.h"
@@ -234,7 +234,7 @@ Tint = "#FF8040FF"
 | Type | Responsibility |
 | --- | --- |
 | `FScene` | Reads, writes and copies entities as object files |
-| `MPrefabLibrary` | Reads prefabs and makes instances |
+| `MPrefabLibrary` | Reads prefabs and makes instances; a session subsystem |
 | `FPrefabLinkComponent` | Connects an entity of an instance to its prefab |
 
 The code is in `Engine/Source/Engine/World`, in `Scenes` and `Prefabs`.

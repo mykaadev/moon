@@ -3,10 +3,12 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 static constexpr float CheckStepTime = 1.0f / 60.0f;
@@ -20,7 +22,7 @@ static constexpr float MeshBallRadius = 10.0f;
 // A mesh thinner than this along an axis, in centimeters, is a flat card: its points make no hull, so it can only be static
 static constexpr float FlatThickness = 0.01f;
 
-TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
+TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, MComponentRegistry& Types, MJobSystem* Jobs)
 {
     TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path);
     ENGINE_RETURN_IF_ERROR(Assets);
@@ -166,10 +168,14 @@ void FPhysics3DContentCheck::ReportMeshCheck(const MPhysics3D& Physics, const FM
 }
 
 int32 FPhysics3DContentCheck::CheckHeightFields(
-    const MAssetRegistry& Assets, const MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)
+    MAssetRegistry& Assets, MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)
 {
     // The height maps are found where colliders name them: in each scene, and in each prefab placed on its own
-    MPrefabLibrary Prefabs(Assets, Types);
+    MSession Session;
+    Session.Seed(Assets);
+    Session.Seed(Types);
+    MPrefabLibrary& Prefabs = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
     TArray<FAssetId> Checked;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {

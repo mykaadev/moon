@@ -116,8 +116,6 @@ TResult<void> MApplication::StartProject()
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
     StartModules();
-    Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, GetComponentTypes());
-    Session.Seed(*Prefabs);
     ResetWorld();
     WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), *Renderer);
     if (Desc.GameSettings.IsValid())
@@ -149,6 +147,7 @@ void MApplication::StartModules()
     Session.Seed(*Window);
     Session.Seed(*Renderer);
     Session.Seed(*AssetLoader);
+    Session.Seed(GetComponentTypes());
     Session.Start(GetComponentTypes());
     FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
     if (Debug != nullptr)
@@ -361,7 +360,6 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
         ENGINE_TRACE_SCOPE("Render");
         // Each cache drops or reloads the assets whose files changed
         AssetRegistry->PollChanges();
-        Prefabs->ForgetChanged();
         Session.RunPhase(EFramePhase::BeforeRender, DeltaTime);
         Renderer->BeginFrame(DeltaTime);
         if (Desc.bDrawWorld)
@@ -495,7 +493,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     AssetLoader->ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
-    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, Prefabs.Get());
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.Get<MPrefabLibrary>());
     if (Loaded.IsOk())
     {
         // The scene's background shows where nothing is drawn

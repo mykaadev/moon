@@ -28,8 +28,11 @@ TResult<void> MCliSession::Start()
     MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
     Transactions = MakeUnique<MTransactions>(*World, Types);
     Commands.SetHistory(*Transactions);
-    Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs.Get());
+    Session.Seed(*Assets);
+    Session.Seed(Types);
+    Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs);
 
     // The same commands as the editor's; a command without --entity uses the last entity made or named
     const auto Rescan = [this]()
@@ -57,7 +60,7 @@ TResult<void> MCliSession::Start()
             .GetScene = GetScene,
             .Assets = Assets.Get(),
             .Types = &Types,
-            .Prefabs = Prefabs.Get(),
+            .Prefabs = Prefabs,
             .Meshes = Meshes.Get(),
             .ProjectFile = ProjectFile,
             .OnFilesChanged = Rescan,

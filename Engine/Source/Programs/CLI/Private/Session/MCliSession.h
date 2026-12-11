@@ -10,6 +10,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 // What a CLI run works on: the project's assets and components, the open scene, and the
@@ -74,8 +75,11 @@ private: // Variables
     /** The reader of the assets' meshes */
     TUniquePtr<MAssetLoader> Meshes;
 
-    /** The project's prefabs */
-    TUniquePtr<MPrefabLibrary> Prefabs;
+    /** The project's assets and component types, and the prefab library that finds them */
+    MSession Session;
+
+    /** The project's prefabs, a subsystem of the session */
+    MPrefabLibrary* Prefabs = nullptr;
 
     /** The open scene */
     TUniquePtr<MSceneDocument> Scene;

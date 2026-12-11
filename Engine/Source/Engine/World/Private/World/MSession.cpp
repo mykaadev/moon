@@ -17,6 +17,12 @@ void MSession::Start(const MComponentRegistry& Types)
             Subsystems.Add({.Group = Type.Group, .Phase = Type.Phase, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
         }
     }
+    Start();
+}
+
+void MSession::Start()
+{
+    ENGINE_CHECKF(!bStarted, "The session starts once.");
 
     // One that Initialize adds initializes as it joins
     bStarted = true;

@@ -34,6 +34,9 @@ public: // Functions
     /** Makes each session subsystem registered with Types that it lacks, then initializes every subsystem, in their order */
     void Start(const class MComponentRegistry& Types);
 
+    /** Initializes only the subsystems added so far, in their order, for a tool that runs a few of them */
+    void Start();
+
     /** Deinitializes every subsystem, in reverse order, then destroys them; the worlds that ran them must be gone */
     void Stop();
 
@@ -43,6 +46,10 @@ public: // Functions
     /** Adds the session subsystem SubsystemType to Group, made with Arguments; there is one of each type. It initializes at once when the session started */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
+
+    /** Adds the session subsystem SubsystemType, run in Phase of every frame, made with Arguments; there is one of each type. It initializes at once when the session started */
+    template <typename SubsystemType, typename... ArgumentTypes>
+    SubsystemType& AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Arguments);
 
     /** The subsystem or seeded object of ObjectType; a check failure when there is none */
     template <typename ObjectType>
@@ -110,6 +117,17 @@ SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argum
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
     AddEntry({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    return Result;
+}
+
+template <typename SubsystemType, typename... ArgumentTypes>
+SubsystemType& MSession::AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Arguments)
+{
+    static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
+    ENGINE_CHECKF(Find<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
+    TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
+    SubsystemType& Result = *Subsystem;
+    AddEntry({.Phase = Phase, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 

@@ -23,6 +23,7 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -43,7 +44,10 @@ public: // Functions
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
-        Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
+        Session.Seed(*Assets);
+        Session.Seed(Types);
+        Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+        Session.Start();
         const TResult<FString> SettingsText = FFileSystem::ReadTextFile(FPath::Combine(ContentDirectory(), "Settings/Outpost.toml"));
         REQUIRE(SettingsText.IsOk());
         TArray<FString> Unknown;
@@ -81,7 +85,7 @@ public: // Functions
     /** Loads the Outpost scene, as the level designer made it, into the world */
     void LoadOutpostScene()
     {
-        const TResult<int32> Loaded = FScene::Load(*World, Types, FPath::Combine(ContentDirectory(), "Scenes/Outpost/Outpost.scene"), Prefabs.Get());
+        const TResult<int32> Loaded = FScene::Load(*World, Types, FPath::Combine(ContentDirectory(), "Scenes/Outpost/Outpost.scene"), Prefabs);
         REQUIRE(Loaded.IsOk());
     }
 
@@ -185,8 +189,11 @@ public: // Variables
     /** The meshes and height maps of colliders, read from the content as the game reads them */
     TUniquePtr<MAssetLoader> Loader;
 
-    /** The project's prefabs */
-    TUniquePtr<MPrefabLibrary> Prefabs;
+    /** The project's assets and types, and the prefab library that finds them */
+    MSession Session;
+
+    /** The project's prefabs, a subsystem of the session */
+    MPrefabLibrary* Prefabs = nullptr;
 
     /** The game's settings, from the project's game settings file */
     FOutpostGameSettings Settings;
@@ -513,7 +520,9 @@ TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")
     // A crate put down in the bay is delivered
     TArray<MEntity> Cargo;
     Test.World->Each<FCargoComponent>([&Cargo](MEntity Entity, const FCargoComponent&)
-    { Cargo.Add(Entity); });
+    {
+        Cargo.Add(Entity);
+    });
     REQUIRE(!Cargo.IsEmpty());
     const FVector Bay = Test.Delivery->GetBays()[0].ComputeWorldTransform().Location;
     FOutpostTest::Teleport(Cargo[0], {Bay.X, Bay.Y, 120.0f});

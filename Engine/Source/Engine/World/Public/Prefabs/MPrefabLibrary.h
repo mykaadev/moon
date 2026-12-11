@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "World/MSubsystem.h"
 #include "World/MWorld.h"
 
 // The project's prefabs: entities set up once, with their components and children, to place
@@ -17,21 +18,22 @@
 // FPrefabLinkComponent: the prefab, where in it each entity comes from, and the instance's
 // root. Their ids derive from the root's id and that place, so they are the same each time a
 // scene opens. The library reads each prefab once, with its nested instances, into a world of
-// its own, so instances can be made and compared with it
+// its own, so instances can be made and compared with it. A subsystem of the session, which
+// forgets the prefabs before each frame draws when their files changed
 //
-//     MPrefabLibrary Prefabs(Assets, Types);
+//     MPrefabLibrary& Prefabs = Session.Get<MPrefabLibrary>();
 //     TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
-class MPrefabLibrary final
+class MPrefabLibrary final : public MSubsystem
 {
 public: // Functions
-    /** A library that finds prefab files through InAssets, and makes their entities with InTypes */
-    MPrefabLibrary(const class MAssetRegistry& InAssets, const class MComponentRegistry& InTypes);
+    /** Registers the library with Types as a subsystem of the session, run before each frame draws */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Destructor */
-    ~MPrefabLibrary();
+    /** Finds the session's asset registry, which holds the prefab files, and the component types that make their entities */
+    void Initialize(class MSession& Session) override;
 
-    MPrefabLibrary(const MPrefabLibrary&) = delete;
-    MPrefabLibrary& operator=(const MPrefabLibrary&) = delete;
+    /** Forgets every prefab read so far when a prefab, scene or data file changed in this frame, as the registry found them */
+    void OnFrame(float DeltaTime) override;
 
     /** The entity at Path in Prefab, with everything the prefab sets on it, in the library's world for the prefab; invalid when the prefab or the path is missing */
     [[nodiscard]] MEntity FindPath(FAssetId Prefab, FStringView Path);
@@ -64,9 +66,6 @@ public: // Functions
 
     /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
     void Forget();
-
-    /** Forgets every prefab read so far when a prefab, scene or data file changed in this frame, as the registry found them */
-    void ForgetChanged();
 
     /** A number that grows each time the library forgets its prefabs */
     [[nodiscard]] uint64 GetForgetCount() const { return ForgetCount; }
@@ -143,10 +142,10 @@ private: // Variables
     uint64 ForgetCount = 0;
 
     /** The project's assets */
-    const class MAssetRegistry& Assets;
+    const class MAssetRegistry* Assets = nullptr;
 
     /** The registered components */
-    const class MComponentRegistry& Types;
+    const class MComponentRegistry* Types = nullptr;
 
     /** Each prefab read so far */
     TMap<FAssetId, FLoadedPrefab> Loaded;

@@ -315,9 +315,6 @@ private: // Variables
     /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks */
     MSession Session;
 
-    /** The project's prefabs */
-    TUniquePtr<class MPrefabLibrary> Prefabs;
-
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;
 

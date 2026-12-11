@@ -9,6 +9,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Run/MMiningRun.h"
 #include "Scenes/Library/FScene.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -28,9 +29,12 @@ public: // Functions
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
-        Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
+        Session.Seed(*Assets);
+        Session.Seed(Types);
+        Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+        Session.Start();
         World = MWorld::Create(&Types);
-        REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Moon/Moon.scene"), Prefabs.Get()).IsOk());
+        REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Moon/Moon.scene"), Prefabs).IsOk());
         Run = &MMiningRun::AddSubsystems(*World, *Prefabs);
     }
 
@@ -51,8 +55,11 @@ public: // Variables
     /** The project's content */
     TUniquePtr<MAssetRegistry> Assets;
 
-    /** The project's prefabs */
-    TUniquePtr<MPrefabLibrary> Prefabs;
+    /** The project's assets and types, and the prefab library that finds them */
+    MSession Session;
+
+    /** The project's prefabs, a subsystem of the session */
+    MPrefabLibrary* Prefabs = nullptr;
 
     /** The world */
     TUniquePtr<MWorld> World;
