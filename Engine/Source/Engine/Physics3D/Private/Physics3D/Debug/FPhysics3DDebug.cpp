@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Images/Data/FGrayImage.h"
 #include "Meshes/Data/FMeshData.h"
@@ -31,19 +32,19 @@ static constexpr float ContactDrawTime = 0.5f;
 /** How far a hinge's axis is drawn each way from its joint, in centimeters */
 static constexpr float JointAxisLength = 40.0f;
 
-void FPhysics3DDebug::AddCategories(MDebugDraw& Debug)
+void FPhysics3DDebug::RegisterCategories(MDebugCategories& Categories)
 {
-    Debug.AddCategory({.Name = FString(Colliders),
+    Categories.Register({.Name = FString(Colliders),
         .Label = "Static Colliders",
         .Group = "Physics",
         .Color = FColor::FromHex(0x7DCB9A)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Bodies), .Label = "Moving Bodies", .Group = "Physics", .Color = FColor::FromHex(0x86A9F4)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
 }
 

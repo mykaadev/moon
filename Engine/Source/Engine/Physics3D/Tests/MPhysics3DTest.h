@@ -3,6 +3,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"

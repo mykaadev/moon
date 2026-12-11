@@ -1,6 +1,7 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -53,7 +54,9 @@ public: // Functions
     /** A debug drawing with the physics' categories, the static colliders switched to bShown */
     static void ShowColliders(MDebugDraw& Debug, bool bShown)
     {
-        FPhysics3DDebug::AddCategories(Debug);
+        MDebugCategories Categories;
+        FPhysics3DDebug::RegisterCategories(Categories);
+        Debug.AddCategories(Categories);
         Debug.SetShown(FPhysics3DDebug::Colliders, bShown);
     }
 };

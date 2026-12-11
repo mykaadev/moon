@@ -26,7 +26,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 <!-- stop {"id": "modules-start"} -->
 
-## [Registering, then starting](03-Modules.md#registering-then-starting)
+## [Registering](03-Modules.md#registering)
 
 <!-- stop {"id": "mod-all"} -->
 

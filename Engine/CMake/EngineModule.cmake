@@ -488,7 +488,7 @@ function(engine_project Name)
     if(ModulesPattern)
         string(REPLACE "][ ,]" "].*[ ,]" ModulesPattern "${ModulesPattern}")
         _engine_add_test(${Name}Game.Modules COMMAND ${Name}Game -ExitAfterFrames=1 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
-        set_tests_properties(${Name}Game.Modules PROPERTIES PASS_REGULAR_EXPRESSION "Started the modules:.*${ModulesPattern}")
+        set_tests_properties(${Name}Game.Modules PROPERTIES PASS_REGULAR_EXPRESSION "Registered the modules:.*${ModulesPattern}")
     endif()
 
     # Benchmark smoke test: a short benchmark that writes its report into the build folder

@@ -7,6 +7,7 @@
 #include "Misc/Library/FCheck.h"
 #include "Misc/MCommandLine.h"
 #include "Misc/TResult.h"
+#include "Modules/MRegistry.h"
 #include "Settings/SettingsTypes.h"
 #include "Settings/TSetting.h"
 #include "Strings/FString.h"
@@ -33,15 +34,17 @@ class FTomlNode;
 //     VSync = false
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers
-// later still gets them. The main thread uses the settings
-class MSettings final
+// later still gets them. A program keeps its settings with its registries, so modules register
+// theirs in Register; the program adds its own once the registries froze. The main thread uses
+// the settings
+class MSettings final : public MRegistry
 {
 public: // Functions
-    /** Empty settings */
-    MSettings() = default;
+    /** Empty settings, which take new settings at any time */
+    MSettings() { bRegistersAfterFreeze = true; }
 
     /** Destructor */
-    ~MSettings();
+    ~MSettings() override;
 
     MSettings(const MSettings&) = delete;
     MSettings& operator=(const MSettings&) = delete;

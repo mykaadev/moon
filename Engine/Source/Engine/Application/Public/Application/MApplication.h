@@ -270,8 +270,11 @@ private: // Variables
     /** The settings the application started with */
     FApplicationDesc Desc;
 
-    /** The engine's settings and the game's */
-    MSettings Settings;
+    /** The registries the linked modules fill in their Register; they outlive the UI, which draws their panels */
+    MRegistries Registries;
+
+    /** The engine's settings and the game's, kept with the registries */
+    MSettings& Settings = Registries.Get<MSettings>();
 
     /** The engine's own settings, such as r.VSync */
     FEngineSettings EngineSettings;
@@ -324,9 +327,6 @@ private: // Variables
     /** The data file of the game's settings, or invalid when the project names none */
     FAssetId GameSettings;
 
-    /** The registries the linked modules fill in their Register; they outlive the UI, which draws their panels */
-    MRegistries Registries;
-
     /** The UI layer. Lives inside the ImGui context lifetime */
     TUniquePtr<class MUIContext> UIContext;
 
@@ -336,7 +336,7 @@ private: // Variables
     /** The client Run drives, while it runs */
     class MApplicationClient* RunningClient = nullptr;
 
-    /** The modules linked into the program, in dependency order; they shut down in reverse */
+    /** The modules linked into the program, in dependency order */
     TArray<TUniquePtr<class MModule>> Modules;
 
     /** True while the loop steps the game's world */

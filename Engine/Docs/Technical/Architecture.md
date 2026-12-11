@@ -77,13 +77,13 @@ You do not write `main()`. The build makes one for each program, and it calls `R
 2. Read the [settings](SettingsAndConsole.md).
 3. Open the window, and start the renderer and the worker threads.
 4. Make a list of the files in `Content/`.
-5. Create each module, let it register its types, and start it. A module starts after the modules that it uses.
+5. Create each module and let it register its types, settings and debug categories. A module registers after the modules that it uses.
 6. Create the empty world and the UI.
 7. Create your `MGame`.
 8. Load the first scene and call `OnStart`.
 9. Run frames until something calls `RequestExit`.
 
-At the end, the engine calls `OnShutdown`, ends the world, and stops the modules in the opposite order.
+At the end, the engine calls `OnShutdown` and ends the world.
 
 ## One frame
 

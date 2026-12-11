@@ -1,4 +1,5 @@
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
@@ -385,7 +386,9 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics2DDebug::AddCategories(Debug);
+    MDebugCategories Categories;
+    FPhysics2DDebug::RegisterCategories(Categories);
+    Debug.AddCategories(Categories);
     const MEntity Wall = World->CreateEntity("Wall");
     Wall.Add<FTransformComponent>();
     Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});

@@ -12,8 +12,8 @@ class FPhysics3DDebug final
 public: // Functions
     FPhysics3DDebug() = delete;
 
-    /** Adds the physics' categories to Debug, in the colors of the debug drawing board; categories already there stay */
-    static void AddCategories(class MDebugDraw& Debug);
+    /** Registers the physics' categories in Categories, in the colors of the debug drawing board; categories already there stay */
+    static void RegisterCategories(class MDebugCategories& Categories);
 
     /**
      * Adds to Out the lines of each 3D collider of World whose category is on in Debug: static

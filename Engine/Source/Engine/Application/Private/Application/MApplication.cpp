@@ -10,6 +10,7 @@
 #include "Benchmark/MBenchmark.h"
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "DeveloperTools/MFrameCapture.h"
@@ -18,7 +19,6 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
-#include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -137,13 +137,13 @@ TResult<void> MApplication::StartProject()
 void MApplication::StartModules()
 {
     MDebugDraw* Debug = nullptr;
+    Modules = MModule::CreateLinked();
+    MModule::RegisterAll(Modules, Registries);
 #if !ENGINE_BUILD_SHIPPING
     Debug = &Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     FRenderViews::AddViews(*Debug);
+    Debug->AddCategories(Registries.Get<MDebugCategories>());
 #endif
-    Modules = MModule::CreateLinked();
-    MModule::RegisterAll(Modules, Registries);
-    MModule::StartupAll(Modules, {.Settings = Settings, .Debug = Debug});
 
     // The program's objects, which the subsystems find through the session
     Session.Seed(*Jobs);
@@ -194,7 +194,6 @@ MApplication::~MApplication()
     // it is already empty: the game's own world ended at the end of Run
     GameWorld.Reset();
     WorldRenderer.Reset();
-    MModule::ShutdownAll(Modules);
     Audio.Reset();
 #if !ENGINE_BUILD_SHIPPING
     DeveloperTools.Reset();

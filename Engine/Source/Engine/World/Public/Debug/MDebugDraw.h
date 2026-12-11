@@ -7,9 +7,9 @@
 // Debug drawing: shapes that gameplay and the engine ask for, in categories that people switch
 // on and off. A shape in a category that is off is never kept, so code can draw freely. Shapes
 // last until the next fixed step begins, so a frame without a step still shows them, or for the
-// Seconds given, counted in game time, so a paused game keeps them. The engine
-// has the physics' categories; a game adds its own. The application adds one to its session
-// outside Shipping builds, so every world finds it:
+// Seconds given, counted in game time, so a paused game keeps them. The application adds one to
+// its session outside Shipping builds, with the categories the modules registered, so every
+// world finds it:
 //
 //     if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 //     {
@@ -24,6 +24,9 @@ public: // Functions
 
     /** Adds a category; one with the same name already there stays as it is. The first mode added is on until another is chosen */
     void AddCategory(const FDebugCategory& Category);
+
+    /** Adds every category of Registered, in their order, as AddCategory does */
+    void AddCategories(const class MDebugCategories& Registered);
 
     /** Every category, in the order they were added */
     [[nodiscard]] const TArray<FDebugCategory>& GetCategories() const { return Categories; }

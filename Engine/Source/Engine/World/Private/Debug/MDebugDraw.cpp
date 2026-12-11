@@ -1,12 +1,15 @@
 #include "Debug/MDebugDraw.h"
 
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
     // Written as "not above zero", so a shape whose time is not a number goes too
     Shapes.RemoveAll([](const FDebugShape& Shape)
-    { return !(Shape.SecondsLeft > 0.0f); });
+    {
+        return !(Shape.SecondsLeft > 0.0f);
+    });
     for (FDebugShape& Shape : Shapes)
     {
         Shape.SecondsLeft -= FixedDeltaTime;
@@ -26,16 +29,28 @@ void MDebugDraw::AddCategory(const FDebugCategory& Category)
     }
 }
 
+void MDebugDraw::AddCategories(const MDebugCategories& Registered)
+{
+    for (const FDebugCategory& Category : Registered.GetAll())
+    {
+        AddCategory(Category);
+    }
+}
+
 const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
     return Categories.FindByPredicate([Name](const FDebugCategory& Category)
-    { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return Category.Name.Equals(Name, ECaseSensitivity::Insensitive);
+    });
 }
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
     return Mode.Equals(Name, ECaseSensitivity::Insensitive) || Shown.ContainsByPredicate([Name](const FString& On)
-    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return On.Equals(Name, ECaseSensitivity::Insensitive);
+    });
 }
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)
@@ -51,13 +66,17 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
         {
             // Back to the first mode, the view as it normally looks
             const FDebugCategory* const First = Categories.FindByPredicate([](const FDebugCategory& Category)
-            { return Category.bMode; });
+            {
+                return Category.bMode;
+            });
             Mode = First->Name.ToLower();
         }
         return;
     }
     const int32 Index = Shown.IndexOfByPredicate([Name](const FString& On)
-    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return On.Equals(Name, ECaseSensitivity::Insensitive);
+    });
     if (bShown && Index == IndexNone)
     {
         Shown.Add(FString(Name).ToLower());

@@ -56,9 +56,9 @@ The engine finds the assets, starts the modules, and then makes the world. The w
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "StartupAll"], "checked": "a56bdf7f40e1"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "AddCategories("], "checked": "2ff3ccfb2d2c"} -->
 
-The application makes the modules and calls each of them twice: to register what they add, such as their types and subsystems, and to start, which adds settings and debug categories. Then it seeds the session with its own objects, such as the jobs, the assets and the audio, and starts the session: it makes its registered subsystems and initializes them. Subsystems find those objects through the session.
+The application makes the modules and calls each of them once, to register what they add, such as their types, subsystems, settings and debug categories. The debug drawing starts with those categories. Then it seeds the session with its own objects, such as the jobs, the assets and the audio, and starts the session: it makes its registered subsystems and initializes them. Subsystems find those objects through the session.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

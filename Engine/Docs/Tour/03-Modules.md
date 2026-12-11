@@ -46,11 +46,11 @@ Each module file ends with this line. It defines the function that the generated
 
 [`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
 
-## Registering, then starting
+## Registering
 
-<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()", "Startup(Context)"], "checked": "3511b16098df"} -->
+<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()"], "checked": "05bfd70ceede"} -->
 
-Each module registers what it adds, its types too, and then the registries check the entries and close. Modules start only after all types are known, so a module can use the types of another one.
+Each module registers what it adds: its types, settings and debug categories too. Then the registries check the entries and close, so every type is known before the first world starts.
 
 [`Engine/Source/Engine/Core/Private/Modules/MModule.cpp`](../../Source/Engine/Core/Private/Modules/MModule.cpp)
 
@@ -72,9 +72,9 @@ These lines add the components of 3D physics. After that, scenes can load them a
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "Startup(", "IMPLEMENT_MODULE"], "checked": "27a3feffc58e"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterCategories(", "IMPLEMENT_MODULE"], "checked": "934db3d431af"} -->
 
-An engine module has the same form as a game module. Register adds the components of 3D physics and its simulation, and Startup adds its debug categories.
+An engine module has the same form as a game module. Register adds the components of 3D physics, its simulation and its debug categories.
 
 [`Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp`](../../Source/Engine/Physics3D/Private/MPhysics3DModule.cpp)
 

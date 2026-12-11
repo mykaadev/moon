@@ -82,13 +82,7 @@ Two modules must not use each other. If they do, move the code that both need in
 
 ## Add things to the engine
 
-Your module class overrides one or more of these functions:
-
-| Function | What you do in it |
-| --- | --- |
-| `Register` | Add commands, panels, components, behaviors, subsystems and other types |
-| `Startup` | Add settings and debug categories |
-| `Shutdown` | Stop what `Startup` started |
+Your module class overrides one function, `Register`. In it, you add commands, panels, components, behaviors, subsystems, settings, debug categories and other types.
 
 ### Types
 
@@ -152,19 +146,29 @@ void Register(MRegistries& Registries) override
 ### Settings
 
 ```cpp
-#include "Modules/FModuleContext.h"
 #include "Settings/MSettings.h"
 
-void Startup(const FModuleContext& Context) override
+void Register(MRegistries& Registries) override
 {
-    Wind = Context.Settings.Register<float>(
-        {.Name = "weather.Wind", .Description = "The speed of the wind"}, 5.0f);
+    static_cast<void>(Registries.Get<MSettings>().Register<float>(
+        {.Name = "weather.Wind", .Description = "The speed of the wind"}, 5.0f));
 }
-
-TSetting<float> Wind;
 ```
 
-Read the value with `Wind.Get()`. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+A subsystem finds the setting in its `Initialize`, with `Session.Get<MSettings>().Find<float>("weather.Wind")`, and reads the value with `Get()`. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+
+### Debug categories
+
+```cpp
+#include "Debug/MDebugCategories.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.Get<MDebugCategories>().Register({.Name = "weather.rain", .Label = "Rain", .Group = "Weather"});
+}
+```
+
+The category is then in the debug menus and in the `show` command. If two modules register the same name, the first one stays.
 
 ### Subsystems
 
@@ -222,10 +226,9 @@ Put panels and commands that help developers while the game runs in `Private/Dev
 
 1. The build finds each module in `Source` of the engine and of your project.
 2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
-3. The program calls `Register` on all modules, then `Startup` on all.
-4. When the program ends, it calls `Shutdown` in the opposite order.
+3. The program calls `Register` on all modules. Then the registries freeze.
 
-The command-line program of a project does not call `Startup`. Refer to [Command Line](CommandLine.md).
+The command-line program of a project calls `Register` too. Refer to [Command Line](CommandLine.md).
 
 ## Debug
 
@@ -237,7 +240,7 @@ The command-line program of a project does not call `Startup`. Refer to [Command
 | "'Weather' depends on 'EditorFramework', a KIND Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `KIND Editor`. |
 | The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
 
-At the start, the log shows the line `Started the modules:` with the modules in their order.
+At the start, the log shows the line `Registered the modules:` with the modules in their order.
 
 ## Source
 

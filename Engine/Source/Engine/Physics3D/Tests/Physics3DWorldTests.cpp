@@ -51,7 +51,9 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics3DDebug::AddCategories(Debug);
+    MDebugCategories Categories;
+    FPhysics3DDebug::RegisterCategories(Categories);
+    Debug.AddCategories(Categories);
     World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const MEntity Wall = World->CreateEntity("Wall");
     Wall.Add<FTransformComponent>();

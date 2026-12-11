@@ -4,6 +4,7 @@
 #include "Components/Data/Components.h"
 #include "Components/Library/FGeneratedChildren.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FHash.h"
@@ -41,9 +42,9 @@ void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
     });
 }
 
-void MTerrain::AddCategories(MDebugDraw& Debug)
+void MTerrain::RegisterCategories(MDebugCategories& Categories)
 {
-    Debug.AddCategory({
+    Categories.Register({
         .Name = FString(AreasCategory),
         .Label = "Areas",
         .Group = "Terrain",

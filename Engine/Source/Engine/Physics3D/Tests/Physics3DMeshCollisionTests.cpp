@@ -348,7 +348,9 @@ TEST_CASE(
 
     // The debug drawing follows the scale: the capsule is drawn 50 cm around its axis, not 25
     MDebugDraw& Debug = Test.World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics3DDebug::AddCategories(Debug);
+    MDebugCategories Categories;
+    FPhysics3DDebug::RegisterCategories(Categories);
+    Debug.AddCategories(Categories);
     Debug.SetShown(FPhysics3DDebug::Colliders, true);
     TArray<FDebugShape> Shapes;
     FPhysics3DDebug::AddColliderShapes(Debug, *Test.World, 1.0f, Shapes);

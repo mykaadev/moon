@@ -30,8 +30,8 @@ public: // Functions
     /** Registers the subsystem that worlds with a terrain make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Adds the areas overlay to Debug */
-    static void AddCategories(class MDebugDraw& Debug);
+    /** Registers the areas overlay in Categories */
+    static void RegisterCategories(class MDebugCategories& Categories);
 
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     explicit MTerrain(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);

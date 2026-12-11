@@ -17,7 +17,7 @@
 class MRegistries final
 {
 public: // Functions
-    /** Makes the registries Core owns, such as the commands */
+    /** Makes the registries Core owns: the commands and the settings */
     MRegistries();
 
     /** Destroys every registry */

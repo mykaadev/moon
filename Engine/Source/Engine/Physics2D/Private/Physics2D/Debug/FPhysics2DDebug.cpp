@@ -1,6 +1,7 @@
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics2D/Physics2DTypes.h"
@@ -10,19 +11,19 @@
 /** How long a contact stays drawn, in seconds, so a bump that lasts one step can be seen */
 static constexpr float ContactDrawTime = 0.5f;
 
-void FPhysics2DDebug::AddCategories(MDebugDraw& Debug)
+void FPhysics2DDebug::RegisterCategories(MDebugCategories& Categories)
 {
-    Debug.AddCategory({.Name = FString(Colliders),
+    Categories.Register({.Name = FString(Colliders),
         .Label = "Static Colliders",
         .Group = "Physics",
         .Color = FColor::FromHex(0x7DCB9A)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Bodies), .Label = "Moving Bodies", .Group = "Physics", .Color = FColor::FromHex(0x86A9F4)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
-    Debug.AddCategory(
+    Categories.Register(
         {.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
 }
 

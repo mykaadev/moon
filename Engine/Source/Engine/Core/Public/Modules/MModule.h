@@ -5,9 +5,8 @@
 // The startup code of a module. A module that registers descs, types or services has one class
 // derived from MModule, in its Private/M<Module>Module.cpp, declared there with IMPLEMENT_MODULE.
 // The build finds that file, and each program makes one of every module it links, in dependency
-// order: a module registers and starts after the modules it depends on, and shuts down before
-// them. Nothing else names the module. Register is the hook a module fills; Startup stays until
-// the services become session subsystems
+// order: a module registers after the modules it depends on. Nothing else names the module.
+// Register is the one hook a module fills
 //
 //     // Audio/Private/MAudioModule.cpp
 //     class MAudioModule final : public MModule
@@ -25,27 +24,15 @@ public: // Functions
 
     /**
      * Calls Register on each of Modules, in their order, then checks the registries and freezes them; every program
-     * calls it once, the command-line tool and tests too, before anything reads the registries
+     * calls it once, the command-line tool and tests too, before anything reads the registries. Logs the modules' names
      */
     static void RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, class MRegistries& Registries);
-
-    /** Starts each of Modules with Context, in their order, and logs their names */
-    static void StartupAll(const TArray<TUniquePtr<MModule>>& Modules, const struct FModuleContext& Context);
-
-    /** Shuts each of Modules down, in reverse order, and destroys them */
-    static void ShutdownAll(TArray<TUniquePtr<MModule>>& Modules);
 
     /** Destroys the module */
     virtual ~MModule() = default;
 
     /** Adds the module's descs, such as its commands and component types, to Registries, found by type; it makes only the registries it owns and calls no service */
     virtual void Register(class MRegistries& /*Registries*/) {}
-
-    /** Starts the module once the application's services exist, such as by registering its scene subsystems or adding session subsystems */
-    virtual void Startup(const struct FModuleContext& /*Context*/) {}
-
-    /** Stops the module, after the last world has ended and before the application's services go */
-    virtual void Shutdown() {}
 
     /** The module's name, as its engine_module line gives it */
     [[nodiscard]] const FString& GetName() const { return Name; }
