@@ -19,8 +19,8 @@ public: // Functions
     explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
         : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
-          World(MWorld::Create()),
-          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Loader.Get()))
+          World(MakeWorld(Session, Jobs, *Loader)),
+          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>();
@@ -42,6 +42,17 @@ public: // Functions
         const MEntity Ground = Make("Ground", {0.0f, 0.0f, Height - Size.Z * 0.5f});
         Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = Size});
         return Ground;
+    }
+
+    /** A world whose session holds Loader, and Jobs when not null */
+    [[nodiscard]] static TUniquePtr<MWorld> MakeWorld(MSession& Session, MJobSystem* Jobs, MAssetLoader& Loader)
+    {
+        Session.Seed(Loader);
+        if (Jobs != nullptr)
+        {
+            Session.Seed(*Jobs);
+        }
+        return MWorld::Create(nullptr, EWorldKind::Game, &Session);
     }
 
     /** Takes Steps fixed steps */
@@ -161,6 +172,9 @@ public: // Variables
 
     /** The meshes and height maps of colliders, which tests add */
     TUniquePtr<MAssetLoader> Loader;
+
+    /** The session the physics finds the loader and the jobs in */
+    MSession Session;
 
     /** The world */
     TUniquePtr<MWorld> World;

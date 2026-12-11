@@ -30,10 +30,10 @@ public: // Functions
     /** Registers the subsystem that worlds with a terrain make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
-    explicit MTerrain(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
+    /** A subsystem with no terrains yet */
+    MTerrain() = default;
 
-    /** Without jobs and a loader of its own, builds on the session's jobs and keeps its data in the session's loader */
+    /** Builds on the session's jobs, or at once without them, and keeps the data it makes in the session's loader */
     void Initialize(class MSession& Session) override;
 
     /** Waits for the builds still running, and lets go of the data every terrain holds */

@@ -16,8 +16,9 @@ void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 
 void MSoundPlayer::Initialize(MSession& Session)
 {
-    Audio = &Session.Get<MAudio>();
-    Assets = &Session.Get<MAssetRegistry>();
+    // Without the audio or the assets, the player plays nothing
+    Assets = Session.Find<MAssetRegistry>();
+    Audio = Assets != nullptr ? Session.Find<MAudio>() : nullptr;
 }
 
 MSoundPlayer::~MSoundPlayer()

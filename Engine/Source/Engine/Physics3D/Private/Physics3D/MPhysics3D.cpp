@@ -33,27 +33,16 @@ void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types)
     });
 }
 
-MPhysics3D::MPhysics3D(MJobSystem* InJobs, MAssetLoader* InLoader)
-    : Jobs(InJobs),
-      Collisions(MakeUnique<MCollisions>(InJobs, InLoader))
+MPhysics3D::MPhysics3D()
 {
-    MakePhysicsWorld();
     LayerNames.Add("Default");
 }
 
 void MPhysics3D::Initialize(MSession& Session)
 {
-    // The Box3D world has no bodies yet, so it is made again to split its step over the jobs
-    if (Jobs == nullptr)
-    {
-        Jobs = Session.Find<MJobSystem>();
-        Collisions = MakeUnique<MCollisions>(Jobs, Session.Find<MAssetLoader>());
-        if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
-        {
-            b3DestroyWorld(b3LoadWorldId(WorldId));
-            MakePhysicsWorld();
-        }
-    }
+    Jobs = Session.Find<MJobSystem>();
+    Collisions = MakeUnique<MCollisions>(Jobs, Session.Find<MAssetLoader>());
+    MakePhysicsWorld();
 }
 
 void MPhysics3D::MakePhysicsWorld()

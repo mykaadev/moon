@@ -46,6 +46,7 @@ public: // Functions
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
         Session.Seed(*Assets);
         Session.Seed(Types);
+        Session.Seed(*Loader);
         Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
         Session.Start();
         const TResult<FString> SettingsText = FFileSystem::ReadTextFile(FPath::Combine(ContentDirectory(), "Settings/Outpost.toml"));
@@ -54,15 +55,15 @@ public: // Functions
         REQUIRE(FPropertyText::Read(FReflection::GetStruct<FOutpostGameSettings>(), &Settings, SettingsText.GetValue(), "OutpostGameSettings", &Unknown).IsOk());
         CHECK(Unknown.IsEmpty());
 
-        World = MWorld::Create();
-        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
-        World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, Loader.Get());
+        World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics);
+        World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     }
 
     /** Adds the scatters' subsystem, which places the rocks as the world starts */
     void AddScatter()
     {
-        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
+        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics);
     }
 
     /** Adds the delivery job, which counts the cargo from the first step */

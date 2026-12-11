@@ -28,13 +28,13 @@ public: // Functions
     /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /**
-     * A physics world with no bodies yet. With Jobs, Box2D splits its work over the job system's
-     * threads; the results do not depend on how many there are
-     */
-    explicit MPhysics2D(class MJobSystem* InJobs = nullptr);
+    /** A physics subsystem whose world Initialize makes */
+    MPhysics2D() = default;
 
-    /** Without jobs of its own, takes the session's, which then split the physics' work over threads */
+    /**
+     * Makes the physics world, with no bodies yet. With the session's jobs, Box2D splits its work
+     * over their threads; the results do not depend on how many there are
+     */
     void Initialize(class MSession& Session) override;
 
     /** Destroys the bodies and the physics world */

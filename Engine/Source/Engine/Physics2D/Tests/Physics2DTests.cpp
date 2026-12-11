@@ -14,8 +14,8 @@ class FPhysicsTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity, on Plane */
     explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr, EScenePlane Plane = EScenePlane::TopDown)
-        : World(MWorld::Create()),
-          Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
+        : World(MakeWorld(Session, Jobs)),
+          Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.Add<FSceneSettingsComponent>({.Plane = Plane});
@@ -29,6 +29,16 @@ public: // Functions
         Entity.Add<FTransformComponent>();
         Entity.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane(Position);
         return Entity;
+    }
+
+    /** A world whose session holds Jobs, when not null */
+    [[nodiscard]] static TUniquePtr<MWorld> MakeWorld(MSession& Session, MJobSystem* Jobs)
+    {
+        if (Jobs != nullptr)
+        {
+            Session.Seed(*Jobs);
+        }
+        return MWorld::Create(nullptr, EWorldKind::Game, &Session);
     }
 
     /** Takes Steps fixed steps */
@@ -73,6 +83,9 @@ public: // Functions
     }
 
 public: // Variables
+    /** The session the physics finds the jobs in */
+    MSession Session;
+
     /** The world */
     TUniquePtr<MWorld> World;
 

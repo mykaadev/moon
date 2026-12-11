@@ -36,19 +36,10 @@ void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
     });
 }
 
-MTerrain::MTerrain(MJobSystem* InJobs, MAssetLoader* InLoader)
-    : Jobs(InJobs),
-      Loader(InLoader)
-{
-}
-
 void MTerrain::Initialize(MSession& Session)
 {
-    if (Jobs == nullptr && Loader == nullptr)
-    {
-        Jobs = Session.Find<MJobSystem>();
-        Loader = Session.Find<MAssetLoader>();
-    }
+    Jobs = Session.Find<MJobSystem>();
+    Loader = Session.Find<MAssetLoader>();
 }
 
 MTerrain::~MTerrain()

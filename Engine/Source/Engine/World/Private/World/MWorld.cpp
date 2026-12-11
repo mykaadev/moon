@@ -8,6 +8,12 @@ TAtomic<uint64> MWorld::NextSerial;
 MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind, MSession* InSession)
     : Types(InTypes), Kind(InKind), Session(InSession)
 {
+    if (Session == nullptr)
+    {
+        EmptySession = MakeUnique<MSession>();
+        Session = EmptySession.Get();
+    }
+
     // The indexes follow the ids and parents that go away, however they go
     Connections.Add(Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this));
     Connections.Add(Registry.on_destroy<FParentComponent>().connect<&MWorld::OnParentRemoved>(*this));
@@ -61,10 +67,7 @@ void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
 {
     MSubsystem& Subsystem = *Entry.Subsystem;
     NewSubsystems.Add(MoveTemp(Entry));
-    if (Session != nullptr)
-    {
-        Subsystem.Initialize(*Session);
-    }
+    Subsystem.Initialize(*Session);
 }
 
 void MWorld::SetPaused(bool bPaused)
@@ -125,11 +128,11 @@ MWorld::~MWorld()
     Removed.Clear();
 
     // The subsystems deinitialize in the reverse order they joined, while the session still exists
-    for (int32 Index = NewSubsystems.Num() - 1; Session != nullptr && Index >= 0; --Index)
+    for (int32 Index = NewSubsystems.Num() - 1; Index >= 0; --Index)
     {
         NewSubsystems[Index].Subsystem->Deinitialize();
     }
-    for (int32 Index = Subsystems.Num() - 1; Session != nullptr && Index >= 0; --Index)
+    for (int32 Index = Subsystems.Num() - 1; Index >= 0; --Index)
     {
         Subsystems[Index].Subsystem->Deinitialize();
     }

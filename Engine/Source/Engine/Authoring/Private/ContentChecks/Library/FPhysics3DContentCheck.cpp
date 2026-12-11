@@ -4,6 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Jobs/MJobSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -53,8 +54,14 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     }
 
     // Each mesh stands in a row, static, with a dynamic copy beside it that falls freely
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, &Loader);
+    MSession Session;
+    Session.Seed(Loader);
+    if (Jobs != nullptr)
+    {
+        Session.Seed(*Jobs);
+    }
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     TArray<FMeshCheck> Checks;
     float Cursor = 0.0f;
     for (const FAssetEntry& Entry : Meshes)
@@ -226,8 +233,10 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
     Frame.Scale = FVector::One();
     const FVector Up = Frame.Rotation.RotateVector(FVector::Up());
 
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, &Loader);
+    MSession Session;
+    Session.Seed(Loader);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     MEntity Field = World->CreateEntity("Field");
     Field.Add<FTransformComponent>().Local = Place;
     Field.Add<FCollider3DComponent>(Placed);

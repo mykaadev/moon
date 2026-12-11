@@ -77,10 +77,11 @@ public: // Functions
     explicit FScatterWorld(const FVector& Origin)
         : Registry(MAssetRegistry::Create("ScatterTests-NoContent").StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
-          World(MWorld::Create(nullptr, EWorldKind::Edit))
+          World(MWorld::Create(nullptr, EWorldKind::Edit, &Session))
     {
-        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
-        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics, TSetting<float>());
+        Session.Seed(*Loader);
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics);
+        World->AddSubsystem<MScatter>(ETickGroup::PrePhysics);
         Loader->AddHeightMap(Heights, FScatterTest::MakeHeights(false));
         Terrain = World->CreateEntity("Ground");
         Terrain.Add<FTransformComponent>().Local.Location = Origin;
@@ -99,6 +100,9 @@ public: // Variables
 
     /** Holds the heights and the ground made from them */
     TUniquePtr<MAssetLoader> Loader;
+
+    /** The session the subsystems find the loader in */
+    MSession Session;
 
     /** The world */
     TUniquePtr<MWorld> World;

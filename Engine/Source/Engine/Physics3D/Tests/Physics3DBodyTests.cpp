@@ -161,8 +161,10 @@ TEST_CASE("An editor's world gives generated entities no bodies, except height f
     MAssetLoader Loader(*Registry, nullptr);
     const FAssetId Flat = FAssetId::New();
     Loader.AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {0, 0, 0, 0}});
-    const TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit);
-    MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, &Loader);
+    MSession Session;
+    Session.Seed(Loader);
+    const TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit, &Session);
+    MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const auto MakeGenerated = [&World](FVector Location, const FCollider3DComponent& Collider)
     {
         const MEntity Entity = World->CreateEntity("Generated");

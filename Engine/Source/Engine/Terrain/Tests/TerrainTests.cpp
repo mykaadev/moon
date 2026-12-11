@@ -18,9 +18,10 @@ public: // Functions
     FTerrainTest()
         : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
-          World(MWorld::Create(nullptr, EWorldKind::Edit))
+          World(MWorld::Create(nullptr, EWorldKind::Edit, &Session))
     {
-        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Loader.Get());
+        Session.Seed(*Loader);
+        World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics);
         FGrayImage Image{.Width = 9, .Height = 9};
         Image.Pixels.SetNum(81);
         for (int32 Index = 0; Index < 81; ++Index)
@@ -53,6 +54,9 @@ public: // Variables
 
     /** Holds the heights, and what the terrain makes */
     TUniquePtr<MAssetLoader> Loader;
+
+    /** The session the subsystems find the loader in */
+    MSession Session;
 
     /** The world */
     TUniquePtr<MWorld> World;
@@ -137,8 +141,8 @@ TEST_CASE("MTerrain in two worlds shares their data, and a change or a world goi
 {
     FTerrainTest Test;
     Test.World->EditUpdate(0.0f);
-    TUniquePtr<MWorld> Other = MWorld::Create(nullptr, EWorldKind::Edit);
-    Other->AddSubsystem<MTerrain>(ETickGroup::PrePhysics, nullptr, Test.Loader.Get());
+    TUniquePtr<MWorld> Other = MWorld::Create(nullptr, EWorldKind::Edit, &Test.Session);
+    Other->AddSubsystem<MTerrain>(ETickGroup::PrePhysics);
     const MEntity Copy = Other->CreateEntity("Ground");
     Copy.Add<FTransformComponent>();
     Copy.Add<FTerrainComponent>(Test.Terrain.Get<FTerrainComponent>());
@@ -181,7 +185,7 @@ TEST_CASE("MTerrain's collider splits each cell along the same diagonal as the g
 {
     // A checker of low and high pixels, so the two diagonals of every cell give far apart heights between them
     FTerrainTest Test;
-    MPhysics3D& Physics = Test.World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, Test.Loader.Get());
+    MPhysics3D& Physics = Test.World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     FGrayImage Checker{.Width = 9, .Height = 9};
     for (int32 Index = 0; Index < 81; ++Index)
     {

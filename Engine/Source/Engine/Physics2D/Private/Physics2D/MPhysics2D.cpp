@@ -25,24 +25,10 @@ void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
     });
 }
 
-MPhysics2D::MPhysics2D(MJobSystem* InJobs)
-    : Jobs(InJobs)
-{
-    MakePhysicsWorld();
-}
-
 void MPhysics2D::Initialize(MSession& Session)
 {
-    // The Box2D world has no bodies yet, so it is made again to split its step over the jobs
-    if (Jobs == nullptr)
-    {
-        Jobs = Session.Find<MJobSystem>();
-        if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
-        {
-            b2DestroyWorld(b2LoadWorldId(WorldId));
-            MakePhysicsWorld();
-        }
-    }
+    Jobs = Session.Find<MJobSystem>();
+    MakePhysicsWorld();
 }
 
 void MPhysics2D::MakePhysicsWorld()

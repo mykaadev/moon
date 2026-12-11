@@ -34,15 +34,15 @@ public: // Functions
     /** Registers the subsystem with Types, which worlds and the editor's worlds make with their first Body 3D or Collider 3D */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /**
-     * A physics world with no bodies yet. With Jobs, Box3D splits its work over the job
-     * system's threads; the results do not depend on how many there are. Loader reads the
-     * meshes of Mesh colliders and the images of height fields; without it, those colliders
-     * have no shape
-     */
-    explicit MPhysics3D(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
+    /** A physics subsystem whose world Initialize makes */
+    MPhysics3D();
 
-    /** Without jobs and a loader of its own, takes the session's: the jobs split its work, the loader shapes its colliders */
+    /**
+     * Makes the physics world, with no bodies yet. With the session's jobs, Box3D splits its work
+     * over their threads; the results do not depend on how many there are. The session's loader
+     * reads the meshes of Mesh colliders and the images of height fields; without it, those
+     * colliders have no shape
+     */
     void Initialize(class MSession& Session) override;
 
     /** Destroys the bodies, the physics world, and the shapes made from assets */

@@ -34,7 +34,8 @@ class MWorld final
 public: // Functions
     /**
      * An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed.
-     * With Session, it initializes its own with it, and a Game world runs the session's subsystems too. Both must outlive the world
+     * Its own initialize with Session, or with an empty session when null; a Game world runs the session's subsystems too.
+     * Both must outlive the world
      */
     [[nodiscard]] static TUniquePtr<MWorld> Create(
         const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game, class MSession* Session = nullptr);
@@ -415,8 +416,11 @@ private: // Variables
     /** What the world is for */
     EWorldKind Kind = EWorldKind::Game;
 
-    /** The session the world's subsystems initialize with, whose subsystems a game world runs too; or null */
+    /** The session the world's subsystems initialize with, whose subsystems a game world runs too */
     class MSession* Session = nullptr;
+
+    /** The empty session of a world made without one */
+    TUniquePtr<class MSession> EmptySession;
 
     /** Entities to destroy at the end of the step */
     TArray<MEntity> PendingDestroys;

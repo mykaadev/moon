@@ -19,7 +19,7 @@ void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types)
 
 void MFlipbooks::Initialize(MSession& Session)
 {
-    Library = &Session.Get<MFlipbookLibrary>();
+    Library = Session.Find<MFlipbookLibrary>();
 }
 
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)

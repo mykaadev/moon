@@ -30,10 +30,7 @@ public: // Functions
     /** Registers the setting scatter.Density with Settings, which multiplies the density of every scatter */
     static void RegisterSettings(class MSettings& Settings);
 
-    /** A subsystem that multiplies every scatter's density by InDensity, or by 1 when it is empty */
-    explicit MScatter(TSetting<float> InDensity = {});
-
-    /** Without a density of its own, reads the session's scatter.Density */
+    /** Multiplies every scatter's density by the session's scatter.Density, or by 1 when the session has no settings */
     void Initialize(class MSession& Session) override;
 
     void OnStart(class MWorld& World) override;

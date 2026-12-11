@@ -15,7 +15,7 @@ public: // Functions
     /** Registers the subsystem with Types, which worlds make with their first Flipbook */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Finds the session's flipbook library, which it plays the flipbooks of */
+    /** Finds the session's flipbook library, which it plays the flipbooks of; without one, it plays none */
     void Initialize(class MSession& Session) override;
 
     /** Moves each flipbook on by DeltaTime and sets its sprite's frame */
@@ -26,6 +26,6 @@ private:
     static void ShowFrames(MWorld& World, class MFlipbookLibrary& Library);
 
 private: // Variables
-    /** Where the flipbooks are read from; null without a session, which leaves the sprites as they are */
+    /** Where the flipbooks are read from; null when the session has none, which leaves the sprites as they are */
     class MFlipbookLibrary* Library = nullptr;
 };

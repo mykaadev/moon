@@ -41,16 +41,11 @@ void MScatter::RegisterSettings(MSettings& Settings)
     static_cast<void>(Settings.Register<float>(Desc, 1.0f));
 }
 
-MScatter::MScatter(TSetting<float> InDensity)
-    : Density(InDensity)
-{
-}
-
 void MScatter::Initialize(MSession& Session)
 {
-    if (!Density.IsValid())
+    if (const MSettings* const Settings = Session.Find<MSettings>())
     {
-        Density = Session.Get<MSettings>().Find<float>(DensityName);
+        Density = Settings->Find<float>(DensityName);
     }
 }
 

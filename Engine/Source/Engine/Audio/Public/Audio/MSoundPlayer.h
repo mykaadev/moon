@@ -8,7 +8,7 @@
 // Plays the sounds of a world, which its behaviors name as sound cues; it loads each sound
 // once. The listener stands at the world's camera. Its sounds hold while the world is paused,
 // and stop when the world goes. It plays through the audio of its world's session; a world
-// without a session plays nothing
+// without the session's audio plays nothing
 //
 //     if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
 //     {
@@ -23,7 +23,7 @@ public: // Functions
     /** A player that plays nothing until Initialize */
     MSoundPlayer() = default;
 
-    /** Finds the session's audio, which plays the sounds, and its assets, which hold their files */
+    /** Finds the session's audio, which plays the sounds, and its assets, which hold their files; without both, it plays nothing */
     void Initialize(class MSession& Session) override;
 
     /** Stops the world's sounds */
@@ -68,10 +68,10 @@ private:
     [[nodiscard]] TSharedPtr<MSound> Find(const TAssetRef<MSound>& Reference);
 
 private: // Variables
-    /** Plays the sounds; null without a session */
+    /** Plays the sounds; null when the session has no audio or assets */
     class MAudio* Audio = nullptr;
 
-    /** Finds the sounds' files; null without a session */
+    /** Finds the sounds' files; null when the session has none */
     const class MAssetRegistry* Assets = nullptr;
 
     /** The sounds loaded so far, by asset id; null for one that failed */

@@ -21,7 +21,8 @@ public: // Functions
 
     /**
      * Runs once when Session starts or when the subsystem joins a started session; a scene subsystem's world runs it
-     * as it makes the subsystem, when the world has a session. Session finds the program's other services
+     * as it makes the subsystem. Session finds the program's other services; a scene subsystem finds them with Find
+     * and works without the missing ones, as a tool's world may have none
      */
     virtual void Initialize([[maybe_unused]] class MSession& Session) {}
 

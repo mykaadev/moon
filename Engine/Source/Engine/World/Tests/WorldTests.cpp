@@ -679,3 +679,30 @@ TEST_CASE("The view camera is the active camera of highest priority on an active
     High.Edit<FCameraComponent>().bActive = false;
     CHECK(World->FindViewCamera() == Low);
 }
+
+// A world subsystem that finds the seeded clock, and works without it
+class MClockReader final : public MSubsystem
+{
+public: // Functions
+    void Initialize(MSession& Session) override
+    {
+        bInitialized = true;
+        Clock = Session.Find<FTestClock>();
+    }
+
+public: // Variables
+    /** True once Initialize ran */
+    bool bInitialized = false;
+
+    /** The clock it found, or null */
+    FTestClock* Clock = nullptr;
+};
+
+TEST_CASE("A world made without a session initializes its subsystems with an empty one")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MClockReader& Reader = World->AddSubsystem<MClockReader>(ETickGroup::PrePhysics);
+    CHECK(Reader.bInitialized);
+    CHECK(Reader.Clock == nullptr);
+    World->Update(0.1f);
+}
