@@ -31,8 +31,12 @@ public: // Functions
     MAudio(const MAudio&) = delete;
     MAudio& operator=(const MAudio&) = delete;
 
-    /** Opens the default audio device, without which the audio plays silently, and finds the session's asset registry */
+    /** Opens the default audio device, without which the audio plays silently, finds the session's asset registry,
+     *  and takes its volumes from the session's settings */
     void Initialize(class MSession& Session) override;
+
+    /** Takes the volumes again after a setting of FAudioSettings changed */
+    void OnSettingsChanged(const struct FStructInfo& Struct) override;
 
     /** Stops every sound and closes the device */
     void Deinitialize() override;
@@ -71,10 +75,6 @@ public: // Functions
 
     /** How loud every sound plays, from 0 to 1 */
     [[nodiscard]] float GetMasterVolume() const { return MasterVolume; }
-
-    /** The buses every application has, each with a volume setting: audio.MusicVolume, audio.EffectsVolume and
-     *  audio.UIVolume */
-    static constexpr FStringView StandardBuses[] = {"Music", "Effects", "UI"};
 
     /** Sets how loud the sounds of the bus Bus play, from 0 to 1, such as "Music" */
     void SetBusVolume(FStringView Bus, float Volume);
@@ -135,6 +135,9 @@ private: // Types
     };
 
 private:
+    /** Sets the master and bus volumes from the session's FAudioSettings, when the session has settings */
+    void ApplySettings();
+
     /** Stops every sound, closes the device and stops SDL's audio when this object started it */
     void Close();
 
@@ -183,6 +186,9 @@ private: // Variables
 
     /** The session's asset registry, whose changed sound files are forgotten each frame; null before Initialize */
     const class MAssetRegistry* AssetRegistry = nullptr;
+
+    /** The session's settings, which hold FAudioSettings; null without settings or before Initialize */
+    const class MSettings* Settings = nullptr;
 
     /** Loaded sounds, by asset */
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;

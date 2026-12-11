@@ -136,7 +136,6 @@ void MApplication::StartSession()
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
     Session.Start(GetComponentTypes());
-    FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
     if (MDebugDraw* const Debug = Session.Find<MDebugDraw>())
     {
         FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);

@@ -3,7 +3,6 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Data/FEngineSettings.h"
 #include "Assets/MAssetRegistry.h"
-#include "Audio/MAudio.h"
 #include "Components/MComponentRegistry.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -67,15 +66,6 @@ void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc&
     const FString DefaultLogLevel = LogLevels.Names[LogLevels.Find(static_cast<int64>(FLog::GetMinimumLevel()))];
     Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
     Out.DebugShow = Settings.Register<FString>({.Name = "debug.Show", .Description = "The debug drawing that is on, such as colliders,contacts; the console's show switches it"}, FString());
-    Out.Volume = Settings.Register<float>({.Name = "audio.Volume", .Description = "How loud every sound plays, from 0 (silent) to 1"}, 1.0f);
-
-    // The standard buses: music, effects and the UI's sounds, each with its own volume
-    for (const FStringView Bus : MAudio::StandardBuses)
-    {
-        const FString Name = FString::Format("audio.{}Volume", Bus);
-        const FString Description = FString::Format("How loud the sounds of the {} bus play, from 0 (silent) to 1", Bus);
-        Out.BusVolumes.Add(Settings.Register<float>({.Name = Name, .Description = Description}, 1.0f));
-    }
 
     // A setting's first value does not run OnChanged, so the log level is applied here
     if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
@@ -106,24 +96,6 @@ void FApplicationSettings::ConnectRenderer(MSettings& Settings, const FEngineSet
     {
         Renderer.SetLodError(Setting.Get());
     });
-}
-
-void FApplicationSettings::ConnectAudio(MSettings& Settings, const FEngineSettings& Values, MAudio& Audio)
-{
-    Audio.SetMasterVolume(Values.Volume.Get());
-    Settings.SetOnChanged("audio.Volume", [&Audio, Setting = Values.Volume]()
-    {
-        Audio.SetMasterVolume(Setting.Get());
-    });
-    for (int32 Index = 0; Index < Values.BusVolumes.Num(); ++Index)
-    {
-        const FStringView Bus = MAudio::StandardBuses[Index];
-        Audio.SetBusVolume(Bus, Values.BusVolumes[Index].Get());
-        Settings.SetOnChanged(FString::Format("audio.{}Volume", Bus), [&Audio, Bus, Setting = Values.BusVolumes[Index]]()
-        {
-            Audio.SetBusVolume(Bus, Setting.Get());
-        });
-    }
 }
 
 void FApplicationSettings::ConnectDebugDraw(MSettings& Settings, const FEngineSettings& Values, MDebugDraw& Debug)

@@ -25,9 +25,6 @@ public: // Functions
     /** Gives Renderer the values of the r. settings, then each later change of one to its own setter. Renderer must outlive the changes */
     static void ConnectRenderer(class MSettings& Settings, const struct FEngineSettings& Values, class MRenderer& Renderer);
 
-    /** Gives Audio the values of the audio. settings, then each later change of one to its own setter. Audio must outlive the changes */
-    static void ConnectAudio(class MSettings& Settings, const struct FEngineSettings& Values, class MAudio& Audio);
-
     /** Gives Debug the debug drawing that debug.Show names, now and after each change. Debug must outlive the changes */
     static void ConnectDebugDraw(class MSettings& Settings, const struct FEngineSettings& Values, class MDebugDraw& Debug);
 
