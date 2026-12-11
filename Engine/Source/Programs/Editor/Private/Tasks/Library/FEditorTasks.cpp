@@ -5,14 +5,14 @@
 #include "Commands/MCommands.h"
 #include "Console/MConsole.h"
 #include "MEditor.h"
+#include "Panels/MEditorTool.h"
 #include "Tasks/MTasksTool.h"
 
 static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
 
-void FEditorTasks::Register(MEditor& Editor)
+void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    MCommands& Commands = Editor.GetCommands();
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "task.list",
         .Title = "List Background Tasks",
         .Category = "Task",
@@ -23,7 +23,7 @@ void FEditorTasks::Register(MEditor& Editor)
         return FCommandResult{.Message = Describe(GetData(Editor))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "task.cancel",
         .Title = "Cancel Background Task",
         .Category = "Task",

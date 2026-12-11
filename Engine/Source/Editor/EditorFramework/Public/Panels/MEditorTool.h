@@ -1,15 +1,16 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 #include "UI/Data/FUIPanelDesc.h"
 
 // A tool of the editor, such as the Viewport, the Content Browser or the builds. The editor makes each
 // registered tool when it starts and destroys them in reverse order when it stops; a tool
-// registers its panels when it is made, and they go with it
+// registers its panels and commands when it is made, and they go with it
 class MEditorTool
 {
 public: // Functions
-    /** Removes the panels that the tool registered */
+    /** Removes the commands and the panels that the tool registered */
     virtual ~MEditorTool();
 
     MEditorTool(const MEditorTool&) = delete;
@@ -24,12 +25,12 @@ public: // Functions
     /** Draws what the tool shows into its pictures, once per frame after the panels were laid out; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 
+    /** Registers the command Desc, which the tool removes when it goes */
+    void RegisterCommand(FCommandDesc Desc);
+
 protected:
-    /** A tool whose panels go into InPanels */
-    explicit MEditorTool(class MUIPanelRegistry& InPanels)
-        : Panels(InPanels)
-    {
-    }
+    /** A tool of the editor InEditor, whose panels and commands go into the editor's registries */
+    explicit MEditorTool(class MEditorContext& InEditor);
 
     /** Registers the panel Desc, which the tool removes when it goes */
     void RegisterPanel(FUIPanelDesc Desc);
@@ -38,6 +39,12 @@ private: // Variables
     /** The registry that holds the tool's panels */
     class MUIPanelRegistry& Panels;
 
+    /** The registry that holds the tool's commands */
+    class MCommands& Commands;
+
     /** The ids of the panels that the tool registered */
     TArray<FName> PanelIds;
+
+    /** The ids of the commands that the tool registered */
+    TArray<FString> CommandIds;
 };

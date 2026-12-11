@@ -8,13 +8,12 @@
 #include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Properties/UI/SPropertyGrid.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-    FProjectSettings::RegisterCommands(Data, Editor);
+    FProjectSettings::RegisterCommands(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
@@ -29,11 +28,6 @@ SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
         Draw();
     },
     });
-}
-
-SProjectSettingsPanel::~SProjectSettingsPanel()
-{
-    FProjectSettings::UnregisterCommands(Editor);
 }
 
 void SProjectSettingsPanel::Draw()

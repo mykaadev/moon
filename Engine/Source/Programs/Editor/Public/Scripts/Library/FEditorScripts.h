@@ -17,8 +17,8 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait, script.key, script.type, script.expect and capture.screenshot */
-    static void Register(class MEditor& Editor);
+    /** Registers script.run, script.wait, script.key, script.type, script.expect and capture.screenshot through Tool */
+    static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
      *  a line failed. A ReportPath gets the report once it ran, or when it cannot start. Fails while another file

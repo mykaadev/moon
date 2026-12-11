@@ -23,9 +23,6 @@ public: // Functions
     /** The Outliner of InEditor */
     explicit SOutlinerPanel(class MEditor& InEditor);
 
-    /** Stops what the tool started */
-    ~SOutlinerPanel() override;
-
 private:
     /** Draws the panel */
     void Draw();

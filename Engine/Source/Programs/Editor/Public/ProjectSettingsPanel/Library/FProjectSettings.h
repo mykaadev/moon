@@ -11,11 +11,8 @@ class FProjectSettings final
 public: // Functions
     FProjectSettings() = delete;
 
-    /** Registers settings.open, which shows a section */
-    static void RegisterCommands(FProjectSettingsData& Data, class MEditor& Editor);
-
-    /** Removes it */
-    static void UnregisterCommands(class MEditor& Editor);
+    /** Registers settings.open, which shows a section, through Tool */
+    static void RegisterCommands(class MEditorTool& Tool, FProjectSettingsData& Data, class MEditor& Editor);
 
     /** Shows the window on the section that Section names, such as "Rendering", "keyboard" or "\"Scenes & Startup\"" */
     static void Show(FProjectSettingsData& Data, class MEditor& Editor, FStringView Section);

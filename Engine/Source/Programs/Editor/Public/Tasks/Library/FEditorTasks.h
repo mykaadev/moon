@@ -14,8 +14,8 @@ class FEditorTasks final
 public: // Functions
     FEditorTasks() = delete;
 
-    /** Registers task.list and task.cancel */
-    static void Register(class MEditor& Editor);
+    /** Registers task.list and task.cancel through Tool */
+    static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Adds Task to the list with the next number, which it returns */
     static int32 Start(FEditorTaskData& Data, FEditorTask Task);

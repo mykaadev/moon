@@ -13,11 +13,8 @@ class FOutliner final
 public: // Functions
     FOutliner() = delete;
 
-    /** Registers the Outliner's commands, such as outliner.rename (F2), which act on Data */
-    static void RegisterCommands(FOutlinerData& Data, class MEditor& Editor);
-
-    /** Removes the Outliner's commands */
-    static void UnregisterCommands(class MEditor& Editor);
+    /** Registers the Outliner's commands, such as outliner.rename (F2), through Tool; they act on Data */
+    static void RegisterCommands(class MEditorTool& Tool, FOutlinerData& Data, class MEditor& Editor);
 
     // The list
 

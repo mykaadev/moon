@@ -35,11 +35,11 @@ static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
-    FViewport::Start(Data, Editor);
+    FViewport::Start(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::Viewport,
         .OldIds = {"Level.Viewport"},

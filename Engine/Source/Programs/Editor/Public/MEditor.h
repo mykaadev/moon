@@ -244,10 +244,10 @@ private: // Functions
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
-    /** Makes the bars and the palette, then each registered tool in order */
+    /** Makes each registered tool, in registration order */
     void CreateTools();
 
-    /** Destroys the tools in reverse order, then the dialogs, bars and palette */
+    /** Destroys the tools in reverse registration order */
     void DestroyTools();
 
     /** The tool registered as Id, or null */

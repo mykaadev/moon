@@ -18,6 +18,7 @@
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
@@ -50,9 +51,9 @@ static_assert(GetArrayCount(ShapePluralNames) == ShapeKinds && static_cast<int32
 // The preview's background, near black as the scene view's
 static constexpr FColor BackgroundColor = FColor::FromHex(0x0B0D11);
 
-void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
+void FAssetViewer::Start(MEditorTool& Tool, FAssetViewerData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "asset.view",
         .Title = "View Asset",
         .Category = "Asset",
@@ -68,7 +69,7 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         return Open(Data, Editor, Asset != nullptr ? FStringView(*Asset) : FStringView());
     },
     });
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "asset.play",
         .Title = "Play Sound",
         .Category = "Asset",

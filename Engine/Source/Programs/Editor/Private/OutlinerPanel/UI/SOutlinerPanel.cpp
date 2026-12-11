@@ -1,12 +1,10 @@
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 // The ids of the panels and of their menus
@@ -17,9 +15,9 @@ static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-    FOutliner::RegisterCommands(Data, Editor);
+    FOutliner::RegisterCommands(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::Outliner,
         .OldIds = {"Level.Outliner"},
@@ -51,11 +49,6 @@ SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
         DrawScenes();
     },
     });
-}
-
-SOutlinerPanel::~SOutlinerPanel()
-{
-    FOutliner::UnregisterCommands(Editor);
 }
 
 void SOutlinerPanel::Draw()

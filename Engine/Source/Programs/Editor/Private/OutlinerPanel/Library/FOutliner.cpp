@@ -8,13 +8,14 @@
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
 
-void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
+void FOutliner::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "outliner.rename",
         .Title = "Rename",
         .Category = "Entity",
@@ -30,11 +31,6 @@ void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
         return FCommandResult{};
     },
     });
-}
-
-void FOutliner::UnregisterCommands(MEditor& Editor)
-{
-    Editor.GetCommands().Unregister("outliner.rename");
 }
 
 FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)

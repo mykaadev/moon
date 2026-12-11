@@ -1,17 +1,15 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
-#include "Application/MApplication.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
 #include "Panels/FEditorPanels.h"
 #include "Properties/UI/SPropertyGrid.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     RegisterPanel({
         .Id = FEditorPanels::Details,

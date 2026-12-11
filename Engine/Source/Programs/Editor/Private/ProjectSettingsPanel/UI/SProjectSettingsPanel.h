@@ -18,9 +18,6 @@ public: // Functions
     /** The settings window of InEditor */
     explicit SProjectSettingsPanel(class MEditor& InEditor);
 
-    /** Stops what the tool started */
-    ~SProjectSettingsPanel() override;
-
 private:
     /** Draws the window */
     void Draw();

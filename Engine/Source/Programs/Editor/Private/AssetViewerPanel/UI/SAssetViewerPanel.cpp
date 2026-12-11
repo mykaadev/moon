@@ -37,11 +37,11 @@ static constexpr float FactIndent = 24.0f;
 static constexpr float LabelShare = 0.44f;
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
-    FAssetViewer::Start(Data, Editor);
+    FAssetViewer::Start(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",

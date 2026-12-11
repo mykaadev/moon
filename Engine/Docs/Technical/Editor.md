@@ -262,9 +262,9 @@ To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
-If the panel needs the selection or the open scene, add it to the editor program:
+If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (`KIND Editor`, with `EditorFramework` and `UI` in its `PRIVATE_DEPS`):
 
-1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in `Engine/Source/Programs/Editor/Private`:
+1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
 
    ```cpp
    // SSelectionPanel.h
@@ -275,14 +275,14 @@ If the panel needs the selection or the open scene, add it to the editor program
    class SSelectionPanel final : public MEditorTool
    {
    public:
-       static constexpr FName ToolId{"Scene.Selection"};
+       static constexpr FName ToolId{"Weather.Selection"};
 
-       explicit SSelectionPanel(class MEditor& InEditor);
+       explicit SSelectionPanel(class MEditorContext& InEditor);
 
    private:
        void Draw();
 
-       class MEditor& Editor;
+       class MEditorContext& Editor;
    };
    ```
 
@@ -290,20 +290,17 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.cpp
    #include "SelectionPanel/UI/SSelectionPanel.h"
 
-   #include "Application/MApplication.h"
-   #include "MEditor.h"
-   #include "Menus/FEditorMenus.h"
-   #include "UI/MUIContext.h"
+   #include "EditorContext/MEditorContext.h"
+   #include "UI/Data/FUIPanelGroups.h"
    #include "UI/Widgets/SUI.h"
 
-   SSelectionPanel::SSelectionPanel(MEditor& InEditor)
-       : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+   SSelectionPanel::SSelectionPanel(MEditorContext& InEditor)
+       : MEditorTool(InEditor), Editor(InEditor)
    {
        RegisterPanel({
            .Id = ToolId,
            .Title = "Selection",
            .Group = FUIPanelGroups::Scene,
-           .bMainSection = true,
            .DefaultDock = EUIDock::RightBottom,
            .Draw = [this]() { Draw(); },
        });
@@ -316,13 +313,22 @@ If the panel needs the selection or the open scene, add it to the editor program
    }
    ```
 
-2. In `MEditorShellModule.cpp`, register the tool in `Register`:
+2. Register the tool in the `Register` of the module class:
 
    ```cpp
-   RegisterTool<SSelectionPanel>(Tools);
+   #include "EditorRegistries/MEditorTools.h"
+   #include "SelectionPanel/UI/SSelectionPanel.h"
+
+   void Register(MRegistries& Registries) override
+   {
+       Registries.Get<MEditorTools>().Register({
+           .Id = SSelectionPanel::ToolId,
+           .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); },
+       });
+   }
    ```
 
-   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The tool's panels go with it.
+   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it.
 
 3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
 
@@ -339,7 +345,7 @@ Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks and the command files are tools without panels |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks and the command files are tools without panels |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

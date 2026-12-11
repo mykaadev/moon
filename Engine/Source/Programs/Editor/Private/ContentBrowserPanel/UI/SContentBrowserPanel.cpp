@@ -1,7 +1,6 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "UI/Library/FUIStyles.h"
 
-#include "Application/MApplication.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -9,7 +8,6 @@
 #include "Panels/FEditorPanels.h"
 #include "Thumbnails/Library/FAssetKinds.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -23,7 +21,7 @@ static constexpr float MinDetailsWidth = 160.0f;
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     FContentBrowser::Start(Data, Editor);
     RegisterPanel({

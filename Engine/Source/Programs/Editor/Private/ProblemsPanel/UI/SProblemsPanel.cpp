@@ -2,16 +2,14 @@
 
 #include "ProblemsPanel/Library/FProblems.h"
 
-#include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     // Its tab counts the problems
     RegisterPanel({

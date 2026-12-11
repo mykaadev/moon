@@ -27,7 +27,7 @@ struct FPropertyOptionsDesc final
 // A tool that an editor module adds to the editor, such as a panel and the state behind it
 struct FEditorToolDesc final
 {
-    /** The tool's id, which is also the id of its main panel */
+    /** The tool's id; a tool with one main panel usually gives the panel the same id */
     FName Id;
 
     /** Makes the tool for the editor Editor when the editor starts; the tool registers its panels */

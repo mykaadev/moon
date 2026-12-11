@@ -15,7 +15,7 @@ public: // Functions
     FViewport() = delete;
 
     /** Registers the viewport's settings and commands */
-    static void Start(FViewportData& Data, class MEditor& Editor);
+    static void Start(class MEditorTool& Tool, FViewportData& Data, class MEditor& Editor);
 
     /** Removes the viewport's settings */
     static void Stop(class MEditor& Editor);

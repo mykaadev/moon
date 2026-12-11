@@ -2,17 +2,15 @@
 
 #include "HistoryPanel/Library/FHistory.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
 #include "Profiling/Library/FTrace.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     RegisterPanel({
         .Id = FEditorPanels::History,

@@ -15,6 +15,7 @@
 #include "Misc/Library/FSystem.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
@@ -35,10 +36,9 @@ static constexpr int32 MaxLoadSeconds = 60;
 /** The seconds a line waits for the background tasks to end; past them the line that asked fails */
 static constexpr int32 MaxTaskSeconds = 1800;
 
-void FEditorScripts::Register(MEditor& Editor)
+void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    MCommands& Commands = Editor.GetCommands();
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.run",
         .Title = "Run a Command File",
         .Category = "Script",
@@ -51,7 +51,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.Find("file"))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.wait",
         .Title = "Wait",
         .Category = "Script",
@@ -96,7 +96,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.key",
         .Title = "Press a Key",
         .Category = "Script",
@@ -130,7 +130,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("{} {}.", Done, Key)};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.type",
         .Title = "Type Text",
         .Category = "Script",
@@ -143,7 +143,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
@@ -174,7 +174,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return Expect(Editor, Arguments);
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "capture.screenshot",
         .Title = "Capture Screenshot",
         .Category = "Capture",

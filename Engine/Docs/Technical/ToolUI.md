@@ -155,11 +155,11 @@ Positions start at the top left of the area. `SUI::Scaled` makes a size follow t
 
 A panel that belongs to the editor, and not to a game, is part of an editor tool.
 
-1. Make a class that derives from `MEditorTool`, with a `ToolId`.
+1. Make a class that derives from `MEditorTool`, with a `ToolId` and a constructor that takes `MEditorContext&`.
 2. In its constructor, call `RegisterPanel` with the description of the panel.
-3. Register the tool in `MEditorShellModule::Register` with `RegisterTool`.
+3. In the `Register` of your editor module, add the tool to `MEditorTools` with an `FEditorToolDesc`.
 
-Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Editor.md).
+See [Editor](Editor.md) for the whole example.
 
 ## Reference
 

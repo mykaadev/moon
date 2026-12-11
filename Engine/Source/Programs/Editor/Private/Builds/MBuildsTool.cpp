@@ -5,10 +5,9 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
-#include "UI/MUIContext.h"
 
 MBuildsTool::MBuildsTool(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     TArray<FString> Configurations;
     for (const FStringView Configuration : MProjectBuildTask::Configurations)

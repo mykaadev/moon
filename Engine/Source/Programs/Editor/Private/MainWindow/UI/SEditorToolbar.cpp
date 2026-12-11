@@ -11,7 +11,7 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
 }
 

@@ -1,14 +1,12 @@
 #include "SceneDialogs/UI/SSceneDialogs.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
 SSceneDialogs::SSceneDialogs(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
 }
 

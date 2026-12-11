@@ -32,7 +32,7 @@ static constexpr bool FViewportData::* SnapFlags[] = {
 static constexpr FStringView ViewportSettings[] = {
     "editor.ViewportShown", "editor.ViewportPanes", "editor.FlySpeed"};
 
-void FViewport::Start(FViewportData& Data, MEditor& Editor)
+void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
     MSettings& Settings = Editor.GetApplication().Get<MSettings>();
@@ -69,7 +69,7 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
         FViewportData{}.FlySpeed);
     Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 
-    FViewportCommands::Register(Data, Editor);
+    FViewportCommands::Register(Tool, Data, Editor);
 }
 
 void FViewport::Stop(MEditor& Editor)

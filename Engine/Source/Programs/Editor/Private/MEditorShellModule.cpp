@@ -53,7 +53,7 @@ public: // Functions
     }
 
 private: // Functions
-    /** Registers ToolType under its ToolId, made for the editor that starts */
+    /** Registers ToolType under its ToolId, made for the editor that starts; only MEditor makes tools, so the context is it */
     template <typename ToolType>
     static void RegisterTool(MEditorTools& Tools)
     {

@@ -5,12 +5,13 @@
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
-void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Editor)
+void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "settings.open",
         .Title = "Settings\xE2\x80\xA6",
         .Category = "Edit",
@@ -25,11 +26,6 @@ void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Edi
         return FCommandResult{};
     },
     });
-}
-
-void FProjectSettings::UnregisterCommands(MEditor& Editor)
-{
-    Editor.GetCommands().Unregister("settings.open");
 }
 
 void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FStringView Section)

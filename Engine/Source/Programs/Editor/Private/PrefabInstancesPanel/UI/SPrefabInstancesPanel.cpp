@@ -2,15 +2,13 @@
 
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
-    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     RegisterPanel({
         .Id = FEditorPanels::PrefabInstances,
