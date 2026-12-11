@@ -3,28 +3,47 @@
 #include "Commands/MCommandArguments.h"
 #include "Commands/MCommands.h"
 #include "Developer/UIInspector/Library/FUIInspector.h"
+#include "Developer/UIInspector/UI/SUIInspectorPanel.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Modules/MRegistries.h"
+#include "UI/MUIPanelRegistry.h"
 #include "UI/MUIWidgetRecorder.h"
 
-void FUIDeveloper::Register(MRegistries& Registries)
+void FUIDeveloper::Register(MRegistries& Registries, SUIInspectorPanel& Inspector)
 {
+    MUIPanelRegistry& Panels = Registries.Get<MUIPanelRegistry>();
+    Panels.Register({
+        .Id = InspectorPanelId,
+        .Title = "UI Inspector",
+        .Group = "Debug",
+        .ToggleCommand = "ui.inspect",
+        .Icon = EUIIcon::MousePointer,
+        .DefaultDock = EUIDock::Floating,
+        .DefaultSize = {560.0f, 640.0f},
+        .Draw = [&Inspector]()
+    {
+        Inspector.Draw();
+    },
+    });
     Registries.Get<MCommands>().Register({
         .Id = "ui.inspect",
         .Title = "UI Inspector",
         .Category = "UI",
         .Description = "Opens or closes the UI inspector, which records every widget drawn while it is open. With --at, "
-                       "describes the widget at that point in the last frame and every container that holds it.",
+                       "picks the widget at that point in the last frame and describes it and every container that holds it.",
         .Inputs =
             {
                 {.Name = "at", .Type = "x,y", .Description = "A point of the window, in pixels; left out: open or close"},
                 {.Name = "file", .Type = "path", .Description = "With --at: writes the description to this file"},
             },
-        .Run = &FUIDeveloper::RunInspect,
+        .Run = [&Panels, &Inspector](const MCommandArguments& Arguments)
+    {
+        return RunInspect(Panels, Inspector, Arguments);
+    },
     });
 }
 
-TResult<FCommandResult> FUIDeveloper::RunInspect(const MCommandArguments& Arguments)
+TResult<FCommandResult> FUIDeveloper::RunInspect(MUIPanelRegistry& Panels, SUIInspectorPanel& Inspector, const MCommandArguments& Arguments)
 {
     MUIWidgetRecorder* const Found = FUIInspector::FindRecorder();
     if (Found == nullptr)
@@ -35,12 +54,12 @@ TResult<FCommandResult> FUIDeveloper::RunInspect(const MCommandArguments& Argume
     const FString* const At = Arguments.Find("at");
     if (At == nullptr)
     {
-        if (Recorder.IsRecording())
+        if (Panels.IsOpen(InspectorPanelId))
         {
-            Recorder.Stop();
+            Panels.SetOpen(InspectorPanelId, false);
             return FCommandResult{.Message = "Closed the UI inspector."};
         }
-        Recorder.Start();
+        Panels.SetOpen(InspectorPanelId, true);
         return FCommandResult{.Message = "Opened the UI inspector. Widgets record from the next frame."};
     }
 
@@ -52,6 +71,7 @@ TResult<FCommandResult> FUIDeveloper::RunInspect(const MCommandArguments& Argume
     }
     const TArrayView<const FUIWidgetRecord> Widgets = Recorder.GetLastFrame();
     const TArray<int32> Path = FUIInspector::FindPathAt(Widgets, Point.GetValue());
+    FUIInspector::Pick(Inspector.GetData(), Widgets, Path);
     if (const FString* const File = Arguments.Find("file"))
     {
         const TResult<void> Written = FFileSystem::WriteTextFile(*File, FUIInspector::DescribePath(Widgets, Path));

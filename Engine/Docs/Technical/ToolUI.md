@@ -153,14 +153,16 @@ Positions start at the top left of the area. `SUI::Scaled` makes a size follow t
 
 ### Find the code that drew a widget
 
-The UI inspector records each widget that is drawn: its kind, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while it is open.
+The UI inspector records each widget that is drawn: its kind, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
 
-1. In the console, type `ui.inspect` to open it.
-2. Type `ui.inspect --at=120,48` to name the widget at that point and the windows and containers that hold it.
+1. In the console, type `ui.inspect` to open the **UI Inspector** panel.
+2. Type `ui.inspect --at=120,48` to pick the widget at that point. The command names it and the windows and containers that hold it.
 3. Add `--file=Widget.txt` to write each of them with its box, state, style tokens and line of code.
 4. Type `ui.inspect` again to close it.
 
-The command is not in Shipping builds.
+The panel shows a tree of the windows, opened down to the picked widget. Click a row to pick its widget. Below the tree are the box, the padding, the state and the line of code of the pick.
+
+The panel and the command are not in Shipping builds.
 
 ### Add a panel to the editor itself
 
@@ -186,6 +188,7 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 | `ToggleCommand` | none | The console command that opens and closes the panel. Not read yet |
 | `Icon` | none | The icon on the tab |
 | `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
+| `DefaultSize` | `320, 240` | The size of the panel the first time that it floats |
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
 | `bEdgeToEdge` | off | Removes the space around the content |

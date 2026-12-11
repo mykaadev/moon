@@ -151,7 +151,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
 void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
     const FUIPanelDesc& Desc = Panel.Desc;
-    ImGui::SetNextWindowSize(ImVec2(320.0f * GetScale(), 240.0f * GetScale()), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(Desc.DefaultSize.X * GetScale(), Desc.DefaultSize.Y * GetScale()), ImGuiCond_FirstUseEver);
     PlaceFloatingPanel(Desc);
     const bool bFocus = PanelsToFocus.Contains(Desc.Id);
     if (bFocus)

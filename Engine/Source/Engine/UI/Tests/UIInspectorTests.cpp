@@ -20,6 +20,47 @@ TEST_CASE("The UI inspector finds the smallest widget at a point, after the cont
     CHECK(FUIInspector::DescribeWidget(Widgets, FieldPath) == "DragFloat 'Location.0' in Window 'Details' › Properties 'Transform'");
 }
 
+TEST_CASE("The UI inspector finds its pick again in a later frame and opens the tree down to it")
+{
+    const TArray<FUIWidgetRecord> Widgets = {
+        {.Kind = "Window", .Id = "Outliner", .Min = {0.0f, 0.0f}, .Max = {200.0f, 300.0f}, .Parent = -1},
+        {.Kind = "Button", .Id = "Add", .Min = {10.0f, 10.0f}, .Max = {60.0f, 30.0f}, .Parent = 0},
+        {.Kind = "Window", .Id = "Details", .Min = {200.0f, 0.0f}, .Max = {400.0f, 300.0f}, .Parent = -1},
+        {.Kind = "Properties", .Id = "Transform", .Min = {210.0f, 40.0f}, .Max = {390.0f, 120.0f}, .Parent = 2},
+        {.Kind = "DragFloat", .Id = "Location.0", .Min = {300.0f, 50.0f}, .Max = {360.0f, 70.0f}, .Parent = 3},
+    };
+    FUIInspectorData Data;
+    Data.bPicking = true;
+    const TArray<int32> Path = FUIInspector::FindPathAt(Widgets, {310.0f, 60.0f});
+    FUIInspector::Pick(Data, Widgets, Path);
+    CHECK_FALSE(Data.bPicking);
+
+    // The same widgets a frame later, after a new window
+    TArray<FUIWidgetRecord> Later = Widgets;
+    Later.Insert({.Kind = "Window", .Id = "Console", .Min = {0.0f, 300.0f}, .Max = {400.0f, 400.0f}, .Parent = -1}, 0);
+    for (int32 Index = 1; Index < Later.Num(); ++Index)
+    {
+        Later[Index].Parent = Later[Index].Parent == -1 ? -1 : Later[Index].Parent + 1;
+    }
+    const TArray<int32> Picked = FUIInspector::FindPicked(Data, Later);
+    CHECK(Picked == TArray<int32>{3, 4, 5});
+
+    // Windows are rows; only the ones that hold the pick are open
+    TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Data, Later, Picked);
+    REQUIRE(Rows.Num() == 5);
+    CHECK(Rows[1].Widget == 1);
+    CHECK_FALSE(Rows[1].bOpen);
+    CHECK(Rows[2].Widget == 3);
+    CHECK(Rows[3].Depth == 1);
+    CHECK(Rows[4].Widget == 5);
+    CHECK(Rows[4].bSelected);
+
+    // Folding Details hides what is inside it
+    FUIInspector::ToggleFold(Data, Rows[2]);
+    Rows = FUIInspector::GetRows(Data, Later, Picked);
+    CHECK(Rows.Num() == 3);
+}
+
 TEST_CASE("The UI inspector names a file from its Engine or Projects folder")
 {
     CHECK(FUIInspector::GetShortFile("/home/me/Projects/moon/Engine/Source/Engine/UI/Private/UI/Widgets/SUI.cpp") == "Engine/Source/Engine/UI/Private/UI/Widgets/SUI.cpp");
@@ -53,6 +94,7 @@ TEST_CASE("A recorded widget built from another with the same box takes its plac
     Recorder.EndContainer();
     ImGui::End();
     ImGui::EndFrame();
+    Recorder.Start();
     Recorder.BeginFrame();
     ImGui::DestroyContext();
 

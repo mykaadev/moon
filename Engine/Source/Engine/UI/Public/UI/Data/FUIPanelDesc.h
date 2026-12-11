@@ -34,6 +34,9 @@ struct FUIPanelDesc final
     /** Where the panel goes in the default layout */
     EUIDock DefaultDock = EUIDock::Right;
 
+    /** The size, in design pixels, of the panel the first time it floats */
+    FVector2 DefaultSize{320.0f, 240.0f};
+
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
 

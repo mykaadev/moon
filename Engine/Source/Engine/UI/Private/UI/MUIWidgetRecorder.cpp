@@ -6,14 +6,7 @@
 void MUIWidgetRecorder::Start()
 {
     bRecording = true;
-}
-
-void MUIWidgetRecorder::Stop()
-{
-    bRecording = false;
-    Frame.Clear();
-    LastFrame.Clear();
-    OpenContainers.Clear();
+    bAsked = true;
 }
 
 void MUIWidgetRecorder::BeginFrame()
@@ -28,6 +21,15 @@ void MUIWidgetRecorder::BeginFrame()
     Frame.Clear();
     LastFrame = MoveTemp(Ended);
     OpenContainers.Clear();
+
+    // A frame in which no one asked ends the recording, and the frames with it
+    if (!bAsked)
+    {
+        bRecording = false;
+        Frame.Clear();
+        LastFrame.Clear();
+    }
+    bAsked = false;
 }
 
 void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site)

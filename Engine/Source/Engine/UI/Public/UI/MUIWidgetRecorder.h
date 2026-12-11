@@ -5,20 +5,16 @@
 
 // Records the widgets of each frame for the UI inspector: their kind, box, state, style
 // tokens and the line that drew them, nested in the windows and containers that hold them.
-// It records only while started, so widgets cost one check while no inspector looks. Kinds
-// and tokens are text literals, kept by view
+// It records only while something asks for it each frame, so widgets cost one check while no
+// inspector looks. Kinds and tokens are text literals, kept by view
 //
-//     Recorder.Start();
-//     // ... a frame later
+//     Recorder.Start(); // each frame the inspector is open
 //     for (const FUIWidgetRecord& Widget : Recorder.GetLastFrame()) { ... }
 class MUIWidgetRecorder final
 {
 public: // Functions
-    /** Records from the next frame on */
+    /** Records this frame and the next; recording stops at the end of a frame in which no one called it */
     void Start();
-
-    /** Stops recording and forgets the frames */
-    void Stop();
 
     /** True while recording */
     [[nodiscard]] bool IsRecording() const { return bRecording; }
@@ -55,6 +51,9 @@ private:
 private: // Variables
     /** True while recording */
     bool bRecording = false;
+
+    /** True when Start was called in the frame being drawn */
+    bool bAsked = false;
 
     /** The widgets of the frame being drawn */
     TArray<FUIWidgetRecord> Frame;

@@ -1,6 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Developer/UIInspector/Data/FUIInspectorData.h"
+#include "Developer/UIInspector/Data/FUIInspectorRow.h"
+#include "Style/StyleNames.h"
 #include "UI/Data/FUIWidgetRecord.h"
 
 // The logic of the UI inspector: finds the widget at a point of the screen among the widgets
@@ -19,6 +22,9 @@ public: // Functions
     /** The indices of the widget at Point and of every container that holds it, outermost first; empty when no widget is there. The smallest widget at Point wins, and of two the same size the one drawn later */
     [[nodiscard]] static TArray<int32> FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point);
 
+    /** The indices of Widget and of every container that holds it, outermost first; empty for -1 */
+    [[nodiscard]] static TArray<int32> GetPathTo(TArrayView<const FUIWidgetRecord> Widgets, int32 Widget);
+
     /** One line about the widget at the end of Path and its containers, such as "DragFloat 'Location.0' in Window 'Details' › Properties 'Transform'" */
     [[nodiscard]] static FString DescribeWidget(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
 
@@ -30,4 +36,37 @@ public: // Functions
 
     /** The state words of Widget, such as "hovered focused", or "-" when it has none */
     [[nodiscard]] static FString DescribeState(const FUIWidgetRecord& Widget);
+
+    /** A text that names Widget among the widgets beside it from frame to frame: its kind, id and the line that drew it */
+    [[nodiscard]] static FString GetWidgetKey(const FUIWidgetRecord& Widget);
+
+    /** Picks the widget at the end of Path, which ends a pick going on and folds the tree back to its path */
+    static void Pick(FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
+
+    /** The indices of the picked widget and of its containers in Widgets, outermost first; as far as it is found, so empty when nothing is picked or its window is gone */
+    [[nodiscard]] static TArray<int32> FindPicked(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets);
+
+    /** The rows of the widget tree: every window, and the widgets inside each open row. A row is open when it holds the picked widget, unless the user folded it */
+    [[nodiscard]] static TArray<FUIInspectorRow> GetRows(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets,
+        TArrayView<const int32> Picked);
+
+    /** True once for the row of a new pick, which the tree then scrolls to */
+    [[nodiscard]] static bool TakeReveal(FUIInspectorData& Data, const FUIInspectorRow& Row);
+
+    /** Folds an open row or unfolds a folded one */
+    static void ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row);
+
+    /** The icon of a kind of widget: windows, containers, text and controls each have their own */
+    [[nodiscard]] static EUIIcon GetKindIcon(FStringView Kind);
+
+    /** The padding token Widget reads, such as "FramePadding", or empty when it reads none */
+    [[nodiscard]] static FStringView FindPaddingToken(const FUIWidgetRecord& Widget);
+
+    /** The value of the padding token Token in Metrics, in design pixels */
+    [[nodiscard]] static FVector2 GetPadding(FStringView Token, const struct FUIMetrics& Metrics);
+
+private:
+    /** Adds the rows of the children of Parent (-1 for the windows) at Depth, and theirs while they are open */
+    static void AddRows(const FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Picked,
+        const TArray<TArray<int32>>& Children, int32 Parent, int32 Depth, FStringView ParentKey, TArray<FUIInspectorRow>& OutRows);
 };
