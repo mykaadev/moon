@@ -10,13 +10,9 @@
 #include "UI/Widgets/SUI.h"
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::PrefabInstances,
         .Title = "Instances",
         .Group = FString(FEditorMenus::Scene.GetText()),
@@ -28,7 +24,7 @@ TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
 }
 
 void SPrefabInstancesPanel::Draw()

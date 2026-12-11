@@ -153,11 +153,11 @@ Positions start at the top left of the area. `SUI::Scaled` makes a size follow t
 
 ### Add a panel to the editor itself
 
-A panel that belongs to the editor, and not to a game, derives from `SEditorPanel`.
+A panel that belongs to the editor, and not to a game, is part of an editor tool.
 
-1. Make a class that derives from `SEditorPanel`.
-2. Override `MakeTabs` to return the description of the panel.
-3. Add the class to `MEditor::CreatePanels`.
+1. Make a class that derives from `MEditorTool`, with a `ToolId`.
+2. In its constructor, call `RegisterPanel` with the description of the panel.
+3. Register the tool in `MEditorShellModule::Register` with `RegisterTool`.
 
 Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Editor.md).
 
@@ -227,6 +227,6 @@ Each `Begin` function has an `End` function. Call `End` only if `Begin` returned
 | `MUIPanelRegistry` | Holds all panels |
 | `MUIContext` | Owns the UI and its layouts |
 | `SDeveloperTools` | Shows the panels on top of a game |
-| `SEditorPanel` | The base of a panel of the editor |
+| `MEditorTool` | The base of a tool of the editor, which registers its panels |
 
 The modules are in `Engine/Source/Engine/UI` and `Engine/Source/Engine/Application`.

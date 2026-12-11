@@ -11,19 +11,9 @@
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
-}
-
-void SDetailsPanel::OpenAddMenu()
-{
-    Data.bOpenAddMenu = true;
-}
-
-TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
-{
-    TArray<FUIPanelDesc> Tabs;
-    Tabs.Add({
+    RegisterPanel({
         .Id = FEditorPanels::Details,
         .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
@@ -37,7 +27,11 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
         Draw();
     },
     });
-    return Tabs;
+}
+
+void SDetailsPanel::OpenAddMenu()
+{
+    Data.bOpenAddMenu = true;
 }
 
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)

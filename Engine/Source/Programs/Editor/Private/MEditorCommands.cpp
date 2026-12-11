@@ -418,6 +418,7 @@ void MEditor::RegisterRestartCommands()
 FAssetId MEditor::FindViewedAsset() const
 {
     const MUIContext& UI = Application->GetUI();
+    const SAssetViewerPanel* const AssetViewer = FindTool<SAssetViewerPanel>();
     if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer) || UI.IsPanelShown(FEditorPanels::Viewport))
     {
         return {};
@@ -428,6 +429,7 @@ FAssetId MEditor::FindViewedAsset() const
 
 FAssetId MEditor::GetBrowsedAsset() const
 {
+    const SContentBrowserPanel* const ContentBrowser = FindTool<SContentBrowserPanel>();
     return ContentBrowser != nullptr ? ContentBrowser->GetSelected() : FAssetId();
 }
 
@@ -542,7 +544,7 @@ void MEditor::RegisterWindowCommands()
         const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
-        ContentBrowser->BrowseTo(Entry->Id);
+        FindTool<SContentBrowserPanel>()->BrowseTo(Entry->Id);
         return FCommandResult{
             .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};
     },
@@ -555,7 +557,7 @@ void MEditor::RegisterWindowCommands()
         .Inputs = {{.Name = "asset", .Type = "asset", .Description = "The asset's name, its path in Content, or its id; left out, the selected one"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FAssetId Id = ContentBrowser->GetSelected();
+        FAssetId Id = GetBrowsedAsset();
         if (const FString* const Asset = Arguments.Find("asset"))
         {
             const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Asset);

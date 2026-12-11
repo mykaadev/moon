@@ -12,23 +12,10 @@
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-void SProjectSettingsPanel::OnStart()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     FProjectSettings::RegisterCommands(Data, Editor);
-}
-
-void SProjectSettingsPanel::OnStop()
-{
-    FProjectSettings::UnregisterCommands(Editor);
-}
-
-TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
         .Group = FString(FEditorMenus::Editor.GetText()),
@@ -40,7 +27,12 @@ TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SProjectSettingsPanel::~SProjectSettingsPanel()
+{
+    FProjectSettings::UnregisterCommands(Editor);
 }
 
 void SProjectSettingsPanel::Draw()

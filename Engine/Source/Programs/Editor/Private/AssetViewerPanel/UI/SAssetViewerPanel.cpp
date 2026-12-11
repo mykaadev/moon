@@ -37,29 +37,12 @@ static constexpr float FactIndent = 24.0f;
 static constexpr float LabelShare = 0.44f;
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-SAssetViewerPanel::~SAssetViewerPanel() = default;
-
-void SAssetViewerPanel::OnStart()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
     FAssetViewer::Start(Data, Editor);
-}
-
-void SAssetViewerPanel::OnStop()
-{
-    FAssetViewer::Stop(Data, Editor);
-    Picture.Reset();
-    WorldRenderer.Reset();
-}
-
-TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
         .Group = FString(FEditorMenus::Assets.GetText()),
@@ -70,7 +53,14 @@ TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SAssetViewerPanel::~SAssetViewerPanel()
+{
+    FAssetViewer::Stop(Data, Editor);
+    Picture.Reset();
+    WorldRenderer.Reset();
 }
 
 void SAssetViewerPanel::Draw()

@@ -23,25 +23,10 @@ static constexpr float MinDetailsWidth = 160.0f;
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-SContentBrowserPanel::~SContentBrowserPanel() = default;
-
-void SContentBrowserPanel::OnStart()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     FContentBrowser::Start(Data, Editor);
-}
-
-void SContentBrowserPanel::OnStop()
-{
-    FContentBrowser::Stop(Editor);
-}
-
-TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
         .Group = FString(FEditorMenus::Assets.GetText()),
@@ -54,7 +39,12 @@ TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SContentBrowserPanel::~SContentBrowserPanel()
+{
+    FContentBrowser::Stop(Editor);
 }
 
 void SContentBrowserPanel::BrowseTo(FAssetId Id)

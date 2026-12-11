@@ -23,3 +23,13 @@ struct FPropertyOptionsDesc final
     /** The name that Options(...) markers use */
     FName Name;
 };
+
+// A tool that an editor module adds to the editor, such as a panel and the state behind it
+struct FEditorToolDesc final
+{
+    /** The tool's id, which is also the id of its main panel */
+    FName Id;
+
+    /** Makes the tool for the editor Editor when the editor starts; the tool registers its panels */
+    TFunction<TUniquePtr<class MEditorTool>(class MEditorContext& Editor)> Create{};
+};

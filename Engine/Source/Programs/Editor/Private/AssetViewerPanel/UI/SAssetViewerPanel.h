@@ -3,33 +3,31 @@
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
 #include "CoreMinimal.h"
 #include "Menus/Library/FMenus.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 
 // The Asset Viewer panel: one asset on its own under a bar with its name, and its facts in a
 // column on the right. A mesh is drawn in perspective under a fixed sun and sky, with its
 // collision, sockets, box and a Show menu; a texture shows its picture and a sound has Play
-class SAssetViewerPanel final : public SEditorPanel
+class SAssetViewerPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::AssetViewer;
+
     /** The viewer of InEditor */
     explicit SAssetViewerPanel(class MEditor& InEditor);
 
     /** Releases the picture and the world renderer */
-    ~SAssetViewerPanel();
+    ~SAssetViewerPanel() override;
 
     /** Draws the mesh into the picture when the panel was drawn this frame; call it after the panels */
-    void Render(class MRenderer& Renderer);
+    void Render(class MRenderer& Renderer) override;
 
     /** The shown asset; none before one is opened */
     [[nodiscard]] FAssetId GetAsset() const { return Data.Asset; }
 
 private: // Functions
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** Draws the panel: the bar, then the picture beside the facts column */
     void Draw();
 

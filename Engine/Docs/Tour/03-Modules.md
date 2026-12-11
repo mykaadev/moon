@@ -80,9 +80,9 @@ An engine module has the same form as a game module. Register adds the component
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreatePanels();", "RegisterCommands();", "OpenFirstScene();"], "checked": "783b0553380e"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "2a4a002d194e"} -->
 
-The editor opens a document for the scene, takes the commands, makes its panels, and opens the first scene.
+The editor opens a document for the scene, takes the commands, makes its tools with their panels, and opens the first scene.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 

@@ -12,13 +12,9 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::History,
         .OldIds = {"Level.History"},
         .Title = "History",
@@ -30,7 +26,7 @@ TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
 }
 
 void SHistoryPanel::Draw()

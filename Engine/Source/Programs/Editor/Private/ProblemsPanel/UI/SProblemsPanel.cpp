@@ -11,14 +11,10 @@
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     // Its tab counts the problems
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::Problems,
         .Title = "Problems",
         .Group = FString(FEditorMenus::Scene.GetText()),
@@ -34,7 +30,7 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
     {
         return FProblems::Count(Editor);
     },
-    }};
+    });
 }
 
 void SProblemsPanel::Draw()

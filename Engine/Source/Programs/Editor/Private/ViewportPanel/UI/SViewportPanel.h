@@ -2,7 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "Menus/Library/FMenus.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -10,17 +11,20 @@
 // The Viewport panel: a strip of the open documents, a tool bar, and one, two or four panes, each
 // showing the scene through its own camera with the grid, badges, gizmo and navigation disc, or the
 // game through its camera while it plays
-class SViewportPanel final : public SEditorPanel
+class SViewportPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::Viewport;
+
     /** The viewport of InEditor */
     explicit SViewportPanel(class MEditor& InEditor);
 
     /** Releases the pictures, the badges and the world renderer */
-    ~SViewportPanel();
+    ~SViewportPanel() override;
 
     /** Draws the shown world into the picture, once per frame after the panels were laid out */
-    void Render(class MRenderer& Renderer);
+    void Render(class MRenderer& Renderer) override;
 
     /** The world point at the middle of the view, on the ground */
     [[nodiscard]] FVector GetViewCenter() const;
@@ -35,12 +39,6 @@ public: // Functions
     void SetTool(EViewportTool Tool);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** What a pane keeps to draw: its picture, the view it culls by while culling is frozen, and its overlay */
     struct FPaneRender final
     {

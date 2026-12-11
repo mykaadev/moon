@@ -258,8 +258,12 @@ public: // Functions
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
-    /** The Viewport panel */
-    [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
+    /** The tool ToolType, one of the registered tools, found by its ToolId; null before the tools are made or after they go */
+    template <typename ToolType>
+    [[nodiscard]] ToolType* FindTool() const
+    {
+        return static_cast<ToolType*>(FindToolById(ToolType::ToolId));
+    }
 
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const override;
@@ -280,15 +284,14 @@ private: // Functions
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
-    /** Makes the bars and the palette, then makes and starts the panels */
-    void CreatePanels();
+    /** Makes the bars and the palette, then each registered tool in order */
+    void CreateTools();
 
-    /** Adds Panel to the panels, and returns it */
-    template <typename PanelType>
-    PanelType* AddPanel(TUniquePtr<PanelType> Panel);
+    /** Destroys the tools in reverse order, then the dialogs, bars and palette */
+    void DestroyTools();
 
-    /** Stops and destroys the panels, bars and dialogs */
-    void DestroyPanels();
+    /** The tool registered as Id, or null */
+    [[nodiscard]] class MEditorTool* FindToolById(FName Id) const;
 
     /** Follows -RestoreSession and -Play */
     void ReadCommandLine();
@@ -426,20 +429,11 @@ private: // Variables
     /** The menu bar with the play controls */
     TUniquePtr<class SEditorToolbar> Toolbar;
 
-    /** The panels, in the order they start and the Window menu lists them */
-    TArray<TUniquePtr<class SEditorPanel>> Panels;
+    /** The tools, made from their registered descs in registration order */
+    TArray<TUniquePtr<class MEditorTool>> Tools;
 
-    /** The Viewport panel, one of the panels */
-    class SViewportPanel* Viewport = nullptr;
-
-    /** The Details panel, one of the panels */
-    class SDetailsPanel* Details = nullptr;
-
-    /** The Content Browser panel, one of the panels */
-    class SContentBrowserPanel* ContentBrowser = nullptr;
-
-    /** The Asset Viewer panel, one of the panels */
-    class SAssetViewerPanel* AssetViewer = nullptr;
+    /** The id of each tool, at the same index as Tools */
+    TArray<FName> ToolIds;
 
     /** The command palette */
     TUniquePtr<class SCommandPalette> Palette;

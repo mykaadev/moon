@@ -17,24 +17,10 @@ static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-void SOutlinerPanel::OnStart()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     FOutliner::RegisterCommands(Data, Editor);
-}
-
-void SOutlinerPanel::OnStop()
-{
-    FOutliner::UnregisterCommands(Editor);
-}
-
-TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
-{
-    TArray<FUIPanelDesc> Tabs;
-    Tabs.Add({
+    RegisterPanel({
         .Id = FEditorPanels::Outliner,
         .OldIds = {"Level.Outliner"},
         .Title = "Outliner",
@@ -49,7 +35,7 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
         Draw();
     },
     });
-    Tabs.Add({
+    RegisterPanel({
         .Id = FEditorPanels::Scenes,
         .OldIds = {"Level.Scenes"},
         .Title = "Scenes",
@@ -63,7 +49,11 @@ TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
         DrawScenes();
     },
     });
-    return Tabs;
+}
+
+SOutlinerPanel::~SOutlinerPanel()
+{
+    FOutliner::UnregisterCommands(Editor);
 }
 
 void SOutlinerPanel::Draw()

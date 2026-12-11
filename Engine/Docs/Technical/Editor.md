@@ -270,18 +270,16 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.h
    #pragma once
 
-   #include "Panels/UI/SEditorPanel.h"
+   #include "Panels/MEditorTool.h"
 
-   class SSelectionPanel final : public SEditorPanel
+   class SSelectionPanel final : public MEditorTool
    {
    public:
-       explicit SSelectionPanel(class MEditor& InEditor)
-           : SEditorPanel(InEditor), Editor(InEditor)
-       {
-       }
+       static constexpr FName ToolId{"Scene.Selection"};
+
+       explicit SSelectionPanel(class MEditor& InEditor);
 
    private:
-       [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
        void Draw();
 
        class MEditor& Editor;
@@ -292,19 +290,22 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.cpp
    #include "SelectionPanel/UI/SSelectionPanel.h"
 
+   #include "Application/MApplication.h"
    #include "MEditor.h"
    #include "Menus/FEditorMenus.h"
+   #include "UI/MUIContext.h"
    #include "UI/Widgets/SUI.h"
 
-   TArray<FUIPanelDesc> SSelectionPanel::MakeTabs()
+   SSelectionPanel::SSelectionPanel(MEditor& InEditor)
+       : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
    {
-       return {FUIPanelDesc{
-           .Id = "Scene.Selection",
+       RegisterPanel({
+           .Id = ToolId,
            .Title = "Selection",
            .Group = FString(FEditorMenus::Scene.GetText()),
            .DefaultDock = EUIDock::RightBottom,
            .Draw = [this]() { Draw(); },
-       }};
+       });
    }
 
    void SSelectionPanel::Draw()
@@ -314,13 +315,15 @@ If the panel needs the selection or the open scene, add it to the editor program
    }
    ```
 
-2. In `MEditor.cpp`, add the panel to `MEditor::CreatePanels`:
+2. In `MEditorShellModule.cpp`, register the tool in `Register`:
 
    ```cpp
-   AddPanel(MakeUnique<SSelectionPanel>(*this));
+   RegisterTool<SSelectionPanel>(Tools);
    ```
 
-3. Build the project and start its editor. The panel is in **Window > Debug**.
+   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The tool's panels go with it.
+
+3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
 
 A panel must change the scene only through commands, or the user cannot undo the change:
 
@@ -334,10 +337,11 @@ Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
 
 | Type | Responsibility |
 | --- | --- |
-| `MEditor` | Holds the open documents, the selection and the panels |
-| `SEditorPanel` | The base of each panel |
+| `MEditor` | Holds the open documents, the selection and the tools |
+| `MEditorTool` | The base of each tool: it registers its panels and removes them when it goes |
+| `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |
 | `MCommands` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`. `SEditorPanel`, `MEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.
+The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorTools`, `MEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

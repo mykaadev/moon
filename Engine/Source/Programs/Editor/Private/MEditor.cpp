@@ -2,7 +2,6 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
@@ -10,23 +9,19 @@
 #include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
-#include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Debug/MDebugDraw.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "EditorRegistries/MEditorTools.h"
 #include "FileSystem/Library/FPath.h"
-#include "HistoryPanel/UI/SHistoryPanel.h"
 #include "Input/MInput.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
-#include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "Panels/FEditorPanels.h"
-#include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
+#include "Panels/MEditorTool.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "ProblemsPanel/UI/SProblemsPanel.h"
 #include "ProjectBuild/MProjectBuildTask.h"
-#include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 #include "Restart/Data/FEditorSession.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -38,7 +33,6 @@
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
-#include "ViewportPanel/UI/SViewportPanel.h"
 
 MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame)
     : ProjectName(InProjectName), CreateGame(InCreateGame)
@@ -68,7 +62,7 @@ void MEditor::OnStart(MApplication& InApplication)
     OnSceneFilesAdded();
     SceneDialogs = MakeUnique<SSceneDialogs>(*this);
     FEditorBuilds::Register(*this);
-    CreatePanels();
+    CreateTools();
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
     RegisterShortcutSettings();
@@ -76,32 +70,22 @@ void MEditor::OnStart(MApplication& InApplication)
     ReadCommandLine();
 }
 
-void MEditor::CreatePanels()
+void MEditor::CreateTools()
 {
     Toolbar = MakeUnique<SEditorToolbar>(*this);
     Palette = MakeUnique<SCommandPalette>(*this);
     StatusBar = MakeUnique<SEditorStatusBar>(*this);
-    Viewport = AddPanel(MakeUnique<SViewportPanel>(*this));
-    AddPanel(MakeUnique<SOutlinerPanel>(*this));
-    Details = AddPanel(MakeUnique<SDetailsPanel>(*this));
-    ContentBrowser = AddPanel(MakeUnique<SContentBrowserPanel>(*this));
-    AssetViewer = AddPanel(MakeUnique<SAssetViewerPanel>(*this));
-    AddPanel(MakeUnique<SHistoryPanel>(*this));
-    AddPanel(MakeUnique<SProblemsPanel>(*this));
-    AddPanel(MakeUnique<SPrefabInstancesPanel>(*this));
-    AddPanel(MakeUnique<SProjectSettingsPanel>(*this));
-    for (const TUniquePtr<SEditorPanel>& Panel : Panels)
+    for (const FEditorToolDesc& Desc : Application->GetRegistries().Get<MEditorTools>().GetAll())
     {
-        Panel->Start();
+        ToolIds.Add(Desc.Id);
+        Tools.Add(Desc.Create(*this));
     }
 }
 
-template <typename PanelType>
-PanelType* MEditor::AddPanel(TUniquePtr<PanelType> Panel)
+MEditorTool* MEditor::FindToolById(const FName Id) const
 {
-    PanelType* Added = Panel.Get();
-    Panels.Add(MoveTemp(Panel));
-    return Added;
+    const int32 Index = ToolIds.Find(Id);
+    return Index != IndexNone && Index < Tools.Num() ? Tools[Index].Get() : nullptr;
 }
 
 void MEditor::ReadCommandLine()
@@ -175,8 +159,10 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 
 void MEditor::OnRender(MRenderer& Renderer)
 {
-    Viewport->Render(Renderer);
-    AssetViewer->Render(Renderer);
+    for (const TUniquePtr<MEditorTool>& Tool : Tools)
+    {
+        Tool->Render(Renderer);
+    }
 }
 
 bool MEditor::OnCloseRequested(MApplication&)
@@ -207,7 +193,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.Get<MSettings>().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
-    DestroyPanels();
+    DestroyTools();
 
     // The commands the editor added call into it, so they go with it; the modules' commands stay
     TArray<FString> EditorCommands;
@@ -241,22 +227,16 @@ bool MEditor::IsLoading() const
     });
 }
 
-void MEditor::DestroyPanels()
+void MEditor::DestroyTools()
 {
-    // The panels stop, then go, in the reverse of the order they started
-    for (int32 Index = Panels.Num() - 1; Index >= 0; --Index)
+    // The tools go in the reverse of the order they were made, each taking its panels with it
+    while (!Tools.IsEmpty())
     {
-        Panels[Index]->Stop();
+        Tools.Last().Reset();
+        Tools.RemoveAt(Tools.Num() - 1);
+        ToolIds.RemoveAt(ToolIds.Num() - 1);
     }
     SceneDialogs.Reset();
-    Viewport = nullptr;
-    Details = nullptr;
-    ContentBrowser = nullptr;
-    AssetViewer = nullptr;
-    while (!Panels.IsEmpty())
-    {
-        Panels.RemoveAt(Panels.Num() - 1);
-    }
     StatusBar.Reset();
     Palette.Reset();
     Toolbar.Reset();
@@ -529,7 +509,7 @@ void MEditor::OpenCommandPalette()
 void MEditor::OpenAddComponentMenu()
 {
     Application->GetUI().FocusPanel(FEditorPanels::Details);
-    Details->OpenAddMenu();
+    FindTool<SDetailsPanel>()->OpenAddMenu();
 }
 
 MApplication& MEditor::GetApplication() const

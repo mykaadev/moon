@@ -104,8 +104,8 @@ Each type of asset has its own color in the Content Browser, so you can find it 
 
 ## An asset's editor
 
-<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "a8cfa24a4f8f"} -->
+<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["Panels.Register"], "checked": "dd23ebff8802"} -->
 
-The window of an asset editor is a panel. It adds its tabs to the registry, as all other panels do.
+The window of an asset editor is a panel of a tool. The tool adds the panel to the registry, as all other tools do.
 
-[`Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp`](../../Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp)

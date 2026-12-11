@@ -26,17 +26,17 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 <!-- stop {"id": "ed-start"} -->
 
-## [CreatePanels](07-TheEditor.md#createpanels)
+## [CreateTools](07-TheEditor.md#createtools)
 
 <!-- stop {"id": "ed-panels"} -->
 
-## [SEditorPanel::Start](07-TheEditor.md#seditorpanelstart)
+## [MEditorTool::RegisterPanel](07-TheEditor.md#meditortoolregisterpanel)
 
 <!-- stop {"id": "panel-start"} -->
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "277a72ae9ade"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "SProblemsPanel::SProblemsPanel(", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "7784465cb24b"} -->
 
 This is the complete description of the Problems panel: an id, a title, its group and place in the Window menu, an icon, its first position, and a function that draws it.
 

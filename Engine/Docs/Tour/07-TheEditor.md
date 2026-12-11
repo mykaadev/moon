@@ -38,21 +38,21 @@ The editor is a client of the same application that runs the game. It draws its 
 
 <!-- stop {"id": "ed-start"} -->
 
-## CreatePanels
+## CreateTools
 
-<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreatePanels()", "to": null, "mark": ["SViewportPanel", "SOutlinerPanel", "SDetailsPanel", "Panel->Start()"], "checked": "de54dfd182e4"} -->
+<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "1791064fb0b4"} -->
 
-Each line makes one panel of the editor: the viewport, the Outliner, the Details panel and the others.
+The editor makes each tool that the modules registered, in their order: the viewport, the Outliner, the Details panel and the others.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
-## SEditorPanel::Start
+## MEditorTool::RegisterPanel
 
-<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()", "Panels.Register"], "checked": "a8cfa24a4f8f"} -->
+<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "dd23ebff8802"} -->
 
-All editor panels share this function. It asks the panel for its tabs and adds each tab to the panel registry.
+Each tool calls this function for each of its panels. It adds the panel to the panel registry and keeps its id, so the panel goes when the tool goes.
 
-[`Engine/Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp`](../../Source/Editor/EditorFramework/Private/Panels/UI/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp`](../../Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp)
 
 ## OpenFirstScene
 

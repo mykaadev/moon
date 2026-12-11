@@ -3,16 +3,20 @@
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
 #include "Menus/Library/FMenus.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 
 // The Details panel (Scene.Details): the selected entity's name,
 // its Active switch and a More menu; a search over property names and Add; then each reflected
 // component, foldable, with its properties under their categories and a More menu that removes
 // it. Several selected entities show the components they share, and a selected Outliner folder
 // its name. With nothing selected it edits the open scene's settings. It only draws
-class SDetailsPanel final : public SEditorPanel
+class SDetailsPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::Details;
+
     /** The details of InEditor */
     explicit SDetailsPanel(class MEditor& InEditor);
 
@@ -20,10 +24,6 @@ public: // Functions
     void OpenAddMenu();
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    //~ End SEditorPanel
-
     /** Draws Details */
     void Draw();
 

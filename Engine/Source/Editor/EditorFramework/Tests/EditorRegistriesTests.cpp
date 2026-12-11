@@ -1,6 +1,7 @@
 #include "Components/Data/Components.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MComponentEditors.h"
+#include "EditorRegistries/MEditorTools.h"
 #include "EditorRegistries/MPropertyOptions.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
@@ -13,6 +14,7 @@ TEST_CASE("EditorFramework makes the editor registries, which start empty")
     CHECK(Registries->Get<MAssetEditors>().GetAll().IsEmpty());
     CHECK(Registries->Get<MComponentEditors>().GetAll().IsEmpty());
     CHECK(Registries->Get<MPropertyOptions>().GetAll().IsEmpty());
+    CHECK(Registries->Get<MEditorTools>().GetAll().IsEmpty());
 }
 
 TEST_CASE("The editor registries find a desc by its key in any letter case")

@@ -35,34 +35,12 @@ static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-SViewportPanel::~SViewportPanel() = default;
-
-void SViewportPanel::OnStart()
+    : MEditorTool(InEditor.GetApplication().GetUI().GetPanels()), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
     FViewport::Start(Data, Editor);
-}
-
-void SViewportPanel::OnStop()
-{
-    FViewport::Stop(Editor);
-    PaneRenders.Clear();
-    for (TUniquePtr<MTexture>& Texture : BadgeTextures)
-    {
-        Texture.Reset();
-    }
-    BadgeTextureSize = 0;
-    WorldRenderer.Reset();
-}
-
-TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::Viewport,
         .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
@@ -77,7 +55,19 @@ TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SViewportPanel::~SViewportPanel()
+{
+    FViewport::Stop(Editor);
+    PaneRenders.Clear();
+    for (TUniquePtr<MTexture>& Texture : BadgeTextures)
+    {
+        Texture.Reset();
+    }
+    BadgeTextureSize = 0;
+    WorldRenderer.Reset();
 }
 
 FVector SViewportPanel::GetViewCenter() const
