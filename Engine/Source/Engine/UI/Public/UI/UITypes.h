@@ -108,51 +108,6 @@ enum class EUICanvasLayer : uint8
     CurrentPanel,
 };
 
-// A font of the UI layer's font atlas, drawn at any size; empty when there is none
-struct FUIFont final
-{
-    /** True when it names a font */
-    [[nodiscard]] bool IsValid() const { return Font != nullptr; }
-
-    /** The atlas's font */
-    struct ImFont* Font = nullptr;
-};
-
-// One column of a table
-struct FUIColumn final
-{
-    /** The header text */
-    FStringView Label;
-
-    /** Fixed width in pixels before scaling, or 0 to share the remaining width */
-    float Width = 0.0f;
-
-    /** Share of the remaining width when Width is 0, compared with the other stretching columns */
-    float Stretch = 1.0f;
-};
-
-// The limits and unit of a number field
-struct FUIDragFloat final
-{
-    /** The smallest value, or the lowest float for no limit */
-    float Min = -3.0e38f;
-
-    /** The largest value, or the highest float for no limit */
-    float Max = 3.0e38f;
-
-    /** How much the value changes for each pixel the mouse moves */
-    float Speed = 1.0f;
-
-    /** The unit shown after the value, such as "cm/s" */
-    FStringView Unit{};
-
-    /** Digits after the decimal point */
-    int32 Decimals = 2;
-
-    /** A color for the field's left edge, such as an axis's red, green or blue; transparent for none */
-    FColor Edge = FColor::Transparent();
-};
-
 // How much space the UI uses
 enum class EUIDensity : uint8
 {
@@ -176,35 +131,6 @@ enum class EUITone : uint8
     Code,    // Commands, code and command-line values
 };
 
-// The two colors of a chip or a tag
-struct FUIChipColors final
-{
-    /** The fill */
-    FColor Background;
-
-    /** The text */
-    FColor Text;
-};
-
-// The colors of a button of each kind
-struct FUIButtonColors final
-{
-    /** The fill at rest */
-    FColor Fill;
-
-    /** The fill under the mouse */
-    FColor Hovered;
-
-    /** The fill while held down */
-    FColor Pressed;
-
-    /** The outline */
-    FColor Border;
-
-    /** The label */
-    FColor Text;
-};
-
 // Where a panel sits in the default layout
 enum class EUIDock : uint8
 {
@@ -215,18 +141,4 @@ enum class EUIDock : uint8
     Bottom,
     Center,
     Floating, // Not docked: a window the user can place
-};
-
-// What a drag carries over a canvas: whether it is over it now, whether it was let go there
-// in this frame, and what it carries
-struct FUIDrop final
-{
-    /** True while a drag of the asked kind is over the canvas */
-    bool bOver = false;
-
-    /** True in the frame it was let go over the canvas */
-    bool bDropped = false;
-
-    /** What the drag carries, such as an asset's id */
-    FString Payload{};
 };

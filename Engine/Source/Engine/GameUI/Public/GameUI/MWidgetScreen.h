@@ -5,6 +5,7 @@
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
 // A screen of game UI from a .widget asset and its .style asset, such as a HUD or a menu: the

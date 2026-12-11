@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIButtonColors.h"
+#include "UI/Data/FUIChipColors.h"
 #include "UI/Data/FUIStyle.h"
 
 // Makes the UI's look, and picks colors from it

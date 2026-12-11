@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIChipColors.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 

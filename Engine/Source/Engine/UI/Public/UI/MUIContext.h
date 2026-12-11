@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIDockTree.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"

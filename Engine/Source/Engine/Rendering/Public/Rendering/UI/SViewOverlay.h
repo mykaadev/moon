@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/RenderingTypes.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
 // Draws the view tools over a view: the legend of the mode that is on, and the probe's reading by

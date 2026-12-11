@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "GameUI/GameUITypes.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
 class MRenderAssets;
