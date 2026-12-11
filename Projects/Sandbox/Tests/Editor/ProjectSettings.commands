@@ -1,0 +1,6 @@
+# Project Settings opens with a section for every Section the settings register, the Editor group
+# for the preferences, and the Keyboard Shortcuts page
+panel.show --panel=Editor.ProjectSettings
+script.wait --frames=5
+script.expect --front=Editor.ProjectSettings
+capture.screenshot --file=ProjectSettings/Window.png --panel=window
