@@ -1,6 +1,7 @@
 #include "UI/Widgets/SUI.h"
 
 #include "UI/Library/FUIImGui.h"
+#include "UI/Widgets/FUIRecordScope.h"
 
 #include <imgui_internal.h>
 
@@ -179,7 +180,7 @@ bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Heig
 
 bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height, FUISite Site)
 {
-    const SUIRecordScope Record("Row", Id, "RowAlt, Hover, Accent, CellPadding, RowHeight", Site);
+    const FUIRecordScope Record("Row", Id, "RowAlt, Hover, Accent, CellPadding, RowHeight", Site);
     // The highlight covers the whole row, from its top padding, while the content after it stays in the middle
     const ImVec2 Start = ImGui::GetCursorPos();
     float RowHeight = Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight) - ImGui::GetStyle().CellPadding.y * 2.0f;
@@ -246,7 +247,7 @@ bool SUI::BeginProperties(FStringView Id, FUISite Site)
 
 void SUI::Property(FStringView Label, FUISite Site)
 {
-    const SUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
+    const FUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
     TableRow();
     TableColumn();
     Text(Label, EUITone::Muted);
@@ -272,7 +273,7 @@ void SUI::MarkRowChanged()
 
 void SUI::Property(FStringView Label, bool bChanged, FUISite Site)
 {
-    const SUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
+    const FUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
     TableRow();
     TableColumn();
     if (bChanged)

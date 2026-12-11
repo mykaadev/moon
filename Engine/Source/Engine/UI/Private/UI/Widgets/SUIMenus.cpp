@@ -4,6 +4,7 @@
 #include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
 #include "UI/MUIWidgetRecorder.h"
+#include "UI/Widgets/FUIRecordScope.h"
 #include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
@@ -132,7 +133,7 @@ void SUI::EndPopupMenu()
 
 bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge, FUISite Site)
 {
-    const SUIRecordScope Record("MenuItem", Label, "Raised, Hover, Text, Accent", Site);
+    const FUIRecordScope Record("MenuItem", Label, "Raised, Hover, Text, Accent", Site);
     return SUIDraw::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled, EUITone::Normal, Badge);
 }
 

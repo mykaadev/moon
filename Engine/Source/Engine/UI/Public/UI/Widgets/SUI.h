@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIDragFloat.h"
+#include "UI/Data/FUISite.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -546,15 +547,19 @@ public: // Functions
     [[nodiscard]] static const FUIStyle& GetStyle();
 
     /** The widget recorder while the UI inspector records, or null; UI drawn without widgets, such as a game screen, records itself to it */
+#if ENGINE_BUILD_SHIPPING
+    [[nodiscard]] static constexpr class MUIWidgetRecorder* FindRecording()
+    {
+        return nullptr;
+    }
+#else
     [[nodiscard]] static class MUIWidgetRecorder* FindRecording();
+#endif
 
 private: // Functions
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;
-
-    // The record scope hands its widget to the recorder
-    friend class SUIRecordScope;
 
     /** Starts a container of Kind named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
     static void BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);

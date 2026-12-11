@@ -15,9 +15,12 @@ void SWidgetScreen::DrawWidgets(const SUICanvas& Canvas, const MWidgetScreen& Sc
     MUIWidgetRecorder* const Recorder = SUI::FindRecording();
     TArray<int32> Records;
     const int32 ScreenRecord = Recorder != nullptr ? RecordScreen(Canvas, Screen, *Recorder) : -1;
+    if (Recorder != nullptr)
+    {
+        Records.SetNum(Screen.Tree.Nodes.Num(), -1);
+    }
     for (int32 Index = 0; Index < Screen.Tree.Nodes.Num(); ++Index)
     {
-        Records.Add(-1);
         if (!Screen.Rects[Index].bShown)
         {
             continue;

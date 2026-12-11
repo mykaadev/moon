@@ -3,6 +3,7 @@
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
+#include "UI/Widgets/FUIRecordScope.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIGlyphs.h"
 
@@ -10,13 +11,13 @@
 
 void SUI::Text(FStringView Text, EUITone Tone, FUISite Site)
 {
-    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
+    const FUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
 }
 
 void SUI::TextWrapped(FStringView Text, EUITone Tone, FUISite Site)
 {
-    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
+    const FUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     ImGui::PushTextWrapPos(0.0f);
     SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
     ImGui::PopTextWrapPos();
@@ -29,7 +30,7 @@ void SUI::TextMono(FStringView Text, EUITone Tone, FUISite Site)
 
 void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
 {
-    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
+    const FUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     ColoredTextInFont(Text, Font, FUIStyles::GetToneColor(GetStyle(), Tone));
 }
 
@@ -53,7 +54,7 @@ void SUI::ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color)
 
 bool SUI::Link(FStringView Text, EUIFont Font, FUISite Site)
 {
-    const SUIRecordScope Record("Link", Text, "TextCode, Text, TextSize", Site);
+    const FUIRecordScope Record("Link", Text, "TextCode, Text, TextSize", Site);
     const FUIColors& Colors = GetStyle().Colors;
 
     // The hover is known before the text is drawn, so the text brightens in the same frame
@@ -78,13 +79,13 @@ bool SUI::Link(FStringView Text, EUIFont Font, FUISite Site)
 
 void SUI::Title(FStringView Text, FUISite Site)
 {
-    const SUIRecordScope Record("Title", Text, "Text, TitleSize", Site);
+    const FUIRecordScope Record("Title", Text, "Text, TitleSize", Site);
     TextInFont(Text, EUIFont::Title);
 }
 
 void SUI::Heading(FStringView Text, FUISite Site)
 {
-    const SUIRecordScope Record("Heading", Text, "Text, TextSize", Site);
+    const FUIRecordScope Record("Heading", Text, "Text, TextSize", Site);
     TextInFont(Text, EUIFont::Strong);
 }
 
@@ -119,7 +120,7 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone, FUISite Site)
 
 void SUI::SectionLabel(FStringView Text, FUISite Site)
 {
-    const SUIRecordScope Record("SectionLabel", Text, "TextFaint, SectionSize", Site);
+    const FUIRecordScope Record("SectionLabel", Text, "TextFaint, SectionSize", Site);
     TextInFont(FString(Text).ToUpper(), EUIFont::Section, EUITone::Faint);
 }
 
@@ -156,7 +157,7 @@ void SUI::Message(EUITone Tone, FStringView Text)
 
 void SUI::Badge(FStringView Text, EUITone Tone, FUISite Site)
 {
-    const SUIRecordScope Record("Badge", Text, "ChipNeutral, ChipNeutralText, SmallSize", Site);
+    const FUIRecordScope Record("Badge", Text, "ChipNeutral, ChipNeutralText, SmallSize", Site);
     // A status pill: the designed fill and text of its tone, fully rounded
     SUIDraw::Chip(Text, FUIStyles::GetChipColors(GetStyle(), Tone), 0.5f);
 }
@@ -299,19 +300,13 @@ SUIDisabledScope::~SUIDisabledScope()
     SUI::EndDisabled();
 }
 
-SUIRecordScope::~SUIRecordScope()
-{
-    if (MUIWidgetRecorder* const Recorder = SUI::FindRecording())
-    {
-        Recorder->AddLastWidget(Kind, Id, Tokens, Site);
-    }
-}
-
+#if !ENGINE_BUILD_SHIPPING
 MUIWidgetRecorder* SUI::FindRecording()
 {
     MUIContext* const Context = MUIContext::Find();
     return Context != nullptr && Context->GetRecorder().IsRecording() ? &Context->GetRecorder() : nullptr;
 }
+#endif
 
 void SUI::BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
 {

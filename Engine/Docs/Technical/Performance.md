@@ -74,7 +74,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open; Shipping leaves the inspector out | Closed, each widget still makes one check; a game runs as fast as one built without the inspector | `ui.inspect` |
+| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open; Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark; in Shipping the check and the code lines compile to nothing | `ui.inspect` |
 
 ## Make your game faster
 

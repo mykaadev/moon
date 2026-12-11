@@ -228,7 +228,7 @@ All of these are functions of `SUI`.
 
 Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
 
-The last parameter of most widgets is `Site`, the line of code that draws the widget, for the UI inspector. Leave it out: it fills itself in.
+The last parameter of most widgets is `Site`, the line of code that draws the widget, for the UI inspector. Leave it out: it fills itself in. In Shipping it stays empty, so no source paths go into a game.
 
 ### Settings
 
