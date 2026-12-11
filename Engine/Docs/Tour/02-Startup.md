@@ -40,9 +40,9 @@ First the modules register what they add. Then startup has three parts, always i
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "cb19c9fc28f1"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "87ce4e8074c0"} -->
 
-The engine opens the window, starts the Vulkan renderer, and starts the worker threads.
+The engine opens the window, starts the Vulkan renderer, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

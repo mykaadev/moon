@@ -262,7 +262,7 @@ private: // Variables
     /** The engine's settings and the game's, kept with the registries */
     MSettings& Settings = Registries.Get<MSettings>();
 
-    /** The engine's own settings, such as r.VSync */
+    /** The engine's own settings, such as p.TimeScale */
     FEngineSettings EngineSettings;
 
     /** The worker threads for loading, decoding and physics; it outlives the worlds */

@@ -9,7 +9,6 @@
 //
 //     FApplicationSettings::LoadFiles(Settings, Desc);
 //     FApplicationSettings::Register(Settings, Desc, EngineSettings);
-//     FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
 //     const TResult<FString> Layouts = FApplicationSettings::GetUserFile(Desc, "Layouts");
 class FApplicationSettings final
 {
@@ -21,9 +20,6 @@ public: // Functions
 
     /** Registers the engine's settings in Settings, into Out; a change of log.Level sets the log's level */
     static void Register(class MSettings& Settings, const struct FApplicationDesc& Desc, struct FEngineSettings& Out);
-
-    /** Gives Renderer the values of the r. settings, then each later change of one to its own setter. Renderer must outlive the changes */
-    static void ConnectRenderer(class MSettings& Settings, const struct FEngineSettings& Values, class MRenderer& Renderer);
 
     /** Gives Debug the debug drawing that debug.Show names, now and after each change. Debug must outlive the changes */
     static void ConnectDebugDraw(class MSettings& Settings, const struct FEngineSettings& Values, class MDebugDraw& Debug);

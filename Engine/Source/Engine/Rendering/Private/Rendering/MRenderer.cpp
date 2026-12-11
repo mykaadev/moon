@@ -4,6 +4,7 @@
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/FRenderSettings.h"
 #include "Rendering/Library/FLightCulling.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/MShaderReloader.h"
@@ -14,15 +15,17 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
+#include "Settings/MSettings.h"
 
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVSync, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSettings& Settings, bool bValidation)
 {
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
+    Renderer->Settings = &Settings;
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
@@ -34,8 +37,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     if (bShows)
     {
         Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
-        Renderer->Swapchain->SetVSync(bVSync);
     }
+    Renderer->ApplySettings();
     TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(
         *Renderer->Device, *Renderer->Store, Renderer->Swapchain.Get());
     ENGINE_RETURN_IF_ERROR(Frames);
@@ -66,6 +69,14 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
         }
     }
 #endif
+    MRenderer* const Listener = Renderer.Get();
+    Settings.AddOnStructChanged(Listener, [Listener](const FStructInfo& Struct)
+    {
+        if (&Struct == &FReflection::GetStruct<FRenderSettings>())
+        {
+            Listener->ApplySettings();
+        }
+    });
     return Renderer;
 }
 
@@ -75,6 +86,7 @@ MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeU
 
 MRenderer::~MRenderer()
 {
+    Settings->RemoveOnStructChanged(this);
     InstanceScenes.Clear();
     ReleasedScenes.Clear();
     ShaderReloader.Reset();
@@ -85,26 +97,16 @@ MRenderer::~MRenderer()
     Device.Reset();
 }
 
-void MRenderer::SetShadowCache(bool bEnabled)
+void MRenderer::ApplySettings()
 {
-    bShadowCache = bEnabled;
-}
-
-void MRenderer::SetOcclusionCulling(bool bEnabled)
-{
-    bOcclusionCulling = bEnabled;
-}
-
-void MRenderer::SetLodError(float Pixels)
-{
-    LodError = FMath::Max(Pixels, 0.0f);
-}
-
-void MRenderer::SetVSync(bool bEnabled)
-{
+    const FRenderSettings& Values = Settings->Get<FRenderSettings>();
+    bVSync = Values.VSync;
+    bShadowCache = Values.ShadowCache;
+    bOcclusionCulling = Values.OcclusionCulling;
+    LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())
     {
-        Swapchain->SetVSync(bEnabled);
+        Swapchain->SetVSync(bVSync);
     }
 }
 

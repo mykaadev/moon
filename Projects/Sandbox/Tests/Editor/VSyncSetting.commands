@@ -1,0 +1,6 @@
+# r.VSync reaches the renderer while the editor runs: the renderer follows its settings struct
+script.expect --vsync
+r.VSync false
+script.expect --vsync --missing
+reset r.VSync
+script.expect --vsync

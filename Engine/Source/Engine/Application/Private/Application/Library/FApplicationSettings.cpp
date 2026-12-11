@@ -10,7 +10,6 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
-#include "Rendering/MRenderer.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
@@ -45,16 +44,6 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
 
 void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out)
 {
-    Out.VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display between frames"}, Desc.bVSync);
-    Out.ShadowCache = Settings.Register<bool>({.Name = "r.ShadowCache", .Description = "Keep the farthest shadow cascade over frames, drawing again only where its casters changed"}, true);
-    Out.OcclusionCulling = Settings.Register<bool>({.Name = "r.OcclusionCulling", .Description = "Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"}, true);
-    Out.LodError = Settings.Register<float>({.Name = "r.LodError", .Description = "The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"}, 1.0f);
-
-    // A benchmark measures how fast frames can be made, not the display's rate
-    if (Desc.BenchmarkSeconds.IsSet())
-    {
-        (void)Settings.SetValue("r.VSync", "false", ESettingLayer::CommandLine);
-    }
     Out.FixedStepRate = Settings.Register<float>({.Name = "p.FixedStepRate", .Description = "Fixed simulation steps per second", .bReadOnly = true}, Desc.FixedUpdateRate);
     Out.MaxSteps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame", .Description = "The most fixed steps in one frame, to catch up after a slow frame"}, Desc.MaxFixedStepsPerFrame);
     Out.TimeScale = Settings.Register<float>({.Name = "p.TimeScale", .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses", .bCheat = true}, 1.0f);
@@ -72,30 +61,6 @@ void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc&
     {
         ApplyLogLevel(Out.LogLevel.Get());
     }
-}
-
-void FApplicationSettings::ConnectRenderer(MSettings& Settings, const FEngineSettings& Values, MRenderer& Renderer)
-{
-    Renderer.SetVSync(Values.VSync.Get());
-    Renderer.SetShadowCache(Values.ShadowCache.Get());
-    Renderer.SetOcclusionCulling(Values.OcclusionCulling.Get());
-    Renderer.SetLodError(Values.LodError.Get());
-    Settings.SetOnChanged("r.VSync", [&Renderer, Setting = Values.VSync]()
-    {
-        Renderer.SetVSync(Setting.Get());
-    });
-    Settings.SetOnChanged("r.ShadowCache", [&Renderer, Setting = Values.ShadowCache]()
-    {
-        Renderer.SetShadowCache(Setting.Get());
-    });
-    Settings.SetOnChanged("r.OcclusionCulling", [&Renderer, Setting = Values.OcclusionCulling]()
-    {
-        Renderer.SetOcclusionCulling(Setting.Get());
-    });
-    Settings.SetOnChanged("r.LodError", [&Renderer, Setting = Values.LodError]()
-    {
-        Renderer.SetLodError(Setting.Get());
-    });
 }
 
 void FApplicationSettings::ConnectDebugDraw(MSettings& Settings, const FEngineSettings& Values, MDebugDraw& Debug)

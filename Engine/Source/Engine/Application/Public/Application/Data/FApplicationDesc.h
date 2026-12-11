@@ -19,9 +19,6 @@ struct FApplicationDesc final
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
 
-    /** True to wait for the display between frames. The default of the setting r.VSync */
-    bool bVSync = true;
-
     /** Fixed simulation steps per second. The default of the setting p.FixedStepRate */
     float FixedUpdateRate = 60.0f;
 

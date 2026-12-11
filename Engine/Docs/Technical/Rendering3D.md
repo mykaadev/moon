@@ -149,7 +149,10 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 |---|---|---|
 | `r.LodError` | 1 | The acceptable error of a level of detail, in pixels |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
+| `r.ShadowCache` | true | Keeps the far shadows from frame to frame |
 | `r.VSync` | true | Waits for the display between frames |
+
+The rendering module registers these settings as the struct `FRenderSettings`, in the `Rendering` section. `MRenderer` reads them as it starts and again after each change.
 
 [Settings and Console](SettingsAndConsole.md) shows how to change a setting.
 

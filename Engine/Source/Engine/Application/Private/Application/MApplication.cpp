@@ -79,10 +79,14 @@ TResult<void> MApplication::StartPlatform()
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, EngineSettings.VSync.Get(), Desc.bValidation);
+    // A benchmark measures how fast frames can be made, not the display's rate
+    if (Desc.BenchmarkSeconds.IsSet())
+    {
+        (void)Settings.SetValue("r.VSync", "false", ESettingLayer::CommandLine);
+    }
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
-    FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     return {};
 }

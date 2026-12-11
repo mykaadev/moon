@@ -16,11 +16,12 @@ class MRenderer final
 {
 public: // Functions
     /**
-     * Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking
-     * layer is installed
+     * Starts the GPU for Window, which must outlive the renderer, with the FRenderSettings of Settings, then follows
+     * their changes. Settings must outlive the renderer. Validation checks every GPU call when the checking layer is
+     * installed
      */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
-        const class MWindow& Window, bool bVSync, bool bValidation);
+        const class MWindow& Window, class MSettings& Settings, bool bValidation);
 
     /** Waits for the GPU, then releases it */
     ~MRenderer();
@@ -28,20 +29,8 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
-    /** Turns waiting for the display between frames on or off. The application calls it when r.VSync changes */
-    void SetVSync(bool bEnabled);
-
-    /** Turns keeping the farthest shadow cascade over frames on or off; off draws it fresh every frame */
-    void SetShadowCache(bool bEnabled);
-
-    /** Turns occlusion culling on or off: with it, the camera skips meshes hidden behind what it saw last frame */
-    void SetOcclusionCulling(bool bEnabled);
-
-    /**
-     * Sets how many pixels a simpler level of detail may stray from the full mesh on screen before the full one draws;
-     * 0 draws only full meshes
-     */
-    void SetLodError(float Pixels);
+    /** True when frames wait for the display, as r.VSync asks */
+    [[nodiscard]] bool IsVSync() const { return bVSync; }
 
     /**
      * Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are
@@ -334,9 +323,15 @@ private:
     /** Sends the frame to the GPU; with bReadBack it can be read back after */
     void Submit(bool bReadBack);
 
+    /** Takes the vsync, shadow cache, occlusion culling and level of detail values of the FRenderSettings */
+    void ApplySettings();
+
 private: // Variables
     /** The window it draws into */
     const class MWindow& Window;
+
+    /** The settings that hold the FRenderSettings */
+    class MSettings* Settings = nullptr;
 
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;
@@ -377,6 +372,9 @@ private: // Variables
 
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
+
+    /** True when frames wait for the display */
+    bool bVSync = true;
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
