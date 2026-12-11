@@ -34,14 +34,16 @@ A blue dot at a row's left edge marks an unsaved entity; a value that differs fr
 
 The menu bar reads **File · Edit · Entity · Window · Help**, and each action sits in one menu. **Window** reopens the Content Browser, Outliner, Details, Output Log and Problems; **Debug** under it holds the engine's tools and the project's own panels, **Layout** the default layout and the ones you saved. Build, the configuration and the restarts are in the menu beside **Build & Run**. An item that cannot run now is greyed, with the reason as its tooltip.
 
-In code, each panel derives from `SEditorPanel`: it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them.
+In code, each panel derives from `SEditorPanel`, which takes the `MEditorContext` (selection, documents, the shown world, undo): it lists its tabs, and starts and stops what it needs; the editor keeps the panels in one array and walks it to start and stop them. Panel ids are the `FEditorPanels` constants, menu groups and extension points the `FEditorMenus` ones.
 
 ```cpp
 TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
 {
-    return {FUIPanelDesc{.Id = "Scene.History", .Title = "History", .Draw = [this]() { Draw(); }}};
+    return {FUIPanelDesc{.Id = FString(FEditorPanels::History), .Title = "History", .Draw = [this]() { Draw(); }}};
 }
 ```
+
+`SEditorPanel`, `MEditorContext`, the document host, the menus (`FMenus`, `SMenuList`), the property grid (`SPropertyGrid`, `FProperties`) and the asset thumbnails (`SAssetThumbnail`, `FAssetKinds`) live in the **EditorFramework** module, which every editor module builds on; see [Modules](Modules.md#editor-modules).
 
 Prefabs open in tabs of their own above the viewport, each with its own world and undo history; **Simulate** in the tab's strip runs the prefab alone. See [Scenes and Prefabs](ScenesAndPrefabs.md).
 

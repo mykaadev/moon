@@ -243,7 +243,7 @@ Classify each part of a change before you edit:
 
 ## Module Layout
 
-Every module (in `Source/Engine/`, `Source/Programs/` and a project's `Source/`) is split into **areas**: one folder per system or tool, with the same name under `Public/` and `Private/`. What other code may use goes under `Public/`; the rest under `Private/`. Both are include roots, so a file is included by the same path from either side, such as `"Audio/MAudio.h"` or `"OutlinerPanel/Library/FOutliner.h"`.
+Every module (in `Source/Engine/`, `Source/Editor/`, `Source/Programs/` and a project's `Source/`) is split into **areas**: one folder per system or tool, with the same name under `Public/` and `Private/`. What other code may use goes under `Public/`; the rest under `Private/`. Both are include roots, so a file is included by the same path from either side, such as `"Audio/MAudio.h"` or `"OutlinerPanel/Library/FOutliner.h"`.
 
 Inside an area, each kind of code has one place:
 
@@ -272,6 +272,7 @@ Engine/Audio/Private/Audio/
 - A data struct does not load, save or validate itself; a library does. Value types keep the operations on their own value (`FVector::Length`, `FString::Split`).
 - A struct used only by one class's private members stays nested in that class: it is part of the class's implementation, and moving it out would make a public header include a private one.
 - Tests stay in the module's `Tests/` folder.
+- A runtime module's panels and commands for developers only go in `Private/Developer/<Tool>/`, which Shipping builds leave out; the module class registers them through `F<Module>Developer::Register` ([Modules](Modules.md#developer-panels)).
 - An editor tool is an area like any other: `Programs/Editor/Public/OutlinerPanel/` holds `OutlinerPanel/Library/FOutliner.h` and `OutlinerPanel/Data/FOutlinerData.h`, and `Private/OutlinerPanel/UI/` holds `SOutlinerPanel`, which draws the tool and reads and changes it only through the library.
 
 ## Licenses

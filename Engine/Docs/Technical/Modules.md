@@ -180,9 +180,19 @@ Engine/Source/Editor/AudioEditor/    its tools parts: only in editors and the CL
 | depends on | its runtime module and `EditorFramework`, plus other editor modules below it |
 | owns | the asset editors, documents, tool windows, thumbnails, placement, component editors, Details customizations, tools parts and editor-only commands of its runtime module |
 
-**EditorFramework** (`Engine/Source/Editor/EditorFramework`) holds what every editor module builds on: the editor registries, `MEditorContext` (selection, documents, the shown world, transactions), the document host, and the shared widgets `SEditorPanel`, `SPropertyGrid`, `SMenuList` and `SAssetThumbnail`. It depends on Application and Authoring.
+**EditorFramework** (`Engine/Source/Editor/EditorFramework`) holds what every editor module builds on: the editor registries, `MEditorContext` (selection, documents, the shown world, transactions), the document host, and the shared widgets `SEditorPanel`, `SPropertyGrid`, `SMenuList` and `SAssetThumbnail`. It depends on Application and Authoring. One area per part:
 
-**The Editor program** (`Engine/Source/Programs/Editor`) is a shell: the main window, docking, document tabs, the toolbar and the command palette. It names no asset kind and no component. It opens an asset with its `CreateDocument`, else in the Asset Viewer, and makes every panel the panel registry holds. Its core tools register through a module class like any other:
+| Area | Holds |
+| --- | --- |
+| `EditorRegistries/` | `MAssetEditors`, `MComponentEditors`, `MPropertyOptions`; their descs in `EditorRegistriesTypes.h` |
+| `EditorContext/` | `MEditorContext`, what a tool asks of the editor: commands, undo, selection, documents, the shown world, play |
+| `Documents/` | `MEditorDocument`, the document host: one scene or prefab with its world and undo history |
+| `Menus/` | `FMenus`, `FMenuItem`, `SMenuList`, the menu types in `MenusTypes.h`, and `FEditorMenus`: the Window menu groups and the extension points |
+| `Panels/` | `SEditorPanel`, the base of every editor panel, and `FEditorPanels`: the editor's panel ids |
+| `Properties/` | `SPropertyGrid` and `FProperties`, the reflected property grid; its types in `PropertiesTypes.h` |
+| `Thumbnails/` | `SAssetThumbnail`, and `FAssetKinds`: a kind's color, background, icon, name and drag type; the types in `ThumbnailsTypes.h` |
+
+**The Editor program** (`Engine/Source/Programs/Editor`) is a shell: the main window, docking, document tabs, the toolbar and the command palette. It names no asset kind and no component. It opens an asset with its `CreateDocument`, else in the Asset Viewer, and makes every panel the panel registry holds. Its module is `EditorShell`, and its core tools register through a module class like any other:
 
 ```cpp
 // Engine/Source/Programs/Editor/Private/MEditorShellModule.cpp
@@ -254,7 +264,7 @@ A module uses only the modules above it in this list. A cycle is a bug.
 
 Application is the host, not a hub: it links what it hosts, and each program or game names the feature modules it uses (`Physics2D`, `Audio`, `Terrain`). A game that does not use Terrain does not link it.
 
-Every engine module that registers something has its module class in `Private/M<Module>Module.cpp`: Assets, World, Physics2D, Physics3D, Terrain, UI, Input, Audio, Rendering and GameUI. The Assets, Rendering and GameUI classes are empty until their kinds and descs move into registries.
+Every engine module that registers something has its module class in `Private/M<Module>Module.cpp`: Assets, World, Physics2D, Physics3D, Terrain, UI, Input, Audio, Rendering, GameUI, EditorFramework and the editor's EditorShell. The Assets, Rendering, GameUI and EditorShell classes are empty until their kinds, descs and panels move into registries.
 
 ## Cost and checks
 
