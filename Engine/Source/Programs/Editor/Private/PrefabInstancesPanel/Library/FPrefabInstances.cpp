@@ -10,7 +10,6 @@
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderAssets.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"

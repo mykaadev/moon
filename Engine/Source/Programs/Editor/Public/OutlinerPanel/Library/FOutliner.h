@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
 #include "SceneDialogs/SceneDialogsTypes.h"
 
@@ -12,12 +12,6 @@ class FOutliner final
 {
 public: // Functions
     FOutliner() = delete;
-
-    /** The id of the Outliner panel */
-    static constexpr FStringView PanelId = "Scene.Outliner";
-
-    /** The id of the Scenes panel */
-    static constexpr FStringView ScenesPanelId = "Scene.Scenes";
 
     /** Registers the Outliner's commands, such as outliner.rename (F2), which act on Data */
     static void RegisterCommands(FOutlinerData& Data, class MEditor& Editor);

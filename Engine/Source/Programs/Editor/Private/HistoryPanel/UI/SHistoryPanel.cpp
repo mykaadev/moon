@@ -4,25 +4,25 @@
 
 #include "Application/MApplication.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Panels/FEditorPanels.h"
 #include "Profiling/Library/FTrace.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
-// The id of the History panel
-
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 
 TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FHistory::PanelId),
+        .Id = FString(FEditorPanels::History.GetText()),
         .OldIds = {"Level.History"},
         .Title = "History",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()

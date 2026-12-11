@@ -2,10 +2,11 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "Common/Library/FAssetPlacement.h"
-#include "Common/UI/SMenuList.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
@@ -14,6 +15,7 @@
 #include "Rendering/MWorldRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
+#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -31,7 +33,7 @@ static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 
@@ -59,10 +61,10 @@ void SViewportPanel::OnStop()
 TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FViewport::PanelId),
+        .Id = FString(FEditorPanels::Viewport.GetText()),
         .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::Map,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = true,
@@ -252,7 +254,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
 {
     // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse
     // says what letting go does
-    const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
+    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType.GetText());
     if (!Dragged.IsSet())
     {
         if (Data.DropPreview.IsValid())
@@ -262,7 +264,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
         return;
     }
     const FString Action = FViewport::DescribeDrop(Editor, Dragged.GetValue());
-    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType, true);
+    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetKinds::DragType.GetText(), true);
     if (Drop.bOver)
     {
         FViewport::UpdateDropPreview(Data, Editor, Drop.Payload, Canvas.GetMousePosition());

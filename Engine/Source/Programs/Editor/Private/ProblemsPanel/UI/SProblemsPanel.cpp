@@ -5,11 +5,13 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Panels/FEditorPanels.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 
@@ -17,9 +19,9 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
 {
     // Its tab counts the problems
     return {FUIPanelDesc{
-        .Id = FString(FProblems::PanelId),
+        .Id = FString(FEditorPanels::Problems.GetText()),
         .Title = "Problems",
-        .Group = "Scene",
+        .Group = FString(FEditorMenus::Scene.GetText()),
         .Icon = EUIIcon::TriangleAlert,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,

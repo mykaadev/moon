@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Menus/MenusTypes.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 
 // Project Settings' logic: the sections, the rows each shows, the layer a change goes to, and
@@ -10,9 +10,6 @@ class FProjectSettings final
 {
 public: // Functions
     FProjectSettings() = delete;
-
-    /** The id of the window */
-    static constexpr FStringView PanelId = "Editor.ProjectSettings";
 
     /** Registers settings.open, which shows a section */
     static void RegisterCommands(FProjectSettingsData& Data, class MEditor& Editor);

@@ -2,8 +2,8 @@
 
 #include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "AssetViewerPanel/Data/FAssetViewerData.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
+#include "Menus/Library/FMenus.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FRenderFrame.h"
 
@@ -19,9 +19,6 @@ class FAssetViewer final
 {
 public: // Functions
     FAssetViewer() = delete;
-
-    /** The id of the panel */
-    static constexpr FStringView PanelId = "Assets.Viewer";
 
     /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);

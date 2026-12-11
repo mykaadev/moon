@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "MainWindow/Data/FMainWindowData.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 
 // The main window's library: the menu bar, play controls, tool bar, status bar and dialogs as
 // views and menu items, and what their buttons and items do

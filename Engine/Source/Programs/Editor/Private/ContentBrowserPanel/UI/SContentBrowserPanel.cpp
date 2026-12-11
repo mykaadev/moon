@@ -2,11 +2,13 @@
 #include "UI/Library/FUIStyles.h"
 
 #include "Application/MApplication.h"
-#include "Common/Library/FAssetPlacement.h"
-#include "Common/UI/SAssetThumbnail.h"
-#include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
+#include "Thumbnails/Library/FAssetKinds.h"
+#include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -21,7 +23,7 @@ static constexpr float MinDetailsWidth = 160.0f;
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 
@@ -40,9 +42,9 @@ void SContentBrowserPanel::OnStop()
 TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FContentBrowser::PanelId),
+        .Id = FString(FEditorPanels::ContentBrowser.GetText()),
         .Title = "Content Browser",
-        .Group = "Assets",
+        .Group = FString(FEditorMenus::Assets.GetText()),
         .Icon = EUIIcon::Folder,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
@@ -280,7 +282,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
 
     // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
-    const bool bDragging = Canvas.BeginDragSource(FAssetPlacement::DragType, Tile.Id.ToString());
+    const bool bDragging = Canvas.BeginDragSource(FAssetKinds::DragType.GetText(), Tile.Id.ToString());
     if (bDragging)
     {
         {

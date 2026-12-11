@@ -11,9 +11,6 @@ class FPrefabInstances final
 public: // Functions
     FPrefabInstances() = delete;
 
-    /** The id of the Prefab Instances panel */
-    static constexpr FStringView PanelId = "Scene.PrefabInstances";
-
     /** What the panel shows */
     [[nodiscard]] static FPrefabInstancesView GetView(FPrefabInstancesData& Data, class MEditor& Editor);
 

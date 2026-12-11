@@ -13,6 +13,7 @@
 #include "MainWindow/Library/FMainWindow.h"
 #include "Misc/Library/FSystem.h"
 #include "OutlinerPanel/Library/FOutliner.h"
+#include "Panels/FEditorPanels.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
@@ -183,7 +184,7 @@ void FEditorScripts::Register(MEditor& Editor)
     {
         const FString* const File = Arguments.Find("file");
         const FString* const Panel = Arguments.Find("panel");
-        const FStringView PanelId = Panel == nullptr ? FViewport::PanelId : Panel->View();
+        const FStringView PanelId = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
         if (File != nullptr)
         {
             return SavePicture(Editor, *File, PanelId == "window" ? FStringView() : PanelId);

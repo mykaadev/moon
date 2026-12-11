@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 
 // Details' library: what Details shows for the selection (one entity, several, or an Outliner
 // folder) and for the scene's World Settings, and every change. In the edit world, each edit is
@@ -13,9 +13,6 @@ class FDetails final
 {
 public: // Functions
     FDetails() = delete;
-
-    /** The id of the Details panel */
-    static constexpr FStringView DetailsPanelId = "Scene.Details";
 
     /**
      * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of

@@ -6,6 +6,7 @@
 #include "Commands/MCommands.h"
 #include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
+#include "EditorContext/MEditorContext.h"
 #include "GameProgram.h"
 #include "MainWindow/Data/FMainWindowData.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
@@ -17,7 +18,7 @@
 
 // The editor of a project: it edits the open documents through undoable commands, and Play
 // runs the game in a play world of its own, shown in the viewport, which Stop throws away
-class MEditor final : public MApplicationClient
+class MEditor final : public MApplicationClient, public MEditorContext
 {
 public: // Functions
     /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
@@ -81,7 +82,7 @@ public: // Functions
     void Stop();
 
     /** True while the play world shows, for the game or a prefab's simulation, paused or not */
-    [[nodiscard]] bool IsPlaying() const { return Game.IsValid() || bSimulatingPrefab; }
+    [[nodiscard]] bool IsPlaying() const override { return Game.IsValid() || bSimulatingPrefab; }
 
     /** True while the game is paused */
     [[nodiscard]] bool IsPaused() const { return bPaused; }
@@ -90,13 +91,13 @@ public: // Functions
     [[nodiscard]] class MGame* GetGame() const { return Game.Get(); }
 
     /** The world the panels show: the play world while it runs, the edit world otherwise */
-    [[nodiscard]] MWorld& GetShownWorld();
+    [[nodiscard]] MWorld& GetShownWorld() override;
 
     /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
-    [[nodiscard]] MEntity GetSelection() const;
+    [[nodiscard]] MEntity GetSelection() const override;
 
     /** Every selected entity that still exists, the primary one last */
-    [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
+    [[nodiscard]] TArray<MEntity> GetSelectedEntities() const override;
 
     /** The asset the Asset Viewer shows while it is in front and hides the viewport; none otherwise or once it is gone */
     [[nodiscard]] FAssetId FindViewedAsset() const;
@@ -111,13 +112,13 @@ public: // Functions
     [[nodiscard]] const struct FAssetEntry* FindDocumentAsset(const class MSceneDocument& File) const;
 
     /** True when Entity is one of the selected entities */
-    [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
+    [[nodiscard]] bool IsSelected(MEntity Entity) const override { return Entity.IsValid() && Selected.Contains(Entity); }
 
     /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
     [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
 
     /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
-    void Select(MEntity Entity);
+    void Select(MEntity Entity) override;
 
     /** Adds Entity to the selection as the primary one, or takes it out when it is selected; for Ctrl and a click */
     void ToggleSelected(MEntity Entity);
@@ -147,13 +148,13 @@ public: // Functions
      * Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The
      * result, or nothing after a failure
      */
-    TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
+    TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {}) override;
 
     /** The commands */
-    [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
+    [[nodiscard]] MCommands& GetCommands() const override { return *Commands; }
 
-    /** The edit world's undo history */
-    [[nodiscard]] class MTransactions& GetTransactions() const;
+    /** The active document's undo history */
+    [[nodiscard]] class MTransactions& GetTransactions() const override;
 
     /** The file of the document that the panels show: the scene, or an open prefab */
     [[nodiscard]] class MSceneDocument& GetActiveFile() const;
@@ -162,10 +163,10 @@ public: // Functions
     [[nodiscard]] class MSceneDocument& GetSceneDocument() const;
 
     /** The open documents, the scene first */
-    [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const;
+    [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const override;
 
     /** The index of the document that the panels show */
-    [[nodiscard]] int32 GetActiveDocument() const { return ActiveDocument; }
+    [[nodiscard]] int32 GetActiveDocument() const override { return ActiveDocument; }
 
     /** Shows the document Index in the panels: the commands work on it, and the selection starts empty */
     void ActivateDocument(int32 Index);
@@ -261,7 +262,7 @@ public: // Functions
     [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
 
     /** The application; valid from OnStart to OnShutdown */
-    [[nodiscard]] class MApplication& GetApplication() const;
+    [[nodiscard]] class MApplication& GetApplication() const override;
 
     /** The session's debug drawing, which also holds the view modes; null without one */
     [[nodiscard]] class MDebugDraw* GetDebugDraw() const;

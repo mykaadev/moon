@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
+#include "World/MEntity.h"
 
 // One property that a Details edit changed
 struct FDetailsChange final

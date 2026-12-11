@@ -269,19 +269,21 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.h
    #pragma once
 
-   #include "Common/UI/SEditorPanel.h"
+   #include "Panels/UI/SEditorPanel.h"
 
    class SSelectionPanel final : public SEditorPanel
    {
    public:
        explicit SSelectionPanel(class MEditor& InEditor)
-           : SEditorPanel(InEditor)
+           : SEditorPanel(InEditor), Editor(InEditor)
        {
        }
 
    private:
        [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
        void Draw();
+
+       class MEditor& Editor;
    };
    ```
 
@@ -290,6 +292,7 @@ If the panel needs the selection or the open scene, add it to the editor program
    #include "SelectionPanel/UI/SSelectionPanel.h"
 
    #include "MEditor.h"
+   #include "Menus/FEditorMenus.h"
    #include "UI/Widgets/SUI.h"
 
    TArray<FUIPanelDesc> SSelectionPanel::MakeTabs()
@@ -297,7 +300,7 @@ If the panel needs the selection or the open scene, add it to the editor program
        return {FUIPanelDesc{
            .Id = "Scene.Selection",
            .Title = "Selection",
-           .Group = "Scene",
+           .Group = FString(FEditorMenus::Scene.GetText()),
            .DefaultDock = EUIDock::RightBottom,
            .Draw = [this]() { Draw(); },
        }};
@@ -332,7 +335,8 @@ Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the panels |
 | `SEditorPanel` | The base of each panel |
+| `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |
 | `MCommands` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`.
+The editor is in `Engine/Source/Programs/Editor`. `SEditorPanel`, `MEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

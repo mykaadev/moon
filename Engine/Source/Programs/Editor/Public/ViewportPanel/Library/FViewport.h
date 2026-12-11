@@ -14,9 +14,6 @@ class FViewport final
 public: // Functions
     FViewport() = delete;
 
-    /** The id of the panel */
-    static constexpr FStringView PanelId = "Scene.Viewport";
-
     /** Registers the viewport's settings and commands */
     static void Start(FViewportData& Data, class MEditor& Editor);
 

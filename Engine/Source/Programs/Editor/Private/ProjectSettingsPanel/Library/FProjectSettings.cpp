@@ -4,6 +4,7 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
+#include "Panels/FEditorPanels.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
@@ -44,7 +45,7 @@ void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FString
         }
     }
     Data.Search.Clear();
-    Editor.GetApplication().GetUI().FocusPanel(PanelId);
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ProjectSettings.GetText());
 }
 
 TArray<FString> FProjectSettings::GetTargets(MEditor& Editor)

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CommandPalette/Data/FPaletteData.h"
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Menus/MenusTypes.h"
 
 // The command palette's logic: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it

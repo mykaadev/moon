@@ -11,9 +11,6 @@ class FProblems final
 public: // Functions
     FProblems() = delete;
 
-    /** The id of the Problems panel */
-    static constexpr FStringView PanelId = "Debug.Problems";
-
     /** The problems of the edit world, found again when it changed or a second has passed */
     [[nodiscard]] static const TArray<FSceneProblem>& Get(class MEditor& Editor);
 

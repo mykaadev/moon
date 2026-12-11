@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The History panel (Scene.History): the edit world's transactions, the newest first; a click
 // shows a transaction's commands, and undone ones are faded above a line that marks where the
@@ -25,6 +25,9 @@ private:
     [[nodiscard]] bool DrawRow(const FHistoryRowView& Info, int32 Row);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The panel's state */
     FHistoryData Data;
 };

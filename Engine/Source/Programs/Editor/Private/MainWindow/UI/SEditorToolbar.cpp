@@ -1,9 +1,9 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "Menus/UI/SMenuList.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"

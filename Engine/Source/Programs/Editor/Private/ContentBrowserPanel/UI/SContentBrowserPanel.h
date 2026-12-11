@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Common/Library/FMenus.h"
-#include "Common/UI/SEditorPanel.h"
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
+#include "Menus/Library/FMenus.h"
+#include "Panels/UI/SEditorPanel.h"
 
 // The Content Browser panel (Assets.ContentBrowser). Along the top: the folder as a breadcrumb,
 // the search, the filter, Import… and ⋯. Then three columns,
@@ -77,6 +77,9 @@ private:
     void DrawDeleteConfirm(const FContentDetailsView& Details);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The browser's state */
     FContentBrowserData Data;
 

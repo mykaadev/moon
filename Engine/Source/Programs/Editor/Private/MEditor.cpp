@@ -8,7 +8,6 @@
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetThumbnails.h"
-#include "Common/UI/SMenuList.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -20,7 +19,9 @@
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
+#include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
+#include "Panels/FEditorPanels.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "ProblemsPanel/UI/SProblemsPanel.h"
@@ -532,7 +533,7 @@ void MEditor::OpenCommandPalette()
 
 void MEditor::OpenAddComponentMenu()
 {
-    Application->GetUI().FocusPanel(FDetails::DetailsPanelId);
+    Application->GetUI().FocusPanel(FEditorPanels::Details.GetText());
     Details->OpenAddMenu();
 }
 

@@ -1,16 +1,17 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
-#include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "Rendering/MRenderAssets.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : SEditorPanel(InEditor), Editor(InEditor)
 {
 }
 
@@ -27,9 +28,9 @@ void SProjectSettingsPanel::OnStop()
 TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
 {
     return {FUIPanelDesc{
-        .Id = FString(FProjectSettings::PanelId),
+        .Id = FString(FEditorPanels::ProjectSettings.GetText()),
         .Title = "Settings",
-        .Group = "Editor",
+        .Group = FString(FEditorMenus::Editor.GetText()),
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,

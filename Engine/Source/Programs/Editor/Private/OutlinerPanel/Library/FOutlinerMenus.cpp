@@ -1,11 +1,14 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Panels/FEditorPanels.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
@@ -79,7 +82,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+        Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     }
     Items.Add(FMenus::Command(Editor, "view.focus"));
 
@@ -98,7 +101,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
     FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(
-        Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
+        Items, Editor, FEditorMenus::OutlinerContext.GetText(), MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
     return Items;
 }
 
@@ -187,7 +190,7 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::RenameFolder:
         Editor.SelectFolder(Item.Value);
-        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FDetails::DetailsPanelId));
+        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FEditorPanels::Details.GetText()));
         break;
     }
     return {};

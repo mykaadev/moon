@@ -1,10 +1,14 @@
 # The build vocabulary for engine and game code
 #
-#   engine_module(Name PUBLIC_DEPS ... PRIVATE_DEPS ... TEST_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
+#   engine_module(Name [KIND Editor] PUBLIC_DEPS ... PRIVATE_DEPS ... TEST_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
 #       A static library made of every file under the module's Public/ and Private/
 #       folders. Public/ headers are visible to modules that depend on it; Private/ ones
-#       are not. A Tests/ folder, when present, becomes a <Name>Tests executable, which
-#       also links TEST_DEPS, such as Authoring's content checks
+#       are not. Files under Private/Developer/ are left out of Shipping builds. A Tests/
+#       folder, when present, becomes a <Name>Tests executable, which also links TEST_DEPS,
+#       such as Authoring's content checks. KIND Editor makes a tools-only module: it is
+#       linked into every editor and command-line tool, never into a game, and only
+#       another KIND Editor module, editor or command-line tool may depend on it; a game's
+#       ENGINE list and a program's DEPS may not name it
 #
 #   engine_program(Name DEPS ... LINUX_DEPS ... WINDOWS_DEPS ... SMOKE_TEST_ARGUMENTS ...)
 #       An executable made of every file under the program's Private/ folder. With
@@ -13,8 +17,9 @@
 #
 #   engine_project(Name ENGINE ...)
 #       A game project: adds every folder Source/<Module> that holds a CMakeLists.txt as a
-#       gameplay module, and builds the game executable <Name> from the engine's game
-#       program plus those modules. ENGINE names extra engine modules to link
+#       module, and builds the game executable <Name> from the engine's game program plus
+#       those modules. Its KIND Editor modules go only into its editor and command-line
+#       tool. ENGINE names extra engine modules to link
 #
 # A module with startup code has a Private/M<Name>Module.cpp. Each executable
 # gets a generated list of the modules it links, in dependency order, which the program
@@ -161,6 +166,8 @@ endfunction()
 
 function(_engine_check_dependencies)
     get_property(Checks GLOBAL PROPERTY ENGINE_PENDING_CHECKS)
+    get_property(EditorModules GLOBAL PROPERTY ENGINE_EDITOR_MODULES)
+    get_property(EditorPrograms GLOBAL PROPERTY ENGINE_EDITOR_PROGRAMS)
     foreach(Check IN LISTS Checks)
         string(REPLACE "|" ";" Parts "${Check}")
         list(GET Parts 0 Requester)
@@ -169,6 +176,11 @@ function(_engine_check_dependencies)
             message(SEND_ERROR
                 "'${Requester}' depends on '${Dependency}', which is neither a module nor a "
                 "registered third-party library. Check the spelling.")
+        elseif(Dependency IN_LIST EditorModules AND NOT Requester IN_LIST EditorModules AND NOT Requester IN_LIST EditorPrograms)
+            message(SEND_ERROR
+                "'${Requester}' depends on '${Dependency}', a KIND Editor module that only "
+                "editors and command-line tools link. Make '${Requester}' KIND Editor, or "
+                "move what it needs into a runtime module.")
         endif()
     endforeach()
 endfunction()
@@ -303,11 +315,14 @@ function(_engine_add_module_tests Name TestDependencies)
 endfunction()
 
 function(engine_module Name)
-    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "" "PUBLIC_DEPS;PRIVATE_DEPS;TEST_DEPS;LINUX_DEPS;WINDOWS_DEPS")
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "KIND" "PUBLIC_DEPS;PRIVATE_DEPS;TEST_DEPS;LINUX_DEPS;WINDOWS_DEPS")
     if(Arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "engine_module(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. "
-            "Expected PUBLIC_DEPS, PRIVATE_DEPS, TEST_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
+            "Expected KIND, PUBLIC_DEPS, PRIVATE_DEPS, TEST_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
+    endif()
+    if(DEFINED Arg_KIND AND NOT Arg_KIND STREQUAL "Editor")
+        message(FATAL_ERROR "engine_module(${Name}): unknown KIND '${Arg_KIND}'. The only kind is Editor.")
     endif()
 
     file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
@@ -321,7 +336,15 @@ function(engine_module Name)
             "engine_module(${Name}): no .cpp files found under ${CMAKE_CURRENT_SOURCE_DIR}/Private.")
     endif()
 
+    # Developer tools are left out of Shipping builds: their files compile in every other configuration
+    set(DeveloperSources ${Sources})
+    list(FILTER DeveloperSources INCLUDE REGEX "/Private/Developer/")
+    list(FILTER Sources EXCLUDE REGEX "/Private/Developer/")
+
     add_library(${Name} STATIC ${Sources})
+    if(DeveloperSources)
+        target_sources(${Name} PRIVATE "$<$<NOT:$<CONFIG:Shipping>>:${DeveloperSources}>")
+    endif()
     target_include_directories(${Name}
         PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Public"
         PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
@@ -336,6 +359,11 @@ function(engine_module Name)
 
     # The module's startup code, when it has some, is its Private/M<Name>Module.cpp
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
+    # Only editor modules, their tests, editors and command-line tools may depend on an editor module
+    if(Arg_KIND STREQUAL "Editor")
+        set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_MODULES ${Name})
+        set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Tests)
+    endif()
     _engine_reserve_name(${Name})
     set_property(GLOBAL PROPERTY ENGINE_MODULE_DEPENDENCIES_${Name} ${Arg_PUBLIC_DEPS} ${Arg_PRIVATE_DEPS})
     set(StartupFile "${CMAKE_CURRENT_SOURCE_DIR}/Private/M${Name}Module.cpp")
@@ -433,8 +461,27 @@ function(engine_project Name)
     endforeach()
     get_property(AllModules GLOBAL PROPERTY ENGINE_MODULES)
     list(SUBLIST AllModules ${EngineModuleCount} -1 ProjectModules)
+    list(SUBLIST AllModules 0 ${EngineModuleCount} EngineModules)
     if(NOT ProjectModules)
         message(FATAL_ERROR "engine_project(${Name}): no module found. Add a folder Source/<Module> with a CMakeLists.txt that calls engine_module.")
+    endif()
+
+    # The game links the project's runtime modules; its editor and command-line tool link them all,
+    # with every engine editor module but the editor's own shell
+    get_property(EditorModules GLOBAL PROPERTY ENGINE_EDITOR_MODULES)
+    set(GameModules ${ProjectModules})
+    if(EditorModules)
+        list(REMOVE_ITEM GameModules ${EditorModules})
+    endif()
+    set(LinkedEditorModules "")
+    foreach(Module IN LISTS EngineModules)
+        if(Module IN_LIST EditorModules AND NOT Module STREQUAL "EditorShell")
+            list(APPEND LinkedEditorModules ${Module})
+        endif()
+    endforeach()
+    set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Editor ${Name}CLI)
+    if(NOT GameModules)
+        message(FATAL_ERROR "engine_project(${Name}): no runtime module found. A game needs a module that is not KIND Editor.")
     endif()
 
     set(ENGINE_PROJECT_NAME "${Name}")
@@ -445,7 +492,7 @@ function(engine_project Name)
     # executable file itself is named after the project
     add_executable(${Name}Game "${MainFile}")
     set_target_properties(${Name}Game PROPERTIES OUTPUT_NAME "${Name}")
-    _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${ProjectModules} ${Arg_ENGINE})
+    _engine_resolve_dependencies(GameTargets ${Name}Game GameProgram ${GameModules} ${Arg_ENGINE})
     target_link_libraries(${Name}Game PRIVATE EngineSettings ${GameTargets})
     _engine_add_module_list(${Name}Game)
     _engine_ship_notices(${Name}Game)
@@ -457,14 +504,14 @@ function(engine_project Name)
     # nothing but its folder names it. The log lists the started modules in dependency order
     set_property(GLOBAL PROPERTY ENGINE_MODULE_ORDER "")
     set_property(GLOBAL PROPERTY ENGINE_MODULE_VISITED "")
-    foreach(Module IN LISTS ProjectModules)
+    foreach(Module IN LISTS GameModules)
         _engine_order_module(${Module})
     endforeach()
     get_property(OrderedModules GLOBAL PROPERTY ENGINE_MODULE_ORDER)
     get_property(StartupModules GLOBAL PROPERTY ENGINE_STARTUP_MODULES)
     set(ModulesPattern "")
     foreach(Module IN LISTS OrderedModules)
-        if(Module IN_LIST ProjectModules AND Module IN_LIST StartupModules)
+        if(Module IN_LIST GameModules AND Module IN_LIST StartupModules)
             string(APPEND ModulesPattern "[ ,]${Module}[,.]")
         endif()
     endforeach()
@@ -502,7 +549,7 @@ function(engine_project Name)
         set(EditorMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}EditorMain.cpp")
         configure_file("${ENGINE_CMAKE_DIR}/Templates/EditorMain.cpp.in" "${EditorMainFile}" @ONLY)
         add_executable(${Name}Editor "${EditorMainFile}")
-        _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorProgram ${ProjectModules} ${Arg_ENGINE})
+        _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorShell ${ProjectModules} ${LinkedEditorModules} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
         _engine_add_module_list(${Name}Editor)
         _engine_ship_notices(${Name}Editor)
@@ -527,7 +574,7 @@ function(engine_project Name)
         set(CliMainFile "${CMAKE_CURRENT_BINARY_DIR}/Generated/${Name}CliMain.cpp")
         configure_file("${ENGINE_CMAKE_DIR}/Templates/CliMain.cpp.in" "${CliMainFile}" @ONLY)
         add_executable(${Name}CLI "${CliMainFile}")
-        _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${ProjectModules} ${Arg_ENGINE})
+        _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${ProjectModules} ${LinkedEditorModules} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
         _engine_add_module_list(${Name}CLI)
         _engine_ship_notices(${Name}CLI)

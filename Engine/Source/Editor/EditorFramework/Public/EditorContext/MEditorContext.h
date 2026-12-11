@@ -1,0 +1,53 @@
+#pragma once
+
+#include "Commands/MCommands.h"
+#include "CoreMinimal.h"
+#include "World/MEntity.h"
+
+// What editor tools see of the editor: its commands, the open documents, the world the panels
+// show, the selection and the undo history. The editor program implements it
+class MEditorContext
+{
+public: // Functions
+    /** Virtual, so the editor that implements it can be destroyed through it */
+    virtual ~MEditorContext() = default;
+
+    /** The application the editor runs in; valid from the editor's start to its shutdown */
+    [[nodiscard]] virtual class MApplication& GetApplication() const = 0;
+
+    /** The commands */
+    [[nodiscard]] virtual MCommands& GetCommands() const = 0;
+
+    /**
+     * Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The
+     * result, or nothing after a failure
+     */
+    virtual TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {}) = 0;
+
+    /** True while the game plays or a prefab is simulated */
+    [[nodiscard]] virtual bool IsPlaying() const = 0;
+
+    /** The active document's undo history; changes when another document becomes active */
+    [[nodiscard]] virtual class MTransactions& GetTransactions() const = 0;
+
+    /** The world the panels show: the play world while it runs, the active document's world otherwise */
+    [[nodiscard]] virtual class MWorld& GetShownWorld() = 0;
+
+    /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
+    [[nodiscard]] virtual MEntity GetSelection() const = 0;
+
+    /** Every selected entity that still exists, the primary one last */
+    [[nodiscard]] virtual TArray<MEntity> GetSelectedEntities() const = 0;
+
+    /** True when Entity is selected */
+    [[nodiscard]] virtual bool IsSelected(MEntity Entity) const = 0;
+
+    /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
+    virtual void Select(MEntity Entity) = 0;
+
+    /** The open documents, the scene first; each lives until its document closes, so keep none across frames */
+    [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;
+
+    /** The index of the document that the panels show */
+    [[nodiscard]] virtual int32 GetActiveDocument() const = 0;
+};

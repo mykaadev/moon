@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/DetailsPanelTypes.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 #include "World/MWorld.h"
 

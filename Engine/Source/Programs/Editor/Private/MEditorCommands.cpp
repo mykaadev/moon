@@ -13,6 +13,7 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
+#include "Panels/FEditorPanels.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -416,7 +417,7 @@ void MEditor::RegisterRestartCommands()
 FAssetId MEditor::FindViewedAsset() const
 {
     const MUIContext& UI = Application->GetUI();
-    if (AssetViewer == nullptr || !UI.IsPanelInFront(FAssetViewer::PanelId) || UI.IsPanelShown(FViewport::PanelId))
+    if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer.GetText()) || UI.IsPanelShown(FEditorPanels::Viewport.GetText()))
     {
         return {};
     }
@@ -463,13 +464,13 @@ void MEditor::RegisterWindowCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         MUIContext& UI = Application->GetUI();
-        if (UI.IsPanelShown("Assets.ContentBrowser"))
+        if (UI.IsPanelShown(FEditorPanels::ContentBrowser.GetText()))
         {
-            UI.GetPanels().SetOpen("Assets.ContentBrowser", false);
+            UI.GetPanels().SetOpen(FEditorPanels::ContentBrowser.GetText(), false);
         }
         else
         {
-            UI.FocusPanel("Assets.ContentBrowser");
+            UI.FocusPanel(FEditorPanels::ContentBrowser.GetText());
         }
         return FCommandResult{};
     },
@@ -539,7 +540,7 @@ void MEditor::RegisterWindowCommands()
         }
         const TResult<FAssetEntry> Entry = Application->GetAssetRegistry().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
-        Application->GetUI().FocusPanel(FContentBrowser::PanelId);
+        Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser.GetText());
         ContentBrowser->BrowseTo(Entry->Id);
         return FCommandResult{
             .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};

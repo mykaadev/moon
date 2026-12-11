@@ -112,7 +112,7 @@ engine_module(Sandbox
 )
 ```
 
-[Modules](Modules.md) shows how to make one.
+[Modules](Modules.md) shows how to make one. The game links the modules of the project. The editor and the command-line program also link the modules that have `KIND Editor`, and the editor modules of the engine.
 
 ## Common tasks
 

@@ -6,6 +6,7 @@
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -13,14 +14,15 @@
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
+#include "Panels/FEditorPanels.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 #include "ProblemsPanel/Library/FProblems.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Projects/Library/FProjects.h"
-#include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
@@ -30,14 +32,14 @@
 #include "ViewportPanel/Library/FViewport.h"
 
 /** The panels people work in, after the Content Browser in the Window menu */
-static constexpr FStringView WorkPanels[] = {FOutliner::PanelId, FDetails::DetailsPanelId, "Debug.Output", FProblems::PanelId};
+static constexpr FStringView WorkPanels[] = {FEditorPanels::Outliner.GetText(), FEditorPanels::Details.GetText(), "Debug.Output", FEditorPanels::Problems.GetText()};
 
 /** The engine's debug tools, first in Window, Debug */
 static constexpr FStringView DebugPanels[] = {"Debug.Stats", "Debug.Insights", "Debug.ConsoleVariables", "Debug.Input"};
 
 /** The editor's panels that other places open: the view, the scene list, the history, the asset viewer */
-static constexpr FStringView UnlistedPanels[] = {FViewport::PanelId, FOutliner::ScenesPanelId,
-    FHistory::PanelId, FPrefabInstances::PanelId, FAssetViewer::PanelId, FProjectSettings::PanelId};
+static constexpr FStringView UnlistedPanels[] = {FEditorPanels::Viewport.GetText(), FEditorPanels::Scenes.GetText(),
+    FEditorPanels::History.GetText(), FEditorPanels::PrefabInstances.GetText(), FEditorPanels::AssetViewer.GetText(), FEditorPanels::ProjectSettings.GetText()};
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
@@ -48,27 +50,27 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
     {
     case EMainMenu::File:
         Items = BuildFileMenu(Editor);
-        Point = "MainMenu.File";
+        Point = FEditorMenus::MainFile.GetText();
         break;
     case EMainMenu::Edit:
         Items = BuildEditMenu(Editor);
-        Point = "MainMenu.Edit";
+        Point = FEditorMenus::MainEdit.GetText();
         break;
     case EMainMenu::Entity:
         Items = BuildEntityMenu(Editor);
-        Point = "MainMenu.Entity";
+        Point = FEditorMenus::MainEntity.GetText();
         break;
     case EMainMenu::Window:
         Items = BuildWindowMenu(Editor);
-        Point = "MainMenu.Window";
+        Point = FEditorMenus::MainWindow.GetText();
         break;
     case EMainMenu::Build:
         Items = BuildBuildMenu(Editor);
-        Point = "MainMenu.Build";
+        Point = FEditorMenus::MainBuild.GetText();
         break;
     case EMainMenu::Help:
         Items = BuildHelpMenu();
-        Point = "MainMenu.Help";
+        Point = FEditorMenus::MainHelp.GetText();
         break;
     }
     FMenus::AddExtensions(Items, Editor, Point);
@@ -344,7 +346,7 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(FMenus::Command(Editor, "edit.redo", {},
         Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
                                : FString("Redo")));
-    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FHistory::PanelId));
+    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FEditorPanels::History.GetText()));
     Items.Add(FMenus::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.copy"), bSelected));
@@ -375,7 +377,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
     // An instance edits its prefab and can be unpacked
     FMenus::AddEditPrefab(Items, Editor, Entity);
-    Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+    Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
     Items.Add(FMenus::Separator());
     if (bSelected)
@@ -397,7 +399,7 @@ TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
     const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
     TArray<FMenuItem> Items;
     FMenuItem Content = FMenus::Command(Editor, "content.toggle");
-    Content.bChecked = Panels.IsOpen(FContentBrowser::PanelId);
+    Content.bChecked = Panels.IsOpen(FEditorPanels::ContentBrowser.GetText());
     Items.Add(MoveTemp(Content));
     for (const FStringView Panel : WorkPanels)
     {
@@ -460,7 +462,7 @@ void FMainWindow::AddPanelItem(TArray<FMenuItem>& Items, MEditor& Editor, FStrin
 bool FMainWindow::IsProjectPanel(FStringView Panel)
 {
     // Every panel of the editor and the engine has its own place in the menu, or none
-    if (Panel == FContentBrowser::PanelId)
+    if (Panel == FEditorPanels::ContentBrowser.GetText())
     {
         return false;
     }

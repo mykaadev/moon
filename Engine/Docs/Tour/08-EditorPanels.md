@@ -36,7 +36,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "30ee9d2f413e"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "d4ba6232b020"} -->
 
 This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
 
@@ -64,7 +64,7 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 
 ## The Window menu
 
-<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FStringView WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "491e3f7cbfc4"} -->
+<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FStringView WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "27dc0e769d71"} -->
 
 These lists tell the Window menu where to put each panel.
 

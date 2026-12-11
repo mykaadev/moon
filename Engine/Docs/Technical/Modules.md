@@ -196,8 +196,24 @@ void Startup(const FModuleContext& Context) override
 | `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
+| `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
 
 A game module usually uses `Application`, which gives it all modules above it in the table.
+
+## Editor modules
+
+An editor module holds tools that only the editor and the command-line program use. It is in `Engine/Source/Editor/`, or in the `Source/` of a project, and it has `KIND Editor`:
+
+```cmake
+engine_module(WeatherEditor
+    KIND Editor
+    PUBLIC_DEPS Weather EditorFramework
+)
+```
+
+The editor and the command-line program link all editor modules. A game links none. Only an editor module can use an editor module: a game's `ENGINE` list and a program cannot name one.
+
+Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
 ## How it works
 
@@ -215,6 +231,7 @@ The command-line program of a project does not call `Startup`. Refer to [Command
 | **Add** in **Details** does not show your component | `RegisterTypes` does not register it, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
+| "'Weather' depends on 'EditorFramework', a KIND Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `KIND Editor`. |
 | The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
 
 At the start, the log shows the line `Started the modules:` with the modules in their order.
@@ -225,6 +242,7 @@ At the start, the log shows the line `Started the modules:` with the modules in 
 | --- | --- |
 | `MModule` | The base class of each module |
 | `MRegistries` | Gives a module the lists of commands and panels |
+| `TKeyedRegistry` | A list of descs found by one name, for a new registry |
 | `FModuleContext` | Gives a module the systems of the engine |
 
 The code is in `Engine/Source/Engine/Core/Public/Modules`.

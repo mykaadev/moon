@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
+#include "Panels/UI/SEditorPanel.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
@@ -55,6 +55,9 @@ private:
     void DrawShortcuts();
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The window's state */
     FProjectSettingsData Data;
 };
